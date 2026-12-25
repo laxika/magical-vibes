@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.ability;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationRequest;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
@@ -15,6 +16,7 @@ import com.github.laxika.magicalvibes.model.PendingActivation;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.SelectionCount;
 import com.github.laxika.magicalvibes.model.effect.ActivationCostModifierEffect;
 import com.github.laxika.magicalvibes.model.effect.CraftMaterialCost;
 import com.github.laxika.magicalvibes.model.effect.ExileArtifactsWithTotalManaValueCost;
@@ -628,9 +630,8 @@ public class ActivationCosts {
             case ExileCardsFromGraveyardCost exile when exile.xForm() -> {
                 List<Card> candidates = handler.candidates(context, cost, xValue).graveyardCards();
                 if (!request.names(key) && !candidates.isEmpty()) {
-                    yield askGraveyardCards(context, request, key, candidates,
-                            "Choose any number of cards from your graveyard to exile as an activation cost.", 0,
-                            candidates.size(), false);
+                    yield askForCards(context, request, key, cost, candidates, SelectionCount.upTo(candidates.size()),
+                            "Choose any number of cards from your graveyard to exile as an activation cost.");
                 }
                 CostObjects named = objectsOf(context, cost, payment, xValue);
                 if (exile.requireAtLeastOne() && named.graveyardCards().isEmpty()) {
@@ -645,12 +646,12 @@ public class ActivationCosts {
                     if (candidates.isEmpty()) {
                         throw new IllegalStateException("Not enough matching cards in a single graveyard to exile");
                     }
-                    yield askGraveyardCards(context, request, key, candidates, exile.count() == 1
+                    yield askForCards(context, request, key, cost, candidates,
+                            SelectionCount.exactly(exile.count()), exile.count() == 1
                             ? "Choose a card from a graveyard to exile as an activation cost."
                             : "Choose " + exile.count() + " "
                             + AbilityActivationService.graveyardExileFilterLabel(exile.requiredType(), null)
-                            + "cards from a single graveyard to exile as an activation cost.",
-                            exile.count(), exile.count(), true);
+                            + "cards from a single graveyard to exile as an activation cost.");
                 }
                 yield validated(context, cost, xValue, objectsOf(context, cost, payment, xValue));
             }
@@ -664,20 +665,18 @@ public class ActivationCosts {
                     List<Card> candidates = handler.candidates(context, cost, value).graveyardCards();
                     String valueLabel = evidence.manaSymbolColor() == null ? "mana value"
                             : evidence.manaSymbolColor().name().toLowerCase() + " mana symbols";
-                    yield askGraveyardCards(context, request, key, candidates, "Choose cards with total "
-                            + valueLabel + " at least " + value
-                            + " from your graveyard to exile as an activation cost.", 0, candidates.size(), false);
+                    yield askForCards(context, request, key, cost, candidates, SelectionCount.upTo(candidates.size()),
+                            "Choose cards with total " + valueLabel + " at least " + value
+                                    + " from your graveyard to exile as an activation cost.");
                 }
                 yield validated(context, cost, value, objectsOf(context, cost, payment, value));
             }
             case PutCardsFromGraveyardOnBottomOfLibraryCost bottom -> {
                 if (!request.names(key)) {
-                    yield ask(context, request, key, new PendingInteraction.ActivatedAbilityGraveyardLibraryCostChoice(
-                            context.payerId(),
+                    yield askForCards(context, request, key, cost,
                             context.gameData().playerGraveyards.getOrDefault(context.payerId(), List.of()),
-                            "Choose " + bottom.count()
-                                    + " cards from your graveyard to put on the bottom of your library.",
-                            bottom.count(), bottom.count()));
+                            SelectionCount.exactly(bottom.count()), "Choose " + bottom.count()
+                                    + " cards from your graveyard to put on the bottom of your library.");
                 }
                 yield validated(context, cost, xValue, objectsOf(context, cost, payment, xValue));
             }
@@ -686,8 +685,9 @@ public class ActivationCosts {
                 List<UUID> spellIds = spells.stream().map(Card::getId).toList();
                 UUID named = oneCardId(payment, key);
                 if (named == null) {
-                    yield ask(context, request, key, new PendingInteraction.ExileInstantOrSorcerySpellCostChoice(
-                            context.payerId(), spellIds, spell.anySpell()));
+                    yield askForCards(context, request, key, cost, spells, SelectionCount.exactly(1), spell.anySpell()
+                            ? "Choose a spell you control to exile as an activation cost."
+                            : "Choose an instant or sorcery spell you control to exile as an activation cost.");
                 }
                 if (!spellIds.contains(named)) {
                     throw new IllegalStateException(spell.anySpell()
@@ -700,15 +700,14 @@ public class ActivationCosts {
             case HandCardCost hand -> chooseHandCards(context, hand, key, request, xValue);
             case PutCardExiledWithSourceIntoGraveyardCost ignored -> chooseExiledCard(context, cost, key, request,
                     "No card is exiled with this permanent", "Selected card is no longer exiled with this permanent",
-                    ids -> new PendingInteraction.PutCardExiledWithSourceIntoGraveyardCostChoice(context.payerId(),
-                            ids));
+                    "Choose a card exiled with this permanent to put into its owner's graveyard as an activation cost.");
             case PutOpponentOwnedExiledCardIntoGraveyardCost ignored -> chooseExiledCard(context, cost, key, request,
                     "No card an opponent owns is in exile", "Selected card is no longer available in exile",
-                    ids -> new PendingInteraction.PutOpponentOwnedExiledCardIntoGraveyardCostChoice(
-                            context.payerId(), ids));
+                    "Choose a card an opponent owns from exile to put into that player's graveyard as an activation"
+                            + " cost.");
             case HandRevealCost ignored -> {
                 if (!request.names(key) && xValue > 0) {
-                    yield askToReveal(context, request, key,
+                    yield askToReveal(context, request, key, cost,
                             handler.candidates(context, cost, xValue).handCards(), xValue);
                 }
                 yield validated(context, cost, xValue, objectsOf(context, cost, payment, xValue));
@@ -717,7 +716,7 @@ public class ActivationCosts {
                 if (!request.names(key)) {
                     List<List<Card>> pairs = ((RevealTwoCardsSharingColorCostHandler) handler).pairs(context);
                     if (pairs.size() > 1) {
-                        yield askToReveal(context, request, key,
+                        yield askToReveal(context, request, key, cost,
                                 pairs.stream().flatMap(List::stream).distinct().toList(), 2);
                     }
                     yield validated(context, cost, 0, CostObjects.handCards(pairs.getFirst()));
@@ -726,26 +725,15 @@ public class ActivationCosts {
             }
             case RemoveTimeCounterFromPermanentOrSuspendedCardCost ignored -> {
                 CostObjects candidates = handler.candidates(context, cost, 0);
-                List<UUID> cardIds = new ArrayList<>();
-                for (UUID permanentId : candidates.permanentIds()) {
-                    cardIds.add(gameQueryService.findPermanentById(context.gameData(), permanentId).getCard().getId());
-                }
-                candidates.exiledCards().forEach(card -> cardIds.add(card.getId()));
+                List<Card> cards = timeCounterCards(context, candidates);
                 UUID named = oneCardId(payment, key);
-                if (named == null && cardIds.size() > 1) {
-                    yield ask(context, request, key, new PendingInteraction.RemoveTimeCounterCostChoice(
-                            context.payerId(), cardIds, "Choose a permanent you control or suspended card you own"
-                            + " to remove a time counter from as a cost."));
+                if (named == null && cards.size() > 1) {
+                    yield askForCards(context, request, key, cost, cards, SelectionCount.exactly(1),
+                            "Choose a permanent you control or suspended card you own"
+                                    + " to remove a time counter from as a cost.");
                 }
-                UUID cardId = named != null ? named : cardIds.getFirst();
-                int at = cardIds.indexOf(cardId);
-                if (at < 0) {
-                    throw new IllegalStateException("Chosen permanent or suspended card is no longer valid");
-                }
-                yield validated(context, cost, xValue, at < candidates.permanentIds().size()
-                        ? CostObjects.permanents(List.of(candidates.permanentIds().get(at)))
-                        : CostObjects.exiledCards(List.of(candidates.exiledCards()
-                        .get(at - candidates.permanentIds().size()))));
+                yield validated(context, cost, xValue, timeCounterObject(context, candidates,
+                        named != null ? named : cards.getFirst().getId()));
             }
             case ExileArtifactsWithTotalManaValueCost artifacts -> {
                 List<UUID> candidates = handler.candidates(context, cost, 0).permanentIds();
@@ -780,10 +768,10 @@ public class ActivationCosts {
                 CraftMaterialCostHandler craftHandler = (CraftMaterialCostHandler) handler;
                 List<Card> candidates = craftHandler.candidateCards(context, craft);
                 if (!request.names(key) && candidates.size() > craft.minimumCount()) {
-                    yield ask(context, request, key, new PendingInteraction.CraftMaterialChoice(context.payerId(),
-                            candidates, craft.minimumCount(),
-                            craft.allowsAdditionalMaterials() ? candidates.size() : craft.minimumCount(),
-                            sourcePrompt(context, " - choose " + craftHandler.prompt(craft) + ".")));
+                    yield askForCards(context, request, key, cost, candidates, SelectionCount.atLeast(
+                            craft.minimumCount(),
+                            craft.allowsAdditionalMaterials() ? candidates.size() : craft.minimumCount()),
+                            sourcePrompt(context, " - choose " + craftHandler.prompt(craft) + "."));
                 }
                 yield validated(context, cost, 0, craftHandler.materialsNamed(context, request.names(key)
                         ? payment.cardIds() : candidates.stream().map(Card::getId).toList()));
@@ -901,8 +889,8 @@ public class ActivationCosts {
             throw new IllegalStateException("Not enough matching cards in graveyard to exile");
         }
         if (candidates.size() > cost.count()) {
-            return askGraveyardCards(context, request, key, candidates, "Choose " + cost.count()
-                    + " cards from your graveyard to exile as an activation cost.", cost.count(), cost.count(), false);
+            return askForCards(context, request, key, cost, candidates, SelectionCount.exactly(cost.count()),
+                    "Choose " + cost.count() + " cards from your graveyard to exile as an activation cost.");
         }
         return validated(context, cost, xValue, CostObjects.graveyardCards(candidates));
     }
@@ -988,7 +976,7 @@ public class ActivationCosts {
      */
     private <C extends CostEffect> CostObjects chooseExiledCard(
             CostContext context, C cost, CostKey key, ActivationRequest request, String noneMessage,
-            String goneMessage, java.util.function.Function<List<UUID>, PendingInteraction> prompt) {
+            String goneMessage, String prompt) {
         List<Card> candidates = costHandlerRegistry.handlerFor(cost).candidates(context, cost, 0).exiledCards();
         List<UUID> cardIds = candidates.stream().map(Card::getId).toList();
         if (cardIds.isEmpty()) {
@@ -996,7 +984,7 @@ public class ActivationCosts {
         }
         UUID named = oneCardId(request.payment(key), key);
         if (named == null && cardIds.size() > 1) {
-            return ask(context, request, key, prompt.apply(cardIds));
+            return askForCards(context, request, key, cost, candidates, SelectionCount.exactly(1), prompt);
         }
         UUID cardId = named != null ? named : cardIds.getFirst();
         if (!cardIds.contains(cardId)) {
@@ -1248,20 +1236,50 @@ public class ActivationCosts {
         return null;
     }
 
-    /** Asks for between {@code minimum} and {@code maximum} of {@code candidates}, graveyard cards, for {@code key}. */
-    private CostObjects askGraveyardCards(CostContext context, ActivationRequest request, CostKey key,
-                                          List<Card> candidates, String prompt, int minimum, int maximum,
-                                          boolean singleGraveyard) {
-        return ask(context, request, key, new PendingInteraction.ActivatedAbilityGraveyardExileCostChoice(
-                context.payerId(), candidates, prompt, minimum, maximum, singleGraveyard));
+    /** Asks for {@code count} of {@code cards} to pay {@code cost}, the cost {@code key}. */
+    private CostObjects askForCards(CostContext context, ActivationRequest request, CostKey key, CostEffect cost,
+                                    List<Card> cards, SelectionCount count, GameText prompt) {
+        return ask(context, request, key, new PendingInteraction.CardPick(context.payerId(), cards, count, prompt,
+                new CardChoiceContext.ActivationCost(cost)));
     }
 
-    /** Asks for {@code count} of {@code candidates}, cards of the payer's hand, to reveal for {@code key}. */
-    private CostObjects askToReveal(CostContext context, ActivationRequest request, CostKey key,
+    private CostObjects askForCards(CostContext context, ActivationRequest request, CostKey key, CostEffect cost,
+                                    List<Card> cards, SelectionCount count, String prompt) {
+        return askForCards(context, request, key, cost, cards, count, GameText.plain(prompt));
+    }
+
+    /** Asks for {@code count} of {@code candidates}, cards of the payer's hand, to reveal for {@code cost}. */
+    private CostObjects askToReveal(CostContext context, ActivationRequest request, CostKey key, CostEffect cost,
                                     List<Card> candidates, int count) {
-        return ask(context, request, key, new PendingInteraction.RevealAnyNumberOfCardsFromHandChoice(
-                context.payerId(), candidates.stream().map(Card::getId).toList(), sourcePrompt(context, ""),
-                new PendingInteraction.ActivatedAbilityRevealContext(count), null));
+        Permanent source = sourcePermanent(context);
+        GameText.Builder prompt = GameText.builder()
+                .text("Choose " + (count == 1 ? "a card" : count + " cards") + " to reveal from your hand");
+        if (source != null) {
+            prompt.text(" for ").ref(FaceDownVisibility.ref(context.gameData(), source));
+        }
+        return askForCards(context, request, key, cost, candidates, SelectionCount.exactly(count),
+                prompt.text(".").build());
+    }
+
+    /** The card of each of {@code candidates}, what a time counter may be removed from: permanents, then exiled cards. */
+    private List<Card> timeCounterCards(CostContext context, CostObjects candidates) {
+        List<Card> cards = new ArrayList<>();
+        for (UUID permanentId : candidates.permanentIds()) {
+            cards.add(gameQueryService.findPermanentById(context.gameData(), permanentId).getCard());
+        }
+        cards.addAll(candidates.exiledCards());
+        return cards;
+    }
+
+    /** The permanent or exiled card of {@code candidates} whose card is {@code cardId}. */
+    private CostObjects timeCounterObject(CostContext context, CostObjects candidates, UUID cardId) {
+        int at = timeCounterCards(context, candidates).stream().map(Card::getId).toList().indexOf(cardId);
+        if (at < 0) {
+            throw new IllegalStateException("Chosen permanent or suspended card is no longer valid");
+        }
+        int permanents = candidates.permanentIds().size();
+        return at < permanents ? CostObjects.permanents(List.of(candidates.permanentIds().get(at)))
+                : CostObjects.exiledCards(List.of(candidates.exiledCards().get(at - permanents)));
     }
 
     /** Asks for the permanents the cost {@code key} takes at once, up to {@code maximum} of {@code candidates}. */
@@ -1310,7 +1328,13 @@ public class ActivationCosts {
             cost = key.alternative() == FORAGE_GRAVEYARD_SIDE ? ForageCostHandler.graveyardExile(forage)
                     : ForageCostHandler.foodSacrifice(forage);
         }
-        CostObjects objects = objectsOf(context, cost, payment, xValue);
+        CostObjects objects = switch (cost) {
+            case CraftMaterialCost craft -> ((CraftMaterialCostHandler) (CostHandler<?>) costHandlerRegistry
+                    .handlerFor(craft)).materialsNamed(context, payment.cardIds());
+            case RemoveTimeCounterFromPermanentOrSuspendedCardCost timeCounter -> timeCounterObject(context,
+                    costHandlerRegistry.handlerFor(timeCounter).candidates(context, timeCounter, 0), payment.cardId());
+            default -> objectsOf(context, cost, payment, xValue);
+        };
         int x = cost instanceof CollectEvidenceCost evidence ? evidence.minimumManaValue()
                 : cost instanceof ExileCardsFromGraveyardCost exile && exile.xForm() ? objects.graveyardCards().size()
                 : cost instanceof RevealTwoCardsSharingColorCost || cost instanceof ExileArtifactsWithTotalManaValueCost

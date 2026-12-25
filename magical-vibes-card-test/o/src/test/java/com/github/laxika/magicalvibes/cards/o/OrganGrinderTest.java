@@ -70,7 +70,7 @@ class OrganGrinderTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, player2.getId());
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.ActivatedAbilityGraveyardExileCostChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         List<Card> chosenCards = graveyard.subList(1, 4);
         harness.handleMultipleCardsChosen(player1, chosenCards.stream().map(Card::getId).toList());
         harness.passBothPriorities();

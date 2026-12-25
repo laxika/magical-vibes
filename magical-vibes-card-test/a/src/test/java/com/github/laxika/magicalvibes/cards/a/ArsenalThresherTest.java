@@ -249,7 +249,7 @@ class ArsenalThresherTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Arsenal Thresher");
     }
 
-    private PendingInteraction.RevealAnyNumberOfCardsFromHandChoice revealChoice() {
-        return gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+    private PendingInteraction.CardPick revealChoice() {
+        return gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
     }
 }

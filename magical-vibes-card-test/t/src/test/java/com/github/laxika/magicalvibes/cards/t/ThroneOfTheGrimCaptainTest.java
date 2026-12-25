@@ -10,7 +10,9 @@ import com.github.laxika.magicalvibes.cards.r.RiverHeraldScout;
 import com.github.laxika.magicalvibes.cards.v.VampireNoble;
 import com.github.laxika.magicalvibes.cards.v.VitosInquisitor;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.InteractionOptions;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -273,5 +275,57 @@ class ThroneOfTheGrimCaptainTest extends BaseCardTest {
         captain.setTransformed(true);
         captain.setSummoningSick(false);
         return captain;
+    }
+
+    @Test
+    @DisplayName("Materials that don't cover each creature type are refused: the prompt stays open and nothing is paid")
+    void materialsMissingACreatureTypeAreRefused() {
+        Permanent throne = harness.addToBattlefieldAndReturn(player1, new ThroneOfTheGrimCaptain());
+        Card firstDinosaur = new ThrashingBrontodon();
+        Card secondDinosaur = new ThrashingBrontodon();
+        Card merfolk = new MerfolkLooter();
+        Card pirate = new DaringBuccaneer();
+        Card vampire = new VampireNoble();
+        List<Card> graveyard = List.of(firstDinosaur, secondDinosaur, merfolk, pirate, vampire);
+        harness.setGraveyard(player1, graveyard);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.activateAbility(player1, 0, 1, null, null);
+        PendingInteraction prompt = gd.interaction.activeInteraction();
+
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(firstDinosaur.getId(),
+                secondDinosaur.getId(), merfolk.getId(), pirate.getId())))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("one of each required creature type");
+
+        assertThat(gd.interaction.activeInteraction()).isSameAs(prompt);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(4);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyElementsOf(graveyard);
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(throne);
+
+        harness.handleMultipleCardsChosen(player1, List.of(secondDinosaur.getId(), merfolk.getId(), pirate.getId(),
+                vampire.getId()));
+        resolveAllTriggers();
+        harness.assertOnBattlefield(player1, "The Grim Captain");
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(firstDinosaur);
+    }
+
+    @Test
+    @DisplayName("The materials are offered with some that pay the cost first")
+    void offersMaterialsThatPayFirst() {
+        harness.addToBattlefield(player1, new ThroneOfTheGrimCaptain());
+        Card vampire = new VampireNoble();
+        harness.setGraveyard(player1, List.of(new ThrashingBrontodon(), new ThrashingBrontodon(),
+                new MerfolkLooter(), new DaringBuccaneer(), vampire));
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.activateAbility(player1, 0, 1, null, null);
+
+        var offered = ((InteractionOptions.MultiCardPick) gd.interaction.activeInteraction().legalOptions())
+                .validCardIds();
+        assertThat(offered).hasSize(5);
+        harness.handleMultipleCardsChosen(player1, offered.subList(0, 4));
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "The Grim Captain");
+        assertThat(gd.findExiledCard(vampire.getId())).isNotNull();
     }
 }

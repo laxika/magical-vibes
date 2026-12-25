@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.n.Naturalize;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.InteractionOptions;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -154,5 +155,47 @@ class EyeOfOjerTaqTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, "CREATURE");
         harness.performUntapStep(player1);
+    }
+
+    @Test
+    @DisplayName("Materials that share no card type are refused: the prompt stays open and nothing is paid")
+    void chosenMaterialsWithoutASharedCardTypeAreRefused() {
+        harness.addToBattlefield(player1, new EyeOfOjerTaq());
+        Card creature = new GrizzlyBears();
+        Card shock = new Shock();
+        Card naturalize = new Naturalize();
+        harness.setGraveyard(player1, List.of(creature, shock, naturalize));
+        harness.addMana(player1, ManaColor.COLORLESS, 6);
+        harness.activateAbility(player1, 0, 1, null, null);
+        PendingInteraction prompt = gd.interaction.activeInteraction();
+
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1,
+                List.of(creature.getId(), shock.getId())))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("share a card type");
+
+        assertThat(gd.interaction.activeInteraction()).isSameAs(prompt);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(6);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(creature, shock, naturalize);
+        harness.assertOnBattlefield(player1, "Eye of Ojer Taq");
+
+        harness.handleMultipleCardsChosen(player1, List.of(shock.getId(), naturalize.getId()));
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(creature);
+    }
+
+    @Test
+    @DisplayName("The materials are offered with two that share a card type first")
+    void offersMaterialsSharingACardTypeFirst() {
+        harness.addToBattlefield(player1, new EyeOfOjerTaq());
+        Card creature = new GrizzlyBears();
+        Card shock = new Shock();
+        Card naturalize = new Naturalize();
+        harness.setGraveyard(player1, List.of(creature, shock, naturalize));
+        harness.addMana(player1, ManaColor.COLORLESS, 6);
+
+        harness.activateAbility(player1, 0, 1, null, null);
+
+        assertThat(((InteractionOptions.MultiCardPick) gd.interaction.activeInteraction().legalOptions())
+                .validCardIds()).containsExactly(shock.getId(), naturalize.getId(), creature.getId());
     }
 }

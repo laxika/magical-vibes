@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -191,8 +192,8 @@ class Vault21HouseGambitTest extends BaseCardTest {
 
         triggerChapter();
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).containsExactly(
                 bearsA.getId(), bearsB.getId(), giantsA.getId(), giantsB.getId(), unique.getId());
         harness.handleMultipleCardsChosen(player1,
@@ -216,5 +217,23 @@ class Vault21HouseGambitTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
         resolveAllTriggers();
+    }
+
+    @Test
+    @DisplayName("Chapter III shows the opponent only the cards that are revealed")
+    void chapterIIIKeepsUnrevealedCardsHidden() {
+        Card kept = new HillGiant();
+        Card bears = new GrizzlyBears();
+        Card otherBears = new GrizzlyBears();
+        addSaga(2);
+        harness.setHand(player1, List.of(kept, bears, otherBears));
+
+        triggerChapter();
+        assertHiddenFrom(player2, kept, bears);
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), otherBears.getId()));
+
+        assertThat(findPermanents(player1, "Treasure")).hasSize(2);
+        assertHiddenFrom(player2, kept);
+        assertThat(gameLogContains(bears.getName())).isTrue();
     }
 }

@@ -37,8 +37,8 @@ class MartyrOfFrostTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.activateAbility(player1, 0, 2, druid.getId());
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactly(firstBlueCard.getId(), secondBlueCard.getId());
 

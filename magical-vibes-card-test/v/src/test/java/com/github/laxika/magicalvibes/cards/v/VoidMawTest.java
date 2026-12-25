@@ -114,8 +114,8 @@ class VoidMawTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.activateAbility(player1, mawIndex, 0, null, null);
 
-        PendingInteraction.PutCardExiledWithSourceIntoGraveyardCostChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PutCardExiledWithSourceIntoGraveyardCostChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(
                 first.getCard().getId(), second.getCard().getId());

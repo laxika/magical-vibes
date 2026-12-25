@@ -87,8 +87,8 @@ class BattlefieldScroungerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
 
-        PendingInteraction.ActivatedAbilityGraveyardLibraryCostChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.ActivatedAbilityGraveyardLibraryCostChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         harness.handleMultipleCardsChosen(player1, selected.stream().map(Card::getId).toList());
         harness.passBothPriorities();
@@ -131,11 +131,11 @@ class BattlefieldScroungerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
 
-        PendingInteraction.ActivatedAbilityGraveyardLibraryCostChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.ActivatedAbilityGraveyardLibraryCostChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.minimumCards()).isEqualTo(3);
-        assertThat(choice.maximumCards()).isEqualTo(3);
+        assertThat(choice.count().min()).isEqualTo(3);
+        assertThat(choice.count().max()).isEqualTo(3);
         assertThat(choice.validCardIds()).containsExactlyElementsOf(
                 graveyard.stream().map(Card::getId).toList());
         harness.handleMultipleCardsChosen(player1, selected.stream().map(Card::getId).toList());
@@ -187,7 +187,7 @@ class BattlefieldScroungerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         assertThat(gd.interaction.activeInteraction(
-                PendingInteraction.ActivatedAbilityGraveyardLibraryCostChoice.class)).isNotNull();
+                PendingInteraction.CardPick.class)).isNotNull();
         harness.handleMultipleCardsChosen(player1, selected.stream().map(Card::getId).toList());
         harness.passBothPriorities();
 

@@ -29,12 +29,14 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /**
  * Pays {@link CraftMaterialCost}, the materials of a craft ability (CR 702.167a): other permanents its payer controls
@@ -75,11 +77,7 @@ public class CraftMaterialCostHandler implements CostHandler<CraftMaterialCost> 
 
     @Override
     public boolean canPay(CostContext context, CraftMaterialCost cost, int xValue) {
-        List<Card> candidates = candidateCards(context, cost);
-        return candidates.size() >= cost.minimumCount()
-                && canSatisfyRequiredSubtypes(context.gameData(), candidates, cost)
-                && (!cost.requiresSharedCardType()
-                || canSatisfySharedCardType(context.gameData(), candidates, context.payerId()));
+        return !payingMaterials(context, materialCards(context, cost), cost).isEmpty();
     }
 
     /** The other permanents the payer controls and the cards in their graveyard that may be materials. */
@@ -100,8 +98,16 @@ public class CraftMaterialCostHandler implements CostHandler<CraftMaterialCost> 
         return new CostObjects(permanents, List.of(), graveyardCards);
     }
 
-    /** The cards of every material that may be chosen: each permanent's card, then each graveyard card. */
+    /** The cards of every material that may be chosen, as few as pay the cost before the others. */
     public List<Card> candidateCards(CostContext context, CraftMaterialCost cost) {
+        List<Card> cards = materialCards(context, cost);
+        Set<Card> ordered = new LinkedHashSet<>(payingMaterials(context, cards, cost));
+        ordered.addAll(cards);
+        return List.copyOf(ordered);
+    }
+
+    /** Each permanent's card, then each graveyard card. */
+    private List<Card> materialCards(CostContext context, CraftMaterialCost cost) {
         CostObjects candidates = candidates(context, cost, 0);
         List<Card> cards = new ArrayList<>();
         for (UUID permanentId : candidates.permanentIds()) {
@@ -170,7 +176,7 @@ public class CraftMaterialCostHandler implements CostHandler<CraftMaterialCost> 
         }
         if (!canAssignSubtypes(subtypes, cost.requiredSubtypes(), 0, new boolean[subtypes.size()])
                 || cost.requiresSharedCardType()
-                && !canSatisfySharedCardType(gameData, materials, context.payerId())) {
+                && twoSharingCardType(gameData, materials, context.payerId()).isEmpty()) {
             return Optional.of(GameText.plain(cannotPayMessage(cost)));
         }
         return Optional.empty();
@@ -313,9 +319,17 @@ public class CraftMaterialCostHandler implements CostHandler<CraftMaterialCost> 
                 || !card.getActivatedAbilities(Zone.HAND).isEmpty();
     }
 
-    private boolean canSatisfyRequiredSubtypes(GameData gameData, List<Card> candidates, CraftMaterialCost cost) {
+    /** As few of {@code candidates} as pay {@code cost}, or none when they can't. */
+    private List<Card> payingMaterials(CostContext context, List<Card> candidates, CraftMaterialCost cost) {
+        GameData gameData = context.gameData();
+        if (candidates.size() < cost.minimumCount()) {
+            return List.of();
+        }
+        if (cost.requiresSharedCardType()) {
+            return twoSharingCardType(gameData, candidates, context.payerId());
+        }
         if (cost.requiredSubtypes().isEmpty()) {
-            return true;
+            return candidates.subList(0, cost.minimumCount());
         }
         List<Set<CardSubtype>> candidateSubtypes = candidates.stream()
                 .map(card -> {
@@ -323,20 +337,24 @@ public class CraftMaterialCostHandler implements CostHandler<CraftMaterialCost> 
                     return permanent == null ? subtypesOf(gameData, card, cost) : subtypesOf(gameData, permanent, cost);
                 })
                 .toList();
-        return canAssignSubtypes(candidateSubtypes, cost.requiredSubtypes(), 0,
-                new boolean[candidateSubtypes.size()]);
+        boolean[] used = new boolean[candidates.size()];
+        if (!canAssignSubtypes(candidateSubtypes, cost.requiredSubtypes(), 0, used)) {
+            return List.of();
+        }
+        return IntStream.range(0, used.length).filter(index -> used[index]).mapToObj(candidates::get).toList();
     }
 
-    private boolean canSatisfySharedCardType(GameData gameData, List<Card> candidates, UUID playerId) {
+    /** The first two of {@code candidates} that share a card type, or none. */
+    private List<Card> twoSharingCardType(GameData gameData, List<Card> candidates, UUID playerId) {
         for (int first = 0; first < candidates.size(); first++) {
             Set<CardType> firstTypes = cardTypes(gameData, candidates.get(first), playerId);
             for (int second = first + 1; second < candidates.size(); second++) {
                 if (cardTypes(gameData, candidates.get(second), playerId).stream().anyMatch(firstTypes::contains)) {
-                    return true;
+                    return List.of(candidates.get(first), candidates.get(second));
                 }
             }
         }
-        return false;
+        return List.of();
     }
 
     private Set<CardType> cardTypes(GameData gameData, Card card, UUID playerId) {

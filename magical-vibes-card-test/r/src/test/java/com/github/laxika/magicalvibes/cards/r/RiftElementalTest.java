@@ -58,8 +58,8 @@ class RiftElementalTest extends BaseCardTest {
 
         harness.activateAbility(player1, battlefieldIndex(source), null, null);
 
-        PendingInteraction.RemoveTimeCounterCostChoice choice =
-                (PendingInteraction.RemoveTimeCounterCostChoice) gd.interaction.activeInteraction();
+        PendingInteraction.CardPick choice =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(choice.validCardIds()).containsExactly(permanent.getCard().getId(), suspended.getId());
         harness.handleMultipleCardsChosen(player1, List.of(suspended.getId()));
         harness.passBothPriorities();
@@ -234,5 +234,27 @@ class RiftElementalTest extends BaseCardTest {
 
     private int battlefieldIndex(Permanent permanent) {
         return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
+    }
+
+    @Test
+    @DisplayName("A card without a time counter is refused: the prompt stays open and no counter is removed")
+    void cardThatWasNotOfferedIsRefused() {
+        Permanent source = readySource();
+        Permanent permanent = harness.addToBattlefieldAndReturn(player1, new BlindPhantasm());
+        permanent.setCounterCount(CounterType.TIME, 1);
+        ArcBlade suspended = suspendedCard(player1, 2);
+        addActivationMana();
+        harness.activateAbility(player1, battlefieldIndex(source), null, null);
+        PendingInteraction prompt = gd.interaction.activeInteraction();
+
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(source.getCard().getId())))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.interaction.activeInteraction()).isSameAs(prompt);
+        assertThat(permanent.getCounterCount(CounterType.TIME)).isEqualTo(1);
+        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(suspended.getId(), 2);
+        harness.handleMultipleCardsChosen(player1, List.of(permanent.getCard().getId()));
+        assertThat(permanent.getCounterCount(CounterType.TIME)).isZero();
+        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(suspended.getId(), 2);
     }
 }

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftCardFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -232,6 +233,19 @@ public sealed interface CardChoiceContext {
      * the resolving spell or ability instructs, with whatever the step has already determined filled in.
      */
     record ForEffect(CardEffect effect) implements CardChoiceContext {
+    }
+
+    /**
+     * The chosen cards pay {@code cost} for the activation {@link GameData#pendingActivation} holds: cards in the
+     * deciding player's hand, in a graveyard or in exile, spells on the stack, or permanents, each named by its card.
+     * A choice that doesn't pay the cost is refused, and nothing is paid until the activation is made again with one
+     * that does (CR 601.2h via 602.2b).
+     */
+    record ActivationCost(CostEffect cost) implements CardChoiceContext {
+    }
+
+    /** The chosen hand cards are revealed, and the permanent {@code entry} puts enters amplified by them (CR 702.38a). */
+    record AmplifyReveal(BattlefieldEntryRequest entry) implements CardChoiceContext {
     }
 
     /** The chosen cards form the first pile of the exiled cards being separated, and the others the second. */

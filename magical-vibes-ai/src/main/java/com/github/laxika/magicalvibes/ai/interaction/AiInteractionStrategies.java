@@ -28,9 +28,6 @@ public final class AiInteractionStrategies {
         register(new HandCardPickAiStrategy());
         register(new CardPickAiStrategy());
         register(new CommanderReturnChoiceAiStrategy());
-        register(new ExileInstantOrSorcerySpellCostChoiceAiStrategy());
-        register(new PutCardExiledWithSourceIntoGraveyardCostChoiceAiStrategy());
-        register(new RevealAnyNumberOfCardsFromHandChoiceAiStrategy());
         register(new DoomsdayChoiceAiStrategy());
         register(new SearchLibraryAndOrGraveyardChoiceAiStrategy());
         register(new AndOrSearchZonesChoiceAiStrategy());
@@ -47,10 +44,6 @@ public final class AiInteractionStrategies {
         register(new AlternatingHandExileChoiceAiStrategy());
         register(new GraveyardChoiceAiStrategy());
         register(new GraveyardExileCostChoiceAiStrategy());
-        register(new ActivatedAbilityGraveyardExileCostChoiceAiStrategy());
-        register(new RemoveTimeCounterCostChoiceAiStrategy());
-        register(new CraftMaterialChoiceAiStrategy());
-        register(new ActivatedAbilityGraveyardLibraryCostChoiceAiStrategy());
         register(new LibraryRevealChoiceAiStrategy());
         register(new LibrarySearchAiStrategy());
         register(new LibrarySearchDestinationChoiceAiStrategy());
@@ -58,7 +51,6 @@ public final class AiInteractionStrategies {
         register(new YesNoPickAiStrategy());
         register(new MaySearchLibraryChoiceAiStrategy());
         register(new CombatDamageAssignmentAiStrategy());
-        register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.PutOpponentOwnedExiledCardIntoGraveyardCostChoice.class, 1));
     }
 
     private AiInteractionStrategies() {

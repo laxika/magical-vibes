@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.service.effect.GainableAbilities;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedUnlessEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileUncastEnteringCreaturesEffect;
@@ -758,20 +759,22 @@ public class BattlefieldPlacementService {
         if (!amplify.mayRevealCardsEnteringTogether()) {
             notRevealable.addAll(PreEntryChoiceSupport.cardIdsEnteringTogether(gameData));
         }
-        List<UUID> validIds = gameQueryService.withEnteringPermanent(gameData, request.controllerId(), permanent,
+        List<Card> revealable = gameQueryService.withEnteringPermanent(gameData, request.controllerId(), permanent,
                 () -> gameData.playerHands.getOrDefault(request.controllerId(), List.of()).stream()
                         .filter(card -> !notRevealable.contains(card.getId()))
                         .filter(card -> predicateEvaluationService.matchesCardPredicate(
                                 card, amplify.filter(), permanent.getCard().getId(), gameData,
                                 request.controllerId(), null, null, null, permanent))
-                        .map(Card::getId).toList());
-        if (validIds.isEmpty()) {
+                        .toList());
+        if (revealable.isEmpty()) {
             permanent.setAmplifyRevealedCards(0);
             return false;
         }
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.RevealAnyNumberOfCardsFromHandChoice(
-                request.controllerId(), validIds, GameText.of(FaceDownVisibility.ref(gameData, permanent)), null,
-                request));
+        interactionHandlerRegistry.begin(gameData, PendingInteraction.CardPick.upTo(
+                revealable.size(), request.controllerId(), revealable, GameText.builder()
+                        .text("Choose any number of cards to reveal from your hand for ")
+                        .ref(FaceDownVisibility.ref(gameData, permanent)).text(".").build(),
+                new CardChoiceContext.AmplifyReveal(request)));
         return true;
     }
 

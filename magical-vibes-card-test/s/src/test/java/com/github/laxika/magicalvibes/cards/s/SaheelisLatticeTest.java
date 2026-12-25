@@ -56,7 +56,7 @@ class SaheelisLatticeTest extends BaseCardTest {
         addCraftMana();
 
         harness.activateAbility(player1, 0, null, null);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CraftMaterialChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1,
                 List.of(battlefieldDinosaur.getCard().getId(), graveyardDinosaur.getId()));
         harness.passBothPriorities();

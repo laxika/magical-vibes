@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.g;
 
 import com.github.laxika.magicalvibes.cards.w.WitheredWretch;
+import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.InteractionState;
@@ -31,8 +33,8 @@ class GhastlyRemainsTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactly(firstZombie.getId(), secondZombie.getId());
 
@@ -55,8 +57,8 @@ class GhastlyRemainsTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactly(firstZombie.getId(), secondZombie.getId());
 
@@ -109,15 +111,15 @@ class GhastlyRemainsTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice original = gd.interaction
-                .activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+        PendingInteraction.CardPick original = gd.interaction
+                .activeInteraction(PendingInteraction.CardPick.class);
         InteractionState copy = gd.simulationCopy().interaction;
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice copied = copy
-                .activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
-        copied.amplifyEntry().permanent().setAmplifyRevealedCards(1);
+        PendingInteraction.CardPick copied = copy
+                .activeInteraction(PendingInteraction.CardPick.class);
+        amplifiedEntry(copied).permanent().setAmplifyRevealedCards(1);
 
-        assertThat(original.amplifyEntry().permanent().getAmplifyRevealedCards()).isNull();
-        assertThat(copied.amplifyEntry().permanent()).isNotSameAs(original.amplifyEntry().permanent());
+        assertThat(amplifiedEntry(original).permanent().getAmplifyRevealedCards()).isNull();
+        assertThat(amplifiedEntry(copied).permanent()).isNotSameAs(amplifiedEntry(original).permanent());
     }
 
     @Test
@@ -175,5 +177,9 @@ class GhastlyRemainsTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Ghastly Remains");
         harness.assertInHand(player1, "Goblin Turncoat");
         assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    private static BattlefieldEntryRequest amplifiedEntry(PendingInteraction.CardPick reveal) {
+        return ((CardChoiceContext.AmplifyReveal) reveal.context()).entry();
     }
 }

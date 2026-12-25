@@ -32,7 +32,7 @@ class CanopyCrawlerTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, gd.interaction
-                .activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class).validCardIds());
+                .activeInteraction(PendingInteraction.CardPick.class).validCardIds());
 
         assertThat(findPermanent(player1, "Canopy Crawler").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
                 .isEqualTo(2);
@@ -67,8 +67,8 @@ class CanopyCrawlerTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactly(firstBeast.getId(), secondBeast.getId());
 

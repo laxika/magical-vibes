@@ -33,8 +33,8 @@ class MartyrOfSporesTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 2, target.getId());
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactly(firstGreenCard.getId(), secondGreenCard.getId());
 
@@ -104,14 +104,14 @@ class MartyrOfSporesTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, target.getId());
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactly(greenCard.getId());
 
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(nonGreenCard.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Invalid card ID");
+                .hasMessageContaining("Invalid selection");
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(martyr);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
 

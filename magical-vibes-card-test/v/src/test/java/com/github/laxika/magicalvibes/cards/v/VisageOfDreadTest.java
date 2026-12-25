@@ -170,7 +170,7 @@ class VisageOfDreadTest extends BaseCardTest {
         addCraftMana();
 
         harness.activateAbility(player1, 0, null, null);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CraftMaterialChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(first.getCard().getId(), second.getCard().getId()));
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, false);

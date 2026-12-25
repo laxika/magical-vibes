@@ -32,8 +32,8 @@ class TenthDistrictHeroTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 0, null, null);
 
-        PendingInteraction.ActivatedAbilityGraveyardExileCostChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.ActivatedAbilityGraveyardExileCostChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).containsExactly(evidence.getId());
         harness.handleMultipleCardsChosen(player1, List.of(evidence.getId()));
         harness.passBothPriorities();

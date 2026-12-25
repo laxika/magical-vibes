@@ -123,7 +123,7 @@ class CoinOfFateTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         assertThat(gd.interaction.activeInteraction(
-                PendingInteraction.ActivatedAbilityGraveyardExileCostChoice.class)).isNotNull();
+                PendingInteraction.CardPick.class)).isNotNull();
         harness.handleMultipleCardsChosen(player1, List.of(returnedCard.getId(), bottomCard.getId()));
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(unchosenCard, land, coin.getCard())

@@ -56,8 +56,8 @@ class ShelobDreadWeaverTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 0, null, null);
 
-        PendingInteraction.PutCardExiledWithSourceIntoGraveyardCostChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PutCardExiledWithSourceIntoGraveyardCostChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(creature.getId(), secondCreature.getId());
 

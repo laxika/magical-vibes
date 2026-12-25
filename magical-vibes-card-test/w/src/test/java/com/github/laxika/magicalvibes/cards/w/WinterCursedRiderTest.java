@@ -84,7 +84,7 @@ class WinterCursedRiderTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbility(player1, 0, 0, 2, null);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ActivatedAbilityGraveyardExileCostChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(artifactInGraveyard.getId(), relicInGraveyard.getId()));
         harness.passBothPriorities();
 

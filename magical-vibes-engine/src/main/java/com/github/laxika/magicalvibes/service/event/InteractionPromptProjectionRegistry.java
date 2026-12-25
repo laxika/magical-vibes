@@ -93,14 +93,6 @@ public class InteractionPromptProjectionRegistry {
         registerForRecipient(PendingInteraction.YesNoPick.class, (gameData, interaction, recipientId) ->
                 InteractionPromptMessage.acceptDecline(
                         interaction.prompt().renderFor(recipientId), interaction.canPay(), null));
-        register(PendingInteraction.ExileInstantOrSorcerySpellCostChoice.class,
-                this::projectExileInstantOrSorcerySpellCostChoice);
-        register(PendingInteraction.PutCardExiledWithSourceIntoGraveyardCostChoice.class,
-                this::projectPutCardExiledWithSourceIntoGraveyardCostChoice);
-        register(PendingInteraction.PutOpponentOwnedExiledCardIntoGraveyardCostChoice.class,
-                this::projectPutOpponentOwnedExiledCardIntoGraveyardCostChoice);
-        registerForRecipient(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class,
-                this::projectRevealAnyNumberOfCardsFromHandChoice);
         register(PendingInteraction.DoomsdayChoice.class, this::projectDoomsdayChoice);
         register(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class,
                 this::projectSearchLibraryAndOrGraveyardChoice);
@@ -121,8 +113,6 @@ public class InteractionPromptProjectionRegistry {
         registerForRecipient(PendingInteraction.MultiGraveyardChoice.class, this::projectMultiGraveyardChoice);
         register(PendingInteraction.CommanderReturnChoice.class, (game, choice) -> InteractionPromptMessage.acceptDecline(
                 "Return " + choice.card().getName() + " from " + choice.fromZone().name().toLowerCase() + " to the command zone?", true, null));
-        register(PendingInteraction.RemoveTimeCounterCostChoice.class,
-                this::projectRemoveTimeCounterCostChoice);
         registerForRecipient(PendingInteraction.ColorChoice.class, this::projectColorChoice);
         register(PendingInteraction.RevealedHandChoice.class, this::projectRevealedHandChoice);
         register(PendingInteraction.RevealCardsDiscardChoice.class,
@@ -132,11 +122,6 @@ public class InteractionPromptProjectionRegistry {
         register(PendingInteraction.GraveyardChoice.class, this::projectGraveyardChoice);
         register(PendingInteraction.GraveyardExileCostChoice.class,
                 this::projectGraveyardExileCostChoice);
-        register(PendingInteraction.ActivatedAbilityGraveyardExileCostChoice.class,
-                this::projectActivatedAbilityGraveyardExileCostChoice);
-        registerForRecipient(PendingInteraction.CraftMaterialChoice.class, this::projectCraftMaterialChoice);
-        register(PendingInteraction.ActivatedAbilityGraveyardLibraryCostChoice.class,
-                this::projectActivatedAbilityGraveyardLibraryCostChoice);
         register(PendingInteraction.HandCardChoice.class,
                 (gameData, interaction) -> projectHandChoice(interaction, interaction.prompt(), true));
         registerForRecipient(PendingInteraction.HandCardPick.class, this::projectHandCardPick);
@@ -353,73 +338,6 @@ public class InteractionPromptProjectionRegistry {
                 interaction.description().renderFor(recipientId), canPay, interaction.manaCost());
     }
 
-    private InteractionPromptMessage projectExileInstantOrSorcerySpellCostChoice(
-            GameData gameData, PendingInteraction.ExileInstantOrSorcerySpellCostChoice interaction) {
-        List<CardView> cards = gameData.stack.stream()
-                .filter(entry -> interaction.validCardIds().contains(entry.getCard().getId()))
-                .map(StackEntry::getCard)
-                .map(card -> cardView(gameData, card))
-                .toList();
-        return InteractionPromptMessage.multiCardPick(
-                interaction.validCardIds(), cards, 1,
-                interaction.anySpell()
-                        ? "Choose a spell you control to exile as an activation cost."
-                        : "Choose an instant or sorcery spell you control to exile as an activation cost.");
-    }
-
-    private InteractionPromptMessage projectPutCardExiledWithSourceIntoGraveyardCostChoice(
-            GameData gameData,
-            PendingInteraction.PutCardExiledWithSourceIntoGraveyardCostChoice interaction) {
-        return InteractionPromptMessage.multiCardPick(
-                interaction.validCardIds(),
-                exiledCardViews(gameData, interaction.decidingPlayerId(), interaction.validCardIds()),
-                1,
-                "Choose a card exiled with this permanent to put into its owner's graveyard as an activation cost.");
-    }
-
-    private InteractionPromptMessage projectPutOpponentOwnedExiledCardIntoGraveyardCostChoice(
-            GameData gameData,
-            PendingInteraction.PutOpponentOwnedExiledCardIntoGraveyardCostChoice interaction) {
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()),
-                exiledCardViews(gameData, interaction.decidingPlayerId(), interaction.validCardIds()),
-                1,
-                "Choose a card an opponent owns from exile to put into that player's graveyard as an activation cost.");
-    }
-
-    /**
-     * The reveal as {@code recipientId} reads it: the permanent or card it is for is named only to a recipient who may
-     * look at it (CR 708.5, 708.6).
-     */
-    private InteractionPromptMessage projectRevealAnyNumberOfCardsFromHandChoice(
-            GameData gameData, PendingInteraction.RevealAnyNumberOfCardsFromHandChoice interaction,
-            UUID recipientId) {
-        String cardName = renderFor(interaction.cardName(), recipientId);
-        List<Card> hand = gameData.playerHands.get(interaction.playerId());
-        List<CardView> cardViews = hand == null ? List.of() : hand.stream()
-                .filter(card -> interaction.validCardIds().contains(card.getId()))
-                .map(card -> cardView(gameData, card))
-                .toList();
-        if (interaction.duplicateManaValueRevealContext() != null) {
-            return InteractionPromptMessage.multiCardPick(
-                    new ArrayList<>(interaction.validCardIds()), cardViews,
-                    Math.min(interaction.duplicateManaValueRevealContext().maxCount(),
-                            interaction.validCardIds().size()),
-                    "Choose up to " + interaction.duplicateManaValueRevealContext().maxCount()
-                            + " cards to reveal from your hand for " + cardName + ".");
-        }
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()), cardViews,
-                interaction.activatedAbilityContext() == null
-                        ? interaction.validCardIds().size()
-                        : interaction.activatedAbilityContext().cardCount(),
-                (interaction.activatedAbilityContext() == null
-                        ? "Choose any number of cards to reveal from your hand for "
-                        : "Choose " + interaction.activatedAbilityContext().cardCount()
-                                + " cards to reveal from your hand for ")
-                        + cardName + ".");
-    }
-
     private InteractionPromptMessage projectDoomsdayChoice(
             GameData gameData, PendingInteraction.DoomsdayChoice interaction) {
         return InteractionPromptMessage.multiCardPick(
@@ -627,31 +545,6 @@ public class InteractionPromptProjectionRegistry {
                 renderFor(interaction.prompt(), recipientId));
     }
 
-    private InteractionPromptMessage projectRemoveTimeCounterCostChoice(
-            GameData gameData, PendingInteraction.RemoveTimeCounterCostChoice interaction) {
-        List<CardView> cardViews = new ArrayList<>();
-        List<Card> battlefieldCards = gameData.playerBattlefields
-                .getOrDefault(interaction.playerId(), List.of())
-                .stream()
-                .filter(permanent -> permanent.getCounterCount(
-                        com.github.laxika.magicalvibes.model.CounterType.TIME) > 0)
-                .map(Permanent::getCard)
-                .toList();
-        addMatchingCardViews(gameData, cardViews, battlefieldCards, interaction.validCardIds());
-        synchronized (gameData.exiledCards) {
-            gameData.exiledCards.stream()
-                    .filter(entry -> interaction.playerId().equals(entry.ownerId()))
-                    .filter(entry -> interaction.validCardIds().contains(entry.card().getId()))
-                    .filter(entry -> gameData.exiledCardHasCounter(
-                            entry.card().getId(), com.github.laxika.magicalvibes.model.CounterType.TIME))
-                    .map(ExiledCardEntry::card)
-                    .map(card -> exiledCardView(gameData, interaction.decidingPlayerId(), card))
-                    .forEach(cardViews::add);
-        }
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()), cardViews, 1, interaction.prompt());
-    }
-
     /**
      * The choice as {@code recipientId} reads it: the prompt and each option label rendered for that player, so a
      * face-down object is named only to a recipient who may look at it (CR 708.5, 708.6). The labels come from
@@ -768,27 +661,6 @@ public class InteractionPromptProjectionRegistry {
             GameData gameData, PendingInteraction.GraveyardExileCostChoice interaction) {
         return InteractionPromptMessage.graveyardIndexPick(
                 interaction.validIndices(), interaction.prompt(), false);
-    }
-
-    private InteractionPromptMessage projectActivatedAbilityGraveyardExileCostChoice(
-            GameData gameData, PendingInteraction.ActivatedAbilityGraveyardExileCostChoice interaction) {
-        return InteractionPromptMessage.multiCardPick(
-                interaction.validCardIds(), cardViews(gameData, interaction.cards()), interaction.minimumCards(),
-                interaction.maximumCards(), interaction.prompt());
-    }
-
-    /** The craft material pick, naming the crafting permanent as {@code recipientId} may see it (CR 708.5). */
-    private InteractionPromptMessage projectCraftMaterialChoice(
-            GameData gameData, PendingInteraction.CraftMaterialChoice interaction, UUID recipientId) {
-        return InteractionPromptMessage.multiCardPick(
-                interaction.validCardIds(), cardViews(gameData, interaction.cards()), interaction.minimumCards(),
-                interaction.maximumCards(), renderFor(interaction.prompt(), recipientId));
-    }
-
-    private InteractionPromptMessage projectActivatedAbilityGraveyardLibraryCostChoice(
-            GameData gameData, PendingInteraction.ActivatedAbilityGraveyardLibraryCostChoice interaction) {
-        return InteractionPromptMessage.multiCardPick(
-                interaction.validCardIds(), cardViews(gameData, interaction.cards()), interaction.cards().size(), interaction.prompt());
     }
 
     private InteractionPromptMessage projectHandChoice(
@@ -1011,18 +883,6 @@ public class InteractionPromptProjectionRegistry {
                 interaction.count().max(), interaction.prompt().renderFor(recipientId));
     }
 
-    /** The exiled cards as {@code viewerId} may see them: a face-down one nameless (CR 406.3). */
-    private List<CardView> exiledCardViews(GameData gameData, UUID viewerId, List<UUID> cardIds) {
-        List<CardView> views = new ArrayList<>();
-        for (UUID cardId : cardIds) {
-            ExiledCardEntry entry = gameData.findExiledCard(cardId);
-            if (entry != null) {
-                views.add(exiledCardView(gameData, viewerId, entry.card()));
-            }
-        }
-        return views;
-    }
-
     /** {@code card} as {@code viewerId} may see it, if it is in exile face down without its characteristics. */
     private CardView exiledCardView(GameData gameData, UUID viewerId, Card card) {
         return maySee(gameData, viewerId, card)
@@ -1073,14 +933,6 @@ public class InteractionPromptProjectionRegistry {
                     .ifPresent(cards::add);
         }
         return cards;
-    }
-
-    private void addMatchingCardViews(
-            GameData gameData, List<CardView> target, List<Card> cards, List<UUID> validCardIds) {
-        cards.stream()
-                .filter(card -> validCardIds.contains(card.getId()))
-                .map(card -> cardView(gameData, card))
-                .forEach(target::add);
     }
 
     private static boolean isCardNameChoice(ChoiceContext context) {

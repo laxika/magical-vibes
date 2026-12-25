@@ -159,7 +159,7 @@ class FaceDownRemainingPromptTest extends BaseCardTest {
                     "{T}, Reveal two cards from your hand that share a color: Draw a card."));
             harness.activateAbilityOfPermanent(player1, angel, 0, null, null);
 
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class)
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)
                     .playerId()).isEqualTo(player1.getId());
             assertThat(harness.promptText(player1))
                     .isEqualTo("Choose 2 cards to reveal from your hand for Exalted Angel.");

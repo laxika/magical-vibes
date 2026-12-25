@@ -60,8 +60,8 @@ class OracleOfDustTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
 
-        PendingInteraction.PutOpponentOwnedExiledCardIntoGraveyardCostChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PutOpponentOwnedExiledCardIntoGraveyardCostChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).containsExactly(first.getId(), second.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(second.getId()));

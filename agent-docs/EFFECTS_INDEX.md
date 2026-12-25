@@ -2667,8 +2667,7 @@ cardsThisWay(CHOOSE))` + the token `.withAmount(AmountThisWay.revealedCards(crea
 `RevealUpToFiveNonlandCardsFromHandThenCreateTreasureTokensEffect()` makes the controller
 choose up to five nonland cards from hand and publicly reveals the selected cards. It then creates
 one Treasure for every revealed card whose mana value is shared by at least one other revealed card.
-The choice reuses `PendingInteraction.RevealAnyNumberOfCardsFromHandChoice` with a dedicated
-duplicate-mana-value resolution context.
+The choice is a `PendingInteraction.CardPick` with a `CardChoiceContext.ForEffect`.
 
 `ChooseCardEffect` (hand) + `RevealCardsFromHandEffect` + the put step makes the controller
 reveal one chosen card from hand. If it shares a name with any permanent on any battlefield, the

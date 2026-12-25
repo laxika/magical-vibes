@@ -38,8 +38,8 @@ class MartyrOfBonesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         activate(martyr, 2, List.of(firstGraveyardCard.getId(), secondGraveyardCard.getId()));
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactly(firstBlackCard.getId(), secondBlackCard.getId());
 
@@ -84,8 +84,8 @@ class MartyrOfBonesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         activate(martyr, 1, List.of());
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactly(blackCard.getId());
 
@@ -108,14 +108,14 @@ class MartyrOfBonesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         activate(martyr, 1, List.of());
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactly(blackCard.getId());
 
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(nonBlackCard.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Invalid card ID");
+                .hasMessageContaining("Invalid selection");
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(martyr);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);

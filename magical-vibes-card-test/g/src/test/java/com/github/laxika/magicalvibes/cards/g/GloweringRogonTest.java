@@ -31,8 +31,8 @@ class GloweringRogonTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactly(firstBeast.getId(), secondBeast.getId());
 
@@ -70,8 +70,8 @@ class GloweringRogonTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactly(firstBeast.getId(), secondBeast.getId());
 
@@ -94,8 +94,8 @@ class GloweringRogonTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactly(firstBeast.getId(), secondBeast.getId());
 
@@ -118,8 +118,8 @@ class GloweringRogonTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactly(beast.getId(), changeling.getId());
 
@@ -142,8 +142,8 @@ class GloweringRogonTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactly(otherCopy.getId(), beast.getId());
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
@@ -165,8 +165,8 @@ class GloweringRogonTest extends BaseCardTest {
 
         harness.enterBattlefieldAndReturn(player1, card);
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactly(beast.getId());
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
@@ -182,5 +182,22 @@ class GloweringRogonTest extends BaseCardTest {
     private void payMana() {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
+    }
+
+    @Test
+    @DisplayName("A Beast card that isn't revealed for amplify stays hidden from the opponent")
+    void unrevealedBeastStaysHidden() {
+        EnormousBaloth kept = new EnormousBaloth();
+        AvianChangeling shown = new AvianChangeling();
+        harness.setHand(player1, List.of(new GloweringRogon(), kept, shown));
+        payMana();
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        assertHiddenFrom(player2, kept, shown);
+
+        harness.handleMultipleCardsChosen(player1, List.of(shown.getId()));
+
+        assertHiddenFrom(player2, kept);
+        assertThat(gameLogContains(shown.getName())).isTrue();
     }
 }

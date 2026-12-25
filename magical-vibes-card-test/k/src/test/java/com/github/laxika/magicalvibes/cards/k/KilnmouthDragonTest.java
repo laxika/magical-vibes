@@ -33,8 +33,8 @@ class KilnmouthDragonTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactly(firstDragon.getId(), secondDragon.getId());
 
@@ -57,7 +57,7 @@ class KilnmouthDragonTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class))
                 .isNotNull();
         harness.handleMultipleCardsChosen(player1, List.of(firstDragon.getId()));
         harness.passBothPriorities();
@@ -79,8 +79,8 @@ class KilnmouthDragonTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactly(ownDragon.getId());
 
@@ -140,8 +140,8 @@ class KilnmouthDragonTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactly(wizard.getId());
         harness.handleMultipleCardsChosen(player1, List.of(wizard.getId()));
@@ -157,7 +157,7 @@ class KilnmouthDragonTest extends BaseCardTest {
         harness.castFromHand(player1, new KilnmouthDragon(), "{5}{R}{R}");
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class))
                 .isNull();
         assertThat(findPermanent(player1, "Kilnmouth Dragon").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
                 .isZero();
@@ -227,7 +227,7 @@ class KilnmouthDragonTest extends BaseCardTest {
 
         for (int member = 0; member < 2; member++) {
             var reveal = gd.interaction.activeInteraction(
-                    PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+                    PendingInteraction.CardPick.class);
             assertThat(reveal.validCardIds()).containsExactly(staying.getId());
             harness.handleMultipleCardsChosen(player1, List.of(staying.getId()));
         }

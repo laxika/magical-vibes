@@ -8,10 +8,13 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.SelectionCount;
 import com.github.laxika.magicalvibes.model.YesNoContext;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.BidLifeEffect;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
+import com.github.laxika.magicalvibes.model.effect.PutCardExiledWithSourceIntoGraveyardCost;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.networking.message.InteractionPromptMessage;
 import com.github.laxika.magicalvibes.networking.model.InteractionShape;
@@ -211,8 +214,9 @@ class SpecializedInteractionProjectionTest {
         Card third = card("Third");
 
         InteractionPromptMessage message = prompt(
-                new PendingInteraction.ActivatedAbilityGraveyardExileCostChoice(
-                        controllerId, List.of(first, second, third), "Choose two cards.", 2, 2, false));
+                new PendingInteraction.CardPick(controllerId, List.of(first, second, third),
+                        SelectionCount.exactly(2), GameText.plain("Choose two cards."),
+                        new CardChoiceContext.ActivationCost(new CollectEvidenceCost(3))));
 
         assertThat(message.shape()).isEqualTo(InteractionShape.MULTI_CARD_PICK);
         assertThat(message.minCount()).isEqualTo(2);
@@ -292,7 +296,8 @@ class SpecializedInteractionProjectionTest {
         List<UUID> ids = List.of(hidden.getId());
 
         List<PendingInteraction> choices = List.of(
-                new PendingInteraction.PutCardExiledWithSourceIntoGraveyardCostChoice(controllerId, ids),
+                PendingInteraction.CardPick.one(controllerId, List.of(hidden), GameText.plain("Choose"),
+                        new CardChoiceContext.ActivationCost(new PutCardExiledWithSourceIntoGraveyardCost())),
                 PendingInteraction.CardPick.one(controllerId, List.of(hidden), GameText.plain("Choose"),
                         new CardChoiceContext.RemoveTimeCounters(1)),
                 PendingInteraction.CardPick.upTo(1, controllerId, List.of(hidden), GameText.plain("Choose"),

@@ -91,6 +91,24 @@ public class CardRevealService {
         revealToAllPlayers(gameData, subjectPlayerId, GameEventFact.RevealZone.HAND, cards);
     }
 
+    /** {@code playerId} reveals {@code cards}, which they chose in their hand and which stay there (CR 701.20b). */
+    public void revealChosenHandCards(GameData gameData, UUID playerId, List<Card> cards) {
+        String playerName = gameData.playerIdToName.get(playerId);
+        if (cards.isEmpty()) {
+            gameLogService.append(gameData, GameLog.text(playerName + " reveals no cards."));
+            return;
+        }
+        GameLog.Builder reveal = GameLog.builder().text(playerName + " reveals ");
+        for (int i = 0; i < cards.size(); i++) {
+            if (i > 0) {
+                reveal.text(", ");
+            }
+            reveal.card(cards.get(i));
+        }
+        gameLogService.append(gameData, reveal.text(".").build());
+        revealToAllPlayers(gameData, playerId, GameEventFact.RevealZone.HAND, cards);
+    }
+
     /**
      * {@code viewerId} looks at the physical card of a face-down permanent (CR 701.20e): a face-down copy shows its own
      * card, not the one it copied.

@@ -128,7 +128,6 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.SpellEvents;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import java.util.ArrayList;
 import java.util.EnumMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -1279,171 +1278,6 @@ public class AbilityActivationService {
         abilityActivationPipeline.answerCost(gameData, player,
                 key -> CostPayment.graveyardCards(key, List.of(cardIndex)));
     }
-
-    /**
-     * The hand cards {@code cardIds}, chosen to be revealed for a hand-reveal cost: checked against the cost, then the
-     * activation {@link GameData#pendingActivation} holds is made again with them, named by their hand indices.
-     */
-    public void handleActivatedAbilityRevealCardsChosen(
-            GameData gameData, Player player,
-            PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice,
-            List<UUID> cardIds) {
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice activeChoice =
-                gameData.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
-        if (activeChoice == null || !activeChoice.equals(choice)
-                || choice.activatedAbilityContext() == null) {
-            throw new IllegalStateException("Not awaiting activated ability hand reveal cost choice");
-        }
-        if (!player.getId().equals(choice.playerId())) {
-            throw new IllegalStateException("Not your turn to choose");
-        }
-
-        List<Card> hand = gameData.playerHands.getOrDefault(player.getId(), List.of());
-        List<Integer> indices = (cardIds == null ? List.<UUID>of() : cardIds).stream()
-                .map(cardId -> indexOfCard(hand, cardId)).toList();
-        if (indices.contains(-1)) {
-            throw new IllegalStateException(choice.activatedAbilityContext().cardCount() == 2
-                    ? "Must reveal two cards that share a color" : "Selected card is not a valid hand reveal cost");
-        }
-        abilityActivationPipeline.requireAnswerPays(gameData, player, key -> CostPayment.handCards(key, indices));
-        abilityActivationPipeline.answerCost(gameData, player, key -> CostPayment.handCards(key, indices));
-    }
-
-    /**
-     * The graveyard cards {@code cardIds}, chosen to pay a graveyard-exile cost: checked against the cost
-     * {@link GameData#pendingActivation} waits on (the prompt stays open when they don't pay it), then the activation
-     * is made again with them, named by their ids.
-     */
-    public void handleActivatedAbilityGraveyardExileCostChosen(
-            GameData gameData, Player player,
-            PendingInteraction.ActivatedAbilityGraveyardExileCostChoice choice,
-            List<UUID> cardIds) {
-        PendingInteraction.ActivatedAbilityGraveyardExileCostChoice activeChoice =
-                gameData.interaction.activeInteraction(PendingInteraction.ActivatedAbilityGraveyardExileCostChoice.class);
-        if (activeChoice == null || !activeChoice.equals(choice)) {
-            throw new IllegalStateException("Not awaiting activated ability graveyard exile cost choice");
-        }
-        if (!player.getId().equals(choice.playerId())) {
-            throw new IllegalStateException("Not your turn to choose");
-        }
-
-        List<UUID> selectedIds = cardIds == null ? List.of() : List.copyOf(cardIds);
-        if (selectedIds.size() > choice.cards().size()) {
-            throw new IllegalStateException("Too many cards selected");
-        }
-        if (new HashSet<>(selectedIds).size() != selectedIds.size()
-                || !choice.validCardIds().containsAll(selectedIds)) {
-            throw new IllegalStateException("Invalid graveyard card selection");
-        }
-        if (selectedIds.size() < choice.minimumCards() || selectedIds.size() > choice.maximumCards()) {
-            throw new IllegalStateException("Invalid number of graveyard cards selected");
-        }
-        if (choice.singleGraveyard() && !cardsAreFromSingleGraveyard(gameData, selectedIds)) {
-            throw new IllegalStateException("Selected cards must be from a single graveyard");
-        }
-
-        abilityActivationPipeline.requireAnswerPays(gameData, player, key -> CostPayment.cardIds(key, selectedIds));
-        abilityActivationPipeline.answerCost(gameData, player, key -> CostPayment.cardIds(key, selectedIds));
-    }
-
-    /**
-     * The graveyard cards {@code cardIds}, chosen to be put on the bottom of the library as a cost: checked against
-     * the cost, then the activation {@link GameData#pendingActivation} holds is made again with them.
-     */
-    public void handleActivatedAbilityGraveyardLibraryCostChosen(
-            GameData gameData, Player player,
-            PendingInteraction.ActivatedAbilityGraveyardLibraryCostChoice choice,
-            List<UUID> cardIds) {
-        PendingInteraction.ActivatedAbilityGraveyardLibraryCostChoice activeChoice =
-                gameData.interaction.activeInteraction(
-                        PendingInteraction.ActivatedAbilityGraveyardLibraryCostChoice.class);
-        if (activeChoice == null || !activeChoice.equals(choice)) {
-            throw new IllegalStateException("Not awaiting activated ability graveyard library cost choice");
-        }
-        if (!player.getId().equals(choice.playerId())) {
-            throw new IllegalStateException("Not your turn to choose");
-        }
-
-        List<UUID> selectedIds = cardIds == null ? List.of() : List.copyOf(cardIds);
-        if (selectedIds.size() < choice.minimumCards() || selectedIds.size() > choice.maximumCards()
-                || new HashSet<>(selectedIds).size() != selectedIds.size()
-                || !choice.validCardIds().containsAll(selectedIds)) {
-            throw new IllegalStateException("Invalid graveyard card selection");
-        }
-
-        abilityActivationPipeline.requireAnswerPays(gameData, player, key -> CostPayment.cardIds(key, selectedIds));
-        abilityActivationPipeline.answerCost(gameData, player, key -> CostPayment.cardIds(key, selectedIds));
-    }
-
-    /**
-     * The spell {@code cardId}, chosen to be exiled from the stack as a cost: the activation
-     * {@link GameData#pendingActivation} holds is made again with it.
-     */
-    public void handleActivatedAbilityExileInstantOrSorcerySpellCostChosen(
-            GameData gameData, Player player,
-            PendingInteraction.ExileInstantOrSorcerySpellCostChoice choice, UUID cardId) {
-        if (!player.getId().equals(choice.playerId())) {
-            throw new IllegalStateException("Not your turn to choose");
-        }
-        PendingInteraction.ExileInstantOrSorcerySpellCostChoice activeChoice =
-                gameData.interaction.activeInteraction(PendingInteraction.ExileInstantOrSorcerySpellCostChoice.class);
-        if (activeChoice == null || !activeChoice.equals(choice)) {
-            throw new IllegalStateException(choice.anySpell()
-                    ? "Not awaiting spell cost choice"
-                    : "Not awaiting instant or sorcery spell cost choice");
-        }
-        if (!choice.validCardIds().contains(cardId)) {
-            throw new IllegalStateException(choice.anySpell()
-                    ? "Invalid spell choice"
-                    : "Invalid instant or sorcery spell choice");
-        }
-        abilityActivationPipeline.answerCost(gameData, player, key -> CostPayment.card(key, cardId));
-    }
-
-    /**
-     * The card {@code cardId}, exiled with the source and chosen to be put into its owner's graveyard as a cost: the
-     * activation {@link GameData#pendingActivation} holds is made again with it.
-     */
-    public void handlePutCardExiledWithSourceIntoGraveyardCostChosen(
-            GameData gameData, Player player,
-            PendingInteraction.PutCardExiledWithSourceIntoGraveyardCostChoice choice, UUID cardId) {
-        if (!player.getId().equals(choice.playerId())) {
-            throw new IllegalStateException("Not your turn to choose");
-        }
-        PendingInteraction.PutCardExiledWithSourceIntoGraveyardCostChoice activeChoice =
-                gameData.interaction.activeInteraction(
-                        PendingInteraction.PutCardExiledWithSourceIntoGraveyardCostChoice.class);
-        if (activeChoice == null || !activeChoice.equals(choice)) {
-            throw new IllegalStateException("Not awaiting an exiled-card cost choice");
-        }
-        if (!choice.validCardIds().contains(cardId)) {
-            throw new IllegalStateException("Invalid exiled-card cost choice");
-        }
-        abilityActivationPipeline.answerCost(gameData, player, key -> CostPayment.card(key, cardId));
-    }
-
-    /**
-     * The card {@code cardId}, an exiled card an opponent owns chosen to be put into its owner's graveyard as a cost:
-     * the activation {@link GameData#pendingActivation} holds is made again with it.
-     */
-    public void handlePutOpponentOwnedExiledCardIntoGraveyardCostChosen(
-            GameData gameData, Player player,
-            PendingInteraction.PutOpponentOwnedExiledCardIntoGraveyardCostChoice choice, UUID cardId) {
-        if (!player.getId().equals(choice.playerId())) {
-            throw new IllegalStateException("Not your turn to choose");
-        }
-        PendingInteraction.PutOpponentOwnedExiledCardIntoGraveyardCostChoice activeChoice =
-                gameData.interaction.activeInteraction(
-                        PendingInteraction.PutOpponentOwnedExiledCardIntoGraveyardCostChoice.class);
-        if (activeChoice == null || !activeChoice.equals(choice)) {
-            throw new IllegalStateException("Not awaiting an opponent-owned exiled-card cost choice");
-        }
-        if (!choice.validCardIds().contains(cardId)) {
-            throw new IllegalStateException("Invalid exiled-card cost choice");
-        }
-        abilityActivationPipeline.answerCost(gameData, player, key -> CostPayment.card(key, cardId));
-    }
-
 
     /**
      * The index of {@code permanent} on its controller's battlefield, which an ability's "blocking this" target
@@ -2600,31 +2434,6 @@ public class AbilityActivationService {
         return abilityIndex != null ? abilityIndex : 0;
     }
 
-    /**
-     * Completes the activation waiting on its craft materials, {@code cardIds}, once they fit the choice offered.
-     */
-    public void handleCraftMaterialChosen(GameData gameData, Player player,
-                                          PendingInteraction.CraftMaterialChoice choice,
-                                          List<UUID> cardIds) {
-        if (!player.getId().equals(choice.playerId())) {
-            throw new IllegalStateException("Not your turn to choose");
-        }
-        PendingInteraction.CraftMaterialChoice activeChoice =
-                gameData.interaction.activeInteraction(PendingInteraction.CraftMaterialChoice.class);
-        if (activeChoice == null || !activeChoice.equals(choice)) {
-            throw new IllegalStateException("Not awaiting craft material choice");
-        }
-        if (cardIds == null
-                || cardIds.size() < choice.minimumCards()
-                || cardIds.size() > choice.maximumCards()
-                || new HashSet<>(cardIds).size() != cardIds.size()
-                || !choice.validCardIds().containsAll(cardIds)) {
-            throw new IllegalStateException("Choose between " + choice.minimumCards() + " and "
-                    + choice.maximumCards() + " valid craft materials");
-        }
-        abilityActivationPipeline.answerCost(gameData, player, key -> CostPayment.cardIds(key, cardIds));
-    }
-
     private static CounterType pickCounterKind(List<CounterType> kinds, String label) {
         return kinds.stream()
                 .filter(kind -> ChoiceContext.AdjustChosenCounterTypeChoice.counterLabel(kind).equals(label))
@@ -2926,40 +2735,6 @@ public class AbilityActivationService {
         }
     }
 
-    private boolean cardsAreFromSingleGraveyard(GameData gameData, List<UUID> cardIds) {
-        UUID graveyardOwnerId = null;
-        for (UUID cardId : cardIds) {
-            UUID ownerId = findGraveyardOwner(gameData, cardId);
-            if (ownerId == null) {
-                return false;
-            }
-            if (graveyardOwnerId == null) {
-                graveyardOwnerId = ownerId;
-            } else if (!graveyardOwnerId.equals(ownerId)) {
-                return false;
-            }
-        }
-        return graveyardOwnerId != null;
-    }
-
-    private UUID findGraveyardOwner(GameData gameData, UUID cardId) {
-        for (Map.Entry<UUID, List<Card>> entry : gameData.playerGraveyards.entrySet()) {
-            if (entry.getValue().stream().anyMatch(card -> card.getId().equals(cardId))) {
-                return entry.getKey();
-            }
-        }
-        return null;
-    }
-
-    private int indexOfCard(List<Card> cards, UUID cardId) {
-        for (int i = 0; i < cards.size(); i++) {
-            if (cards.get(i).getId().equals(cardId)) {
-                return i;
-            }
-        }
-        return -1;
-    }
-
     /**
      * The words naming the cards a graveyard exile cost takes, with a trailing space ("creature ", "Elf ", "instant or
      * sorcery "), or nothing for any card: a subtype or an any-of-types predicate names itself, otherwise the type.
@@ -3166,14 +2941,6 @@ public class AbilityActivationService {
         List<CounterType> kinds = new ArrayList<>(pending.request().chosenCounterTypes());
         kinds.add(chosen);
         abilityActivationPipeline.answer(gameData, player, builder -> builder.chosenCounterTypes(kinds));
-    }
-
-    /**
-     * Completes the activation waiting on the permanent or suspended card, {@code cardId}, its time-counter cost
-     * removes a counter from.
-     */
-    public void handleTimeCounterCostChosen(GameData gameData, Player player, UUID cardId) {
-        abilityActivationPipeline.answerCost(gameData, player, key -> CostPayment.card(key, cardId));
     }
 
     /**

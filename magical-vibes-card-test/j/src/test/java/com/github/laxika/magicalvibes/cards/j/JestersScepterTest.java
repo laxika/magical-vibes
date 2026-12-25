@@ -135,8 +135,8 @@ class JestersScepterTest extends BaseCardTest {
         harness.castInstant(player2, 0, player1.getId());
         harness.activateAbility(player1, 0, null, shockSpell.getId());
 
-        PendingInteraction.PutCardExiledWithSourceIntoGraveyardCostChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PutCardExiledWithSourceIntoGraveyardCostChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(exiledShock.getId(), exiledGiantGrowth.getId());
 
@@ -179,8 +179,8 @@ class JestersScepterTest extends BaseCardTest {
         harness.castInstant(player2, 0, player1.getId());
         harness.activateAbility(player1, 0, null, shockSpell.getId());
 
-        PendingInteraction.PutCardExiledWithSourceIntoGraveyardCostChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PutCardExiledWithSourceIntoGraveyardCostChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds())
                 .containsExactlyInAnyOrder(exiledShock.getId(), otherExiledCard.getId());
@@ -290,7 +290,7 @@ class JestersScepterTest extends BaseCardTest {
                 growth.getId());
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PutCardExiledWithSourceIntoGraveyardCostChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         List<String> prompts = harness.getConn2().getMessagesContaining("\"type\":\"INTERACTION_PROMPT\"");
         assertThat(prompts).isNotEmpty().allSatisfy(message -> assertThat(message).doesNotContain("\"name\":\"Shock\""));
     }

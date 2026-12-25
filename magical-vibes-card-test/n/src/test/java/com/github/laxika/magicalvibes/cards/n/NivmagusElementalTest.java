@@ -34,7 +34,7 @@ class NivmagusElementalTest extends BaseCardTest {
         harness.castInstant(player1, 0, player2.getId());
         harness.activateAbility(player1, 0, null, null);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ExileInstantOrSorcerySpellCostChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(shock.getId()));
 
         assertThat(gd.stack).hasSize(1);

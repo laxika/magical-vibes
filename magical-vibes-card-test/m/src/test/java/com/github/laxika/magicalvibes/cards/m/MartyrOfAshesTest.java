@@ -35,8 +35,8 @@ class MartyrOfAshesTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 2, null);
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactly(firstRedCard.getId(), secondRedCard.getId());
 
@@ -78,14 +78,14 @@ class MartyrOfAshesTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, null);
 
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactly(redCard.getId());
 
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(nonRedCard.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Invalid card ID");
+                .hasMessageContaining("Invalid selection");
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(martyr);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(2);
 
@@ -170,5 +170,32 @@ class MartyrOfAshesTest extends BaseCardTest {
         assertThat(survivor.getMarkedDamage()).isEqualTo(1);
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("Fewer cards than X are refused: the prompt stays open, nothing is paid and no card is shown")
+    void revealingFewerThanXIsRefused() {
+        RiteOfFlame shown = new RiteOfFlame();
+        BalduvianRage alsoShown = new BalduvianRage();
+        RiteOfFlame kept = new RiteOfFlame();
+        harness.setHand(player1, List.of(kept, shown, alsoShown));
+        Permanent martyr = addCreatureReady(player1, new MartyrOfAshes());
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.activateAbility(player1, 0, 2, null);
+        PendingInteraction prompt = gd.interaction.activeInteraction();
+        assertHiddenFrom(player2, shown, alsoShown);
+
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(shown.getId())))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.interaction.activeInteraction()).isSameAs(prompt);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(2);
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(martyr);
+        assertHiddenFrom(player2, shown, alsoShown);
+
+        harness.handleMultipleCardsChosen(player1, List.of(shown.getId(), alsoShown.getId()));
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(martyr);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
+        assertThat(gameLogContains(alsoShown.getName())).isTrue();
     }
 }

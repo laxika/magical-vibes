@@ -87,15 +87,6 @@ class SpecializedInteractionAiStrategiesTest {
     }
 
     @Test
-    void exileProcessingCostChoosesOneCard() throws Exception {
-        UUID first = UUID.randomUUID();
-        var interaction = new PendingInteraction.PutOpponentOwnedExiledCardIntoGraveyardCostChoice(
-                aiPlayerId, List.of(first, UUID.randomUUID()));
-        AiInteractionStrategies.forInteraction(interaction).answer(interaction, context);
-        assertThat(capturedAnswer()).isEqualTo(new InteractionAnswer.CardsChosen(List.of(first)));
-    }
-
-    @Test
     void turtlesForeverSearchChoosesDifferentNamesAcrossBothSources() throws Exception {
         Card first = card("First", "{1}");
         Card duplicate = card("First", "{1}");
@@ -214,38 +205,6 @@ class SpecializedInteractionAiStrategiesTest {
 
         assertThat(capturedAnswer())
                 .isEqualTo(new InteractionAnswer.CardsChosen(List.of(firstTwoPower.getId(), threePower.getId())));
-    }
-
-    @Test
-    void activatedAbilityGraveyardExileCostChoosesMaximumX() throws Exception {
-        Card expensive = card("Expensive", "{5}");
-        Card firstCheap = card("First cheap", "{1}");
-        Card secondCheap = card("Second cheap", "{2}");
-
-        new ActivatedAbilityGraveyardExileCostChoiceAiStrategy().answer(
-                new PendingInteraction.ActivatedAbilityGraveyardExileCostChoice(
-                        aiPlayerId, List.of(expensive, firstCheap, secondCheap),
-                        "Choose cards to exile.", 0, 2, false),
-                context);
-
-        assertThat(capturedAnswer())
-                .isEqualTo(new InteractionAnswer.CardsChosen(
-                        List.of(firstCheap.getId(), secondCheap.getId())));
-    }
-
-    @Test
-    void craftMaterialChoiceChoosesTheRequiredCards() throws Exception {
-        Card first = card("First", "{1}");
-        Card second = card("Second", "{2}");
-
-        new CraftMaterialChoiceAiStrategy().answer(
-                new PendingInteraction.CraftMaterialChoice(
-                        aiPlayerId, List.of(first, second), 1, 1,
-                        "Choose an artifact to exile."),
-                context);
-
-        assertThat(capturedAnswer())
-                .isEqualTo(new InteractionAnswer.CardsChosen(List.of(first.getId())));
     }
 
     @Test
@@ -434,7 +393,6 @@ class SpecializedInteractionAiStrategiesTest {
                 PendingInteraction.YesNoPick.class,
                 PendingInteraction.MaySearchLibraryChoice.class,
                 PendingInteraction.AndOrSearchZonesChoice.class,
-                PendingInteraction.ActivatedAbilityGraveyardExileCostChoice.class,
                 PendingInteraction.CardPick.class,
                 PendingInteraction.LifeBidChoice.class);
     }

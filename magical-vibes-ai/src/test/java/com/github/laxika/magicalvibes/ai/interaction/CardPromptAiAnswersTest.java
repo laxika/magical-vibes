@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.AnyManaSpending;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.HandToLibraryPlacement;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -12,18 +13,29 @@ import com.github.laxika.magicalvibes.model.SelectionCount;
 import com.github.laxika.magicalvibes.model.effect.AttachAurasToSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.BeholdEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
+import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
+import com.github.laxika.magicalvibes.model.effect.CostEffect;
+import com.github.laxika.magicalvibes.model.effect.CraftMaterialCost;
 import com.github.laxika.magicalvibes.model.effect.DraftCardFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerMayPutCardFromHandToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ExchangeCardFromOutsideGameWithHandEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileInstantOrSorcerySpellCost;
 import com.github.laxika.magicalvibes.model.effect.ExileNonlandCardFromTargetHandOrGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardExiledWithSourceIntoGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.PutCardFromHandOrGraveyardOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsFromGraveyardOnBottomOfLibraryCost;
+import com.github.laxika.magicalvibes.model.effect.PutOpponentOwnedExiledCardIntoGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.PutOpponentOwnedExiledCardIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutTwoOpponentOwnedExiledCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutUpToCardsFromHandOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.RemoveTimeCounterFromPermanentOrSuspendedCardCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnAurasFromGraveyardAttachedToCreaturesEffect;
+import com.github.laxika.magicalvibes.model.effect.RevealTwoCardsSharingColorCost;
+import com.github.laxika.magicalvibes.model.effect.RevealUpToFiveNonlandCardsFromHandThenCreateTreasureTokensEffect;
+import com.github.laxika.magicalvibes.model.effect.RevealXCardsFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.ScrollRackEffect;
 import com.github.laxika.magicalvibes.model.effect.SylvanLibraryDrawEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
@@ -119,69 +131,62 @@ class CardPromptAiAnswersTest {
                 prompt("exiled cards to separate into two piles", 1,
                         upTo(3, new CardChoiceContext.SeparateIntoPiles())),
                 prompt("graveyard cards to put on the library as a cost", 2,
-                        new PendingInteraction.ActivatedAbilityGraveyardLibraryCostChoice(AI, CARDS, "Choose", 2, 2)),
-                prompt("graveyard cards of one graveyard to exile as a cost", 2,
-                        new PendingInteraction.ActivatedAbilityGraveyardExileCostChoice(
-                                AI, CARDS, "Choose", 2, 2, true)),
+                        costs(SelectionCount.exactly(2), new PutCardsFromGraveyardOnBottomOfLibraryCost(2))),
+                prompt("graveyard cards of one graveyard to exile as a cost", 2, costs(SelectionCount.exactly(2),
+                        ExileCardsFromGraveyardCost.fromSingleGraveyard(2, CardType.CREATURE))),
                 prompt("a spell to exile as a cost", 1,
-                        new PendingInteraction.ExileInstantOrSorcerySpellCostChoice(AI, IDS, true)),
+                        costs(SelectionCount.exactly(1), new ExileInstantOrSorcerySpellCost())),
                 prompt("a card exiled with the source to put into a graveyard as a cost", 1,
-                        new PendingInteraction.PutCardExiledWithSourceIntoGraveyardCostChoice(AI, IDS)),
+                        costs(SelectionCount.exactly(1), new PutCardExiledWithSourceIntoGraveyardCost())),
                 prompt("an opponent's exiled card to put into a graveyard as a cost", 1,
-                        new PendingInteraction.PutOpponentOwnedExiledCardIntoGraveyardCostChoice(AI, IDS)),
-                prompt("a card to remove a time counter from as a cost", 1,
-                        new PendingInteraction.RemoveTimeCounterCostChoice(AI, IDS, "Choose")),
-                prompt("two craft materials", 2, new PendingInteraction.CraftMaterialChoice(AI, CARDS, 2, 2, TEXT)),
+                        costs(SelectionCount.exactly(1), new PutOpponentOwnedExiledCardIntoGraveyardCost())),
+                prompt("a card to remove a time counter from as a cost", 1, costs(SelectionCount.exactly(1),
+                        new RemoveTimeCounterFromPermanentOrSuspendedCardCost())),
+                prompt("two craft materials", 2,
+                        costs(SelectionCount.exactly(2), CraftMaterialCost.twoSharingCardType())),
                 prompt("one or more craft materials", 3,
-                        new PendingInteraction.CraftMaterialChoice(AI, CARDS, 1, 3, TEXT)),
-                prompt("hand cards to reveal as a cost", 3, new PendingInteraction.RevealAnyNumberOfCardsFromHandChoice(
-                        AI, IDS, TEXT, new PendingInteraction.ActivatedAbilityRevealContext(3))),
+                        costs(SelectionCount.atLeast(1, 3), CraftMaterialCost.oneOrMore())),
+                prompt("hand cards to reveal as a cost", 3,
+                        costs(SelectionCount.exactly(3), new RevealXCardsFromHandCost(null))),
+                prompt("two of the hand cards that may be revealed as a cost", 2,
+                        costs(SelectionCount.exactly(2), new RevealTwoCardsSharingColorCost())),
                 prompt("hand cards to reveal as a permanent enters", 3,
-                        new PendingInteraction.RevealAnyNumberOfCardsFromHandChoice(AI, IDS, TEXT, null, null)),
-                prompt("up to five hand cards to reveal", 3, new PendingInteraction.RevealAnyNumberOfCardsFromHandChoice(
-                        AI, IDS, TEXT, new PendingInteraction.DuplicateManaValueRevealContext(
-                                CreateTokenEffect.ofTreasureToken(1), 5))));
+                        upTo(3, new CardChoiceContext.AmplifyReveal(null))),
+                prompt("up to five hand cards to reveal", 3, upTo(3, forEffect(
+                        new RevealUpToFiveNonlandCardsFromHandThenCreateTreasureTokensEffect()))));
+    }
+
+    private static PendingInteraction costs(SelectionCount count, CostEffect cost) {
+        return new PendingInteraction.CardPick(AI, CARDS, count, TEXT, new CardChoiceContext.ActivationCost(cost));
     }
 
     static Stream<Arguments> cheapestPrompts() {
         return Stream.of(
-                Arguments.of(Named.of("two cards of its graveyard to exile as a cost", 2), 2),
-                Arguments.of(Named.of("any number of cards of its graveyard to exile as a cost", 0), 3));
+                Arguments.of(Named.of("two cards of its graveyard to exile as a cost",
+                        new ExileCardsFromGraveyardCost(2, null)), 2, 2),
+                Arguments.of(Named.of("cards of its graveyard to collect evidence with",
+                        new CollectEvidenceCost(4)), 0, 3));
     }
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("cheapestPrompts")
     @DisplayName("The AI pays a graveyard exile cost with as many cards as it takes, the cheapest first")
-    void exilesTheCheapestCards(int minimum, int maximum) throws Exception {
+    void exilesTheCheapestCards(CostEffect cost, int minimum, int maximum) throws Exception {
         AiGameActions gameActions = mock(AiGameActions.class);
         GameData gameData = new GameData(UUID.randomUUID(), "test", AI, "AI");
-        List<Card> cards = Stream.of("{5}", "{1}", "{3}").map(cost -> {
+        List<Card> cards = Stream.of("{5}", "{1}", "{3}").map(manaCost -> {
             Card card = new Card();
-            card.setManaCost(cost);
+            card.setManaCost(manaCost);
             return card;
         }).toList();
-        PendingInteraction interaction = new PendingInteraction.ActivatedAbilityGraveyardExileCostChoice(
-                AI, cards, "Choose", minimum, maximum, false);
+        PendingInteraction interaction = new PendingInteraction.CardPick(AI, cards,
+                SelectionCount.atLeast(minimum, maximum), TEXT, new CardChoiceContext.ActivationCost(cost));
 
         AiInteractionStrategies.forInteraction(interaction).answer(interaction,
                 new AiInteractionContext(gameData, gameData.id, AI, mock(GameQueryService.class), gameActions));
 
         verify(gameActions).answerInteraction(new InteractionAnswer.CardsChosen(
                 List.of(cards.get(1).getId(), cards.get(2).getId(), cards.get(0).getId()).subList(0, maximum)));
-    }
-
-    @Test
-    @DisplayName("The AI reveals every card offered, also when the cost takes fewer")
-    void revealsMoreThanTheCostTakes() throws Exception {
-        AiGameActions gameActions = mock(AiGameActions.class);
-        GameData gameData = new GameData(UUID.randomUUID(), "test", AI, "AI");
-        PendingInteraction interaction = new PendingInteraction.RevealAnyNumberOfCardsFromHandChoice(
-                AI, IDS, TEXT, new PendingInteraction.ActivatedAbilityRevealContext(2));
-
-        AiInteractionStrategies.forInteraction(interaction).answer(interaction,
-                new AiInteractionContext(gameData, gameData.id, AI, mock(GameQueryService.class), gameActions));
-
-        verify(gameActions).answerInteraction(new InteractionAnswer.CardsChosen(IDS));
     }
 
     static Stream<Arguments> mostExpensivePrompts() {

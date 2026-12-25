@@ -62,9 +62,9 @@ class KethisTheHiddenHandTest extends BaseCardTest {
         prepareMainPhase();
 
         harness.activateAbility(player1, 0, null, null);
-        PendingInteraction.ActivatedAbilityGraveyardExileCostChoice choice =
+        PendingInteraction.CardPick choice =
                 gd.interaction.activeInteraction(
-                        PendingInteraction.ActivatedAbilityGraveyardExileCostChoice.class);
+                        PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).containsExactly(first.getId(), second.getId(), playable.getId());
         harness.handleMultipleCardsChosen(player1, List.of(second.getId(), playable.getId()));
         harness.passBothPriorities();

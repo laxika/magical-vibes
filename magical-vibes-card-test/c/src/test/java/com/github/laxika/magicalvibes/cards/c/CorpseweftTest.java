@@ -33,7 +33,7 @@ class CorpseweftTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.ActivatedAbilityGraveyardExileCostChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
         harness.passBothPriorities();
 

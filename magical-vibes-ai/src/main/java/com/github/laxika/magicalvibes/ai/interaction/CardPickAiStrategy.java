@@ -6,6 +6,8 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.effect.AttachAurasToSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileNonlandCardFromTargetHandOrGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardFromHandOrGraveyardOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ScrollRackEffect;
@@ -59,11 +61,20 @@ class CardPickAiStrategy implements AiInteractionStrategy<PendingInteraction.Car
             return cards.stream().filter(card -> gameData.playerHands.getOrDefault(playerId, List.of()).contains(card)
                     || gameData.playerGraveyards.getOrDefault(playerId, List.of()).contains(card)).toList();
         }
+        if (exilesFromOwnGraveyardAsCost(interaction)) {
+            return cards.stream().sorted(Comparator.comparingInt(gameData::manaValueOf)).toList();
+        }
         return prefersExpensive(interaction)
                 ? cards.stream()
                         .sorted(Comparator.comparingInt((Card card) -> gameData.manaValueOf(card)).reversed())
                         .toList()
                 : cards;
+    }
+
+    private static boolean exilesFromOwnGraveyardAsCost(PendingInteraction.CardPick interaction) {
+        return interaction.context() instanceof CardChoiceContext.ActivationCost payment
+                && (payment.cost() instanceof CollectEvidenceCost
+                || payment.cost() instanceof ExileCardsFromGraveyardCost exile && !exile.fromSingleGraveyard());
     }
 
     private static boolean prefersExpensive(PendingInteraction.CardPick interaction) {

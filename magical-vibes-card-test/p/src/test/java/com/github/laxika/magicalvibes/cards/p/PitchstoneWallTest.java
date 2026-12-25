@@ -120,7 +120,7 @@ class PitchstoneWallTest extends BaseCardTest {
         harness.activateAbilityWithGraveyardTargets(
                 player1, surgeonIndex, 0, List.of(discardedCard.getId()));
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.ActivatedAbilityGraveyardExileCostChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(exileCostCard1.getId(), exileCostCard2.getId()));
         harness.passBothPriorities();
 

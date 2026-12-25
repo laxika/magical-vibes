@@ -64,8 +64,8 @@ class BaronHelmutZemoTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
 
-        PendingInteraction.ActivatedAbilityGraveyardExileCostChoice costChoice =
-                gd.interaction.activeInteraction(PendingInteraction.ActivatedAbilityGraveyardExileCostChoice.class);
+        PendingInteraction.CardPick costChoice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(costChoice.cards()).containsExactlyElementsOf(rituals);
         harness.handleMultipleCardsChosen(player1, rituals.stream().map(Card::getId).toList());
         assertThat(gd.getCardsExiledByPermanent(zemo.getId())).containsExactlyElementsOf(rituals);

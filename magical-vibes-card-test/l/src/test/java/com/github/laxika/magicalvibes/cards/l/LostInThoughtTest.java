@@ -187,7 +187,7 @@ class LostInThoughtTest extends BaseCardTest {
 
         harness.activateAbility(player1, 2, 0, null, null);
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.ActivatedAbilityGraveyardExileCostChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
 
         harness.handleMultipleCardsChosen(player1,
                 List.of(graveyard.get(0).getId(), graveyard.get(1).getId(), graveyard.get(2).getId()));

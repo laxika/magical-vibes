@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.replacement.DrawEvent;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.LibrarySelectionFollowUp;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.text.ChoiceOption;
@@ -38,10 +37,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.LibraryReorder,
         PendingInteraction.MayAbilityChoice,
         PendingInteraction.CommanderReturnChoice,
-         PendingInteraction.ExileInstantOrSorcerySpellCostChoice,
-         PendingInteraction.PutCardExiledWithSourceIntoGraveyardCostChoice,
-         PendingInteraction.PutOpponentOwnedExiledCardIntoGraveyardCostChoice,
-        PendingInteraction.RevealAnyNumberOfCardsFromHandChoice,
         PendingInteraction.DoomsdayChoice,
         PendingInteraction.SearchLibraryAndOrGraveyardChoice,
         PendingInteraction.AndOrSearchZonesChoice,
@@ -52,15 +47,11 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.VerdantMasterySearchChoice,
         PendingInteraction.VerdantMasteryLandChoice,
         PendingInteraction.LifeBidChoice,
-        PendingInteraction.RemoveTimeCounterCostChoice,
         PendingInteraction.MultiPermanentChoice, PendingInteraction.MultiGraveyardChoice,
         PendingInteraction.ColorChoice, PendingInteraction.RevealedHandChoice,
         PendingInteraction.RevealCardsDiscardChoice,
         PendingInteraction.AlternatingHandExileChoice,
         PendingInteraction.GraveyardChoice, PendingInteraction.GraveyardExileCostChoice,
-        PendingInteraction.ActivatedAbilityGraveyardExileCostChoice,
-        PendingInteraction.CraftMaterialChoice,
-        PendingInteraction.ActivatedAbilityGraveyardLibraryCostChoice,
         PendingInteraction.HandCardChoice,
         PendingInteraction.TargetedHandCardChoice,
         PendingInteraction.RippleFreeCastGroup,
@@ -518,128 +509,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         @Override
         public InteractionOptions legalOptions() {
             return InteractionOptions.ACCEPT_DECLINE;
-        }
-    }
-
-    /** Choice of a spell to exile as an activated-ability cost. */
-    record ExileInstantOrSorcerySpellCostChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                                boolean anySpell)
-            implements PendingInteraction {
-
-        public ExileInstantOrSorcerySpellCostChoice {
-            validCardIds = java.util.List.copyOf(validCardIds);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds, 1, 1);
-        }
-    }
-
-    /** Choice of a card exiled with a permanent to put into its owner's graveyard as a cost. */
-    record PutCardExiledWithSourceIntoGraveyardCostChoice(UUID playerId, java.util.List<UUID> validCardIds)
-            implements PendingInteraction {
-
-        public PutCardExiledWithSourceIntoGraveyardCostChoice {
-            validCardIds = java.util.List.copyOf(validCardIds);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds, 1, 1);
-        }
-    }
-
-    /** Choice of an opponent-owned exiled card to put into its owner's graveyard as a cost. */
-    record PutOpponentOwnedExiledCardIntoGraveyardCostChoice(UUID playerId, java.util.List<UUID> validCardIds)
-            implements PendingInteraction {
-
-        public PutOpponentOwnedExiledCardIntoGraveyardCostChoice {
-            validCardIds = java.util.List.copyOf(validCardIds);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds, 1, 1);
-        }
-    }
-
-
-
-    /**
-     * Marks a hand reveal as an activated ability's cost: the activation waiting in {@code GameData.pendingActivation}
-     * takes the cards revealed, {@code cardCount} of them.
-     */
-    record ActivatedAbilityRevealContext(int cardCount) {
-    }
-
-    record DuplicateManaValueRevealContext(CreateTokenEffect token, int maxCount) {
-    }
-
-    /**
-     * Reveals any number of matching cards from hand for {@code cardName}, the permanent or card the reveal is for: a
-     * {@link GameText} rendered for the player it is sent to, so a face-down permanent is named only to a player who
-     * may look at it (CR 708.5, 708.6).
-     */
-    record RevealAnyNumberOfCardsFromHandChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                                GameText cardName,
-                                                ActivatedAbilityRevealContext activatedAbilityContext,
-                                                BattlefieldEntryRequest amplifyEntry,
-                                                DuplicateManaValueRevealContext duplicateManaValueRevealContext)
-            implements PendingInteraction {
-
-        public RevealAnyNumberOfCardsFromHandChoice {
-            validCardIds = java.util.List.copyOf(validCardIds);
-        }
-
-        public RevealAnyNumberOfCardsFromHandChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                                   GameText cardName,
-                                                   ActivatedAbilityRevealContext activatedAbilityContext,
-                                                   BattlefieldEntryRequest amplifyEntry) {
-            this(playerId, validCardIds, cardName, activatedAbilityContext, amplifyEntry, null);
-        }
-
-        public RevealAnyNumberOfCardsFromHandChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                                   GameText cardName,
-                                                   DuplicateManaValueRevealContext duplicateManaValueRevealContext) {
-            this(playerId, validCardIds, cardName, null, null, duplicateManaValueRevealContext);
-        }
-
-        public RevealAnyNumberOfCardsFromHandChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                                   GameText cardName,
-                                                   ActivatedAbilityRevealContext activatedAbilityContext) {
-            this(playerId, validCardIds, cardName, activatedAbilityContext, (BattlefieldEntryRequest) null);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            if (duplicateManaValueRevealContext != null) {
-                return new InteractionOptions.MultiCardPick(validCardIds, 0,
-                        Math.min(duplicateManaValueRevealContext.maxCount(), validCardIds.size()));
-            }
-            int required = activatedAbilityContext == null ? 0 : activatedAbilityContext.cardCount();
-            return new InteractionOptions.MultiCardPick(validCardIds, required,
-                    activatedAbilityContext == null ? validCardIds.size() : required);
         }
     }
 
@@ -1248,24 +1117,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     record CommanderReturnChoice(UUID playerId, Card card, Zone fromZone) implements PendingInteraction {
         @Override public UUID decidingPlayerId() { return playerId; }
         @Override public InteractionOptions legalOptions() { return new InteractionOptions.AcceptDecline(); }
-    }
-
-    /** Chooses a permanent or suspended card from which to remove a time counter as a cost. */
-    record RemoveTimeCounterCostChoice(UUID playerId, java.util.List<UUID> validCardIds, String prompt) implements PendingInteraction {
-
-        public RemoveTimeCounterCostChoice {
-            validCardIds = java.util.List.copyOf(validCardIds);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds, 1, 1);
-        }
     }
 
     /**
@@ -1979,90 +1830,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         @Override
         public InteractionOptions legalOptions() {
             return new InteractionOptions.GraveyardIndexPick(validIndices, false);
-        }
-    }
-
-    /**
-     * Select cards from one or more graveyards as an activated ability cost. The selected count
-     * may become the ability's X value; the cards are held in this record until the cost is paid.
-     */
-    record ActivatedAbilityGraveyardExileCostChoice(UUID playerId, java.util.List<Card> cards, String prompt,
-                                                     int minimumCards, int maximumCards,
-                                                     boolean singleGraveyard)
-            implements PendingInteraction {
-
-        public ActivatedAbilityGraveyardExileCostChoice {
-            cards = java.util.List.copyOf(cards);
-        }
-
-        public java.util.List<UUID> validCardIds() {
-            return cards.stream().map(Card::getId).toList();
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds(), minimumCards, maximumCards);
-        }
-    }
-
-    /**
-     * Selects the artifact exiled as the material for a craft activation. The prompt names the crafting permanent as
-     * {@link GameText}, rendered for the player it is sent to (CR 708.5, 708.6).
-     */
-    record CraftMaterialChoice(UUID playerId, java.util.List<Card> cards, int minimumCards, int maximumCards,
-                               GameText prompt) implements PendingInteraction {
-
-        /** A choice whose prompt names no object. */
-        public CraftMaterialChoice(UUID playerId, java.util.List<Card> cards, int minimumCards, int maximumCards,
-                                   String prompt) {
-            this(playerId, cards, minimumCards, maximumCards, plainText(prompt));
-        }
-
-        public CraftMaterialChoice {
-            cards = java.util.List.copyOf(cards);
-        }
-
-        public java.util.List<UUID> validCardIds() {
-            return cards.stream().map(Card::getId).toList();
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds(), minimumCards, maximumCards);
-        }
-    }
-
-    /** Select cards to put on the bottom of the controller's library as an activation cost. */
-    record ActivatedAbilityGraveyardLibraryCostChoice(UUID playerId, java.util.List<Card> cards, String prompt,
-                                                       int minimumCards, int maximumCards)
-            implements PendingInteraction {
-
-        public ActivatedAbilityGraveyardLibraryCostChoice {
-            cards = java.util.List.copyOf(cards);
-        }
-
-        public java.util.List<UUID> validCardIds() {
-            return cards.stream().map(Card::getId).toList();
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds(), minimumCards, maximumCards);
         }
     }
 
