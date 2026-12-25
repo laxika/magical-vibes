@@ -200,14 +200,14 @@ class PaintersServantTest extends BaseCardTest {
         assertThat(gqs.getEffectiveColors(gd, servant)).containsExactly(CardColor.BLUE);
     }
     @Test
-    @DisplayName("A Painter's Servant that lost its abilities to a static effect doesn't color cards off the battlefield")
-    void lostAbilitiesStopColoringCardsOffTheBattlefield() {
+    @DisplayName("A Painter's Servant under Humility still colors cards: colors apply in layer 5, before its ability is lost in layer 6 (CR 613.1e, 613.1f)")
+    void losingItsAbilityInLayerSixDoesNotStopTheColoring() {
         harness.addToBattlefield(player2, new Humility());
         addPaintersServant(CardColor.RED);
         GrizzlyBears handCard = new GrizzlyBears();
         harness.setHand(player1, List.of(handCard));
 
-        assertThat(gqs.getEffectiveCardColors(gd, handCard)).containsExactly(CardColor.GREEN);
+        assertThat(gqs.getEffectiveCardColors(gd, handCard)).containsExactlyInAnyOrder(CardColor.RED, CardColor.GREEN);
     }
 
     @Test
