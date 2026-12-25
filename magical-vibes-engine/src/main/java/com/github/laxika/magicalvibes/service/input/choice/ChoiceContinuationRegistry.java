@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardOrderContext;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
@@ -8,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.SelectionCount;
 import com.github.laxika.magicalvibes.model.VoteChoiceContext;
+import com.github.laxika.magicalvibes.model.YesNoContext;
 import com.github.laxika.magicalvibes.service.effect.normalfx.VotingSupport;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.PermanentChoiceHandlerService;
@@ -23,8 +26,8 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 /**
- * The one path an answer to a list, permanent or multi-permanent choice takes when its context record has a
- * {@link ChoiceContinuation}, keyed by the record's exact class (as {@code InteractionHandlerRegistry} and
+ * The one path an answer to a list, permanent, multi-permanent, yes/no or card order choice takes when its context
+ * record has a {@link ChoiceContinuation}, keyed by the record's exact class (as {@code InteractionHandlerRegistry} and
  * {@code EffectHandlerRegistry} key theirs). Created and filled by {@code GameEngineConfig}. Completing an answer:
  * <ol>
  *   <li><b>validate</b>, changing nothing: the answering player is the deciding player; the answer has the prompt's
@@ -41,15 +44,19 @@ import java.util.function.Supplier;
  * </ol>
  * A refused answer throws before the clear, so the same prompt, under the same decision id, stays awaited.
  *
- * <p>Every list, permanent and multi-permanent choice context has a continuation, so
+ * <p>Every context of these choices has a continuation, so {@code YesNoPickInteractionHandler},
  * {@code ChoiceHandlerService.handleListChoice}, {@code PermanentChoiceHandlerService.handlePermanentChosen} and
- * {@code MultiPermanentChoiceHandlerService.handleMultiplePermanentsChosen} hand every answer here.
+ * {@code MultiPermanentChoiceHandlerService.handleMultiplePermanentsChosen} hand every answer here, and
+ * {@code LibraryReorderInteractionHandler} the answer to every order with a context.
  */
 public class ChoiceContinuationRegistry {
 
     private final Map<Class<?>, ListChoiceContinuation<?>> listContinuations = new HashMap<>();
     private final Map<Class<?>, PermanentChoiceContinuation<?>> permanentContinuations = new HashMap<>();
     private final Map<Class<?>, MultiPermanentChoiceContinuation<?>> multiPermanentContinuations = new HashMap<>();
+
+    private final Map<Class<?>, YesNoChoiceContinuation<?>> yesNoContinuations = new HashMap<>();
+    private final Map<Class<?>, CardOrderContinuation<?>> cardOrderContinuations = new HashMap<>();
 
     private final Supplier<InputCompletionService> inputCompletionService;
     private final Supplier<PermanentChoiceHandlerService> permanentChoiceHandlerService;
@@ -75,14 +82,16 @@ public class ChoiceContinuationRegistry {
      * Registers {@code continuation} for each of its context types.
      *
      * @throws IllegalStateException when a context type already has a continuation, or the continuation is none of
-     *                               the three carrier kinds
+     *                               the carrier kinds
      */
     public void register(ChoiceContinuation<?, ?> continuation) {
         Map<Class<?>, Object> target = switch (continuation) {
             case ListChoiceContinuation<?> ignored -> cast(listContinuations);
             case PermanentChoiceContinuation<?> ignored -> cast(permanentContinuations);
             case MultiPermanentChoiceContinuation<?> ignored -> cast(multiPermanentContinuations);
-            default -> throw new IllegalStateException("Not a list, permanent or multi-permanent continuation: "
+            case YesNoChoiceContinuation<?> ignored -> cast(yesNoContinuations);
+            case CardOrderContinuation<?> ignored -> cast(cardOrderContinuations);
+            default -> throw new IllegalStateException("Not a continuation of any carrier: "
                     + continuation.getClass().getName());
         };
         for (Class<?> type : continuation.contextTypes()) {
@@ -101,7 +110,8 @@ public class ChoiceContinuationRegistry {
 
     /** The number of context types with a continuation. */
     public int size() {
-        return listContinuations.size() + permanentContinuations.size() + multiPermanentContinuations.size();
+        return listContinuations.size() + permanentContinuations.size() + multiPermanentContinuations.size()
+                + yesNoContinuations.size() + cardOrderContinuations.size();
     }
 
     /** Completes {@code key} as {@code player}'s answer to the list choice {@code choice}. */
@@ -143,6 +153,30 @@ public class ChoiceContinuationRegistry {
     }
 
     /**
+     * Completes {@code accepted} as {@code player}'s answer to the yes/no question {@code choice}.
+     *
+     * @throws IllegalStateException also when it accepts a payment the prompt says can't be made
+     */
+    public void completeYesNo(GameData gameData, Player player, PendingInteraction.YesNoPick choice,
+                              boolean accepted) {
+        requireDecider(player, choice);
+        if (accepted && !choice.canPay()) {
+            throw new IllegalStateException("Cannot pay");
+        }
+        complete(gameData, player, choice, yesNoContinuation(choice.context()), choice.context(), accepted);
+    }
+
+    /**
+     * Completes {@code ordered}, the cards of {@code choice} in the order {@code player} chose, as the answer to an
+     * order with a context. The caller checks that they are those cards, each once.
+     */
+    public void completeCardOrder(GameData gameData, Player player, PendingInteraction.LibraryReorder choice,
+                                  List<Card> ordered) {
+        requireDecider(player, choice);
+        complete(gameData, player, choice, cardOrderContinuation(choice.context()), choice.context(), ordered);
+    }
+
+    /**
      * Applies a stored answer again once the death replacements its first apply asked about are chosen (CR 616.1),
      * and ends it. Nothing is checked or cleared again: the answer was checked and the prompt cleared the first time.
      * Also applies an answer no prompt was opened for, the only candidate there was to choose (a lone permanent to
@@ -156,6 +190,10 @@ public class ChoiceContinuationRegistry {
                     permanentContinuation(choice.context()), choice.context(), (UUID) replay.answer());
             case PendingInteraction.MultiPermanentChoice choice -> applyAndEnd(gameData, replay.player(), choice,
                     multiPermanentContinuation(choice.context()), choice.context(), castIds(replay.answer()));
+            case PendingInteraction.YesNoPick choice -> applyAndEnd(gameData, replay.player(), choice,
+                    yesNoContinuation(choice.context()), choice.context(), (Boolean) replay.answer());
+            case PendingInteraction.LibraryReorder choice -> applyAndEnd(gameData, replay.player(), choice,
+                    cardOrderContinuation(choice.context()), choice.context(), castCards(replay.answer()));
             default -> throw new IllegalStateException("Not a choice continuation's carrier: " + replay.carrier());
         }
     }
@@ -163,6 +201,11 @@ public class ChoiceContinuationRegistry {
     @SuppressWarnings("unchecked")
     private static List<UUID> castIds(Object answer) {
         return (List<UUID>) answer;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Card> castCards(Object answer) {
+        return (List<Card>) answer;
     }
 
     /**
@@ -280,6 +323,16 @@ public class ChoiceContinuationRegistry {
             MultiPermanentChoiceContext context) {
         return (ChoiceContinuation<MultiPermanentChoiceContext, List<UUID>>)
                 required(multiPermanentContinuations, context);
+    }
+
+    @SuppressWarnings("unchecked")
+    private ChoiceContinuation<YesNoContext, Boolean> yesNoContinuation(YesNoContext context) {
+        return (ChoiceContinuation<YesNoContext, Boolean>) required(yesNoContinuations, context);
+    }
+
+    @SuppressWarnings("unchecked")
+    private ChoiceContinuation<CardOrderContext, List<Card>> cardOrderContinuation(CardOrderContext context) {
+        return (ChoiceContinuation<CardOrderContext, List<Card>>) required(cardOrderContinuations, context);
     }
 
     private static Object required(Map<Class<?>, ?> continuations, Object context) {

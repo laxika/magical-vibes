@@ -1,16 +1,21 @@
 package com.github.laxika.magicalvibes.architecture;
 
+import com.github.laxika.magicalvibes.model.CardOrderContext;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.YesNoContext;
+import com.github.laxika.magicalvibes.service.input.choice.CardOrderContinuation;
 import com.github.laxika.magicalvibes.service.input.choice.ChoiceContinuation;
 import com.github.laxika.magicalvibes.service.input.choice.ListChoiceContinuation;
 import com.github.laxika.magicalvibes.service.input.choice.MultiPermanentChoiceContinuation;
 import com.github.laxika.magicalvibes.service.input.choice.PermanentChoiceContinuation;
+import com.github.laxika.magicalvibes.service.input.choice.YesNoChoiceContinuation;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
@@ -141,6 +146,21 @@ class ChoiceContinuationCoverageArchTest {
                 .toList();
 
         assertThat(strays).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Every yes/no and card order context has exactly one choice continuation, which names no other kind")
+    void everyYesNoAndCardOrderContextHasExactlyOneContinuation() {
+        assertThat(contextsAnsweredBy(YesNoChoiceContinuation.class))
+                .containsExactlyInAnyOrder(YesNoContext.class.getPermittedSubclasses());
+        assertThat(contextsAnsweredBy(CardOrderContinuation.class))
+                .containsExactlyInAnyOrder(CardOrderContext.class.getPermittedSubclasses());
+    }
+
+    private static List<Class<?>> contextsAnsweredBy(Class<?> kind) {
+        List<Class<?>> contexts = new ArrayList<>();
+        continuationsOfKind(kind).forEach(continuation -> contexts.addAll(continuation.contextTypes()));
+        return contexts;
     }
 
     private static List<? extends ChoiceContinuation<?, ?>> continuationsOfKind(Class<?> kind) {

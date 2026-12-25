@@ -178,18 +178,6 @@ class SpecializedInteractionAiStrategiesTest {
     }
 
     @Test
-    void adNauseamDeclinesWhenTheNextCardWouldBeLethal() throws Exception {
-        gameData.playerLifeTotals.put(aiPlayerId, 3);
-        gameData.playerDecks.get(aiPlayerId).add(card("Lethal", "{3}"));
-
-        new AdNauseamRepeatChoiceAiStrategy().answer(
-                new PendingInteraction.AdNauseamRepeatChoice(aiPlayerId, "Ad Nauseam"), context);
-
-        assertThat(capturedAnswer())
-                .isEqualTo(new InteractionAnswer.MayAbilityChosen(false));
-    }
-
-    @Test
     @DisplayName("Chooses to search its library when asked whether to search")
     void maySearchLibraryChoiceSearches() throws Exception {
         var interaction = new PendingInteraction.MaySearchLibraryChoice(aiPlayerId,
@@ -599,9 +587,8 @@ class SpecializedInteractionAiStrategiesTest {
     void allNewSpecializedTypesAreRegistered() {
         assertThat(AiInteractionStrategies.registeredTypes()).contains(
                 PendingInteraction.BrilliantUltimatumPileSeparationChoice.class,
-                PendingInteraction.BrilliantUltimatumPileChoice.class,
                 PendingInteraction.SylvanLibraryChoice.class,
-                PendingInteraction.AdNauseamRepeatChoice.class,
+                PendingInteraction.YesNoPick.class,
                 PendingInteraction.MaySearchLibraryChoice.class,
                 PendingInteraction.AndOrSearchZonesChoice.class,
                 PendingInteraction.ActivatedAbilityGraveyardExileCostChoice.class,

@@ -1,11 +1,13 @@
 package com.github.laxika.magicalvibes.architecture;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardOrderContext;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.YesNoContext;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaAccess;
@@ -68,6 +70,9 @@ class PlayerTextArchTest {
      * it; text that can name a face-down object to another player becomes {@code GameText} instead.
      */
     private static final Map<String, String> ALLOWED_STRING_TEXT = Map.ofEntries(
+            entry("RevealNextCardForLife#sourceName", INSTANT_OR_SORCERY),
+            entry("SacrificeAgain#sourceName", INSTANT_OR_SORCERY),
+            entry("PutExiledPermanentOntoBattlefield#sourceName", INSTANT_OR_SORCERY),
             entry("CreaturePositionChoice#options", FIXED),
             entry("SagaChapterCounterAssignment#chapterName", FIXED),
             entry("SagaChapterCounterDistribution#chapterName", FIXED),
@@ -155,7 +160,6 @@ class PlayerTextArchTest {
             entry("RevealedHandChoice#prompt", FIXED),
             entry("SearchLibraryAndOrGraveyardChoice#cardLabel", FIXED),
             entry("SearchLibraryToTopChoice#cardLabel", FIXED),
-            entry("TargetPlayerHandOrderChoice#prompt", FIXED),
             entry("WordOfCommandCardChoice#prompt", FIXED),
             entry("SagaChapterTarget#chapterName", FIXED),
             entry("SagaChapterPlayerTarget#chapterName", FIXED),
@@ -168,7 +172,6 @@ class PlayerTextArchTest {
                     + "(LibrarySearchSupport)"),
             entry("Choice#option", "the key of an option a choice step offered, never an object's name"),
             entry("ColorChoice#disabledOptions", "option keys an answer is matched by, never shown as text"),
-            entry("ExiledPermanentPutOntoBattlefieldChoice#cardName", UNHIDDEN_CARD),
             entry("MultiZoneExileChoice#cardName", UNHIDDEN_CARD),
             entry("RippleFreeCastGroup#cardName", UNHIDDEN_CARD),
             entry("ToHandPick#cardName", SEARCHED_NAME),
@@ -178,9 +181,6 @@ class PlayerTextArchTest {
             entry("LegendRule#cardName", "a name from GameQueryService.getEffectiveName, which a face-down permanent "
                     + "doesn't have (CR 708.2)"),
             entry("PendingBendOrBreak#sourceName", INSTANT_OR_SORCERY),
-            entry("AdNauseamRepeatChoice#sourceName", INSTANT_OR_SORCERY),
-            entry("ExiledPermanentPutOntoBattlefieldChoice#sourceName", INSTANT_OR_SORCERY),
-            entry("ForbiddenRitualRepeatChoice#sourceName", INSTANT_OR_SORCERY),
             entry("StrongholdGambitCardChoice#sourceName", INSTANT_OR_SORCERY),
             entry("PendingMemoriesReturningChoice#sourceCardName", INSTANT_OR_SORCERY),
             entry("PendingWhimsOfTheFates#sourceName", INSTANT_OR_SORCERY),
@@ -211,7 +211,8 @@ class PlayerTextArchTest {
 
     /** The sealed contexts a prompt carries to say what its answer does. */
     private static final Set<Class<?>> CONTEXTS = Set.of(
-            ChoiceContext.class, MultiPermanentChoiceContext.class, PermanentChoiceContext.class);
+            ChoiceContext.class, MultiPermanentChoiceContext.class, PermanentChoiceContext.class,
+            YesNoContext.class, CardOrderContext.class);
 
     /**
      * The classes that may construct a {@code GameText.ObjectRef}: {@code FaceDownVisibility}, which decides who may

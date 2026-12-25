@@ -4,12 +4,10 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingHostileNegotiations;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.HostileNegotiationsEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -24,7 +22,7 @@ public class HostileNegotiationsEffectHandler implements NormalEffectHandlerBean
     private static final int PILE_SIZE = 3;
 
     private final GameLogService gameLogService;
-    private final InteractionHandlerRegistry interactionHandlerRegistry;
+    private final HostileNegotiationsSupport hostileNegotiationsSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -53,8 +51,7 @@ public class HostileNegotiationsEffectHandler implements NormalEffectHandlerBean
         gameData.queueInteraction(new PendingHostileNegotiations(controllerId, pile1, pile2));
         gameLogService.append(gameData, GameLog.text(
                 gameData.playerIdToName.get(controllerId) + " exiles two piles face down with Hostile Negotiations."));
-        interactionHandlerRegistry.begin(gameData,
-                new PendingInteraction.HostileNegotiationsFaceUpChoice(controllerId, pile1, pile2));
+        hostileNegotiationsSupport.beginFaceUpChoice(gameData, controllerId, pile1, pile2);
     }
 
     private List<Card> takeTopCards(GameData gameData, UUID playerId) {

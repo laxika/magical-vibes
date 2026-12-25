@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai.interaction;
 
+import com.github.laxika.magicalvibes.model.CardOrderContext;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -9,6 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.stream.IntStream;
 
 /**
  * Answers library reorder choices: spells first (sorted by mana value ascending), lands last.
@@ -28,7 +30,9 @@ class LibraryReorderAiStrategy implements AiInteractionStrategy<PendingInteracti
         }
 
         List<Card> cards = interaction.cards();
-        if (cards == null || cards.isEmpty()) {
+        if (interaction.context() instanceof CardOrderContext.HandRevealOrder) {
+            ctx.gameActions().answerInteraction(new InteractionAnswer.CardOrder(
+                    IntStream.range(0, cards.size()).boxed().toList()));
             return;
         }
 

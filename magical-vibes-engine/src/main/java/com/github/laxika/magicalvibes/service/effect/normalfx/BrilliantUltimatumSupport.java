@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.YesNoContext;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardPileDisposition;
@@ -11,6 +12,8 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingPileSeparation;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
@@ -87,8 +90,12 @@ public class BrilliantUltimatumSupport {
 
         interactionHandlerRegistry.begin(
                 gameData,
-                new PendingInteraction.BrilliantUltimatumPileChoice(
-                        state.controllerId(), pile1, pile2));
+                new PendingInteraction.YesNoPick(state.controllerId(),
+                        GameText.builder()
+                                .text("Choose a pile to play lands and cast spells from. Yes = Pile 1 (")
+                                .append(exiledPile(gameData, pile1)).text("), No = Pile 2 (")
+                                .append(exiledPile(gameData, pile2)).text(").").build(),
+                        true, new YesNoContext.PlayFromPile(pile1, pile2)));
     }
 
     /**
@@ -170,6 +177,12 @@ public class BrilliantUltimatumSupport {
         if (landEntered) {
             ActionEvents.landPlayed(gameData, playerId, card, true);
         }
+    }
+
+    private static GameText exiledPile(GameData gameData, List<UUID> cardIds) {
+        return GameText.join(cardIds.stream()
+                .filter(cardId -> gameData.findExiledCard(cardId) != null)
+                .map(cardId -> FaceDownVisibility.exiledRef(gameData, cardId)).toList(), ", ", "empty");
     }
 
     private String describePile(List<Card> allCards, List<UUID> cardIds) {

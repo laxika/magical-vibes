@@ -6,7 +6,7 @@ package com.github.laxika.magicalvibes.model;
  * {@code ForbiddenRitualEffectHandler}, which re-runs on each controller sacrifice, opponent
  * penalty choice, and opponent sacrifice/discard completion (via
  * {@code rerunCurrentEffectAfterInteraction}). The optional repeat is a separate
- * {@code PendingInteraction.ForbiddenRitualRepeatChoice}.
+ * {@code YesNoContext.SacrificeAgain}.
  */
 @InCopies(InCopies.Treatment.COPIED)
 public class ForbiddenRitualState implements ChosenModeHolder {

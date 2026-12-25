@@ -4,6 +4,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.YesNoContext;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import java.util.List;
@@ -65,7 +67,9 @@ public class AdNauseamSupport {
         if (deck == null || deck.isEmpty()) {
             return false;
         }
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.AdNauseamRepeatChoice(controllerId, sourceName));
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.YesNoPick(controllerId,
+                GameText.plain("Reveal the next card and lose life equal to its mana value? (" + sourceName + ")"),
+                true, new YesNoContext.RevealNextCardForLife(sourceName)));
         return true;
     }
 }

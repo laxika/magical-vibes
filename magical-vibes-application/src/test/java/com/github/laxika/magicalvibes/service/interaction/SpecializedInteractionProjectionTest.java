@@ -7,12 +7,15 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.YesNoContext;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.BidLifeEffect;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.networking.message.InteractionPromptMessage;
 import com.github.laxika.magicalvibes.networking.model.InteractionShape;
 import com.github.laxika.magicalvibes.networking.service.CardViewFactory;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.event.InteractionPromptProjectionRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -72,6 +75,17 @@ class SpecializedInteractionProjectionTest {
     }
 
     @Test
+    @DisplayName("A yes/no question is an accept/decline prompt that says whether it can be paid")
+    void yesNoPickIsAcceptDecline() {
+        InteractionPromptMessage question = prompt(new PendingInteraction.YesNoPick(
+                controllerId, GameText.plain("Pay 1 life?"), false, new YesNoContext.PayLifeToLookAtMore(List.of())));
+
+        assertThat(question.shape()).isEqualTo(InteractionShape.ACCEPT_DECLINE);
+        assertThat(question.prompt()).isEqualTo("Pay 1 life?");
+        assertThat(question.canPay()).isFalse();
+    }
+
+    @Test
     void brilliantUltimatumPileAssignmentPileChoiceAndPlayChoiceAreRegistryProjected() {
         Card first = card("First");
         Card second = card("Second");
@@ -81,17 +95,12 @@ class SpecializedInteractionProjectionTest {
         InteractionPromptMessage separation = prompt(
                 new PendingInteraction.BrilliantUltimatumPileSeparationChoice(
                         opponentId, List.of(first.getId(), second.getId())));
-        InteractionPromptMessage pileChoice = prompt(
-                new PendingInteraction.BrilliantUltimatumPileChoice(
-                        controllerId, List.of(first.getId()), List.of(second.getId())));
         InteractionPromptMessage playChoice = prompt(
                 new PendingInteraction.BrilliantUltimatumPlayChoice(
                         controllerId, List.of(first.getId()), 1));
 
         assertThat(separation.shape()).isEqualTo(InteractionShape.MULTI_CARD_PICK);
         assertThat(separation.prompt()).contains("Pile 1", "Pile 2");
-        assertThat(pileChoice.shape()).isEqualTo(InteractionShape.ACCEPT_DECLINE);
-        assertThat(pileChoice.prompt()).contains("Pile 1 (First)", "Pile 2 (Second)");
         assertThat(playChoice.shape()).isEqualTo(InteractionShape.MULTI_CARD_PICK);
         assertThat(playChoice.prompt()).contains("play lands and cast spells");
     }
@@ -300,8 +309,9 @@ class SpecializedInteractionProjectionTest {
                     .singleElement().satisfies(view -> assertThat(view).isNotNull()
                             .extracting(shown -> shown.name()).isEqualTo("Face-down card"));
         }
-        assertThat(prompt(new PendingInteraction.BrilliantUltimatumPileChoice(controllerId, ids, List.of())).prompt())
-                .doesNotContain("Hidden");
+        assertThat(prompt(new PendingInteraction.YesNoPick(controllerId,
+                GameText.of(FaceDownVisibility.exiledRef(gameData, hidden.getId())), true,
+                new YesNoContext.PlayFromPile(ids, List.of()))).prompt()).isEqualTo("a face-down card");
     }
 
     @Test

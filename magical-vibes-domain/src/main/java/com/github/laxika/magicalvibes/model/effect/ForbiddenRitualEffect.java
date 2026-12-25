@@ -7,7 +7,7 @@ package com.github.laxika.magicalvibes.model.effect;
  *
  * <p>The opponent is the stack entry's {@code targetId} (chosen on cast; repeats keep the same
  * target). The first sacrifice is mandatory if able; each subsequent cycle is offered via
- * {@code PendingInteraction.ForbiddenRitualRepeatChoice}. The opponent's three-way penalty reuses
+ * {@code YesNoContext.SacrificeAgain}. The opponent's three-way penalty reuses
  * Torment-style plumbing but allows sacrificing <em>any</em> permanent (lands included). Resolved
  * by {@code ForbiddenRitualEffectHandler}.
  *

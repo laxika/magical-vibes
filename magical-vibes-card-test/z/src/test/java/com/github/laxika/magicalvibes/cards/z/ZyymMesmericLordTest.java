@@ -27,8 +27,8 @@ class ZyymMesmericLordTest extends BaseCardTest {
         Card bears = new GrizzlyBears();
         resolveZyym(List.of(forest, ritual, bears));
 
-        PendingInteraction.TargetPlayerHandOrderChoice order =
-                gd.interaction.activeInteraction(PendingInteraction.TargetPlayerHandOrderChoice.class);
+        PendingInteraction.LibraryReorder order =
+                gd.interaction.activeInteraction(PendingInteraction.LibraryReorder.class);
         assertThat(order).isNotNull();
         assertThat(order.playerId()).isEqualTo(player2.getId());
         assertThat(order.cards()).containsExactly(forest, ritual, bears);

@@ -47,7 +47,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.StingingStudyCommanderChoice,
         PendingInteraction.ApplejackToyChoice,
         PendingInteraction.LibraryReorder,
-        PendingInteraction.TargetPlayerHandOrderChoice,
         PendingInteraction.MayAbilityChoice, PendingInteraction.KnowledgePoolCastChoice,
         PendingInteraction.ImprovisationCapstoneCastChoice,
         PendingInteraction.AminatousAuguryChoice,
@@ -62,10 +61,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
          PendingInteraction.PutCardExiledWithSourceIntoGraveyardCostChoice,
          PendingInteraction.PutOpponentOwnedExiledCardIntoGraveyardCostChoice,
          PendingInteraction.BrilliantUltimatumPileSeparationChoice,
-        PendingInteraction.BrilliantUltimatumPileChoice,
         PendingInteraction.BrilliantUltimatumPlayChoice,
-        PendingInteraction.HostileNegotiationsFaceUpChoice,
-        PendingInteraction.HostileNegotiationsOpponentPileChoice,
         PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice,
         PendingInteraction.PutCardFromHandOrGraveyardChoice,
         PendingInteraction.WerewhatOnEnterChoice,
@@ -124,11 +120,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.OpponentOwnedExiledCardToGraveyardChoice,
         PendingInteraction.TwoOpponentOwnedExiledCardsToGraveyardChoice,
         PendingInteraction.PermanentChoice,
-        PendingInteraction.AdNauseamRepeatChoice,
-        PendingInteraction.ForbiddenRitualRepeatChoice,
-        PendingInteraction.ExiledPermanentPutOntoBattlefieldChoice,
-        PendingInteraction.LimDulsVaultRepeatChoice,
-        PendingInteraction.LimDulsVaultOrderChoice,
+        PendingInteraction.YesNoPick,
         PendingInteraction.CombatDamageAssignment,
         PendingInteraction.AttackerDeclaration,
         PendingInteraction.BlockerDeclaration {
@@ -442,6 +434,27 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     }
 
     /**
+     * A yes/no question with no "you may" of its own: whether to go on with a process, or which of two piles to take
+     * ("yes" is pile 1). {@code context} says what the answer does.
+     *
+     * @param prompt what is asked, read by whoever answers
+     * @param canPay whether "yes" can be answered; {@code false} when it asks for a payment that can't be made
+     */
+    record YesNoPick(UUID playerId, GameText prompt, boolean canPay, YesNoContext context)
+            implements PendingInteraction {
+
+        @Override
+        public UUID decidingPlayerId() {
+            return playerId;
+        }
+
+        @Override
+        public InteractionOptions legalOptions() {
+            return InteractionOptions.ACCEPT_DECLINE;
+        }
+    }
+
+    /**
      * Put the given cards on the top (or bottom) of {@code deckOwnerId}'s library in an order
      * of the deciding player's choosing. {@code prompt} is the exact text shown at begin time
      * (also re-sent on reconnect).
@@ -451,12 +464,31 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * (CR 731.3a) by reordering them in place, without another zone change. So are several cards put on the bottom of
      * a library at the same time (CR 401.4, Aetherspouts). Such an order is begun before the other queued input
      * continuations.
+     *
+     * <p>With a {@code context} the order is only the answer, and the context says what is done with it.
      */
     record LibraryReorder(UUID playerId, java.util.List<Card> cards, boolean toBottom,
                           UUID deckOwnerId, String prompt, int drawAfterReorder,
                           java.util.List<UUID> topCardIds, boolean planar,
                           boolean planarDeck, Zone destinationZone,
-                          Integer destinationPosition) implements PendingInteraction {
+                          Integer destinationPosition,
+                          CardOrderContext context) implements PendingInteraction {
+
+        /** {@code cards} in an order {@code playerId} chooses, for {@code context} to go on with. */
+        public static LibraryReorder forContext(UUID playerId, java.util.List<Card> cards, boolean toBottom,
+                                                String prompt, CardOrderContext context) {
+            return new LibraryReorder(playerId, java.util.List.copyOf(cards), toBottom, playerId, prompt, 0, null,
+                    false, false, null, null, context);
+        }
+
+        public LibraryReorder(UUID playerId, java.util.List<Card> cards, boolean toBottom,
+                              UUID deckOwnerId, String prompt, int drawAfterReorder,
+                              java.util.List<UUID> topCardIds, boolean planar, boolean planarDeck,
+                              Zone destinationZone, Integer destinationPosition) {
+            this(playerId, cards, toBottom, deckOwnerId, prompt, drawAfterReorder,
+                    topCardIds, planar, planarDeck, destinationZone, destinationPosition, null);
+        }
+
         public LibraryReorder(UUID playerId, java.util.List<Card> cards, boolean toBottom,
                               UUID deckOwnerId, String prompt, int drawAfterReorder,
                               java.util.List<UUID> topCardIds, boolean planar, boolean planarDeck) {
@@ -500,26 +532,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         public LibraryReorder(UUID playerId, java.util.List<Card> cards, boolean toBottom,
                               UUID deckOwnerId, String prompt, java.util.List<UUID> topCardIds) {
             this(playerId, cards, toBottom, deckOwnerId, prompt, 0, topCardIds);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return InteractionOptions.UNENUMERATED;
-        }
-    }
-
-    /** The target player orders their hand for a private, sequential reveal effect. */
-    record TargetPlayerHandOrderChoice(UUID playerId, java.util.List<Card> cards,
-                                       Card sourceCard, UUID controllerId,
-                                       UUID sourcePermanentId, String prompt)
-            implements PendingInteraction {
-        public TargetPlayerHandOrderChoice {
-            cards = java.util.List.copyOf(cards);
         }
 
         @Override
@@ -1106,32 +1118,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     }
 
     /**
-     * Brilliant Ultimatum: after the opponent has made two piles, the controller chooses pile 1
-     * (accept) or pile 2 (decline). The immutable pile identities let initial delivery and
-     * reconnect replay use the same projection.
-     */
-    record BrilliantUltimatumPileChoice(
-            UUID playerId,
-            java.util.List<UUID> pile1CardIds,
-            java.util.List<UUID> pile2CardIds) implements PendingInteraction {
-
-        public BrilliantUltimatumPileChoice {
-            pile1CardIds = java.util.List.copyOf(pile1CardIds);
-            pile2CardIds = java.util.List.copyOf(pile2CardIds);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return InteractionOptions.ACCEPT_DECLINE;
-        }
-    }
-
-    /**
      * Brilliant Ultimatum: after an opponent has separated the exiled cards into two piles and the
      * controller has chosen one, {@code playerId} chooses any number of the chosen pile's cards
      * ({@code validCardIds}, in pile order) to play — lands are put onto the battlefield (subject
@@ -1153,49 +1139,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         @Override
         public InteractionOptions legalOptions() {
             return new InteractionOptions.MultiCardPick(validCardIds, 0, maxCount);
-        }
-    }
-
-    /** Hostile Negotiations: the controller chooses which of two piles to turn face up. */
-    record HostileNegotiationsFaceUpChoice(UUID playerId, java.util.List<Card> pile1Cards,
-                                           java.util.List<Card> pile2Cards)
-            implements PendingInteraction {
-
-        public HostileNegotiationsFaceUpChoice {
-            pile1Cards = java.util.List.copyOf(pile1Cards);
-            pile2Cards = java.util.List.copyOf(pile2Cards);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return InteractionOptions.ACCEPT_DECLINE;
-        }
-    }
-
-    /** Hostile Negotiations: the opponent chooses which pile goes to the controller's hand. */
-    record HostileNegotiationsOpponentPileChoice(UUID playerId, java.util.List<Card> pile1Cards,
-                                                 java.util.List<Card> pile2Cards,
-                                                 boolean pile1FaceUp)
-            implements PendingInteraction {
-
-        public HostileNegotiationsOpponentPileChoice {
-            pile1Cards = java.util.List.copyOf(pile1Cards);
-            pile2Cards = java.util.List.copyOf(pile2Cards);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return InteractionOptions.ACCEPT_DECLINE;
         }
     }
 
@@ -4546,108 +4489,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         @Override
         public InteractionOptions legalOptions() {
             return new InteractionOptions.PermanentPick(java.util.List.copyOf(validIds()));
-        }
-    }
-
-    /**
-     * Ad Nauseam: after each mandatory reveal, {@code playerId} decides whether to repeat the
-     * process (reveal the next top card, put it into hand, lose life equal to its mana value).
-     * {@code sourceName} is the spell's name (for the life-loss source / log text). Accepting
-     * performs another iteration and re-prompts (while the library is non-empty); declining ends
-     * the resolution. Answered via the shared may-ability accept/decline wire payload.
-     */
-    record AdNauseamRepeatChoice(UUID playerId, String sourceName) implements PendingInteraction {
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return InteractionOptions.ACCEPT_DECLINE;
-        }
-    }
-
-    /**
-     * Forbidden Ritual: after each completed cycle (controller sacrificed a nontoken permanent and
-     * the targeted opponent answered the three-way penalty), {@code playerId} decides whether to
-     * sacrifice another nontoken permanent and repeat against the same opponent. Accepting starts
-     * the next controller-sacrifice step while nontoken permanents remain; declining ends the
-     * resolution. Answered via the shared may-ability accept/decline wire payload.
-     */
-    record ForbiddenRitualRepeatChoice(UUID playerId, String sourceName) implements PendingInteraction {
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return InteractionOptions.ACCEPT_DECLINE;
-        }
-    }
-
-    /**
-     * Primal Surge: {@code cardId} (name {@code cardName}) has just been exiled from the top of
-     * {@code playerId}'s library and is a permanent card, so they may put it onto the battlefield.
-     * Accepting puts it onto the battlefield and exiles the next card; declining ends the process
-     * and leaves the card in exile. {@code sourceName} is the spell's name (log text). Answered via
-     * the shared may-ability accept/decline wire payload.
-     */
-    record ExiledPermanentPutOntoBattlefieldChoice(UUID playerId, String sourceName, UUID cardId,
-                                                   String cardName) implements PendingInteraction {
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return InteractionOptions.ACCEPT_DECLINE;
-        }
-    }
-
-    /**
-     * Lim-Dûl's Vault: after each look at the top five cards, {@code playerId} decides whether to
-     * pay 1 life to bottom {@code lookedAt} and look at five more. The looked-at cards are held
-     * out of the library while this is pending, and their names are spelled out in the prompt
-     * text (the accept/decline wire shape carries no card list). Accepting is legal only while
-     * the deciding player's life total is at least 1 (CR 119.4).
-     */
-    record LimDulsVaultRepeatChoice(UUID playerId, java.util.List<Card> lookedAt)
-            implements PendingInteraction {
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return InteractionOptions.ACCEPT_DECLINE;
-        }
-    }
-
-    /**
-     * Lim-Dûl's Vault: the "in any order" ordering of the held-out {@code cards}, either onto the
-     * bottom of the library after an accepted repeat ({@code toBottom}) or onto the top after the
-     * final shuffle. A dedicated kind rather than {@link LibraryReorder} because answering it must
-     * continue the vault loop instead of ending the resolution.
-     */
-    record LimDulsVaultOrderChoice(UUID playerId, java.util.List<Card> cards, boolean toBottom)
-            implements PendingInteraction {
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return InteractionOptions.UNENUMERATED;
         }
     }
 

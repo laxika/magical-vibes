@@ -100,9 +100,10 @@ public class InteractionPromptProjectionRegistry {
         register(PendingInteraction.StingingStudyCommanderChoice.class,
                 this::projectStingingStudyCommanderChoice);
         register(PendingInteraction.LibraryReorder.class, this::projectLibraryReorder);
-        register(PendingInteraction.TargetPlayerHandOrderChoice.class,
-                this::projectTargetPlayerHandOrderChoice);
         registerForRecipient(PendingInteraction.MayAbilityChoice.class, this::projectMayAbilityChoice);
+        registerForRecipient(PendingInteraction.YesNoPick.class, (gameData, interaction, recipientId) ->
+                InteractionPromptMessage.acceptDecline(
+                        interaction.prompt().renderFor(recipientId), interaction.canPay(), null));
         register(PendingInteraction.KnowledgePoolCastChoice.class, this::projectKnowledgePoolCastChoice);
         register(PendingInteraction.ImprovisationCapstoneCastChoice.class,
                 this::projectImprovisationCapstoneCastChoice);
@@ -129,14 +130,8 @@ public class InteractionPromptProjectionRegistry {
                 this::projectPutOpponentOwnedExiledCardIntoGraveyardCostChoice);
         register(PendingInteraction.BrilliantUltimatumPileSeparationChoice.class,
                 this::projectBrilliantUltimatumPileSeparationChoice);
-        register(PendingInteraction.BrilliantUltimatumPileChoice.class,
-                this::projectBrilliantUltimatumPileChoice);
         register(PendingInteraction.BrilliantUltimatumPlayChoice.class,
                 this::projectBrilliantUltimatumPlayChoice);
-        register(PendingInteraction.HostileNegotiationsFaceUpChoice.class,
-                this::projectHostileNegotiationsFaceUpChoice);
-        register(PendingInteraction.HostileNegotiationsOpponentPileChoice.class,
-                this::projectHostileNegotiationsOpponentPileChoice);
         register(PendingInteraction.EachPlayerMayPutCardFromHandChoice.class,
                 this::projectEachPlayerMayPutCardFromHandChoice);
         registerForRecipient(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class,
@@ -246,13 +241,7 @@ public class InteractionPromptProjectionRegistry {
         register(PendingInteraction.TwoOpponentOwnedExiledCardsToGraveyardChoice.class,
                 this::projectTwoOpponentOwnedExiledCardsToGraveyardChoice);
         registerForRecipient(PendingInteraction.PermanentChoice.class, this::projectPermanentChoice);
-        register(PendingInteraction.AdNauseamRepeatChoice.class, this::projectAdNauseamRepeatChoice);
         register(PendingInteraction.MaySearchLibraryChoice.class, this::projectMaySearchLibraryChoice);
-        register(PendingInteraction.ForbiddenRitualRepeatChoice.class, this::projectForbiddenRitualRepeatChoice);
-        register(PendingInteraction.ExiledPermanentPutOntoBattlefieldChoice.class,
-                this::projectExiledPermanentPutOntoBattlefieldChoice);
-        register(PendingInteraction.LimDulsVaultRepeatChoice.class, this::projectLimDulsVaultRepeatChoice);
-        register(PendingInteraction.LimDulsVaultOrderChoice.class, this::projectLimDulsVaultOrderChoice);
         register(PendingInteraction.AttackerDeclaration.class, this::projectAttackerDeclaration);
         register(PendingInteraction.BlockerDeclaration.class, this::projectBlockerDeclaration);
         registerForRecipient(PendingInteraction.CombatDamageAssignment.class,
@@ -423,12 +412,6 @@ public class InteractionPromptProjectionRegistry {
 
     private InteractionPromptMessage projectLibraryReorder(
             GameData gameData, PendingInteraction.LibraryReorder interaction) {
-        return InteractionPromptMessage.cardOrder(
-                cardViews(gameData, interaction.cards()), interaction.prompt());
-    }
-
-    private InteractionPromptMessage projectTargetPlayerHandOrderChoice(
-            GameData gameData, PendingInteraction.TargetPlayerHandOrderChoice interaction) {
         return InteractionPromptMessage.cardOrder(
                 cardViews(gameData, interaction.cards()), interaction.prompt());
     }
@@ -644,17 +627,6 @@ public class InteractionPromptProjectionRegistry {
                         + "(unselected form Pile 2).");
     }
 
-    private InteractionPromptMessage projectBrilliantUltimatumPileChoice(
-            GameData gameData, PendingInteraction.BrilliantUltimatumPileChoice interaction) {
-        String pile1 = describeExiledPile(gameData, interaction.decidingPlayerId(), interaction.pile1CardIds());
-        String pile2 = describeExiledPile(gameData, interaction.decidingPlayerId(), interaction.pile2CardIds());
-        return InteractionPromptMessage.acceptDecline(
-                "Choose a pile to play lands and cast spells from. Yes = Pile 1 ("
-                        + pile1 + "), No = Pile 2 (" + pile2 + ").",
-                true,
-                null);
-    }
-
     private InteractionPromptMessage projectBrilliantUltimatumPlayChoice(
             GameData gameData, PendingInteraction.BrilliantUltimatumPlayChoice interaction) {
         return InteractionPromptMessage.multiCardPick(
@@ -662,29 +634,6 @@ public class InteractionPromptProjectionRegistry {
                 exiledCardViews(gameData, interaction.decidingPlayerId(), interaction.validCardIds()),
                 interaction.maxCount(),
                 "You may play lands and cast spells from this pile without paying their mana costs.");
-    }
-
-    private InteractionPromptMessage projectHostileNegotiationsFaceUpChoice(
-            GameData gameData, PendingInteraction.HostileNegotiationsFaceUpChoice interaction) {
-        return InteractionPromptMessage.acceptDecline(
-                "Choose a pile to turn face up. Yes = Pile 1 ("
-                        + describeCards(interaction.pile1Cards()) + "), No = Pile 2 ("
-                        + describeCards(interaction.pile2Cards()) + ").",
-                true, null);
-    }
-
-    private InteractionPromptMessage projectHostileNegotiationsOpponentPileChoice(
-            GameData gameData, PendingInteraction.HostileNegotiationsOpponentPileChoice interaction) {
-        String pile1 = interaction.pile1FaceUp()
-                ? describeCards(interaction.pile1Cards())
-                : "face down, " + interaction.pile1Cards().size() + " cards";
-        String pile2 = interaction.pile1FaceUp()
-                ? "face down, " + interaction.pile2Cards().size() + " cards"
-                : describeCards(interaction.pile2Cards());
-        return InteractionPromptMessage.acceptDecline(
-                "Choose a pile to put into the controller's hand. Yes = Pile 1 ("
-                        + pile1 + "), No = Pile 2 (" + pile2 + ").",
-                true, null);
     }
 
     private InteractionPromptMessage projectEachPlayerMayPutCardFromHandChoice(
@@ -1537,56 +1486,6 @@ public class InteractionPromptProjectionRegistry {
         return InteractionPromptMessage.acceptDecline("Do you search? " + interaction.searchPrompt(), true, null);
     }
 
-    private InteractionPromptMessage projectAdNauseamRepeatChoice(
-            GameData gameData, PendingInteraction.AdNauseamRepeatChoice interaction) {
-        return InteractionPromptMessage.acceptDecline(
-                "Reveal the next card and lose life equal to its mana value? ("
-                        + interaction.sourceName() + ")",
-                true,
-                null);
-    }
-
-    private InteractionPromptMessage projectForbiddenRitualRepeatChoice(
-            GameData gameData, PendingInteraction.ForbiddenRitualRepeatChoice interaction) {
-        return InteractionPromptMessage.acceptDecline(
-                "Sacrifice another nontoken permanent and repeat? ("
-                        + interaction.sourceName() + ")",
-                true,
-                null);
-    }
-
-    private InteractionPromptMessage projectExiledPermanentPutOntoBattlefieldChoice(
-            GameData gameData, PendingInteraction.ExiledPermanentPutOntoBattlefieldChoice interaction) {
-        return InteractionPromptMessage.acceptDecline(
-                "Put " + interaction.cardName() + " onto the battlefield? ("
-                        + interaction.sourceName() + ")",
-                true,
-                null);
-    }
-
-    private InteractionPromptMessage projectLimDulsVaultRepeatChoice(
-            GameData gameData, PendingInteraction.LimDulsVaultRepeatChoice interaction) {
-        // The accept/decline shape carries no card list, so the looked-at cards are named in the
-        // prompt text; it is delivered only to the deciding player, so the information stays private.
-        String names = interaction.lookedAt().stream().map(Card::getName).collect(Collectors.joining(", "));
-        boolean canPayLife = gameData.getLife(interaction.playerId()) >= 1
-                && (gameQueryService == null
-                || gameQueryService.canPlayerLoseLife(gameData, interaction.playerId()));
-        return InteractionPromptMessage.acceptDecline(
-                "Top of your library: " + names + ". Pay 1 life to put them on the bottom and look at five more?",
-                canPayLife,
-                null);
-    }
-
-    private InteractionPromptMessage projectLimDulsVaultOrderChoice(
-            GameData gameData, PendingInteraction.LimDulsVaultOrderChoice interaction) {
-        return InteractionPromptMessage.cardOrder(
-                cardViews(gameData, interaction.cards()),
-                interaction.toBottom()
-                        ? "Put these cards on the bottom of your library in any order"
-                        : "Put these cards on top of your library in any order");
-    }
-
     private AvailableAttackersMessage projectAttackerDeclaration(
             GameData gameData, PendingInteraction.AttackerDeclaration interaction) {
         List<AttackTarget> targets = interaction.availableTargets().stream()
@@ -1655,24 +1554,6 @@ public class InteractionPromptProjectionRegistry {
                 ? "Choose " + interaction.remainingCount() + " cards for " + targetName
                         + " to discard."
                 : "Choose a card for " + targetName + " to discard.";
-    }
-
-    private String describeExiledPile(GameData gameData, UUID viewerId, List<UUID> cardIds) {
-        if (cardIds.isEmpty()) {
-            return "empty";
-        }
-        return cardIds.stream()
-                .map(gameData::findExiledCard)
-                .filter(java.util.Objects::nonNull)
-                .map(entry -> maySee(gameData, viewerId, entry.card()) ? entry.card().getName() : FACE_DOWN_CARD)
-                .collect(Collectors.joining(", "));
-    }
-
-    private String describeCards(List<Card> cards) {
-        if (cards.isEmpty()) {
-            return "empty";
-        }
-        return cards.stream().map(Card::getName).collect(Collectors.joining(", "));
     }
 
     private Permanent findPermanent(GameData gameData, UUID permanentId) {

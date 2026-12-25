@@ -49,6 +49,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.YesNoContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
@@ -509,8 +510,8 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
 
         assertMasteryExiled(mastery);
         harness.assertLife(player2, 20);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ForbiddenRitualRepeatChoice.class))
-                .isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.YesNoPick.class).context())
+                .isInstanceOf(YesNoContext.SacrificeAgain.class);
 
         harness.handleMayAbilityChosen(player1, false);
 

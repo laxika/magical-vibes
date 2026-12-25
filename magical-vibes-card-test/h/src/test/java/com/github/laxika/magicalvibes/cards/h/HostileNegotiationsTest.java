@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.YesNoContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -61,14 +62,14 @@ class HostileNegotiationsTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.exiledCards).hasSize(6)
                 .allMatch(ExiledCardEntry::faceDown);
-        assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.HostileNegotiationsFaceUpChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.YesNoPick.class).context())
+                .isInstanceOf(YesNoContext.TurnPileFaceUp.class);
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.HostileNegotiationsOpponentPileChoice opponentChoice =
-                gd.interaction.activeInteraction(PendingInteraction.HostileNegotiationsOpponentPileChoice.class);
+        PendingInteraction.YesNoPick opponentChoice =
+                gd.interaction.activeInteraction(PendingInteraction.YesNoPick.class);
         assertThat(opponentChoice).isNotNull();
-        assertThat(opponentChoice.pile1FaceUp()).isTrue();
+        assertThat(opponentChoice.prompt().renderPublic()).contains("No = Pile 2 (face down, 3 cards)");
 
         harness.handleMayAbilityChosen(player2, false);
 
@@ -97,8 +98,8 @@ class HostileNegotiationsTest extends BaseCardTest {
         harness.castFromHand(player1, new HostileNegotiations(), "{3}{B}");
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.HostileNegotiationsFaceUpChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.YesNoPick.class).context())
+                .isInstanceOf(YesNoContext.TurnPileFaceUp.class);
         harness.handleMayAbilityChosen(player1, true);
 
         PendingInteraction.PermanentChoice opponentChoice =
@@ -108,7 +109,7 @@ class HostileNegotiationsTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, player3.getId());
 
         assertThat(gd.interaction.activeInteraction(
-                PendingInteraction.HostileNegotiationsOpponentPileChoice.class).playerId())
+                PendingInteraction.YesNoPick.class).playerId())
                 .isEqualTo(player3.getId());
         harness.handleMayAbilityChosen(player3, true);
 

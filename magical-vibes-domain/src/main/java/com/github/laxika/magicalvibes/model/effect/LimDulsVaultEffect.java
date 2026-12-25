@@ -6,9 +6,9 @@ package com.github.laxika.magicalvibes.model.effect;
  * your library. Then shuffle and put the last cards you looked at this way on top in any order.
  *
  * <p>Resolution holds the looked-at cards out of the library and drives a loop of
- * {@link com.github.laxika.magicalvibes.model.PendingInteraction.LimDulsVaultRepeatChoice}
+ * {@link com.github.laxika.magicalvibes.model.YesNoContext.PayLifeToLookAtMore}
  * accept/decline prompts, each accepted repeat paying 1 life and ordering the held cards onto the
- * bottom via a {@link com.github.laxika.magicalvibes.model.PendingInteraction.LimDulsVaultOrderChoice}.
+ * bottom via a {@link com.github.laxika.magicalvibes.model.PendingInteraction.LibraryReorder}.
  * Declining shuffles the library and orders the last cards looked at back on top. Used by
  * Lim-Dûl's Vault.
  */

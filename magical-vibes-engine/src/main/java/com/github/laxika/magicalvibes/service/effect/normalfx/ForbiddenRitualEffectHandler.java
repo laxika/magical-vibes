@@ -10,9 +10,11 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.YesNoContext;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ForbiddenRitualEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayersLoseLifeEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameOutcomeService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -33,8 +35,7 @@ import org.springframework.stereotype.Component;
  * <p>Progress lives on {@link GameData#forbiddenRitual}. Controller sacrifice and opponent
  * sacrifice/discard sub-choices re-run this handler via
  * {@link GameData#rerunCurrentEffectAfterInteraction}. The optional repeat is a
- * {@link PendingInteraction.ForbiddenRitualRepeatChoice} (handled by
- * {@code ForbiddenRitualRepeatChoiceInteractionHandler}); accepting it resumes the parked resolution at this
+ * {@link YesNoContext.SacrificeAgain} question; accepting it resumes the parked resolution at this
  * effect with {@link ForbiddenRitualState#repeatAccepted} set, so every cycle's sacrifice starts as the resolution
  * step and asks its CR 616.1 questions before the permanent leaves.
  */
@@ -222,7 +223,9 @@ public class ForbiddenRitualEffectHandler implements NormalEffectHandlerBean {
         }
         gameData.rerunCurrentEffectAfterInteraction = false;
         interactionHandlerRegistry.begin(gameData,
-                new PendingInteraction.ForbiddenRitualRepeatChoice(controllerId, sourceName));
+                new PendingInteraction.YesNoPick(controllerId,
+                        GameText.plain("Sacrifice another nontoken permanent and repeat? (" + sourceName + ")"),
+                        true, new YesNoContext.SacrificeAgain(sourceName)));
     }
 
     public void finish(GameData gameData, ForbiddenRitualState state) {

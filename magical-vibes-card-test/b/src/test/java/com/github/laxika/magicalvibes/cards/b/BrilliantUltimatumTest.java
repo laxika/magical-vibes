@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingPileSeparation;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.YesNoContext;
 import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -249,8 +250,10 @@ class BrilliantUltimatumTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player2, List.of(forest.getId(), bears.getId()));
 
         // Controller chooses Pile 1
-        assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.BrilliantUltimatumPileChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.YesNoPick.class).context())
+                .isInstanceOf(YesNoContext.PlayFromPile.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.YesNoPick.class).prompt().renderPublic())
+                .contains(forest.getName(), bears.getName());
         harness.handleMayAbilityChosen(player1, true);
 
         // Controller is offered the pile's cards to play

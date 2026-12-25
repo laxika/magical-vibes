@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
  * Ad Nauseam. Performs the first (mandatory) reveal-and-lose-life iteration, then — while the
  * library still has cards — begins the repeat accept/decline prompt. Each accepted repeat runs
  * another iteration and re-prompts; declining (or an empty library) ends the resolution. See
- * {@link com.github.laxika.magicalvibes.service.interaction.AdNauseamRepeatChoiceInteractionHandler}.
+ * {@link com.github.laxika.magicalvibes.service.input.choice.RepeatProcessContinuation}.
  */
 @Slf4j
 @Component

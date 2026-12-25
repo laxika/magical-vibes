@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 /**
  * Primal Surge. Runs the first iteration of the exile-and-may-put loop; each accepted put runs
  * another iteration from
- * {@link com.github.laxika.magicalvibes.service.interaction.ExiledPermanentPutOntoBattlefieldChoiceInteractionHandler}.
+ * {@link com.github.laxika.magicalvibes.service.input.choice.RepeatProcessContinuation}.
  */
 @Component
 @RequiredArgsConstructor

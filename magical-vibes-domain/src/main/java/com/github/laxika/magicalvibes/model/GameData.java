@@ -2511,10 +2511,11 @@ public class GameData {
     }
 
     /**
-     * An answer to a list, permanent or multi-permanent choice whose choice continuation kills before it changes
+     * An answer to a choice whose choice continuation kills before it changes
      * anything, to apply again once the death replacements it asked about are chosen (CR 616.1): the player who
      * answered, the prompt that was answered ({@code carrier}, a {@link PendingInteraction.ColorChoice},
-     * {@link PendingInteraction.PermanentChoice} or {@link PendingInteraction.MultiPermanentChoice}) and the answer the
+     * {@link PendingInteraction.PermanentChoice}, {@link PendingInteraction.MultiPermanentChoice},
+     * {@link PendingInteraction.YesNoPick} or {@link PendingInteraction.LibraryReorder}) and the answer the
      * continuation was given, which the engine's continuation registry checked the first time and doesn't check again.
      * The answer is the engine's answer value, which this module can't name.
      */

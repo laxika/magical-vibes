@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingExileTopCardRepeat;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.YesNoContext;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
@@ -63,8 +65,10 @@ public class ExileTopCardMayPutPermanentSupport {
             return false;
         }
 
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ExiledPermanentPutOntoBattlefieldChoice(
-                controllerId, sourceName, topCard.getId(), topCard.getName()));
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.YesNoPick(controllerId,
+                GameText.builder().text("Put ").ref(GameText.ObjectRef.visible(topCard))
+                        .text(" onto the battlefield? (" + sourceName + ")").build(),
+                true, new YesNoContext.PutExiledPermanentOntoBattlefield(topCard.getId(), sourceName)));
         return true;
     }
 }

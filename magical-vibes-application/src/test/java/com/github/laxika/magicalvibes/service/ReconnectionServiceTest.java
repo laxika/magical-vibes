@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service;
 
+import com.github.laxika.magicalvibes.model.YesNoContext;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -164,7 +165,8 @@ class ReconnectionServiceTest {
                 Arguments.of(
                         "accept decline",
                         (Function<UUID, PendingInteraction>) id ->
-                                new PendingInteraction.AdNauseamRepeatChoice(id, "Source"),
+                                new PendingInteraction.YesNoPick(id, GameText.plain("Repeat?"), true,
+                                        new YesNoContext.RevealNextCardForLife("Source")),
                         InteractionPromptMessage.class,
                         InteractionShape.ACCEPT_DECLINE),
                 Arguments.of(

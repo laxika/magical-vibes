@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardOrderContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -34,8 +35,9 @@ public class ZyymRevealHandEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.TargetPlayerHandOrderChoice(
-                entry.getTargetId(), hand, entry.getCard(), entry.getControllerId(),
-                entry.getSourcePermanentId(), "Choose an order for the cards in your hand."));
+        interactionHandlerRegistry.begin(gameData, PendingInteraction.LibraryReorder.forContext(
+                entry.getTargetId(), hand, false, "Choose an order for the cards in your hand.",
+                new CardOrderContext.HandRevealOrder(entry.getCard(), entry.getControllerId(),
+                        entry.getSourcePermanentId())));
     }
 }

@@ -6,7 +6,7 @@ package com.github.laxika.magicalvibes.model.effect;
  *
  * <p>The first reveal is mandatory (if the library is non-empty); after each revealed card the
  * controller decides whether to repeat, via a
- * {@link com.github.laxika.magicalvibes.model.PendingInteraction.AdNauseamRepeatChoice}
+ * {@link com.github.laxika.magicalvibes.model.YesNoContext.RevealNextCardForLife}
  * accept/decline prompt (CR: you decide whether to continue after each card, not in advance).
  * Used by Ad Nauseam.
  */

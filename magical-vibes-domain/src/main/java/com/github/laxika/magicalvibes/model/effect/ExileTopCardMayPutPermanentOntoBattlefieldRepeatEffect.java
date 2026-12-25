@@ -6,7 +6,7 @@ package com.github.laxika.magicalvibes.model.effect;
  *
  * <p>Each iteration exiles one card; a nonpermanent card ends the process and stays in exile.
  * For a permanent card the controller is prompted via
- * {@link com.github.laxika.magicalvibes.model.PendingInteraction.ExiledPermanentPutOntoBattlefieldChoice}
+ * {@link com.github.laxika.magicalvibes.model.YesNoContext.PutExiledPermanentOntoBattlefield}
  * — accepting puts it onto the battlefield and repeats, declining ends the process and leaves the
  * card in exile. Used by Primal Surge.
  */

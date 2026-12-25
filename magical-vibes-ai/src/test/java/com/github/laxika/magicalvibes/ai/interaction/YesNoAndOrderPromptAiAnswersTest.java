@@ -2,9 +2,12 @@ package com.github.laxika.magicalvibes.ai.interaction;
 
 import com.github.laxika.magicalvibes.ai.AiGameActions;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardOrderContext;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.YesNoContext;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import org.junit.jupiter.api.DisplayName;
@@ -33,38 +36,43 @@ class YesNoAndOrderPromptAiAnswersTest {
     static Stream<Arguments> prompts() {
         return Stream.of(
                 yesNo("plays from the first pile when it is worth more", true,
-                        new PendingInteraction.BrilliantUltimatumPileChoice(
-                                AI, List.of(EXPENSIVE.getId()), List.of(CHEAP.getId(), LAND.getId()))),
+                        question(new YesNoContext.PlayFromPile(
+                                List.of(EXPENSIVE.getId()), List.of(CHEAP.getId(), LAND.getId())))),
                 yesNo("plays from the second pile when it is worth more", false,
-                        new PendingInteraction.BrilliantUltimatumPileChoice(
-                                AI, List.of(CHEAP.getId(), LAND.getId()), List.of(EXPENSIVE.getId()))),
+                        question(new YesNoContext.PlayFromPile(
+                                List.of(CHEAP.getId(), LAND.getId()), List.of(EXPENSIVE.getId())))),
                 yesNo("plays from the first of two equal piles", true,
-                        new PendingInteraction.BrilliantUltimatumPileChoice(
-                                AI, List.of(CHEAP.getId()), List.of(LAND.getId()))),
+                        question(new YesNoContext.PlayFromPile(
+                                List.of(CHEAP.getId()), List.of(LAND.getId())))),
                 yesNo("turns the first pile face up", true,
-                        new PendingInteraction.HostileNegotiationsFaceUpChoice(AI, List.of(LAND), List.of(CHEAP))),
+                        question(new YesNoContext.TurnPileFaceUp())),
                 yesNo("gives its opponent the first pile", true,
-                        new PendingInteraction.HostileNegotiationsOpponentPileChoice(
-                                AI, List.of(LAND), List.of(CHEAP), true)),
+                        question(new YesNoContext.PileToHand())),
                 yesNo("stops revealing cards for life", false,
-                        new PendingInteraction.AdNauseamRepeatChoice(AI, "Source")),
+                        question(new YesNoContext.RevealNextCardForLife("Source"))),
                 yesNo("stops sacrificing", false,
-                        new PendingInteraction.ForbiddenRitualRepeatChoice(AI, "Source")),
+                        question(new YesNoContext.SacrificeAgain("Source"))),
                 yesNo("puts the exiled permanent card onto the battlefield", true,
-                        new PendingInteraction.ExiledPermanentPutOntoBattlefieldChoice(
-                                AI, "Source", LAND.getId(), "Land")),
+                        question(new YesNoContext.PutExiledPermanentOntoBattlefield(LAND.getId(), "Source"))),
                 yesNo("doesn't pay life to look at more cards", false,
-                        new PendingInteraction.LimDulsVaultRepeatChoice(AI, LOOKED_AT)),
+                        question(new YesNoContext.PayLifeToLookAtMore(LOOKED_AT))),
                 order("looked-at cards go on top cheapest first, lands last", List.of(2, 1, 0),
-                        new PendingInteraction.LimDulsVaultOrderChoice(AI, LOOKED_AT, false)),
+                        ordering(LOOKED_AT, new CardOrderContext.LookedAtLibraryCards(false))),
                 order("looked-at cards go on the bottom cheapest first, lands last", List.of(2, 1, 0),
-                        new PendingInteraction.LimDulsVaultOrderChoice(AI, LOOKED_AT, true)),
+                        ordering(LOOKED_AT, new CardOrderContext.LookedAtLibraryCards(true))),
                 order("no looked-at cards are ordered too", List.of(),
-                        new PendingInteraction.LimDulsVaultOrderChoice(AI, List.of(), false)),
+                        ordering(List.of(), new CardOrderContext.LookedAtLibraryCards(false))),
                 order("its hand is revealed as it is held", List.of(0, 1, 2),
-                        new PendingInteraction.TargetPlayerHandOrderChoice(
-                                AI, LOOKED_AT, card("Source", CardType.CREATURE, "{2}"), UUID.randomUUID(),
-                                UUID.randomUUID(), "Order")));
+                        ordering(LOOKED_AT, new CardOrderContext.HandRevealOrder(
+                                card("Source", CardType.CREATURE, "{2}"), UUID.randomUUID(), UUID.randomUUID()))));
+    }
+
+    private static PendingInteraction question(YesNoContext context) {
+        return new PendingInteraction.YesNoPick(AI, GameText.plain("Yes?"), true, context);
+    }
+
+    private static PendingInteraction ordering(List<Card> cards, CardOrderContext context) {
+        return PendingInteraction.LibraryReorder.forContext(AI, cards, false, "Order", context);
     }
 
     private static Arguments yesNo(String description, boolean accepted, PendingInteraction interaction) {

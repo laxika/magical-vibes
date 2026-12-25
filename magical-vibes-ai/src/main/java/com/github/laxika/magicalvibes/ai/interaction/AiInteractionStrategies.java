@@ -25,7 +25,6 @@ public final class AiInteractionStrategies {
         register(new VerdantMasteryLandChoiceAiStrategy());
         register(new PutCardsFromHandOnLibraryCardChoiceAiStrategy());
         register(new LibraryReorderAiStrategy());
-        register(new TargetPlayerHandOrderChoiceAiStrategy());
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.PlanarCardChoice.class, 1));
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.SpellbookDraftChoice.class, 1));
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.SpellbookDraftToExileChoice.class, 1));
@@ -53,10 +52,7 @@ public final class AiInteractionStrategies {
         register(new ExileInstantOrSorcerySpellCostChoiceAiStrategy());
         register(new PutCardExiledWithSourceIntoGraveyardCostChoiceAiStrategy());
         register(new BrilliantUltimatumPileSeparationChoiceAiStrategy());
-        register(new BrilliantUltimatumPileChoiceAiStrategy());
         register(new BrilliantUltimatumPlayChoiceAiStrategy());
-        register(new HostileNegotiationsFaceUpChoiceAiStrategy());
-        register(new HostileNegotiationsOpponentPileChoiceAiStrategy());
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.WerewhatOnEnterChoice.class, 0));
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.SuspendedCardTimeCounterChoice.class, 1));
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.ArtifactPermanentOrGraveyardCardChoice.class, 1));
@@ -97,12 +93,8 @@ public final class AiInteractionStrategies {
         register(new LibrarySearchDestinationChoiceAiStrategy());
         register(new PermanentChoiceAiStrategy());
         register(new SylvanLibraryChoiceAiStrategy());
-        register(new AdNauseamRepeatChoiceAiStrategy());
+        register(new YesNoPickAiStrategy());
         register(new MaySearchLibraryChoiceAiStrategy());
-        register(new ForbiddenRitualRepeatChoiceAiStrategy());
-        register(new ExiledPermanentPutOntoBattlefieldChoiceAiStrategy());
-        register(new LimDulsVaultRepeatChoiceAiStrategy());
-        register(new LimDulsVaultOrderChoiceAiStrategy());
         register(new CombatDamageAssignmentAiStrategy());
         register(new PutCardFromHandOrGraveyardChoiceAiStrategy());
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.OpponentOwnedExiledCardToGraveyardChoice.class, 1));

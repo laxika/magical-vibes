@@ -60,6 +60,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.YesNoContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
@@ -732,8 +733,8 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
         harness.assertLife(player1, 20);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(revealed);
-        assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.AdNauseamRepeatChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.YesNoPick.class).context())
+                .isInstanceOf(YesNoContext.RevealNextCardForLife.class);
     }
 
     @Test
@@ -759,8 +760,8 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
         harness.assertLife(player1, 20);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(land, revealed);
-        assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.AdNauseamRepeatChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.YesNoPick.class).context())
+                .isInstanceOf(YesNoContext.RevealNextCardForLife.class);
     }
 
     @Test
@@ -932,7 +933,7 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
         harness.assertLife(player1, 20);
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.LimDulsVaultOrderChoice.class);
+                .isInstanceOf(PendingInteraction.LibraryReorder.class);
     }
 
     @Test

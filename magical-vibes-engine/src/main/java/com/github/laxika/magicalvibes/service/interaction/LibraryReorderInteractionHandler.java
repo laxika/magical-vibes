@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.WarpWorldService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
+import com.github.laxika.magicalvibes.service.input.choice.ChoiceContinuationRegistry;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -22,7 +23,8 @@ import java.util.UUID;
 /**
  * Handles library reorder interactions ("put these cards on the top/bottom of your library in
  * any order"): prompts with the held-out cards and, on answer, validates the permutation and
- * puts the cards back, then continues any queued bottom-reorders (Warp World).
+ * puts the cards back, then continues any queued bottom-reorders (Warp World). The answer to an order with a context
+ * goes to that context's continuation instead.
  */
 @Slf4j
 @Component
@@ -35,22 +37,25 @@ public class LibraryReorderInteractionHandler implements InteractionHandler<Pend
     private final WarpWorldService warpWorldService;
     private final InputCompletionService inputCompletionService;
     private final DrawService drawService;
+    private final ChoiceContinuationRegistry choiceContinuationRegistry;
 
     @Autowired
     public LibraryReorderInteractionHandler(GameLogService gameLogService,
                                             WarpWorldService warpWorldService,
                                             InputCompletionService inputCompletionService,
-                                            @Lazy DrawService drawService) {
+                                            @Lazy DrawService drawService,
+                                            ChoiceContinuationRegistry choiceContinuationRegistry) {
         this.gameLogService = gameLogService;
         this.warpWorldService = warpWorldService;
         this.inputCompletionService = inputCompletionService;
         this.drawService = drawService;
+        this.choiceContinuationRegistry = choiceContinuationRegistry;
     }
 
     public LibraryReorderInteractionHandler(GameLogService gameLogService,
                                             WarpWorldService warpWorldService,
                                             InputCompletionService inputCompletionService) {
-        this(gameLogService, warpWorldService, inputCompletionService, null);
+        this(gameLogService, warpWorldService, inputCompletionService, null, null);
     }
 
     @Override
@@ -87,6 +92,12 @@ public class LibraryReorderInteractionHandler implements InteractionHandler<Pend
             if (!seen.add(idx)) {
                 throw new IllegalStateException("Duplicate card index: " + idx);
             }
+        }
+
+        if (interaction.context() != null) {
+            choiceContinuationRegistry.completeCardOrder(gameData, player, interaction,
+                    cardOrder.stream().map(reorderCards::get).toList());
+            return;
         }
 
         if (interaction.destinationZone() != null) {
