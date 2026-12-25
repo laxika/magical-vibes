@@ -1,11 +1,15 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardOrderContext;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.YesNoContext;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.effect.normalfx.VotingSupport;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.PermanentChoiceHandlerService;
@@ -566,6 +570,93 @@ class ChoiceContinuationRegistryTest {
                               UUID answer) {
             answers.add(answer);
             return Epilogue.FINISH;
+        }
+    }
+
+    @Nested
+    @DisplayName("Completing a yes/no question or a card order")
+    class CompleteYesNoAndCardOrder {
+
+        private final List<Object> answers = new ArrayList<>();
+
+        private PendingInteraction.YesNoPick question(boolean canPay) {
+            registry.register(new YesNoChoiceContinuation<YesNoContext.PayLifeToLookAtMore>() {
+                @Override
+                public Set<Class<? extends YesNoContext.PayLifeToLookAtMore>> contextTypes() {
+                    return Set.of(YesNoContext.PayLifeToLookAtMore.class);
+                }
+
+                @Override
+                public Epilogue apply(GameData gameData, Player player, YesNoContext.PayLifeToLookAtMore context,
+                                      Boolean accepted) {
+                    assertThat(gameData.interaction.isAwaitingInput()).isFalse();
+                    answers.add(accepted);
+                    return Epilogue.FINISH;
+                }
+            });
+            PendingInteraction.YesNoPick question = new PendingInteraction.YesNoPick(alice.getId(),
+                    GameText.plain("Pay?"), canPay, new YesNoContext.PayLifeToLookAtMore(List.of()));
+            gameData.interaction.beginInteraction(question);
+            return question;
+        }
+
+        @Test
+        @DisplayName("Accepting a payment that can't be made is refused under the same prompt, which can be declined")
+        void unpayableAcceptIsRefused() {
+            PendingInteraction.YesNoPick question = question(false);
+            UUID decision = gameData.interaction.activeDecisionId();
+
+            assertThatThrownBy(() -> registry.completeYesNo(gameData, alice, question, true))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThat(gameData.interaction.activeInteraction()).isSameAs(question);
+            assertThat(gameData.interaction.activeDecisionId()).isEqualTo(decision);
+            assertThat(answers).isEmpty();
+
+            registry.completeYesNo(gameData, alice, question, false);
+
+            assertThat(answers).containsExactly(false);
+            verify(inputCompletionService).end(gameData, Epilogue.FINISH);
+        }
+
+        @Test
+        @DisplayName("Another player's yes is refused and the same prompt stays awaited")
+        void nonDeciderIsRefused() {
+            PendingInteraction.YesNoPick question = question(true);
+
+            assertThatThrownBy(() -> registry.completeYesNo(gameData, bob, question, true))
+                    .isInstanceOf(IllegalStateException.class);
+
+            assertThat(gameData.interaction.activeInteraction()).isSameAs(question);
+        }
+
+        @Test
+        @DisplayName("Stored yes/no and card order answers are applied again without a prompt, then ended")
+        void storedAnswersAreAppliedAgain() {
+            PendingInteraction.YesNoPick question = question(true);
+            gameData.interaction.clearAwaitingInput();
+            registry.register(new CardOrderContinuation<CardOrderContext.LookedAtLibraryCards>() {
+                @Override
+                public Set<Class<? extends CardOrderContext.LookedAtLibraryCards>> contextTypes() {
+                    return Set.of(CardOrderContext.LookedAtLibraryCards.class);
+                }
+
+                @Override
+                public Epilogue apply(GameData gameData, Player player,
+                                      CardOrderContext.LookedAtLibraryCards context, List<Card> ordered) {
+                    answers.add(ordered);
+                    return Epilogue.NEXT_PROMPT;
+                }
+            });
+            List<Card> cards = List.of(new Card(), new Card());
+            PendingInteraction.LibraryReorder order = PendingInteraction.LibraryReorder.forContext(
+                    alice.getId(), cards, true, "Order", new CardOrderContext.LookedAtLibraryCards(true));
+
+            registry.reapply(gameData, new GameData.ContinuationReplay(alice, question, true));
+            registry.reapply(gameData, new GameData.ContinuationReplay(alice, order, cards));
+
+            assertThat(answers).containsExactly(true, cards);
+            verify(inputCompletionService).end(gameData, Epilogue.FINISH);
+            verify(inputCompletionService).end(gameData, Epilogue.NEXT_PROMPT);
         }
     }
 
