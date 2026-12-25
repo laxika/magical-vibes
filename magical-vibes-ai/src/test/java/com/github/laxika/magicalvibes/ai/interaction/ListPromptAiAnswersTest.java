@@ -43,7 +43,11 @@ class ListPromptAiAnswersTest {
                 prompt("the front face becomes the back face", "0",
                         new PendingInteraction.ColorChoice(AI, null, null,
                                 new ChoiceContext.EnteringBackFaceChoice(null, UUID.randomUUID()),
-                                List.of("0", "1"), "Choose a face")));
+                                List.of("0", "1"), "Choose a face")),
+                prompt("a land with an Adventure is played as the land", "Play Land",
+                        new PendingInteraction.ColorChoice(AI, null, null,
+                                new ChoiceContext.PlayLandOrCastChoice(UUID.randomUUID()),
+                                List.of("Play Land", "Cast Adventure"), "Play or cast?")));
     }
 
     private static Arguments prompt(String description, String answer, PendingInteraction interaction) {

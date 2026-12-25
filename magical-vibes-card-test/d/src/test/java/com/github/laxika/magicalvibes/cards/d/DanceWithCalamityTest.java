@@ -1,10 +1,12 @@
 package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.a.AvatarOfMight;
+import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.f.Fling;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LaeliaTheBladeReforged;
+import com.github.laxika.magicalvibes.cards.z.ZanarkandAncientMetropolis;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -198,5 +200,40 @@ class DanceWithCalamityTest extends BaseCardTest {
     private void castDanceWithCalamity() {
         harness.castFromHand(player1, new DanceWithCalamity(), "{7}{R}");
         harness.passBothPriorities();
+    }
+
+    @Test
+    @CardUsed(BonecrusherGiant.class)
+    @DisplayName("An exiled adventurer card may be cast as its Adventure (CR 716.3)")
+    void adventurerCardIsCastAsItsAdventure() {
+        BonecrusherGiant giant = new BonecrusherGiant();
+        harness.setLibrary(player1, List.of(giant));
+
+        castDanceWithCalamity();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMultipleCardsChosen(player1, List.of(giant.getId()));
+
+        PendingInteraction.ColorChoice faces = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(faces).isNotNull();
+        assertThat(faces.options()).containsExactly("Cast Bonecrusher Giant", "Cast Stomp");
+        harness.handleListChoice(player1, "Cast Stomp");
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @CardUsed(ZanarkandAncientMetropolis.class)
+    @DisplayName("An exiled land card is offered when its Adventure is a spell, and cast as it (CR 716.3a)")
+    void landCardIsCastAsItsAdventure() {
+        ZanarkandAncientMetropolis zanarkand = new ZanarkandAncientMetropolis();
+        harness.setLibrary(player1, List.of(zanarkand));
+
+        castDanceWithCalamity();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMultipleCardsChosen(player1, List.of(zanarkand.getId()));
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Lasting Fayth"));
     }
 }

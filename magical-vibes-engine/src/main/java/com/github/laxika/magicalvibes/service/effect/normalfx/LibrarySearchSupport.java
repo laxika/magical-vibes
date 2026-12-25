@@ -33,6 +33,7 @@ import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -66,6 +67,9 @@ public class LibrarySearchSupport {
     private final GameQueryService gameQueryService;
     private static final Trigger YOU_SEARCH = Triggers.youSearchYourLibrary();
     private static final Trigger OPPONENT_SEARCHES = Triggers.opponentSearchesTheirLibrary();
+    @Autowired
+    @Lazy
+    private ExileFreeCastQueueSupport exileFreeCastQueueSupport;
     @Autowired
     private ReverseMiracleSupport reverseMiracleSupport;
     @Autowired
@@ -424,17 +428,15 @@ public class LibrarySearchSupport {
             return true;
         }
 
-        List<UUID> castable = state.exiledCardIds().stream()
-                .filter(cardId -> {
-                    var exiled = gameData.findExiledCard(cardId);
-                    return exiled != null && !exiled.card().hasType(CardType.LAND);
-                })
+        List<Card> castable = gameData.exiledCards(state.exiledCardIds()).stream()
+                .filter(card -> exileFreeCastQueueSupport.offerFaces(
+                        gameData, card, face -> !face.hasType(CardType.LAND)))
                 .toList();
         if (castable.isEmpty()) {
             return false;
         }
         interactionHandlerRegistry.begin(gameData,
-                PendingInteraction.CardPick.upTo(castable.size(), searcherId, gameData.exiledCards(castable),
+                PendingInteraction.CardPick.upTo(castable.size(), searcherId, castable,
                         CardChoiceContext.CastWithoutPaying.PROMPT, new CardChoiceContext.CastWithoutPaying()));
         return true;
     }

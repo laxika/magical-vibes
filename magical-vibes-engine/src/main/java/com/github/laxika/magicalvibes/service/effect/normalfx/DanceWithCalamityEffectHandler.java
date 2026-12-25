@@ -37,6 +37,7 @@ public class DanceWithCalamityEffectHandler
     private final GameLogService gameLogService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final InputCompletionService inputCompletionService;
+    private final ExileFreeCastQueueSupport exileFreeCastQueueSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -122,23 +123,19 @@ public class DanceWithCalamityEffectHandler
             return;
         }
 
-        List<UUID> castableSpellIds = exiledCardIds.stream()
-                .map(gameData::findExiledCard)
-                .filter(java.util.Objects::nonNull)
-                .map(exiled -> exiled.card())
-                .filter(DanceWithCalamityEffectHandler::isSpell)
-                .map(Card::getId)
+        List<Card> castable = gameData.exiledCards(exiledCardIds).stream()
+                .filter(card -> exileFreeCastQueueSupport.offerFaces(
+                        gameData, card, DanceWithCalamityEffectHandler::isSpell))
                 .toList();
-        if (castableSpellIds.isEmpty()) {
+        if (castable.isEmpty()) {
             return;
         }
 
         interactionHandlerRegistry.begin(gameData,
-                PendingInteraction.CardPick.upTo(castableSpellIds.size(), controllerId,
-                        gameData.exiledCards(castableSpellIds), CardChoiceContext.CastWithoutPaying.PROMPT,
+                PendingInteraction.CardPick.upTo(castable.size(), controllerId, castable, CardChoiceContext.CastWithoutPaying.PROMPT,
                         new CardChoiceContext.CastWithoutPaying()));
         log.info("Game {} - {} awaiting Dance with Calamity cast choices for {} exiled spells",
-                gameData.id, sourceCard.getName(), castableSpellIds.size());
+                gameData.id, sourceCard.getName(), castable.size());
     }
 
     private static boolean isSpell(Card card) {

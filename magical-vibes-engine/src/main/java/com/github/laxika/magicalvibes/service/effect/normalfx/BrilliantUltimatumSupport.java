@@ -43,13 +43,17 @@ public class BrilliantUltimatumSupport {
     private final GameLogService gameLogService;
     private final BattlefieldEntryService battlefieldEntryService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
+    private final ExileFreeCastQueueSupport exileFreeCastQueueSupport;
 
     public BrilliantUltimatumSupport(GameLogService gameLogService,
                                      BattlefieldEntryService battlefieldEntryService,
-                                     InteractionHandlerRegistry interactionHandlerRegistry) {
+                                     InteractionHandlerRegistry interactionHandlerRegistry,
+                                     @org.springframework.context.annotation.Lazy
+                                     ExileFreeCastQueueSupport exileFreeCastQueueSupport) {
         this.gameLogService = gameLogService;
         this.battlefieldEntryService = battlefieldEntryService;
         this.interactionHandlerRegistry = interactionHandlerRegistry;
+        this.exileFreeCastQueueSupport = exileFreeCastQueueSupport;
     }
 
     /**
@@ -109,8 +113,12 @@ public class BrilliantUltimatumSupport {
             return;
         }
 
-        playable.stream().filter(card -> card.hasType(CardType.LAND))
-                .forEach(card -> gameData.pendingFreeCastLandPlayIds.add(card.getId()));
+        for (Card card : playable) {
+            exileFreeCastQueueSupport.offerFaces(gameData, card, face -> !face.hasType(CardType.LAND));
+            if (card.hasType(CardType.LAND)) {
+                gameData.pendingFreeCastLandPlayIds.add(card.getId());
+            }
+        }
         interactionHandlerRegistry.begin(gameData, PendingInteraction.CardPick.upTo(playable.size(), state.controllerId(),
                 playable,
                 GameText.plain("You may play lands and cast spells from this pile without paying their mana costs."),

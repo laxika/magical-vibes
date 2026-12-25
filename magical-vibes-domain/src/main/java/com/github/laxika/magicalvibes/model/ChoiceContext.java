@@ -813,6 +813,14 @@ public sealed interface ChoiceContext {
             faces = java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(faces));
         }
     }
+
+    /**
+     * Whether the exiled land card {@code cardId}, next of the cards being played without paying their mana costs, is
+     * played as a land, the first option, or cast as its Adventure or back face that is a spell (CR 716.3).
+     */
+    record PlayLandOrCastChoice(UUID cardId) implements ChoiceContext {
+    }
+
     /**
      * Krark's Thumb: the flipping player chooses which result of a replaced coin flip to keep when the
      * physical flips disagree. {@code coinIndex} is the logical flip's position in

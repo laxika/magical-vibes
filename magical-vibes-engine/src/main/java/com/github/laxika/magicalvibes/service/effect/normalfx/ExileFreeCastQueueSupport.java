@@ -3,11 +3,13 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastSource;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingFreeCastLifeLoss;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.SpellFace;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -32,6 +34,7 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
+import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
@@ -73,6 +76,9 @@ public class ExileFreeCastQueueSupport {
     private final AdditionalSpellCostService additionalSpellCostService;
     private final SpellCastingService spellCastingService;
     private final CastingPermissionService castingPermissionService;
+    @Autowired
+    @Lazy
+    private InteractionHandlerRegistry interactionHandlerRegistry;
     @org.springframework.beans.factory.annotation.Autowired
     @Lazy
     private BrilliantUltimatumSupport brilliantUltimatumSupport;
@@ -288,7 +294,8 @@ public class ExileFreeCastQueueSupport {
      * with another face too, is cast as a copy (CR 707.12), ceasing to exist if it isn't cast (CR 707.10a). A card
      * with no face to offer isn't cast ({@link #skipUncastableCard}): a land the effect lets its caster play is played
      * instead. A land card's face that isn't a land, as a land card's Adventure, is offered like any other (CR 305.9
-     * keeps only its land face from being cast).
+     * keeps only its land face from being cast); when the land can be played too, the caster chooses first
+     * ({@link ChoiceContext.PlayLandOrCastChoice}).
      */
     private void castThroughSession(GameData gameData, UUID playerId, UUID cardId) {
         ExiledCardEntry exiled = gameData.findExiledCard(cardId);
@@ -320,10 +327,41 @@ public class ExileFreeCastQueueSupport {
             skipUncastableCard(gameData, playerId, cardId, card, asCopy);
             return;
         }
+        if (gameData.pendingFreeCastLandPlayIds.contains(cardId)
+                && castingPermissionService.canPlayLandDuringResolution(gameData, playerId, card)
+                && !gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, Zone.EXILE)) {
+            Card spell = CastAnnouncer.characteristics(card, faces.iterator().next());
+            interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(playerId, null, null,
+                    new ChoiceContext.PlayLandOrCastChoice(cardId),
+                    List.of("Play " + card.getName(), "Cast " + spell.getName()),
+                    "Play " + card.getName() + " as a land or cast " + spell.getName() + "?"));
+            return;
+        }
         forgetQueuedFaces(gameData, cardId);
         castSessionService.castDuringResolution(gameData, new Player(playerId, gameData.playerIdToName.get(playerId)),
                 cardId, new CastSource.ResolutionCast(asCopy, false,
                         GameData.ResolutionCastFollowUp.FREE_CAST_QUEUE_GOES_ON, faces).forGeneric(0), true);
+    }
+
+    /** Plays the land card {@code cardId}, or casts it, as chosen when it could be both, and goes on with the queue. */
+    public void playLandOrCast(GameData gameData, UUID playerId, UUID cardId, boolean playLand) {
+        ExiledCardEntry exiled = gameData.findExiledCard(cardId);
+        if (playLand && exiled != null) {
+            forgetQueuedFaces(gameData, cardId);
+            playLand(gameData, playerId, exiled.card());
+            return;
+        }
+        gameData.pendingFreeCastLandPlayIds.remove(cardId);
+        gameData.pendingFreeCastQueue.addFirst(cardId);
+        castNextFromQueue(gameData, playerId);
+    }
+
+    private void playLand(GameData gameData, UUID playerId, Card card) {
+        gameData.pendingFreeCastLandPlayIds.remove(card.getId());
+        brilliantUltimatumSupport.playLandFromExile(gameData, playerId, card);
+        if (!gameData.interaction.isAwaitingInput()) {
+            castNextFromQueue(gameData, playerId);
+        }
     }
 
     /** Forgets what the queue kept about how its card {@code cardId} is cast, as it leaves the queue. */
@@ -344,11 +382,8 @@ public class ExileFreeCastQueueSupport {
     private void skipUncastableCard(GameData gameData, UUID playerId, UUID cardId, Card card, boolean asCopy) {
         java.util.Set<SpellFace> admitted = admittedFaces(gameData, card);
         forgetQueuedFaces(gameData, cardId);
-        if (card.hasType(CardType.LAND) && gameData.pendingFreeCastLandPlayIds.remove(cardId)) {
-            brilliantUltimatumSupport.playLandFromExile(gameData, playerId, card);
-            if (!gameData.interaction.isAwaitingInput()) {
-                castNextFromQueue(gameData, playerId);
-            }
+        if (card.hasType(CardType.LAND) && gameData.pendingFreeCastLandPlayIds.contains(cardId)) {
+            playLand(gameData, playerId, card);
             return;
         }
         int manaValueLeft = manaValueAvailableFor(gameData, cardId);

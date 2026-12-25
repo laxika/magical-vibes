@@ -133,8 +133,10 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
         if (context instanceof ChoiceContext.ChooseModeChoice
                 || context instanceof ChoiceContext.StackedModalTriggerModeChoice
                 || context instanceof ChoiceContext.IgnoredPlanarDieRollChoice
-                || context instanceof ChoiceContext.EnteringBackFaceChoice) {
-            // Modal abilities, an ignored planar die roll and a back face take the first option.
+                || context instanceof ChoiceContext.EnteringBackFaceChoice
+                || context instanceof ChoiceContext.PlayLandOrCastChoice) {
+            // Modal abilities, an ignored planar die roll, a back face and a land that is a spell too take the first
+            // option.
             String chosenMode = interaction.keys().getFirst();
             log.info("AI: Choosing the first option \"{}\" in game {}", chosenMode, gameId);
             answerWith(ctx, interaction, chosenMode);

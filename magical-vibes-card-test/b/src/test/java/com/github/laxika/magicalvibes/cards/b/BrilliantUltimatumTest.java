@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
@@ -12,6 +13,7 @@ import com.github.laxika.magicalvibes.cards.s.Shatter;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
+import com.github.laxika.magicalvibes.cards.z.ZanarkandAncientMetropolis;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -520,5 +522,78 @@ class BrilliantUltimatumTest extends BaseCardTest {
         // The sacrifice cost is payable and a legal target exists, so casting must prompt
         // for the cost or target instead of silently leaving the selected spell in exile.
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
+    }
+
+    @Test
+    @CardUsed(BonecrusherGiant.class)
+    @DisplayName("An adventurer card of the chosen pile may be cast as its Adventure (CR 716.3)")
+    void adventurerCardOfThePileIsCastAsItsAdventure() {
+        BonecrusherGiant giant = new BonecrusherGiant();
+        choosePileOf(giant);
+        harness.handleMultipleCardsChosen(player1, List.of(giant.getId()));
+
+        PendingInteraction.ColorChoice faces = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(faces).isNotNull();
+        assertThat(faces.options()).containsExactly("Cast Bonecrusher Giant", "Cast Stomp");
+        harness.handleListChoice(player1, "Cast Stomp");
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @CardUsed(ZanarkandAncientMetropolis.class)
+    @DisplayName("A land card of the chosen pile with an Adventure may be cast as that Adventure or played as the land")
+    void landCardWithAnAdventureIsPlayedOrCast() {
+        ZanarkandAncientMetropolis zanarkand = new ZanarkandAncientMetropolis();
+        choosePileOf(zanarkand);
+        harness.handleMultipleCardsChosen(player1, List.of(zanarkand.getId()));
+
+        PendingInteraction.ColorChoice faces = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(faces).isNotNull();
+        assertThat(faces.options())
+                .containsExactly("Play Zanarkand, Ancient Metropolis", "Cast Lasting Fayth");
+        harness.handleListChoice(player1, "Cast Lasting Fayth");
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Lasting Fayth"));
+        harness.assertNotOnBattlefield(player1, "Zanarkand, Ancient Metropolis");
+    }
+
+    @Test
+    @CardUsed(ZanarkandAncientMetropolis.class)
+    @DisplayName("Choosing to play a land card with an Adventure puts the land onto the battlefield")
+    void landCardWithAnAdventureIsPlayedAsTheLand() {
+        ZanarkandAncientMetropolis zanarkand = new ZanarkandAncientMetropolis();
+        choosePileOf(zanarkand);
+        harness.handleMultipleCardsChosen(player1, List.of(zanarkand.getId()));
+        harness.handleListChoice(player1, "Play Zanarkand, Ancient Metropolis");
+
+        harness.assertOnBattlefield(player1, "Zanarkand, Ancient Metropolis");
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.findExiledCard(zanarkand.getId())).isNull();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @CardUsed(ZanarkandAncientMetropolis.class)
+    @DisplayName("With no land play left, a land card with an Adventure is cast as that Adventure without asking")
+    void landCardWithAnAdventureIsCastWhenNoLandCanBePlayed() {
+        gd.payLandDrop(player1.getId());
+        ZanarkandAncientMetropolis zanarkand = new ZanarkandAncientMetropolis();
+        choosePileOf(zanarkand);
+        harness.handleMultipleCardsChosen(player1, List.of(zanarkand.getId()));
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Lasting Fayth"));
+    }
+
+    /** The first pile holds only {@code card}, and the controller chooses it. */
+    private void choosePileOf(Card card) {
+        harness.setLibrary(player1, List.of(card, new Forest(), new Swamp(), new Island(), new Plains()));
+        harness.setHand(player1, List.of(new BrilliantUltimatum()));
+        addCastingMana();
+        harness.castAndResolveSorcery(player1, 0, 0);
+        harness.handleMultipleCardsChosen(player2, List.of(card.getId()));
+        harness.handleMayAbilityChosen(player1, true);
     }
 }
