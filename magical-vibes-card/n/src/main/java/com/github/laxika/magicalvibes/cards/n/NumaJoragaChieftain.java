@@ -24,7 +24,7 @@ public class NumaJoragaChieftain extends Card {
         // At the beginning of combat on your turn, you may pay {X}{X}. When you do, distribute
         // X +1/+1 counters among any number of target Elves.
         targetUpTo(new XValue(), new PermanentPredicateTargetFilter(
-                elf, "Target must be an Elf"), 100);
+                elf, "Target must be an Elf"), 100).bindEffect(distributeCounters);
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
                 new PayManaUpToNTimesEffect("{2}", Integer.MAX_VALUE, distributeCounters));
     }

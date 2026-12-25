@@ -13,6 +13,8 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
 
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({NumaJoragaChieftain.class, LlanowarElves.class, GrizzlyBears.class})
@@ -34,13 +36,12 @@ class NumaJoragaChieftainTest extends BaseCardTest {
         assertThat(payment.maxValue()).isEqualTo(2);
         harness.handleXValueChosen(player1, 2);
 
-        PendingInteraction.PermanentChoice targetChoice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice targetChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(targetChoice.validIds()).contains(numa.getId(), elf.getId())
                 .doesNotContain(nonElf.getId());
 
-        harness.handlePermanentChosen(player1, numa.getId());
-        harness.handlePermanentChosen(player1, elf.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(numa.getId(), elf.getId()));
         harness.handleListChoice(player1, "1");
         harness.handleListChoice(player1, "1");
         harness.passBothPriorities();

@@ -79,7 +79,7 @@ class DecimatorBeetleTest extends BaseCardTest {
         declareAttackers(player1, List.of(0));
 
         harness.handlePermanentChosen(player1, ownCreature.getId());   // stage 1: remove from own creature
-        harness.handlePermanentChosen(player1, defender.getId());      // stage 2: put on defender
+        harness.handleMultiplePermanentsChosen(player1, List.of(defender.getId()));      // stage 2: put on defender
         harness.passBothPriorities();                                  // resolve triggered ability
 
         assertThat(ownCreature.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();
@@ -96,7 +96,7 @@ class DecimatorBeetleTest extends BaseCardTest {
         declareAttackers(player1, List.of(0));
 
         harness.handlePermanentChosen(player1, ownCreature.getId());
-        harness.handlePermanentChosen(player1, defender.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(defender.getId()));
         harness.passBothPriorities();
 
         assertThat(ownCreature.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();
@@ -114,7 +114,7 @@ class DecimatorBeetleTest extends BaseCardTest {
         declareAttackers(player1, List.of(0));
 
         harness.handlePermanentChosen(player1, ownCreature.getId());
-        harness.handlePermanentChosen(player1, defender.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(defender.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(ownCreature);
         harness.passBothPriorities();
 
@@ -132,7 +132,7 @@ class DecimatorBeetleTest extends BaseCardTest {
         declareAttackers(player1, List.of(0));
 
         harness.handlePermanentChosen(player1, ownCreature.getId());
-        harness.handlePermanentChosen(player1, defender.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(defender.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(defender);
         harness.passBothPriorities();
 
@@ -151,7 +151,7 @@ class DecimatorBeetleTest extends BaseCardTest {
         declareAttackers(player1, List.of(0));
 
         harness.handlePermanentChosen(player1, ownCreature.getId());
-        harness.handlePermanentChosen(player1, player1.getId());       // decline (choose self)
+        harness.handleMultiplePermanentsChosen(player1, List.of());       // decline (choose self)
         harness.passBothPriorities();
 
         assertThat(ownCreature.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();
@@ -196,7 +196,7 @@ class DecimatorBeetleTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(0));
         harness.handlePermanentChosen(player1, ownCreature.getId());
-        harness.handlePermanentChosen(player1, defender.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(defender.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(ownCreature);
         gd.playerBattlefields.get(player2.getId()).add(ownCreature);
         harness.passBothPriorities();
@@ -215,7 +215,7 @@ class DecimatorBeetleTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(0));
         harness.handlePermanentChosen(player1, ownCreature.getId());
-        harness.handlePermanentChosen(player1, defender.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(defender.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(defender);
         gd.playerBattlefields.get(player1.getId()).add(defender);
         harness.passBothPriorities();

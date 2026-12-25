@@ -63,7 +63,6 @@ import com.github.laxika.magicalvibes.service.GameSetupService;
 import com.github.laxika.magicalvibes.service.StackResolutionService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.SagaChapterService;
-import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.combat.attack.AttackLegalityService;
 import com.github.laxika.magicalvibes.service.combat.block.BlockLegalityService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -319,7 +318,7 @@ public class GameTestHarness {
         this.gameData.playersAutoOrderingTriggers.add(player2.getId());
         this.declaredEtbTargets = new DeclaredEtbTargets(gameData, gameService, targetLegalityService,
                 staticTargetabilityService,
-                GameTestEngineContext.get().getBean(ETBTokenTargetService.class), List.of(player1, player2));
+                List.of(player1, player2));
         this.declaredDivisions = new DeclaredDivisions(gameData, gameService, List.of(player1, player2));
         this.rulesEventRecorder = RulesEventRecorder.attach(gameData);
         this.casts = new TestCasts(gameService, spellCastingService, gameData);

@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -33,16 +34,16 @@ class DonLeoProblemSolversTest extends BaseCardTest {
 
         beginEndStepTrigger();
 
-        PendingInteraction.PermanentChoice artifactChoice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(artifactChoice.validPermanentIds()).contains(artifactId);
-        assertThat(artifactChoice.validPermanentIds()).doesNotContain(creatureId);
-        harness.handlePermanentChosen(player1, artifactId);
+        PendingInteraction.MultiPermanentChoice artifactChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(artifactChoice.validIds()).contains(artifactId);
+        assertThat(artifactChoice.validIds()).doesNotContain(creatureId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifactId));
 
-        PendingInteraction.PermanentChoice creatureChoice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(creatureChoice.validPermanentIds()).contains(creatureId);
-        harness.handlePermanentChosen(player1, creatureId);
+        PendingInteraction.MultiPermanentChoice creatureChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(creatureChoice.validIds()).contains(creatureId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(creatureId));
 
         harness.passBothPriorities();
 
@@ -63,17 +64,17 @@ class DonLeoProblemSolversTest extends BaseCardTest {
 
         beginEndStepTrigger();
 
-        PendingInteraction.PermanentChoice artifactChoice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(artifactChoice.validPermanentIds()).contains(artifact.getId());
-        assertThat(artifactChoice.validPermanentIds()).doesNotContain(creature.getId(), opponentCreature.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        PendingInteraction.MultiPermanentChoice artifactChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(artifactChoice.validIds()).contains(artifact.getId());
+        assertThat(artifactChoice.validIds()).doesNotContain(creature.getId(), opponentCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
 
-        PendingInteraction.PermanentChoice creatureChoice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(creatureChoice.validPermanentIds()).contains(creature.getId());
-        assertThat(creatureChoice.validPermanentIds()).doesNotContain(opponentCreature.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        PendingInteraction.MultiPermanentChoice creatureChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(creatureChoice.validIds()).contains(creature.getId());
+        assertThat(creatureChoice.validIds()).doesNotContain(opponentCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
 
         harness.passBothPriorities();
 
@@ -88,12 +89,12 @@ class DonLeoProblemSolversTest extends BaseCardTest {
         Permanent artifactCreature = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
 
         beginEndStepTrigger();
-        harness.handlePermanentChosen(player1, artifactCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifactCreature.getId()));
 
-        PendingInteraction.PermanentChoice creatureChoice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(creatureChoice.validPermanentIds()).contains(artifactCreature.getId());
-        harness.handlePermanentChosen(player1, artifactCreature.getId());
+        PendingInteraction.MultiPermanentChoice creatureChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(creatureChoice.validIds()).contains(artifactCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifactCreature.getId()));
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Ornithopter").getId()).isNotEqualTo(artifactCreature.getId());
@@ -119,8 +120,8 @@ class DonLeoProblemSolversTest extends BaseCardTest {
         harness.setLife(player2, 20);
 
         beginEndStepTrigger();
-        harness.handlePermanentChosen(player1, artifact.getId());
-        harness.handlePermanentChosen(player1, warden.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(warden.getId()));
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -137,8 +138,8 @@ class DonLeoProblemSolversTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
 
         beginEndStepTrigger();
-        harness.handlePermanentChosen(player1, player1.getId());
-        harness.handlePermanentChosen(player1, source.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
+        harness.handleMultiplePermanentsChosen(player1, List.of(source.getId()));
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Don & Leo, Problem Solvers").getId()).isNotEqualTo(source.getId());
@@ -152,8 +153,8 @@ class DonLeoProblemSolversTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
 
         beginEndStepTrigger();
-        harness.handlePermanentChosen(player1, artifact.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Don & Leo, Problem Solvers").getId()).isEqualTo(source.getId());

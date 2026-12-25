@@ -43,7 +43,7 @@ class CloakAndDaggerEntwinedTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, player2.getId());
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, ownBear.getId()))
                 .isInstanceOf(RuntimeException.class);
-        harness.handlePermanentChosen(player1, opponentBear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentBear.getId()));
         harness.passBothPriorities();
 
         harness.handleListChoice(player1, "Exile the chosen creature.");
@@ -65,7 +65,7 @@ class CloakAndDaggerEntwinedTest extends BaseCardTest {
 
         castCloakAndDagger();
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.handlePermanentChosen(player1, opponentBear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentBear.getId()));
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removePermanentToGraveyard(gd, opponentBear));
         harness.passBothPriorities();
@@ -105,7 +105,7 @@ class CloakAndDaggerEntwinedTest extends BaseCardTest {
         Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         castCloakAndDagger();
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.handlePermanentChosen(player1, bear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         harness.passBothPriorities();
         harness.handleListChoice(player1, "Exile a nonland card from their hand.");
         harness.handleCardChosen(player1, -1);
@@ -156,7 +156,7 @@ class CloakAndDaggerEntwinedTest extends BaseCardTest {
         Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         castCloakAndDagger();
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.handlePermanentChosen(player1, bear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         Permanent source = findPermanent(player1, "Cloak and Dagger, Entwined");
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source));
         harness.passBothPriorities();

@@ -40,14 +40,10 @@ class ChongAndLilyNomadsTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
         harness.handleListChoice(player1, PUT_LORE_COUNTERS);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class))
-                .isNotNull();
-
-        harness.handlePermanentChosen(player1, firstSaga.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .contains(secondSaga.getId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
+                .contains(firstSaga.getId(), secondSaga.getId())
                 .doesNotContain(opponentSaga.getId());
-        harness.handlePermanentChosen(player1, secondSaga.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(firstSaga.getId(), secondSaga.getId()));
         harness.passBothPriorities();
 
         assertThat(firstSaga.getCounterCount(CounterType.LORE)).isEqualTo(1);
@@ -151,8 +147,7 @@ class ChongAndLilyNomadsTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.handleListChoice(player1, PUT_LORE_COUNTERS);
-        harness.handlePermanentChosen(player1, firstSaga.getId());
-        harness.handlePermanentChosen(player1, secondSaga.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(firstSaga.getId(), secondSaga.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(firstSaga);
         gd.playerBattlefields.get(player2.getId()).add(firstSaga);
         harness.passBothPriorities();
@@ -171,7 +166,7 @@ class ChongAndLilyNomadsTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.handleListChoice(player1, PUT_LORE_COUNTERS);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(saga.getCounterCount(CounterType.LORE)).isEqualTo(1);
@@ -187,14 +182,11 @@ class ChongAndLilyNomadsTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.handleListChoice(player1, PUT_LORE_COUNTERS);
-        for (int i = 0; i < 99; i++) {
-            harness.handlePermanentChosen(player1, sagas.get(i).getId());
-        }
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(sagas.get(99).getId());
-        harness.handlePermanentChosen(player1, sagas.get(99).getId());
+        harness.handleMultiplePermanentsChosen(player1, sagas.stream().map(Permanent::getId).toList());
         harness.passBothPriorities();
         assertThat(sagas).allSatisfy(saga ->
                 assertThat(saga.getCounterCount(CounterType.LORE)).isEqualTo(1));

@@ -75,7 +75,7 @@ class TriggerTargetCollectorTest {
     @BeforeEach
     void setUp() {
         collector = new TriggerTargetCollector(gameQueryService, predicateEvaluationService, targetLegalityService,
-                targetabilityService);
+                targetabilityService, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.TargetValidationService.class));
 
         player1Id = UUID.randomUUID();
         player2Id = UUID.randomUUID();
@@ -135,7 +135,7 @@ class TriggerTargetCollectorTest {
                 .thenReturn(java.util.Optional.of(GameText.plain("Shroud")));
 
         var result = collector.collect(gd, List.of(new DestroyTargetPermanentEffect()), null,
-                player1Id, sourceCard);
+                player1Id, sourceCard, null);
 
         assertThat(result.validTargets()).containsExactly(legalPermanent.getId());
     }
@@ -146,7 +146,7 @@ class TriggerTargetCollectorTest {
         List<CardEffect> effects = List.of(new MillEffect(1, Subjects.targetPlayer()));
 
         TriggerTargetCollector.Result result = collector.collect(
-                gd, effects, null, player1Id, sourceCard);
+                gd, effects, null, player1Id, sourceCard, null);
 
         assertThat(result.canTargetPlayers()).isTrue();
         assertThat(result.canTargetPermanents()).isFalse();
@@ -162,7 +162,7 @@ class TriggerTargetCollectorTest {
         List<CardEffect> effects = List.of(new MillEffect(1, Subjects.targetPlayer()));
 
         TriggerTargetCollector.Result result = collector.collect(
-                gd, effects, filter, player1Id, sourceCard);
+                gd, effects, filter, player1Id, sourceCard, null);
 
         assertThat(result.opponentOnly()).isTrue();
         assertThat(result.validTargets()).containsExactly(player2Id);
@@ -174,7 +174,7 @@ class TriggerTargetCollectorTest {
         List<CardEffect> effects = List.of(new ConditionalEffect(new DidntAttack(), new MillEffect(1, Subjects.targetPlayer())));
 
         TriggerTargetCollector.Result result = collector.collect(
-                gd, effects, null, player1Id, sourceCard);
+                gd, effects, null, player1Id, sourceCard, null);
         assertThat(result.canTargetPlayers()).isTrue();
         assertThat(result.validTargets()).containsExactly(player1Id, player2Id);
     }
@@ -189,8 +189,8 @@ class TriggerTargetCollectorTest {
         List<CardEffect> effects = List.of(new DestroyTargetPermanentEffect(
                 new PermanentControlledByTriggeringPlayerPredicate()));
 
-        TriggerTargetCollector.Result withPlayer = collector.collect(gd, effects, null, player1Id, sourceCard, null, player2Id, null, null, player2Id);
-        TriggerTargetCollector.Result withoutPlayer = collector.collect(gd, effects, null, player1Id, sourceCard, null, player2Id, null, null);
+        TriggerTargetCollector.Result withPlayer = collector.collect(gd, effects, null, player1Id, sourceCard, null, player2Id, null, null, player2Id, null, null, null, null);
+        TriggerTargetCollector.Result withoutPlayer = collector.collect(gd, effects, null, player1Id, sourceCard, null, player2Id, null, null, null, null, null, null, null);
 
         assertThat(withPlayer.validTargets()).containsExactly(damagedPlayers.getId());
         assertThat(withoutPlayer.validTargets()).isEmpty();
@@ -210,7 +210,7 @@ class TriggerTargetCollectorTest {
                 "Exile target permanent?"));
 
         TriggerTargetCollector.Result result = collector.collect(
-                gd, effects, null, player1Id, sourceCard);
+                gd, effects, null, player1Id, sourceCard, null);
 
         assertThat(result.validTargets()).containsExactly(opponentCreature.getId());
     }
@@ -228,7 +228,7 @@ class TriggerTargetCollectorTest {
                         new PermanentIsSpecificPermanentPredicate(opponentCreature.getId()))));
 
         TriggerTargetCollector.Result result = collector.collect(
-                gd, effects, null, player1Id, sourceCard);
+                gd, effects, null, player1Id, sourceCard, null);
 
         assertThat(result.validTargets()).containsExactly(opponentCreature.getId());
     }
@@ -247,7 +247,7 @@ class TriggerTargetCollectorTest {
         List<CardEffect> effects = List.of(DealDamageEffect.toAnyTarget(1));
 
         TriggerTargetCollector.Result result = collector.collect(
-                gd, effects, null, player1Id, sourceCard);
+                gd, effects, null, player1Id, sourceCard, null);
 
         assertThat(result.canTargetPermanents()).isTrue();
         assertThat(result.validTargets()).contains(creature.getId());
@@ -270,7 +270,7 @@ class TriggerTargetCollectorTest {
         List<CardEffect> effects = List.of(DealDamageEffect.toAnyTarget(1));
 
         TriggerTargetCollector.Result result = collector.collect(
-                gd, effects, filter, player1Id, sourceCard);
+                gd, effects, filter, player1Id, sourceCard, null);
 
         assertThat(result.validTargets()).contains(noncreature.getId());
     }
@@ -291,7 +291,7 @@ class TriggerTargetCollectorTest {
         List<CardEffect> effects = List.of(DealDamageEffect.toAnyTarget(1));
 
         TriggerTargetCollector.Result result = collector.collect(
-                gd, effects, filter, player1Id, sourceCard);
+                gd, effects, filter, player1Id, sourceCard, null);
 
         assertThat(result.validTargets()).contains(noncreature.getId());
     }
@@ -309,7 +309,7 @@ class TriggerTargetCollectorTest {
         List<CardEffect> effects = List.of(DealDamageEffect.toAnyTarget(1));
 
         TriggerTargetCollector.Result result = collector.collect(
-                gd, effects, null, player1Id, sourceCard);
+                gd, effects, null, player1Id, sourceCard, null);
 
         assertThat(result.canTargetPlayers()).isTrue();
         assertThat(result.canTargetPermanents()).isTrue();
@@ -335,7 +335,7 @@ class TriggerTargetCollectorTest {
         List<CardEffect> effects = List.of(DealDamageEffect.toAnyTarget(1));
 
         TriggerTargetCollector.Result result = collector.collect(
-                gd, effects, null, player1Id, sourceCard);
+                gd, effects, null, player1Id, sourceCard, null);
 
         assertThat(result.validTargets()).contains(planeswalker.getId());
     }
@@ -357,7 +357,7 @@ class TriggerTargetCollectorTest {
         List<CardEffect> effects = List.of(new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE));
 
         TriggerTargetCollector.Result result = collector.collect(
-                gd, effects, TargetFilters.creatureYouControl(), player1Id, sourceCard);
+                gd, effects, TargetFilters.creatureYouControl(), player1Id, sourceCard, null);
 
         assertThat(result.validTargets()).contains(ownCreature.getId()).doesNotContain(opponentCreature.getId());
     }
@@ -377,7 +377,7 @@ class TriggerTargetCollectorTest {
                 new com.github.laxika.magicalvibes.model.filter.PermanentMaxManaValueXPredicate(),
                 "Mana value must not exceed X");
         var result = collector.collect(gd, List.of(new DestroyTargetPermanentEffect()), filter,
-                player1Id, sourceCard, null, null, 3);
+                player1Id, sourceCard, null, null, 3, null, null, null, null, null, null);
 
         assertThat(result.validTargets()).containsExactly(cheap.getId());
     }

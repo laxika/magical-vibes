@@ -40,8 +40,8 @@ class SecretInvasionTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new HillGiant());
         castSecretInvasion(enchanted);
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(target.getId()).doesNotContain(enchanted.getId());
     }
 
@@ -86,7 +86,7 @@ class SecretInvasionTest extends BaseCardTest {
         Permanent enchanted = addCreatureReady(player1, new GrizzlyBears());
         Permanent target = addCreatureReady(player2, new HillGiant());
         castSecretInvasion(enchanted);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
@@ -121,7 +121,7 @@ class SecretInvasionTest extends BaseCardTest {
         Permanent enchanted = addCreatureReady(player1, new GrizzlyBears());
         Permanent target = addCreatureReady(player2, new HillGiant());
         castSecretInvasion(enchanted);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
 
         Permanent aura = findPermanent(player1, "Secret Invasion");
         harness.setHand(player1, List.of(new Demystify()));
@@ -145,7 +145,7 @@ class SecretInvasionTest extends BaseCardTest {
 
     private void castAndResolveSecretInvasion(Permanent enchanted, Permanent target) {
         castSecretInvasion(enchanted);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
     }
 

@@ -3,25 +3,19 @@ package com.github.laxika.magicalvibes.service.input.choice;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationPipeline;
-import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.battlefield.LastKnownInformation;
-import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.spell.CastSessionService;
 import com.github.laxika.magicalvibes.service.trigger.StackedDividedDamageTriggerService;
+import com.github.laxika.magicalvibes.service.trigger.TriggerChoiceService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -37,31 +31,29 @@ import java.util.UUID;
 @Component
 public class CounterAssignmentContinuation implements ListChoiceContinuation<ChoiceContext> {
 
-    private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
     private final ObjectProvider<TriggeredAbilityStackService> triggeredAbilityStackService;
+    private final ObjectProvider<TriggerChoiceService> triggerChoiceService;
     private final ObjectProvider<StackedDividedDamageTriggerService> stackedDividedDamageTriggerService;
     private final ObjectProvider<CastSessionService> castSessionService;
-    private final ObjectProvider<PermanentRemovalService> permanentRemovalService;
     private final ObjectProvider<AbilityActivationPipeline> abilityActivationPipeline;
 
-    /** The stack, cast-session and removal services are looked up when an answer comes: they depend on the input. */
-    public CounterAssignmentContinuation(GameQueryService gameQueryService, GameLogService gameLogService,
+    /** The stack and cast-session services are looked up when an answer comes: they depend on the input. */
+    public CounterAssignmentContinuation(GameLogService gameLogService,
                                          PlayerInputService playerInputService,
                                          ObjectProvider<TriggeredAbilityStackService> triggeredAbilityStackService,
+                                         ObjectProvider<TriggerChoiceService> triggerChoiceService,
                                          ObjectProvider<StackedDividedDamageTriggerService>
                                                  stackedDividedDamageTriggerService,
                                          ObjectProvider<CastSessionService> castSessionService,
-                                         ObjectProvider<PermanentRemovalService> permanentRemovalService,
                                          ObjectProvider<AbilityActivationPipeline> abilityActivationPipeline) {
-        this.gameQueryService = gameQueryService;
         this.gameLogService = gameLogService;
         this.playerInputService = playerInputService;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
+        this.triggerChoiceService = triggerChoiceService;
         this.stackedDividedDamageTriggerService = stackedDividedDamageTriggerService;
         this.castSessionService = castSessionService;
-        this.permanentRemovalService = permanentRemovalService;
         this.abilityActivationPipeline = abilityActivationPipeline;
     }
 
@@ -145,32 +137,8 @@ public class CounterAssignmentContinuation implements ListChoiceContinuation<Cho
             stackedDividedDamageTriggerService.getObject().announceDivision(gameData, ctx.stackEntryId(), assignments);
             return Epilogue.FINISH;
         }
-        // The ability the stack door parked for its targets and division goes on the stack through the door with the
-        // targets and division announced (CR 601.2d via CR 603.3d).
-        StackEntry announced = StackEntry.carrier(ctx.sourceCard(), ctx.controllerId(),
-                ctx.sourceCard().getName() + "'s ability", new ArrayList<>(ctx.effects()), 0, null,
-                ctx.sourcePermanentId(), assignments, null, List.of(),
-                ctx.entryTargetIds() != null ? ctx.entryTargetIds() : ctx.targetIds());
-        if (ctx.entryTargetGroupSizes() != null) {
-            announced.setTargetGroupSizes(ctx.entryTargetGroupSizes());
-        }
-        Permanent source = gameQueryService.findPermanentById(gameData, ctx.sourcePermanentId());
-        Permanent sourceSnapshot = null;
-        if (source != null) {
-            sourceSnapshot = new Permanent(source);
-            sourceSnapshot.setCard(permanentRemovalService.getObject().snapshotEffectivePermanentCard(gameData, source));
-            LastKnownInformation.recordPowerAndToughness(gameQueryService, gameData, sourceSnapshot, source);
-            sourceSnapshot.setLastKnownColors(Set.copyOf(gameQueryService.getEffectiveColors(gameData, source)));
-        }
-        Permanent announcedSourceSnapshot = sourceSnapshot;
-        triggeredAbilityStackService.getObject().finishParked(gameData, ctx.triggerRecord(),
-                parked -> {
-                    parked.replaceEffectsToResolve(announced.getEffectsToResolve());
-                    parked.adoptChosenTargets(announced);
-                    if (announcedSourceSnapshot != null) {
-                        parked.setSourcePermanentSnapshot(announcedSourceSnapshot);
-                    }
-                });
+        // The ability the stack door parked for its targets and division has both now (CR 601.2d via CR 603.3d).
+        triggerChoiceService.getObject().chooseDivision(gameData, ctx.triggerRecord(), assignments);
         gameLogService.append(gameData, GameLog.cardThen(ctx.sourceCard(),
                 ctx.counterType() == null ? "'s damage division is set." : "'s counter distribution is set."));
         return Epilogue.FINISH;

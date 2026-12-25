@@ -78,9 +78,7 @@ class AnimationModuleTest extends BaseCardTest {
 
         harness.castFromHand(player1, new VerdurousGearhulk(), "{3}{G}{G}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         resolveAllTriggers();
 

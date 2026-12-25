@@ -45,7 +45,7 @@ class WarbriarBlessingTest extends BaseCardTest {
 
         harness.castEnchantment(player1, 0, giant.getId());
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
@@ -90,7 +90,7 @@ class WarbriarBlessingTest extends BaseCardTest {
         Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         castBlessing(bears);
 
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Warbriar Blessing");
@@ -107,7 +107,7 @@ class WarbriarBlessingTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, bears.getId()))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handlePermanentChosen(player1, giant.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(giant.getId()));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
@@ -120,7 +120,7 @@ class WarbriarBlessingTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         castBlessing(bears);
-        harness.handlePermanentChosen(player1, giant.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(giant.getId()));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
@@ -136,7 +136,7 @@ class WarbriarBlessingTest extends BaseCardTest {
         Permanent polukranos = harness.enterBattlefieldAndReturn(player2, new PolukranosUnchained());
         resolveAllTriggers();
         castBlessing(giant);
-        harness.handlePermanentChosen(player1, polukranos.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(polukranos.getId()));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Hill Giant");
@@ -151,7 +151,7 @@ class WarbriarBlessingTest extends BaseCardTest {
         Permanent giant = harness.addToBattlefieldAndReturn(player1, new HillGiant());
         Permanent opponentGiant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         castBlessing(giant);
-        harness.handlePermanentChosen(player1, opponentGiant.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentGiant.getId()));
 
         harness.setHand(player1, List.of(new Naturalize()));
         harness.addMana(player1, ManaColor.GREEN, 1);
@@ -169,7 +169,7 @@ class WarbriarBlessingTest extends BaseCardTest {
         Permanent giant = harness.addToBattlefieldAndReturn(player1, new HillGiant());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         castBlessing(giant);
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
 
         harness.setHand(player1, List.of(new Unsummon()));
         harness.addMana(player1, ManaColor.BLUE, 1);
@@ -186,7 +186,7 @@ class WarbriarBlessingTest extends BaseCardTest {
         Permanent giant = harness.addToBattlefieldAndReturn(player1, new HillGiant());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         castBlessing(giant);
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
 
         harness.setHand(player1, List.of(new Unsummon()));
         harness.addMana(player1, ManaColor.BLUE, 1);

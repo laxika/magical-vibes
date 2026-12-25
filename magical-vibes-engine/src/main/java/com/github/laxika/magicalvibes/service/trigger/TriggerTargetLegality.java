@@ -2,13 +2,20 @@ package com.github.laxika.magicalvibes.service.trigger;
 
 import com.github.laxika.magicalvibes.model.TriggerChoices;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TargetGroup;
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
+import com.github.laxika.magicalvibes.model.effect.AggregateManaValueTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongTargetsEffect;
 import com.github.laxika.magicalvibes.model.effect.OptionalTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
@@ -16,9 +23,15 @@ import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.effect.AmountContext;
+import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.GraveyardTargetingSupport;
+import com.github.laxika.magicalvibes.service.effect.TargetValidationContext;
+import com.github.laxika.magicalvibes.service.effect.TargetValidationService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
+import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -26,8 +39,11 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -44,6 +60,9 @@ public class TriggerTargetLegality {
     private final PredicateEvaluationService predicateEvaluationService;
     private final GraveyardTargetingSupport graveyardTargetingSupport;
     private final ValidTargetService validTargetService;
+    private final TargetLegalityService targetLegalityService;
+    private final TargetValidationService targetValidationService;
+    private final AmountEvaluationService amountEvaluationService;
 
     /**
      * The objects and players an ability may target.
@@ -58,14 +77,14 @@ public class TriggerTargetLegality {
         }
     }
 
-    /** What {@code trigger} may target with its own effects and target filter. */
-    public Candidates candidates(GameData gameData, StackEntry trigger) {
-        return candidates(gameData, trigger, trigger.getEffectsToResolve(), targetFilterOf(trigger));
-    }
-
     /** What {@code trigger} may target with {@code effects}, restricted by {@code targetFilter}. */
     public Candidates candidates(GameData gameData, StackEntry trigger, List<CardEffect> effects,
                                  TargetFilter targetFilter) {
+        if (targetFilter instanceof GraveyardCardPredicateTargetFilter graveyard) {
+            List<UUID> cards = graveyardCandidates(gameData, trigger, effects, graveyard);
+            return new Candidates(cards, new TriggerTargetCollector.Result(List.of(), false, false, false, cards,
+                    false));
+        }
         Permanent source = sourceOf(gameData, trigger);
         // An ability another object grants the permanent, whose card then carries it, is the permanent's own (CR 113.7).
         Card sourceCard = source != null && !source.getCard().getId().equals(trigger.getCard().getId())
@@ -105,10 +124,7 @@ public class TriggerTargetLegality {
         if (mode.minTargets() == 0) {
             return true;
         }
-        if (mode.targetFilter() instanceof GraveyardCardPredicateTargetFilter graveyard) {
-            return hasGraveyardTarget(gameData, trigger, graveyard);
-        }
-        return !choosesTarget(effects)
+        return !choosesTarget(effects) && !(mode.targetFilter() instanceof GraveyardCardPredicateTargetFilter)
                 || candidates(gameData, trigger, effects, mode.targetFilter()).ids().size() >= mode.minTargets();
     }
 
@@ -129,15 +145,9 @@ public class TriggerTargetLegality {
     private boolean hasTargetForEachFilter(GameData gameData, StackEntry trigger, List<CardEffect> effects,
                                            List<TargetFilter> filters) {
         for (int i = 0; i < filters.size(); i++) {
-            boolean legal;
-            if (filters.get(i) instanceof GraveyardCardPredicateTargetFilter graveyard) {
-                legal = hasGraveyardTarget(gameData, trigger, graveyard);
-            } else {
-                List<CardEffect> targeting = i < effects.size()
-                        && effects.get(i).targetSpec().declaredTarget() != null ? List.of(effects.get(i)) : effects;
-                legal = !candidates(gameData, trigger, targeting, filters.get(i)).ids().isEmpty();
-            }
-            if (!legal) {
+            List<CardEffect> targeting = i < effects.size()
+                    && effects.get(i).targetSpec().declaredTarget() != null ? List.of(effects.get(i)) : effects;
+            if (candidates(gameData, trigger, targeting, filters.get(i)).ids().isEmpty()) {
                 return false;
             }
         }
@@ -160,13 +170,24 @@ public class TriggerTargetLegality {
         return legalCards >= target.minTargets();
     }
 
-    private boolean hasGraveyardTarget(GameData gameData, StackEntry trigger,
-                                       GraveyardCardPredicateTargetFilter filter) {
-        return filter.scope().graveyardOwners(gameData.orderedPlayerIds, trigger.getControllerId()).stream()
-                .anyMatch(ownerId -> gameQueryService.targetableGraveyardCards(gameData, ownerId,
-                                trigger.getControllerId()).stream()
-                        .anyMatch(card -> predicateEvaluationService.matchesCardPredicate(card, filter.predicate(),
-                                sourceObjectCardId(trigger), gameData, trigger.getControllerId())));
+    /** The cards {@code filter} admits in the graveyards it names, as far as {@code effects} may target them. */
+    private List<UUID> graveyardCandidates(GameData gameData, StackEntry trigger, List<CardEffect> effects,
+                                           GraveyardCardPredicateTargetFilter filter) {
+        Permanent source = sourceOf(gameData, trigger);
+        List<UUID> cards = new ArrayList<>();
+        for (UUID ownerId : filter.scope().graveyardOwners(gameData.orderedPlayerIds, trigger.getControllerId())) {
+            for (Card card : gameQueryService.targetableGraveyardCards(gameData, ownerId, trigger.getControllerId())) {
+                if ((filter.predicate() == null || predicateEvaluationService.matchesCardPredicate(card,
+                        filter.predicate(), sourceObjectCardId(trigger), gameData, ownerId,
+                        trigger.getSourcePermanentId(), null, trigger.getXValue()))
+                        && targetValidationService.checkEffectTargets(effects, new TargetValidationContext(gameData,
+                        card.getId(), Zone.GRAVEYARD, trigger.getCard(), trigger.getXValue(),
+                        trigger.getControllerId(), source, trigger.getSourcePermanentId(), null)).isEmpty()) {
+                    cards.add(card.getId());
+                }
+            }
+        }
+        return cards;
     }
 
     /**
@@ -207,6 +228,308 @@ public class TriggerTargetLegality {
         return trigger.getControllerId();
     }
 
+    /**
+     * One instruction of a triggered ability to choose targets ("target creature you control", "up to two target
+     * lands"), which are chosen together (CR 601.2c via CR 603.3d).
+     *
+     * @param group        the target group of its card that declares it, or {@code null} when its effects do
+     * @param effects      the effects that act on its targets; none when the filter alone says what they are
+     * @param targetFilter what restricts its targets beside those effects, or {@code null}
+     */
+    public record TargetInstruction(TargetGroup group, List<CardEffect> effects, TargetFilter targetFilter) {
+    }
+
+    /** The instructions of {@code trigger} to choose targets, in the order written. */
+    public static List<TargetInstruction> instructionsOf(StackEntry trigger) {
+        Card card = trigger.getCard();
+        List<CardEffect> effects = trigger.getEffectsToResolve().stream()
+                .filter(effect -> !effect.targetsChosenByReflexiveAbility()).toList();
+        List<TargetGroup> groups = targetGroupsOf(card, trigger, effects);
+        if (groups.size() < 2) {
+            return List.of(new TargetInstruction(groups.isEmpty() ? null : groups.getFirst(), effects,
+                    targetFilterOf(trigger)));
+        }
+        return groups.stream().map(group -> new TargetInstruction(group, effectsOf(card, group, effects),
+                group.getFilter())).toList();
+    }
+
+    /** The instruction whose targets are chosen next for {@code trigger}. */
+    public static TargetInstruction nextInstructionOf(StackEntry trigger) {
+        return instructionsOf(trigger).get(TriggerChoices.of(trigger).targets().size());
+    }
+
+    /**
+     * The effects among {@code effects} that act on the targets of {@code group}, one of several. A group no effect is
+     * bound to is read by its position ("target creature you control fights ..."): its filter says what it may target,
+     * or without one the effects together do.
+     */
+    private static List<CardEffect> effectsOf(Card card, TargetGroup group, List<CardEffect> effects) {
+        if (card.bindsEffectToTargetGroup(group.getIndex())) {
+            return effects.stream().filter(effect -> card.isEffectBoundToTargetGroup(effect, group.getIndex()))
+                    .toList();
+        }
+        return group.getFilter() == null ? effects : List.of();
+    }
+
+    /**
+     * What the next instruction of a triggered ability asks for.
+     *
+     * @param instruction the instruction
+     * @param ids         what can be chosen for it, beside the targets chosen for the ones before
+     * @param collected   the kinds of target it may have
+     * @param one         whether it asks for exactly one target
+     * @param minTargets  how many targets must be chosen; when {@code ids} are fewer the ability is removed
+     * @param maxTargets  how many targets can be chosen
+     */
+    public record TargetChoice(TargetInstruction instruction, List<UUID> ids, TriggerTargetCollector.Result collected,
+                               boolean one, int minTargets, int maxTargets) {
+    }
+
+    /** The choice of targets {@code trigger} is at, the first of its {@code instructions} without any chosen yet. */
+    public TargetChoice nextTargetChoice(GameData gameData, StackEntry trigger, List<TargetInstruction> instructions) {
+        return gameQueryService.withQueryScope(gameData, () -> {
+            List<List<UUID>> chosen = TriggerChoices.of(trigger).targets();
+            TargetInstruction instruction = instructions.get(chosen.size());
+            Candidates candidates = candidates(gameData, trigger, instruction.effects(), instruction.targetFilter());
+            List<UUID> ids = candidates.ids();
+            if (!chosen.isEmpty()) {
+                ids = ids.stream().filter(id -> canJoin(gameData, trigger, chosen, id)).toList();
+            }
+            int limit = manaValueLimit(gameData, trigger, instruction);
+            if (limit >= 0) {
+                ids = ids.stream().filter(id -> totalManaValue(gameData, List.of(id)) <= limit).toList();
+            }
+            List<RequiredTargets> later = laterRequirements(gameData, trigger, instructions, chosen.size() + 1);
+            if (!later.isEmpty()) {
+                ids = ids.stream().filter(id -> leavesTargets(gameData, trigger, later,
+                        TriggerChoices.of(trigger).withTargets(List.of(id)).targets())).toList();
+            }
+            int minTargets = minTargets(gameData, trigger, instruction);
+            int maxTargets = maxTargets(gameData, trigger, instruction);
+            boolean one = minTargets == 1 && maxTargets == 1;
+            Set<UUID> players = playersToTarget(gameData, trigger, ids);
+            if (players != null && maxTargets > 1) {
+                // One for each of these players, so each of them needs one.
+                boolean each = ids.stream().map(id -> targetLegalityService.controllerOfTarget(gameData, id))
+                        .collect(Collectors.toSet()).containsAll(players);
+                ids = each ? ids : List.of();
+                minTargets = players.size();
+                maxTargets = players.size();
+            }
+            if (minTargets > 1 && !leavesTargets(gameData, trigger, List.of(new RequiredTargets(ids, minTargets)),
+                    chosen)) {
+                ids = List.of();
+            }
+            return new TargetChoice(instruction, ids, candidates.collected(), one, minTargets, maxTargets);
+        });
+    }
+
+    /** What an instruction of the ability may target, and how many targets it needs. */
+    private record RequiredTargets(List<UUID> ids, int count) {
+    }
+
+    private List<RequiredTargets> laterRequirements(GameData gameData, StackEntry trigger,
+                                                    List<TargetInstruction> instructions, int from) {
+        List<RequiredTargets> later = new ArrayList<>();
+        for (TargetInstruction instruction : instructions.subList(from, instructions.size())) {
+            int count = Math.min(minTargets(gameData, trigger, instruction), maxTargets(gameData, trigger, instruction));
+            if (count > 0) {
+                later.add(new RequiredTargets(candidates(gameData, trigger, instruction.effects(),
+                        instruction.targetFilter()).ids(), count));
+            }
+        }
+        return later;
+    }
+
+    /**
+     * Whether each of the {@code later} instructions can still have its targets once {@code chosen} are the targets of
+     * the ones before: every target must be chosen (CR 601.2c), so targets that leave none for a later one can't be.
+     */
+    private boolean leavesTargets(GameData gameData, StackEntry trigger, List<RequiredTargets> later,
+                                  List<List<UUID>> chosen) {
+        // Each on its own first, which refuses almost every hopeless choice without trying the others together.
+        if (!later.stream().allMatch(required -> required.ids().stream()
+                .filter(id -> canJoin(gameData, trigger, chosen, id)).limit(required.count()).count()
+                == required.count())) {
+            return false;
+        }
+        if (later.isEmpty() || later.size() == 1 && later.getFirst().count() == 1) {
+            return true;
+        }
+        RequiredTargets next = later.getFirst();
+        for (int i = 0; i < next.ids().size(); i++) {
+            UUID id = next.ids().get(i);
+            if (canJoin(gameData, trigger, chosen, id)) {
+                List<RequiredTargets> rest = new ArrayList<>(later.subList(1, later.size()));
+                if (next.count() > 1) {
+                    rest.addFirst(new RequiredTargets(next.ids().subList(i + 1, next.ids().size()), next.count() - 1));
+                }
+                List<List<UUID>> with = new ArrayList<>(chosen);
+                with.add(List.of(id));
+                if (leavesTargets(gameData, trigger, rest, with)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Whether {@code id} can be a target beside {@code chosen}, those of the instructions before: another object or
+     * player, unless the card lets its instructions share them (CR 115.3), and one the card's restriction between its
+     * targets allows.
+     */
+    private boolean canJoin(GameData gameData, StackEntry trigger, List<List<UUID>> chosen, UUID id) {
+        Card card = trigger.getCard();
+        List<UUID> together = new ArrayList<>(chosen.stream().flatMap(List::stream).toList());
+        if (!card.isAllowSharedTargets() && together.contains(id)) {
+            return false;
+        }
+        together.add(id);
+        return targetLegalityService.checkMultiTargetConstraint(gameData, card.getMultiTargetConstraint(), together)
+                .isEmpty();
+    }
+
+    /**
+     * Why {@code targetIds}, each of them offered by {@link #nextTargetChoice}, can't be chosen together as the next
+     * targets of {@code trigger}, or empty when they can.
+     */
+    public Optional<GameText> refusal(GameData gameData, StackEntry trigger, List<UUID> targetIds) {
+        TriggerChoices choices = TriggerChoices.of(trigger);
+        List<TargetInstruction> instructions = instructionsOf(trigger);
+        TriggerChoices with = choices.withTargets(targetIds);
+        Optional<GameText> refusal = targetLegalityService.checkMultiTargetConstraint(gameData,
+                trigger.getCard().getMultiTargetConstraint(), with.allTargets());
+        if (refusal.isPresent()) {
+            return refusal;
+        }
+        int limit = manaValueLimit(gameData, trigger, nextInstructionOf(trigger));
+        if (limit >= 0 && totalManaValue(gameData, targetIds) > limit) {
+            return Optional.of(GameText.plain("The total mana value of the targets cannot exceed " + limit));
+        }
+        return leavesTargets(gameData, trigger, laterRequirements(gameData, trigger, instructions,
+                with.targets().size()), with.targets()) ? Optional.empty()
+                : Optional.of(GameText.plain("These targets leave no legal target for the rest of the ability"));
+    }
+
+    /**
+     * The players {@code trigger} chooses one target for each of ("for each player, choose target permanent that player
+     * controls"), as its card says; those with one of {@code ids} when it says so. {@code null} when it doesn't.
+     */
+    private Set<UUID> playersToTarget(GameData gameData, StackEntry trigger, List<UUID> ids) {
+        return switch (trigger.getCard().getMultiTargetConstraint()) {
+            case ONE_PER_PLAYER -> Set.copyOf(gameData.orderedPlayerIds);
+            case ONE_PER_OPPONENT -> gameData.orderedPlayerIds.stream()
+                    .filter(id -> !id.equals(trigger.getControllerId())).collect(Collectors.toSet());
+            case ONE_PER_CONTROLLER_IF_ABLE, ONE_PER_OPPONENT_IF_ABLE -> ids.stream()
+                    .map(id -> targetLegalityService.controllerOfTarget(gameData, id)).collect(Collectors.toSet());
+            case null, default -> null;
+        };
+    }
+
+    private int minTargets(GameData gameData, StackEntry trigger, TargetInstruction instruction) {
+        TargetGroup group = instruction.group();
+        int maximum = maxTargets(gameData, trigger, instruction);
+        if (maximum <= 1 && instruction.effects().stream().anyMatch(effect -> effect instanceof OptionalTargetEffect
+                || effect.hasOptionalTarget())) {
+            return 0;
+        }
+        if (group == null) {
+            return 1;
+        }
+        int minimum = isKicked(gameData, trigger) ? group.getKickedMinTargets() : group.getMinTargets();
+        if (group.isXScaled()) {
+            minimum = Math.min(trigger.getXValue(), minimum);
+        }
+        return group.getDynamicMinTargets() == null ? minimum
+                : Math.max(minimum, amountOf(gameData, trigger, group.getDynamicMinTargets()));
+    }
+
+    private int maxTargets(GameData gameData, StackEntry trigger, TargetInstruction instruction) {
+        TargetGroup group = instruction.group();
+        if (group == null) {
+            return 1;
+        }
+        int maximum = isKicked(gameData, trigger) ? group.getKickedMaxTargets() : group.getMaxTargets();
+        if (group.isXScaled()) {
+            maximum = Math.min(trigger.getXValue(), maximum);
+        }
+        if (group.getDynamicMaxTargets() != null) {
+            maximum = Math.min(maximum, Math.max(0, amountOf(gameData, trigger, group.getDynamicMaxTargets())));
+        }
+        Division division = divisionOf(gameData, trigger);
+        // Each target gets at least one of what is divided among them (CR 601.2d).
+        return division != null && division.total() > 0
+                && (division.group() == null || division.group().equals(group))
+                ? Math.min(maximum, division.total()) : maximum;
+    }
+
+    /** Whether the permanent whose ability {@code trigger} is was kicked. */
+    private boolean isKicked(GameData gameData, StackEntry trigger) {
+        Permanent source = sourceOf(gameData, trigger);
+        return source != null && source.isKicked();
+    }
+
+    /** {@code amount} as {@code trigger} goes on the stack, read from its own record. */
+    private int amountOf(GameData gameData, StackEntry trigger, DynamicAmount amount) {
+        return amountEvaluationService.evaluate(gameData, amount,
+                AmountContext.forStackEntry(trigger, sourceOf(gameData, trigger)));
+    }
+
+    /** The most mana value the targets of {@code instruction} may have together, or -1 for no limit. */
+    private int manaValueLimit(GameData gameData, StackEntry trigger, TargetInstruction instruction) {
+        return instruction.effects().stream()
+                .filter(AggregateManaValueTargetEffect.class::isInstance)
+                .map(AggregateManaValueTargetEffect.class::cast)
+                .filter(effect -> effect.hasAggregateManaValueLimit()
+                        && effect.targetSpec().admits(TargetPredicate.Kind.PERMANENT))
+                .mapToInt(effect -> effect.dynamicMaxTotalManaValue() == null ? effect.maxTotalManaValue()
+                        : amountOf(gameData, trigger, effect.dynamicMaxTotalManaValue()))
+                .min().orElse(-1);
+    }
+
+    private int totalManaValue(GameData gameData, List<UUID> targetIds) {
+        return targetIds.stream().map(id -> gameQueryService.findPermanentById(gameData, id))
+                .filter(Objects::nonNull)
+                .mapToInt(permanent -> gameQueryService.getPermanentManaValue(gameData, permanent)).sum();
+    }
+
+    /**
+     * What a triggered ability divides among its targets as it goes on the stack (CR 601.2d via CR 603.3d).
+     *
+     * @param group       the target group it is divided among, or {@code null} for all of the ability's targets
+     * @param counterType the counters distributed, or {@code null} for damage
+     * @param total       how much is divided
+     * @param partial     whether some of it may be left out
+     */
+    public record Division(TargetGroup group, CounterType counterType, int total, boolean partial) {
+    }
+
+    /** What {@code trigger} divides among its targets as it goes on the stack, or {@code null}. */
+    public Division divisionOf(GameData gameData, StackEntry trigger) {
+        Card card = trigger.getCard();
+        for (CardEffect effect : trigger.getEffectsToResolve()) {
+            CardEffect divided = effect;
+            while (divided instanceof ConditionalEffect conditional) {
+                divided = conditional.wrapped();
+            }
+            if (!divided.dividesAmongTargetsAsItGoesOnTheStack()) {
+                continue;
+            }
+            TargetGroup group = card.getTargetGroups().stream()
+                    .filter(candidate -> card.isEffectBoundToTargetGroup(effect, candidate.getIndex()))
+                    .findFirst().orElse(null);
+            if (divided instanceof DistributeCountersAmongTargetsEffect counters) {
+                return new Division(group, counters.counterType(), amountOf(gameData, trigger, counters.total()),
+                        counters.allowsPartialDistribution());
+            }
+            if (divided instanceof DealDividedDamageEffect damage) {
+                return new Division(group, null, amountOf(gameData, trigger, damage.totalDamage()), false);
+            }
+        }
+        return null;
+    }
+
     /** The permanent whose ability {@code trigger} is, as it last existed once it left the battlefield (CR 113.7a). */
     private Permanent sourceOf(GameData gameData, StackEntry trigger) {
         Permanent source = trigger.getSourcePermanentId() == null ? null
@@ -229,22 +552,62 @@ public class TriggerTargetLegality {
     }
 
     /**
-     * Whether the one target of {@code trigger} is "up to one": an optional target of its effects', or its target group
-     * of up to one.
+     * The card's target groups {@code effects} choose, in order: those bound to them and the bare groups (no effect
+     * bound) that belong to them, a bare group belonging to the ability of the next bound group after it ("target
+     * attacking creature you control fights up to one target creature you don't control", Gimli's Reckless Might, whose
+     * fight reads the first group by index); all of them when the card binds none. An Aura's first group is what it enchants
+     * (CR 303.4a), no ability's target.
      */
-    public static boolean isOptionalSingleTarget(StackEntry trigger) {
-        if (trigger.getEffectsToResolve().stream().anyMatch(effect -> effect instanceof OptionalTargetEffect
-                || effect.hasOptionalTarget())) {
-            return true;
+    public static List<TargetGroup> targetGroupsOf(Card card, StackEntry entry, List<CardEffect> effects) {
+        List<TargetGroup> groups = targetGroupsOf(card, effects);
+        if (!entry.isMadeByResolution() || groups.stream().anyMatch(group ->
+                card.bindsEffectToTargetGroup(group.getIndex()))) {
+            return groups;
         }
-        TargetGroup group = targetGroupOf(trigger);
-        return group != null && group.getMinTargets() == 0 && group.getMaxTargets() == 1
-                && group.getDynamicMinTargets() == null && group.getDynamicMaxTargets() == null;
+        // An ability a resolution made bound to no group has no bare group of its card as its target: its targets are
+        // its effects' own.
+        return List.of();
     }
 
-    /** The target group of its card that {@code trigger} chooses, or {@code null} when its effects declare its target. */
-    static TargetGroup targetGroupOf(StackEntry trigger) {
-        return targetGroupOf(trigger.getCard(), trigger.getEffectsToResolve());
+    private static List<TargetGroup> targetGroupsOf(Card card, List<CardEffect> effects) {
+        List<TargetGroup> bare = card.getTargetGroups().stream()
+                .filter(group -> !card.bindsEffectToTargetGroup(group.getIndex()))
+                .filter(group -> !(card.isAura() && group.getIndex() == 0))
+                .toList();
+        List<TargetGroup> groups = card.getTargetGroups().stream()
+                .filter(group -> effects.stream().anyMatch(effect ->
+                        card.isEffectBoundToTargetGroup(effect, group.getIndex()))
+                        || bare.contains(group) && nextBoundGroupIsOf(card, group.getIndex(), effects))
+                .toList();
+        return groups.isEmpty() && !bindsAnyGroup(card) ? bare : groups;
+    }
+
+    /** Whether an effect of {@code card} is bound to one of its target groups, beside what an Aura enchants. */
+    private static boolean bindsAnyGroup(Card card) {
+        return card.getTargetGroups().stream().filter(group -> !(card.isAura() && group.getIndex() == 0))
+                .anyMatch(group -> card.bindsEffectToTargetGroup(group.getIndex()));
+    }
+
+    /**
+     * Whether the bound group a bare group at {@code groupIndex} belongs to is bound to one of {@code effects}: the first
+     * bound group after it, else, with none after it, the last one before it ("have target opponent gain control of
+     * target permanent you control", Iroh, Tea Master, whose effect is bound to the player's group). False with none.
+     */
+    private static boolean nextBoundGroupIsOf(Card card, int groupIndex, List<CardEffect> effects) {
+        TargetGroup previous = null;
+        for (TargetGroup group : card.getTargetGroups()) {
+            if (!card.bindsEffectToTargetGroup(group.getIndex())) {
+                continue;
+            }
+            if (group.getIndex() > groupIndex) {
+                return effects.stream().anyMatch(effect -> card.isEffectBoundToTargetGroup(effect, group.getIndex()));
+            }
+            previous = group;
+        }
+        // An Aura's bare group is what it enchants (a bestowed creature's), no ability's target.
+        TargetGroup owner = previous;
+        return owner != null && !card.isAura()
+                && effects.stream().anyMatch(effect -> card.isEffectBoundToTargetGroup(effect, owner.getIndex()));
     }
 
     /** The target group of {@code card} that its triggered ability with {@code effects} chooses, or {@code null}. */
@@ -308,12 +671,14 @@ public class TriggerTargetLegality {
             return null;
         }
         if (groupIndex < 0 && targets && !card.getTargetGroups().isEmpty()
-                && card.getTargetGroups().stream().allMatch(group -> card.bindsEffectToTargetGroup(group.getIndex())
-                && card.getEffectsBoundToTargetGroup(group.getIndex()).stream()
+                && bindsAnyGroup(card)
+                && card.getTargetGroups().stream().allMatch(group ->
+                card.getEffectsBoundToTargetGroup(group.getIndex()).stream()
                 .allMatch(bound -> TargetSpec.NONE.equals(bound.targetSpec())
                         || effects.stream().noneMatch(queued -> queued.getClass().equals(bound.getClass()))))) {
             // Every declared group belongs to some other ability of the card (a temporary copy that kept Hulkling's own
-            // cast trigger): the ability's own target specification decides.
+            // cast trigger), a bare one to that of the bound group beside it (Cliffside Market's chaos ability): the
+            // ability's own target specification decides.
             return null;
         }
         return groupIndex >= 0 ? card.getTargetGroups().get(groupIndex).getFilter() : card.getTargetFilter();

@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -8,20 +7,12 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.effect.ExchangeControlOfTargetPermanentsEffect;
-import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.text.GameText;
-import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
-import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.GraveyardTargetingService;
-import com.github.laxika.magicalvibes.service.input.PermanentChoiceTriggerHandlerService;
-import com.github.laxika.magicalvibes.service.input.PlayerInputService;
-import com.github.laxika.magicalvibes.service.target.TargetSource;
-import com.github.laxika.magicalvibes.service.target.TargetabilityService;
 import com.github.laxika.magicalvibes.service.trigger.StackedModalTriggerService;
 import com.github.laxika.magicalvibes.service.trigger.TriggerChoiceKind;
 import com.github.laxika.magicalvibes.service.trigger.TriggerChoiceService;
@@ -38,8 +29,8 @@ import java.util.UUID;
 /**
  * The target, attachment or chooser picked for a triggered ability or spell waiting at the stack door, as it is put
  * on the stack (CR 603.3d): the answer finishes the parked ability (or records the choice on the stacked object) and
- * ends, and the ending begins the next ability's choice. A two-step choice (Puca's Mischief's own permanent, a
- * multi-target enters ability's next slot, a target player's graveyard cards) asks its next step instead.
+ * ends, and the ending begins the next choice. A two-step choice (a target player's graveyard cards) asks its next
+ * step instead.
  */
 @Slf4j
 @Component
@@ -50,22 +41,15 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
     private final TriggeredAbilityQueueService triggeredAbilityQueueService;
     private final TriggeredAbilityStackService triggeredAbilityStackService;
     private final TriggerChoiceService triggerChoiceService;
-    private final ETBTokenTargetService etbTokenTargetService;
-    private final PermanentChoiceTriggerHandlerService permanentChoiceTriggerHandlerService;
     private final StackedModalTriggerService stackedModalTriggerService;
     private final GraveyardTargetingService graveyardTargetingService;
-    private final TargetabilityService targetabilityService;
-    private final PlayerInputService playerInputService;
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
 
     @Override
     public Set<Class<? extends PermanentChoiceContext>> contextTypes() {
         return Set.of(PermanentChoiceContext.TriggerTargetChoice.class,
-                PermanentChoiceContext.ETBTokenMultiTargetTrigger.class,
                 PermanentChoiceContext.DayNightTransformAttachment.class,
-                PermanentChoiceContext.PucasMischiefOwnTarget.class,
-                PermanentChoiceContext.PucasMischiefOpponentTarget.class,
                 PermanentChoiceContext.SagaChapterTarget.class,
                 PermanentChoiceContext.SagaChapterPlayerTarget.class,
                 PermanentChoiceContext.TargetPlayerGraveyardCardsTrigger.class,
@@ -97,28 +81,11 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
                 }
                 yield Epilogue.FINISH;
             }
-            case PermanentChoiceContext.ETBTokenMultiTargetTrigger etbMtt -> {
-                // Once the group's minimum has been met, a response equal to the controller's own player ID means
-                // "stop adding targets in this group" — unless the controller is itself a legal target for the
-                // group, in which case it targets them.
-                boolean groupDone = etbMtt.chosenInCurrentGroup() >= etbTokenTargetService.effectiveMinTargets(
-                        gameData, etbMtt)
-                        && chosenId.equals(etbMtt.controllerId())
-                        && etbTokenTargetService.controllerChoiceStopsGroup(gameData, etbMtt);
-                yield permanentChoiceTriggerHandlerService.advanceETBTokenMultiTargetTrigger(gameData, etbMtt,
-                        groupDone ? null : chosenId);
-            }
             case PermanentChoiceContext.DayNightTransformAttachment dnta -> {
                 attachDayNightAura(gameData, chosenId, dnta);
                 // Each is attached as it transforms, before a resolution that transformed several goes on.
                 triggeredAbilityQueueService.processNextDayNightTriggerTarget(gameData);
                 yield endUnlessAsking(gameData);
-            }
-            case PermanentChoiceContext.PucasMischiefOwnTarget pmot -> beginPucasMischiefOpponentTarget(gameData,
-                    chosenId, pmot);
-            case PermanentChoiceContext.PucasMischiefOpponentTarget pmot -> {
-                finishPucasMischief(gameData, chosenId, pmot);
-                yield Epilogue.FINISH;
             }
             case PermanentChoiceContext.SagaChapterTarget sct -> sct.targetGroups().isEmpty()
                     ? finishSagaChapterTarget(gameData, chosenId, sct)
@@ -160,85 +127,6 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
             gameLogService.append(gameData, GameLog.builder().card(permanent.getCard()).text(" attaches to ")
                     .text(chosenTargetNames.of(gameData, chosenId)).text(".").build());
         }
-    }
-
-    /**
-     * Step 1 of Puca's Mischief complete: the nonland permanent its controller controls is chosen. Asks for the
-     * opponent's nonland permanent with mana value at most the chosen one's (or, for Spawnbroker, the creature with
-     * power at most the chosen one's); with none left, the ability does nothing and the queues go on.
-     */
-    private Epilogue beginPucasMischiefOpponentTarget(GameData gameData, UUID permanentId,
-                                                      PermanentChoiceContext.PucasMischiefOwnTarget pmot) {
-        Permanent ownTarget = gameQueryService.findPermanentById(gameData, permanentId);
-        int ownManaValue = ownTarget != null ? gameQueryService.getPermanentManaValue(gameData, ownTarget) : 0;
-        ExchangeControlOfTargetPermanentsEffect exchange = pmot.effects().stream()
-                .map(effect -> effect instanceof MayEffect may ? may.wrapped() : effect)
-                .filter(ExchangeControlOfTargetPermanentsEffect.class::isInstance)
-                .map(ExchangeControlOfTargetPermanentsEffect.class::cast)
-                .findFirst().orElse(null);
-
-        TargetSource targeting = targetabilityService.triggeredAbility(gameData, pmot.sourceCard(),
-                pmot.sourcePermanentId(), pmot.controllerId(), pmot.effects(), null);
-        List<UUID> validOpponentTargets = new ArrayList<>();
-        for (UUID pid : gameData.orderedPlayerIds) {
-            if (pid.equals(pmot.controllerId())) continue;
-            List<Permanent> bf = gameData.playerBattlefields.get(pid);
-            if (bf == null) continue;
-            for (Permanent p : bf) {
-                if ((exchange != null && exchange.requireOpponentPowerNotGreater()
-                        ? ownTarget != null && gameQueryService.isCreature(gameData, p)
-                                && gameQueryService.getEffectivePower(gameData, p)
-                                <= gameQueryService.getEffectivePower(gameData, ownTarget)
-                        : !p.getCard().hasType(CardType.LAND)
-                                && gameQueryService.getPermanentManaValue(gameData, p) <= ownManaValue)
-                        && targetabilityService.reason(gameData, p, targeting).isEmpty()) {
-                    validOpponentTargets.add(p.getId());
-                }
-            }
-        }
-
-        if (validOpponentTargets.isEmpty()) {
-            // No legal opponent permanent — the trigger does nothing (should not happen after
-            // the step-1 pre-filter, but guarded for safety).
-            log.info("Game {} - {} has no legal opponent target", gameData.id, pmot.sourceCard().getName());
-            return Epilogue.FINISH;
-        }
-
-        playerInputService.beginPermanentChoice(gameData, pmot.controllerId(), validOpponentTargets,
-                new PermanentChoiceContext.PucasMischiefOpponentTarget(pmot.sourceCard(), pmot.controllerId(),
-                        pmot.effects(), pmot.sourcePermanentId(), permanentId, pmot.triggerRecord()),
-                pmot.sourceCard().getName()
-                        + " — Choose a nonland permanent an opponent controls with equal or lesser mana value.");
-
-        log.info("Game {} - {} upkeep trigger awaiting opponent target selection",
-                gameData.id, pmot.sourceCard().getName());
-        return Epilogue.NONE;
-    }
-
-    /**
-     * Step 2 of Puca's Mischief complete: the parked ability goes on the stack with both targets. The MayEffect wrapper
-     * carried in its effects prompts the "you may" at resolution (CR 603.5), then the exchange resolves.
-     */
-    private void finishPucasMischief(GameData gameData, UUID permanentId,
-                                     PermanentChoiceContext.PucasMischiefOpponentTarget pmot) {
-        List<UUID> targetIds = new ArrayList<>(List.of(pmot.ownTargetId(), permanentId));
-        triggeredAbilityStackService.finishParked(gameData, pmot.triggerRecord(), entry -> {
-            entry.setNonTargeting(false);
-            entry.setTargetId(null);
-            entry.chooseTargetIds(targetIds);
-        });
-
-        Permanent ownTarget = gameQueryService.findPermanentById(gameData, pmot.ownTargetId());
-        Permanent opponentTarget = gameQueryService.findPermanentById(gameData, permanentId);
-        GameText ownName = ownTarget != null ? GameText.of(FaceDownVisibility.ref(gameData, ownTarget))
-                : GameText.plain(pmot.ownTargetId().toString());
-        GameText oppName = opponentTarget != null ? GameText.of(FaceDownVisibility.ref(gameData, opponentTarget))
-                : GameText.plain(permanentId.toString());
-
-        gameLogService.append(gameData, GameLog.builder().card(pmot.sourceCard()).text("'s ability targets ")
-                .text(ownName).text(" and ").text(oppName).text(".").build());
-        log.info("Game {} - {} upkeep trigger targets {} and {}",
-                gameData.id, pmot.sourceCard().getName(), ownName, oppName);
     }
 
     /**

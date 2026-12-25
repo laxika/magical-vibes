@@ -31,7 +31,7 @@ class TheSpotLivingPortalTest extends BaseCardTest {
         TheSpotLivingPortal spot = castSpot();
         UUID graveyardTargetId = gd.playerGraveyards.get(player2.getId()).getFirst().getId();
 
-        harness.handlePermanentChosen(player1, battlefieldTarget.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(battlefieldTarget.getId()));
         harness.handleMultiplePermanentsChosen(player1, List.of(graveyardTargetId));
         harness.passBothPriorities();
 
@@ -63,7 +63,7 @@ class TheSpotLivingPortalTest extends BaseCardTest {
     void etbAllowsNoTargets() {
         TheSpotLivingPortal spot = castSpot();
 
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(findPermanentByCardId(spot.getId())).isNotNull();
@@ -79,10 +79,10 @@ class TheSpotLivingPortalTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(new Forest(), new Shock(), creatureCard));
         castSpot();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(artifact.getId())
                 .doesNotContain(land.getId());
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validCardIds())
                 .containsExactly(creatureCard.getId());
@@ -95,7 +95,7 @@ class TheSpotLivingPortalTest extends BaseCardTest {
         HillGiant graveyardTarget = new HillGiant();
         harness.setGraveyard(player2, List.of(graveyardTarget));
         castSpot();
-        harness.handlePermanentChosen(player1, battlefieldTarget.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(battlefieldTarget.getId()));
         harness.handleMultiplePermanentsChosen(player1, List.of(graveyardTarget.getId()));
 
         harness.getPermanentRemovalService().removePermanentToGraveyard(gd, battlefieldTarget);
@@ -115,7 +115,7 @@ class TheSpotLivingPortalTest extends BaseCardTest {
         HillGiant target = new HillGiant();
         harness.setGraveyard(player1, List.of(target));
         TheSpotLivingPortal spot = castSpot();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
@@ -134,7 +134,7 @@ class TheSpotLivingPortalTest extends BaseCardTest {
     void exiledCardsStayExiledWhenSpotLeavesGraveyardBeforeDeathAbilityResolves() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
         TheSpotLivingPortal spot = castSpot();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
         Permanent spotPermanent = findPermanentByCardId(spot.getId());
 
@@ -154,7 +154,7 @@ class TheSpotLivingPortalTest extends BaseCardTest {
     @DisplayName("The Spot can exile itself, which is no death")
     void spotCanTargetItselfWithoutTriggeringDeathAbility() {
         TheSpotLivingPortal spot = castSpot();
-        harness.handlePermanentChosen(player1, findPermanentByCardId(spot.getId()).getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(findPermanentByCardId(spot.getId()).getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).extracting(permanent -> permanent.getCard().getId())
@@ -169,7 +169,7 @@ class TheSpotLivingPortalTest extends BaseCardTest {
     void doesNothingAfterLeavingTheGraveyardAndComingBack() {
         Permanent battlefieldTarget = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
         TheSpotLivingPortal spot = castSpot();
-        harness.handlePermanentChosen(player1, battlefieldTarget.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(battlefieldTarget.getId()));
         harness.passBothPriorities();
 
         Permanent spotPermanent = findPermanentByCardId(spot.getId());

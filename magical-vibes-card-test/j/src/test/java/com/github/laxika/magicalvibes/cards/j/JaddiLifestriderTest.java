@@ -114,7 +114,7 @@ class JaddiLifestriderTest extends BaseCardTest {
         PlanechaseService planar = GameTestEngineContext.get().getBean(PlanechaseService.class);
         harness.inMutationScope(() -> planar.chaos(gd));
         harness.beginTriggerChoices();
-        harness.handlePermanentChosen(player2, restricted.getId());
+        harness.handleMultiplePermanentsChosen(player2, List.of(restricted.getId()));
         harness.passBothPriorities();
 
         harness.forceActivePlayer(player1);

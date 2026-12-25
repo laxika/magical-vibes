@@ -71,7 +71,7 @@ class RaubahnBullOfAlaMhigoTest extends BaseCardTest {
         equipment.setAttachedTo(raubahn.getId());
 
         declareAttackers(List.of(0, 1));
-        harness.handlePermanentChosen(player1, equipment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
         harness.handlePermanentChosen(player1, attacker.getId());
         harness.passBothPriorities();
 
@@ -86,7 +86,7 @@ class RaubahnBullOfAlaMhigoTest extends BaseCardTest {
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new StriderHarness());
 
         declareAttackers(List.of(0, 1));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.handlePermanentChosen(player1, attacker.getId());
         harness.passBothPriorities();
 
@@ -152,7 +152,7 @@ class RaubahnBullOfAlaMhigoTest extends BaseCardTest {
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new CoralSword());
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, equipment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
         harness.handlePermanentChosen(player1, raubahn.getId());
         harness.passBothPriorities();
 
@@ -168,7 +168,7 @@ class RaubahnBullOfAlaMhigoTest extends BaseCardTest {
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new CoralSword());
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, equipment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
         harness.handlePermanentChosen(player1, raubahn.getId());
         raubahn.setAttacking(false);
         harness.passBothPriorities();
@@ -183,7 +183,7 @@ class RaubahnBullOfAlaMhigoTest extends BaseCardTest {
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new CoralSword());
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, equipment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
         harness.handlePermanentChosen(player1, raubahn.getId());
         gd.playerBattlefields.get(player1.getId()).remove(equipment);
         gd.playerBattlefields.get(player2.getId()).add(equipment);
@@ -217,7 +217,7 @@ class RaubahnBullOfAlaMhigoTest extends BaseCardTest {
         Permanent blades = addCreatureReady(player1, new LizardBlades());
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(player1, List.of(0, 1));
-            harness.handlePermanentChosen(player1, blades.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(blades.getId()));
             assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                     .contains(blades.getId());
             harness.handlePermanentChosen(player1, blades.getId());

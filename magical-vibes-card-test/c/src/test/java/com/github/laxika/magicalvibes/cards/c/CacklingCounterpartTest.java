@@ -343,7 +343,7 @@ class CacklingCounterpartTest extends BaseCardTest {
         // Second group (optional creature) now prompts.
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         UUID bearsId = harness.getPermanentId(player2, "Grizzly Bears");
-        harness.handlePermanentChosen(player1, bearsId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(bearsId));
 
         // ETB is now on the stack with both targets.
         assertThat(gd.stack).hasSize(1);
@@ -375,7 +375,7 @@ class CacklingCounterpartTest extends BaseCardTest {
 
         // Second group: skip by choosing our own player ID.
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
 
         // ETB on the stack with only the first target.
         assertThat(gd.stack).hasSize(1);
@@ -391,7 +391,7 @@ class CacklingCounterpartTest extends BaseCardTest {
     @DisplayName("Token copy of creature with an 'up to 2 creatures' ETB group announces fewer targets in one choice")
     void tokenCopyUpToTwoCreaturesMayChooseOneTarget() {
         // Synthetic test creature: single group with max=2 creature targets
-        // (exercises the max>1 slot-by-slot selection path on token copies).
+        // (exercises the choice of several targets on token copies).
         Card upToTwoCreature = new Card();
         upToTwoCreature.setName("Test Multi Target");
         upToTwoCreature.setType(CardType.CREATURE);

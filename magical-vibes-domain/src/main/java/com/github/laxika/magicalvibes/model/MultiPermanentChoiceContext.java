@@ -38,16 +38,8 @@ public sealed interface MultiPermanentChoiceContext {
     record FreeCastTargetGroup(PermanentChoiceContext.FreeCastTargets progress, int minTargets)
             implements MultiPermanentChoiceContext {}
 
-    /** Selects an optional group of player targets without reserving the controller as a decline sentinel. */
-    record EtbPlayerTargetGroup(PermanentChoiceContext.ETBTokenMultiTargetTrigger pending)
-            implements MultiPermanentChoiceContext {}
-
     /** Selects the two players remembered by a permanent as it enters the battlefield. */
     record ChoosePlayersAsEnter(PermanentChoiceContext.ChoosePlayerAsEnter pending)
-            implements MultiPermanentChoiceContext {}
-
-    /** Selects an optional graveyard-card target while walking an ETB or planar target group. */
-    record EtbGraveyardCardTargetGroup(PermanentChoiceContext.ETBTokenMultiTargetTrigger pending)
             implements MultiPermanentChoiceContext {}
 
     /**
@@ -100,7 +92,7 @@ public sealed interface MultiPermanentChoiceContext {
     }
 
     /**
-     * The targets of a triggered ability with a variable number of them, or more than one ("up to one target creature",
+     * The targets of one of a triggered ability's instructions with a variable number of them, or more than one ("up to one target creature",
      * "two target lands"), chosen together as it goes on the stack (CR 603.3d). Choosing none is an answer of its own.
      */
     record TriggerTargets(PermanentChoiceContext.TriggerTargetChoice pending, int minTargets)

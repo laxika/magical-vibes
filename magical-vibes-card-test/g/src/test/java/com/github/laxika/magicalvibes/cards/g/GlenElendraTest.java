@@ -147,6 +147,6 @@ class GlenElendraTest extends BaseCardTest {
                 .handleEndOfCombatTriggers(gd));
         harness.beginTriggerChoices();
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class);
+                .isInstanceOf(PermanentChoiceContext.TriggerTargetChoice.class);
     }
 }

@@ -30,11 +30,11 @@ class BetorAncestorsVoiceTest extends BaseCardTest {
 
         advanceToEndStep(player1);
 
-        PendingInteraction.PermanentChoice targetChoice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(targetChoice.validPermanentIds()).containsExactly(ownTarget.getId());
+        PendingInteraction.MultiPermanentChoice targetChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(targetChoice.validIds()).containsExactly(ownTarget.getId());
 
-        harness.handlePermanentChosen(player1, ownTarget.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ownTarget.getId()));
         resolveAllTriggers();
 
         assertThat(ownTarget.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
@@ -90,7 +90,7 @@ class BetorAncestorsVoiceTest extends BaseCardTest {
         LifeHistoryFixtures.lostLife(gd, player1.getId(), 2);
 
         advanceToEndStep(player1);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.handleMultiplePermanentsChosen(player1, List.of(graveyardTarget.getId()));
 
         assertThat(gd.stack).hasSize(1);
@@ -109,7 +109,7 @@ class BetorAncestorsVoiceTest extends BaseCardTest {
         LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         advanceToEndStep(player1);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
         resolveAllTriggers();
 

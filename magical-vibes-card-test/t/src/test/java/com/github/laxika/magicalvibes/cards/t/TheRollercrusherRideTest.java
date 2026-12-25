@@ -38,8 +38,7 @@ class TheRollercrusherRideTest extends BaseCardTest {
         harness.passBothPriorities();
 
         List<Permanent> creatures = harness.getGameData().playerBattlefields.get(player2.getId());
-        harness.handlePermanentChosen(player1, creatures.get(0).getId());
-        harness.handlePermanentChosen(player1, creatures.get(1).getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creatures.get(0).getId(), creatures.get(1).getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
@@ -102,8 +101,7 @@ class TheRollercrusherRideTest extends BaseCardTest {
 
         gs.playCard(gd, player1, 0, 2, null, null);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Air Elemental");
@@ -119,7 +117,7 @@ class TheRollercrusherRideTest extends BaseCardTest {
 
         gs.playCard(gd, player1, 0, 2, null, null);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
@@ -202,8 +200,7 @@ class TheRollercrusherRideTest extends BaseCardTest {
 
         gs.playCard(gd, player1, 0, 2, null, null);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         harness.castAndResolveInstant(player1, 0, first.getId());
         harness.passBothPriorities();
 
@@ -224,9 +221,7 @@ class TheRollercrusherRideTest extends BaseCardTest {
 
         gs.playCard(gd, player1, 0, 101, null, null);
         harness.passBothPriorities();
-        for (UUID target : targets) {
-            harness.handlePermanentChosen(player1, target);
-        }
+        harness.handleMultiplePermanentsChosen(player1, targets);
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");

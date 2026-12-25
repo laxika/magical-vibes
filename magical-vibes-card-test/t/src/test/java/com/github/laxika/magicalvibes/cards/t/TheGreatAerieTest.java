@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -72,8 +73,8 @@ class TheGreatAerieTest extends BaseCardTest {
 
         harness.inMutationScope(() -> planar.chaos(gd));
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, ownCreature.getId());
-        harness.handlePermanentChosen(player1, opposingCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ownCreature.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(opposingCreature.getId()));
         harness.passBothPriorities();
 
         assertThat(ownCreature.getMarkedDamage()).isEqualTo(4);
@@ -130,8 +131,8 @@ class TheGreatAerieTest extends BaseCardTest {
 
         harness.inMutationScope(() -> planar.chaos(gd));
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
-        harness.handlePermanentChosen(player1, opponent.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponent.getId()));
         harness.passBothPriorities();
 
         assertThat(own.getMarkedDamage()).isZero();
@@ -145,8 +146,8 @@ class TheGreatAerieTest extends BaseCardTest {
 
         harness.inMutationScope(() -> planar.chaos(gd));
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, own.getId());
-        harness.handlePermanentChosen(player1, opponent.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(own.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponent.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(opponent);
         gd.playerBattlefields.get(player1.getId()).add(opponent);
         harness.passBothPriorities();
@@ -161,8 +162,8 @@ class TheGreatAerieTest extends BaseCardTest {
 
         harness.inMutationScope(() -> planar.chaos(gd));
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, own.getId());
-        harness.handlePermanentChosen(player1, opponent.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(own.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponent.getId()));
         harness.passBothPriorities();
 
         assertThat(opponent.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(3);

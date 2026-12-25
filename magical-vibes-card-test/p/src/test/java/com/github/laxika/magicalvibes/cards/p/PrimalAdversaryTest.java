@@ -36,13 +36,12 @@ class PrimalAdversaryTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleXValueChosen(player1, 2);
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(firstForest.getId(), secondForest.getId(), thirdForest.getId())
                 .doesNotContain(opponentForest.getId(), nonland.getId());
 
-        harness.handlePermanentChosen(player1, firstForest.getId());
-        harness.handlePermanentChosen(player1, secondForest.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(firstForest.getId(), secondForest.getId()));
         harness.passBothPriorities();
 
         Permanent adversary = findAdversary();
@@ -81,7 +80,7 @@ class PrimalAdversaryTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.handleXValueChosen(player1, 1);
-        harness.handlePermanentChosen(player1, forest.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId()));
         harness.passBothPriorities();
         harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
 
@@ -121,8 +120,7 @@ class PrimalAdversaryTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.handleXValueChosen(player1, 2);
-        harness.handlePermanentChosen(player1, forest.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId()));
         harness.passBothPriorities();
 
         assertThat(findAdversary().getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -141,7 +139,7 @@ class PrimalAdversaryTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.handleXValueChosen(player1, 1);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         assertThat(findAdversary().getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         harness.passBothPriorities();
 

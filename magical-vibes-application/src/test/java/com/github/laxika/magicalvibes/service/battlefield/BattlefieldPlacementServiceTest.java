@@ -101,7 +101,6 @@ class BattlefieldPlacementServiceTest {
     @Mock private PlayerInputService playerInputService;
     @Mock private PermanentCopierService permanentCopierService;
     @Mock private GraveyardTargetingService graveyardTargetingService;
-    @Mock private ETBTokenTargetService etbTokenTargetService;
     @Mock private com.github.laxika.magicalvibes.service.graveyard.GraveyardService graveyardService;
     @Mock private PermanentRemovalService permanentRemovalService;
     @Mock private com.github.laxika.magicalvibes.service.effect.normalfx.BecomeDayAsEntersEffectHandler becomeDayAsEntersEffectHandler;

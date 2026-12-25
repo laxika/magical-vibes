@@ -1319,7 +1319,7 @@ public class StackEntry {
     @Setter private boolean primaryTargetStoredSeparately;
     /**
      * How many targets each declared target group actually contributed to the flat {@link #targetIds}
-     * list, in group order. Set by the slot-by-slot trigger walker and by casts whose variable target
+     * list, in group order. Set by a triggered ability's choices of targets and by casts whose variable target
      * groups are separated explicitly, which lets a controller
      * decline an optional ("up to N") group — there the default assumption that every group consumed
      * its full {@code maxTargets} would shift the later groups' slices onto the wrong targets. Empty
@@ -2751,25 +2751,6 @@ public class StackEntry {
         this.targetIdsFromAssignments = !this.targetIds.isEmpty();
         this.illegalTargetIndices.clear();
         this.divisionAnnounced = true;
-    }
-
-    /**
-     * Takes the targets {@code chosen}, the entry a target choice built, records: its target and target zone, its flat
-     * targets with their groups, graveyard cards and division, and its constraint between targets. What the trigger event
-     * recorded stays this entry's.
-     */
-    public void adoptChosenTargets(StackEntry chosen) {
-        this.targetId = chosen.targetId;
-        this.targetZone = chosen.targetZone;
-        this.targetIds = chosen.targetIds;
-        this.targetIdsFromAssignments = chosen.targetIdsFromAssignments;
-        this.primaryTargetStoredSeparately = chosen.primaryTargetStoredSeparately;
-        this.damageAssignments = chosen.damageAssignments;
-        this.targetShares = chosen.targetShares;
-        this.targetCardIds = chosen.targetCardIds;
-        this.targetGroupSizes = chosen.targetGroupSizes;
-        this.multiTargetConstraint = chosen.multiTargetConstraint;
-        this.illegalTargetIndices.clear();
     }
 
     public void setDeclaredTargetIds(List<UUID> targetIds) {

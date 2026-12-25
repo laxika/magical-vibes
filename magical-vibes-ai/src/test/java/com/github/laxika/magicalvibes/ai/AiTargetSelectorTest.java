@@ -126,6 +126,11 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.testutil.GameTestHarness;
+import com.github.laxika.magicalvibes.testutil.TestStackDoor;
+import com.github.laxika.magicalvibes.model.EffectRegistration;
+import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
+import com.github.laxika.magicalvibes.cards.o.Orzhova;
+import com.github.laxika.magicalvibes.cards.m.MysteriousStranger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -2407,6 +2412,72 @@ class AiTargetSelectorTest {
         void extraTurnTargetsTheAi() {
             assertThat(targetSelector.chooseTarget(gd, new TimeWarp(), aiPlayer.getId()))
                     .isEqualTo(aiPlayer.getId());
+        }
+    }
+
+    @Nested
+    @DisplayName("chooseTriggeredAbilityTargets")
+    class ChooseTriggeredAbilityTargets {
+
+        private StackEntry trigger(Card card) {
+            return TestStackDoor.triggered(card, aiPlayer.getId(), "Trigger", card.getTriggeredAbilities().getLast()
+                    .effects().stream().map(EffectRegistration::effect).toList());
+        }
+
+        private StackEntry onePerPlayer() {
+            Card source = new Card();
+            source.setName("One-per-player source");
+            source.setMultiTargetConstraint(MultiTargetConstraint.ONE_PER_PLAYER);
+            return TestStackDoor.triggered(source, aiPlayer.getId(), "Trigger", List.of());
+        }
+
+        @Test
+        @DisplayName("One target for each player: the AI's weakest and the opponent's strongest permanent")
+        void onePerPlayerTakesOnePermanentOfEachPlayer() {
+            UUID ownStrong = harness.addToBattlefieldAndReturn(aiPlayer, new AirElemental()).getId();
+            UUID ownWeak = harness.addToBattlefieldAndReturn(aiPlayer, new EliteVanguard()).getId();
+            UUID theirWeak = harness.addToBattlefieldAndReturn(human, new EliteVanguard()).getId();
+            UUID theirStrong = harness.addToBattlefieldAndReturn(human, new AirElemental()).getId();
+
+            assertThat(targetSelector.chooseTriggeredAbilityTargets(gd, onePerPlayer(),
+                    List.of(ownStrong, ownWeak, theirWeak, theirStrong), 2, 2, aiPlayer.getId()))
+                    .containsExactlyInAnyOrder(ownWeak, theirStrong);
+        }
+
+        @Test
+        @DisplayName("One target for each player: there is no answer without a permanent of each of them")
+        void onePerPlayerHasNoAnswerWithoutAPermanentOfEach() {
+            UUID first = harness.addToBattlefieldAndReturn(human, new EliteVanguard()).getId();
+            UUID second = harness.addToBattlefieldAndReturn(human, new AirElemental()).getId();
+
+            assertThat(targetSelector.chooseTriggeredAbilityTargets(gd, onePerPlayer(),
+                    List.of(first, second), 2, 2, aiPlayer.getId())).isNull();
+        }
+
+        @Test
+        @DisplayName("One card from each graveyard: the first one offered of each")
+        void onePerGraveyardTakesOneCardFromEachGraveyard() {
+            Card ownFirst = new GiantGrowth();
+            Card ownSecond = new GiantGrowth();
+            Card theirFirst = new GiantGrowth();
+            Card theirSecond = new GiantGrowth();
+            harness.setGraveyard(aiPlayer, List.of(ownFirst, ownSecond));
+            harness.setGraveyard(human, List.of(theirFirst, theirSecond));
+
+            assertThat(targetSelector.chooseTriggeredAbilityTargets(gd, trigger(new MysteriousStranger()),
+                    List.of(ownFirst.getId(), ownSecond.getId(), theirFirst.getId(), theirSecond.getId()), 2, 2,
+                    aiPlayer.getId())).containsExactlyInAnyOrder(ownFirst.getId(), theirFirst.getId());
+        }
+
+        @Test
+        @DisplayName("Up to one card from each graveyard: never two of one graveyard")
+        void atMostOnePerGraveyardKeepsOneCardPerGraveyard() {
+            Card first = new GrizzlyBears();
+            Card second = new GrizzlyBears();
+            harness.setGraveyard(human, List.of(first, second));
+
+            assertThat(targetSelector.chooseTriggeredAbilityTargets(gd, trigger(new Orzhova()),
+                    List.of(first.getId(), second.getId()), 0, 2, aiPlayer.getId())).hasSize(1);
         }
     }
 }

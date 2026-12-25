@@ -367,13 +367,13 @@ class BorosBattleshaperTest extends BaseCardTest {
 
     /** Answers the current "up to one target creature" prompt with the given creature. */
     private void chooseTarget(java.util.UUID permanentId) {
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, permanentId);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(permanentId));
     }
 
-    /** Declines the current "up to one" prompt by answering with the controller's own player id. */
+    /** Declines the current "up to one" prompt by choosing none. */
     private void decline() {
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, player1.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of());
     }
 }

@@ -25,7 +25,7 @@ class MeltstridersResolveTest extends BaseCardTest {
         Permanent opponentCreature = addCreatureReady(player2, new GrizzlyBears());
 
         castAura(creature);
-        harness.handlePermanentChosen(player1, opponentCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
@@ -99,7 +99,7 @@ class MeltstridersResolveTest extends BaseCardTest {
         Permanent opponentCreature = addCreatureReady(player2, new GrizzlyBears());
 
         castAura(creature);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(creature.getMarkedDamage()).isZero();
@@ -114,7 +114,7 @@ class MeltstridersResolveTest extends BaseCardTest {
         Permanent opponentCreature = addCreatureReady(player2, new GrizzlyBears());
 
         castAura(creature);
-        harness.handlePermanentChosen(player1, opponentCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId()));
         Permanent aura = findPermanent(player1, "Meltstrider's Resolve");
         harness.setHand(player1, List.of(new Disenchant()));
         harness.addMana(player1, ManaColor.WHITE, 2);
@@ -133,7 +133,7 @@ class MeltstridersResolveTest extends BaseCardTest {
         Permanent opponentCreature = addCreatureReady(player2, new GrizzlyBears());
 
         castAura(creature);
-        harness.handlePermanentChosen(player1, opponentCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId()));
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removePermanentToGraveyard(gd, opponentCreature));
         harness.passBothPriorities();
@@ -163,7 +163,7 @@ class MeltstridersResolveTest extends BaseCardTest {
         Permanent opponentCreature = addCreatureReady(player2, new GrizzlyBears());
 
         castAura(creature);
-        harness.handlePermanentChosen(player1, opponentCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId()));
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removePermanentToGraveyard(gd, creature));
         harness.runStateBasedActions();

@@ -26,7 +26,7 @@ class ShamblingSwarmTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new CarrionWurm());
 
         killSwarm(swarm);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.handleListChoice(player1, "3");
         harness.passBothPriorities();
 
@@ -42,9 +42,7 @@ class ShamblingSwarmTest extends BaseCardTest {
         Permanent third = addCreatureReady(player1, new CarrionWurm());
 
         killSwarm(swarm);
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
-        harness.handlePermanentChosen(player1, third.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId(), third.getId()));
         harness.handleListChoice(player1, "1");
         harness.handleListChoice(player1, "1");
         harness.handleListChoice(player1, "1");
@@ -63,8 +61,7 @@ class ShamblingSwarmTest extends BaseCardTest {
         Permanent second = addCreatureReady(player1, new CarrionWurm());
 
         killSwarm(swarm);
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         harness.handleListChoice(player1, "2");
         harness.handleListChoice(player1, "1");
         harness.passBothPriorities();
@@ -87,8 +84,7 @@ class ShamblingSwarmTest extends BaseCardTest {
         first.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 1);
 
         killSwarm(swarm);
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         harness.handleListChoice(player1, "1");
         harness.handleListChoice(player1, "2");
         harness.passBothPriorities();
@@ -109,7 +105,7 @@ class ShamblingSwarmTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new CarrionWurm());
 
         killSwarm(swarm);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.handleListChoice(player1, "3");
         harness.passBothPriorities();
 
@@ -140,8 +136,7 @@ class ShamblingSwarmTest extends BaseCardTest {
         first.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 2);
 
         killSwarm(swarm);
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         harness.handleListChoice(player1, "2");
         harness.handleListChoice(player1, "1");
 

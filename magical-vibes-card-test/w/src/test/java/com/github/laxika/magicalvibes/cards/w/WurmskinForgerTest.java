@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -111,15 +112,14 @@ class WurmskinForgerTest extends BaseCardTest {
         castWurmskinForger();
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validPermanentIds())
+        assertThat(choice.validIds())
                 .contains(ownCreature.getId(), opponentCreature.getId())
                 .doesNotContain(noncreature.getId());
 
-        harness.handlePermanentChosen(player1, ownCreature.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ownCreature.getId()));
         harness.passBothPriorities();
 
         assertThat(ownCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
@@ -130,7 +130,7 @@ class WurmskinForgerTest extends BaseCardTest {
     void canPutAllCountersOnItself() {
         Permanent forger = harness.enterBattlefieldAndReturn(player1, new WurmskinForger());
 
-        harness.handlePermanentChosen(player1, forger.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(forger.getId()));
         harness.handleListChoice(player1, "3");
         harness.passBothPriorities();
 
@@ -145,9 +145,7 @@ class WurmskinForgerTest extends BaseCardTest {
 
         castWurmskinForger();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
 
         assertThatThrownBy(() -> harness.handleListChoice(player1, "0"))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -170,8 +168,7 @@ class WurmskinForgerTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new YotianSoldier());
         Permanent forger = harness.enterBattlefieldAndReturn(player1, new WurmskinForger());
 
-        harness.handlePermanentChosen(player1, target.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.handleListChoice(player1, "3");
         gd.playerBattlefields.get(player1.getId()).removeIf(p -> p.getId().equals(forger.getId()));
         harness.passBothPriorities();
@@ -185,13 +182,7 @@ class WurmskinForgerTest extends BaseCardTest {
     }
 
     private void chooseAssignments() {
-        var targets = java.util.List.copyOf(division.keySet());
-        for (var target : targets) {
-            harness.handlePermanentChosen(player1, target);
-        }
-        if (targets.size() < 3) {
-            harness.handlePermanentChosen(player1, player1.getId());
-        }
+        harness.handleMultiplePermanentsChosen(player1, List.copyOf(division.keySet()));
     }
 
     private void castWurmskinForger() {

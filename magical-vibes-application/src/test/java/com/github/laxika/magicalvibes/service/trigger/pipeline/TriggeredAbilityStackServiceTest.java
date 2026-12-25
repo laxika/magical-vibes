@@ -1105,10 +1105,9 @@ class TriggeredAbilityStackServiceTest {
                 oneGroup, new Permanent(oneGroup), PLAYER1_ID, "attack",
                 ConditionContext.forCard(oneGroup, PLAYER1_ID), TriggeredAbilityRequest.TriggerRecord.NONE));
 
-        assertThat(gd.peekPendingInteraction(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class).sourceCard())
-                .isSameAs(twoGroups);
-        assertThat(gd.peekPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class).triggerRecord().getCard())
-                .isSameAs(oneGroup);
+        assertThat(gd.pendingInteractions).extracting(waiting ->
+                        ((PermanentChoiceContext.TriggerTargetChoice) waiting).triggerRecord().getCard())
+                .containsExactly(twoGroups, oneGroup);
     }
 
     @Test
@@ -1616,24 +1615,6 @@ class TriggeredAbilityStackServiceTest {
         var choice = gd.peekPendingInteraction(PermanentChoiceContext.SpellGraveyardTargetTrigger.class);
         assertThat(choice.deferredTargeting()).isNotNull();
         assertThat(choice.triggerRecord().isParkedAtStackDoor()).isTrue();
-    }
-
-    @Test
-    @DisplayName("Two targets, the second judged against the first, are chosen one after the other")
-    void secondTargetJudgedAgainstTheFirstIsChosenAfterIt() {
-        Card card = createCreature("Broker", 1, 1);
-        Permanent source = new Permanent(card);
-
-        stackService.put(gd, ownEntry(new TriggeredAbility(Triggers.enters(ObjectRelation.THIS), new MayEffect(
-                com.github.laxika.magicalvibes.model.effect.ExchangeControlOfTargetPermanentsEffect
-                        .forControlledTargetsWithPowerRestriction(
-                                new com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate()),
-                "Exchange?")), source));
-
-        assertThat(gd.stack).isEmpty();
-        var choice = gd.peekPendingInteraction(PermanentChoiceContext.PucasMischiefOwnTarget.class);
-        assertThat(choice.triggerRecord().isParkedAtStackDoor()).isTrue();
-        assertThat(choice.triggerRecord().getSourcePermanentId()).isEqualTo(source.getId());
     }
 
     @Test

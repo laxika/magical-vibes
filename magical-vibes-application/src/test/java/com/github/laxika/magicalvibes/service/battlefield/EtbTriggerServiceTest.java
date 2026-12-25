@@ -88,7 +88,8 @@ class EtbTriggerServiceTest {
         // A permanent's own enters abilities go on the stack through the stack door.
         ReflectionTestUtils.setField(service, "triggeredAbilityStackService", new TriggeredAbilityStackService(conditionEvaluationService, gameQueryService, new GraveyardTargetingSupport(), gameLogService, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.ZoneChangeRequests.class), org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers.class), triggeredAbilityQueueService, amountEvaluationService, predicateEvaluationService,
                 new TriggerTargetCollector(gameQueryService, predicateEvaluationService, targetLegalityService,
-                        org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.target.TargetabilityService.class))));
+                        org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.target.TargetabilityService.class),
+                        org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.TargetValidationService.class))));
         controllerId = UUID.randomUUID();
         gameData = new GameData(UUID.randomUUID(), "test", controllerId, "Player");
         gameData.orderedPlayerIds.add(controllerId);
@@ -211,7 +212,7 @@ class EtbTriggerServiceTest {
         service.processCreatureETBEffects(gameData, controllerId, creature, null, false);
 
         assertThat(gameData.hasPendingInteraction(
-                PermanentChoiceContext.ETBTokenMultiTargetTrigger.class)).isFalse();
+                PermanentChoiceContext.TriggerTargetChoice.class)).isFalse();
         assertThat(gameData.stack).hasSize(1);
         assertThat(gameData.stack.getFirst().getTargetIds()).isEmpty();
     }

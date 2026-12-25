@@ -34,9 +34,7 @@ class CovetedFalconTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactly(player2.getId());
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
@@ -54,8 +52,7 @@ class CovetedFalconTest extends BaseCardTest {
         Permanent falcon = castFaceDown();
         turnFaceUp(falcon);
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.handlePermanentChosen(player1, target.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
         falcon.setSummoningSick(false);
 
@@ -79,7 +76,7 @@ class CovetedFalconTest extends BaseCardTest {
 
         turnFaceUp(falcon);
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(falcon);
@@ -96,7 +93,7 @@ class CovetedFalconTest extends BaseCardTest {
 
         turnFaceUp(falcon);
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.handlePermanentChosen(player1, falcon.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(falcon.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(falcon);
@@ -114,9 +111,7 @@ class CovetedFalconTest extends BaseCardTest {
 
         turnFaceUp(falcon);
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castAndResolveInstant(player1, 0, first.getId());
@@ -156,10 +151,7 @@ class CovetedFalconTest extends BaseCardTest {
 
         turnFaceUp(falcon);
         harness.handlePermanentChosen(player1, player2.getId());
-        for (Permanent land : lands) {
-            harness.handlePermanentChosen(player1, land.getId());
-        }
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, lands.stream().map(Permanent::getId).toList());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).containsAll(lands);
@@ -194,8 +186,7 @@ class CovetedFalconTest extends BaseCardTest {
 
         turnFaceUp(falcon);
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.handlePermanentChosen(player1, given.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(given.getId()));
         StackEntry ability = gd.stack.getLast();
         harness.passBothPriorities();
 

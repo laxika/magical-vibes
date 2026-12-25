@@ -94,7 +94,7 @@ class CunningGeysermageTest extends BaseCardTest {
 
         harness.castKickedCreature(player1, 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(target).isIn(gd.playerBattlefields.get(player2.getId()));
@@ -115,14 +115,14 @@ class CunningGeysermageTest extends BaseCardTest {
         Permanent geysermage = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard() instanceof CunningGeysermage)
                 .findFirst().orElseThrow();
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIds()).contains(target.getId()).doesNotContain(geysermage.getId());
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, geysermage.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(geysermage.getId())))
                 .isInstanceOf(IllegalStateException.class);
 
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Cunning Geysermage");

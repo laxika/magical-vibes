@@ -594,17 +594,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     record CyclopeanTombUpkeepLandChoice(UUID delayedActionId, PermanentPredicate permanentFilter)
             implements PermanentChoiceContext {}
 
-    /** Puca's Mischief step 1: choose the nonland permanent you control. {@code effects} carries the
-     *  wrapping {@link com.github.laxika.magicalvibes.model.effect.MayEffect} so it reaches the stack.
-     *  {@code triggerRecord} is the entry the stack door parked for the two targets. */
-    record PucasMischiefOwnTarget(Card sourceCard, UUID controllerId, List<CardEffect> effects, UUID sourcePermanentId,
-                                  StackEntry triggerRecord) implements PermanentChoiceContext, WaitingTrigger {}
-
-    /** Puca's Mischief step 2: choose the opponent's nonland permanent (mana value &le; {@code ownTargetId}'s);
-     *  {@code triggerRecord} is the entry the stack door parked, which this answer finishes. */
-    record PucasMischiefOpponentTarget(Card sourceCard, UUID controllerId, List<CardEffect> effects, UUID sourcePermanentId,
-                                       UUID ownTargetId, StackEntry triggerRecord) implements PermanentChoiceContext {}
-
     record DayNightTransformAttachment(UUID permanentId, UUID controllerId) implements PermanentChoiceContext {}
 
     /**
@@ -738,116 +727,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     record ExploitSacrifice(UUID controllerId, Card sourceCard, UUID sourcePermanentId,
                             boolean sourceStillOnBattlefield, Permanent sourcePermanent)
             implements PermanentChoiceContext {}
-
-    /**
-     * Multi-target trigger for creatures with multiple target groups or groups with
-     * {@code maxTargets > 1} (e.g. Burning Sun's Avatar ETB; Elder Deep-Fiend Triggers.youCastThisSpell()
-     * "tap up to four target permanents"). Targets are chosen slot-by-slot at trigger time:
-     * each group can accept up to {@code maxTargets} targets before advancing. Chosen targets
-     * accumulate in {@code chosenTargetsSoFar}. A response equal to {@code controllerId}
-     * signals "done with this group" — only valid once the group's minimum has been met.
-     * {@code sourcePermanentId} is null for cast-time (Triggers.youCastThisSpell()) triggers.
-     */
-    /**
-     * Slot-by-slot target walk shared by ETB / self-cast / attack / beginning-of-combat triggers.
-     *
-     * <p>{@code groupSizes} records how many targets each already-finished group actually took, so a
-     * declined "up to one" group contributes a 0 rather than silently shifting the later groups'
-     * slices of the flat target list (see {@code StackEntry.targetsForGroup}). The legacy constructor
-     * leaves it empty, which keeps the positional {@code maxTargets} slicing.</p>
-     */
-    record ETBTokenMultiTargetTrigger(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                                      UUID sourcePermanentId, List<UUID> chosenTargetsSoFar,
-                                      int currentGroupIndex, int chosenInCurrentGroup,
-                                      List<Integer> groupSizes, int xValue,
-                                      List<String> repeatedAdditionalCosts,
-                                      int eventValue,
-                                      StackEntry triggerRecord,
-                                      GroupCandidates groupCandidates)
-            implements PermanentChoiceContext, WaitingTrigger {
-
-        /**
-         * The permanents the slots of target group {@code groupIndex} may choose, judged once as the group's first
-         * slot was asked and handed to its later slots: the game state doesn't change while an ability's targets are
-         * chosen (CR 601.2c via CR 603.3d), so neither does what each slot may choose, less the targets already chosen.
-         * {@code boardFingerprint} is the layered board they were judged against; a walk that finds another board
-         * judges them again.
-         */
-        public record GroupCandidates(int groupIndex, long boardFingerprint, List<UUID> permanentIds) {
-
-            public GroupCandidates {
-                permanentIds = List.copyOf(permanentIds);
-            }
-        }
-
-        public ETBTokenMultiTargetTrigger {
-            effects = List.copyOf(effects);
-            chosenTargetsSoFar = List.copyOf(chosenTargetsSoFar);
-            groupSizes = List.copyOf(groupSizes);
-            repeatedAdditionalCosts = List.copyOf(repeatedAdditionalCosts);
-        }
-
-        public ETBTokenMultiTargetTrigger(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                                          UUID sourcePermanentId, List<UUID> chosenTargetsSoFar,
-                                          int currentGroupIndex, int chosenInCurrentGroup) {
-            this(sourceCard, controllerId, effects, sourcePermanentId, chosenTargetsSoFar,
-                    currentGroupIndex, chosenInCurrentGroup, List.of(), 0, List.of());
-        }
-
-        public ETBTokenMultiTargetTrigger(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                                          UUID sourcePermanentId, List<UUID> chosenTargetsSoFar,
-                                          int currentGroupIndex, int chosenInCurrentGroup,
-                                          List<Integer> groupSizes, int xValue,
-                                          List<String> repeatedAdditionalCosts) {
-            this(sourceCard, controllerId, effects, sourcePermanentId, chosenTargetsSoFar,
-                    currentGroupIndex, chosenInCurrentGroup, groupSizes, xValue, repeatedAdditionalCosts, 0, null,
-                    null);
-        }
-
-        /** This choice with {@code candidates} as the permanents its current target group may choose. */
-        public ETBTokenMultiTargetTrigger withGroupCandidates(GroupCandidates candidates) {
-            return new ETBTokenMultiTargetTrigger(
-                    sourceCard, controllerId, effects, sourcePermanentId, chosenTargetsSoFar,
-                    currentGroupIndex, chosenInCurrentGroup, groupSizes, xValue,
-                    repeatedAdditionalCosts, eventValue, triggerRecord,
-                    candidates);
-        }
-
-        /**
-         * This choice with {@code record}, the triggered ability the stack door parked for its targets, itself: the walk
-         * finishes it whichever groups are chosen on the way.
-         */
-        public ETBTokenMultiTargetTrigger withTriggerRecord(StackEntry record) {
-            return new ETBTokenMultiTargetTrigger(
-                    sourceCard, controllerId, effects, sourcePermanentId, chosenTargetsSoFar,
-                    currentGroupIndex, chosenInCurrentGroup, groupSizes, xValue,
-                    repeatedAdditionalCosts, eventValue, record, groupCandidates);
-        }
-
-        /**
-         * The next step of this walk: the same ability and trigger event, with {@code chosenTargets} chosen so far,
-         * at slot {@code chosenInGroup} of group {@code groupIndex}, the finished groups having taken
-         * {@code finishedGroupSizes} targets each. A step within the same group keeps the group's
-         * {@link #groupCandidates}; a step to another group drops them.
-         */
-        public ETBTokenMultiTargetTrigger withProgress(List<UUID> chosenTargets, int groupIndex, int chosenInGroup,
-                                                       List<Integer> finishedGroupSizes) {
-            return new ETBTokenMultiTargetTrigger(
-                    sourceCard, controllerId, effects, sourcePermanentId, chosenTargets,
-                    groupIndex, chosenInGroup, finishedGroupSizes, xValue,
-                    repeatedAdditionalCosts, eventValue, triggerRecord,
-                    groupIndex == currentGroupIndex ? groupCandidates : null);
-        }
-
-        /** This choice with {@code eventValue} as the amount of the event the ability triggered on. */
-        public ETBTokenMultiTargetTrigger withEventValue(int eventValue) {
-            return new ETBTokenMultiTargetTrigger(
-                    sourceCard, controllerId, effects, sourcePermanentId, chosenTargetsSoFar,
-                    currentGroupIndex, chosenInCurrentGroup, groupSizes, xValue,
-                    repeatedAdditionalCosts, eventValue, triggerRecord,
-                    groupCandidates);
-        }
-    }
 
     /**
      * Saga chapter ability that targets a permanent (e.g. Phyrexian Scriptures chapter I), its targets the chapter's own

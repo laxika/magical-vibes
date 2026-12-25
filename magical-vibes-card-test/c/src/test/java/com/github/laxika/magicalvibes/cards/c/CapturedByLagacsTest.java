@@ -33,8 +33,7 @@ class CapturedByLagacsTest extends BaseCardTest {
 
         harness.castEnchantment(player1, 0, enchanted.getId());
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, firstTarget.getId());
-        harness.handlePermanentChosen(player1, secondTarget.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(firstTarget.getId(), secondTarget.getId()));
         harness.passBothPriorities();
 
         assertThat(firstTarget.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -73,7 +72,7 @@ class CapturedByLagacsTest extends BaseCardTest {
         Permanent enchanted = addCreatureReady(player2, new KitchenImp());
         castAura(enchanted);
 
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(enchanted.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -86,8 +85,7 @@ class CapturedByLagacsTest extends BaseCardTest {
         Permanent unchosen = addCreatureReady(player1, new KitchenImp());
         castAura(enchanted);
 
-        harness.handlePermanentChosen(player1, enchanted.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(enchanted.getId()));
         resolveAllTriggers();
 
         assertThat(enchanted.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -100,10 +98,9 @@ class CapturedByLagacsTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new KitchenImp());
         castAura(enchanted);
 
-        harness.handlePermanentChosen(player1, target.getId());
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, target.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(target.getId(), target.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         resolveAllTriggers();
 
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);

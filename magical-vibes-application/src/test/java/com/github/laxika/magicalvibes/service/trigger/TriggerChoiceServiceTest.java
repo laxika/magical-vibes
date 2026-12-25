@@ -13,7 +13,9 @@ import com.github.laxika.magicalvibes.model.TriggerChoices;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -229,5 +231,94 @@ class TriggerChoiceServiceTest extends BaseCardTest {
         assertThat(((MultiPermanentChoiceContext.TriggerTargets) choice.context()).minTargets()).isEqualTo(2);
         harness.handleMultiplePermanentsChosen(player1, List.copyOf(choice.validIds()));
         assertThat(gd.stack.getLast().getTargetIds()).containsExactlyElementsOf(choice.validIds());
+    }
+
+    /** "Destroy up to one target permanent {@code first}, then target permanent {@code second}", waiting for its targets. */
+    private StackEntry upToOneThenOne(CardEffect first, CardEffect second) {
+        Card source = new Card();
+        source.setName("Test Source");
+        source.target(TargetFilters.creatureYouControl(), 0, 1).bindEffect(first);
+        source.target(TargetFilters.creatureAnOpponentControls()).bindEffect(second);
+        StackEntry trigger = TestStackDoor.triggered(source, player1.getId(), "Test trigger", List.of(first, second));
+        trigger.setParkedAtStackDoor(true);
+        return trigger;
+    }
+
+    @Test
+    @DisplayName("An ability whose later instruction has no legal target is removed without asking for the first")
+    void laterInstructionWithoutTargetsRemovesTheAbility() {
+        harness.addToBattlefield(player1, new GrizzlyBears());
+
+        ask(upToOneThenOne(new DestroyTargetPermanentEffect(), new DestroyTargetPermanentEffect()));
+
+        // The first instruction offers no target either, as none would leave the second one legal.
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.pendingInteractions).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Each instruction's targets are asked in turn and kept apart on the stack")
+    void instructionsAreAskedInTurn() {
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        Permanent theirs = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        CardEffect first = new DestroyTargetPermanentEffect();
+        CardEffect second = new DestroyTargetPermanentEffect();
+
+        ask(upToOneThenOne(first, second));
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
+        harness.handleMultiplePermanentsChosen(player1, List.of());
+        assertThat(gd.stack).isEmpty();
+        harness.handlePermanentChosen(player1, theirs.getId());
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getTargetIds()).containsExactly(theirs.getId());
+            assertThat(entry.getTargetGroupSizes()).containsExactly(0, 1);
+            assertThat(entry.progress(TriggerChoices.class)).isNull();
+        });
+    }
+
+    @Test
+    @DisplayName("Each time an ability triggers has the targets of its instructions chosen on its own (CR 603.2d)")
+    void additionalTimesChooseTheirOwnTargets() {
+        Permanent mine = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Permanent others = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        int previous = gd.beginTriggeredAbilityCopies(2);
+        gd.queueInteraction(new PermanentChoiceContext.TriggerTargetChoice(
+                upToOneThenOne(new DestroyTargetPermanentEffect(), new DestroyTargetPermanentEffect())));
+        gd.restoreTriggeredAbilityCopies(previous);
+
+        harness.inMutationScope(() -> service.askNext(gd));
+        harness.handleMultiplePermanentsChosen(player1, List.of(mine.getId()));
+        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
+        harness.handlePermanentChosen(player1, others.getId());
+
+        assertThat(gd.stack).extracting(StackEntry::getTargetIds)
+                .containsExactly(List.of(mine.getId(), bears.getId()), List.of(others.getId()));
+    }
+
+    @Test
+    @DisplayName("Divided damage goes on the stack once its division among the chosen targets is announced (CR 601.2d)")
+    void divisionIsAnnouncedAfterTheTargets() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        DealDividedDamageEffect divided = DealDividedDamageEffect.chosenAmongAnyTargetsAtResolution(new Fixed(3));
+        Card source = new Card();
+        source.setName("Test Source");
+        source.target(null, 1, 99).bindEffect(divided);
+        StackEntry trigger = TestStackDoor.triggered(source, player1.getId(), "Test trigger", List.of(divided));
+        trigger.setParkedAtStackDoor(true);
+
+        ask(trigger);
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId(), player2.getId()));
+        assertThat(gd.stack).isEmpty();
+        harness.handleListChoice(player1, "1");
+        harness.handleListChoice(player1, "2");
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getTargetIds()).containsExactly(bears.getId(), player2.getId());
+            assertThat(entry.getDamageAssignments()).containsEntry(bears.getId(), 1).containsEntry(player2.getId(), 2);
+        });
     }
 }

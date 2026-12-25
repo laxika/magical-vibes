@@ -73,7 +73,7 @@ class SolKanarTheTaintedTest extends BaseCardTest {
 
         beginEndStep();
         harness.handleListChoice(player1, DAMAGE);
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.findPermanentById(gd, bears.getId())).isNull();
@@ -87,7 +87,7 @@ class SolKanarTheTaintedTest extends BaseCardTest {
 
         beginEndStep();
         harness.handleListChoice(player1, DAMAGE);
-        harness.handlePermanentChosen(player1, liliana.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(liliana.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.findPermanentById(gd, liliana.getId())).isNull();
@@ -101,7 +101,7 @@ class SolKanarTheTaintedTest extends BaseCardTest {
 
         beginEndStep();
         harness.handleListChoice(player1, DAMAGE);
-        harness.handlePermanentChosen(player1, sleeper.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(sleeper.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.findPermanentById(gd, sleeper.getId())).isNull();
@@ -115,7 +115,7 @@ class SolKanarTheTaintedTest extends BaseCardTest {
 
         beginEndStep();
         harness.handleListChoice(player1, DAMAGE);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.withAutoStop(TurnStep.END_STEP, () -> harness.passBothPriorities());
 
         assertThat(gqs.findPermanentById(gd, target.getId())).isNotNull();
@@ -141,7 +141,7 @@ class SolKanarTheTaintedTest extends BaseCardTest {
 
         beginEndStep();
         harness.handleListChoice(player1, DAMAGE);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gqs.findPermanentById(gd, solKanar.getId())).isNotNull();

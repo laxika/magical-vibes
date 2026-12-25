@@ -3570,6 +3570,26 @@ class TargetLegalityServiceTest {
     }
 
     @Test
+    @DisplayName("A later target must have power less than or equal to the first target's, as both are now")
+    void powerAtMostFirstTarget() {
+        Permanent first = new Permanent(createCreature("First", CardColor.GREEN));
+        Permanent equal = new Permanent(createCreature("Equal", CardColor.GREEN));
+        Permanent stronger = new Permanent(createCreature("Stronger", CardColor.GREEN));
+        for (Permanent creature : List.of(first, equal, stronger)) {
+            when(gameQueryService.findPermanentById(gd, creature.getId())).thenReturn(creature);
+        }
+        when(gameQueryService.getEffectivePower(gd, first)).thenReturn(2);
+        when(gameQueryService.getEffectivePower(gd, equal)).thenReturn(2);
+        when(gameQueryService.getEffectivePower(gd, stronger)).thenReturn(3);
+        MultiTargetConstraint constraint = MultiTargetConstraint.POWER_AT_MOST_FIRST_TARGET;
+
+        assertThat(sut.checkMultiTargetConstraint(gd, constraint, List.of(first.getId()))).isEmpty();
+        assertThat(sut.checkMultiTargetConstraint(gd, constraint, List.of(first.getId(), equal.getId()))).isEmpty();
+        assertThat(sut.checkMultiTargetConstraint(gd, constraint, List.of(first.getId(), stronger.getId())))
+                .isPresent();
+    }
+
+    @Test
     @DisplayName("matches an opponent who controls more creatures than the controller")
     void matchesOpponentWithMoreCreatures() {
         when(gameQueryService.controlsMoreCreaturesThan(gd, player2Id, player1Id)).thenReturn(true);

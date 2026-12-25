@@ -39,9 +39,9 @@ class UnidentifiedHovershipTest extends BaseCardTest {
         harness.castArtifact(player1, 0);
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, tooTough.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(tooTough.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handlePermanentChosen(player1, eligible.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(eligible.getId()));
         harness.passBothPriorities();
 
         Permanent hovership = findPermanent(player1, "Unidentified Hovership");
@@ -64,7 +64,7 @@ class UnidentifiedHovershipTest extends BaseCardTest {
 
         harness.castArtifact(player1, 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         Permanent hovership = findPermanent(player1, "Unidentified Hovership");
@@ -149,8 +149,8 @@ class UnidentifiedHovershipTest extends BaseCardTest {
 
         harness.castArtifact(player1, 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, ownCreature.getId());
-        harness.handlePermanentChosen(player1, opposingCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ownCreature.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(opposingCreature.getId()));
         resolveAllTriggers();
 
         Permanent hovership = findPermanent(player1, "Unidentified Hovership");
@@ -186,7 +186,7 @@ class UnidentifiedHovershipTest extends BaseCardTest {
 
         harness.castArtifact(player1, 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
@@ -204,7 +204,7 @@ class UnidentifiedHovershipTest extends BaseCardTest {
 
         harness.castArtifact(player1, 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
@@ -221,7 +221,7 @@ class UnidentifiedHovershipTest extends BaseCardTest {
 
         harness.castArtifact(player1, 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         resolveAllTriggers();
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd,
                 findPermanent(player1, "Unidentified Hovership")));

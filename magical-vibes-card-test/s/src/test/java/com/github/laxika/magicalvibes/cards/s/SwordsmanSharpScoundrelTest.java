@@ -31,8 +31,8 @@ class SwordsmanSharpScoundrelTest extends BaseCardTest {
         harness.castFromHand(player1, new DocOcksHenchmen(), "{2}{U}");
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, equipment.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
         harness.handlePermanentChosen(player1, creature.getId());
         harness.passBothPriorities();
 
@@ -159,7 +159,7 @@ class SwordsmanSharpScoundrelTest extends BaseCardTest {
         Permanent blades = addCreatureReady(player1, new LizardBlades());
         harness.castFromHand(player1, new DocOcksHenchmen(), "{2}{U}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, blades.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(blades.getId()));
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds()).contains(blades.getId());
         harness.handlePermanentChosen(player1, blades.getId());
         harness.passBothPriorities();

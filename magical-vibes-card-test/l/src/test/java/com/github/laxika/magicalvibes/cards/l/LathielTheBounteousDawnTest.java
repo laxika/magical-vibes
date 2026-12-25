@@ -30,13 +30,12 @@ class LathielTheBounteousDawnTest extends BaseCardTest {
 
         advanceToEndStep(player1);
 
-        PendingInteraction.PermanentChoice targetChoice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(targetChoice.validPermanentIds()).contains(ownTarget.getId(), opponentTarget.getId());
-        assertThat(targetChoice.validPermanentIds()).doesNotContain(lathiel.getId());
+        PendingInteraction.MultiPermanentChoice targetChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(targetChoice.validIds()).contains(ownTarget.getId(), opponentTarget.getId());
+        assertThat(targetChoice.validIds()).doesNotContain(lathiel.getId());
 
-        harness.handlePermanentChosen(player1, ownTarget.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ownTarget.getId()));
 
         PendingInteraction.ColorChoice counterChoice =
                 gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
@@ -72,7 +71,7 @@ class LathielTheBounteousDawnTest extends BaseCardTest {
 
         advanceToEndStep(player2);
 
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.handleListChoice(player1, "2");
         harness.passBothPriorities();
 
@@ -102,7 +101,7 @@ class LathielTheBounteousDawnTest extends BaseCardTest {
 
         advanceToEndStep(player1);
 
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -119,7 +118,7 @@ class LathielTheBounteousDawnTest extends BaseCardTest {
 
         advanceToEndStep(player1);
 
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.handleListChoice(player1, "3");
         LifeHistoryFixtures.gainedLife(gd, player1.getId(), 8);
         harness.passBothPriorities();
@@ -137,8 +136,7 @@ class LathielTheBounteousDawnTest extends BaseCardTest {
 
         advanceToEndStep(player1);
 
-        harness.handlePermanentChosen(player1, survivingTarget.getId());
-        harness.handlePermanentChosen(player1, departedTarget.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(survivingTarget.getId(), departedTarget.getId()));
         harness.handleListChoice(player1, "1");
         PendingInteraction.ColorChoice lastAssignment =
                 gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
@@ -162,7 +160,7 @@ class LathielTheBounteousDawnTest extends BaseCardTest {
 
         advanceToEndStep(player1);
 
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.handleListChoice(player1, "5");
         harness.passBothPriorities();
 
@@ -182,7 +180,7 @@ class LathielTheBounteousDawnTest extends BaseCardTest {
 
         advanceToEndStep(player1);
 
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.handleListChoice(player1, "2");
         harness.passBothPriorities();
 
@@ -201,13 +199,8 @@ class LathielTheBounteousDawnTest extends BaseCardTest {
 
         advanceToEndStep(player1);
 
-        for (Permanent target : targets) {
-            PendingInteraction.PermanentChoice choice =
-                    gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-            assertThat(choice).isNotNull();
-            assertThat(choice.validPermanentIds()).contains(target.getId());
-            harness.handlePermanentChosen(player1, target.getId());
-        }
+        
+        harness.handleMultiplePermanentsChosen(player1, targets.stream().map(Permanent::getId).toList());
         for (int i = 0; i < 100; i++) {
             harness.handleListChoice(player1, "1");
         }

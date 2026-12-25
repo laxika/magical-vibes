@@ -11,6 +11,8 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({VitalityHunter.class, GrizzlyBears.class})
@@ -26,8 +28,7 @@ class VitalityHunterTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 2, null);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, ownBear.getId());
-        harness.handlePermanentChosen(player1, opposingBear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ownBear.getId(), opposingBear.getId()));
         harness.passBothPriorities();
 
         assertThat(hunter.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -62,7 +63,7 @@ class VitalityHunterTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 2, null);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(hunter.isMonstrous()).isTrue();
@@ -78,7 +79,7 @@ class VitalityHunterTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 2, null);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, hunter.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(hunter.getId()));
         harness.passBothPriorities();
 
         assertThat(hunter.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -92,7 +93,7 @@ class VitalityHunterTest extends BaseCardTest {
         addMonstrosityMana(1);
         harness.activateAbility(player1, 0, 1, null);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, hunter.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(hunter.getId()));
         harness.passBothPriorities();
         addMonstrosityMana(2);
 
@@ -117,9 +118,7 @@ class VitalityHunterTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 100, null);
         harness.passBothPriorities();
-        for (Permanent target : targets) {
-            harness.handlePermanentChosen(player1, target.getId());
-        }
+        harness.handleMultiplePermanentsChosen(player1, targets.stream().map(Permanent::getId).toList());
         harness.passBothPriorities();
 
         assertThat(hunter.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(100);

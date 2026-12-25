@@ -32,7 +32,7 @@ class SpawnbrokerTest extends BaseCardTest {
 
         harness.passBothPriorities();
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.PucasMischiefOwnTarget.class);
+                .isInstanceOf(PermanentChoiceContext.TriggerTargetChoice.class);
         harness.handlePermanentChosen(player1, own.getId());
         harness.handlePermanentChosen(player1, opponent.getId());
         harness.passBothPriorities();
@@ -55,7 +55,7 @@ class SpawnbrokerTest extends BaseCardTest {
 
         harness.passBothPriorities();
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.PucasMischiefOwnTarget.class);
+                .isInstanceOf(PermanentChoiceContext.TriggerTargetChoice.class);
         harness.handlePermanentChosen(player1, own.getId());
         harness.handlePermanentChosen(player1, opponent.getId());
         harness.passBothPriorities();
@@ -128,7 +128,7 @@ class SpawnbrokerTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, opponent.getId());
         gd.playerBattlefields.get(player2.getId()).remove(opponent);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.interaction.activeInteraction()).isNull();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).extracting(Permanent::getId)
                 .contains(own.getId());

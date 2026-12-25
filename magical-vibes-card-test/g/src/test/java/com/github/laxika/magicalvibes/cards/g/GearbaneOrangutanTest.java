@@ -22,7 +22,7 @@ class GearbaneOrangutanTest extends BaseCardTest {
         castOrangutan();
         harness.handleListChoice(player1, "Destroy up to one target artifact.");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(artifact);
@@ -36,7 +36,7 @@ class GearbaneOrangutanTest extends BaseCardTest {
         castOrangutan();
         harness.handleListChoice(player1, "Destroy up to one target artifact.");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(artifact);

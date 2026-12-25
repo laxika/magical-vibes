@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -27,9 +28,7 @@ class VerdurousGearhulkTest extends BaseCardTest {
 
         castGearhulk();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         harness.passBothPriorities();
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -45,10 +44,10 @@ class VerdurousGearhulkTest extends BaseCardTest {
 
         castGearhulk();
         harness.passBothPriorities();
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).doesNotContain(opponentCreature.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).doesNotContain(opponentCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(opponentCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -63,8 +62,7 @@ class VerdurousGearhulkTest extends BaseCardTest {
 
         castGearhulk();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(target);
         harness.passBothPriorities();
 
@@ -77,7 +75,7 @@ class VerdurousGearhulkTest extends BaseCardTest {
         castGearhulk();
         harness.passBothPriorities();
         UUID gearhulkId = harness.getPermanentId(player1, "Verdurous Gearhulk");
-        harness.handlePermanentChosen(player1, gearhulkId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(gearhulkId));
         harness.handleListChoice(player1, "4");
         harness.passBothPriorities();
 
@@ -95,9 +93,7 @@ class VerdurousGearhulkTest extends BaseCardTest {
 
         castGearhulk();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         harness.handleListChoice(player1, "1");
         harness.handleListChoice(player1, "3");
         gd.playerBattlefields.get(player1.getId()).remove(second);
@@ -116,7 +112,7 @@ class VerdurousGearhulkTest extends BaseCardTest {
     void canChooseNoTargets() {
         castGearhulk();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -134,9 +130,7 @@ class VerdurousGearhulkTest extends BaseCardTest {
 
         castGearhulk();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         harness.handleListChoice(player1, "1");
         harness.handleListChoice(player1, "3");
         gd.playerBattlefields.get(player1.getId()).remove(second);

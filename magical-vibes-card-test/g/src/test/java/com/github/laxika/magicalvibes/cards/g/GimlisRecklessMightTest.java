@@ -40,9 +40,9 @@ class GimlisRecklessMightTest extends BaseCardTest {
         declareAttackers(List.of(1, 2, 3, 4));
 
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class);
+                .isInstanceOf(PermanentChoiceContext.TriggerTargetChoice.class);
         harness.handlePermanentChosen(player1, firstAttacker.getId());
-        harness.handlePermanentChosen(player1, opposingCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opposingCreature.getId()));
         harness.passBothPriorities();
 
         assertThat(opposingCreature.getMarkedDamage()).isEqualTo(2);
@@ -77,9 +77,9 @@ class GimlisRecklessMightTest extends BaseCardTest {
         declareAttackers(List.of(1, 2, 3));
 
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class);
+                .isInstanceOf(PermanentChoiceContext.TriggerTargetChoice.class);
         harness.handlePermanentChosen(player1, firstAttacker.getId());
-        harness.handlePermanentChosen(player1, opposingCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opposingCreature.getId()));
         harness.passBothPriorities();
 
         assertThat(opposingCreature.getMarkedDamage()).isEqualTo(2);
@@ -99,7 +99,7 @@ class GimlisRecklessMightTest extends BaseCardTest {
 
         declareAttackers(List.of(1, 2, 3, 4));
         harness.handlePermanentChosen(player1, firstAttacker.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(opposingCreature.getMarkedDamage()).isZero();

@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.service.trigger;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.EffectResolution;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
@@ -17,9 +17,10 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
+import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.GraveyardTargetingSupport;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -29,16 +30,19 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
 /**
  * Asks for what a triggered ability needs chosen as it goes on the stack ({@code
  * PermanentChoiceContext.TriggerTargetChoice}) and records the answers on the ability's own entry: its modes (CR 603.3c), which opponent
- * chooses its target, and its target or the targets of its one group (CR 603.3d). An ability with nothing legal to choose
- * is removed; one with everything chosen goes on the stack.
+ * chooses its target, the targets of each of its instructions in turn and how something is divided among them (CR
+ * 603.3d). An ability with nothing legal to choose is removed; one with everything chosen goes on the stack.
  */
 @Service
 public class TriggerChoiceService {
@@ -49,7 +53,6 @@ public class TriggerChoiceService {
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
     private final ChosenTargetNames chosenTargetNames;
-    private final ETBTokenTargetService etbTokenTargetService;
     private final TriggeredAbilityStackService triggeredAbilityStackService;
 
     public TriggerChoiceService(TriggerTargetLegality triggerTargetLegality,
@@ -58,7 +61,6 @@ public class TriggerChoiceService {
                                 GameLogService gameLogService,
                                 PlayerInputService playerInputService,
                                 ChosenTargetNames chosenTargetNames,
-                                @Lazy ETBTokenTargetService etbTokenTargetService,
                                 @Lazy TriggeredAbilityStackService triggeredAbilityStackService) {
         this.triggerTargetLegality = triggerTargetLegality;
         this.graveyardTargetingSupport = graveyardTargetingSupport;
@@ -66,7 +68,6 @@ public class TriggerChoiceService {
         this.gameLogService = gameLogService;
         this.playerInputService = playerInputService;
         this.chosenTargetNames = chosenTargetNames;
-        this.etbTokenTargetService = etbTokenTargetService;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
     }
 
@@ -77,7 +78,7 @@ public class TriggerChoiceService {
         switch (TriggerChoiceKind.of(trigger)) {
             case MODE -> askMode(gameData, trigger);
             case CHOOSER -> askChooser(gameData, trigger);
-            case TARGET -> askTarget(gameData, trigger);
+            case TARGET -> askTargets(gameData, trigger);
         }
     }
 
@@ -211,15 +212,6 @@ public class TriggerChoiceService {
         trigger.chooseModes(cardOfModes(trigger.getCard(), modes), effects);
         // The mode's own target filter restricts its target, not one the ability had before.
         trigger.setTargetFilter(null);
-        boolean targetsSpell = modes.size() == 1 && effects.stream().anyMatch(EffectResolution::targetsSpellOnStack);
-        if (!targetsSpell && (trigger.getCard().getTargetGroups().size() > 1
-                || etbTokenTargetService.needsSlotBySlotTargetSelection(trigger.getCard()))) {
-            gameData.queueInteractionFirst(new PermanentChoiceContext.ETBTokenMultiTargetTrigger(trigger.getCard(),
-                    trigger.getControllerId(), effects, trigger.getSourcePermanentId(), List.of(), 0, 0, List.of(),
-                    trigger.getXValue(), List.copyOf(trigger.getRepeatedAdditionalCosts()))
-                    .withEventValue(trigger.getEventValue()).withTriggerRecord(trigger));
-            return;
-        }
         waitForNextChoice(gameData, trigger);
     }
 
@@ -273,54 +265,53 @@ public class TriggerChoiceService {
         waitForNextChoice(gameData, trigger);
     }
 
-    private void askTarget(GameData gameData, StackEntry trigger) {
-        Card card = trigger.getCard();
-        TriggerTargetLegality.Candidates candidates = triggerTargetLegality.candidates(gameData, trigger);
-        TargetGroup group = TriggerTargetLegality.targetGroupOf(trigger);
-        boolean several = group != null && group.getMaxTargets() > 1;
-        boolean mayTargetNone = TriggerTargetLegality.isOptionalSingleTarget(trigger)
-                || group != null && group.getMinTargets() == 0 && group.getDynamicMinTargets() == null;
-        if (candidates.ids().isEmpty()) {
-            if (mayTargetNone) {
-                // "Up to one target", "up to two target creatures" with none to choose: the ability goes on the stack with
-                // no target.
-                finish(gameData, trigger, List.of(), false);
-                gameLogService.append(gameData, GameLog.cardThen(card, "'s triggered ability triggers without a target."));
-            } else {
-                gameLogService.append(gameData, GameLog.cardThen(card, "'s triggered ability has no valid targets."));
+    /**
+     * Asks for the targets of {@code trigger}'s next instruction that can have any, or goes on with it once each
+     * instruction has its targets. Without enough legal targets for one the ability is removed (CR 603.3d).
+     */
+    private void askTargets(GameData gameData, StackEntry trigger) {
+        List<TriggerTargetLegality.TargetInstruction> instructions = TriggerTargetLegality.instructionsOf(trigger);
+        while (TriggerChoices.of(trigger).targets().size() < instructions.size()) {
+            TriggerTargetLegality.TargetChoice choice =
+                    triggerTargetLegality.nextTargetChoice(gameData, trigger, instructions);
+            if (choice.ids().size() < choice.minTargets()) {
+                gameLogService.append(gameData, GameLog.cardThen(trigger.getCard(), choice.ids().isEmpty()
+                        ? "'s triggered ability has no valid targets."
+                        : "'s triggered ability has too few valid targets."));
+                return;
             }
-            return;
-        }
-        int minTargets = several ? group.getMinTargets() : mayTargetNone ? 0 : 1;
-        int maxTargets = several ? Math.min(group.getMaxTargets(), candidates.ids().size()) : 1;
-        if (several && card.getMultiTargetConstraint() == MultiTargetConstraint.ONE_PER_PLAYER) {
-            minTargets = gameData.orderedPlayerIds.size();
-            maxTargets = minTargets;
-            boolean everyPlayerHasTarget = gameData.orderedPlayerIds.stream().allMatch(playerId -> candidates.ids()
-                    .stream().anyMatch(id -> playerId.equals(gameQueryService.findPermanentController(gameData, id))));
-            if (!everyPlayerHasTarget) {
-                minTargets = Integer.MAX_VALUE;
+            if (!choice.ids().isEmpty() && choice.maxTargets() > 0) {
+                ask(gameData, trigger, choice);
+                return;
             }
+            trigger.setProgress(TriggerChoices.of(trigger).withTargets(List.of()));
         }
-        if (candidates.ids().size() < minTargets) {
-            gameLogService.append(gameData, GameLog.cardThen(card, "'s triggered ability has too few valid targets."));
-            return;
+        if (TriggerChoices.of(trigger).allTargets().isEmpty()) {
+            gameLogService.append(gameData, GameLog.cardThen(trigger.getCard(),
+                    "'s triggered ability triggers without a target."));
         }
-        String description = describe(gameData, candidates);
-        if (!several && !mayTargetNone) {
-            askOneTarget(gameData, trigger, candidates.ids(), card.getName() + "'s ability - Choose " + description + ".");
-        } else {
-            askTargets(gameData, trigger, candidates.ids(), minTargets, maxTargets, card.getName()
-                    + "'s ability - Choose up to " + (several ? maxTargets + " target permanents"
-                    : "one " + description) + ".");
-        }
-        gameLogService.append(gameData, GameLog.cardThen(card, "'s triggered ability - choose " + description + "."));
+        divideOrFinish(gameData, trigger);
     }
 
-    private static String describe(GameData gameData, TriggerTargetLegality.Candidates candidates) {
-        TriggerTargetCollector.Result collected = candidates.collected();
-        if (candidates.ids().stream().allMatch(id -> onStack(gameData, id) != null)) {
-            return candidates.ids().stream().allMatch(id -> !onStack(gameData, id).getEntryType().isAbility())
+    private void ask(GameData gameData, StackEntry trigger, TriggerTargetLegality.TargetChoice choice) {
+        String description = describe(gameData, choice);
+        String prompt = trigger.getCard().getName() + "'s ability - Choose ";
+        if (choice.one()) {
+            askOneTarget(gameData, trigger, choice.ids(), prompt + description + ".");
+        } else {
+            int maxTargets = Math.min(choice.maxTargets(), choice.ids().size());
+            askTargets(gameData, trigger, choice.ids(), choice.minTargets(), maxTargets, prompt
+                    + (choice.minTargets() == maxTargets ? "" : "up to ")
+                    + (maxTargets == 1 ? "one " + description : maxTargets + " targets") + ".");
+        }
+        gameLogService.append(gameData, GameLog.cardThen(trigger.getCard(),
+                "'s triggered ability - choose " + description + "."));
+    }
+
+    private static String describe(GameData gameData, TriggerTargetLegality.TargetChoice choice) {
+        TriggerTargetCollector.Result collected = choice.collected();
+        if (choice.ids().stream().allMatch(id -> onStack(gameData, id) != null)) {
+            return choice.ids().stream().allMatch(id -> !onStack(gameData, id).getEntryType().isAbility())
                     ? "target spell" : "target spell or ability";
         }
         if (collected.canTargetPlayers()) {
@@ -366,39 +357,117 @@ public class TriggerChoiceService {
                         new PermanentChoiceContext.TriggerTargetChoice(trigger), minTargets), prompt);
     }
 
-    /** Puts {@code trigger} on the stack with {@code targetIds}, the targets chosen for it, none of them for none. */
-    public void chooseTargets(GameData gameData, StackEntry trigger, List<UUID> targetIds) {
-        TargetGroup group = TriggerTargetLegality.targetGroupOf(trigger);
-        boolean several = group != null && group.getMaxTargets() > 1;
-        Card card = trigger.getCard();
-        finish(gameData, trigger, targetIds, several);
-        if (targetIds.isEmpty()) {
-            gameLogService.append(gameData, GameLog.cardThen(card, "'s ability targets nothing."));
-        } else if (several) {
-            gameLogService.append(gameData, GameLog.cardThen(card, "'s ability targets " + targetIds.size()
-                    + " permanent" + (targetIds.size() == 1 ? "" : "s") + "."));
-        } else {
-            gameLogService.append(gameData, GameLog.builder().card(card).text("'s ability targets ")
-                    .text(chosenTargetNames.of(gameData, targetIds.getFirst())).text(".").build());
-        }
+    /** Why {@code targetIds} can't be the targets chosen next for {@code trigger}, or empty when they can. */
+    public Optional<GameText> refusal(GameData gameData, StackEntry trigger, List<UUID> targetIds) {
+        return triggerTargetLegality.refusal(gameData, trigger, targetIds);
     }
 
-    private void finish(GameData gameData, StackEntry trigger, List<UUID> targetIds, boolean several) {
-        UUID target = several || targetIds.isEmpty() ? null : targetIds.getFirst();
-        Zone zone = target == null ? null : zoneOf(gameData, target);
+    /**
+     * Records {@code targetIds}, none of them for none, as the targets chosen next for {@code trigger}; it waits for its
+     * next choice, or for its place on the stack.
+     */
+    public void chooseTargets(GameData gameData, StackEntry trigger, List<UUID> targetIds) {
+        trigger.setProgress(TriggerChoices.of(trigger).withTargets(targetIds));
+        if (targetIds.isEmpty()) {
+            gameLogService.append(gameData, GameLog.cardThen(trigger.getCard(), "'s ability targets nothing."));
+        } else {
+            GameLog.Builder names = GameLog.builder().card(trigger.getCard()).text("'s ability targets ");
+            for (int i = 0; i < targetIds.size(); i++) {
+                names.text(i == 0 ? "" : ", ").text(chosenTargetNames.of(gameData, targetIds.get(i)));
+            }
+            gameLogService.append(gameData, names.text(".").build());
+        }
+        waitForNextChoice(gameData, trigger);
+    }
+
+    /**
+     * Puts {@code trigger}, whose targets are chosen, on the stack, or first asks how what it divides among them is
+     * divided (CR 601.2d via CR 603.3d).
+     */
+    private void divideOrFinish(GameData gameData, StackEntry trigger) {
+        TriggerTargetLegality.Division division = triggerTargetLegality.divisionOf(gameData, trigger);
+        List<UUID> targetIds = division == null || division.total() <= 0 ? List.of()
+                : targetsOf(trigger, division.group());
+        if (targetIds.isEmpty()) {
+            finish(gameData, trigger, Map.of());
+            return;
+        }
+        playerInputService.beginCounterDistributionAssignmentChoice(gameData, trigger.getControllerId(),
+                new ChoiceContext.CounterDistributionAssignment(trigger.getCard(), trigger.getControllerId(),
+                        trigger.getEffectsToResolve(), trigger.getSourcePermanentId(), division.counterType(), targetIds,
+                        Map.of(), division.total(), 0, division.partial()).withTriggerRecord(trigger));
+    }
+
+    /** The targets chosen for {@code group} of {@code trigger}'s card, or all of them for {@code null}. */
+    private static List<UUID> targetsOf(StackEntry trigger, TargetGroup group) {
+        List<TriggerTargetLegality.TargetInstruction> instructions = TriggerTargetLegality.instructionsOf(trigger);
+        List<List<UUID>> targets = TriggerChoices.of(trigger).targets();
+        for (int i = 0; group != null && i < instructions.size(); i++) {
+            if (group.equals(instructions.get(i).group())) {
+                return targets.get(i);
+            }
+        }
+        return TriggerChoices.of(trigger).allTargets();
+    }
+
+    /** Puts {@code trigger} on the stack with what it divides among its targets divided as {@code division} says. */
+    public void chooseDivision(GameData gameData, StackEntry trigger, Map<UUID, Integer> division) {
+        finish(gameData, trigger, division);
+    }
+
+    private void finish(GameData gameData, StackEntry trigger, Map<UUID, Integer> division) {
+        List<TriggerTargetLegality.TargetInstruction> instructions = TriggerTargetLegality.instructionsOf(trigger);
+        List<UUID> targetIds = TriggerChoices.of(trigger).allTargets();
         TargetFilter targetFilter = TriggerTargetLegality.targetFilterOf(trigger);
         triggeredAbilityStackService.finishParked(gameData, trigger, entry -> {
             entry.setNonTargeting(false);
-            entry.setTargetId(target);
-            if (several) {
-                entry.chooseTargetIds(targetIds);
-            } else if (target != null) {
+            if (instructions.size() == 1 && division.isEmpty() && hasOneTarget(trigger, instructions.getFirst())) {
+                UUID target = targetIds.isEmpty() ? null : targetIds.getFirst();
+                Zone zone = target == null ? null : zoneOf(gameData, target);
+                entry.setTargetId(target);
                 entry.setTargetZone(zone);
-                if (zone == null && targetFilter != null) {
+                if (target != null && zone == null && targetFilter != null) {
                     entry.setTargetFilter(targetFilter);
                 }
+                return;
             }
+            entry.setTargetId(null);
+            entry.setTargetZone(targetIds.stream().anyMatch(id -> zoneOf(gameData, id) == Zone.STACK)
+                    ? Zone.STACK : null);
+            entry.setTargetCardIds(targetIds.stream().filter(id -> zoneOf(gameData, id) == Zone.GRAVEYARD).toList());
+            entry.setMultiTargetConstraint(trigger.getCard().getMultiTargetConstraint());
+            entry.setTargetGroupSizes(groupSizes(trigger, instructions));
+            if (!division.isEmpty()) {
+                entry.announceDamageAssignments(division);
+            }
+            entry.setDeclaredTargetIds(targetIds);
         });
+    }
+
+    /**
+     * Whether {@code instruction}, the ability's one, has at most one target, which its entry keeps as its target. An
+     * Aura's groups after what it enchants, and a graveyard card, are kept among the entry's groups of targets.
+     */
+    private static boolean hasOneTarget(StackEntry trigger, TriggerTargetLegality.TargetInstruction instruction) {
+        TargetGroup group = instruction.group();
+        return group == null || !(trigger.getCard().isAura() && group.getIndex() > 0)
+                && !(group.getFilter() instanceof GraveyardCardPredicateTargetFilter)
+                && Math.max(group.getMaxTargets(), group.getKickedMaxTargets()) <= 1;
+    }
+
+    /** How many targets were chosen for each target group of {@code trigger}'s card, none for another ability's. */
+    private static List<Integer> groupSizes(StackEntry trigger,
+                                            List<TriggerTargetLegality.TargetInstruction> instructions) {
+        if (instructions.getFirst().group() == null) {
+            return List.of();
+        }
+        List<List<UUID>> targets = TriggerChoices.of(trigger).targets();
+        Integer[] sizes = new Integer[trigger.getCard().getTargetGroups().size()];
+        Arrays.fill(sizes, 0);
+        for (int i = 0; i < instructions.size(); i++) {
+            sizes[instructions.get(i).group().getIndex()] = targets.get(i).size();
+        }
+        return List.of(sizes);
     }
 
     /** The zone of a target that is a card in exile or a graveyard or on the stack; {@code null} for any other. */

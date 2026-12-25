@@ -23,7 +23,7 @@ class HavocEaterTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         Permanent havocEater = gqs.findPermanentById(gd, harness.getPermanentId(player1, "Havoc Eater"));
@@ -40,7 +40,7 @@ class HavocEaterTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         Permanent havocEater = gqs.findPermanentById(gd, harness.getPermanentId(player1, "Havoc Eater"));
@@ -52,7 +52,7 @@ class HavocEaterTest extends BaseCardTest {
     void usesTargetPowerWhenTheAbilityResolves() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new HavocEater());
         Permanent havocEater = harness.enterBattlefieldAndReturn(player1, new HavocEater());
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
 
         target.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 4);
         harness.passBothPriorities();
@@ -65,7 +65,7 @@ class HavocEaterTest extends BaseCardTest {
     void anIllegalSoleTargetPreventsGoadAndCounters() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new HavocEater());
         Permanent havocEater = harness.enterBattlefieldAndReturn(player1, new HavocEater());
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
 
         target.setCounterCount(CounterType.HEXPROOF, 1);
         harness.passBothPriorities();
@@ -78,7 +78,7 @@ class HavocEaterTest extends BaseCardTest {
     void stillGoadsIfHavocEaterLeavesBeforeResolution() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new HavocEater());
         Permanent havocEater = harness.enterBattlefieldAndReturn(player1, new HavocEater());
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
 
         gd.playerBattlefields.get(player1.getId()).remove(havocEater);
         harness.passBothPriorities();

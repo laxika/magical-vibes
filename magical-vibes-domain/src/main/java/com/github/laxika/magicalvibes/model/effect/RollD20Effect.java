@@ -3,6 +3,10 @@ package com.github.laxika.magicalvibes.model.effect;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 
+import java.util.List;
+import java.util.Objects;
+import java.util.stream.Stream;
+
 /**
  * Rolls a d20 and resolves the branch matching the result range. With a {@code diceCount} above one, that many d20 are
  * rolled, all but the highest are ignored, and only the kept one counts as rolled (CR 706.6).
@@ -94,5 +98,14 @@ public record RollD20Effect(CardEffect zeroOrLess, CardEffect oneToNine, CardEff
             }
         }
         return implicitSourceSpec;
+    }
+
+    @Override
+    public boolean targetsChosenByReflexiveAbility() {
+        List<CardEffect> branches = Stream.of(zeroOrLess, oneToNine, tenToNineteen, twenty)
+                .filter(Objects::nonNull).toList();
+        return branches.stream().anyMatch(CardEffect::targetsChosenByReflexiveAbility)
+                && branches.stream().noneMatch(branch -> !branch.targetsChosenByReflexiveAbility()
+                && branch.targetSpec().declaredTarget() != null);
     }
 }

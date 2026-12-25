@@ -29,8 +29,7 @@ class ArmamentDragonTest extends BaseCardTest {
 
         castArmamentDragon();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
@@ -45,9 +44,7 @@ class ArmamentDragonTest extends BaseCardTest {
 
         castArmamentDragon();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         harness.passBothPriorities();
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -64,13 +61,12 @@ class ArmamentDragonTest extends BaseCardTest {
         castArmamentDragon();
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).contains(ownCreature.getId());
-        assertThat(choice.validPermanentIds()).doesNotContain(opponentCreature.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).contains(ownCreature.getId());
+        assertThat(choice.validIds()).doesNotContain(opponentCreature.getId());
 
-        harness.handlePermanentChosen(player1, ownCreature.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ownCreature.getId()));
         harness.passBothPriorities();
 
         assertThat(opponentCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -83,7 +79,7 @@ class ArmamentDragonTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent dragon = gd.playerBattlefields.get(player1.getId()).getFirst();
 
-        harness.handlePermanentChosen(player1, dragon.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(dragon.getId()));
         harness.handleListChoice(player1, "3");
         harness.passBothPriorities();
 
@@ -99,9 +95,7 @@ class ArmamentDragonTest extends BaseCardTest {
 
         castArmamentDragon();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
-        harness.handlePermanentChosen(player1, third.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId(), third.getId()));
         harness.handleListChoice(player1, "1");
         harness.handleListChoice(player1, "1");
         harness.handleListChoice(player1, "1");
@@ -120,9 +114,7 @@ class ArmamentDragonTest extends BaseCardTest {
 
         castArmamentDragon();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         harness.handleListChoice(player1, "1");
         harness.handleListChoice(player1, "2");
 
@@ -141,9 +133,7 @@ class ArmamentDragonTest extends BaseCardTest {
         Permanent second = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         castArmamentDragon();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
 
         assertThatThrownBy(() -> harness.handleListChoice(player1, "3"))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -165,9 +155,7 @@ class ArmamentDragonTest extends BaseCardTest {
         Permanent second = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         castArmamentDragon();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         harness.handleListChoice(player1, "2");
         harness.handleListChoice(player1, "1");
 
@@ -185,8 +173,7 @@ class ArmamentDragonTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         castArmamentDragon();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.handleListChoice(player1, "3");
 
         destroyWithDragonsPrey(harness.getPermanentId(player1, "Armament Dragon"), 4);

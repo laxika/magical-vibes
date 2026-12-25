@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -27,7 +28,7 @@ class RhinoTerribleTramplerTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new RhinoTerribleTrampler());
 
         harness.handlePermanentChosen(player1, land.getId());
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
 
         PendingInteraction.ColorChoice division =
                 gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
@@ -49,7 +50,7 @@ class RhinoTerribleTramplerTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new RhinoTerribleTrampler());
 
         harness.handlePermanentChosen(player1, land.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.passBothPriorities();
@@ -74,11 +75,10 @@ class RhinoTerribleTramplerTest extends BaseCardTest {
         assertThat(destructionChoice.validIds()).containsExactly(artifact.getId());
         harness.handlePermanentChosen(player1, artifact.getId());
 
-        PendingInteraction.PermanentChoice creatureChoice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice creatureChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(creatureChoice.validIds()).contains(first.getId(), second.getId());
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Welding Jar");
@@ -108,11 +108,11 @@ class RhinoTerribleTramplerTest extends BaseCardTest {
         assertThat(destructionChoice.validIds()).contains(artifact.getId(), noncreature.getId());
         harness.handlePermanentChosen(player1, artifact.getId());
 
-        PendingInteraction.PermanentChoice creatureChoice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice creatureChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(creatureChoice.validIds()).contains(validCreature.getId())
                 .doesNotContain(noncreature.getId(), rhino.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
     }
 }

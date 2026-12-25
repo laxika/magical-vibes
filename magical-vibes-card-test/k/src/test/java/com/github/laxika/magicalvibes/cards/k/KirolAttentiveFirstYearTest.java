@@ -161,9 +161,7 @@ class KirolAttentiveFirstYearTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         UUID triggerId = gd.stack.getLast().getTargetableId();
 
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(kirol), null, triggerId);

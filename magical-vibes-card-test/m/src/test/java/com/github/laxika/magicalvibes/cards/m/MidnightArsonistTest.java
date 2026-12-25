@@ -24,8 +24,7 @@ class MidnightArsonistTest extends BaseCardTest {
 
         castArsonist();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, firstArtifact.getId());
-        harness.handlePermanentChosen(player1, secondArtifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(firstArtifact.getId(), secondArtifact.getId()));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Ornithopter");
@@ -39,7 +38,7 @@ class MidnightArsonistTest extends BaseCardTest {
 
         castArsonist();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Ornithopter");

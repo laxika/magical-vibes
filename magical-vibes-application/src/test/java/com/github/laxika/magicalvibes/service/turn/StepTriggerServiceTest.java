@@ -233,7 +233,8 @@ class StepTriggerServiceTest {
         // opponent-filter / valid-target logic is exercised by several tests in this class, so a
         // mock would silently return nulls and break them.
         TriggerTargetCollector triggerTargetCollector = new TriggerTargetCollector(
-                gameQueryService, predicateEvaluationService, targetLegalityService, targetabilityService);
+                gameQueryService, predicateEvaluationService, targetLegalityService, targetabilityService,
+                org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.TargetValidationService.class));
         sut = new StepTriggerService(
                 drawService,
                 gameQueryService,
@@ -246,7 +247,6 @@ class StepTriggerServiceTest {
                 graveyardTransformedReturnService,
                 graveyardService,
                 triggerTargetCollector,
-                targetabilityService,
                 amountEvaluationService,
                 sagaChapterService);
         TriggeredAbilityStackService stackService = new TriggeredAbilityStackService(new ConditionEvaluationService(gameQueryService, predicateEvaluationService),
@@ -1923,7 +1923,7 @@ class StepTriggerServiceTest {
         }
 
         @Test
-        @DisplayName("Controller end-step multi-target effect queues slot-by-slot target selection")
+        @DisplayName("Controller end-step multi-target effect queues target selection")
         void controllerEndStepMultiTargetEffectQueuesSlotBySlotSelection() {
             Card card = createCardWithName("Magmatic Core");
             DealDividedDamageEffect effect = DealDividedDamageEffect.xAmongTargetCreaturesAtResolution();
@@ -1934,10 +1934,10 @@ class StepTriggerServiceTest {
 
             sut.handleEndStepTriggers(gd);
 
-            // The targets are chosen one by one and the division announced as the ability goes on the stack
+            // The targets are chosen and the division announced as the ability goes on the stack
             // (CR 601.2c, 601.2d via CR 603.3d).
             assertThat(gd.stack).isEmpty();
-            assertThat(gd.hasPendingInteraction(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class)).isTrue();
+            assertThat(gd.hasPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class)).isTrue();
         }
 
         @Test
@@ -2076,10 +2076,10 @@ class StepTriggerServiceTest {
 
             sut.handleEndStepTriggers(gd);
 
-            var pending = gd.pollPendingInteraction(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class);
+            var pending = gd.pollPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class);
             assertThat(pending).isNotNull();
             assertThat(pending.triggerRecord().getEffectsToResolve()).containsExactly(first, second);
-            assertThat(gd.hasPendingInteraction(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class)).isFalse();
+            assertThat(gd.hasPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class)).isFalse();
         }
 
         @Test

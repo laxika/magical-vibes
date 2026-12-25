@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
+import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.service.trigger.TriggerChoiceService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CastRequest;
@@ -420,6 +422,7 @@ class OutcomeCastAndStepChoiceContinuationsTest {
     class Divisions {
 
         private TriggeredAbilityStackService triggeredAbilityStackService;
+        private TriggerChoiceService triggerChoiceService;
         private StackedDividedDamageTriggerService stackedDividedDamageTriggerService;
         private CounterAssignmentContinuation continuation;
         private final UUID first = UUID.randomUUID();
@@ -429,9 +432,10 @@ class OutcomeCastAndStepChoiceContinuationsTest {
         void setUp() {
             triggeredAbilityStackService = mock(TriggeredAbilityStackService.class);
             stackedDividedDamageTriggerService = mock(StackedDividedDamageTriggerService.class);
-            continuation = new CounterAssignmentContinuation(gameQueryService, gameLogService, playerInputService,
-                    provider(triggeredAbilityStackService), provider(stackedDividedDamageTriggerService),
-                    provider(mock(CastSessionService.class)), provider(mock(PermanentRemovalService.class)),
+            triggerChoiceService = mock(TriggerChoiceService.class);
+            continuation = new CounterAssignmentContinuation(gameLogService, playerInputService,
+                    provider(triggeredAbilityStackService), provider(triggerChoiceService),
+                    provider(stackedDividedDamageTriggerService), provider(mock(CastSessionService.class)),
                     provider(mock(com.github.laxika.magicalvibes.service.ability.AbilityActivationPipeline.class)));
         }
 
@@ -439,7 +443,7 @@ class OutcomeCastAndStepChoiceContinuationsTest {
                                                                      boolean partial, UUID stackEntryId) {
             return new ChoiceContext.CounterDistributionAssignment(card("Source"), alice.getId(), List.of(), null,
                     CounterType.PLUS_ONE_PLUS_ONE, List.of(first, second), assigned, 3, next, partial, null,
-                    stackEntryId, null, null);
+                    stackEntryId);
         }
 
         @Test
@@ -489,6 +493,18 @@ class OutcomeCastAndStepChoiceContinuationsTest {
 
             verify(stackedDividedDamageTriggerService).announceDivision(gameData, stackEntryId,
                     Map.of(first, 1, second, 2));
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
+        }
+
+        @Test
+        @DisplayName("The last amount for an ability waiting at the stack door gives it its division")
+        void parkedAbilityDivisionChosen() {
+            StackEntry parked = new StackEntry(new Card(), alice.getId());
+            var last = division(Map.of(first, 1), 1, false, null).withTriggerRecord(parked);
+
+            Epilogue ending = continuation.apply(gameData, alice, last, answer(last, "2"));
+
+            verify(triggerChoiceService).chooseDivision(gameData, parked, Map.of(first, 1, second, 2));
             assertThat(ending).isEqualTo(Epilogue.FINISH);
         }
     }

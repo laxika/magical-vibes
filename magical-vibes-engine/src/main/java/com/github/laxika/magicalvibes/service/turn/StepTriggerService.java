@@ -7,20 +7,15 @@ import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityRequest.TriggerRecord;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import com.github.laxika.magicalvibes.model.Emblem;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterCause;
 import com.github.laxika.magicalvibes.model.Dungeon;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
-import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.model.rules.StepEvent;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.trigger.TriggerTargetCollector;
-import com.github.laxika.magicalvibes.service.target.TargetSource;
-import com.github.laxika.magicalvibes.service.target.TargetabilityService;
 import com.github.laxika.magicalvibes.model.effect.VentureIntoDungeonEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.FastingEffect;
@@ -87,7 +82,6 @@ public class StepTriggerService {
     private final GraveyardTransformedReturnService graveyardTransformedReturnService;
     private final GraveyardService graveyardService;
     private final TriggerTargetCollector triggerTargetCollector;
-    private final TargetabilityService targetabilityService;
     private final AmountEvaluationService amountEvaluationService;
     private final SagaChapterService sagaChapterService;
 
@@ -102,7 +96,6 @@ public class StepTriggerService {
                               GraveyardTransformedReturnService graveyardTransformedReturnService,
                               GraveyardService graveyardService,
                               TriggerTargetCollector triggerTargetCollector,
-                              TargetabilityService targetabilityService,
                               AmountEvaluationService amountEvaluationService,
                               @Lazy SagaChapterService sagaChapterService) {
         this.drawService = drawService;
@@ -116,7 +109,6 @@ public class StepTriggerService {
         this.graveyardTransformedReturnService = graveyardTransformedReturnService;
         this.graveyardService = graveyardService;
         this.triggerTargetCollector = triggerTargetCollector;
-        this.targetabilityService = targetabilityService;
         this.amountEvaluationService = amountEvaluationService;
         this.sagaChapterService = sagaChapterService;
     }
@@ -172,81 +164,6 @@ public class StepTriggerService {
         // "Since your last upkeep" (Wiitigo) ends as the upkeep begins, not when an ability reading it resolves or only
         // when one triggers: the window closes here for every permanent, after the abilities took their snapshots.
         battlefield.forEach(permanent -> permanent.setBlockedOrWasBlockedSinceLastUpkeep(false));
-    }
-
-    /**
-     * Begins the first target choice of the next queued exchange whose second target depends on the first: "target
-     * creature you control and target creature an opponent controls with power less than or equal to that creature's
-     * power" (Spawnbroker), or, for a card with {@link MultiTargetConstraint#MANA_VALUE_AT_MOST_FIRST_TARGET}, "target
-     * nonland permanent you control and target nonland permanent an opponent controls with an equal or lesser mana
-     * value" (Puca's Mischief). A permanent you control is offered only with a legal partner (CR 601.2c via 603.3d).
-     */
-    public void processNextPucasMischiefTarget(GameData gameData) {
-        PermanentChoiceContext.PucasMischiefOwnTarget trigger =
-                gameData.pollPendingInteraction(PermanentChoiceContext.PucasMischiefOwnTarget.class);
-        boolean byManaValue = trigger.sourceCard().getMultiTargetConstraint()
-                == MultiTargetConstraint.MANA_VALUE_AT_MOST_FIRST_TARGET;
-
-        TargetSource targeting = targetabilityService.triggeredAbility(gameData, trigger.sourceCard(),
-                trigger.sourcePermanentId(), trigger.controllerId(), trigger.effects(), null);
-        List<UUID> validOwnTargets = new ArrayList<>();
-        List<Permanent> battlefield = gameData.playerBattlefields.get(trigger.controllerId());
-        if (battlefield != null) {
-            for (Permanent own : battlefield) {
-                if (targetabilityService.reason(gameData, own, targeting).isPresent()) continue;
-                boolean hasPartner = byManaValue
-                        ? !own.getCard().hasType(CardType.LAND)
-                        && hasOpponentNonlandAtMostManaValue(gameData, targeting,
-                        gameQueryService.getPermanentManaValue(gameData, own))
-                        : gameQueryService.isCreature(gameData, own)
-                        && hasOpponentCreatureAtMostPower(gameData, targeting,
-                        gameQueryService.getEffectivePower(gameData, own));
-                if (hasPartner) {
-                    validOwnTargets.add(own.getId());
-                }
-            }
-        }
-        if (validOwnTargets.isEmpty()) {
-            log.info("Game {} - {} exchange skipped (no legal target pair)",
-                    gameData.id, trigger.sourceCard().getName());
-            return;
-        }
-        playerInputService.beginPermanentChoice(gameData, trigger.controllerId(), validOwnTargets,
-                trigger,
-                trigger.sourceCard().getName() + (byManaValue
-                        ? " — Choose a nonland permanent you control." : " — Choose a creature you control."));
-        gameLogService.append(gameData, GameLog.cardThen(trigger.sourceCard(), byManaValue
-                ? "'s triggered ability triggers." : "'s enter-the-battlefield ability triggers."));
-    }
-
-    private boolean hasOpponentNonlandAtMostManaValue(GameData gameData, TargetSource targeting, int manaValue) {
-        for (UUID pid : gameData.orderedPlayerIds) {
-            if (pid.equals(targeting.controllerId())) continue;
-            for (Permanent permanent : gameData.playerBattlefields.getOrDefault(pid, List.of())) {
-                if (!permanent.getCard().hasType(CardType.LAND)
-                        && gameQueryService.getPermanentManaValue(gameData, permanent) <= manaValue
-                        && targetabilityService.reason(gameData, permanent, targeting).isEmpty()) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    private boolean hasOpponentCreatureAtMostPower(GameData gameData, TargetSource targeting, int power) {
-        for (UUID pid : gameData.orderedPlayerIds) {
-            if (pid.equals(targeting.controllerId())) continue;
-            List<Permanent> battlefield = gameData.playerBattlefields.get(pid);
-            if (battlefield == null) continue;
-            for (Permanent permanent : battlefield) {
-                if (gameQueryService.isCreature(gameData, permanent)
-                        && gameQueryService.getEffectivePower(gameData, permanent) <= power
-                        && targetabilityService.reason(gameData, permanent, targeting).isEmpty()) {
-                    return true;
-                }
-            }
-        }
-        return false;
     }
 
     /**

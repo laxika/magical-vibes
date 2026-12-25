@@ -30,7 +30,7 @@ class DrakusethMawOfFlamesTest extends BaseCardTest {
         declareAttackers(player1, List.of(0));
 
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class);
+                .isInstanceOf(PermanentChoiceContext.TriggerTargetChoice.class);
         harness.handlePermanentChosen(player1, firstTarget.getId());
         harness.handleMultiplePermanentsChosen(player1, List.of(secondTarget.getId(), thirdTarget.getId()));
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, harness::passBothPriorities);

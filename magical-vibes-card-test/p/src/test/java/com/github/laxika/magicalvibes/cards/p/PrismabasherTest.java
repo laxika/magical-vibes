@@ -95,7 +95,7 @@ class PrismabasherTest extends BaseCardTest {
     @Test
     void canTargetItselfWhenEnteringWithoutBeingCast() {
         Permanent prismabasher = harness.enterBattlefieldAndReturn(player1, new Prismabasher());
-        harness.handlePermanentChosen(player1, prismabasher.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(prismabasher.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, prismabasher)).isEqualTo(7);
@@ -106,7 +106,7 @@ class PrismabasherTest extends BaseCardTest {
     void mayChooseNoTargets() {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.enterBattlefieldAndReturn(player1, new Prismabasher());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(2);

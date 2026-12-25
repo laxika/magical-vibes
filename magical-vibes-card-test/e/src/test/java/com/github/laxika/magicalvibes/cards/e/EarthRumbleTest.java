@@ -34,12 +34,12 @@ class EarthRumbleTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0, land.getId());
 
-        PendingInteraction.PermanentChoice firstChoice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(firstChoice.validPermanentIds()).contains(ownCreature.getId());
-        assertThat(firstChoice.validPlayerIds()).contains(player1.getId());
+        PendingInteraction.MultiPermanentChoice firstChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(firstChoice.validIds()).contains(ownCreature.getId());
+        assertThat(firstChoice.validPlayerIds()).isEmpty();
 
-        harness.handlePermanentChosen(player1, ownCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ownCreature.getId()));
         PendingInteraction.PermanentChoice secondChoice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(secondChoice.validPermanentIds()).containsExactly(opposingCreature.getId());
@@ -64,7 +64,7 @@ class EarthRumbleTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         harness.castAndResolveSorcery(player1, 0, 0, land.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.handlePermanentChosen(player1, opposingCreature.getId());
         harness.passBothPriorities();
 
@@ -84,10 +84,10 @@ class EarthRumbleTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         harness.castAndResolveSorcery(player1, 0, 0, land.getId());
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).containsExactly(land.getId());
-        harness.handlePermanentChosen(player1, land.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).containsExactly(land.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(land.getId()));
         harness.handlePermanentChosen(player1, opposingCreature.getId());
         harness.passBothPriorities();
 
@@ -117,7 +117,7 @@ class EarthRumbleTest extends BaseCardTest {
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .contains("Earth Rumble's ability has no valid targets.");
+                .contains("Earth Rumble's triggered ability has no valid targets.");
         assertThat(ownCreature.getMarkedDamage()).isZero();
         assertThat(gqs.isCreature(gd, land)).isTrue();
         assertThat(gqs.isLand(gd, land)).isTrue();
@@ -139,7 +139,7 @@ class EarthRumbleTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         harness.castAndResolveSorcery(player1, 0, 0, land.getId());
-        harness.handlePermanentChosen(player1, land.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(land.getId()));
         harness.handlePermanentChosen(player1, opposingCreature.getId());
         harness.passBothPriorities();
 
@@ -162,7 +162,7 @@ class EarthRumbleTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         harness.castAndResolveSorcery(player1, 0, 0, land.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.handlePermanentChosen(player1, opposingCreature.getId());
         harness.passBothPriorities();
 

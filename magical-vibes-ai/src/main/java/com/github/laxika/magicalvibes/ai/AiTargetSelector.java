@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TargetGroup;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.TriggerChoices;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
@@ -64,6 +65,7 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
+import com.github.laxika.magicalvibes.service.effect.GraveyardTargetingSupport;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationContext;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
@@ -71,7 +73,8 @@ import com.github.laxika.magicalvibes.service.target.TargetPredicateEvaluationSe
 import com.github.laxika.magicalvibes.service.target.TargetSource;
 import com.github.laxika.magicalvibes.service.target.TargetabilityService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
-
+import com.github.laxika.magicalvibes.service.trigger.TriggerTargetCollector;
+import com.github.laxika.magicalvibes.service.trigger.TriggerTargetLegality;
 import com.github.laxika.magicalvibes.service.trigger.WatchedAbilities;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -86,6 +89,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Shared target selection logic for AI spell casting.
@@ -122,6 +126,7 @@ class AiTargetSelector {
     private final TargetabilityService targetabilityService;
     private final ValidTargetService validTargetService;
     private final AmountEvaluationService amountEvaluationService;
+    private final TriggerTargetLegality triggerTargetLegality;
     private final TargetPolarityClassifier polarityClassifier;
     private final BoardEvaluator boardEvaluator;
     private final SizeGatedRemovalPump sizeGatedRemovalPump;
@@ -142,6 +147,10 @@ class AiTargetSelector {
                 targetLegalityService, targetabilityService, targetValidationService,
                 new TargetPredicateEvaluationService(predicateEvaluationService, targetLegalityService));
         this.amountEvaluationService = new AmountEvaluationService(predicateEvaluationService, gameQueryService);
+        this.triggerTargetLegality = new TriggerTargetLegality(new TriggerTargetCollector(gameQueryService,
+                predicateEvaluationService, targetLegalityService, targetabilityService, targetValidationService),
+                gameQueryService, predicateEvaluationService, new GraveyardTargetingSupport(), validTargetService,
+                targetLegalityService, targetValidationService, amountEvaluationService);
         this.polarityClassifier = new TargetPolarityClassifier(amountEvaluationService);
         this.boardEvaluator = boardEvaluator;
         this.sizeGatedRemovalPump = new SizeGatedRemovalPump(gameQueryService, amountEvaluationService);
@@ -384,6 +393,61 @@ class AiTargetSelector {
         return validIds.stream().allMatch(id -> gameData.playerIds.contains(id)
                 || gameData.playerBattlefields.values().stream().flatMap(List::stream)
                 .anyMatch(permanent -> permanent.getId().equals(id))) ? List.of() : null;
+    }
+
+    /**
+     * The answer to one of a triggered ability's choices of targets among {@code validIds}: those of the targets planned
+     * for the whole ability that can be chosen together, then others while {@code minTargets} aren't reached, opposing
+     * permanents first. Without a plan it takes as many cards as it may, but only the permanents and players it must.
+     * {@code null} when these make no legal answer.
+     */
+    List<UUID> chooseTriggeredAbilityTargets(GameData gameData, StackEntry trigger, Collection<UUID> validIds,
+                                             int minTargets, int maxTargets, UUID aiPlayerId) {
+        List<UUID> plan = chooseMultiTargets(gameData, trigger.getCard(), aiPlayerId, trigger.getXValue());
+        List<UUID> chosen = new ArrayList<>();
+        if (plan != null) {
+            TriggerChoices.of(trigger).allTargets().forEach(plan::remove);
+            addLegalTargets(gameData, trigger, plan.stream().filter(validIds::contains).toList(), maxTargets, chosen);
+        }
+        boolean cards = validIds.stream().allMatch(id -> gameQueryService.findGraveyardOwnerById(gameData, id) != null);
+        int wanted = plan == null && cards ? maxTargets : minTargets;
+        addLegalTargets(gameData, trigger, opposingFirst(gameData, validIds, aiPlayerId), wanted, chosen);
+        return chosen.size() < minTargets ? null : chosen;
+    }
+
+    /** Adds each of {@code targetIds} the ability may have beside {@code chosen}, up to {@code limit} in all. */
+    private void addLegalTargets(GameData gameData, StackEntry trigger, List<UUID> targetIds, int limit,
+                                 List<UUID> chosen) {
+        for (UUID id : targetIds) {
+            if (chosen.size() >= limit) {
+                return;
+            }
+            if (!chosen.contains(id)) {
+                chosen.add(id);
+                if (triggerTargetLegality.refusal(gameData, trigger, chosen).isPresent()) {
+                    chosen.removeLast();
+                }
+            }
+        }
+    }
+
+    /** {@code ids} with the opposing permanents first, the best of them leading, and the AI's own best ones last. */
+    private List<UUID> opposingFirst(GameData gameData, Collection<UUID> ids, UUID aiPlayerId) {
+        List<UUID> rest = new ArrayList<>(ids);
+        List<UUID> opposing = takeRanked(gameData, rest, aiPlayerId, false);
+        List<UUID> own = takeRanked(gameData, rest, aiPlayerId, true);
+        return Stream.of(opposing, rest, own).flatMap(List::stream).toList();
+    }
+
+    /** Takes one side's permanents out of {@code ids}: an opponent's best first, or the AI's own worst first. */
+    private List<UUID> takeRanked(GameData gameData, List<UUID> ids, UUID aiPlayerId, boolean ownSide) {
+        List<UUID> ranked = new ArrayList<>();
+        for (UUID id = pickTriggeredTarget(gameData, ids, aiPlayerId, ownSide, !ownSide); id != null;
+             id = pickTriggeredTarget(gameData, ids, aiPlayerId, ownSide, !ownSide)) {
+            ids.remove(id);
+            ranked.add(id);
+        }
+        return ranked;
     }
 
     /**
@@ -1213,6 +1277,8 @@ class AiTargetSelector {
                 case MANA_VALUE_AT_MOST_FIRST_TARGET ->
                         gameQueryService.getPermanentManaValue(gameData, candidate)
                                 <= gameQueryService.getPermanentManaValue(gameData, other);
+                case POWER_AT_MOST_FIRST_TARGET -> gameQueryService.getEffectivePower(gameData, candidate)
+                        <= gameQueryService.getEffectivePower(gameData, other);
                 case AT_MOST_TWO_CREATURES_AND_TWO_LANDS, AT_MOST_TWO_CREATURES_AND_TWO_PLAYERS,
                      AT_MOST_ONE_ARTIFACT_ONE_CREATURE_AND_ONE_LAND, AT_MOST_ONE_PER_CONTROLLER, DIFFERENT_CONTROLLERS,
                      AT_MOST_ONE_ARTIFACT_ONE_CREATURE_ONE_ENCHANTMENT_AND_ONE_PLANESWALKER,

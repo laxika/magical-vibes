@@ -31,8 +31,8 @@ class MogissMarauderTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, first.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, first, Keyword.HASTE)).isTrue();
@@ -61,9 +61,7 @@ class MogissMarauderTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, first, Keyword.HASTE)).isTrue();
@@ -80,7 +78,7 @@ class MogissMarauderTest extends BaseCardTest {
         Permanent other = harness.addToBattlefieldAndReturn(player1, new NessianCourser());
         castMarauder();
 
-        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Mogis's Marauder"));
+        harness.handleMultiplePermanentsChosen(player1, List.of(harness.getPermanentId(player1, "Mogis's Marauder")));
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.passBothPriorities();
 
@@ -97,7 +95,7 @@ class MogissMarauderTest extends BaseCardTest {
         Permanent other = harness.addToBattlefieldAndReturn(player1, new NessianCourser());
         castMarauder();
 
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -116,9 +114,7 @@ class MogissMarauderTest extends BaseCardTest {
         Permanent second = harness.addToBattlefieldAndReturn(player1, new NessianCourser());
         Permanent third = harness.addToBattlefieldAndReturn(player2, new NessianCourser());
         castMarauder();
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
-        harness.handlePermanentChosen(player1, third.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId(), third.getId()));
 
         harness.setHand(player2, List.of(new HerosDownfall()));
         harness.addMana(player2, ManaColor.BLACK, 2);
@@ -140,9 +136,7 @@ class MogissMarauderTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new NessianCourser());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new NessianCourser());
         castMarauder();
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
 
         harness.setHand(player2, List.of(new HerosDownfall()));
         harness.addMana(player2, ManaColor.BLACK, 2);

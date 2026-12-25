@@ -24,8 +24,7 @@ class HighFaePranksterTest extends BaseCardTest {
 
         harness.handleListChoice(player1,
                 "Perpetually exchange target creature's base power with another target creature's base power.");
-        harness.handlePermanentChosen(player1, bear.getId());
-        harness.handlePermanentChosen(player1, giant.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId(), giant.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(3);
@@ -98,8 +97,7 @@ class HighFaePranksterTest extends BaseCardTest {
 
         harness.handleListChoice(player1,
                 "Perpetually exchange target creature's base power with another target creature's base power.");
-        harness.handlePermanentChosen(player1, maro.getId());
-        harness.handlePermanentChosen(player1, giant.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(maro.getId(), giant.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, giant)).isEqualTo(4);
@@ -117,8 +115,7 @@ class HighFaePranksterTest extends BaseCardTest {
         castPrankster();
         harness.handleListChoice(player1,
                 "Perpetually exchange target creature's base power with another target creature's base power.");
-        harness.handlePermanentChosen(player1, bear.getId());
-        harness.handlePermanentChosen(player1, giant.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId(), giant.getId()));
 
         harness.setHand(player1, List.of(new Unsummon()));
         harness.addMana(player1, ManaColor.BLUE, 1);
@@ -166,8 +163,7 @@ class HighFaePranksterTest extends BaseCardTest {
         castPrankster();
         harness.handleListChoice(player1,
                 "Perpetually exchange target creature's base power with another target creature's base power.");
-        harness.handlePermanentChosen(player1, copy.getId());
-        harness.handlePermanentChosen(player1, giant.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(copy.getId(), giant.getId()));
         harness.passBothPriorities();
         assertThat(gqs.getEffectivePower(gd, copy)).isEqualTo(3);
 

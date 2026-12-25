@@ -32,8 +32,7 @@ class YoseiTheMorningStarTest extends BaseCardTest {
 
         killYosei();
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.handlePermanentChosen(player1, bears.getId());
-        harness.handlePermanentChosen(player1, forest.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId(), forest.getId()));
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, harness::passBothPriorities);
 
         assertThat(bears.isTapped()).isTrue();
@@ -54,7 +53,7 @@ class YoseiTheMorningStarTest extends BaseCardTest {
 
         killYosei();
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, harness::passBothPriorities);
 
         endTurn();
@@ -75,7 +74,7 @@ class YoseiTheMorningStarTest extends BaseCardTest {
 
         killYosei();
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         endTurn();
@@ -92,7 +91,7 @@ class YoseiTheMorningStarTest extends BaseCardTest {
 
         killYosei();
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.skipNextCount(player2.getId(), SkipKind.UNTAP_STEP)).isEqualTo(1);
@@ -113,8 +112,8 @@ class YoseiTheMorningStarTest extends BaseCardTest {
         killYosei();
         harness.handlePermanentChosen(player1, player2.getId());
 
-        var choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds())
+        var choice = gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds())
                 .contains(enemyBears.getId(), enemyForest.getId())
                 .doesNotContain(ownBears.getId());
     }
@@ -131,7 +130,7 @@ class YoseiTheMorningStarTest extends BaseCardTest {
                 .contains(player1.getId(), player2.getId());
 
         harness.handlePermanentChosen(player1, player1.getId());
-        harness.handlePermanentChosen(player1, ownBears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ownBears.getId()));
         harness.passBothPriorities();
 
         assertThat(ownBears.isTapped()).isTrue();
@@ -147,12 +146,12 @@ class YoseiTheMorningStarTest extends BaseCardTest {
         killYosei();
         harness.handlePermanentChosen(player1, player2.getId());
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice)
                 .as("Yosei's five permanent targets must be selected before its trigger is put on the stack")
                 .isNotNull();
-        assertThat(choice.validPermanentIds()).containsExactlyInAnyOrder(bears.getId(), forest.getId());
+        assertThat(choice.validIds()).containsExactlyInAnyOrder(bears.getId(), forest.getId());
     }
 
     @Test
@@ -165,9 +164,8 @@ class YoseiTheMorningStarTest extends BaseCardTest {
 
         killYosei();
         harness.handlePermanentChosen(player1, player2.getId());
-        for (int i = 0; i < 5; i++) {
-            harness.handlePermanentChosen(player1, forests.get(i).getId());
-        }
+        harness.handleMultiplePermanentsChosen(player1,
+                forests.subList(0, 5).stream().map(Permanent::getId).toList());
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, harness::passBothPriorities);
 
@@ -185,8 +183,7 @@ class YoseiTheMorningStarTest extends BaseCardTest {
 
         killYosei();
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.handlePermanentChosen(player1, ranger.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ranger.getId()));
 
         harness.setHand(player2, List.of(new RendFlesh()));
         harness.addMana(player2, ManaColor.BLACK, 1);
@@ -209,7 +206,7 @@ class YoseiTheMorningStarTest extends BaseCardTest {
             harness.addToBattlefield(player1, new YoseiTheMorningStar());
             killYosei();
             harness.handlePermanentChosen(player1, player2.getId());
-            harness.handlePermanentChosen(player1, player1.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of());
             harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, harness::passBothPriorities);
         }
 
@@ -232,7 +229,7 @@ class YoseiTheMorningStarTest extends BaseCardTest {
 
         killYosei();
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.handlePermanentChosen(player1, forest.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId()));
 
         harness.setHand(player2, List.of(new GildedLight()));
         harness.addMana(player2, ManaColor.WHITE, 1);

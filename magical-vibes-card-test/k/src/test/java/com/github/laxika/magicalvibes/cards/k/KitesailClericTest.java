@@ -41,8 +41,7 @@ class KitesailClericTest extends BaseCardTest {
 
         harness.castKickedCreature(player1, 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         resolveAllTriggers();
 
         assertThat(first.isTapped()).isTrue();
@@ -58,8 +57,7 @@ class KitesailClericTest extends BaseCardTest {
 
         harness.castKickedCreature(player1, 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId()));
         resolveAllTriggers();
 
         assertThat(first.isTapped()).isTrue();
@@ -74,7 +72,7 @@ class KitesailClericTest extends BaseCardTest {
 
         harness.castKickedCreature(player1, 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(creature.isTapped()).isFalse();
@@ -91,9 +89,9 @@ class KitesailClericTest extends BaseCardTest {
         harness.castKickedCreature(player1, 0);
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, noncreature.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(noncreature.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(noncreature.isTapped()).isFalse();
@@ -108,8 +106,7 @@ class KitesailClericTest extends BaseCardTest {
         harness.castKickedCreature(player1, 0);
         harness.passBothPriorities();
         Permanent cleric = findPermanent(player1, "Kitesail Cleric");
-        harness.handlePermanentChosen(player1, cleric.getId());
-        harness.handlePermanentChosen(player1, other.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(cleric.getId(), other.getId()));
         resolveAllTriggers();
 
         assertThat(cleric.isTapped()).isTrue();
@@ -124,10 +121,10 @@ class KitesailClericTest extends BaseCardTest {
 
         harness.castKickedCreature(player1, 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, creature.getId());
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, creature.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1,
+                List.of(creature.getId(), creature.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         resolveAllTriggers();
 
         assertThat(creature.isTapped()).isTrue();
@@ -142,8 +139,7 @@ class KitesailClericTest extends BaseCardTest {
 
         harness.castKickedCreature(player1, 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         harness.addMana(player1, ManaColor.BLACK, 3);
         harness.castInstant(player1, 0, first.getId());
         harness.passBothPriorities();
@@ -163,8 +159,7 @@ class KitesailClericTest extends BaseCardTest {
         harness.castKickedCreature(player1, 0);
         harness.passBothPriorities();
         var clericId = harness.getPermanentId(player1, "Kitesail Cleric");
-        harness.handlePermanentChosen(player1, creature.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.addMana(player1, ManaColor.BLACK, 3);
         harness.castInstant(player1, 0, clericId);
         harness.passBothPriorities();

@@ -29,13 +29,13 @@ class ArchipelagoreTest extends BaseCardTest {
                 gd, archipelagore, List.of(archipelagore.getCard()), player1.getId()));
         harness.beginTriggerChoices();
 
-        // "Up to one target creature" after the first mutation: one choice, declined by choosing yourself.
-        PendingInteraction.PermanentChoice firstChoice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        // "Up to one target creature" after the first mutation: one choice, which may be left empty.
+        PendingInteraction.MultiPermanentChoice firstChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(firstChoice).isNotNull();
-        assertThat(firstChoice.validPermanentIds()).contains(bear.getId(), elves.getId());
+        assertThat(firstChoice.validIds()).contains(bear.getId(), elves.getId());
 
-        harness.handlePermanentChosen(player1, bear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         resolveOneTrigger();
 
         assertThat(bear.isTapped()).isTrue();
@@ -46,11 +46,10 @@ class ArchipelagoreTest extends BaseCardTest {
                 gd, archipelagore, List.of(archipelagore.getCard()), player1.getId()));
         harness.beginTriggerChoices();
 
-        // "Up to two target creatures" after the second mutation: a dynamic count, chosen one target at a time.
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
+        // "Up to two target creatures" after the second mutation: a dynamic count, chosen together.
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
 
-        harness.handlePermanentChosen(player1, bear.getId());
-        harness.handlePermanentChosen(player1, elves.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId(), elves.getId()));
         resolveOneTrigger();
 
         assertThat(elves.isTapped()).isTrue();
@@ -80,7 +79,7 @@ class ArchipelagoreTest extends BaseCardTest {
         harness.inMutationScope(() -> ActionEvents.mutated(
                 gd, archipelagore, List.of(archipelagore.getCard()), player1.getId()));
         harness.beginTriggerChoices();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveOneTrigger();
 
         assertThat(creature.isTapped()).isFalse();
@@ -99,7 +98,7 @@ class ArchipelagoreTest extends BaseCardTest {
         harness.inMutationScope(() -> ActionEvents.mutated(
                 gd, archipelagore, List.of(archipelagore.getCard()), player1.getId()));
         harness.beginTriggerChoices();
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         resolveOneTrigger();
 
         harness.performUntapStep(player2);
@@ -122,7 +121,7 @@ class ArchipelagoreTest extends BaseCardTest {
         harness.castWithAlternateCost(player1, 0, host.getId());
         harness.passBothPriorities();
         harness.handleListChoice(player1, "TOP");
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         resolveOneTrigger();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(host);
@@ -140,7 +139,7 @@ class ArchipelagoreTest extends BaseCardTest {
         Permanent third = addCreatureReady(player2, new AlmightyBrushwagg());
 
         mutateParcelbeastOnto(archipelagore, "TOP");
-        harness.handlePermanentChosen(player1, first.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId()));
         resolveOneTrigger();
 
         assertThat(first.isTapped()).isTrue();
@@ -148,8 +147,7 @@ class ArchipelagoreTest extends BaseCardTest {
         assertThat(third.isTapped()).isFalse();
 
         mutateParcelbeastOnto(archipelagore, "BOTTOM");
-        harness.handlePermanentChosen(player1, second.getId());
-        harness.handlePermanentChosen(player1, third.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(second.getId(), third.getId()));
         resolveOneTrigger();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(archipelagore);
@@ -170,8 +168,7 @@ class ArchipelagoreTest extends BaseCardTest {
         harness.inMutationScope(() -> ActionEvents.mutated(
                 gd, archipelagore, List.of(archipelagore.getCard()), player1.getId()));
         harness.beginTriggerChoices();
-        harness.handlePermanentChosen(player1, leaving.getId());
-        harness.handlePermanentChosen(player1, remaining.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(leaving.getId(), remaining.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(leaving);
         gd.playerGraveyards.get(player2.getId()).add(leaving.getCard());
         resolveOneTrigger();

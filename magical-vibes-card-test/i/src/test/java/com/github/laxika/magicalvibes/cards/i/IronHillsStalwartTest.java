@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -26,7 +27,7 @@ class IronHillsStalwartTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, equipment.getId());
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         assertThat(equipment.getAttachedTo()).isEqualTo(creature.getId());
@@ -41,7 +42,7 @@ class IronHillsStalwartTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handlePermanentChosen(player1, equipment.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(equipment.getAttachedTo()).isNull();
@@ -66,7 +67,7 @@ class IronHillsStalwartTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent stalwart = findPermanent(player1, "Iron Hills Stalwart");
         harness.handlePermanentChosen(player1, equipment.getId());
-        harness.handlePermanentChosen(player1, stalwart.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(stalwart.getId()));
         harness.passBothPriorities();
 
         assertThat(equipment.getAttachedTo()).isEqualTo(stalwart.getId());
@@ -83,7 +84,7 @@ class IronHillsStalwartTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent stalwart = findPermanent(player1, "Iron Hills Stalwart");
         harness.handlePermanentChosen(player1, equipment.getId());
-        harness.handlePermanentChosen(player1, stalwart.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(stalwart.getId()));
         harness.passBothPriorities();
 
         assertThat(equipment.getAttachedTo()).isEqualTo(stalwart.getId());
@@ -98,7 +99,7 @@ class IronHillsStalwartTest extends BaseCardTest {
         castStalwart();
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, equipment.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(equipment.getAttachedTo()).isEqualTo(originalCreature.getId());
@@ -125,10 +126,10 @@ class IronHillsStalwartTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, equipment.getId());
 
-        var choice = (PendingInteraction.PermanentChoice) gd.interaction.activeInteraction();
+        var choice = (PendingInteraction.MultiPermanentChoice) gd.interaction.activeInteraction();
         Permanent stalwart = findPermanent(player1, "Iron Hills Stalwart");
-        assertThat(choice.validPermanentIds()).contains(stalwart.getId()).doesNotContain(opponentCreature.getId());
-        harness.handlePermanentChosen(player1, stalwart.getId());
+        assertThat(choice.validIds()).contains(stalwart.getId()).doesNotContain(opponentCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(stalwart.getId()));
         harness.passBothPriorities();
 
         assertThat(equipment.getAttachedTo()).isEqualTo(stalwart.getId());
@@ -142,7 +143,7 @@ class IronHillsStalwartTest extends BaseCardTest {
         castStalwart();
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, equipment.getId());
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(creature);
         gd.playerBattlefields.get(player2.getId()).add(creature);
         harness.passBothPriorities();
@@ -161,7 +162,7 @@ class IronHillsStalwartTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent stalwart = findPermanent(player1, "Iron Hills Stalwart");
         harness.handlePermanentChosen(player1, equipment.getId());
-        harness.handlePermanentChosen(player1, stalwart.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(stalwart.getId()));
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, stalwart));
         harness.passBothPriorities();
 
@@ -177,7 +178,7 @@ class IronHillsStalwartTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent stalwart = findPermanent(player1, "Iron Hills Stalwart");
         harness.handlePermanentChosen(player1, equipment.getId());
-        harness.handlePermanentChosen(player1, stalwart.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(stalwart.getId()));
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, equipment));
         harness.passBothPriorities();
 
@@ -198,8 +199,9 @@ class IronHillsStalwartTest extends BaseCardTest {
         castStalwart();
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, blades.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds()).contains(blades.getId());
-        harness.handlePermanentChosen(player1, blades.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
+                .contains(blades.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(blades.getId()));
         harness.passBothPriorities();
         assertThat(gd.stack).isEmpty();
         assertThat(blades.getAttachedTo()).isNull();

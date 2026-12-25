@@ -62,13 +62,12 @@ class NightscapeBattlemageTest extends BaseCardTest {
         harness.castCreatureWithRepeatedCosts(player1, 0, List.of("{2}{U}"));
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(first.getId(), second.getId())
                 .doesNotContain(blackCreature.getId());
 
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId()));
         harness.passBothPriorities();
 
         harness.assertInHand(player2, "Arctic Merfolk");
@@ -88,8 +87,7 @@ class NightscapeBattlemageTest extends BaseCardTest {
         castWithAdditionalCosts(List.of("{2}{U}"), land.getId(), List.of(), true);
         harness.passBothPriorities();
 
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player2, "Forsaken City");
@@ -110,7 +108,7 @@ class NightscapeBattlemageTest extends BaseCardTest {
         harness.castCreatureWithRepeatedCosts(player1, 0, List.of("{2}{U}"));
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(nonblackCreature.getId())
                 .doesNotContain(blackCreature.getId());
     }
@@ -126,7 +124,7 @@ class NightscapeBattlemageTest extends BaseCardTest {
         harness.castCreatureWithRepeatedCosts(player1, 0, List.of("{2}{U}"));
         harness.passBothPriorities();
 
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(creature);
@@ -162,7 +160,7 @@ class NightscapeBattlemageTest extends BaseCardTest {
 
         castWithAdditionalCosts(List.of("{2}{U}"), land.getId(), List.of(), true);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
 
         assertThat(gd.stack).hasSize(2);
         resolveAllTriggers();
@@ -181,7 +179,7 @@ class NightscapeBattlemageTest extends BaseCardTest {
         harness.castCreatureWithRepeatedCosts(player1, 0, List.of("{2}{U}"));
         resolveAllTriggers();
         if (gd.interaction.isAwaitingInput()) {
-            harness.handlePermanentChosen(player1, player1.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of());
             resolveAllTriggers();
         }
 
@@ -198,7 +196,7 @@ class NightscapeBattlemageTest extends BaseCardTest {
 
         harness.castCreatureWithRepeatedCosts(player1, 0, List.of("{2}{U}"));
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player1, "Arctic Merfolk");

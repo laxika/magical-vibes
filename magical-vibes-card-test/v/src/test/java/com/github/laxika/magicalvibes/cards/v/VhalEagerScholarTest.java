@@ -165,8 +165,7 @@ class VhalEagerScholarTest extends BaseCardTest {
 
         activateSpecialization(1);
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, target.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.handleListChoice(player1, "2");
         resolveAllTriggers();
 

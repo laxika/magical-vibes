@@ -658,23 +658,24 @@ The door also stamps `TriggeredAbility.targetFilter()`, read by the target choic
   record's triggering player by `PredicateEvaluationService.bindTriggeringPlayerOwner`. A reflexive ability's "target card exiled
   this way" (Espers to Magicite) is `CardThisWayPredicate(EXILE)`, bound with the record's carried step results by
   `PredicateEvaluationService.bindCardsThisWay` (`TargetValidationContext.withStepResults`).
-- **Groups.** Several groups (bound groups; a bare positional group belongs to the next bound group's ability: Gimli's
-  Reckless Might), a dynamic count, one "up to one" group, or an Aura's group after what it enchants (Super-Soldier
-  Serum) are chosen group by group (`ETBTokenMultiTargetTrigger`); otherwise one choice (`TriggerTargetChoice`), a
-  group's targets announced together (CR 601.2c). An effect in a group no other ability has is bound by position
+- **Groups.** An ability's instructions to choose targets (`TriggerTargetLegality.instructionsOf`: its bound groups, a bare
+  positional group belonging to the next bound group's ability, Gimli's Reckless Might; or its effects together without a
+  group) are asked in the order written, each instruction's targets announced together (CR 601.2c). An effect in a group no other ability has is bound by position
   (`targetsOwnGroup`, Glen Elendra's exchange); one bound to an Aura's first group declares no target (Strangling Grasp,
   Insubordination); an Aura's bare group belongs to no ability; a trailing bare group belongs to the last bound group's
-  ability (Iroh, Tea Master). A graveyard card beside other groups or under the card's constraint (Orzhova) and a
-  division made as it goes on the stack (`dividesAmongTargetsAsItGoesOnTheStack`, Towashi) are walked group by group; a
-  target that may be a permanent or graveyard card (Taskmaster, Mercenary Mimic) is one choice; a joint
+  ability (Iroh, Tea Master). A graveyard card beside other groups or under the card's constraint (Orzhova) is such an
+  instruction too, and a division (`dividesAmongTargetsAsItGoesOnTheStack`, Towashi) is asked after the last one; a target
+  that may be a permanent or graveyard card (Taskmaster, Mercenary Mimic) is one choice; a joint
   battlefield-and-graveyard selection (`battlefieldAndGraveyardChoice`: Angel of Serenity, Savior of Ollenbock, Aurelia's
   Vindicator) is the mixed route, also used by controller end-step abilities with bound groups (graveyard candidates pass
-  the group's predicate and the effects' shared validators). `MultiTargetConstraint.MANA_VALUE_AT_MOST_FIRST_TARGET`
-  offers a first target only if a later group has a legal partner (CR 601.2c); `choosesSecondTargetAgainstFirst`
-  (Puca's Mischief, Spawnbroker) likewise.
-- **Up to.** An "up to one" group is walked only if it may target a player. The one choice of "up to one" or "up to N"
+  the group's predicate and the effects' shared validators). A target is offered only if it can stand beside those
+  chosen before (another object, unless the card `allowSharedTargets`; the card's `MultiTargetConstraint`) and leaves
+  every later instruction its least number of targets (CR 601.2c): the first target of Puca's Mischief
+  (`MANA_VALUE_AT_MOST_FIRST_TARGET`) and Spawnbroker (`POWER_AT_MOST_FIRST_TARGET`). `ONE_PER_PLAYER` and the other
+  "for each player" constraints ask for one target of each of these players; the `_IF_ABLE` ones of each who has one.
+- **Up to.** One required target is a permanent choice; "up to one" and any other number
   is a multi-permanent choice (`MultiPermanentChoiceContext.TriggerTargets`), answered with none to decline, so choosing
-  yourself is a target; in the group walk a controller who is no legal target declines by choosing themselves; "up to N" with no legal target goes on with none and isn't given the record's "that player"
+  yourself is a target; "up to N" with no legal target goes on with none and isn't given the record's "that player"
   (`StackEntry.hasTargetToChoose`).
 - **Chooser.** The defending player where a combat ability says so (`combatTriggerTargetChosenByDefendingPlayer`: the
   record's triggering, else defending, player); the active player for `targetChosenByActivePlayer`,
@@ -686,33 +687,36 @@ The door also stamps `TriggeredAbility.targetFilter()`, read by the target choic
   trigger and targeting an opponent is a crime (CR 700.13). A spell-or-ability target is offered what its
   `StackEntryPredicateTargetFilter` admits (`TargetLegalityService.checkSpellTargetOnStack`), else what its effect's own target spec declares
   (`TargetLegalityService.stackTargetFilter`). Choices offer players as
-  players, filtered by the player filter, with the record's triggering permanent and X; the group walk applies each
-  effect's restriction (Irma, Part-Time Mutant).
+  players, filtered by the player filter, with the record's triggering permanent and X; each instruction applies its own
+  effects' restrictions (Irma, Part-Time Mutant).
 
 ### Parking and `finishParked`
 
 - A parked entry (`StackEntry.isParkedAtStackDoor`) travels as the choice's `triggerRecord` (`TriggerTargetChoice`,
-  `SpellGraveyardTargetTrigger`, `ETBTokenMultiTargetTrigger` with `withProgress`, `CounterDistributionAssignment`, `GraveyardTargetOperationState`;
+  `SpellGraveyardTargetTrigger`, `CounterDistributionAssignment`, `GraveyardTargetOperationState`;
   `withTriggerRecord`). The choice holds the record itself, not a copy, so a departure's stamp reaches the answer;
   simulations copy it. Each additional time the ability triggers has a `TriggerTargetChoice` record of its own (CR 603.2d,
   `GameData.queueInteraction`), as the choices are kept on it.
-- `TriggerTargetChoice(triggerRecord)` is every choice of an ability's modes and of the targets of its one group.
+- `TriggerTargetChoice(triggerRecord)` is every choice of an ability's modes and of its targets.
   `TriggerChoiceKind.of(record)` tells what is asked next: a `MODE` (CR 603.3c), the `CHOOSER` among the opponents, or
-  the `TARGET`. What was chosen so far is the record's `TriggerChoices` (its `progress`, dropped
-  as it goes on the stack): the modal with its counts judged as it triggered, the modes picked, the chosen opponent.
+  the next instruction's targets (`TARGET`). What was chosen so far is the record's `TriggerChoices` (its `progress`, dropped
+  as it goes on the stack): the modal with its counts judged as it triggered, the modes picked, the chosen opponent,
+  the targets of each instruction.
   `TriggerChoiceService` asks (`askNext`), takes the answers and queues the ability again for its next choice; the chosen
   modes replace its effects and card in place (`StackEntry.chooseModes`: a runtime copy declaring the modes' targets).
 - `TriggerTargetLegality` judges both from the record alone: `candidates` (what it may target, with its X, event value,
   triggering player and permanent, attacked player and its source as it last existed; a player filter by who chooses,
   `targetChooser`) and `hasLegalMode` (CR 700.2b: as
   many candidates as the mode needs targets, one for each of its filters, or the graveyard cards it names).
+  `nextTargetChoice` is what the next instruction offers and how many targets it takes (kicked, X and dynamic counts, a
+  divided total as the cap, CR 601.2d); `refusal` judges a whole answer: the constraint, a limit on the targets' total mana
+  value, the later instructions.
   Never judge a mode or target from the card, or from a value the choice carries beside the record.
 - The handler finishes it through `finishParked(gameData, record, choice)`: a new stack object of the record with the choice applied, then,
   once targeted, the becomes-the-target and crime checks (CR 700.13). Callers:
-  `TriggerChoiceService` (its targets, none for "up to one", modes without targets), the group walk's last group (`ETBTokenTargetService`,
-  `StackEntry.adoptChosenTargets`), `GraveyardChoiceHandlerService` (a narrowed graveyard names that player as target)
+  `TriggerChoiceService` (its targets and division, none for "up to one", modes without targets), `GraveyardChoiceHandlerService` (a narrowed graveyard names that player as target)
   and `TriggeredAbilityQueueService.pushSpellGraveyardTriggeredAbilityWithoutTargets`.
-- The pumps (`TriggerChoiceService.askNext`, `processNextETBTokenMultiTargetTrigger`,
+- The pumps (`TriggerChoiceService.askNext`,
   `processNextSpellGraveyardTargetTrigger`) take one step with the first queued
   trigger of their kind and are called by `TriggerBatchService` alone. `GameData.graveyardTargetOperation` is one per game: a graveyard choice that would begin during another choice
   is queued as `SpellGraveyardTargetTrigger.deferring(...)`; never write over a choice in progress. Its function is
@@ -801,7 +805,7 @@ as a value; use `StackEntryType.isAbility`.
   creature: `CountersOnTriggeringPermanent`, `TriggeringPermanentPower`). A division with
   `allowsZeroTargetsWithPositiveTotal` (Kuldotha Flamefiend) may announce zero targets (CR 115.6;
   `StackedDividedDamageTargets.allowsNoTargets`, `divisionAnnounced` with an empty division). A divided enter ability
-  with a declared group (Fury, Bogardan Hellkite, Verdurous Gearhulk) divides in `ETBTokenTargetService`. The controller (Grand Ossuary: the dying creature's controller)
+  with a declared group (Fury, Bogardan Hellkite, Verdurous Gearhulk) divides in `TriggerChoiceService`. The controller (Grand Ossuary: the dying creature's controller)
   picks one to `maxTargets` (`MultiPermanentChoiceContext.StackedDividedDamageTargets`) and divides via
   `ChoiceContext.CounterDistributionAssignment` with `stackEntryId` (`StackEntry.announceDamageAssignments`); no legal
   target removes it (CR 603.3d). The division is the entry's; copies keep it while offering new legal targets.

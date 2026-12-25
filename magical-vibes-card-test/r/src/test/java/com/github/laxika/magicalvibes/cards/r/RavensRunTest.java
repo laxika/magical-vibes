@@ -109,8 +109,6 @@ class RavensRunTest extends BaseCardTest {
 
         harness.inMutationScope(() -> planar.chaos(gd));
         harness.beginTriggerChoices();
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();

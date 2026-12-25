@@ -157,7 +157,7 @@ class AssassinGauntletTest extends BaseCardTest {
         castGauntletWithoutDeclaredTargets();
 
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 

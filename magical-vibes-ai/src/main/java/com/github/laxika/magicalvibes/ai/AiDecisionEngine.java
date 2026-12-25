@@ -124,6 +124,7 @@ import com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationService;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
+import com.github.laxika.magicalvibes.service.trigger.TriggerTargetLegality;
 import com.github.laxika.magicalvibes.service.GameRegistry;
 import com.github.laxika.magicalvibes.service.GameService;
 import lombok.extern.slf4j.Slf4j;
@@ -845,52 +846,19 @@ public abstract class AiDecisionEngine {
         UUID aiPlayerId = aiPlayer.getId();
         if (active instanceof PendingInteraction.PermanentChoice choice && aiPlayerId.equals(choice.playerId())) {
             if (choice.context() instanceof PermanentChoiceContext.TriggerTargetChoice(StackEntry trigger)) {
-                UUID target = targetSelector.chooseTriggeredAbilityTarget(gameData, trigger.getCard(),
-                        trigger.getEffectsToResolve(), choice.validIds(), aiPlayerId);
+                List<UUID> planned = TriggerTargetLegality.instructionsOf(trigger).size() == 1 ? null
+                        : targetSelector.chooseTriggeredAbilityTargets(gameData, trigger, choice.validIds(), 1, 1,
+                                aiPlayerId);
+                UUID target = planned != null ? planned.getFirst()
+                        : targetSelector.chooseTriggeredAbilityTarget(gameData, trigger.getCard(),
+                                trigger.getEffectsToResolve(), choice.validIds(), aiPlayerId);
                 if (target == null || !choice.validIds().contains(target)) {
                     return false;
                 }
                 send(() -> gameActions.answerInteraction(new InteractionAnswer.PermanentChosen(target)));
                 return true;
             }
-            if (choice.context() instanceof PermanentChoiceContext.ETBTokenMultiTargetTrigger multi) {
-                List<UUID> plan = targetSelector.chooseMultiTargets(
-                        gameData, multi.sourceCard(), aiPlayerId, multi.xValue());
-                if (plan == null) {
-                    return false;
-                }
-                UUID next = plan.stream()
-                        .filter(id -> !multi.chosenTargetsSoFar().contains(id))
-                        .filter(choice.validIds()::contains)
-                        .findFirst()
-                        .orElse(null);
-                if (next == null && choice.validPlayerIds().contains(aiPlayerId) && !plan.contains(aiPlayerId)) {
-                    // Every planned target is chosen: choosing yourself stops adding targets.
-                    next = aiPlayerId;
-                }
-                if (next == null) {
-                    return false;
-                }
-                UUID answer = next;
-                send(() -> gameActions.answerInteraction(new InteractionAnswer.PermanentChosen(answer)));
-                return true;
-            }
             return false;
-        }
-        if (active instanceof PendingInteraction.MultiPermanentChoice choice && aiPlayerId.equals(choice.playerId())
-                && choice.context() instanceof MultiPermanentChoiceContext.EtbPlayerTargetGroup group) {
-            List<UUID> plan = targetSelector.chooseMultiTargets(
-                    gameData, group.pending().sourceCard(), aiPlayerId, group.pending().xValue());
-            if (plan == null) {
-                return false;
-            }
-            List<UUID> chosen = plan.stream()
-                    .filter(id -> choice.validIds().contains(id) || choice.validPlayerIds().contains(id)
-                            || choice.validCardIds().contains(id))
-                    .limit(choice.maxCount())
-                    .toList();
-            send(() -> gameActions.answerInteraction(new InteractionAnswer.PermanentsChosen(chosen)));
-            return true;
         }
         if (active instanceof PendingInteraction.MultiPermanentChoice choice && aiPlayerId.equals(choice.playerId())
                 && choice.context() instanceof MultiPermanentChoiceContext.TriggerTargets group) {
@@ -898,20 +866,14 @@ public abstract class AiDecisionEngine {
             List<UUID> validIds = new ArrayList<>(choice.validIds());
             validIds.addAll(choice.validPlayerIds());
             validIds.addAll(choice.validCardIds());
-            // "Up to one target", or "up to N targets" (Expedition Raptor's support 2).
-            List<UUID> plan = choice.maxCount() == 1 && group.minTargets() == 0
+            // "Up to one target", or the targets of an ability with several (Expedition Raptor's support 2).
+            List<UUID> chosen = choice.maxCount() == 1 && group.minTargets() == 0
+                    && TriggerTargetLegality.instructionsOf(trigger).size() == 1
                     ? targetSelector.chooseOptionalTriggeredAbilityTarget(gameData, trigger.getCard(),
                             trigger.getEffectsToResolve(), validIds, aiPlayerId)
-                    : targetSelector.chooseMultiTargets(gameData, trigger.getCard(), aiPlayerId, trigger.getXValue());
-            if (plan == null) {
-                return false;
-            }
-            List<UUID> chosen = plan.stream()
-                    .filter(validIds::contains)
-                    .distinct()
-                    .limit(choice.maxCount())
-                    .toList();
-            if (chosen.size() < group.minTargets()) {
+                    : targetSelector.chooseTriggeredAbilityTargets(gameData, trigger, validIds, group.minTargets(),
+                            choice.maxCount(), aiPlayerId);
+            if (chosen == null) {
                 return false;
             }
             send(() -> gameActions.answerInteraction(new InteractionAnswer.PermanentsChosen(chosen)));

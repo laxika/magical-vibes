@@ -51,8 +51,7 @@ class CampsiteCuisineTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMultiplePermanentsChosen(player1, List.of(firstFood.getId(), secondFood.getId()));
 
-        harness.handlePermanentChosen(player1, firstAttacker.getId());
-        harness.handlePermanentChosen(player1, secondAttacker.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(firstAttacker.getId(), secondAttacker.getId()));
         resolveAllTriggers();
 
         assertThat(gqs.getEffectivePower(gd, firstAttacker)).isEqualTo(5);

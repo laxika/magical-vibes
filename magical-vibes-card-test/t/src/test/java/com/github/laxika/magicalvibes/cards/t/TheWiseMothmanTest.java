@@ -53,8 +53,7 @@ class TheWiseMothmanTest extends BaseCardTest {
         harness.activateAbility(player1, 3, null, player1.getId());
         resolveAllTriggers();
 
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         resolveAllTriggers();
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -86,7 +85,7 @@ class TheWiseMothmanTest extends BaseCardTest {
 
         harness.activateAbility(player1, 1, null, player2.getId());
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, opponent.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponent.getId()));
         resolveAllTriggers();
 
         assertThat(opponent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -102,7 +101,7 @@ class TheWiseMothmanTest extends BaseCardTest {
 
         harness.activateAbility(player1, 1, null, player1.getId());
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(mothman.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -124,7 +123,7 @@ class TheWiseMothmanTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.exiledCards).hasSize(2);
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
-        harness.handlePermanentChosen(player1, mothman.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(mothman.getId()));
         resolveAllTriggers();
         assertThat(mothman.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
@@ -138,8 +137,7 @@ class TheWiseMothmanTest extends BaseCardTest {
 
         harness.activateAbility(player1, 1, null, null);
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, mothman.getId());
-        harness.handlePermanentChosen(player1, raul.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(mothman.getId(), raul.getId()));
         resolveAllTriggers();
 
         assertThat(mothman.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);

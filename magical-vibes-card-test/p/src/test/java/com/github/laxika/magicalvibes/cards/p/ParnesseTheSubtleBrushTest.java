@@ -50,7 +50,7 @@ class ParnesseTheSubtleBrushTest extends BaseCardTest {
         int opponentHandBefore = gd.playerHands.get(player2.getId()).size();
         harness.castSorcery(player1, 0);
         harness.castAndResolveInstant(player1, 0, gd.stack.getLast().getCard().getId());
-        harness.handlePermanentChosen(player1, player2.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(player2.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
         resolveAllTriggers();
@@ -69,7 +69,7 @@ class ParnesseTheSubtleBrushTest extends BaseCardTest {
 
         harness.castSorcery(player1, 0);
         harness.castAndResolveInstant(player1, 0, gd.stack.getLast().getCard().getId());
-        harness.handlePermanentChosen(player1, player2.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(player2.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, false);
         resolveAllTriggers();
@@ -88,7 +88,7 @@ class ParnesseTheSubtleBrushTest extends BaseCardTest {
 
         harness.castSorcery(player1, 0);
         harness.castAndResolveInstant(player1, 0, gd.stack.getLast().getCard().getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(opponentHandBefore);
@@ -198,7 +198,7 @@ class ParnesseTheSubtleBrushTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, gd.stack.getLast().getCard().getId());
         harness.handleMayAbilityChosen(player1, false);
         harness.handleMayAbilityChosen(player1, false);
-        harness.handlePermanentChosen(player1, player2.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(player2.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
 

@@ -50,7 +50,7 @@ class HeroicFeastTest extends BaseCardTest {
         harness.playLand(player1, 0);
         harness.passBothPriorities();
 
-        harness.handlePermanentChosen(player1, first.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId()));
         harness.passBothPriorities();
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -75,9 +75,8 @@ class HeroicFeastTest extends BaseCardTest {
         harness.assertLife(player1, 20);
         resolveAllTriggers();
         harness.assertLife(player1, 23);
-        for (int i = 0; i < 3; i++) {
-            harness.handlePermanentChosen(player1, creatures.get(i).getId());
-        }
+        harness.handleMultiplePermanentsChosen(player1,
+                creatures.subList(0, 3).stream().map(Permanent::getId).toList());
         resolveAllTriggers();
 
         assertThat(creatures.subList(0, 3)).allSatisfy(creature ->
@@ -91,7 +90,7 @@ class HeroicFeastTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HeroicFeast());
 
         gainLifeWithBeacon(player1, 3);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -106,8 +105,7 @@ class HeroicFeastTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HeroicFeast());
 
         gainLifeWithBeacon(player1, 3);
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId()));
         resolveAllTriggers();
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -122,14 +120,14 @@ class HeroicFeastTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HeroicFeast());
 
         gainLifeWithBeacon(player1, 3);
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, opponentCreature.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1,
-                findPermanent(player1, "Heroic Feast").getId())).isInstanceOf(IllegalStateException.class);
-        harness.handlePermanentChosen(player1, first.getId());
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, first.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1,
+                List.of(findPermanent(player1, "Heroic Feast").getId()))).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1,
+                List.of(first.getId(), first.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handlePermanentChosen(player1, second.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         resolveAllTriggers();
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -168,9 +166,7 @@ class HeroicFeastTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HeroicFeast());
 
         gainLifeWithBeacon(player1, 101);
-        for (Permanent creature : creatures) {
-            harness.handlePermanentChosen(player1, creature.getId());
-        }
+        harness.handleMultiplePermanentsChosen(player1, creatures.stream().map(Permanent::getId).toList());
         resolveAllTriggers();
 
         assertThat(creatures).allSatisfy(creature ->

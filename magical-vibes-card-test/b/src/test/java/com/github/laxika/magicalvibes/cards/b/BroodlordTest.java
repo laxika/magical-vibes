@@ -11,6 +11,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.stream.Stream;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -72,17 +73,15 @@ class BroodlordTest extends BaseCardTest {
         castBroodlord(2);
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         Permanent broodlord = findPermanent(player1, "Broodlord");
-        assertThat(choice.validPermanentIds()).contains(ownCreature.getId());
-        assertThat(choice.validPermanentIds()).doesNotContain(broodlord.getId(), opponentCreature.getId());
+        assertThat(choice.validIds()).contains(ownCreature.getId());
+        assertThat(choice.validIds()).doesNotContain(broodlord.getId(), opponentCreature.getId());
     }
 
     private void chooseTargets(Permanent... targets) {
-        for (Permanent target : targets) {
-            harness.handlePermanentChosen(player1, target.getId());
-        }
+        harness.handleMultiplePermanentsChosen(player1, Stream.of(targets).map(Permanent::getId).toList());
     }
 
     @Test
@@ -109,7 +108,7 @@ class BroodlordTest extends BaseCardTest {
 
         castBroodlord(3);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();

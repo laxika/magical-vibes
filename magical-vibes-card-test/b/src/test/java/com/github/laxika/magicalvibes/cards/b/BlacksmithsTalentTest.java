@@ -60,7 +60,7 @@ class BlacksmithsTalentTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction())
                 .isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, equipment.getId());
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         assertThat(equipment.getAttachedTo()).isEqualTo(creature.getId());
@@ -99,7 +99,7 @@ class BlacksmithsTalentTest extends BaseCardTest {
 
         advanceToCombat(player1);
         harness.handlePermanentChosen(player1, equipment.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(equipment.getAttachedTo()).isEqualTo(creature.getId());
@@ -222,8 +222,9 @@ class BlacksmithsTalentTest extends BaseCardTest {
         levelUp(player1, talent, 0);
         advanceToCombat(player1);
         harness.handlePermanentChosen(player1, blades.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds()).contains(blades.getId());
-        harness.handlePermanentChosen(player1, blades.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
+                .contains(blades.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(blades.getId()));
         harness.passBothPriorities();
         assertThat(gd.stack).isEmpty();
         assertThat(blades.getAttachedTo()).isNull();

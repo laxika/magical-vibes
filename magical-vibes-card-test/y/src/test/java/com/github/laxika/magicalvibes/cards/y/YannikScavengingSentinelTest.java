@@ -63,9 +63,7 @@ class YannikScavengingSentinelTest extends BaseCardTest {
         assertThat(exileChoice.validPermanentIds()).contains(exiledCreature.getId());
         harness.handlePermanentChosen(player1, exiledCreature.getId());
 
-        harness.handlePermanentChosen(player1, firstTarget.getId());
-        harness.handlePermanentChosen(player1, secondTarget.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(firstTarget.getId(), secondTarget.getId()));
         harness.passBothPriorities();
 
         assertThat(firstTarget.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -105,7 +103,7 @@ class YannikScavengingSentinelTest extends BaseCardTest {
         Permanent yannik = harness.enterBattlefieldAndReturn(player1, new YannikScavengingSentinel());
         resolvePartnerWithNoSearch();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(creature.getCard());
@@ -130,7 +128,7 @@ class YannikScavengingSentinelTest extends BaseCardTest {
         harness.declareDivision(Map.of(yannik.getId(), 5));
         resolvePartnerWithNoSearch();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, yannik.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(yannik.getId()));
         harness.passBothPriorities();
 
         assertThat(yannik.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(5);
@@ -145,8 +143,7 @@ class YannikScavengingSentinelTest extends BaseCardTest {
         harness.declareDivision(Map.of(yannik.getId(), 1, otherTarget.getId(), 1));
         resolvePartnerWithNoSearch();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, yannik.getId());
-        harness.handlePermanentChosen(player1, otherTarget.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(yannik.getId(), otherTarget.getId()));
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removePermanentToGraveyard(gd, otherTarget));
         harness.passBothPriorities();

@@ -106,7 +106,7 @@ class ToweringWaveMysticTest extends BaseCardTest {
 
         harness.castEnchantment(player1, 0, mystic.getId());
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();

@@ -1503,7 +1503,7 @@ class CombatDamageServiceTest {
         }
 
         @Test
-        @DisplayName("Attached multi-target combat trigger queues slot-by-slot target selection")
+        @DisplayName("Attached multi-target combat trigger queues target selection")
         void attachedMultiTargetTriggerQueuesSlotBySlotSelection() {
             Permanent creature = addAttacker("Equipped creature", 3, 3);
             Card equipmentCard = createCard("Two-target Equipment", 0, 0);
@@ -1523,7 +1523,7 @@ class CombatDamageServiceTest {
 
             combatDamageService.resolveCombatDamage(gameData);
 
-            assertThat(gameData.hasPendingInteraction(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class))
+            assertThat(gameData.hasPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class))
                     .isTrue();
         }
 

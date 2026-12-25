@@ -7,10 +7,8 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.WaitingTrigger;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
-import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
-import com.github.laxika.magicalvibes.service.turn.StepTriggerService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
@@ -36,8 +34,6 @@ public class TriggerBatchService {
 
     private final TriggeredAbilityQueueService triggeredAbilityQueueService;
     private final TriggerChoiceService triggerChoiceService;
-    private final ETBTokenTargetService etbTokenTargetService;
-    private final StepTriggerService stepTriggerService;
     private final StackedModalTriggerService stackedModalTriggerService;
     private final StackedDividedDamageTriggerService stackedDividedDamageTriggerService;
     private final StateBasedActionService stateBasedActionService;
@@ -45,16 +41,12 @@ public class TriggerBatchService {
 
     public TriggerBatchService(@Lazy TriggeredAbilityQueueService triggeredAbilityQueueService,
                                @Lazy TriggerChoiceService triggerChoiceService,
-                               @Lazy ETBTokenTargetService etbTokenTargetService,
-                               @Lazy StepTriggerService stepTriggerService,
                                @Lazy StackedModalTriggerService stackedModalTriggerService,
                                @Lazy StackedDividedDamageTriggerService stackedDividedDamageTriggerService,
                                @Lazy StateBasedActionService stateBasedActionService,
                                @Lazy PlayerInputService playerInputService) {
         this.triggeredAbilityQueueService = triggeredAbilityQueueService;
         this.triggerChoiceService = triggerChoiceService;
-        this.etbTokenTargetService = etbTokenTargetService;
-        this.stepTriggerService = stepTriggerService;
         this.stackedModalTriggerService = stackedModalTriggerService;
         this.stackedDividedDamageTriggerService = stackedDividedDamageTriggerService;
         this.stateBasedActionService = stateBasedActionService;
@@ -188,12 +180,8 @@ public class TriggerBatchService {
         gameData.pendingInteractions.addFirst(pending);
         switch (trigger) {
             case PermanentChoiceContext.TriggerTargetChoice ignored -> triggerChoiceService.askNext(gameData);
-            case PermanentChoiceContext.ETBTokenMultiTargetTrigger ignored ->
-                    etbTokenTargetService.processNextETBTokenMultiTargetTrigger(gameData);
             case PermanentChoiceContext.SpellGraveyardTargetTrigger ignored ->
                     triggeredAbilityQueueService.processNextSpellGraveyardTargetTrigger(gameData);
-            case PermanentChoiceContext.PucasMischiefOwnTarget ignored ->
-                    stepTriggerService.processNextPucasMischiefTarget(gameData);
             case PermanentChoiceContext.SagaChapterTarget ignored ->
                     triggeredAbilityQueueService.processNextSagaChapterTarget(gameData);
             case PermanentChoiceContext.SagaChapterPlayerTarget ignored ->

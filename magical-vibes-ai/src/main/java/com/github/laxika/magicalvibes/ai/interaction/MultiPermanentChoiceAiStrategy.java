@@ -4,18 +4,14 @@ import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
-import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import lombok.extern.slf4j.Slf4j;
 
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreaturesWithTotalPowerCost;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -88,9 +84,6 @@ class MultiPermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInt
         } else if (interaction.context() instanceof MultiPermanentChoiceContext.ResolutionCostPayment payment
                 && payment.cost() instanceof SacrificeCreaturesWithTotalPowerCost power) {
             chosen = creaturesReachingPower(validPermanentIds, ctx, power.totalPower());
-        } else if (interaction.context() instanceof MultiPermanentChoiceContext.TriggerTargets targets
-                && targets.pending().triggerRecord().getCard().getMultiTargetConstraint() == MultiTargetConstraint.ONE_PER_PLAYER) {
-            chosen = onePermanentPerPlayer(validPermanentIds, ctx);
         } else {
             chosen = opponentField.stream()
                     .filter(p -> validPermanentIds != null && validPermanentIds.contains(p.getId()))
@@ -120,7 +113,7 @@ class MultiPermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInt
                     validTargets.addAll(validPlayerIds);
                 }
                 if (validCardIds != null) {
-                    validTargets.addAll(onePerGraveyardIfLimited(interaction, validCardIds, ctx));
+                    validTargets.addAll(validCardIds);
                 }
                 chosen = validTargets.stream().limit(interaction.maxCount()).toList();
             }
@@ -158,57 +151,6 @@ class MultiPermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInt
             }
         }
         return List.copyOf(filled);
-    }
-
-    /**
-     * The offered graveyard cards an ETB target group may take together: a source limited to one target per
-     * graveyard (Mysterious Stranger's {@link MultiTargetConstraint#ONE_PER_CONTROLLER_IF_ABLE}, or
-     * {@link MultiTargetConstraint#AT_MOST_ONE_PER_CONTROLLER}) keeps only the first offered card of each
-     * graveyard, which still covers every graveyard holding an offered card.
-     */
-    private static List<UUID> onePerGraveyardIfLimited(PendingInteraction.MultiPermanentChoice interaction,
-            List<UUID> validCardIds, AiInteractionContext ctx) {
-        PermanentChoiceContext.ETBTokenMultiTargetTrigger pending = switch (interaction.context()) {
-            case MultiPermanentChoiceContext.EtbGraveyardCardTargetGroup group -> group.pending();
-            case MultiPermanentChoiceContext.EtbPlayerTargetGroup group -> group.pending();
-            case null, default -> null;
-        };
-        if (pending == null || pending.sourceCard() == null) {
-            return validCardIds;
-        }
-        MultiTargetConstraint constraint = pending.sourceCard().getMultiTargetConstraint();
-        if (constraint != MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER
-                && constraint != MultiTargetConstraint.ONE_PER_CONTROLLER_IF_ABLE) {
-            return validCardIds;
-        }
-        Set<UUID> graveyardOwners = new HashSet<>();
-        List<UUID> kept = new ArrayList<>();
-        for (UUID cardId : validCardIds) {
-            UUID owner = ctx.gameQueryService().findGraveyardOwnerById(ctx.gameData(), cardId);
-            if (owner == null || graveyardOwners.add(owner)) {
-                kept.add(cardId);
-            }
-        }
-        return kept;
-    }
-
-    /**
-     * "For each player, ... target permanent that player controls" (Turf War, Vaevictis Asmadi, the Dire): exactly one
-     * of the valid permanents of every player, in turn order — each opponent's strongest by effective power and the
-     * AI's own weakest, as the engine rejects any answer that misses a player or doubles one up.
-     */
-    private static List<UUID> onePermanentPerPlayer(List<UUID> validPermanentIds, AiInteractionContext ctx) {
-        GameData gameData = ctx.gameData();
-        List<UUID> chosen = new ArrayList<>();
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            Comparator<Permanent> byPower = Comparator.comparingInt(
-                    (Permanent p) -> ctx.gameQueryService().getEffectivePower(gameData, p));
-            gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                    .filter(p -> validPermanentIds != null && validPermanentIds.contains(p.getId()))
-                    .min(playerId.equals(ctx.aiPlayerId()) ? byPower : byPower.reversed())
-                    .ifPresent(p -> chosen.add(p.getId()));
-        }
-        return List.copyOf(chosen);
     }
 
     /** The fewest of the valid creatures whose total power reaches {@code totalPower}: the most powerful first. */

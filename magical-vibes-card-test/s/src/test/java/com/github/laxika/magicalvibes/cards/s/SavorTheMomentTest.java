@@ -145,7 +145,7 @@ class SavorTheMomentTest extends BaseCardTest {
         harness.castInstant(player1, 0, yosei.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player1.getId());
-        harness.handlePermanentChosen(player1, sentry.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(sentry.getId()));
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, harness::passBothPriorities);
         assertThat(sentry.isTapped()).isTrue();
         cast();

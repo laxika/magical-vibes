@@ -2,11 +2,12 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.a.AccordersShield;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -43,10 +44,9 @@ class SuperSoldierSerumTest extends BaseCardTest {
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(creature)));
 
-        assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class);
-        harness.handlePermanentChosen(player1, firstEquipment.getId());
-        harness.handlePermanentChosen(player1, secondEquipment.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).context())
+                .isInstanceOf(MultiPermanentChoiceContext.TriggerTargets.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(firstEquipment.getId(), secondEquipment.getId()));
         harness.passBothPriorities();
 
         assertThat(firstEquipment.getAttachedTo()).isEqualTo(creature.getId());
@@ -66,9 +66,9 @@ class SuperSoldierSerumTest extends BaseCardTest {
                 gd.playerBattlefields.get(player1.getId()).indexOf(blocker),
                 gd.playerBattlefields.get(player2.getId()).indexOf(attacker))));
 
-        assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class);
-        harness.handlePermanentChosen(player1, equipment.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).context())
+                .isInstanceOf(MultiPermanentChoiceContext.TriggerTargets.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
         harness.passBothPriorities();
 
         assertThat(equipment.getAttachedTo()).isEqualTo(blocker.getId());
@@ -81,7 +81,7 @@ class SuperSoldierSerumTest extends BaseCardTest {
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new AccordersShield());
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(creature)));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(equipment.getAttachedTo()).isNull();
@@ -96,7 +96,7 @@ class SuperSoldierSerumTest extends BaseCardTest {
         Permanent opponentsEquipment = harness.addToBattlefieldAndReturn(player2, new AccordersShield());
 
         declareAttackers(player2, List.of(gd.playerBattlefields.get(player2.getId()).indexOf(creature)));
-        harness.handlePermanentChosen(player1, equipment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
         harness.passBothPriorities();
 
         assertThat(equipment.getAttachedTo()).isEqualTo(creature.getId());
@@ -113,9 +113,7 @@ class SuperSoldierSerumTest extends BaseCardTest {
         }
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(creature)));
-        for (Permanent target : equipment) {
-            harness.handlePermanentChosen(player1, target.getId());
-        }
+        harness.handleMultiplePermanentsChosen(player1, equipment.stream().map(Permanent::getId).toList());
         harness.passBothPriorities();
 
         assertThat(equipment).allSatisfy(target ->

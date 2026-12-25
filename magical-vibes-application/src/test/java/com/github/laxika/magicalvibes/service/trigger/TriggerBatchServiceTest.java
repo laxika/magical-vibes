@@ -6,10 +6,8 @@ import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
-import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
-import com.github.laxika.magicalvibes.service.turn.StepTriggerService;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -42,10 +40,6 @@ class TriggerBatchServiceTest {
     private TriggeredAbilityQueueService triggeredAbilityQueueService;
     @Mock
     private TriggerChoiceService triggerChoiceService;
-    @Mock
-    private ETBTokenTargetService etbTokenTargetService;
-    @Mock
-    private StepTriggerService stepTriggerService;
     @Mock
     private StackedModalTriggerService stackedModalTriggerService;
     @Mock

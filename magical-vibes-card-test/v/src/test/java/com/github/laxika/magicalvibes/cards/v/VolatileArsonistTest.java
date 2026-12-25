@@ -35,11 +35,11 @@ class VolatileArsonistTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(arsonist)));
 
-        assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class);
-        harness.handlePermanentChosen(player1, creature.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).context())
+                .isInstanceOf(MultiPermanentChoiceContext.TriggerTargets.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.handleMultiplePermanentsChosen(player1, List.of(player2.getId()));
-        harness.handlePermanentChosen(player1, planeswalker.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(planeswalker.getId()));
         harness.passBothPriorities();
 
         assertThat(creature.getMarkedDamage()).isEqualTo(1);
@@ -58,9 +58,9 @@ class VolatileArsonistTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(arsonist)));
 
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.handleMultiplePermanentsChosen(player1, List.of(player2.getId()));
-        harness.handlePermanentChosen(player1, planeswalker.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(planeswalker.getId()));
         harness.passBothPriorities();
 
         assertThat(creature.getMarkedDamage()).isEqualTo(2);
@@ -98,7 +98,7 @@ class VolatileArsonistTest extends BaseCardTest {
         harness.setLife(player1, 20);
 
         declareAttackers(player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(arsonist)));
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.handleMultiplePermanentsChosen(player1, List.of(player1.getId()));
         harness.passBothPriorities();
 
@@ -116,9 +116,9 @@ class VolatileArsonistTest extends BaseCardTest {
         gideon.setCounterCount(CounterType.LOYALTY, 4);
 
         declareAttackers(player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(arsonist)));
-        harness.handlePermanentChosen(player1, gideon.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(gideon.getId()));
         harness.handleMultiplePermanentsChosen(player1, List.of(player2.getId()));
-        harness.handlePermanentChosen(player1, gideon.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(gideon.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(transformed ? 18 : 19);
@@ -136,11 +136,11 @@ class VolatileArsonistTest extends BaseCardTest {
         planeswalker.setCounterCount(CounterType.LOYALTY, 3);
 
         declareAttackers(player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(arsonist)));
-        harness.handlePermanentChosen(player1, player1.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).context())
-                .isInstanceOf(MultiPermanentChoiceContext.EtbPlayerTargetGroup.class);
         harness.handleMultiplePermanentsChosen(player1, List.of());
-        harness.handlePermanentChosen(player1, player1.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).context())
+                .isInstanceOf(MultiPermanentChoiceContext.TriggerTargets.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(creature.getMarkedDamage()).isZero();
@@ -169,9 +169,9 @@ class VolatileArsonistTest extends BaseCardTest {
         planeswalker.setCounterCount(CounterType.LOYALTY, 3);
 
         declareAttackers(player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(arsonist)));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.handleMultiplePermanentsChosen(player1, List.of(player2.getId()));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(transformed ? 18 : 19);
@@ -190,9 +190,9 @@ class VolatileArsonistTest extends BaseCardTest {
         planeswalker.setCounterCount(CounterType.LOYALTY, 5);
 
         declareAttackers(player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(arsonist)));
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.handleMultiplePermanentsChosen(player1, List.of(player2.getId()));
-        harness.handlePermanentChosen(player1, planeswalker.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(planeswalker.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(creature);
         gd.playerGraveyards.get(player2.getId()).add(creature.getCard());
         harness.passBothPriorities();

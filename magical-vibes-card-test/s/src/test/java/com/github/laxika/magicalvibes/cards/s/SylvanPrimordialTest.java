@@ -79,6 +79,21 @@ class SylvanPrimordialTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Entering without being cast, it must target a permanent of an opponent who controls one")
+    void mustTargetAPermanentWhenPutOntoTheBattlefield() {
+        Permanent plains = harness.addToBattlefieldAndReturn(player2, new Plains());
+        harness.setLibrary(player1, List.of(new Forest()));
+        harness.enterBattlefieldAndReturn(player1, new SylvanPrimordial());
+
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(plains.getId()));
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Plains");
+    }
+
+    @Test
     @DisplayName("Cannot target a creature")
     void cannotTargetCreature() {
         Permanent bear = addCreatureReady(player2, new GrizzlyBears());

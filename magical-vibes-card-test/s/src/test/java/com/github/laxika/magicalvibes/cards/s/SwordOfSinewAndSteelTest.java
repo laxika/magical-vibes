@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -48,10 +49,10 @@ class SwordOfSinewAndSteelTest extends BaseCardTest {
 
         resolveCombat();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, planeswalker.getId());
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, artifact.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(planeswalker.getId()));
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
@@ -86,8 +87,8 @@ class SwordOfSinewAndSteelTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new MindStone());
 
         resolveCombat();
-        harness.handlePermanentChosen(player1, player1.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(planeswalker, artifact);
@@ -106,8 +107,8 @@ class SwordOfSinewAndSteelTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new MindStone());
 
         resolveCombat();
-        harness.handlePermanentChosen(player1, player1.getId());
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(planeswalker).doesNotContain(artifact);
@@ -125,8 +126,8 @@ class SwordOfSinewAndSteelTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new MindStone());
 
         resolveCombat();
-        harness.handlePermanentChosen(player1, planeswalker.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(planeswalker.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(artifact).doesNotContain(planeswalker);
@@ -142,7 +143,7 @@ class SwordOfSinewAndSteelTest extends BaseCardTest {
         creature.setAttacking(true);
 
         resolveCombat();
-        harness.handlePermanentChosen(player1, sword.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(sword.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature).doesNotContain(sword);
@@ -163,8 +164,8 @@ class SwordOfSinewAndSteelTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new MindStone());
 
         resolveCombat();
-        harness.handlePermanentChosen(player1, planeswalker.getId());
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(planeswalker.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(planeswalker);
         gd.playerGraveyards.get(player2.getId()).add(planeswalker.getCard());
         harness.passBothPriorities();
@@ -188,13 +189,13 @@ class SwordOfSinewAndSteelTest extends BaseCardTest {
         creature.setAttacking(true);
 
         resolveCombat();
-        harness.handlePermanentChosen(player1, planeswalker.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(planeswalker.getId()));
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        PendingInteraction.PermanentChoice artifactChoice =
-                (PendingInteraction.PermanentChoice) gd.interaction.activeInteraction();
-        assertThat(artifactChoice.validPermanentIds()).contains(planeswalker.getId());
-        harness.handlePermanentChosen(player1, planeswalker.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice artifactChoice =
+                (PendingInteraction.MultiPermanentChoice) gd.interaction.activeInteraction();
+        assertThat(artifactChoice.validIds()).contains(planeswalker.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(planeswalker.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(planeswalker);

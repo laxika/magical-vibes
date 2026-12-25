@@ -36,13 +36,12 @@ class SpectralAdversaryTest extends BaseCardTest {
         harness.handleXValueChosen(player1, 2);
 
         Permanent adversary = findAdversary();
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(ownArtifact.getId(), opponentCreature.getId())
                 .doesNotContain(adversary.getId());
 
-        harness.handlePermanentChosen(player1, ownArtifact.getId());
-        harness.handlePermanentChosen(player1, opponentCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ownArtifact.getId(), opponentCreature.getId()));
         harness.passBothPriorities();
 
         assertThat(adversary.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -99,7 +98,7 @@ class SpectralAdversaryTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.handleXValueChosen(player1, 1);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(findAdversary().getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -117,7 +116,7 @@ class SpectralAdversaryTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.handleXValueChosen(player1, 1);
-        harness.handlePermanentChosen(player1, enchantment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(enchantment.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.phasedOutPermanents.get(player2.getId())).contains(enchantment);
@@ -142,7 +141,7 @@ class SpectralAdversaryTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.handleXValueChosen(player1, 1);
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
 
         Permanent adversary = findAdversary();
         assertThat(adversary.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -167,7 +166,7 @@ class SpectralAdversaryTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.handleXValueChosen(player1, 1);
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.castAndResolveInstant(player2, 0, artifact.getId());
         harness.passBothPriorities();
 
@@ -190,9 +189,7 @@ class SpectralAdversaryTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.handleXValueChosen(player1, 101);
-        for (Permanent artifact : artifacts) {
-            harness.handlePermanentChosen(player1, artifact.getId());
-        }
+        harness.handleMultiplePermanentsChosen(player1, artifacts.stream().map(Permanent::getId).toList());
         harness.passBothPriorities();
 
         assertThat(findAdversary().getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(101);

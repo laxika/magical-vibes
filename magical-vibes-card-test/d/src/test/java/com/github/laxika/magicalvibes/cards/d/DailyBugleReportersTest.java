@@ -137,11 +137,6 @@ class DailyBugleReportersTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         harness.handleListChoice(player1, PUFF_MODE);
-        for (java.util.UUID targetId : targetIds) {
-            harness.handlePermanentChosen(player1, targetId);
-        }
-        if (gd.interaction.isAwaitingInput()) {
-            harness.handlePermanentChosen(player1, player1.getId());
-        }
+        harness.handleMultiplePermanentsChosen(player1, targetIds);
     }
 }

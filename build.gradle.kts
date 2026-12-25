@@ -110,11 +110,6 @@ subprojects {
                 "verifyStaticSourceCache",
                 System.getProperty("verifyStaticSourceCache") ?: "true"
             )
-            // Every reuse of a multi-target group's permanent candidates is checked against a fresh scan
-            systemProperty(
-                "verifyTargetCandidateCache",
-                System.getProperty("verifyTargetCandidateCache") ?: "true"
-            )
             // Every reuse of a frozen card's view is checked against a fresh one
             systemProperty(
                 "verifyCardViewCache",

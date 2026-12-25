@@ -35,14 +35,9 @@ class NyssaOfTrakenTest extends BaseCardTest {
         harness.handleMultiplePermanentsChosen(player1,
                 List.of(firstArtifact.getId(), secondArtifact.getId()));
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class))
-                .isNull();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class))
-                .isNotNull();
-        harness.handlePermanentChosen(player1, firstTarget.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class))
-                .isNotNull();
-        harness.handlePermanentChosen(player1, secondTarget.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
+                .contains(firstTarget.getId(), secondTarget.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(firstTarget.getId(), secondTarget.getId()));
         harness.passBothPriorities();
 
         assertThat(firstTarget.isTapped()).isTrue();
@@ -95,7 +90,7 @@ class NyssaOfTrakenTest extends BaseCardTest {
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(nyssa)));
         resolveAllTriggers();
         harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(creature.isTapped()).isFalse();
@@ -116,8 +111,7 @@ class NyssaOfTrakenTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleMultiplePermanentsChosen(player1,
                 List.of(firstArtifact.getId(), secondArtifact.getId()));
-        harness.handlePermanentChosen(player1, target.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         resolveAllTriggers();
 
         assertThat(target.isTapped()).isTrue();
@@ -141,9 +135,7 @@ class NyssaOfTrakenTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleMultiplePermanentsChosen(player1,
                 artifacts.stream().map(Permanent::getId).toList());
-        for (Permanent target : targets) {
-            harness.handlePermanentChosen(player1, target.getId());
-        }
+        harness.handleMultiplePermanentsChosen(player1, targets.stream().map(Permanent::getId).toList());
         resolveAllTriggers();
 
         assertThat(targets).allMatch(Permanent::isTapped);

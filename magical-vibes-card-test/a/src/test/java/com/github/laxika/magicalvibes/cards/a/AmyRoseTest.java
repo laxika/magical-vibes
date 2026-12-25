@@ -29,16 +29,16 @@ class AmyRoseTest extends BaseCardTest {
 
         declareAttackers(List.of(0, 1));
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(equipment.getId())
                 .doesNotContain(amy.getId(), otherAttacker.getId());
-        harness.handlePermanentChosen(player1, equipment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(otherAttacker.getId())
                 .doesNotContain(amy.getId());
-        harness.handlePermanentChosen(player1, otherAttacker.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(otherAttacker.getId()));
         harness.passBothPriorities();
 
         assertThat(equipment.getAttachedTo()).isEqualTo(amy.getId());
@@ -55,11 +55,11 @@ class AmyRoseTest extends BaseCardTest {
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
 
         declareAttackers(List.of(0, 1));
-        harness.handlePermanentChosen(player1, player1.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        harness.handleMultiplePermanentsChosen(player1, List.of());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(otherAttacker.getId())
                 .doesNotContain(amy.getId(), nonattacker.getId());
-        harness.handlePermanentChosen(player1, otherAttacker.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(otherAttacker.getId()));
         harness.passBothPriorities();
 
         assertThat(equipment.getAttachedTo()).isNull();
@@ -76,8 +76,8 @@ class AmyRoseTest extends BaseCardTest {
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
 
         declareAttackers(List.of(0, 1));
-        harness.handlePermanentChosen(player1, equipment.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(equipment.getAttachedTo()).isEqualTo(amy.getId());
@@ -93,8 +93,8 @@ class AmyRoseTest extends BaseCardTest {
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
 
         declareAttackers(List.of(0, 1));
-        harness.handlePermanentChosen(player1, player1.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(equipment.getAttachedTo()).isNull();
@@ -112,8 +112,8 @@ class AmyRoseTest extends BaseCardTest {
         equipment.setAttachedTo(previousWearer.getId());
 
         declareAttackers(List.of(0, 1));
-        harness.handlePermanentChosen(player1, equipment.getId());
-        harness.handlePermanentChosen(player1, otherAttacker.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(otherAttacker.getId()));
         harness.passBothPriorities();
 
         assertThat(equipment.getAttachedTo()).isEqualTo(amy.getId());
@@ -133,8 +133,8 @@ class AmyRoseTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         declareAttackers(List.of(0, 1));
-        harness.handlePermanentChosen(player1, equipment.getId());
-        harness.handlePermanentChosen(player1, otherAttacker.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(otherAttacker.getId()));
         harness.castAndResolveInstant(player1, 0, otherAttacker.getId());
         harness.passBothPriorities();
 
@@ -153,8 +153,8 @@ class AmyRoseTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         declareAttackers(List.of(0, 1));
-        harness.handlePermanentChosen(player1, equipment.getId());
-        harness.handlePermanentChosen(player1, otherAttacker.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(otherAttacker.getId()));
         harness.castAndResolveInstant(player1, 0, amy.getId());
         harness.passBothPriorities();
 
@@ -173,8 +173,8 @@ class AmyRoseTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
 
         declareAttackers(List.of(0, 1));
-        harness.handlePermanentChosen(player1, equipment.getId());
-        harness.handlePermanentChosen(player1, otherAttacker.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(otherAttacker.getId()));
         harness.castAndResolveInstant(player1, 0, equipment.getId());
         harness.passBothPriorities();
 
@@ -193,8 +193,8 @@ class AmyRoseTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         declareAttackers(List.of(0, 1));
-        harness.handlePermanentChosen(player1, equipment.getId());
-        harness.handlePermanentChosen(player1, otherAttacker.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(otherAttacker.getId()));
         harness.castAndResolveInstant(player1, 0, amy.getId());
         harness.passBothPriorities();
 
@@ -210,10 +210,10 @@ class AmyRoseTest extends BaseCardTest {
         Permanent otherAttacker = addCreatureReady(player1, new GrizzlyBears());
 
         declareAttackers(List.of(0, 1));
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(otherAttacker.getId())
                 .doesNotContain(amy.getId());
-        harness.handlePermanentChosen(player1, otherAttacker.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(otherAttacker.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, amy)).isEqualTo(3);
@@ -228,7 +228,7 @@ class AmyRoseTest extends BaseCardTest {
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, equipment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.passBothPriorities();
 

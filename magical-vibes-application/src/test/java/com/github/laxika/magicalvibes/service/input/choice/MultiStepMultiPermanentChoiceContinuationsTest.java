@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.DepartureCause;
 import com.github.laxika.magicalvibes.model.DepartureIntent;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.trigger.TriggerChoiceService;
 import com.github.laxika.magicalvibes.testutil.TestDepartures;
@@ -412,7 +413,6 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
     @DisplayName("Trigger target groups")
     class TriggerTargets {
 
-        private PermanentChoiceTriggerHandlerService triggerHandler;
         private TriggeredAbilityStackService triggeredAbilityStackService;
         private TargetTriggers targetTriggers;
         private StackedDividedDamageTriggerService stackedDividedDamageTriggerService;
@@ -421,33 +421,29 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
 
         @BeforeEach
         void setUp() {
-            triggerHandler = mock(PermanentChoiceTriggerHandlerService.class);
             triggeredAbilityStackService = mock(TriggeredAbilityStackService.class);
             targetTriggers = mock(TargetTriggers.class);
             stackedDividedDamageTriggerService = mock(StackedDividedDamageTriggerService.class);
             triggerChoiceService = mock(TriggerChoiceService.class);
-            continuation = new TriggerTargetGroupContinuation(gameQueryService, triggerHandler, playerInputService,
+            continuation = new TriggerTargetGroupContinuation(playerInputService,
                     targetTriggers, provider(triggeredAbilityStackService),
                     provider(stackedDividedDamageTriggerService), provider(triggerChoiceService));
         }
 
-        private PermanentChoiceContext.TriggerTargetChoice trigger(MultiTargetConstraint constraint) {
-            Card source = new Card();
-            source.setMultiTargetConstraint(constraint);
+        private PermanentChoiceContext.TriggerTargetChoice trigger() {
             return new PermanentChoiceContext.TriggerTargetChoice(
-                    TestStackDoor.triggered(source, alice.getId(), "Trigger", List.of()));
+                    TestStackDoor.triggered(new Card(), alice.getId(), "Trigger", List.of()));
         }
 
         @Test
-        @DisplayName("A trigger with one target a player refuses two of one player's permanents")
-        void onePerPlayerRefusesTwoOfOnePlayer() {
-            Permanent first = permanent("Bear", bob.getId());
-            Permanent second = permanent("Elf", bob.getId());
+        @DisplayName("Targets the ability can't have together are refused with the reason")
+        void refusesTargetsThatDoNotFitTogether() {
+            var context = new MultiPermanentChoiceContext.TriggerTargets(trigger(), 0);
+            List<UUID> chosen = List.of(UUID.randomUUID(), UUID.randomUUID());
+            when(triggerChoiceService.refusal(gameData, context.pending().triggerRecord(), chosen))
+                    .thenReturn(java.util.Optional.of(GameText.plain("Must target exactly one permanent per player")));
 
-            assertThatThrownBy(() -> continuation.validate(gameData, alice,
-                    new MultiPermanentChoiceContext.TriggerTargets(
-                            trigger(MultiTargetConstraint.ONE_PER_PLAYER), 0),
-                    List.of(first.getId(), second.getId())))
+            assertThatThrownBy(() -> continuation.validate(gameData, alice, context, chosen))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("Must target exactly one permanent per player");
         }
@@ -457,7 +453,7 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
         void triggerRefusesTooFew() {
             var choice = new PendingInteraction.MultiPermanentChoice(alice.getId(),
                     List.of(UUID.randomUUID(), UUID.randomUUID()), 2,
-                    new MultiPermanentChoiceContext.TriggerTargets(trigger(null), 1), "Targets");
+                    new MultiPermanentChoiceContext.TriggerTargets(trigger(), 1), "Targets");
 
             assertThatThrownBy(() -> ChoiceContinuationRegistry.requireMultiPermanentShape(choice, List.of()))
                     .isInstanceOf(IllegalStateException.class)
@@ -465,9 +461,9 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("The targets of a trigger's one group, or none of them, finish it")
+        @DisplayName("A trigger's chosen targets, or none, are recorded for it")
         void triggerTargetsFinishTheAbility() {
-            var context = new MultiPermanentChoiceContext.TriggerTargets(trigger(null), 0);
+            var context = new MultiPermanentChoiceContext.TriggerTargets(trigger(), 0);
 
             Epilogue epilogue = continuation.apply(gameData, alice, context, List.of());
 

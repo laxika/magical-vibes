@@ -49,8 +49,8 @@ class OmoQueenOfVesuvaTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(omo)));
-        harness.handlePermanentChosen(player1, forest.getId());
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         assertThat(forest.getCounterCount(CounterType.EVERYTHING)).isOne();
@@ -109,8 +109,8 @@ class OmoQueenOfVesuvaTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(omo)));
-        harness.handlePermanentChosen(player1, forest.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(forest.getCounterCount(CounterType.EVERYTHING)).isOne();
@@ -124,8 +124,8 @@ class OmoQueenOfVesuvaTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(omo)));
-        harness.handlePermanentChosen(player1, player1.getId());
-        harness.handlePermanentChosen(player1, omo.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
+        harness.handleMultiplePermanentsChosen(player1, List.of(omo.getId()));
         resolveAllTriggers();
 
         assertThat(omo.getCounterCount(CounterType.EVERYTHING)).isOne();
@@ -140,8 +140,8 @@ class OmoQueenOfVesuvaTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(omo)));
-        harness.handlePermanentChosen(player1, player1.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(omo.getCounterCount(CounterType.EVERYTHING)).isZero();

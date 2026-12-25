@@ -37,10 +37,8 @@ class MagmaticCoreTest extends BaseCardTest {
 
         advanceToEndStep(player1);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
-        harness.handlePermanentChosen(player1, firstCreature.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
-        harness.handlePermanentChosen(player1, secondCreature.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
+        harness.handleMultiplePermanentsChosen(player1, List.of(firstCreature.getId(), secondCreature.getId()));
 
         PendingInteraction.ColorChoice allocation =
                 gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
@@ -128,12 +126,12 @@ class MagmaticCoreTest extends BaseCardTest {
 
         advanceToEndStep(player1);
 
-        PendingInteraction.PermanentChoice targetChoice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice targetChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(targetChoice).isNotNull();
         assertThat(targetChoice.validIds()).contains(creature.getId()).doesNotContain(noncreature.getId());
 
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.handleListChoice(player1, "1");
         harness.withAutoStop(TurnStep.END_STEP, harness::passBothPriorities);
 
@@ -179,13 +177,13 @@ class MagmaticCoreTest extends BaseCardTest {
         Permanent second = harness.addToBattlefieldAndReturn(player2, new BorealCentaur());
 
         advanceToEndStep(player1);
-        harness.handlePermanentChosen(player1, first.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId()));
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         if (choice != null) {
             assertThat(choice.validIds()).doesNotContain(second.getId());
-            harness.handlePermanentChosen(player1, player1.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of());
         }
         harness.handleListChoice(player1, "1");
         harness.withAutoStop(TurnStep.END_STEP, harness::passBothPriorities);
@@ -205,14 +203,12 @@ class MagmaticCoreTest extends BaseCardTest {
         }
 
         advanceToEndStep(player1);
-        for (int i = 0; i < 99; i++) {
-            harness.handlePermanentChosen(player1, creatures.get(i).getId());
-        }
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validIds()).contains(creatures.get(99).getId());
+        assertThat(choice.validIds()).hasSize(100);
+        assertThat(choice.maxCount()).isEqualTo(100);
     }
 
     @Test
@@ -223,7 +219,7 @@ class MagmaticCoreTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new BorealCentaur());
 
         advanceToEndStep(player1);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isNull();

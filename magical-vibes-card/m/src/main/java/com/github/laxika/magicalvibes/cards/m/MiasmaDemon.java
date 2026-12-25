@@ -13,17 +13,19 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
+import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.StepKind;
 
 @CardRegistration(set = "DSK", collectorNumber = "109")
 public class MiasmaDemon extends Card {
 
     public MiasmaDemon() {
-        targetX(TargetFilters.creature(), 100);
+        BoostEffect debuff = BoostEffect.target(-2, -2);
+        targetUpTo(new EventValue(), TargetFilters.creature(), 100).bindEffect(debuff);
         addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(SequenceEffect.of(
                         new DiscardAnyNumberEffect(),
                         new ConditionalEffect(new HappenedThisWay(StepKind.DISCARD),
-                                QueueReflexiveAbilityEffect.withEventValue(BoostEffect.targetInGroup(-2, -2, 0),
+                                QueueReflexiveAbilityEffect.withEventValue(debuff,
                                         new AmountThisWay(StepKind.DISCARD)))),
                 "Discard any number of cards?"));
     }

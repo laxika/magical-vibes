@@ -66,7 +66,7 @@ import java.util.stream.Stream;
  * <p>The division is always announced here, as the ability is put on the stack: nothing staged before the ability
  * triggered (a cast that came with the permanent spell, a test's preset) is taken over. The enters abilities whose
  * card declares target groups (Fury, Bogardan Hellkite, Verdurous Gearhulk) choose their targets through those
- * groups and divide among them as they are put on the stack too, in {@code ETBTokenTargetService}.</p>
+ * groups and divide among them as they are put on the stack too, in {@link TriggerChoiceService}.</p>
  */
 @Slf4j
 @Service

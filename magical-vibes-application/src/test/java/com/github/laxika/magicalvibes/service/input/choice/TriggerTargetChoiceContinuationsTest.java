@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
-import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.GraveyardTargetingService;
 import com.github.laxika.magicalvibes.service.input.PermanentChoiceTriggerHandlerService;
@@ -44,7 +43,6 @@ class TriggerTargetChoiceContinuationsTest {
     private Player alice;
     private Player bob;
     private TriggeredAbilityQueueService triggeredAbilityQueueService;
-    private ETBTokenTargetService etbTokenTargetService;
     private PlayerInputService playerInputService;
     private GameQueryService gameQueryService;
     private ChosenTargetNames chosenTargetNames;
@@ -61,7 +59,6 @@ class TriggerTargetChoiceContinuationsTest {
         gameData.playerIdToName.put(alice.getId(), "Alice");
         gameData.playerIdToName.put(bob.getId(), "Bob");
         triggeredAbilityQueueService = mock(TriggeredAbilityQueueService.class);
-        etbTokenTargetService = mock(ETBTokenTargetService.class);
         playerInputService = mock(PlayerInputService.class);
         gameQueryService = mock(GameQueryService.class);
         chosenTargetNames = new ChosenTargetNames(gameQueryService);
@@ -103,10 +100,8 @@ class TriggerTargetChoiceContinuationsTest {
             stackedModalTriggerService = mock(StackedModalTriggerService.class);
             triggerChoiceService = mock(TriggerChoiceService.class);
             continuation = new TriggerTargetChoiceContinuation(chosenTargetNames, triggeredAbilityQueueService,
-                    mock(TriggeredAbilityStackService.class), triggerChoiceService, etbTokenTargetService,
-                    mock(PermanentChoiceTriggerHandlerService.class), stackedModalTriggerService,
-                    graveyardTargetingService, mock(TargetabilityService.class), playerInputService,
-                    gameQueryService, mock(GameLogService.class));
+                    mock(TriggeredAbilityStackService.class), triggerChoiceService, stackedModalTriggerService,
+                    graveyardTargetingService, gameQueryService, mock(GameLogService.class));
         }
 
         private PermanentChoiceContext.TriggerTargetChoice opponentChoosesTarget() {
@@ -225,17 +220,6 @@ class TriggerTargetChoiceContinuationsTest {
             assertThat(continuation.apply(gameData, alice, dayNightAttachment(), bob.getId()))
                     .isEqualTo(Epilogue.FINISH);
             verify(triggeredAbilityQueueService).processNextDayNightTriggerTarget(gameData);
-        }
-
-        @Test
-        @DisplayName("Puca's Mischief with no opponent permanent left does nothing and ends")
-        void pucasMischiefWithNoOpponentTargetEnds() {
-            var context = new PermanentChoiceContext.PucasMischiefOwnTarget(card("Puca's Mischief"), alice.getId(),
-                    List.of(), null, new StackEntry(new Card(), alice.getId()));
-
-            assertThat(continuation.apply(gameData, alice, context, UUID.randomUUID()))
-                    .isEqualTo(Epilogue.FINISH);
-            verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(), any(), any(String.class));
         }
     }
 

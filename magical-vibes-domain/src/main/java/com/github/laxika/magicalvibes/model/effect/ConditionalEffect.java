@@ -93,11 +93,6 @@ public record ConditionalEffect(Condition condition, CardEffect wrapped)
     }
 
     @Override
-    public boolean choosesSecondTargetAgainstFirst() {
-        return wrapped.choosesSecondTargetAgainstFirst();
-    }
-
-    @Override
     public BattlefieldAndGraveyardCardChoosingEffect battlefieldAndGraveyardChoice() {
         return wrapped.battlefieldAndGraveyardChoice();
     }

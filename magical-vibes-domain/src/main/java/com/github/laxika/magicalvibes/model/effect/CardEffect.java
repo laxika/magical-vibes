@@ -72,14 +72,6 @@ public interface CardEffect {
     default boolean targetChosenByAnOpponent() { return false; }
 
     /**
-     * Returns whether this effect's two targets are chosen one after the other as its triggered ability goes on the
-     * stack, the second judged against the first ("target creature you control and target creature an opponent
-     * controls with power less than or equal to that creature's power", Spawnbroker; "target nonland permanent you
-     * control and target nonland permanent an opponent controls with an equal or lesser mana value", Puca's Mischief).
-     */
-    default boolean choosesSecondTargetAgainstFirst() { return false; }
-
-    /**
      * Returns whether a death trigger using this effect has its target chosen, as it is put on the stack, by the
      * controller of its triggering permanent as that permanent last existed on the battlefield (Necrotic Plague's
      * "its controller chooses target creature"), rather than by the ability's controller.

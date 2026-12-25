@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -44,7 +45,7 @@ class PrimeMinistersCabinetRoomTest extends BaseCardTest {
         harness.inMutationScope(() -> GameTestEngineContext.get().getBean(StepTriggerService.class)
                 .handleBeginningOfCombatTriggers(gd));
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, ownCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ownCreature.getId()));
         harness.handlePermanentChosen(player1, opposingCreature.getId());
         harness.passBothPriorities();
 
@@ -60,7 +61,7 @@ class PrimeMinistersCabinetRoomTest extends BaseCardTest {
         harness.inMutationScope(() -> GameTestEngineContext.get().getBean(StepTriggerService.class)
                 .handleBeginningOfCombatTriggers(gd));
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.handlePermanentChosen(player1, opposingCreature.getId());
         harness.passBothPriorities();
 

@@ -26,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({KairiTheSwirlingSky.class, GrizzlyBears.class, HillGiant.class, MindStone.class,
         Shock.class, YavimayaWurm.class, CoilingStalker.class, InvokeDespair.class,
@@ -48,16 +49,13 @@ class KairiTheSwirlingSkyTest extends BaseCardTest {
         killKairi();
         harness.handleListChoice(player1, RETURN_MODE);
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).contains(bears.getId(), giant.getId(), stone.getId(), highManaValue.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).contains(bears.getId(), giant.getId(), stone.getId(), highManaValue.getId());
 
-        harness.handlePermanentChosen(player1, bears.getId());
-        choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).contains(giant.getId(), stone.getId())
-                .doesNotContain(highManaValue.getId());
-
-        harness.handlePermanentChosen(player1, giant.getId());
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1,
+                List.of(bears.getId(), highManaValue.getId()))).isInstanceOf(IllegalStateException.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId(), giant.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).extracting(permanent -> permanent.getId())
@@ -98,7 +96,7 @@ class KairiTheSwirlingSkyTest extends BaseCardTest {
 
         killKairi();
         harness.handleListChoice(player1, RETURN_MODE);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(creature);
@@ -114,9 +112,7 @@ class KairiTheSwirlingSkyTest extends BaseCardTest {
 
         killKairi();
         harness.handleListChoice(player1, RETURN_MODE);
-        harness.handlePermanentChosen(player1, ownCreature.getId());
-        harness.handlePermanentChosen(player1, opposingCreature.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ownCreature.getId(), opposingCreature.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(ownCreature.getCard());
@@ -223,8 +219,7 @@ class KairiTheSwirlingSkyTest extends BaseCardTest {
 
         killKairi();
         harness.handleListChoice(player1, RETURN_MODE);
-        harness.handlePermanentChosen(player1, march.getId());
-        harness.handlePermanentChosen(player1, stone.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(march.getId(), stone.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player2.getId())).extracting(Card::getId)
@@ -252,11 +247,8 @@ class KairiTheSwirlingSkyTest extends BaseCardTest {
 
         killKairi();
         harness.handleListChoice(player1, RETURN_MODE);
-        harness.handlePermanentChosen(player1, hidden.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
-                .contains(giant.getId(), bears.getId());
-        harness.handlePermanentChosen(player1, giant.getId());
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1,
+                List.of(hidden.getId(), giant.getId(), bears.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player2.getId())).extracting(Card::getId)

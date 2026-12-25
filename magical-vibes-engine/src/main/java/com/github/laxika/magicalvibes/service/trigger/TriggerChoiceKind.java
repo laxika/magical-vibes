@@ -10,7 +10,7 @@ public enum TriggerChoiceKind {
     MODE,
     /** Which opponent chooses its target ("any target of an opponent's choice"). */
     CHOOSER,
-    /** Its target, or the targets of its one target group (CR 603.3d). */
+    /** The targets of its next instruction to choose any (CR 603.3d). */
     TARGET;
 
     /** What is asked next for {@code trigger}, a parked triggered ability, after what was chosen for it so far. */

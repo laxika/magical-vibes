@@ -57,7 +57,7 @@ class MutatedCultistTest extends BaseCardTest {
 
     @Test
     void mayBeCastWithoutChoosingATarget() {
-        castCultist(player1.getId());
+        castCultist();
 
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.addMana(player1, ManaColor.GREEN, 1);
@@ -123,7 +123,7 @@ class MutatedCultistTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castCreature(player1, 0);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
         harness.passBothPriorities();
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2);
@@ -155,7 +155,7 @@ class MutatedCultistTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castCreature(player1, 0);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(target);
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -167,12 +167,12 @@ class MutatedCultistTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
     }
 
-    private void castCultist(java.util.UUID targetId) {
+    private void castCultist(java.util.UUID... targetIds) {
         harness.setHand(player1, List.of(new MutatedCultist()));
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castCreature(player1, 0);
-        harness.handlePermanentChosen(player1, targetId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(targetIds));
         harness.passBothPriorities();
         harness.passBothPriorities();
     }

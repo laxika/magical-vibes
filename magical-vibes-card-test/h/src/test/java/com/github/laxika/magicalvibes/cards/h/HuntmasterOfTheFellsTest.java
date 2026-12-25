@@ -66,8 +66,8 @@ class HuntmasterOfTheFellsTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds()).containsExactly(player2.getId());
         harness.handlePermanentChosen(player1, player2.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds()).contains(bear.getId(), player1.getId());
-        harness.handlePermanentChosen(player1, bear.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds()).containsExactly(bear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(player2LifeBefore - 2);
@@ -85,7 +85,7 @@ class HuntmasterOfTheFellsTest extends BaseCardTest {
         advanceToUpkeepAndResolveTransform(player1);
 
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(player2LifeBefore - 2);
@@ -106,10 +106,9 @@ class HuntmasterOfTheFellsTest extends BaseCardTest {
         advanceToUpkeepAndResolveTransform(player1);
 
         harness.handlePermanentChosen(player1, player2.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .contains(opponentSpider.getId(), player1.getId())
-                .doesNotContain(ownBear.getId());
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, ownBear.getId()))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
+                .containsExactly(opponentSpider.getId());
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(ownBear.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 

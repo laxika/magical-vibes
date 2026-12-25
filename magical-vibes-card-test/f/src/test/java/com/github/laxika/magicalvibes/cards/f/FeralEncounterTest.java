@@ -43,7 +43,7 @@ class FeralEncounterTest extends BaseCardTest {
         harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, source.getId());
-        harness.handlePermanentChosen(player1, victim.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(victim.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(victim);
@@ -109,7 +109,7 @@ class FeralEncounterTest extends BaseCardTest {
 
         harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
         harness.handlePermanentChosen(player1, source.getId());
-        harness.handlePermanentChosen(player1, victim.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(victim.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(victim);
@@ -130,7 +130,7 @@ class FeralEncounterTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
         harness.handlePermanentChosen(player1, source.getId());
-        harness.handlePermanentChosen(player1, victim.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(victim.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(victim);
@@ -152,7 +152,7 @@ class FeralEncounterTest extends BaseCardTest {
         harness.handleCardChosen(player1, -1);
         harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
         harness.handlePermanentChosen(player1, source.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(victim);

@@ -87,7 +87,7 @@ class VanilleCheerfulLCieTest extends BaseCardTest {
         harness.runStateBasedActions();
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, destroyed.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(returned.getId()));
+        harness.handlePermanentChosen(player1, returned.getId());
 
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
@@ -155,11 +155,11 @@ class VanilleCheerfulLCieTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handlePermanentChosen(player1, destroyed.getId());
-        PendingInteraction.MultiPermanentChoice graveyardChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice graveyardChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(graveyardChoice).isNotNull();
-        assertThat(graveyardChoice.validCardIds()).containsExactly(returned.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(returned.getId()));
+        assertThat(graveyardChoice.validIds()).containsExactly(returned.getId());
+        harness.handlePermanentChosen(player1, returned.getId());
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -352,7 +352,7 @@ class VanilleCheerfulLCieTest extends BaseCardTest {
         harness.runStateBasedActions();
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, destroyed.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(returned.getId()));
+        harness.handlePermanentChosen(player1, returned.getId());
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
 

@@ -27,10 +27,8 @@ class FiligreeVectorTest extends BaseCardTest {
         Permanent spellbook = harness.addToBattlefieldAndReturn(player1, new Spellbook());
         harness.castFromHand(player1, new FiligreeVector(), "{3}{W}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, bears.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
-        harness.handlePermanentChosen(player1, spellbook.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(spellbook.getId()));
         harness.passBothPriorities();
 
         assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isOne();
@@ -43,10 +41,8 @@ class FiligreeVectorTest extends BaseCardTest {
         Permanent ornithopter = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
         harness.castFromHand(player1, new FiligreeVector(), "{3}{W}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, ornithopter.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
-        harness.handlePermanentChosen(player1, ornithopter.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ornithopter.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(ornithopter.getId()));
         harness.passBothPriorities();
 
         assertThat(ornithopter.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isOne();
@@ -88,8 +84,8 @@ class FiligreeVectorTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent vector = gd.playerBattlefields.get(player1.getId()).getFirst();
         // Each group closes by itself once Filigree Vector, its only legal target, has been chosen
-        harness.handlePermanentChosen(player1, vector.getId());
-        harness.handlePermanentChosen(player1, vector.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(vector.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(vector.getId()));
         harness.passBothPriorities();
 
         assertThat(vector.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isOne();
@@ -125,8 +121,8 @@ class FiligreeVectorTest extends BaseCardTest {
     void canChooseNoEtbTargets() {
         harness.castFromHand(player1, new FiligreeVector(), "{3}{W}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         Permanent vector = gd.playerBattlefields.get(player1.getId()).getFirst();
@@ -141,10 +137,8 @@ class FiligreeVectorTest extends BaseCardTest {
         Permanent second = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.castFromHand(player1, new FiligreeVector(), "{3}{W}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isOne();
@@ -159,9 +153,8 @@ class FiligreeVectorTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new Ornithopter());
         harness.castFromHand(player1, new FiligreeVector(), "{3}{W}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
-        harness.handlePermanentChosen(player1, artifact.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.passBothPriorities();
 
         assertThat(artifact.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -219,11 +212,8 @@ class FiligreeVectorTest extends BaseCardTest {
                 .toList();
         harness.castFromHand(player1, new FiligreeVector(), "{3}{W}");
         harness.passBothPriorities();
-        for (Permanent creature : creatures) {
-            harness.handlePermanentChosen(player1, creature.getId());
-        }
-        harness.handlePermanentChosen(player1, player1.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, creatures.stream().map(Permanent::getId).toList());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(creatures).allSatisfy(creature ->
@@ -238,11 +228,8 @@ class FiligreeVectorTest extends BaseCardTest {
                 .toList();
         harness.castFromHand(player1, new FiligreeVector(), "{3}{W}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
-        for (Permanent artifact : artifacts) {
-            harness.handlePermanentChosen(player1, artifact.getId());
-        }
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
+        harness.handleMultiplePermanentsChosen(player1, artifacts.stream().map(Permanent::getId).toList());
         harness.passBothPriorities();
 
         assertThat(artifacts).allSatisfy(artifact ->

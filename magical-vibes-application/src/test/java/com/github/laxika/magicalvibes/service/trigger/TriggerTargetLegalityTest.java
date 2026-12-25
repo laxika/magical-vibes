@@ -1,7 +1,14 @@
 package com.github.laxika.magicalvibes.service.trigger;
 
+import com.github.laxika.magicalvibes.model.filter.TargetFilter;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
+import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -31,13 +38,15 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DisplayName("The legal targets and modes of a triggered ability going on the stack")
-@CardUsed(GrizzlyBears.class)
+@CardUsed({GrizzlyBears.class, HillGiant.class})
 class TriggerTargetLegalityTest extends BaseCardTest {
 
     private static final PermanentPredicateTargetFilter YOURS = new PermanentPredicateTargetFilter(
@@ -62,12 +71,45 @@ class TriggerTargetLegalityTest extends BaseCardTest {
         return entry;
     }
 
+    /** An ability whose {@code effect} acts on {@code minTargets} to {@code maxTargets} targets. */
+    private StackEntry trigger(MultiTargetConstraint constraint, int minTargets, int maxTargets, CardEffect effect) {
+        Card source = new Card();
+        source.setName("Test Source");
+        source.setMultiTargetConstraint(constraint);
+        source.target(null, minTargets, maxTargets).bindEffect(effect);
+        return TestStackDoor.triggered(source, player1.getId(), "Test trigger", List.of(effect));
+    }
+
     private static StackEntry onStack(StackEntryType type, UUID controllerId) {
         return new StackEntry(type, new GrizzlyBears(), controllerId, "On the stack", List.of());
     }
 
     private boolean legal(ChooseOneEffect.ChooseOneOption mode) {
         return legality.hasLegalMode(gd, trigger, mode);
+    }
+
+    private TriggerTargetLegality.TargetChoice next(StackEntry parked) {
+        return legality.nextTargetChoice(gd, parked, TriggerTargetLegality.instructionsOf(parked));
+    }
+
+    private List<UUID> ids(StackEntry parked) {
+        return next(parked).ids();
+    }
+
+    /** An ability that destroys what each of {@code groups} targets. */
+    private StackEntry destroying(Consumer<Card> restriction, TargetFilter... groups) {
+        Card source = new Card();
+        source.setName("Test Source");
+        restriction.accept(source);
+        List<CardEffect> effects = new ArrayList<>();
+        for (TargetFilter filter : groups) {
+            CardEffect destroy = new DestroyTargetPermanentEffect();
+            source.target(filter).bindEffect(destroy);
+            effects.add(destroy);
+        }
+        StackEntry entry = TestStackDoor.triggered(source, player1.getId(), "Test trigger", effects);
+        entry.setParkedAtStackDoor(true);
+        return entry;
     }
 
     @Test
@@ -122,7 +164,9 @@ class TriggerTargetLegalityTest extends BaseCardTest {
     @Test
     @DisplayName("A mode that targets a card in your graveyard needs one there")
     void graveyardModeNeedsACard() {
-        var mode = new ChooseOneEffect.ChooseOneOption("Return", new DestroyTargetPermanentEffect(),
+        var mode = new ChooseOneEffect.ChooseOneOption("Return", ReturnCardFromGraveyardEffect.builder()
+                .destination(GraveyardChoiceDestination.HAND).source(GraveyardSearchScope.CONTROLLERS_GRAVEYARD)
+                .targetGraveyard(true).build(),
                 new GraveyardCardPredicateTargetFilter(null, GraveyardSearchScope.CONTROLLERS_GRAVEYARD));
         harness.setGraveyard(player2, List.of(new GrizzlyBears()));
 
@@ -140,10 +184,10 @@ class TriggerTargetLegalityTest extends BaseCardTest {
         StackEntry destroy = trigger(List.of(new DestroyTargetPermanentEffect()));
         destroy.setTargetFilter(NOT_YOURS);
 
-        assertThat(legality.candidates(gd, destroy).ids()).containsExactly(theirs.getId());
+        assertThat(ids(destroy)).containsExactly(theirs.getId());
         destroy.setTargetFilter(YOURS);
-        assertThat(legality.candidates(gd, destroy).ids()).containsExactly(mine.getId());
-        assertThat(legality.candidates(gd, trigger(List.of(new GainLifeEffect(1, Subjects.targetPlayer())))).ids())
+        assertThat(ids(destroy)).containsExactly(mine.getId());
+        assertThat(ids(trigger(List.of(new GainLifeEffect(1, Subjects.targetPlayer())))))
                 .containsExactlyInAnyOrder(player1.getId(), player2.getId());
     }
 
@@ -156,8 +200,135 @@ class TriggerTargetLegalityTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 10);
 
-        assertThat(legality.candidates(gd, gain).ids()).isEmpty();
+        assertThat(ids(gain)).isEmpty();
         gain.setProgress(TriggerChoices.NONE.withChooser(player2.getId()));
-        assertThat(legality.candidates(gd, gain).ids()).containsExactly(player1.getId());
+        assertThat(ids(gain)).containsExactly(player1.getId());
+    }
+
+    @Test
+    @DisplayName("A target group whose effect the ability lacks asks for no target")
+    void groupWithoutItsEffectIsNoInstruction() {
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        Permanent theirs = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        StackEntry both = destroying(card -> { }, YOURS, NOT_YOURS);
+        assertThat(TriggerTargetLegality.instructionsOf(both)).hasSize(2);
+
+        both.replaceEffectsToResolve(List.of(both.getEffectsToResolve().getLast()));
+
+        assertThat(TriggerTargetLegality.instructionsOf(both)).hasSize(1);
+        assertThat(ids(both)).containsExactly(theirs.getId());
+    }
+
+    @Test
+    @DisplayName("Another instruction's target can't be chosen again, unless the card lets its instructions share targets")
+    void instructionsShareTargetsOnlyWhereTheCardSaysSo() {
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        StackEntry distinct = destroying(card -> { }, YOURS, YOURS);
+        StackEntry shared = destroying(card -> card.setAllowSharedTargets(true), YOURS, YOURS);
+        distinct.setProgress(TriggerChoices.NONE.withTargets(List.of(first.getId())));
+        shared.setProgress(TriggerChoices.NONE.withTargets(List.of(first.getId())));
+
+        assertThat(ids(distinct)).containsExactly(second.getId());
+        assertThat(ids(shared)).containsExactlyInAnyOrder(first.getId(), second.getId());
+    }
+
+    @Test
+    @DisplayName("A first target is offered only while it leaves a legal one for a later instruction")
+    void firstTargetLeavesALegalSecondOne() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent giant = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+        Permanent theirs = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+        StackEntry exchange = destroying(card -> card.setMultiTargetConstraint(
+                MultiTargetConstraint.POWER_AT_MOST_FIRST_TARGET), YOURS, NOT_YOURS);
+
+        assertThat(ids(exchange)).containsExactly(giant.getId()).doesNotContain(bears.getId());
+
+        exchange.setProgress(TriggerChoices.NONE.withTargets(List.of(giant.getId())));
+        assertThat(ids(exchange)).containsExactly(theirs.getId());
+    }
+
+    @Test
+    @DisplayName("A first target isn't offered when two later instructions would need the same one")
+    void firstTargetLeavesOneForEachLaterInstruction() {
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        StackEntry three = destroying(card -> { }, YOURS, YOURS, YOURS);
+        assertThat(ids(three)).isEmpty();
+
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        assertThat(ids(three)).hasSize(3);
+    }
+
+    @Test
+    @DisplayName("A target only another ability of the card reads isn't asked for")
+    void targetOfAnotherAbilityIsNotAskedFor() {
+        Card source = new Card();
+        source.setName("Test Source");
+        source.target(YOURS);
+        source.target(NOT_YOURS).bindEffect(new DestroyTargetPermanentEffect());
+        StackEntry gain = TestStackDoor.triggered(source, player1.getId(), "Test trigger",
+                List.of(new GainLifeEffect(1, Subjects.targetPlayer())));
+
+        assertThat(TriggerTargetLegality.instructionsOf(gain)).singleElement()
+                .satisfies(instruction -> assertThat(instruction.group()).isNull());
+    }
+
+    @Test
+    @DisplayName("\"Up to one target\" can't be the only legal target of a later instruction")
+    void optionalTargetLeavesTheRequiredOne() {
+        Permanent only = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Card source = new Card();
+        source.setName("Test Source");
+        CardEffect first = new DestroyTargetPermanentEffect();
+        CardEffect second = new DestroyTargetPermanentEffect();
+        source.target(YOURS, 0, 1).bindEffect(first);
+        source.target(YOURS).bindEffect(second);
+        StackEntry parked = TestStackDoor.triggered(source, player1.getId(), "Test trigger", List.of(first, second));
+
+        assertThat(ids(parked)).isEmpty();
+        assertThat(next(parked).minTargets()).isZero();
+
+        parked.setProgress(TriggerChoices.NONE.withTargets(List.of()));
+        assertThat(ids(parked)).containsExactly(only.getId());
+    }
+
+    @Test
+    @DisplayName("\"For each player\" asks for as many targets as players, and offers none when a player has none")
+    void onePerPlayerNeedsATargetOfEach() {
+        Permanent mine = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        StackEntry each = trigger(MultiTargetConstraint.ONE_PER_PLAYER, 0, 99, new DestroyTargetPermanentEffect());
+
+        assertThat(ids(each)).isEmpty();
+        assertThat(next(each).minTargets()).isEqualTo(2);
+
+        Permanent theirs = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        assertThat(ids(each)).hasSize(3);
+        assertThat(legality.refusal(gd, each, List.of(mine.getId(), theirs.getId()))).isEmpty();
+        assertThat(legality.refusal(gd, each, next(each).ids().subList(0, 2))).isPresent();
+    }
+
+    @Test
+    @DisplayName("\"For each player, if able\" asks for a target of each player who has one")
+    void onePerControllerIfAbleNeedsEveryPlayerWithACandidate() {
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        StackEntry each = trigger(MultiTargetConstraint.ONE_PER_CONTROLLER_IF_ABLE, 0, 99, new DestroyTargetPermanentEffect());
+
+        assertThat(next(each).minTargets()).isEqualTo(1);
+        assertThat(next(each).maxTargets()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Damage divided among any number of targets has at most as many targets as damage (CR 601.2d)")
+    void dividedAmountCapsTheTargets() {
+        for (int i = 0; i < 4; i++) {
+            harness.addToBattlefield(player2, new GrizzlyBears());
+        }
+        StackEntry parked = trigger(null, 1, 99, DealDividedDamageEffect.chosenAmongAnyTargetsAtResolution(new Fixed(3)));
+
+        assertThat(next(parked).minTargets()).isEqualTo(1);
+        assertThat(next(parked).maxTargets()).isEqualTo(3);
+        assertThat(legality.divisionOf(gd, parked).total()).isEqualTo(3);
     }
 }

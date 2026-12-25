@@ -42,11 +42,10 @@ class JaheiraHarperEmissaryTest extends BaseCardTest {
         activateSpecialization(jaheira, 0, new Plains());
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(artifact.getId());
-        harness.handlePermanentChosen(player1, artifact.getId());
-        harness.handlePermanentChosen(player1, firstCreature.getId());
-        harness.handlePermanentChosen(player1, secondCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(firstCreature.getId(), secondCreature.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Mind Stone");
@@ -237,10 +236,9 @@ class JaheiraHarperEmissaryTest extends BaseCardTest {
 
         activateSpecialization(jaheira, 0, new Plains());
         skipOptionalArtifactTarget();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(creature.getId()).doesNotContain(jaheira.getId());
-        harness.handlePermanentChosen(player1, creature.getId());
-        skipOptionalArtifactTarget();
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Mind Stone");
@@ -336,10 +334,10 @@ class JaheiraHarperEmissaryTest extends BaseCardTest {
     }
 
     private void skipOptionalArtifactTarget() {
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         if (choice != null) {
-            harness.handlePermanentChosen(player1, player1.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of());
         }
     }
 }

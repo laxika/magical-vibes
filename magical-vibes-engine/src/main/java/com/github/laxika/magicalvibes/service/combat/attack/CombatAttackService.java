@@ -51,7 +51,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSourceCardPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.GraveyardTargetingService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
@@ -148,7 +147,6 @@ public class CombatAttackService {
     private final CombatCostPaymentService combatCostPaymentService;
     private final GraveyardTargetingService graveyardTargetingService;
     private final com.github.laxika.magicalvibes.service.effect.GrantedTriggeredAbilitySupport grantedTriggeredAbilitySupport;
-    private final ETBTokenTargetService etbTokenTargetService;
     private final StaticEffectConditionResolver staticEffectConditionResolver;
     private final CardCatalog cardCatalog;
     private final TriggeredAbilityStackService triggeredAbilityStackService;

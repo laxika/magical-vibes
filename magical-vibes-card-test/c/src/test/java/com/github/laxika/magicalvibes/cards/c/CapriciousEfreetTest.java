@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.cards.m.Mountain;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -64,9 +65,9 @@ class CapriciousEfreetTest extends BaseCardTest {
         harness.clearMessages();
         harness.handlePermanentChosen(player1, bears.getId());
 
-        // The targets you don't control are chosen one at a time
+        // The targets you don't control are chosen together
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PermanentChoice.class);
+                .isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
         assertThat(harness.getConn1().getMessagesContaining("\"type\":\"INTERACTION_PROMPT\""))
                 .hasSize(1);
     }
@@ -81,7 +82,7 @@ class CapriciousEfreetTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.handlePermanentChosen(player1, bears.getId());
         harness.clearMessages();
-        harness.handlePermanentChosen(player1, player1.getId()); // no targets you don't control
+        harness.handleMultiplePermanentsChosen(player1, List.of()); // no targets you don't control
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getTargetIds())
@@ -99,7 +100,7 @@ class CapriciousEfreetTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.handlePermanentChosen(player1, bears.getId());
-        harness.handlePermanentChosen(player1, hillGiant.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(hillGiant.getId()));
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getTargetIds())
@@ -116,8 +117,7 @@ class CapriciousEfreetTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.handlePermanentChosen(player1, bears.getId());
-        harness.handlePermanentChosen(player1, hillGiant.getId());
-        harness.handlePermanentChosen(player1, bears2.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(hillGiant.getId(), bears2.getId()));
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getTargetIds())
@@ -151,7 +151,7 @@ class CapriciousEfreetTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.handlePermanentChosen(player1, bears.getId());
-        harness.handlePermanentChosen(player1, hillGiant.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(hillGiant.getId()));
 
         int totalBefore = gd.playerBattlefields.get(player1.getId()).size()
                 + gd.playerBattlefields.get(player2.getId()).size();
@@ -283,7 +283,7 @@ class CapriciousEfreetTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.handlePermanentChosen(player1, efreet.getId());
-        harness.handlePermanentChosen(player1, bear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(efreet);
         gd.playerBattlefields.get(player2.getId()).remove(bear);
         gd.playerBattlefields.get(player1.getId()).add(bear);
@@ -301,7 +301,7 @@ class CapriciousEfreetTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.handlePermanentChosen(player1, efreet.getId());
-        harness.handlePermanentChosen(player1, bear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(efreet);
 
         harness.passBothPriorities();

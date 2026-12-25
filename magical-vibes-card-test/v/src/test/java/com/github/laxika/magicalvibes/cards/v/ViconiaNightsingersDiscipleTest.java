@@ -147,8 +147,8 @@ class ViconiaNightsingersDiscipleTest extends BaseCardTest {
         exileWithViconia(creature);
         exileWithViconia(instant);
         specialize(new Island(), 2);
-        harness.handlePermanentChosen(player1, creature.getId());
-        harness.handlePermanentChosen(player1, instant.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(instant.getId()));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Steadfast Paladin");
@@ -194,8 +194,8 @@ class ViconiaNightsingersDiscipleTest extends BaseCardTest {
         exileWithViconia(instant);
         specialize(new Island(), 2);
 
-        harness.handlePermanentChosen(player1, player1.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Viconia, Disciple of Arcana");
@@ -278,7 +278,7 @@ class ViconiaNightsingersDiscipleTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(creature));
         exileWithViconia(creature);
         specialize(new Island(), 2);
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         harness.addMana(player1, ManaColor.BLACK, 3);

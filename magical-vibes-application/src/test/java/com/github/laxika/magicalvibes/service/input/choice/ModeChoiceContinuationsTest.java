@@ -86,7 +86,7 @@ class ModeChoiceContinuationsTest {
         private ChoiceContext.TriggeredModalChoice choice(ChooseOneEffect effect,
                 List<ChooseOneEffect.ChooseOneOption> chosen) {
             StackEntry trigger = TestStackDoor.triggered(source, alice.getId(), "Modal", List.of());
-            trigger.setProgress(new TriggerChoices(effect, chosen, null));
+            trigger.setProgress(new TriggerChoices(effect, chosen, null, List.of()));
             return new ChoiceContext.TriggeredModalChoice(trigger);
         }
 

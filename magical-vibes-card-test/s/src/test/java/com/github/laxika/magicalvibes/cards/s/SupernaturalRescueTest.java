@@ -36,9 +36,8 @@ class SupernaturalRescueTest extends BaseCardTest {
         harness.passPriority(player2);
 
         harness.castEnchantment(player1, 0, enchanted.getId());
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, firstOpponent.getId());
-        harness.handlePermanentChosen(player1, secondOpponent.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(firstOpponent.getId(), secondOpponent.getId()));
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -80,9 +79,9 @@ class SupernaturalRescueTest extends BaseCardTest {
 
         harness.castEnchantment(player1, 0, enchanted.getId());
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, enchanted.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(enchanted.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Invalid permanent");
+                .hasMessageContaining("Invalid selection");
     }
 
     @Test
@@ -93,7 +92,7 @@ class SupernaturalRescueTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 4);
 
         harness.castEnchantment(player1, 0, enchanted.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -113,8 +112,7 @@ class SupernaturalRescueTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 4);
 
         harness.castEnchantment(player1, 0, enchanted.getId());
-        harness.handlePermanentChosen(player1, chosen.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(chosen.getId()));
         harness.passBothPriorities();
 
         assertThat(chosen.isTapped()).isTrue();

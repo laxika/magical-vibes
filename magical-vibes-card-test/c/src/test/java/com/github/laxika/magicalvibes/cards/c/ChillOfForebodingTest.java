@@ -64,8 +64,7 @@ class ChillOfForebodingTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, mothman.getId());
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(mothman.getId(), bears.getId()));
         assertThat(gd.stack).hasSize(1);
         resolveAllTriggers();
 

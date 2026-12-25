@@ -11,6 +11,8 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({PolukranosWorldEater.class, VoyagingSatyr.class})
@@ -27,10 +29,8 @@ class PolukranosWorldEaterTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 2, null);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
-        harness.handlePermanentChosen(player1, firstBears.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
-        harness.handlePermanentChosen(player1, secondBears.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
+        harness.handleMultiplePermanentsChosen(player1, List.of(firstBears.getId(), secondBears.getId()));
 
         PendingInteraction.XValueChoice allocation =
                 gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class);
@@ -101,7 +101,7 @@ class PolukranosWorldEaterTest extends BaseCardTest {
         harness.passBothPriorities();
 
         // Choosing oneself finishes the choice of targets.
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();

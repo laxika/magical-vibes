@@ -89,10 +89,10 @@ class OodSphereTest extends BaseCardTest {
         harness.inMutationScope(() -> planar.chaos(gd));
         harness.beginTriggerChoices();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validIds()).containsExactlyInAnyOrder(target.getId(), player1.getId());
-        harness.handlePermanentChosen(player1, target.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).containsExactly(target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
     }
 }

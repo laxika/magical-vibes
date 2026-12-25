@@ -210,6 +210,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
+import java.util.function.ToIntBiFunction;
 
 @Service
 @RequiredArgsConstructor
@@ -2787,8 +2788,8 @@ public class TargetLegalityService {
                  ONE_PER_CONTROLLER_IF_ABLE, ONE_PER_OPPONENT, ONE_PER_OPPONENT_IF_ABLE,
                  AT_MOST_ONE_INSTANT_AND_ONE_SORCERY -> ConstraintPairs.EVERY_PAIR;
             case CONTROLLED_BY_FIRST_TARGET, CONTROLLED_BY_PLAYER_DAMAGED_BY_FIRST_TARGET_THIS_COMBAT,
-                 ATTACHED_TO_FIRST_TARGET, BLOCKED_BY_FIRST_TARGET, SAME_CREATURE_OR_LAND_TYPE_AS_FIRST_AURA_HOST ->
-                    ConstraintPairs.WITH_FIRST_TARGET;
+                 ATTACHED_TO_FIRST_TARGET, BLOCKED_BY_FIRST_TARGET, SAME_CREATURE_OR_LAND_TYPE_AS_FIRST_AURA_HOST,
+                 MANA_VALUE_AT_MOST_FIRST_TARGET, POWER_AT_MOST_FIRST_TARGET -> ConstraintPairs.WITH_FIRST_TARGET;
             default -> ConstraintPairs.NONE;
         };
     }
@@ -3371,18 +3372,6 @@ public class TargetLegalityService {
      * Validates one target of a graveyard target group: the card must still be in a graveyard the
      * group's scope allows and match the group's card filter.
      */
-    /** Checks restrictions carried by the effects bound to one triggered graveyard target group. */
-    public Optional<GameText> checkTriggeredGraveyardTarget(GameData gameData, Card sourceCard,
-                                                         List<CardEffect> effects, UUID targetId,
-                                                         UUID controllerId, UUID sourcePermanentId,
-                                                         int xValue) {
-        Permanent source = sourcePermanentId == null ? null
-                : gameQueryService.findPermanentById(gameData, sourcePermanentId);
-        return targetValidationService.checkEffectTargets(effects,
-                new TargetValidationContext(gameData, targetId, Zone.GRAVEYARD,
-                        sourceCard, xValue, controllerId, source, sourcePermanentId, null));
-    }
-
     private Optional<GameText> checkGraveyardCardTarget(GameData gameData, Card card,
                                                         GraveyardCardPredicateTargetFilter filter,
                                                         UUID targetId, UUID controllerId) {
@@ -3526,6 +3515,14 @@ public class TargetLegalityService {
         if (constraint == MultiTargetConstraint.BLOCKED_BY_FIRST_TARGET) {
             return checkBlockedByFirstTarget(gameData, targetIds);
         }
+        if (constraint == MultiTargetConstraint.MANA_VALUE_AT_MOST_FIRST_TARGET) {
+            return checkAtMostFirstTarget(gameData, targetIds, gameQueryService::getPermanentManaValue,
+                    "Target must have mana value less than or equal to the first target's");
+        }
+        if (constraint == MultiTargetConstraint.POWER_AT_MOST_FIRST_TARGET) {
+            return checkAtMostFirstTarget(gameData, targetIds, gameQueryService::getEffectivePower,
+                    "Target must have power less than or equal to the first target's");
+        }
         if (constraint == MultiTargetConstraint.AT_MOST_TWO_CREATURES_AND_TWO_LANDS) {
             return refuseUnless(fitsAtMostTwoCreaturesAndTwoLands(gameData, targetIds),
                     "Must target at most two creatures and at most two lands");
@@ -3552,7 +3549,8 @@ public class TargetLegalityService {
                 || constraint == MultiTargetConstraint.DIFFERENT_CONTROLLERS
                 || constraint == MultiTargetConstraint.ONE_PER_CONTROLLER_IF_ABLE
                 || constraint == MultiTargetConstraint.ONE_PER_OPPONENT
-                || constraint == MultiTargetConstraint.ONE_PER_OPPONENT_IF_ABLE) {
+                || constraint == MultiTargetConstraint.ONE_PER_OPPONENT_IF_ABLE
+                || constraint == MultiTargetConstraint.ONE_PER_PLAYER) {
             return checkAtMostOnePerController(gameData, targetIds);
         }
         if (constraint == MultiTargetConstraint.AT_MOST_ONE_INSTANT_AND_ONE_SORCERY) {
@@ -3621,6 +3619,7 @@ public class TargetLegalityService {
                     case CONTROLLED_BY_FIRST_TARGET,
                          CONTROLLED_BY_PLAYER_DAMAGED_BY_FIRST_TARGET_THIS_COMBAT,
                          ATTACHED_TO_FIRST_TARGET, BLOCKED_BY_FIRST_TARGET,
+                         MANA_VALUE_AT_MOST_FIRST_TARGET, POWER_AT_MOST_FIRST_TARGET,
                          AT_MOST_TWO_CREATURES_AND_TWO_LANDS,
                          AT_MOST_TWO_CREATURES_AND_TWO_PLAYERS,
                          AT_MOST_ONE_ARTIFACT_ONE_CREATURE_AND_ONE_LAND,
@@ -3804,10 +3803,7 @@ public class TargetLegalityService {
     private Optional<GameText> checkAtMostOnePerController(GameData gameData, List<UUID> targetIds) {
         Set<UUID> controllers = new HashSet<>();
         for (UUID targetId : targetIds) {
-            UUID controllerId = gameQueryService.findPermanentController(gameData, targetId);
-            if (controllerId == null) {
-                controllerId = gameQueryService.findGraveyardOwnerById(gameData, targetId);
-            }
+            UUID controllerId = controllerOfTarget(gameData, targetId);
             if (controllerId != null && !controllers.add(controllerId)) {
                 return Optional.of(GameText.plain("May target at most one permanent per controller"));
             }
@@ -4022,6 +4018,19 @@ public class TargetLegalityService {
         return Optional.empty();
     }
 
+    /** Refuses a permanent among {@code targetIds} whose {@code value} is greater than the first one's. */
+    private Optional<GameText> checkAtMostFirstTarget(GameData gameData, List<UUID> targetIds,
+                                                      ToIntBiFunction<GameData, Permanent> value, String refusal) {
+        Permanent first = targetIds.size() < 2 ? null
+                : gameQueryService.findPermanentById(gameData, targetIds.getFirst());
+        if (first == null) {
+            return refuseUnless(targetIds.size() < 2, refusal);
+        }
+        int limit = value.applyAsInt(gameData, first);
+        return refuseUnless(targetIds.stream().skip(1).map(id -> gameQueryService.findPermanentById(gameData, id))
+                .allMatch(target -> target != null && value.applyAsInt(gameData, target) <= limit), refusal);
+    }
+
     private Optional<GameText> checkControlledByPlayerDamagedByFirstTargetThisCombat(
             GameData gameData, List<UUID> targetIds) {
         if (targetIds.size() < 2) {
@@ -4039,7 +4048,8 @@ public class TargetLegalityService {
         return Optional.empty();
     }
 
-    private UUID controllerForMultiTargetConstraint(GameData gameData, UUID targetId) {
+    /** The player {@code targetId} is, who controls it, or in whose graveyard it is; {@code null} for none. */
+    public UUID controllerOfTarget(GameData gameData, UUID targetId) {
         if (gameData.playerIds.contains(targetId)) {
             return targetId;
         }
@@ -4372,7 +4382,7 @@ public class TargetLegalityService {
                     // changed controllers becomes illegal, the player stays a legal target.
                     UUID requiredControllerId = declaredTargetIds.getFirst();
                     for (int i = 0; i < declaredTargetIds.size(); i++) {
-                        UUID targetControllerId = controllerForMultiTargetConstraint(gameData, declaredTargetIds.get(i));
+                        UUID targetControllerId = controllerOfTarget(gameData, declaredTargetIds.get(i));
                         if (targetLegal[i] && !java.util.Objects.equals(requiredControllerId, targetControllerId)) {
                             targetLegal[i] = false;
                             entry.markTargetIllegal(i);
@@ -4389,7 +4399,7 @@ public class TargetLegalityService {
                     UUID requiredControllerId = gameQueryService.findPermanentController(
                             gameData, declaredTargetIds.getFirst());
                     for (int i = 1; i < declaredTargetIds.size(); i++) {
-                        UUID targetControllerId = controllerForMultiTargetConstraint(gameData, declaredTargetIds.get(i));
+                        UUID targetControllerId = controllerOfTarget(gameData, declaredTargetIds.get(i));
                         if (targetLegal[i] && !java.util.Objects.equals(requiredControllerId, targetControllerId)) {
                             targetLegal[i] = false;
                             entry.markTargetIllegal(i);
@@ -4403,7 +4413,7 @@ public class TargetLegalityService {
                     for (int i = 0; i < declaredTargetIds.size(); i++) {
                         if (targetLegal[i]) {
                             legalTargetControllers.add(
-                                    controllerForMultiTargetConstraint(gameData, declaredTargetIds.get(i)));
+                                    controllerOfTarget(gameData, declaredTargetIds.get(i)));
                         }
                     }
                     if (legalTargetControllers.size() > 1) {

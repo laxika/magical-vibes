@@ -37,11 +37,10 @@ class SkirkVolcanistTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .contains(mountain1.getCard(), mountain2.getCard());
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(firstTarget.getId(), secondTarget.getId(), thirdTarget.getId());
-        harness.handlePermanentChosen(player1, firstTarget.getId());
-        harness.handlePermanentChosen(player1, secondTarget.getId());
-        harness.handlePermanentChosen(player1, thirdTarget.getId());
+        harness.handleMultiplePermanentsChosen(player1,
+                List.of(firstTarget.getId(), secondTarget.getId(), thirdTarget.getId()));
 
         PendingInteraction.ColorChoice firstDamageChoice =
                 gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
@@ -69,8 +68,7 @@ class SkirkVolcanistTest extends BaseCardTest {
         harness.turnFaceUp(player1, gd.playerBattlefields.get(player1.getId()).indexOf(volcanist),
                 List.of(mountain1.getId(), mountain2.getId()));
 
-        harness.handlePermanentChosen(player1, target.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
 
         PendingInteraction.ColorChoice damageChoice =
                 gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
@@ -94,9 +92,7 @@ class SkirkVolcanistTest extends BaseCardTest {
         harness.turnFaceUp(player1, gd.playerBattlefields.get(player1.getId()).indexOf(volcanist),
                 List.of(mountain1.getId(), mountain2.getId()));
 
-        harness.handlePermanentChosen(player1, firstTarget.getId());
-        harness.handlePermanentChosen(player1, secondTarget.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(firstTarget.getId(), secondTarget.getId()));
 
         PendingInteraction.ColorChoice firstDamageChoice =
                 gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
@@ -189,9 +185,7 @@ class SkirkVolcanistTest extends BaseCardTest {
 
         harness.turnFaceUp(player1, gd.playerBattlefields.get(player1.getId()).indexOf(volcanist),
                 List.of(mountain1.getId(), mountain2.getId()));
-        harness.handlePermanentChosen(player1, firstTarget.getId());
-        harness.handlePermanentChosen(player1, secondTarget.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(firstTarget.getId(), secondTarget.getId()));
         harness.handleListChoice(player1, "2");
         harness.handleListChoice(player1, "1");
 
@@ -214,8 +208,7 @@ class SkirkVolcanistTest extends BaseCardTest {
 
         harness.turnFaceUp(player1, gd.playerBattlefields.get(player1.getId()).indexOf(volcanist),
                 List.of(mountain1.getId(), mountain2.getId()));
-        harness.handlePermanentChosen(player1, target.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.handleListChoice(player1, "3");
 
         harness.setHand(player2, List.of(new Shock()));
@@ -238,10 +231,10 @@ class SkirkVolcanistTest extends BaseCardTest {
         harness.turnFaceUp(player1, gd.playerBattlefields.get(player1.getId()).indexOf(volcanist),
                 List.of(mountain1.getId(), mountain2.getId()));
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(volcanist.getId())
                 .doesNotContain(opposingMountain.getId(), player2.getId());
-        harness.handlePermanentChosen(player1, volcanist.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(volcanist.getId()));
         harness.handleListChoice(player1, "3");
         harness.passBothPriorities();
 

@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
-import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
@@ -519,84 +518,6 @@ class MultiPermanentChoiceAiStrategyTest {
     }
 
     @Test
-    @DisplayName("A one-per-graveyard ETB graveyard target group takes the first card of each graveyard")
-    void onePerGraveyardIfAbleTakesOneCardFromEachGraveyard() throws Exception {
-        UUID aiFirst = UUID.randomUUID();
-        UUID aiSecond = UUID.randomUUID();
-        UUID opponentFirst = UUID.randomUUID();
-        UUID opponentSecond = UUID.randomUUID();
-        when(gameQueryService.findGraveyardOwnerById(gameData, aiFirst)).thenReturn(aiPlayerId);
-        when(gameQueryService.findGraveyardOwnerById(gameData, aiSecond)).thenReturn(aiPlayerId);
-        when(gameQueryService.findGraveyardOwnerById(gameData, opponentFirst)).thenReturn(opponentId);
-        when(gameQueryService.findGraveyardOwnerById(gameData, opponentSecond)).thenReturn(opponentId);
-
-        strategy.answer(etbGraveyardGroupChoice(MultiTargetConstraint.ONE_PER_CONTROLLER_IF_ABLE,
-                List.of(aiFirst, aiSecond, opponentFirst, opponentSecond)), context());
-
-        assertChosen(List.of(aiFirst, opponentFirst));
-    }
-
-    @Test
-    @DisplayName("An at-most-one-per-graveyard ETB graveyard target group never takes two cards of one graveyard")
-    void atMostOnePerGraveyardKeepsOneCardPerGraveyard() throws Exception {
-        UUID first = UUID.randomUUID();
-        UUID second = UUID.randomUUID();
-        when(gameQueryService.findGraveyardOwnerById(gameData, first)).thenReturn(opponentId);
-        when(gameQueryService.findGraveyardOwnerById(gameData, second)).thenReturn(opponentId);
-
-        strategy.answer(etbGraveyardGroupChoice(MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER,
-                List.of(first, second)), context());
-
-        assertChosen(List.of(first));
-    }
-
-    @Test
-    @DisplayName("An unconstrained ETB graveyard target group may take several cards of one graveyard")
-    void unconstrainedGraveyardGroupTakesSeveralCards() throws Exception {
-        UUID first = UUID.randomUUID();
-        UUID second = UUID.randomUUID();
-
-        strategy.answer(etbGraveyardGroupChoice(null, List.of(first, second)), context());
-
-        assertChosen(List.of(first, second));
-    }
-
-    @Test
-    @DisplayName("A one-target-per-player trigger takes the AI's weakest and the opponent's strongest permanent")
-    void onePerPlayerTriggerTakesOnePermanentOfEachPlayer() throws Exception {
-        Permanent aiWeak = creature("AI Weak", 1);
-        Permanent aiStrong = creature("AI Strong", 4);
-        Permanent opponentWeak = creature("Opponent Weak", 2);
-        Permanent opponentStrong = creature("Opponent Strong", 5);
-        gameData.playerBattlefields.get(aiPlayerId).addAll(List.of(aiStrong, aiWeak));
-        gameData.playerBattlefields.get(opponentId).addAll(List.of(opponentWeak, opponentStrong));
-        when(gameQueryService.getEffectivePower(gameData, aiWeak)).thenReturn(1);
-        when(gameQueryService.getEffectivePower(gameData, aiStrong)).thenReturn(4);
-        when(gameQueryService.getEffectivePower(gameData, opponentWeak)).thenReturn(2);
-        when(gameQueryService.getEffectivePower(gameData, opponentStrong)).thenReturn(5);
-
-        strategy.answer(onePerPlayerTriggerChoice(List.of(
-                aiStrong.getId(), aiWeak.getId(), opponentWeak.getId(), opponentStrong.getId())), context());
-
-        assertChosen(List.of(aiWeak.getId(), opponentStrong.getId()));
-    }
-
-    @Test
-    @DisplayName("A one-target-per-player trigger never takes two permanents of the opponent")
-    void onePerPlayerTriggerNeverDoublesUpOnTheOpponent() throws Exception {
-        Permanent aiLand = creature("AI Land", 0);
-        Permanent opponentFirst = creature("Opponent First", 0);
-        Permanent opponentSecond = creature("Opponent Second", 0);
-        gameData.playerBattlefields.get(aiPlayerId).add(aiLand);
-        gameData.playerBattlefields.get(opponentId).addAll(List.of(opponentFirst, opponentSecond));
-
-        strategy.answer(onePerPlayerTriggerChoice(List.of(
-                opponentFirst.getId(), opponentSecond.getId(), aiLand.getId())), context());
-
-        assertChosen(List.of(aiLand.getId(), opponentFirst.getId()));
-    }
-
-    @Test
     @DisplayName("A free cast's target group gets at least its least number of targets")
     void freeCastTargetGroupReachesItsMinimum() throws Exception {
         Permanent opposing = creature("Opposing", 2);
@@ -702,32 +623,6 @@ class MultiPermanentChoiceAiStrategyTest {
                         Subjects.eachPlayer())), (UUID) null, (UUID) null);
         return new PendingInteraction.MultiPermanentChoice(aiPlayerId, validIds, validIds.size(),
                 new MultiPermanentChoiceContext.ChoosePermanents(choose, 0), "Choose creatures to keep.");
-    }
-
-    private PendingInteraction.MultiPermanentChoice etbGraveyardGroupChoice(MultiTargetConstraint constraint,
-            List<UUID> cardIds) {
-        Card source = new Card();
-        source.setName("Graveyard-targeting source");
-        source.setMultiTargetConstraint(constraint);
-        var pending = new PermanentChoiceContext.ETBTokenMultiTargetTrigger(source, aiPlayerId, List.of(),
-                UUID.randomUUID(), List.of(), 0, 0);
-        return new PendingInteraction.MultiPermanentChoice(
-                aiPlayerId, List.of(), List.of(), cardIds, cardIds.size(),
-                new MultiPermanentChoiceContext.EtbGraveyardCardTargetGroup(pending),
-                "Choose target cards.");
-    }
-
-    private PendingInteraction.MultiPermanentChoice onePerPlayerTriggerChoice(List<UUID> validIds) {
-        Card source = new Card();
-        source.setName("One-per-player source");
-        source.setMultiTargetConstraint(MultiTargetConstraint.ONE_PER_PLAYER);
-        var pending = new PermanentChoiceContext.TriggerTargetChoice(
-                com.github.laxika.magicalvibes.testutil.TestStackDoor.triggered(source, aiPlayerId, "Trigger",
-                        List.of()));
-        return new PendingInteraction.MultiPermanentChoice(
-                aiPlayerId, validIds, List.of(), gameData.orderedPlayerIds.size(),
-                new MultiPermanentChoiceContext.TriggerTargets(pending, gameData.orderedPlayerIds.size()),
-                "Choose target permanents.");
     }
 
     private static Permanent creatureCosting(String name, String manaCost) {

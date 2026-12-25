@@ -53,11 +53,11 @@ class BarretAvalancheLeaderTest extends BaseCardTest {
 
         advanceToCombat(player1);
 
-        PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(equipment.getId());
-        harness.handlePermanentChosen(player1, equipment.getId());
-        choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validIds()).contains(rebel.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds()).contains(rebel.getId());
         harness.handlePermanentChosen(player1, rebel.getId());
         harness.passBothPriorities();
 
@@ -101,9 +101,9 @@ class BarretAvalancheLeaderTest extends BaseCardTest {
 
         advanceToCombat(player1);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(equipment.getId()).doesNotContain(opposingEquipment.getId());
-        harness.handlePermanentChosen(player1, equipment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactly(barret.getId()).doesNotContain(opposingBarret.getId());
         harness.handlePermanentChosen(player1, barret.getId());
@@ -121,7 +121,7 @@ class BarretAvalancheLeaderTest extends BaseCardTest {
 
         advanceToCombat(player1);
 
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactly(barret.getId());
         harness.handlePermanentChosen(player1, barret.getId());
@@ -169,7 +169,7 @@ class BarretAvalancheLeaderTest extends BaseCardTest {
         equipment.setAttachedTo(blades.getId());
 
         advanceToCombat(player1);
-        harness.handlePermanentChosen(player1, equipment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
         harness.handlePermanentChosen(player1, barret.getId());
         harness.passBothPriorities();
 
@@ -185,7 +185,7 @@ class BarretAvalancheLeaderTest extends BaseCardTest {
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
 
         advanceToCombat(player1);
-        harness.handlePermanentChosen(player1, equipment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
         harness.handlePermanentChosen(player1, barret.getId());
         harness.setHand(player2, List.of(new WordOfSeizing()));
         harness.addMana(player2, ManaColor.RED, 5);
@@ -207,7 +207,7 @@ class BarretAvalancheLeaderTest extends BaseCardTest {
         Permanent blades = addCreatureReady(player1, new LizardBlades());
 
         advanceToCombat(player1);
-        harness.handlePermanentChosen(player1, blades.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(blades.getId()));
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactlyInAnyOrder(barret.getId(), blades.getId());
@@ -225,7 +225,7 @@ class BarretAvalancheLeaderTest extends BaseCardTest {
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
 
         advanceToCombat(player1);
-        harness.handlePermanentChosen(player1, equipment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
         harness.handlePermanentChosen(player1, barret.getId());
         gd.playerBattlefields.get(player1.getId()).remove(barret);
         gd.playerGraveyards.get(player1.getId()).add(barret.getCard());

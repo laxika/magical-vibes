@@ -35,7 +35,7 @@ class VoyagerDrakeTest extends BaseCardTest {
         Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         castVoyagerDrake(List.of("{U}"));
 
-        harness.handlePermanentChosen(player1, bear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, bear, Keyword.FLYING)).isTrue();
@@ -48,8 +48,7 @@ class VoyagerDrakeTest extends BaseCardTest {
         Permanent second = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         castVoyagerDrake(List.of("{U}", "{U}"));
 
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, first, Keyword.FLYING)).isTrue();
@@ -62,7 +61,7 @@ class VoyagerDrakeTest extends BaseCardTest {
         Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         castVoyagerDrake(List.of("{U}"));
 
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -77,8 +76,7 @@ class VoyagerDrakeTest extends BaseCardTest {
         Permanent unchosen = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         castVoyagerDrake(List.of("{U}", "{U}"));
 
-        harness.handlePermanentChosen(player1, chosen.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(chosen.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, chosen, Keyword.FLYING)).isTrue();
@@ -90,7 +88,7 @@ class VoyagerDrakeTest extends BaseCardTest {
     void grantedFlyingEndsAtCleanup() {
         Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         castVoyagerDrake(List.of("{U}"));
-        harness.handlePermanentChosen(player1, bear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         harness.passBothPriorities();
         assertThat(gqs.hasKeyword(gd, bear, Keyword.FLYING)).isTrue();
 
@@ -108,9 +106,7 @@ class VoyagerDrakeTest extends BaseCardTest {
         }
         castVoyagerDrake(Collections.nCopies(101, "{U}"));
 
-        for (Permanent target : targets) {
-            harness.handlePermanentChosen(player1, target.getId());
-        }
+        harness.handleMultiplePermanentsChosen(player1, targets.stream().map(Permanent::getId).toList());
         harness.passBothPriorities();
 
         assertThat(targets).allSatisfy(target ->

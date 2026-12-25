@@ -65,7 +65,8 @@ class CliffsideMarketTest extends BaseCardTest {
 
         PendingInteraction.PermanentChoice firstChoice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(firstChoice.validIds()).contains(first.getId(), second.getId(), land.getId());
+        // The land shares a card type with no other permanent, so it can't be the first target.
+        assertThat(firstChoice.validIds()).contains(first.getId(), second.getId()).doesNotContain(land.getId());
 
         harness.handlePermanentChosen(player1, first.getId());
         PendingInteraction.PermanentChoice secondChoice =

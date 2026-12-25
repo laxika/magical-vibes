@@ -177,7 +177,7 @@ class FavoredEnemyTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .contains("Favored Enemy's ability has no valid targets.");
+                .contains("Favored Enemy's triggered ability has no valid targets.");
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(opposingBears);
         assertThat(opposingBears.getMarkedDamage()).isZero();
     }

@@ -45,8 +45,8 @@ class PhantomBladeTest extends BaseCardTest {
         harness.castCreature(player1, 0);
 
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         Permanent blade = findPermanent(player1, "Phantom Blade");
@@ -81,7 +81,7 @@ class PhantomBladeTest extends BaseCardTest {
     void canAttachWithoutDestroyingACreature() {
         Permanent creature = addCreatureReady(player1);
         Permanent blade = harness.enterBattlefieldAndReturn(player1, new PhantomBlade());
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         assertThat(blade.getAttachedTo()).isEqualTo(creature.getId());
@@ -94,8 +94,8 @@ class PhantomBladeTest extends BaseCardTest {
         Permanent ownCreature = addCreatureReady(player1);
         Permanent opponentCreature = addCreatureReady(player2);
         Permanent blade = harness.enterBattlefieldAndReturn(player1, new PhantomBlade());
-        harness.handlePermanentChosen(player1, player1.getId());
-        harness.handlePermanentChosen(player1, opponentCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId()));
         harness.passBothPriorities();
 
         assertThat(blade.getAttachedTo()).isNull();
@@ -107,8 +107,8 @@ class PhantomBladeTest extends BaseCardTest {
     void canDestroyYourOwnCreatureWithoutAttaching() {
         Permanent creature = addCreatureReady(player1);
         Permanent blade = harness.enterBattlefieldAndReturn(player1, new PhantomBlade());
-        harness.handlePermanentChosen(player1, player1.getId());
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         assertThat(blade.getAttachedTo()).isNull();
@@ -120,8 +120,8 @@ class PhantomBladeTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1);
         Permanent opponentCreature = addCreatureReady(player2);
         Permanent blade = harness.enterBattlefieldAndReturn(player1, new PhantomBlade());
-        harness.handlePermanentChosen(player1, creature.getId());
-        harness.handlePermanentChosen(player1, opponentCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(creature);
         gd.playerGraveyards.get(player1.getId()).add(creature.getCard());
         harness.passBothPriorities();
@@ -135,8 +135,8 @@ class PhantomBladeTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1);
         Permanent opponentCreature = addCreatureReady(player2);
         Permanent blade = harness.enterBattlefieldAndReturn(player1, new PhantomBlade());
-        harness.handlePermanentChosen(player1, creature.getId());
-        harness.handlePermanentChosen(player1, opponentCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(opponentCreature);
         gd.playerGraveyards.get(player2.getId()).add(opponentCreature.getCard());
         harness.passBothPriorities();

@@ -42,7 +42,7 @@ class PitilessFistsTest extends BaseCardTest {
 
         harness.castEnchantment(player1, 0, giant.getId());
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).noneMatch(p -> p.getId().equals(bears.getId()));
@@ -76,7 +76,7 @@ class PitilessFistsTest extends BaseCardTest {
 
         harness.castEnchantment(player1, 0, giant.getId());
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         Permanent aura = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(p -> p.getCard() instanceof PitilessFists).findFirst().orElseThrow();
         harness.castInstant(player1, 0, aura.getId());
@@ -99,7 +99,7 @@ class PitilessFistsTest extends BaseCardTest {
 
         harness.castEnchantment(player1, 0, giant.getId());
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, opponentGiant.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentGiant.getId()));
         harness.passBothPriorities();
 
         assertThat(KeywordActionHistory.fought(gd.turnHistory(), giant.getId())).isTrue();

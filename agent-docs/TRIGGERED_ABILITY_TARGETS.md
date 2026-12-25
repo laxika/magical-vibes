@@ -18,12 +18,12 @@ matched (`RulesEventPipeline` → `TriggerIndex` → `TriggerMatcher`), for abil
 - only after that does it go to the queue its controller orders the simultaneous abilities in.
 
 Valid candidates come from `TriggerTargetCollector` (`service/trigger/`). An ability of several target
-groups is prompted group by group (`ETBTokenTargetService.processNextETBTokenMultiTargetTrigger`), which
+groups is prompted group by group (`TriggerChoiceService`), which
 records each group's count in `StackEntry.targetGroupSizes`, so a declined "up to" group doesn't shift
 the next group's targets. The targets of one group of several targets are announced together in one
-choice (CR 601.2c). Before the first target is asked for, every later required group is checked for
-enough legal targets; if one lacks them the ability is removed unasked (CR 603.3d) rather than after a
-prompt for an earlier optional group (Earth Rumble with no opposing creature).
+choice (CR 601.2c). A target is offered only while it leaves every later required group enough legal
+targets (`TriggerTargetLegality.nextTargetChoice`); if a group lacks them anyway the ability is removed unasked
+(CR 603.3d) rather than after a prompt for an earlier optional group (Earth Rumble with no opposing creature).
 
 ## How a card declares them
 

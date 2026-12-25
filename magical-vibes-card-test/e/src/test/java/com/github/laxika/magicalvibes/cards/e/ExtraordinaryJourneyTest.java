@@ -35,8 +35,7 @@ class ExtraordinaryJourneyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         gs.playCard(gd, player1, 0, 2, null, null);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Redtooth Vanguard");
@@ -57,7 +56,7 @@ class ExtraordinaryJourneyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         gs.playCard(gd, player1, 0, 1, null, null);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, bear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         harness.passBothPriorities();
 
         harness.forceActivePlayer(player2);
@@ -84,9 +83,9 @@ class ExtraordinaryJourneyTest extends BaseCardTest {
         gs.playCard(gd, player1, 0, 1, null, null);
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, forest.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
         harness.assertOnBattlefield(player2, "Forest");
     }
@@ -154,8 +153,7 @@ class ExtraordinaryJourneyTest extends BaseCardTest {
 
         gs.playCard(gd, player1, 0, 2, null, null);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, own.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(own.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Redtooth Vanguard");
@@ -172,7 +170,7 @@ class ExtraordinaryJourneyTest extends BaseCardTest {
 
         gs.playCard(gd, player1, 0, 1, null, null);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, arbor.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(arbor.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Dryad Arbor");

@@ -582,41 +582,24 @@ public sealed interface ChoiceContext {
      * A non-null {@code stackEntryId} names a triggered ability already on the stack whose division
      * is being announced before any player receives priority; the answer is recorded on that entry
      * instead of pushing a new one. {@code spellCast} names the spell cast the division is announced for, a cast-session
-     * cast ({@link PermanentChoiceContext.CastStepTargets}). {@code entryTargetIds} and {@code entryTargetGroupSizes}, when
-     * set, are every target of an ETB ability whose counters are divided among only one of its target
-     * groups (Rhino, Terrible Trampler also destroys a target land), so the ability's stack entry
-     * keeps all of its targets while only {@code targetIds} receive counters. {@code activation} says that it is the
-     * division of the activation {@link GameData#pendingActivation} holds.
+     * cast ({@link PermanentChoiceContext.CastStepTargets}). {@code triggerRecord} is the triggered ability the stack door
+     * parked for its targets and division, which keeps the targets chosen: the counters may be divided among only some
+     * of them (Rhino, Terrible Trampler also destroys a target land). {@code activation} says that it is the division of the activation {@link GameData#pendingActivation} holds.
      */
     record CounterDistributionAssignment(Card sourceCard, UUID controllerId, List<CardEffect> effects,
                                           UUID sourcePermanentId, CounterType counterType,
                                           List<UUID> targetIds, Map<UUID, Integer> assignments, int total,
                                           int nextTargetIndex, boolean allowsPartialDistribution,
                                           PermanentChoiceContext spellCast,
-                                          UUID stackEntryId, List<UUID> entryTargetIds,
-                                          List<Integer> entryTargetGroupSizes,
-                                          StackEntry triggerRecord,
+                                          UUID stackEntryId, StackEntry triggerRecord,
                                           boolean activation) implements ChoiceContext {
-
-        public CounterDistributionAssignment(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                                              UUID sourcePermanentId, CounterType counterType,
-                                              List<UUID> targetIds, Map<UUID, Integer> assignments, int total,
-                                              int nextTargetIndex, boolean allowsPartialDistribution,
-                                              PermanentChoiceContext spellCast,
-                                              UUID stackEntryId, List<UUID> entryTargetIds,
-                                              List<Integer> entryTargetGroupSizes) {
-            this(sourceCard, controllerId, effects, sourcePermanentId, counterType, targetIds, assignments,
-                    total, nextTargetIndex, allowsPartialDistribution, spellCast, stackEntryId, entryTargetIds,
-                    entryTargetGroupSizes, null, false);
-        }
 
         /** The division the activation {@link GameData#pendingActivation} holds waits on (CR 601.2d via 602.2b). */
         public static CounterDistributionAssignment forActivation(Card sourceCard, UUID controllerId,
                 CardEffect division, UUID sourcePermanentId, CounterType counterType, List<UUID> targetIds,
                 int total, boolean allowsPartialDistribution) {
             return new CounterDistributionAssignment(sourceCard, controllerId, List.of(division), sourcePermanentId,
-                    counterType, targetIds, Map.of(), total, 0, allowsPartialDistribution, null, null, null, null,
-                    null, true);
+                    counterType, targetIds, Map.of(), total, 0, allowsPartialDistribution, null, null, null, true);
         }
 
         /**
@@ -626,8 +609,7 @@ public sealed interface ChoiceContext {
         public CounterDistributionAssignment withTriggerRecord(StackEntry record) {
             return new CounterDistributionAssignment(sourceCard, controllerId, effects, sourcePermanentId,
                     counterType, targetIds, assignments, total, nextTargetIndex, allowsPartialDistribution,
-                    spellCast, stackEntryId, entryTargetIds, entryTargetGroupSizes,
-                    record, activation);
+                    spellCast, stackEntryId, record, activation);
         }
 
         public CounterDistributionAssignment(Card sourceCard, UUID controllerId, List<CardEffect> effects,
@@ -637,7 +619,7 @@ public sealed interface ChoiceContext {
                                               PermanentChoiceContext spellCast,
                                               UUID stackEntryId) {
             this(sourceCard, controllerId, effects, sourcePermanentId, counterType, targetIds, assignments,
-                    total, nextTargetIndex, allowsPartialDistribution, spellCast, stackEntryId, null, null);
+                    total, nextTargetIndex, allowsPartialDistribution, spellCast, stackEntryId, null, false);
         }
 
         public CounterDistributionAssignment(Card sourceCard, UUID controllerId, List<CardEffect> effects,
@@ -657,31 +639,17 @@ public sealed interface ChoiceContext {
                     total, nextTargetIndex, allowsPartialDistribution, null);
         }
 
-        public CounterDistributionAssignment(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                                              UUID sourcePermanentId, CounterType counterType,
-                                              List<UUID> targetIds, Map<UUID, Integer> assignments, int total,
-                                              int nextTargetIndex) {
-            this(sourceCard, controllerId, effects, sourcePermanentId, counterType, targetIds, assignments,
-                    total, nextTargetIndex, false);
-        }
-
         public CounterDistributionAssignment {
             effects = List.copyOf(effects);
             targetIds = List.copyOf(targetIds);
             assignments = Map.copyOf(new java.util.LinkedHashMap<>(assignments));
-            entryTargetIds = entryTargetIds == null ? null : List.copyOf(entryTargetIds);
-            entryTargetGroupSizes = entryTargetGroupSizes == null ? null : List.copyOf(entryTargetGroupSizes);
         }
 
-        /**
-         * The same prompt advanced to another target of the division, keeping the targets and target
-         * group sizes of the whole ability.
-         */
+        /** The same prompt advanced to another target of the division. */
         public CounterDistributionAssignment withProgress(Map<UUID, Integer> newAssignments, int newNextTargetIndex) {
             return new CounterDistributionAssignment(sourceCard, controllerId, effects, sourcePermanentId,
                     counterType, targetIds, newAssignments, total, newNextTargetIndex, allowsPartialDistribution,
-                    spellCast, stackEntryId, entryTargetIds, entryTargetGroupSizes, triggerRecord,
-                    activation);
+                    spellCast, stackEntryId, triggerRecord, activation);
         }
     }
 

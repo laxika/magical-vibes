@@ -42,7 +42,7 @@ import java.util.List;
  *                          its controller announces the targets and division before priority, via
  *                          {@code StackedDividedDamageTriggerService}; with a restriction the
  *                          targets are the card's declared target group, divided as the enter
- *                          ability's targets are chosen ({@code ETBTokenTargetService}), and an
+ *                          ability's targets are chosen ({@code TriggerChoiceService}), and an
  *                          ability that reached the stack with targets but no division prompts for
  *                          amounts at resolution.
  * @param tapDamagedCreatures if {@code true}, each creature dealt damage this way is tapped.

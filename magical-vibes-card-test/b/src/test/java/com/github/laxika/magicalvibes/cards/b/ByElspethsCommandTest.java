@@ -41,10 +41,10 @@ class ByElspethsCommandTest extends BaseCardTest {
         advanceToCombat(player1);
         harness.handleListChoice(player1, TARGET_SOLDIER);
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(soldier.getId()).doesNotContain(nonSoldier.getId());
-        harness.handlePermanentChosen(player1, soldier.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(soldier.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, soldier)).isEqualTo(3);
@@ -183,7 +183,7 @@ class ByElspethsCommandTest extends BaseCardTest {
 
         advanceToCombat(player1);
         harness.handleListChoice(player1, TARGET_SOLDIER);
-        harness.handlePermanentChosen(player1, core.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(core.getId()));
         harness.passBothPriorities();
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(core), 1, null, null);

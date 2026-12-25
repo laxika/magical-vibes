@@ -5,9 +5,9 @@ import com.github.laxika.magicalvibes.cards.i.InvasionOfZendikar;
 import com.github.laxika.magicalvibes.cards.r.RiteOfFlame;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -66,11 +66,10 @@ class DeathToOurEnemiesTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(death);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(death.getCard());
         assertThat(findPermanents(player1, "Treasure")).hasSize(4);
-        assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).context())
+                .isInstanceOf(MultiPermanentChoiceContext.TriggerTargets.class);
 
-        harness.handlePermanentChosen(player1, player2.getId());
-        harness.handlePermanentChosen(player1, bear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(player2.getId(), bear.getId()));
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
         harness.handleListChoice(player1, "3");
@@ -112,8 +111,8 @@ class DeathToOurEnemiesTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(death);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(death.getCard());
-        assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).context())
+                .isInstanceOf(MultiPermanentChoiceContext.TriggerTargets.class);
     }
 
     @Test
@@ -133,8 +132,7 @@ class DeathToOurEnemiesTest extends BaseCardTest {
         }
         harness.passBothPriorities();
 
-        harness.handlePermanentChosen(player1, player2.getId());
-        harness.handlePermanentChosen(player1, battle.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(player2.getId(), battle.getId()));
         harness.handleListChoice(player1, "4");
         harness.handleListChoice(player1, "3");
         harness.passBothPriorities();

@@ -33,9 +33,7 @@ class RavenousGigantotheriumTest extends BaseCardTest {
         harness.handleMultiplePermanentsChosen(player1, List.of(fodder.getId()));
         harness.passBothPriorities();
 
-        harness.handlePermanentChosen(player1, firstTarget.getId());
-        harness.handlePermanentChosen(player1, secondTarget.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(firstTarget.getId(), secondTarget.getId()));
         harness.handleListChoice(player1, "3");
         harness.handleListChoice(player1, "3");
         harness.passBothPriorities();
@@ -55,8 +53,8 @@ class RavenousGigantotheriumTest extends BaseCardTest {
         castGigantotherium();
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, noncreature.getId()))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(noncreature.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -71,7 +69,7 @@ class RavenousGigantotheriumTest extends BaseCardTest {
 
         castGigantotherium();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(target.getMarkedDamage()).isZero();
@@ -85,8 +83,7 @@ class RavenousGigantotheriumTest extends BaseCardTest {
 
         castGigantotherium();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.handleListChoice(player1, "3");
 
         Permanent gigantotherium = findPermanent(player1, "Ravenous Gigantotherium");
@@ -109,8 +106,7 @@ class RavenousGigantotheriumTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.handleListChoice(player1, "3");
         harness.passBothPriorities();
 
@@ -130,9 +126,7 @@ class RavenousGigantotheriumTest extends BaseCardTest {
 
         castGigantotherium();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         harness.handleListChoice(player1, "1");
         harness.handleListChoice(player1, "2");
         first.setCounterCount(CounterType.HEXPROOF, 1);
@@ -160,10 +154,7 @@ class RavenousGigantotheriumTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMultiplePermanentsChosen(player1, fodder);
         harness.passBothPriorities();
-        for (UUID target : targets) {
-            harness.handlePermanentChosen(player1, target);
-        }
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, targets);
         for (int i = 0; i < 99; i++) {
             harness.handleListChoice(player1, "1");
         }

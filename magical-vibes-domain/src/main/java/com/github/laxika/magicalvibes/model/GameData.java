@@ -5917,8 +5917,8 @@ public class GameData {
 
     /**
      * Puts a pending interaction at the head of the unified queue. Used when an
-     * in-progress multi-step interaction must be serviced before anything else
-     * (e.g. re-queuing an updated {@code ETBTokenMultiTargetTrigger} between target slots).
+     * in-progress multi-step interaction must be serviced before anything else (a triggered ability with another
+     * choice to make as it goes on the stack).
      */
     public void queueInteractionFirst(PendingInteraction interaction) {
         observeTrigger(RulesObserver.Route.INTERACTION, interaction);

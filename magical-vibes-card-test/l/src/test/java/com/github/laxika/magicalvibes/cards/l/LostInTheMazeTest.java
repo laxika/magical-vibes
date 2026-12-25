@@ -33,13 +33,12 @@ class LostInTheMazeTest extends BaseCardTest {
         castLostInTheMaze(2);
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).contains(ownTarget.getId(), opponentTarget.getId(), untargeted.getId());
-        assertThat(choice.validPermanentIds()).doesNotContain(island.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).contains(ownTarget.getId(), opponentTarget.getId(), untargeted.getId());
+        assertThat(choice.validIds()).doesNotContain(island.getId());
 
-        harness.handlePermanentChosen(player1, ownTarget.getId());
-        harness.handlePermanentChosen(player1, opponentTarget.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ownTarget.getId(), opponentTarget.getId()));
         harness.passBothPriorities();
 
         assertThat(ownTarget.isTapped()).isTrue();
@@ -103,8 +102,7 @@ class LostInTheMazeTest extends BaseCardTest {
 
         castLostInTheMaze(2);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, removed.getId());
-        harness.handlePermanentChosen(player1, remaining.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(removed.getId(), remaining.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(removed);
         harness.passBothPriorities();
 
@@ -152,9 +150,7 @@ class LostInTheMazeTest extends BaseCardTest {
 
         castLostInTheMaze(101);
         harness.passBothPriorities();
-        for (Permanent creature : creatures) {
-            harness.handlePermanentChosen(player1, creature.getId());
-        }
+        harness.handleMultiplePermanentsChosen(player1, creatures.stream().map(Permanent::getId).toList());
         harness.passBothPriorities();
 
         assertThat(creatures).allSatisfy(creature -> {

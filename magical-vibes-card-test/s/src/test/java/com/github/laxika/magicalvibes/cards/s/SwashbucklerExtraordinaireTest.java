@@ -40,9 +40,8 @@ class SwashbucklerExtraordinaireTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMultiplePermanentsChosen(player1, List.of(firstTreasure.getId(), secondTreasure.getId()));
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, firstTarget.getId());
-        harness.handlePermanentChosen(player1, secondTarget.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(firstTarget.getId(), secondTarget.getId()));
         resolveAllTriggers();
 
         assertThat(gqs.hasKeyword(gd, firstTarget, com.github.laxika.magicalvibes.model.Keyword.DOUBLE_STRIKE)).isTrue();
@@ -107,7 +106,7 @@ class SwashbucklerExtraordinaireTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMultiplePermanentsChosen(player1, List.of(treasure.getId()));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         resolveAllTriggers();
 
         assertThat(gqs.hasKeyword(gd, target, Keyword.DOUBLE_STRIKE)).isTrue();
@@ -127,10 +126,7 @@ class SwashbucklerExtraordinaireTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMultiplePermanentsChosen(player1, treasureIds);
-        for (Permanent target : targets) {
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-            harness.handlePermanentChosen(player1, target.getId());
-        }
+        harness.handleMultiplePermanentsChosen(player1, targets.stream().map(Permanent::getId).toList());
         resolveAllTriggers();
 
         assertThat(targets).allMatch(target -> gqs.hasKeyword(gd, target, Keyword.DOUBLE_STRIKE));
@@ -147,8 +143,7 @@ class SwashbucklerExtraordinaireTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMultiplePermanentsChosen(player1, List.of(firstTreasure.getId(), secondTreasure.getId()));
-        harness.handlePermanentChosen(player1, swashbuckler.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(swashbuckler.getId()));
         resolveAllTriggers();
 
         assertThat(gqs.hasKeyword(gd, swashbuckler, Keyword.DOUBLE_STRIKE)).isTrue();

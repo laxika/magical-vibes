@@ -11,6 +11,8 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -26,8 +28,8 @@ class BlueDragonTest extends BaseCardTest {
 
         castBlueDragon();
         chooseTarget(first);
-        chooseTarget(second);
-        chooseTarget(third);
+        chooseOptionalTarget(second);
+        chooseOptionalTarget(third);
         harness.passBothPriorities();
 
         assertThat((gqs.getEffectivePower(gd, first) - first.getCard().getPower())).isEqualTo(-3);
@@ -47,7 +49,7 @@ class BlueDragonTest extends BaseCardTest {
         castBlueDragon();
         chooseTarget(first);
         declineTarget();
-        chooseTarget(second);
+        chooseOptionalTarget(second);
         harness.passBothPriorities();
 
         assertThat((gqs.getEffectivePower(gd, first) - first.getCard().getPower())).isEqualTo(-3);
@@ -107,7 +109,7 @@ class BlueDragonTest extends BaseCardTest {
 
         castBlueDragon();
         chooseTarget(first);
-        chooseTarget(ownCreature);
+        chooseOptionalTarget(ownCreature);
         declineTarget();
         harness.passBothPriorities();
 
@@ -125,8 +127,8 @@ class BlueDragonTest extends BaseCardTest {
         castBlueDragon();
         Permanent dragon = findPermanent(player1, "Blue Dragon");
         chooseTarget(first);
-        chooseTarget(second);
-        chooseTarget(dragon);
+        chooseOptionalTarget(second);
+        chooseOptionalTarget(dragon);
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, dragon) - dragon.getCard().getPower()).isEqualTo(-1);
@@ -142,11 +144,11 @@ class BlueDragonTest extends BaseCardTest {
 
         castBlueDragon();
         chooseTarget(first);
-        assertThatThrownBy(() -> chooseTarget(first)).isInstanceOf(IllegalStateException.class);
-        chooseTarget(second);
-        assertThatThrownBy(() -> chooseTarget(first)).isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> chooseTarget(second)).isInstanceOf(IllegalStateException.class);
-        chooseTarget(third);
+        assertThatThrownBy(() -> chooseOptionalTarget(first)).isInstanceOf(IllegalStateException.class);
+        chooseOptionalTarget(second);
+        assertThatThrownBy(() -> chooseOptionalTarget(first)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> chooseOptionalTarget(second)).isInstanceOf(IllegalStateException.class);
+        chooseOptionalTarget(third);
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, first) - first.getCard().getPower()).isEqualTo(-3);
@@ -177,7 +179,11 @@ class BlueDragonTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, target.getId());
     }
 
+    private void chooseOptionalTarget(Permanent target) {
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
+    }
+
     private void declineTarget() {
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
     }
 }

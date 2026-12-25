@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.StackDoor;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.TargetGroup;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.TriggerChoices;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
@@ -1161,13 +1160,6 @@ public class TriggeredAbilityStackService extends StackDoor {
             entry.setParkedAtStackDoor(true);
             entry.replaceEffectsToResolve(effects);
             gameData.queueInteraction(new PermanentChoiceContext.TriggerTargetChoice(entry));
-        } else if (choosing.stream().anyMatch(CardEffect::choosesSecondTargetAgainstFirst)) {
-            // Two targets chosen one after the other, the second judged against the first ("target creature you
-            // control and target creature an opponent controls with power less than or equal to that creature's
-            // power", Spawnbroker).
-            entry.setParkedAtStackDoor(true);
-            gameData.queueInteraction(new PermanentChoiceContext.PucasMischiefOwnTarget(
-                    card, controllerId, effects, entry.getSourcePermanentId(), entry));
         } else if (targetPlayersGraveyardChoice(choosing) != null) {
             // A target player, then target cards in that player's graveyard ("target player shuffles any number of
             // target cards from their graveyard into their library", Loaming Shaman), chosen one after the other once
@@ -1198,19 +1190,16 @@ public class TriggeredAbilityStackService extends StackDoor {
                     (game, ability) -> putWithRandomTarget(game, sourceOf(game, ability), ability, choosing));
         } else if (choosing.stream().anyMatch(effect -> choosesGraveyardCard(effect)
                 || choosesDeclaredGraveyardCards(card, effect))
-                && !targetGroupsOf(card, entry, choosing).isEmpty()
-                && (targetGroupsOf(card, entry, choosing).size() > 1 || card.getMultiTargetConstraint() != null)) {
+                && !TriggerTargetLegality.targetGroupsOf(card, entry, choosing).isEmpty()
+                && (TriggerTargetLegality.targetGroupsOf(card, entry, choosing).size() > 1
+                || card.getMultiTargetConstraint() != null)) {
             // A graveyard card and other targets of the card's groups ("up to one other target creature you control …
             // up to one target creature card from your graveyard", Betor, Ancestor's Voice), or graveyard cards under
             // the card's constraint between its targets ("up to one … from each opponent's graveyard", Orzhova):
-            // walked group by group.
+            // chosen in turn.
             entry.setParkedAtStackDoor(true);
-            int firstGroup = targetGroupsOf(card, entry, choosing).getFirst().getIndex();
-            gameData.queueInteraction(new PermanentChoiceContext.ETBTokenMultiTargetTrigger(
-                    card, controllerId, effects, entry.getSourcePermanentId(), List.of(), firstGroup, 0,
-                    java.util.Collections.nCopies(firstGroup, 0), entry.getXValue(),
-                    List.copyOf(entry.getRepeatedAdditionalCosts()))
-                    .withEventValue(entry.getEventValue()).withTriggerRecord(entry));
+            entry.replaceEffectsToResolve(effects);
+            gameData.queueInteraction(new PermanentChoiceContext.TriggerTargetChoice(entry));
         } else if (choosing.stream().anyMatch(effect -> choosesGraveyardCard(effect)
                 || choosesDeclaredGraveyardCards(card, effect)
                 // An ability a resolution made chooses the graveyard cards its effect describes as it goes on the
@@ -1231,29 +1220,8 @@ public class TriggeredAbilityStackService extends StackDoor {
                     .withTriggerRecord(entry));
         } else if (choosesTarget(gameData, card, entry, choosing)) {
             entry.setParkedAtStackDoor(true);
-            List<TargetGroup> groups = targetGroupsOf(card, entry, choosing);
-            // One target that may be a permanent or a graveyard card ("up to one target creature or creature card in a
-            // graveyard", Taskmaster, Mercenary Mimic) is chosen in one choice, which offers both.
-            boolean mixedGraveyardTarget = groups.size() == 1
-                    && !(groups.getFirst().getFilter()
-                    instanceof com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter)
-                    && choosing.stream()
-                    .anyMatch(effect -> effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD));
-            if ((choosesTargetsGroupByGroup(card, groups, choosing)
-                    || choosing.stream().anyMatch(CardEffect::dividesAmongTargetsAsItGoesOnTheStack))
-                    && !mixedGraveyardTarget) {
-                // The groups are walked from the ability's first; earlier groups are another ability's.
-                int firstGroup = groups.isEmpty() ? 0 : groups.getFirst().getIndex();
-                // A group sized by the costs paid ("for each time it was kicked") reads them from the record.
-                gameData.queueInteraction(new PermanentChoiceContext.ETBTokenMultiTargetTrigger(
-                        card, controllerId, effects, entry.getSourcePermanentId(), List.of(), firstGroup, 0,
-                        java.util.Collections.nCopies(firstGroup, 0), entry.getXValue(),
-                        List.copyOf(entry.getRepeatedAdditionalCosts()))
-                        .withEventValue(entry.getEventValue()).withTriggerRecord(entry));
-            } else {
-                entry.replaceEffectsToResolve(effects);
-                gameData.queueInteraction(new PermanentChoiceContext.TriggerTargetChoice(entry));
-            }
+            entry.replaceEffectsToResolve(effects);
+            gameData.queueInteraction(new PermanentChoiceContext.TriggerTargetChoice(entry));
         } else {
             enqueue(gameData, entry);
         }
@@ -1544,89 +1512,6 @@ public class TriggeredAbilityStackService extends StackDoor {
             targetTriggers.checkBecomesTargetOfAbilityTriggers(gameData);
             ActionEvents.crimeCommitted(gameData, entry);
         }
-    }
-
-    /**
-     * The card's target groups {@code effects} choose, in order: those bound to them and the bare groups (no effect
-     * bound) that belong to them, a bare group belonging to the ability of the next bound group after it ("target
-     * attacking creature you control fights up to one target creature you don't control", Gimli's Reckless Might, whose
-     * fight reads the first group by index); bound to none, the bare groups. An Aura's first group is what it enchants
-     * (CR 303.4a), no ability's target.
-     */
-    private static List<TargetGroup> targetGroupsOf(Card card, StackEntry entry, List<CardEffect> effects) {
-        List<TargetGroup> groups = targetGroupsOf(card, effects);
-        if (!entry.isMadeByResolution() || groups.stream().anyMatch(group ->
-                card.bindsEffectToTargetGroup(group.getIndex()))) {
-            return groups;
-        }
-        // An ability a resolution made bound to no group has no bare group of its card as its target: its targets are
-        // its effects' own.
-        return List.of();
-    }
-
-    private static List<TargetGroup> targetGroupsOf(Card card, List<CardEffect> effects) {
-        List<TargetGroup> bare = card.getTargetGroups().stream()
-                .filter(group -> !card.bindsEffectToTargetGroup(group.getIndex()))
-                .filter(group -> !(card.isAura() && group.getIndex() == 0))
-                .toList();
-        List<TargetGroup> groups = card.getTargetGroups().stream()
-                .filter(group -> effects.stream().anyMatch(effect ->
-                        card.isEffectBoundToTargetGroup(effect, group.getIndex()))
-                        || bare.contains(group) && nextBoundGroupIsOf(card, group.getIndex(), effects))
-                .toList();
-        return groups.stream().anyMatch(group -> card.bindsEffectToTargetGroup(group.getIndex())) ? groups : bare;
-    }
-
-    /**
-     * Whether the bound group a bare group at {@code groupIndex} belongs to is bound to one of {@code effects}: the first
-     * bound group after it, else, with none after it, the last one before it ("have target opponent gain control of
-     * target permanent you control", Iroh, Tea Master, whose effect is bound to the player's group). False with none.
-     */
-    private static boolean nextBoundGroupIsOf(Card card, int groupIndex, List<CardEffect> effects) {
-        TargetGroup previous = null;
-        for (TargetGroup group : card.getTargetGroups()) {
-            if (!card.bindsEffectToTargetGroup(group.getIndex())) {
-                continue;
-            }
-            if (group.getIndex() > groupIndex) {
-                return effects.stream().anyMatch(effect -> card.isEffectBoundToTargetGroup(effect, group.getIndex()));
-            }
-            previous = group;
-        }
-        // An Aura's bare group is what it enchants (a bestowed creature's), no ability's target.
-        TargetGroup owner = previous;
-        return owner != null && !card.isAura()
-                && effects.stream().anyMatch(effect -> card.isEffectBoundToTargetGroup(effect, owner.getIndex()));
-    }
-
-    /**
-     * Whether the targets of {@code groups}, an ability's target groups, are chosen group by group: two or
-     * more groups, a group with a dynamic count, one "up to one target" group that may target a player, which may be
-     * left empty (choosing its controller among players is a target, not a refusal; an "up to one" permanent target is
-     * one choice that choosing oneself declines), a group whose count or filter a kicker changes, or an Aura's group
-     * after what it enchants, which its effects read by position (Super-Soldier Serum's Equipment). Otherwise the targets of one group of more than
-     * one target are announced together in one choice (CR 601.2c), which enforces the card's constraint between them.
-     */
-    private static boolean choosesTargetsGroupByGroup(Card card, List<TargetGroup> groups, List<CardEffect> effects) {
-        boolean mayTargetPlayer = effects.stream().anyMatch(effect -> effect.targetSpec().admits(TargetPredicate.Kind.PLAYER))
-                || groups.stream().anyMatch(group -> group.getFilter() instanceof PlayerPredicateTargetFilter
-                || group.getFilter() instanceof AnyTargetPredicateTargetFilter);
-        return groups.size() > 1 || groups.stream().anyMatch(group -> group.getDynamicMinTargets() != null
-                || group.getDynamicMaxTargets() != null
-                || group.getMinTargets() == 0 && group.getMaxTargets() == 1 && mayTargetPlayer
-                || kickedGroup(group))
-                || card.isAura() && !groups.isEmpty() && groups.getFirst().getIndex() > 0;
-    }
-
-    /**
-     * Whether {@code group} takes other targets when its spell was kicked ("when this enters, if it was kicked, tap up
-     * to two target creatures", Kitesail Cleric): its count and filter are read from the source as it entered, group by
-     * group.
-     */
-    private static boolean kickedGroup(TargetGroup group) {
-        return group.getKickedMinTargets() != group.getMinTargets()
-                || group.getKickedMaxTargets() != group.getMaxTargets()
-                || !java.util.Objects.equals(group.getKickedFilter(), group.getFilter());
     }
 
     /**

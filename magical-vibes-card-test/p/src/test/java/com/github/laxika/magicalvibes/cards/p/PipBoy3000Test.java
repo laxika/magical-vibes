@@ -61,8 +61,7 @@ class PipBoy3000Test extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.handleListChoice(player1, CHECK_MAP);
-        harness.handlePermanentChosen(player1, firstLand.getId());
-        harness.handlePermanentChosen(player1, secondLand.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(firstLand.getId(), secondLand.getId()));
         harness.passBothPriorities();
 
         assertThat(firstLand.isTapped()).isFalse();
@@ -118,7 +117,7 @@ class PipBoy3000Test extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.handleListChoice(player1, CHECK_MAP);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(land.isTapped()).isTrue();
@@ -134,8 +133,7 @@ class PipBoy3000Test extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.handleListChoice(player1, CHECK_MAP);
-        harness.handlePermanentChosen(player1, opponentsLand.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentsLand.getId()));
         harness.passBothPriorities();
 
         assertThat(opponentsLand.isTapped()).isFalse();

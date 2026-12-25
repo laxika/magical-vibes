@@ -28,8 +28,7 @@ class BlitzballStadiumTest extends BaseCardTest {
 
         harness.castArtifact(player1, 0, 2);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         harness.passBothPriorities();
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -96,9 +95,7 @@ class BlitzballStadiumTest extends BaseCardTest {
 
         harness.castArtifact(player1, 0, 101);
         harness.passBothPriorities();
-        for (Permanent creature : creatures) {
-            harness.handlePermanentChosen(player1, creature.getId());
-        }
+        harness.handleMultiplePermanentsChosen(player1, creatures.stream().map(Permanent::getId).toList());
         harness.passBothPriorities();
 
         assertThat(creatures).allSatisfy(creature ->

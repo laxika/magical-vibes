@@ -64,7 +64,6 @@ class DaringThiefTest extends BaseCardTest {
         thief.tap();
 
         advanceToInspiredTrigger();
-        harness.handlePermanentChosen(player1, own.getId());
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();

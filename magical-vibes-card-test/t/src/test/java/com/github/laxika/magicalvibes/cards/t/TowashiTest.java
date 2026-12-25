@@ -67,8 +67,8 @@ class TowashiTest extends BaseCardTest {
         harness.inMutationScope(() -> planar.chaos(gd));
         harness.beginTriggerChoices();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
-        harness.handlePermanentChosen(player1, target.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNotNull();
@@ -191,9 +191,7 @@ class TowashiTest extends BaseCardTest {
 
         harness.inMutationScope(() -> planar.chaos(gd));
         harness.beginTriggerChoices();
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
-        harness.handlePermanentChosen(player1, third.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId(), third.getId()));
         harness.handleListChoice(player1, "1");
         harness.handleListChoice(player1, "1");
         harness.handleListChoice(player1, "1");
@@ -211,8 +209,7 @@ class TowashiTest extends BaseCardTest {
 
         harness.inMutationScope(() -> planar.chaos(gd));
         harness.beginTriggerChoices();
-        harness.handlePermanentChosen(player1, survivor.getId());
-        harness.handlePermanentChosen(player1, removed.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(survivor.getId(), removed.getId()));
         harness.handleListChoice(player1, "1");
         harness.handleListChoice(player1, "2");
         gd.playerBattlefields.get(player1.getId()).remove(removed);

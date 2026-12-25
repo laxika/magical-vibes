@@ -61,7 +61,7 @@ class AgathasChampionTest extends BaseCardTest {
 
         harness.castKickedCreatureWithPermanent(player1, 0, sacrifice.getId());
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Agatha's Champion");
@@ -231,7 +231,7 @@ class AgathasChampionTest extends BaseCardTest {
         addMana();
         harness.castKickedCreatureWithPermanent(player1, 0, sacrifice.getId());
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
     }
 
     private void giveOpponentCandyGrapple() {

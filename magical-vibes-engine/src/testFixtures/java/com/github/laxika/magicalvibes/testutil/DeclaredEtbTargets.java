@@ -13,13 +13,14 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TargetGroup;
+import com.github.laxika.magicalvibes.model.TriggerChoices;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameService;
-import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
+import com.github.laxika.magicalvibes.service.trigger.TriggerTargetLegality;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.target.TargetSource;
@@ -29,6 +30,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * Lets a test name a permanent spell's ETB targets in the cast call, as a shorthand for answering the
@@ -55,18 +57,15 @@ final class DeclaredEtbTargets {
     private final GameService gameService;
     private final TargetLegalityService targetLegalityService;
     private final TargetabilityService targetabilityService;
-    private final ETBTokenTargetService etbTokenTargetService;
     private final List<Player> players;
     private final List<Declaration> declarations = new ArrayList<>();
 
     DeclaredEtbTargets(GameData gameData, GameService gameService, TargetLegalityService targetLegalityService,
-                       TargetabilityService targetabilityService,
-                       ETBTokenTargetService etbTokenTargetService, List<Player> players) {
+                       TargetabilityService targetabilityService, List<Player> players) {
         this.gameData = gameData;
         this.gameService = gameService;
         this.targetLegalityService = targetLegalityService;
         this.targetabilityService = targetabilityService;
-        this.etbTokenTargetService = etbTokenTargetService;
         this.players = players;
     }
 
@@ -251,25 +250,19 @@ final class DeclaredEtbTargets {
             if (choice.context() instanceof PermanentChoiceContext.TriggerTargetChoice(StackEntry trigger)) {
                 return answerSingleTarget(choice, trigger);
             }
-            if (choice.context() instanceof PermanentChoiceContext.ETBTokenMultiTargetTrigger multi) {
-                return answerTargetSlot(choice, multi);
-            }
             return false;
         }
         if (active instanceof PendingInteraction.MultiPermanentChoice choice
                 && choice.context() instanceof MultiPermanentChoiceContext.TriggerTargets door) {
             return answerDoorTargets(choice, door.pending().triggerRecord(), door.minTargets());
         }
-        if (active instanceof PendingInteraction.MultiPermanentChoice choice
-                && etbTargetGroup(choice.context()) != null) {
-            return answerTargetGroup(choice, etbTargetGroup(choice.context()));
-        }
         return false;
     }
 
     /**
-     * Answers the stack door's prompt for the targets of one group of several with the declared targets it offers. A
-     * prompt that can't be answered with none, when none were declared ("two target lands"), is left to the test.
+     * Answers the stack door's prompt for the targets of one instruction with the declared targets it offers. An
+     * instruction that takes none of them is left to the test, unless none were declared, others of the ability took
+     * some, or a later one may.
      */
     private boolean answerDoorTargets(PendingInteraction.MultiPermanentChoice choice,
                                       StackEntry trigger, int minTargets) {
@@ -277,16 +270,30 @@ final class DeclaredEtbTargets {
         if (declaration == null) {
             return false;
         }
-        List<UUID> chosen = declaration.targetIds.stream()
+        TriggerChoices choices = TriggerChoices.of(trigger);
+        List<UUID> chosen = declared(declaration, trigger)
                 .filter(id -> choice.validIds().contains(id) || choice.validPlayerIds().contains(id)
                         || choice.validCardIds().contains(id))
                 .limit(choice.maxCount())
                 .toList();
-        if (chosen.isEmpty() && (!declaration.targetIds.isEmpty() || minTargets > 0)) {
+        if (chosen.isEmpty() && (minTargets > 0 || !declaration.targetIds.isEmpty()
+                && choices.allTargets().stream().noneMatch(declaration.targetIds::contains)
+                && choices.targets().size() + 1 == TriggerTargetLegality.instructionsOf(trigger).size())) {
             return false;
         }
         answer(choice.playerId(), new InteractionAnswer.PermanentsChosen(chosen), declaration, trigger.getCard());
         return true;
+    }
+
+    /**
+     * The declared targets, those the ability chose already left out, or last when its instructions may share targets:
+     * they get distinct targets when the declaration lists enough of them.
+     */
+    private static Stream<UUID> declared(Declaration declaration, StackEntry trigger) {
+        List<UUID> chosen = TriggerChoices.of(trigger).allTargets();
+        Stream<UUID> others = declaration.targetIds.stream().filter(id -> !chosen.contains(id)).distinct();
+        return trigger.getCard().isAllowSharedTargets()
+                ? Stream.concat(others, declaration.targetIds.stream().filter(chosen::contains).distinct()) : others;
     }
 
     /** Answers the stack door's prompt for one target with a declared target it offers. */
@@ -295,120 +302,16 @@ final class DeclaredEtbTargets {
         if (declaration == null) {
             return false;
         }
-        if (declaration.targetIds.isEmpty()) {
+        if (declaration.targetIds.isEmpty() && TriggerTargetLegality.instructionsOf(trigger).size() == 1) {
             throw new IllegalStateException(trigger.getCard().getName()
                     + "'s ETB ability was declared with no targets, but its prompt cannot be declined");
         }
-        UUID target = declaration.targetIds.stream().filter(choice.validIds()::contains).findFirst().orElse(null);
+        UUID target = declared(declaration, trigger).filter(choice.validIds()::contains).findFirst().orElse(null);
         if (target == null) {
             return false;
         }
         answer(choice.playerId(), new InteractionAnswer.PermanentChosen(target), declaration, trigger.getCard());
         return true;
-    }
-
-    private boolean answerTargetSlot(PendingInteraction.PermanentChoice choice,
-                                     PermanentChoiceContext.ETBTokenMultiTargetTrigger multi) {
-        Declaration declaration = find(multi.sourceCard(), multi.sourcePermanentId());
-        if (declaration == null) {
-            return false;
-        }
-        List<UUID> candidates = declaration.targetIds.stream()
-                .filter(id -> !chosenEarlier(multi, id))
-                .filter(choice.validIds()::contains)
-                .toList();
-        // A card whose groups may share targets still gets distinct targets when the declaration
-        // lists enough of them; a shared target is only reused when nothing else is left.
-        UUID next = candidates.stream()
-                .filter(id -> !multi.chosenTargetsSoFar().contains(id))
-                .findFirst()
-                .orElse(candidates.isEmpty() ? null : candidates.getFirst());
-        if (next != null) {
-            answer(choice.playerId(), new InteractionAnswer.PermanentChosen(next), declaration, multi.sourceCard());
-            return true;
-        }
-        // Choosing yourself stops adding targets to this group: done once the ability has taken its
-        // declared targets, when none were declared, or to reach a later group that the remaining
-        // declared targets belong to. A group sized by the game state (X, kicker payments) that took
-        // none of the declared targets is left to the test, as such groups always chose their
-        // targets as the trigger was put on the stack.
-        boolean stopOffered = choice.validPlayerIds().contains(multi.controllerId())
-                && etbTokenTargetService.controllerChoiceStopsGroup(gameData, multi);
-        boolean groupTookDeclaredTargets = currentGroupTargets(multi).stream()
-                .anyMatch(declaration.targetIds::contains);
-        boolean abilityTookDeclaredTargets = multi.chosenTargetsSoFar().stream()
-                .anyMatch(declaration.targetIds::contains);
-        boolean declaredTargetsRemain = declaration.targetIds.stream()
-                .anyMatch(id -> !multi.chosenTargetsSoFar().contains(id));
-        if (stopOffered && (groupTookDeclaredTargets || declaration.targetIds.isEmpty()
-                || abilityTookDeclaredTargets && !hasDynamicSize(multi)
-                || hasLaterTargetGroup(multi) && declaredTargetsRemain)) {
-            answer(choice.playerId(), new InteractionAnswer.PermanentChosen(multi.controllerId()), declaration,
-                    multi.sourceCard());
-            return true;
-        }
-        return false;
-    }
-
-    private boolean answerTargetGroup(PendingInteraction.MultiPermanentChoice choice,
-                                      PermanentChoiceContext.ETBTokenMultiTargetTrigger multi) {
-        Declaration declaration = find(multi.sourceCard(), multi.sourcePermanentId());
-        if (declaration == null) {
-            return false;
-        }
-        List<UUID> chosen = declaration.targetIds.stream()
-                .filter(id -> !chosenEarlier(multi, id))
-                .filter(id -> choice.validIds().contains(id) || choice.validPlayerIds().contains(id)
-                        || choice.validCardIds().contains(id))
-                .limit(choice.maxCount())
-                .toList();
-        if (chosen.isEmpty() && !declaration.targetIds.isEmpty()) {
-            return false;
-        }
-        answer(choice.playerId(), new InteractionAnswer.PermanentsChosen(chosen), declaration, multi.sourceCard());
-        return true;
-    }
-
-    /**
-     * True when this ability already chose {@code id}, in the current group or, unless the card lets
-     * groups share targets, in an earlier one.
-     */
-    private static boolean chosenEarlier(PermanentChoiceContext.ETBTokenMultiTargetTrigger multi, UUID id) {
-        return multi.sourceCard().isAllowSharedTargets()
-                ? currentGroupTargets(multi).contains(id)
-                : multi.chosenTargetsSoFar().contains(id);
-    }
-
-    private static List<UUID> currentGroupTargets(PermanentChoiceContext.ETBTokenMultiTargetTrigger multi) {
-        List<UUID> chosen = multi.chosenTargetsSoFar();
-        int currentGroupStart = Math.max(0, chosen.size() - multi.chosenInCurrentGroup());
-        return chosen.subList(currentGroupStart, chosen.size());
-    }
-
-    private static boolean hasDynamicSize(PermanentChoiceContext.ETBTokenMultiTargetTrigger multi) {
-        List<TargetGroup> groups = multi.sourceCard().getTargetGroups();
-        if (multi.currentGroupIndex() >= groups.size()) {
-            return false;
-        }
-        TargetGroup group = groups.get(multi.currentGroupIndex());
-        return group.getDynamicMaxTargets() != null || group.isXScaled();
-    }
-
-    private static boolean hasLaterTargetGroup(PermanentChoiceContext.ETBTokenMultiTargetTrigger multi) {
-        Card card = multi.sourceCard();
-        return multi.effects().stream()
-                .anyMatch(effect -> card.getEffectTargetIndex(effect) > multi.currentGroupIndex());
-    }
-
-    private static PermanentChoiceContext.ETBTokenMultiTargetTrigger etbTargetGroup(
-            MultiPermanentChoiceContext context) {
-        if (context instanceof MultiPermanentChoiceContext.EtbPlayerTargetGroup group) {
-            return group.pending();
-        }
-        if (context instanceof MultiPermanentChoiceContext.EtbGraveyardCardTargetGroup group) {
-            return group.pending();
-        }
-        return null;
     }
 
     private void answer(UUID playerId, InteractionAnswer answer, Declaration declaration, Card card) {
@@ -433,17 +336,11 @@ final class DeclaredEtbTargets {
         if (interaction instanceof PendingInteraction.PermanentChoice choice) {
             context = choice.context();
         } else if (interaction instanceof PendingInteraction.MultiPermanentChoice choice
-                && etbTargetGroup(choice.context()) != null) {
-            context = etbTargetGroup(choice.context());
-        } else if (interaction instanceof PendingInteraction.MultiPermanentChoice choice
                 && choice.context() instanceof MultiPermanentChoiceContext.TriggerTargets door) {
             context = door.pending();
         }
-        if (context instanceof PermanentChoiceContext.TriggerTargetChoice(StackEntry trigger)) {
-            return trigger.getCard().getId().equals(cardId);
-        }
-        return context instanceof PermanentChoiceContext.ETBTokenMultiTargetTrigger multi
-                && multi.sourceCard().getId().equals(cardId);
+        return context instanceof PermanentChoiceContext.TriggerTargetChoice(StackEntry trigger)
+                && trigger.getCard().getId().equals(cardId);
     }
 
     private Declaration find(Card sourceCard, UUID sourcePermanentId) {
