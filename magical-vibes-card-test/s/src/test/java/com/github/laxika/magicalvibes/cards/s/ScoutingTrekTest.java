@@ -28,10 +28,10 @@ class ScoutingTrekTest extends BaseCardTest {
 
         cast();
 
-        PendingInteraction.SearchLibraryToTopChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryToTopChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.pool()).containsExactlyInAnyOrder(plains, forest);
+        assertThat(choice.cards()).containsExactlyInAnyOrder(plains, forest);
     }
 
     @Test
@@ -89,7 +89,7 @@ class ScoutingTrekTest extends BaseCardTest {
 
         cast();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SearchLibraryToTopChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)).isNull();
     }
 
     @Test
@@ -103,9 +103,9 @@ class ScoutingTrekTest extends BaseCardTest {
 
         cast();
 
-        PendingInteraction.SearchLibraryToTopChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryToTopChoice.class);
-        assertThat(choice.pool()).containsExactly(basic);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+        assertThat(choice.cards()).containsExactly(basic);
         harness.handleMultipleCardsChosen(player1, List.of(basic.getId()));
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(basic, nonbasic);

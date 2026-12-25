@@ -31,6 +31,11 @@ public class ChosenCardsEffectContinuation implements CardChoiceContinuation<Car
     }
 
     @Override
+    public void validate(GameData gameData, Player player, CardChoiceContext.ForEffect context, List<Card> cards) {
+        handler(context.effect()).validate(gameData, gameData.pendingEffectResolutionEntry, context.effect(), cards);
+    }
+
+    @Override
     public boolean killsBeforeChangingAnything(CardChoiceContext.ForEffect context, List<Card> cards) {
         return handler(context.effect()).killsBeforeChangingAnything();
     }

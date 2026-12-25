@@ -37,9 +37,9 @@ class EcologicalAppreciationTest extends BaseCardTest {
         Card spell = new EcologicalAppreciation();
         setUpAndCast(spell, 2, List.of(bears, elves, goblin), List.of(ornithopter));
 
-        PendingInteraction.IntuitionSearchChoice search =
-                gd.interaction.activeInteraction(PendingInteraction.IntuitionSearchChoice.class);
-        assertThat(search.pool()).containsExactly(bears, elves, goblin, ornithopter);
+        PendingInteraction.CardPick search =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+        assertThat(search.cards()).containsExactly(bears, elves, goblin, ornithopter);
 
         harness.handleMultipleCardsChosen(player1,
                 List.of(bears.getId(), elves.getId(), goblin.getId(), ornithopter.getId()));
@@ -92,7 +92,7 @@ class EcologicalAppreciationTest extends BaseCardTest {
         setUpAndCast(new EcologicalAppreciation(), 1, List.of(goblin, shock), List.of(elves));
 
         assertThat(gd.interaction.activeInteraction(
-                PendingInteraction.IntuitionSearchChoice.class).pool())
+                PendingInteraction.CardPick.class).cards())
                 .containsExactly(goblin, elves);
 
         harness.handleMultipleCardsChosen(player1, List.of(goblin.getId(), elves.getId()));
@@ -161,7 +161,7 @@ class EcologicalAppreciationTest extends BaseCardTest {
         setUpAndCast(spell, 0, List.of(ornithopter, bears), List.of(elves));
 
         assertThat(gd.interaction.activeInteraction(
-                PendingInteraction.IntuitionSearchChoice.class).pool())
+                PendingInteraction.CardPick.class).cards())
                 .containsExactly(ornithopter);
         harness.handleMultipleCardsChosen(player1, List.of(ornithopter.getId()));
 
@@ -198,7 +198,7 @@ class EcologicalAppreciationTest extends BaseCardTest {
                 List.of(graveyardCreature));
 
         assertThat(gd.interaction.activeInteraction(
-                PendingInteraction.IntuitionSearchChoice.class).pool())
+                PendingInteraction.CardPick.class).cards())
                 .containsExactly(topCreature, graveyardCreature);
     }
 
@@ -244,7 +244,7 @@ class EcologicalAppreciationTest extends BaseCardTest {
         Card elves = new LlanowarElves();
         setUpAndCast(new EcologicalAppreciation(), 2, List.of(bears), List.of(elves));
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.IntuitionSearchChoice.class).pool())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).cards())
                 .containsExactly(elves);
     }
 

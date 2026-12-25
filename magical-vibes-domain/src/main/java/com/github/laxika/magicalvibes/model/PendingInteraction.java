@@ -37,15 +37,8 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.LibraryReorder,
         PendingInteraction.MayAbilityChoice,
         PendingInteraction.CommanderReturnChoice,
-        PendingInteraction.DoomsdayChoice,
         PendingInteraction.SearchLibraryAndOrGraveyardChoice,
         PendingInteraction.AndOrSearchZonesChoice,
-        PendingInteraction.SearchLibraryToTopChoice,
-        PendingInteraction.IntuitionSearchChoice,
-        PendingInteraction.TurtlesForeverSearchChoice,
-        PendingInteraction.TurtlesForeverOpponentChoice,
-        PendingInteraction.VerdantMasterySearchChoice,
-        PendingInteraction.VerdantMasteryLandChoice,
         PendingInteraction.LifeBidChoice,
         PendingInteraction.MultiPermanentChoice, PendingInteraction.MultiGraveyardChoice,
         PendingInteraction.ColorChoice, PendingInteraction.RevealedHandChoice,
@@ -121,52 +114,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         @Override
         public InteractionOptions legalOptions() {
             return InteractionOptions.UNENUMERATED;
-        }
-    }
-
-    record VerdantMasterySearchChoice(UUID playerId, java.util.List<Card> pool,
-                                      boolean alternateCost, UUID oppositionAgentControllerId)
-            implements PendingInteraction {
-        public VerdantMasterySearchChoice {
-            pool = java.util.List.copyOf(pool);
-        }
-
-        public java.util.List<UUID> validCardIds() {
-            return pool.stream().map(Card::getId).toList();
-        }
-
-        /** Opposition Agent: the Agent's controller makes the search choice for the searching player. */
-        @Override
-        public UUID decidingPlayerId() {
-            return oppositionAgentControllerId != null ? oppositionAgentControllerId : playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds(), 0, Math.min(4, pool.size()));
-        }
-    }
-
-    record VerdantMasteryLandChoice(UUID playerId, UUID opponentId, Card opponentCard,
-                                    java.util.List<Card> cards, boolean chooseForOpponent)
-            implements PendingInteraction {
-        public VerdantMasteryLandChoice {
-            cards = java.util.List.copyOf(cards);
-        }
-
-        public java.util.List<UUID> validCardIds() {
-            return cards.stream().map(Card::getId).toList();
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            int count = chooseForOpponent ? 1 : Math.min(2, cards.size());
-            return new InteractionOptions.MultiCardPick(validCardIds(), count, count);
         }
     }
 
@@ -513,35 +460,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     }
 
     /**
-     * Doomsday: choose five cards, or all available cards if fewer, from the {@code pool} of the library cards the search
-     * can find and the graveyard (held out of both zones) to put on top of the library in any order; the unchosen cards
-     * are exiled, with the library cards the search could not find (Aven Mindcensor). IDs and card views are derived from {@code pool} at prompt time. The half-life
-     * loss follows this choice and the library ordering as a subsequent spell effect.
-     */
-    record DoomsdayChoice(UUID playerId, java.util.List<Card> pool, int maxCount)
-            implements PendingInteraction {
-
-        public DoomsdayChoice {
-            pool = java.util.List.copyOf(pool);
-        }
-
-        /** The selectable card IDs, in begin-time pool order. */
-        public java.util.List<UUID> validCardIds() {
-            return pool.stream().map(Card::getId).toList();
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds(), maxCount, maxCount);
-        }
-    }
-
-    /**
      * Matching cards the controller owns, chosen across their library, hand, graveyard, cards outside the game and
      * face-up exile, for their destination. A pool card in none of the id sets is in the graveyard. With
      * {@code librarySearchAllowed} the library is searched: the search is recorded and, with {@code shuffleAfterSearch},
@@ -806,144 +724,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         @Override
         public InteractionOptions legalOptions() {
             return InteractionOptions.ACCEPT_DECLINE;
-        }
-    }
-
-    /**
-     * Search-to-top: choose cards from the held-out matching {@code pool} to put on top of the
-     * library. With a negative {@code requiredCount}, any number may be chosen; otherwise exactly
-     * that many cards, or as many as the pool contains, must be chosen. The unchosen matching cards
-     * are returned to the library, the library is shuffled, and the chosen cards are placed on top
-     * in any order. {@code cardLabel} is the display label of the searched-for cards.
-     */
-    record SearchLibraryToTopChoice(UUID playerId, java.util.List<Card> pool, String cardLabel,
-                                    int requiredCount, int maxCount, boolean revealCards)
-            implements PendingInteraction {
-
-        public SearchLibraryToTopChoice {
-            pool = java.util.List.copyOf(pool);
-        }
-
-        public SearchLibraryToTopChoice(UUID playerId, java.util.List<Card> pool, String cardLabel) {
-            this(playerId, pool, cardLabel, -1, pool.size(), true);
-        }
-
-                        /** The selectable card IDs, in begin-time pool order. */
-        public java.util.List<UUID> validCardIds() {
-            return pool.stream().map(Card::getId).toList();
-        }
-
-        public int minimumSelectionCount() {
-            return requiredCount < 0 ? 0 : Math.min(requiredCount, pool.size());
-        }
-
-        public int maximumSelectionCount() {
-            return requiredCount < 0
-                    ? Math.min(maxCount, pool.size())
-                    : Math.min(requiredCount, pool.size());
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds(),
-                    minimumSelectionCount(), maximumSelectionCount());
-        }
-    }
-
-    /**
-     * The search of {@code IntuitionEffect} (Intuition, Burning-Rune Demon, Ecological Appreciation): the searcher
-     * picks {@code count} cards from {@code pool} (what of their library, and of their graveyard for the cards
-     * {@code graveyardCardIds} names, may be found) to reveal; with {@code requireDifferentNames} the cards have
-     * different names and none may be found instead; with {@code upTo} any number up to {@code count}. The found cards
-     * stay where they are for the steps that follow.
-     */
-    record IntuitionSearchChoice(UUID playerId, java.util.List<Card> pool, int count,
-                                 boolean requireDifferentNames, UUID decisionPlayerId, boolean upTo,
-                                 java.util.Set<UUID> graveyardCardIds)
-            implements PendingInteraction {
-
-        public IntuitionSearchChoice {
-            pool = java.util.List.copyOf(pool);
-            graveyardCardIds = java.util.Set.copyOf(graveyardCardIds);
-        }
-
-        /** A search of the library alone for exactly {@code count} cards. */
-        public IntuitionSearchChoice(UUID playerId, java.util.List<Card> pool, int count,
-                                     boolean requireDifferentNames, UUID decisionPlayerId) {
-            this(playerId, pool, count, requireDifferentNames, decisionPlayerId, false, java.util.Set.of());
-        }
-
-        /** The selectable card IDs, in begin-time pool order. */
-        public java.util.List<UUID> validCardIds() {
-            return pool.stream().map(Card::getId).toList();
-        }
-
-        /** The searcher, or the player controlling the search (Opposition Agent). */
-        @Override
-        public UUID decidingPlayerId() {
-            return decisionPlayerId != null ? decisionPlayerId : playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds(), requireDifferentNames || upTo ? 0 : count,
-                    count);
-        }
-    }
-
-    /** Turtles Forever's combined library and outside-the-game search. */
-    record TurtlesForeverSearchChoice(UUID playerId, java.util.List<Card> pool,
-                                      java.util.List<UUID> libraryCardIds,
-                                      java.util.List<UUID> outsideGameCardIds)
-            implements PendingInteraction {
-
-        public TurtlesForeverSearchChoice {
-            pool = java.util.List.copyOf(pool);
-            libraryCardIds = java.util.List.copyOf(libraryCardIds);
-            outsideGameCardIds = java.util.List.copyOf(outsideGameCardIds);
-        }
-
-        public java.util.List<UUID> validCardIds() {
-            return pool.stream().map(Card::getId).toList();
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            // A search for cards of a stated quality needn't find them all (CR 701.23b).
-            return new InteractionOptions.MultiCardPick(validCardIds(), 0, Math.min(4, pool.size()));
-        }
-    }
-
-    /** The opponent's choice of which two Turtles Forever cards go to the caster's hand. */
-    record TurtlesForeverOpponentChoice(UUID playerId, UUID controllerId, java.util.List<Card> cards)
-            implements PendingInteraction {
-
-        public TurtlesForeverOpponentChoice {
-            cards = java.util.List.copyOf(cards);
-        }
-
-        public java.util.List<UUID> validCardIds() {
-            return cards.stream().map(Card::getId).toList();
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds(), 2, 2);
         }
     }
 

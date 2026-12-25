@@ -93,21 +93,9 @@ public class InteractionPromptProjectionRegistry {
         registerForRecipient(PendingInteraction.YesNoPick.class, (gameData, interaction, recipientId) ->
                 InteractionPromptMessage.acceptDecline(
                         interaction.prompt().renderFor(recipientId), interaction.canPay(), null));
-        register(PendingInteraction.DoomsdayChoice.class, this::projectDoomsdayChoice);
         register(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class,
                 this::projectSearchLibraryAndOrGraveyardChoice);
         register(PendingInteraction.AndOrSearchZonesChoice.class, this::projectAndOrSearchZonesChoice);
-        register(PendingInteraction.SearchLibraryToTopChoice.class,
-                this::projectSearchLibraryToTopChoice);
-        register(PendingInteraction.IntuitionSearchChoice.class, this::projectIntuitionSearchChoice);
-        register(PendingInteraction.TurtlesForeverSearchChoice.class,
-                this::projectTurtlesForeverSearchChoice);
-        register(PendingInteraction.TurtlesForeverOpponentChoice.class,
-                this::projectTurtlesForeverOpponentChoice);
-        register(PendingInteraction.VerdantMasterySearchChoice.class,
-                this::projectVerdantMasterySearchChoice);
-        register(PendingInteraction.VerdantMasteryLandChoice.class,
-                this::projectVerdantMasteryLandChoice);
         registerForRecipient(PendingInteraction.LifeBidChoice.class, this::projectLifeBidChoice);
         registerForRecipient(PendingInteraction.MultiPermanentChoice.class, this::projectMultiPermanentChoice);
         registerForRecipient(PendingInteraction.MultiGraveyardChoice.class, this::projectMultiGraveyardChoice);
@@ -338,16 +326,6 @@ public class InteractionPromptProjectionRegistry {
                 interaction.description().renderFor(recipientId), canPay, interaction.manaCost());
     }
 
-    private InteractionPromptMessage projectDoomsdayChoice(
-            GameData gameData, PendingInteraction.DoomsdayChoice interaction) {
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()),
-                cardViews(gameData, interaction.pool()),
-                interaction.maxCount(),
-                "Choose up to five cards from your library and graveyard to put on top of your "
-                        + "library. The rest are exiled.");
-    }
-
     private InteractionPromptMessage projectSearchLibraryAndOrGraveyardChoice(
             GameData gameData, PendingInteraction.SearchLibraryAndOrGraveyardChoice interaction) {
         boolean toBattlefield = interaction.destination() == LibrarySearchDestination.BATTLEFIELD;
@@ -399,80 +377,6 @@ public class InteractionPromptProjectionRegistry {
         String article = !label.isEmpty() && "aeiouAEIOU".indexOf(label.charAt(0)) >= 0 ? "an " : "a ";
         return InteractionPromptMessage.acceptDecline("Do you search your library for " + article + label
                 + "? If you don't, you search only " + others + ".", true, null);
-    }
-
-    private InteractionPromptMessage projectSearchLibraryToTopChoice(
-            GameData gameData, PendingInteraction.SearchLibraryToTopChoice interaction) {
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()),
-                cardViews(gameData, interaction.pool()),
-                interaction.maximumSelectionCount(),
-                interaction.requiredCount() < 0
-                        ? "Choose " + (interaction.maximumSelectionCount() < interaction.pool().size()
-                                ? "up to " + interaction.maximumSelectionCount()
-                                : "any number of") + " " + interaction.cardLabel()
-                                + " cards to reveal and put on top of your library."
-                        : "Choose " + interaction.minimumSelectionCount() + " cards to put on top of your library.");
-    }
-
-    private InteractionPromptMessage projectIntuitionSearchChoice(
-            GameData gameData, PendingInteraction.IntuitionSearchChoice interaction) {
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()),
-                cardViews(gameData, interaction.pool()),
-                interaction.count(),
-                "Search your library" + (interaction.graveyardCardIds().isEmpty() ? "" : " and graveyard")
-                        + " for " + (interaction.upTo() ? "up to " : interaction.requireDifferentNames()
-                        ? "exactly " : "") + interaction.count() + " cards"
-                        + (interaction.requireDifferentNames() ? " with different names" : "")
-                        + (interaction.requireDifferentNames() && !interaction.upTo() ? " (or none)" : "")
-                        + " to reveal.");
-    }
-
-    private InteractionPromptMessage projectTurtlesForeverSearchChoice(
-            GameData gameData, PendingInteraction.TurtlesForeverSearchChoice interaction) {
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()),
-                cardViews(gameData, interaction.pool()),
-                4,
-                "Choose up to four legendary creature cards with different names from your library "
-                        + "and outside the game to reveal.");
-    }
-
-    private InteractionPromptMessage projectTurtlesForeverOpponentChoice(
-            GameData gameData, PendingInteraction.TurtlesForeverOpponentChoice interaction) {
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()),
-                cardViews(gameData, interaction.cards()),
-                2,
-                "Choose two cards to put into "
-                        + gameData.playerIdToName.get(interaction.controllerId())
-                        + "'s hand. Shuffle the rest into their library.");
-    }
-
-    private InteractionPromptMessage projectVerdantMasterySearchChoice(
-            GameData gameData, PendingInteraction.VerdantMasterySearchChoice interaction) {
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()),
-                cardViews(gameData, interaction.pool()),
-                Math.min(4, interaction.pool().size()),
-                "Choose up to four basic land cards to reveal for Verdant Mastery.");
-    }
-
-    private InteractionPromptMessage projectVerdantMasteryLandChoice(
-            GameData gameData, PendingInteraction.VerdantMasteryLandChoice interaction) {
-        if (interaction.chooseForOpponent()) {
-            return InteractionPromptMessage.multiCardPick(
-                    new ArrayList<>(interaction.validCardIds()),
-                    cardViews(gameData, interaction.cards()),
-                    1,
-                    "Choose one basic land card to put onto the battlefield tapped under an opponent's control.");
-        }
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()),
-                cardViews(gameData, interaction.cards()),
-                2,
-                "Choose two basic land cards to put onto the battlefield tapped under your control.");
     }
 
     /**

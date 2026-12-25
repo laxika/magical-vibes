@@ -17,6 +17,13 @@ import java.util.List;
 public interface ChosenCardsEffectHandlerBean extends NormalEffectHandlerBean {
 
     /**
+     * Refuses chosen {@code cards} {@code effect} doesn't allow beyond their number, by throwing, as
+     * {@link com.github.laxika.magicalvibes.service.input.choice.ChoiceContinuation#validate}.
+     */
+    default void validate(GameData gameData, StackEntry entry, CardEffect effect, List<Card> cards) {
+    }
+
+    /**
      * Goes on with {@code effect} once {@code player} has chosen {@code cards}, in the order chosen; none when the
      * choice was declined.
      *

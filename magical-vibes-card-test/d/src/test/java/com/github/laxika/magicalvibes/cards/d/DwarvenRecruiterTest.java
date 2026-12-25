@@ -28,8 +28,8 @@ class DwarvenRecruiterTest extends BaseCardTest {
 
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.SearchLibraryToTopChoice.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SearchLibraryToTopChoice.class).pool())
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).cards())
                 .containsExactlyInAnyOrder(dwarfA, dwarfB);
     }
 
@@ -113,7 +113,7 @@ class DwarvenRecruiterTest extends BaseCardTest {
 
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SearchLibraryToTopChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)).isNull();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(entry -> entry.contains("finds no Dwarf cards"));
     }
 
@@ -125,7 +125,7 @@ class DwarvenRecruiterTest extends BaseCardTest {
 
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SearchLibraryToTopChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)).isNull();
         assertThat(gameLogContains("library but it is empty")).isTrue();
     }
 
@@ -194,7 +194,7 @@ class DwarvenRecruiterTest extends BaseCardTest {
 
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SearchLibraryToTopChoice.class).pool())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).cards())
                 .containsExactly(ownDwarf);
         harness.handleMultipleCardsChosen(player1, List.of(ownDwarf.getId()));
 

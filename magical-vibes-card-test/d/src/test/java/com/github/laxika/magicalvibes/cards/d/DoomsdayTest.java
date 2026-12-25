@@ -1,10 +1,12 @@
 package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.a.AvenMindcensor;
+import com.github.laxika.magicalvibes.cards.g.GarrisonExcavator;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.MindlockOrb;
 import com.github.laxika.magicalvibes.cards.o.ObNixilisUnshackled;
+import com.github.laxika.magicalvibes.cards.o.OppositionAgent;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.InteractionOptions;
@@ -47,7 +49,7 @@ class DoomsdayTest extends BaseCardTest {
 
         cast();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DoomsdayChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
         harness.assertLife(player1, 20);
 
         harness.handleMultipleCardsChosen(player1, List.of(shock.getId(), bears.getId(), elves.getId()));
@@ -160,8 +162,8 @@ class DoomsdayTest extends BaseCardTest {
 
         cast();
 
-        PendingInteraction.DoomsdayChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.DoomsdayChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.legalOptions())
                 .isEqualTo(new InteractionOptions.MultiCardPick(choice.validCardIds(), 5, 5));
@@ -225,8 +227,8 @@ class DoomsdayTest extends BaseCardTest {
 
         cast();
 
-        PendingInteraction.DoomsdayChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.DoomsdayChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactly(shock.getId(), bears.getId(), elves.getId());
         assertThat(choice.legalOptions())
@@ -263,8 +265,8 @@ class DoomsdayTest extends BaseCardTest {
 
         cast();
 
-        PendingInteraction.DoomsdayChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.DoomsdayChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactly(graveyardCard.getId());
         harness.handleMultipleCardsChosen(player1, List.of(graveyardCard.getId()));
@@ -333,8 +335,8 @@ class DoomsdayTest extends BaseCardTest {
 
         cast();
 
-        PendingInteraction.DoomsdayChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.DoomsdayChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(first.getId(), second.getId(), third.getId(),
                 fourth.getId(), graveyardCard.getId());
@@ -363,9 +365,55 @@ class DoomsdayTest extends BaseCardTest {
 
         cast();
 
-        PendingInteraction.DoomsdayChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.DoomsdayChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.legalOptions()).isEqualTo(new InteractionOptions.MultiCardPick(
                 library.subList(0, 4).stream().map(Card::getId).toList(), 4, 4));
+    }
+
+    @Test
+    @CardUsed(GarrisonExcavator.class)
+    @DisplayName("The graveyard cards leave the graveyard, kept or exiled, for what watches cards leave it")
+    void graveyardCardsLeaveTheGraveyard() {
+        Card kept = new GrizzlyBears();
+        Card inLibrary = new Shock();
+        harness.setLibrary(player1, List.of(inLibrary));
+        harness.setGraveyard(player1, List.of(kept));
+        harness.addToBattlefield(player1, new GarrisonExcavator());
+
+        cast();
+        harness.handleMultipleCardsChosen(player1, List.of(inLibrary.getId(), kept.getId()));
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(0, 1)));
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .filteredOn(permanent -> permanent.getCard().isToken()).hasSize(1);
+    }
+
+    @Test
+    @CardUsed(OppositionAgent.class)
+    @DisplayName("Under Opposition Agent its controller chooses the cards of both zones, which are exiled for them")
+    void oppositionAgentExilesTheFoundCards() {
+        List<Card> library = List.of(new Shock(), new GrizzlyBears(), new LlanowarElves(), new Shock(),
+                new GrizzlyBears());
+        Card inGraveyard = new LlanowarElves();
+        harness.setLibrary(player1, library);
+        harness.setGraveyard(player1, List.of(inGraveyard));
+        harness.setLife(player1, 20);
+        harness.addToBattlefield(player2, new OppositionAgent());
+
+        cast();
+        assertThat(gd.interaction.activeInteraction().decidingPlayerId()).isEqualTo(player2.getId());
+        List<Card> found = List.of(library.get(0), library.get(1), library.get(2), library.get(3), inGraveyard);
+        harness.handleMultipleCardsChosen(player2, found.stream().map(Card::getId).toList());
+
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+        assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(6).containsAll(found);
+        assertThat(found).allSatisfy(card ->
+                assertThat(gd.exilePlayPermissionHolder(card.getId())).isEqualTo(player2.getId()));
+        // "Exile the rest" is Doomsday's own instruction: nobody may play that card.
+        assertThat(gd.exilePlayPermissionHolder(library.get(4).getId())).isNull();
+        harness.assertLife(player1, 10);
+        assertThat(gd.interaction.activeInteraction()).isNull();
     }
 }

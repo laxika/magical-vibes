@@ -144,7 +144,6 @@ class PlayerTextArchTest {
             entry("MaySearchLibraryChoice#searchPrompt", FIXED),
             entry("RevealedHandChoice#prompt", FIXED),
             entry("SearchLibraryAndOrGraveyardChoice#cardLabel", FIXED),
-            entry("SearchLibraryToTopChoice#cardLabel", FIXED),
             entry("SagaChapterTarget#chapterName", FIXED),
             entry("SagaChapterPlayerTarget#chapterName", FIXED),
             entry("SagaChapterGraveyardTarget#chapterName", FIXED),

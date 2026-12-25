@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.a.AvenMindcensor;
 import com.github.laxika.magicalvibes.cards.b.BorosRecruit;
 import com.github.laxika.magicalvibes.cards.o.ObNixilisUnshackled;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.o.OppositionAgent;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.InteractionOptions;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -34,11 +35,11 @@ class CongregationAtDawnTest extends BaseCardTest {
 
         cast();
 
-        PendingInteraction.SearchLibraryToTopChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryToTopChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.pool()).containsExactlyInAnyOrder(creatureA, creatureB, creatureC, creatureD);
-        assertThat(choice.maxCount()).isEqualTo(3);
+        assertThat(choice.cards()).containsExactlyInAnyOrder(creatureA, creatureB, creatureC, creatureD);
+        assertThat(choice.count().max()).isEqualTo(3);
         assertThat(((InteractionOptions.MultiCardPick) choice.legalOptions()).maxCount()).isEqualTo(3);
     }
 
@@ -186,13 +187,48 @@ class CongregationAtDawnTest extends BaseCardTest {
 
         cast();
 
-        PendingInteraction.SearchLibraryToTopChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SearchLibraryToTopChoice.class);
-        assertThat(choice.pool()).containsExactly(top);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+        assertThat(choice.cards()).containsExactly(top);
     }
 
     private void cast() {
         harness.castFromHand(player1, new CongregationAtDawn(), "{G}{G}{W}");
         harness.passBothPriorities();
+    }
+
+    @Test
+    @CardUsed(OppositionAgent.class)
+    @DisplayName("Under Opposition Agent its controller finds the cards, which are exiled for them")
+    void oppositionAgentExilesTheFoundCards() {
+        Card first = new BorosRecruit();
+        Card second = new BorosRecruit();
+        Card notFound = new BorosRecruit();
+        harness.setLibrary(player1, List.of(first, second, notFound));
+        harness.addToBattlefield(player2, new OppositionAgent());
+        cast();
+
+        assertThat(gd.interaction.activeInteraction().decidingPlayerId()).isEqualTo(player2.getId());
+        harness.handleMultipleCardsChosen(player2, List.of(first.getId(), second.getId()));
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(notFound);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrder(first, second);
+        assertThat(List.of(first, second)).allSatisfy(card ->
+                assertThat(gd.exilePlayPermissionHolder(card.getId())).isEqualTo(player2.getId()));
+    }
+
+    @Test
+    @DisplayName("The creature cards that weren't found stay hidden from the opponent")
+    void cardsNotFoundStayHidden() {
+        Card found = new BorosRecruit();
+        Card notFound = new ObNixilisUnshackled();
+        harness.setLibrary(player1, List.of(found, notFound));
+        cast();
+        assertHiddenFrom(player2, found, notFound);
+
+        harness.handleMultipleCardsChosen(player1, List.of(found.getId()));
+
+        assertHiddenFrom(player2, notFound);
     }
 }

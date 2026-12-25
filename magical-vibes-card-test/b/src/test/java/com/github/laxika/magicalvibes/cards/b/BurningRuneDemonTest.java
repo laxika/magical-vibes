@@ -35,11 +35,10 @@ class BurningRuneDemonTest extends BaseCardTest {
 
         castAndResolveMay(true);
 
-        PendingInteraction.IntuitionSearchChoice search =
-                gd.interaction.activeInteraction(PendingInteraction.IntuitionSearchChoice.class);
-        assertThat(search.count()).isEqualTo(2);
-        assertThat(search.requireDifferentNames()).isTrue();
-        assertThat(search.pool()).containsExactly(handCard, duplicateName, graveyardCard);
+        PendingInteraction.CardPick search =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+        assertThat(search.count().max()).isEqualTo(2);
+        assertThat(search.cards()).containsExactly(handCard, duplicateName, graveyardCard);
 
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(
                 player1, List.of(handCard.getId(), duplicateName.getId())))
@@ -131,7 +130,7 @@ class BurningRuneDemonTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(first.getId())))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("exactly 2");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.IntuitionSearchChoice.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)).isNotNull();
     }
 
     @Test
@@ -163,7 +162,7 @@ class BurningRuneDemonTest extends BaseCardTest {
         harness.addToBattlefield(player2, new OppositionAgent());
 
         castAndResolveMay(true);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.IntuitionSearchChoice.class)
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)
                 .decidingPlayerId()).isEqualTo(player2.getId());
         harness.handleMultipleCardsChosen(player2, List.of(first.getId(), second.getId()));
 

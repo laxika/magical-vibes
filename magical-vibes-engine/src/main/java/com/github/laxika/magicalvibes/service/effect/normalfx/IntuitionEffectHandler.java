@@ -1,25 +1,27 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.SelectionCount;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.IntuitionEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
-import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
+import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,7 +34,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Resolves {@link IntuitionEffect}: the controller searches their library, and with
- * {@link IntuitionEffect#alsoGraveyard()} their graveyard, in one {@link PendingInteraction.IntuitionSearchChoice} and
+ * {@link IntuitionEffect#alsoGraveyard()} their graveyard, in one {@link PendingInteraction.CardPick} and
  * reveals what they find, recording {@link StepKind#SEARCH} and {@link StepKind#REVEAL} with the found cards still where
  * they were. A step that pauses at its end: the search records {@code REVEAL} as nothing before it asks, and the answer
  * ({@link #found}) records what was found before the resolution goes on. A lone candidate of an exact search leaves no
@@ -42,15 +44,14 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class IntuitionEffectHandler implements NormalEffectHandlerBean {
+public class IntuitionEffectHandler implements ChosenCardsEffectHandlerBean {
 
     private final GameLogService gameLogService;
     private final LibrarySearchSupport librarySearchSupport;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
-    private final ExileService exileService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final AmountEvaluationService amountEvaluationService;
-    private final PermanentRemovalService permanentRemovalService;
+    private final OppositionAgentSupport oppositionAgentSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -92,8 +93,7 @@ public class IntuitionEffectHandler implements NormalEffectHandlerBean {
                 .toList();
         candidates.addAll(graveyardCandidates);
 
-        UUID searchControllerId = begun == null ? null
-                : librarySearchSupport.oppositionAgentControllerId(gameData, controllerId);
+        UUID finderId = oppositionAgentSupport.finderOf(gameData, begun, controllerId);
         if (candidates.isEmpty() || search.differentNames() && !search.upTo()
                 && CardNames.mostDifferentInSearch(candidates, card -> !graveyardCandidates.contains(card))
                 < search.count()) {
@@ -108,28 +108,62 @@ public class IntuitionEffectHandler implements NormalEffectHandlerBean {
             return;
         }
         if (candidates.size() == 1 && !search.upTo()) {
-            found(gameData, entry, controllerId, candidates, searchControllerId);
+            found(gameData, entry, controllerId, finderId, candidates);
             return;
         }
 
         int count = Math.min(search.count(), candidates.size());
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.IntuitionSearchChoice(
-                controllerId, candidates, count, search.differentNames(), searchControllerId, search.upTo(),
-                graveyardCandidates.stream().map(Card::getId).collect(Collectors.toSet())));
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.CardPick(finderId, candidates,
+                selectionCount(search, count), prompt(search, count), new CardChoiceContext.ForEffect(effect)));
         log.info("Game {} - {} searches their {} for {} cards", gameData.id, controllerName, where(search), count);
     }
 
     /**
-     * The cards the search of {@code controllerId}'s library (and graveyard) found: revealed and recorded as the step's
-     * {@link StepKind#SEARCH} and {@link StepKind#REVEAL} result, still where they were; under Opposition Agent
-     * ({@code agentControllerId}) every one of them, a graveyard card too, is exiled instead, playable by the Agent's
-     * controller, and nothing is revealed (the Opposition Agent rulings).
+     * Cards of a stated quality needn't be found (CR 701.23b), but "exactly N" of them are N or none; a mere quantity
+     * has to be (CR 701.23d).
      */
-    public void found(GameData gameData, StackEntry entry, UUID controllerId, List<Card> found,
-                      UUID agentControllerId) {
+    private static SelectionCount selectionCount(IntuitionEffect search, int count) {
+        if (search.upTo()) {
+            return SelectionCount.upTo(count);
+        }
+        return search.differentNames() ? SelectionCount.exactlyOrNone(count) : SelectionCount.exactly(count);
+    }
+
+    private static GameText prompt(IntuitionEffect search, int count) {
+        boolean exactly = search.differentNames() && !search.upTo();
+        return GameText.plain("Search your " + where(search) + " for "
+                + (search.upTo() ? "up to " : exactly ? "exactly " : "") + count + " cards"
+                + (search.differentNames() ? " with different names" : "") + (exactly ? " (or none)" : "")
+                + " to reveal.");
+    }
+
+    @Override
+    public void validate(GameData gameData, StackEntry entry, CardEffect effect, List<Card> cards) {
+        List<Card> library = gameData.playerDecks.get(entry.getControllerId());
+        if (((IntuitionEffect) effect).differentNames() && !CardNames.differentInSearch(cards, library::contains)) {
+            throw new IllegalStateException("Must choose cards with different names");
+        }
+    }
+
+    @Override
+    public Epilogue completeCards(GameData gameData, StackEntry entry, Player player, CardEffect effect,
+                                  List<Card> cards) {
+        found(gameData, entry, entry.getControllerId(), player.getId(), cards);
+        return Epilogue.FINISH;
+    }
+
+    /**
+     * The cards the search of {@code controllerId}'s library (and graveyard) found: revealed and recorded as the step's
+     * {@link StepKind#SEARCH} and {@link StepKind#REVEAL} result, still where they were; those an Opposition Agent's
+     * controller found ({@code finderId}) are exiled instead, and nothing is revealed.
+     */
+    private void found(GameData gameData, StackEntry entry, UUID controllerId, UUID finderId, List<Card> found) {
         String controllerName = gameData.playerIdToName.get(controllerId);
         if (found.isEmpty()) {
             gameLogService.append(gameData, GameLog.text(controllerName + " searches and finds nothing."));
+            return;
+        }
+        if (oppositionAgentSupport.exilesFound(gameData, controllerId, finderId, found)) {
             return;
         }
         List<Card> graveyard = gameData.playerGraveyards.getOrDefault(controllerId, List.of());
@@ -137,22 +171,6 @@ public class IntuitionEffectHandler implements NormalEffectHandlerBean {
                 .filter(card -> graveyard.stream().anyMatch(held -> held.getId().equals(card.getId())))
                 .map(Card::getId)
                 .collect(Collectors.toSet());
-        if (agentControllerId != null) {
-            List<Card> deck = gameData.playerDecks.get(controllerId);
-            for (Card card : found) {
-                if (inGraveyard.contains(card.getId())) {
-                    permanentRemovalService.removeCardFromGraveyardByIdForExile(gameData, card.getId());
-                } else {
-                    deck.remove(card);
-                }
-                exileService.exileCard(gameData, controllerId, card);
-                gameData.grantExilePlayPermission(card.getId(), agentControllerId, Duration.PERMANENT);
-                gameData.updateExilePlayPermission(card.getId(), granted -> granted.withAnyManaType(true));
-                gameLogService.append(gameData, GameLog.textCardText(
-                        controllerName + " exiles ", card, " (Opposition Agent)."));
-            }
-            return;
-        }
         List<UUID> cardIds = new ArrayList<>();
         List<MovedCard> whereTheyAre = new ArrayList<>();
         for (Card card : found) {

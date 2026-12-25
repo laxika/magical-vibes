@@ -7,8 +7,7 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
  * named Burning-Rune Demon that have different names. If you do, reveal those cards" (Burning-Rune Demon), "search
  * your library and graveyard for up to four creature cards with different names that each have mana value X or less
  * and reveal them" (Ecological Appreciation): the controller searches their own library, and with
- * {@code alsoGraveyard} their graveyard with it, through a {@code PendingInteraction.IntuitionSearchChoice} (one choice
- * over both zones) and reveals what they find. The found cards stay where they are (CR 701.20b) and are the step's
+ * {@code alsoGraveyard} their graveyard with it, through one choice over both zones, and reveals what they find. The found cards stay where they are (CR 701.20b) and are the step's
  * {@code StepKind.SEARCH} and {@code StepKind.REVEAL} result, so "an opponent chooses one of them", "put that card into
  * your hand and the rest into your graveyard" and "then shuffle" are later steps over
  * {@code Subjects.revealedThisWay()} and {@code ShuffleLibraryEffect}. The step records the search (CR 701.23a); a

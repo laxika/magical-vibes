@@ -40,7 +40,7 @@ class VerdantMasteryTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1,
                 List.of(forest.getId(), island.getId(), mountain.getId(), plains.getId()));
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.VerdantMasteryLandChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
 
         harness.handleMultipleCardsChosen(player1, List.of(forest.getId(), island.getId()));
 
@@ -70,7 +70,7 @@ class VerdantMasteryTest extends BaseCardTest {
                 List.of(forest.getId(), island.getId(), mountain.getId(), plains.getId()));
         harness.handleMultipleCardsChosen(player1, List.of(forest.getId()));
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.VerdantMasteryLandChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
 
         harness.handleMultipleCardsChosen(player1, List.of(island.getId(), mountain.getId()));
 
@@ -178,8 +178,8 @@ class VerdantMasteryTest extends BaseCardTest {
         Card nonbasic = new PrismariCampus();
         cast(List.of(forest, nonland, nonbasic), false);
 
-        PendingInteraction.VerdantMasterySearchChoice search =
-                gd.interaction.activeInteraction(PendingInteraction.VerdantMasterySearchChoice.class);
+        PendingInteraction.CardPick search =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(search.validCardIds()).containsExactly(forest.getId());
         harness.handleMultipleCardsChosen(player1, List.of(forest.getId()));
 
@@ -248,6 +248,24 @@ class VerdantMasteryTest extends BaseCardTest {
             harness.castAndResolveSorcery(player1, 0, 0);
         }
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.VerdantMasterySearchChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
+    }
+
+    @ParameterizedTest(name = "alternate cost: {0}")
+    @ValueSource(booleans = {false, true})
+    @DisplayName("Under Opposition Agent the found lands are exiled for its controller and nobody puts them anywhere")
+    void oppositionAgentExilesTheFoundLands(boolean alternate) {
+        harness.addToBattlefield(player2, new OppositionAgent());
+        List<Card> lands = List.of(new Forest(), new Island(), new Mountain(), new Plains());
+        cast(lands, alternate);
+
+        harness.handleMultipleCardsChosen(player2, lands.stream().map(Card::getId).toList());
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsAll(lands);
+        assertThat(lands).allSatisfy(card ->
+                assertThat(gd.exilePlayPermissionHolder(card.getId())).isEqualTo(player2.getId()));
+        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
+        assertThat(gd.playerBattlefields.get(player2.getId())).hasSize(1);
     }
 }

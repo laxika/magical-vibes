@@ -10,12 +10,14 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.HandToLibraryPlacement;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.SelectionCount;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.AttachAurasToSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.BeholdEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.CraftMaterialCost;
+import com.github.laxika.magicalvibes.model.effect.DoomsdayEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftCardFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -24,6 +26,7 @@ import com.github.laxika.magicalvibes.model.effect.ExchangeCardFromOutsideGameWi
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileInstantOrSorcerySpellCost;
 import com.github.laxika.magicalvibes.model.effect.ExileNonlandCardFromTargetHandOrGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.IntuitionEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardExiledWithSourceIntoGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.PutCardFromHandOrGraveyardOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsFromGraveyardOnBottomOfLibraryCost;
@@ -37,7 +40,9 @@ import com.github.laxika.magicalvibes.model.effect.RevealTwoCardsSharingColorCos
 import com.github.laxika.magicalvibes.model.effect.RevealUpToFiveNonlandCardsFromHandThenCreateTreasureTokensEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealXCardsFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.ScrollRackEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryForCardsToTopEffect;
 import com.github.laxika.magicalvibes.model.effect.SylvanLibraryDrawEffect;
+import com.github.laxika.magicalvibes.model.effect.VerdantMasteryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -51,7 +56,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -155,22 +159,19 @@ class CardPromptAiAnswersTest {
                         upTo(3, new CardChoiceContext.AmplifyReveal(null))),
                 prompt("up to five hand cards to reveal", 3, upTo(3, forEffect(
                         new RevealUpToFiveNonlandCardsFromHandThenCreateTreasureTokensEffect()))),
-                prompt("cards of library and graveyard to keep", 2,
-                        new PendingInteraction.DoomsdayChoice(AI, CARDS, 2)),
-                prompt("library cards to reveal", 3, new PendingInteraction.IntuitionSearchChoice(
-                        AI, CARDS, 3, false, null, false, Set.of())),
-                prompt("library cards to put on top", 2, new PendingInteraction.SearchLibraryToTopChoice(
-                        AI, CARDS, "creature", -1, 2, true)),
-                prompt("two library cards to put on top", 2, new PendingInteraction.SearchLibraryToTopChoice(
-                        AI, CARDS, "card", 2, 3, false)),
+                prompt("cards of library and graveyard to keep", 2, exactly(2, forEffect(new DoomsdayEffect()))),
+                prompt("library cards to reveal", 3, exactly(3, forEffect(IntuitionEffect.cards(3)))),
+                prompt("library cards to put on top", 2, upTo(2, forEffect(
+                        new SearchLibraryForCardsToTopEffect(new CardTruePredicate(), 2)))),
+                prompt("two library cards to put on top", 2, exactly(2, forEffect(
+                        SearchLibraryForCardsToTopEffect.exact(new Fixed(2))))),
                 prompt("revealed cards for the searcher's hand", 2,
-                        new PendingInteraction.TurtlesForeverOpponentChoice(AI, OPPONENT, CARDS)),
-                prompt("basic land cards to reveal", 3,
-                        new PendingInteraction.VerdantMasterySearchChoice(AI, CARDS, true, null)),
+                        exactly(2, new CardChoiceContext.HandRestIntoLibrary(OPPONENT, CARDS))),
+                prompt("basic land cards to reveal", 3, upTo(3, forEffect(new VerdantMasteryEffect(true)))),
                 prompt("a revealed land for the opponent", 1,
-                        new PendingInteraction.VerdantMasteryLandChoice(AI, OPPONENT, null, CARDS, true)),
+                        exactly(1, new CardChoiceContext.DistributeFoundLands(OPPONENT, null, CARDS))),
                 prompt("revealed lands for its own battlefield", 2,
-                        new PendingInteraction.VerdantMasteryLandChoice(AI, null, null, CARDS, false)));
+                        exactly(2, new CardChoiceContext.DistributeFoundLands(null, null, CARDS))));
     }
 
     private static PendingInteraction costs(SelectionCount count, CostEffect cost) {
@@ -235,6 +236,10 @@ class CardPromptAiAnswersTest {
     private static Arguments expensive(String description, SelectionCount count, CardChoiceContext context,
                                        int chosen) {
         return Arguments.of(Named.of(description, context), count, chosen);
+    }
+
+    private static PendingInteraction exactly(int count, CardChoiceContext context) {
+        return new PendingInteraction.CardPick(AI, CARDS, SelectionCount.exactly(count), TEXT, context);
     }
 
     private static PendingInteraction upTo(int max, CardChoiceContext context) {

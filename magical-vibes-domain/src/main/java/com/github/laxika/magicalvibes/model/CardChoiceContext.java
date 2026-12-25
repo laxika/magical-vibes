@@ -248,6 +248,31 @@ public sealed interface CardChoiceContext {
     record AmplifyReveal(BattlefieldEntryRequest entry) implements CardChoiceContext {
     }
 
+    /**
+     * The chosen ones of {@code cards}, revealed cards {@code ownerId} searched for that are in no zone meanwhile, are
+     * put into {@code ownerId}'s hand and the others are shuffled into their library.
+     */
+    record HandRestIntoLibrary(UUID ownerId, List<Card> cards) implements CardChoiceContext {
+
+        public HandRestIntoLibrary {
+            cards = List.copyOf(cards);
+        }
+    }
+
+    /**
+     * Of {@code lands}, revealed cards the deciding player searched for that are in no zone meanwhile, the chosen ones
+     * are put onto the battlefield tapped: first one under the control of {@code opponentId}, unless that is
+     * {@code null}, then up to two under the deciding player's. The rest go to their hand and they shuffle.
+     *
+     * @param opponentLand the land chosen for the opponent, {@code null} while that one is being chosen
+     */
+    record DistributeFoundLands(UUID opponentId, Card opponentLand, List<Card> lands) implements CardChoiceContext {
+
+        public DistributeFoundLands {
+            lands = List.copyOf(lands);
+        }
+    }
+
     /** The chosen cards form the first pile of the exiled cards being separated, and the others the second. */
     record SeparateIntoPiles() implements CardChoiceContext {
     }

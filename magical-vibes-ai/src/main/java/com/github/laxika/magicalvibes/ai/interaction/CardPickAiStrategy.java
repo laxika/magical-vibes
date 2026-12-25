@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.ai.interaction;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardChoiceContext;
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.effect.AttachAurasToSourceEffect;
@@ -9,8 +10,10 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileNonlandCardFromTargetHandOrGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.IntuitionEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardFromHandOrGraveyardOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ScrollRackEffect;
+import com.github.laxika.magicalvibes.model.effect.TurtlesForeverEffect;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 
 import java.util.ArrayList;
@@ -61,6 +64,10 @@ class CardPickAiStrategy implements AiInteractionStrategy<PendingInteraction.Car
             return cards.stream().filter(card -> gameData.playerHands.getOrDefault(playerId, List.of()).contains(card)
                     || gameData.playerGraveyards.getOrDefault(playerId, List.of()).contains(card)).toList();
         }
+        if (effect(interaction) instanceof IntuitionEffect search && search.differentNames()
+                || effect(interaction) instanceof TurtlesForeverEffect) {
+            return differentlyNamed(gameData, cards);
+        }
         if (exilesFromOwnGraveyardAsCost(interaction)) {
             return cards.stream().sorted(Comparator.comparingInt(gameData::manaValueOf)).toList();
         }
@@ -69,6 +76,19 @@ class CardPickAiStrategy implements AiInteractionStrategy<PendingInteraction.Car
                         .sorted(Comparator.comparingInt((Card card) -> gameData.manaValueOf(card)).reversed())
                         .toList()
                 : cards;
+    }
+
+    /** The first cards that can be found together in a search for cards with different names. */
+    private static List<Card> differentlyNamed(GameData gameData, List<Card> cards) {
+        List<Card> found = new ArrayList<>();
+        for (Card card : cards) {
+            found.add(card);
+            if (!CardNames.differentInSearch(found, inLibrary -> gameData.playerDecks.values().stream()
+                    .anyMatch(library -> library.contains(inLibrary)))) {
+                found.removeLast();
+            }
+        }
+        return found;
     }
 
     private static boolean exilesFromOwnGraveyardAsCost(PendingInteraction.CardPick interaction) {

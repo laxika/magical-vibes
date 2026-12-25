@@ -32,12 +32,12 @@ class IntuitionTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        PendingInteraction.IntuitionSearchChoice search =
-                gd.interaction.activeInteraction(PendingInteraction.IntuitionSearchChoice.class);
+        PendingInteraction.CardPick search =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(search).isNotNull();
         assertThat(search.playerId()).isEqualTo(player1.getId());
-        assertThat(search.count()).isEqualTo(3);
-        assertThat(search.pool()).hasSize(5);
+        assertThat(search.count().max()).isEqualTo(3);
+        assertThat(search.cards()).hasSize(5);
     }
 
     @Test
@@ -85,7 +85,7 @@ class IntuitionTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.IntuitionSearchChoice.class).count())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).count().max())
                 .isEqualTo(2);
 
         harness.handleMultipleCardsChosen(player1, List.of(library.get(0).getId(), library.get(1).getId()));
@@ -176,7 +176,7 @@ class IntuitionTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1,
                 List.of(library.get(0).getId(), library.get(0).getId(), library.get(1).getId())))
-                .hasMessageContaining("Duplicate card ID");
+                .hasMessageContaining("Duplicate");
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyElementsOf(library);
     }
 

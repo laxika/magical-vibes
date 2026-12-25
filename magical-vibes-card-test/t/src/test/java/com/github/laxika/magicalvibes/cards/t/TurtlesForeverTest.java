@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.a.ArvadTheCursed;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.k.KamahlPitFighter;
 import com.github.laxika.magicalvibes.cards.k.KokushoTheEveningStar;
+import com.github.laxika.magicalvibes.cards.o.OppositionAgent;
 import com.github.laxika.magicalvibes.cards.s.SqueeTheImmortal;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.cards.d.DonatelloGadgetMaster;
@@ -40,14 +41,14 @@ class TurtlesForeverTest extends BaseCardTest {
         setSideboard(squee);
         castSpell();
 
-        PendingInteraction.TurtlesForeverSearchChoice search =
-                gd.interaction.activeInteraction(PendingInteraction.TurtlesForeverSearchChoice.class);
+        PendingInteraction.CardPick search =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(search).isNotNull();
-        assertThat(search.pool()).containsExactly(arvad, kamahl, kokusho, squee);
+        assertThat(search.cards()).containsExactly(arvad, kamahl, kokusho, squee);
 
         harness.handleMultipleCardsChosen(player1, search.validCardIds());
-        PendingInteraction.TurtlesForeverOpponentChoice opponentChoice =
-                gd.interaction.activeInteraction(PendingInteraction.TurtlesForeverOpponentChoice.class);
+        PendingInteraction.CardPick opponentChoice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(opponentChoice).isNotNull();
         assertThat(opponentChoice.playerId()).isEqualTo(player2.getId());
 
@@ -72,7 +73,7 @@ class TurtlesForeverTest extends BaseCardTest {
         castSpell();
 
         harness.handleMultipleCardsChosen(player1, gd.interaction.activeInteraction(
-                PendingInteraction.TurtlesForeverSearchChoice.class).validCardIds());
+                PendingInteraction.CardPick.class).validCardIds());
 
         PendingInteraction.PermanentChoice opponentChoice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -81,7 +82,7 @@ class TurtlesForeverTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, player3.getId());
 
         assertThat(gd.interaction.activeInteraction(
-                PendingInteraction.TurtlesForeverOpponentChoice.class).playerId())
+                PendingInteraction.CardPick.class).playerId())
                 .isEqualTo(player3.getId());
         harness.handleMultipleCardsChosen(player3, List.of(arvad.getId(), squee.getId()));
 
@@ -116,8 +117,8 @@ class TurtlesForeverTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(arvad, duplicateArvad, kamahl, kokusho, squee));
         castSpell();
 
-        PendingInteraction.TurtlesForeverSearchChoice search =
-                gd.interaction.activeInteraction(PendingInteraction.TurtlesForeverSearchChoice.class);
+        PendingInteraction.CardPick search =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1,
                 List.of(arvad.getId(), duplicateArvad.getId(), kamahl.getId(), kokusho.getId())))
                 .isInstanceOf(IllegalStateException.class)
@@ -129,7 +130,7 @@ class TurtlesForeverTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player2, List.of(arvad.getId())))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("exactly 2");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.TurtlesForeverOpponentChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class))
                 .isNotNull();
     }
 
@@ -182,5 +183,30 @@ class TurtlesForeverTest extends BaseCardTest {
 
     private void setSideboard(Card... cards) {
         gd.playerSideboards.put(player1.getId(), new ArrayList<>(List.of(cards)));
+    }
+
+    @Test
+    @CardUsed(OppositionAgent.class)
+    @DisplayName("Under Opposition Agent its controller finds the cards of both places, which are exiled for them")
+    void oppositionAgentExilesTheFoundCards() {
+        Card arvad = new ArvadTheCursed();
+        Card kamahl = new KamahlPitFighter();
+        Card kokusho = new KokushoTheEveningStar();
+        Card squee = new SqueeTheImmortal();
+        harness.setLibrary(player1, List.of(arvad, kamahl, kokusho));
+        setSideboard(squee);
+        harness.addToBattlefield(player2, new OppositionAgent());
+        castSpell();
+
+        assertThat(gd.interaction.activeInteraction().decidingPlayerId()).isEqualTo(player2.getId());
+        List<Card> found = List.of(arvad, kamahl, kokusho, squee);
+        harness.handleMultipleCardsChosen(player2, found.stream().map(Card::getId).toList());
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsAll(found);
+        assertThat(found).allSatisfy(card ->
+                assertThat(gd.exilePlayPermissionHolder(card.getId())).isEqualTo(player2.getId()));
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+        assertThat(gd.playerSideboards.get(player1.getId())).isEmpty();
     }
 }

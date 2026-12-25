@@ -180,7 +180,7 @@ class OmnipresentImpostorTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.IntuitionSearchChoice.class).pool())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).cards())
                 .containsExactly(impostor);
     }
 
@@ -193,7 +193,7 @@ class OmnipresentImpostorTest extends BaseCardTest {
         harness.castFromHand(player1, new TurtlesForever(), "{3}{W}");
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.TurtlesForeverSearchChoice.class).pool())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).cards())
                 .containsExactlyElementsOf(impostors);
     }
 }

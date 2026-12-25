@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai.interaction;
 
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingActivation;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.ActivationSource;
@@ -16,8 +17,11 @@ import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.ScrycastCast;
+import com.github.laxika.magicalvibes.model.SelectionCount;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.effect.IntuitionEffect;
+import com.github.laxika.magicalvibes.model.effect.TurtlesForeverEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.model.effect.BidLifeEffect;
@@ -91,8 +95,9 @@ class SpecializedInteractionAiStrategiesTest {
     void differentNameSearchFindsTheFirstOfEachName() throws Exception {
         List<Card> pool = List.of(card("First", "{1}"), card("First", "{1}"), card("Second", "{2}"),
                 card("Third", "{3}"));
-        var interaction = new PendingInteraction.IntuitionSearchChoice(aiPlayerId, pool, 2, true, null, false,
-                Set.of());
+        var interaction = new PendingInteraction.CardPick(aiPlayerId, pool, SelectionCount.exactlyOrNone(2),
+                GameText.plain("Choose"),
+                new CardChoiceContext.ForEffect(IntuitionEffect.exactlyDifferentlyNamed(2, null)));
 
         AiInteractionStrategies.forInteraction(interaction).answer(interaction, context);
 
@@ -108,29 +113,14 @@ class SpecializedInteractionAiStrategiesTest {
         Card third = card("Third", "{3}");
         Card fourth = card("Fourth", "{4}");
         Card fifth = card("Fifth", "{5}");
-        var interaction = new PendingInteraction.TurtlesForeverSearchChoice(
-                aiPlayerId, List.of(first, duplicate, second, third, fourth, fifth),
-                List.of(first.getId(), duplicate.getId(), second.getId()),
-                List.of(third.getId(), fourth.getId(), fifth.getId()));
+        var interaction = PendingInteraction.CardPick.upTo(4, aiPlayerId,
+                List.of(first, duplicate, second, third, fourth, fifth), GameText.plain("Choose"),
+                new CardChoiceContext.ForEffect(new TurtlesForeverEffect()));
 
         AiInteractionStrategies.forInteraction(interaction).answer(interaction, context);
 
         assertThat(capturedAnswer()).isEqualTo(new InteractionAnswer.CardsChosen(
                 List.of(first.getId(), second.getId(), third.getId(), fourth.getId())));
-    }
-
-    @Test
-    void turtlesForeverOpponentChoosesExactlyTwoOfferedCards() throws Exception {
-        Card first = card("First", "{1}");
-        Card second = card("Second", "{2}");
-        var interaction = new PendingInteraction.TurtlesForeverOpponentChoice(
-                aiPlayerId, UUID.randomUUID(),
-                List.of(first, second, card("Third", "{3}"), card("Fourth", "{4}")));
-
-        AiInteractionStrategies.forInteraction(interaction).answer(interaction, context);
-
-        assertThat(capturedAnswer()).isEqualTo(new InteractionAnswer.CardsChosen(
-                List.of(first.getId(), second.getId())));
     }
 
     @Test

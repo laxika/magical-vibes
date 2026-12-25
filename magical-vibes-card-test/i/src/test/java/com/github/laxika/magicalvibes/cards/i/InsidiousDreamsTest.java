@@ -34,7 +34,7 @@ class InsidiousDreamsTest extends BaseCardTest {
         harness.castInstantForXWithDiscards(player1, 0, 2, List.of(), List.of(1, 2));
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SearchLibraryToTopChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class))
                 .isNotNull();
         harness.handleMultipleCardsChosen(player1, List.of(topCandidate.getId(), secondCandidate.getId()));
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(1, 0)));
@@ -62,8 +62,8 @@ class InsidiousDreamsTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1,
                 List.of(firstCandidate.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Must choose 2 cards");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SearchLibraryToTopChoice.class))
+                .hasMessageContaining("exactly 2");
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class))
                 .isNotNull();
 
         harness.handleMultipleCardsChosen(player1, List.of(firstCandidate.getId(), secondCandidate.getId()));
@@ -102,7 +102,7 @@ class InsidiousDreamsTest extends BaseCardTest {
         harness.castInstantForXWithDiscards(player1, 0, 1, List.of(), List.of(1));
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SearchLibraryToTopChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class))
                 .isNotNull();
         harness.handleMultipleCardsChosen(player1, List.of(chosenCard.getId()));
 
@@ -156,7 +156,7 @@ class InsidiousDreamsTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Must choose 1 cards");
+                .hasMessageContaining("exactly 1");
         harness.handleMultipleCardsChosen(player1, List.of(remainingCard.getId()));
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -185,5 +185,25 @@ class InsidiousDreamsTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCard);
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(2).contains(discard);
+    }
+
+    @Test
+    @DisplayName("The found cards aren't revealed: the opponent isn't told which cards were put on top")
+    void foundCardsStayHidden() {
+        Card first = new CabalRitual();
+        Card second = new CabalRitual();
+        harness.setLibrary(player1, List.of(first, second));
+        harness.setHand(player1, List.of(new InsidiousDreams(), new KamahlsSledge(), new KamahlsSledge()));
+        harness.addMana(player1, ManaColor.BLACK, 4);
+        harness.castInstantForXWithDiscards(player1, 0, 2, List.of(), List.of(1, 2));
+        harness.passBothPriorities();
+        assertHiddenFrom(player2, first, second);
+
+        harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
+        assertHiddenFrom(player2, first, second);
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(0, 1)));
+
+        assertHiddenFrom(player2, first, second);
+        assertThat(gameLogContains("Cabal Ritual")).isFalse();
     }
 }

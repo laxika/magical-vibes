@@ -32,8 +32,8 @@ class GoblinRecruiterTest extends BaseCardTest {
 
         resolveEtb();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.SearchLibraryToTopChoice.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SearchLibraryToTopChoice.class).pool())
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).cards())
                 .containsExactlyInAnyOrder(goblinA, goblinB);
     }
 
@@ -118,7 +118,7 @@ class GoblinRecruiterTest extends BaseCardTest {
 
         resolveEtb();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SearchLibraryToTopChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)).isNull();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(entry -> entry.contains("finds no Goblin cards"));
     }
 
@@ -134,7 +134,7 @@ class GoblinRecruiterTest extends BaseCardTest {
         setupAndCast();
         resolveEtb();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SearchLibraryToTopChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)).isNull();
         assertThat(gd.playerDecks.get(player1.getId())).contains(hiddenGoblin);
     }
 
@@ -216,7 +216,7 @@ class GoblinRecruiterTest extends BaseCardTest {
         setupAndCast();
         resolveEtb();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SearchLibraryToTopChoice.class).pool())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).cards())
                 .containsExactly(visibleGoblin);
         harness.handleMultipleCardsChosen(player1, List.of(visibleGoblin.getId()));
 
