@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.ai.interaction;
 import com.github.laxika.magicalvibes.ai.AiGameActions;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardChoiceContext;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.SelectionCount;
@@ -60,7 +61,25 @@ class CardPromptAiAnswersTest {
                 prompt("a spellbook card to exile", new CardChoiceContext.ExileSpellbookCard(
                         SOURCE, true, CardChoiceContext.ExileSpellbookCard.AsEnters.NONE)),
                 prompt("a commander whose mana value is used", new CardChoiceContext.DrawAndLoseLifeByManaValue()),
-                prompt("a suspended card to remove time counters from", new CardChoiceContext.RemoveTimeCounters(2)));
+                prompt("a suspended card to remove time counters from", new CardChoiceContext.RemoveTimeCounters(2)),
+                prompt("exiled cards to cast without paying", 2,
+                        new PendingInteraction.ImprovisationCapstoneCastChoice(AI, IDS, 2, "Choose")),
+                prompt("exiled copies to cast without paying", 3,
+                        new PendingInteraction.ImprovisationCapstoneCastChoice(AI, IDS, 3, "Choose", true)),
+                prompt("an exiled card to cast for its mana cost", 1,
+                        new PendingInteraction.ImprovisationCapstoneCastChoice(AI, IDS, 1, "Choose", false, null, true)),
+                prompt("the order copies are cast in", 3,
+                        new PendingInteraction.EyeOfTheStormCastChoice(AI, IDS, true)),
+                prompt("the cards of a pile to play", 3,
+                        new PendingInteraction.BrilliantUltimatumPlayChoice(AI, IDS, 3)),
+                prompt("an exiled card that may be played later", 1,
+                        new PendingInteraction.ExiledCardMayPlayChoice(AI, IDS)),
+                prompt("an exiled land card to put onto the battlefield", 1,
+                        new PendingInteraction.AminatousAuguryChoice(AI, IDS, List.of(), List.of(), IDS, CardType.LAND)),
+                prompt("a card of a pool to cast without paying", 1,
+                        new PendingInteraction.KnowledgePoolCastChoice(AI, IDS, 1)),
+                prompt("a card the others are cast without", 1,
+                        new PendingInteraction.PlarggAndNassariCardChoice(AI, OPPONENT, IDS, 2, List.of())));
     }
 
     private static Arguments prompt(String description, CardChoiceContext context) {
@@ -84,6 +103,27 @@ class CardPromptAiAnswersTest {
         ArgumentCaptor<InteractionAnswer> answer = ArgumentCaptor.forClass(InteractionAnswer.class);
         verify(gameActions).answerInteraction(answer.capture());
         assertThat(answer.getValue()).isEqualTo(new InteractionAnswer.CardsChosen(IDS.subList(0, chosen)));
+    }
+
+    @Test
+    @DisplayName("Of cards to cast within a total mana value, the AI skips each one the earlier ones leave no room for")
+    void castsWithinATotalManaValue() throws Exception {
+        AiGameActions gameActions = mock(AiGameActions.class);
+        GameData gameData = new GameData(UUID.randomUUID(), "test", AI, "AI");
+        List<Card> cards = Stream.of("{3}", "{4}", "{2}").map(cost -> {
+            Card card = new Card();
+            card.setManaCost(cost);
+            gameData.addToExile(AI, card);
+            return card;
+        }).toList();
+        PendingInteraction interaction = new PendingInteraction.ImprovisationCapstoneCastChoice(
+                AI, cards.stream().map(Card::getId).toList(), 3, "Choose", 5);
+
+        AiInteractionStrategies.forInteraction(interaction).answer(interaction,
+                new AiInteractionContext(gameData, gameData.id, AI, mock(GameQueryService.class), gameActions));
+
+        verify(gameActions).answerInteraction(new InteractionAnswer.CardsChosen(
+                List.of(cards.get(0).getId(), cards.get(2).getId())));
     }
 
     @Test
