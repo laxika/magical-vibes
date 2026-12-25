@@ -4,9 +4,12 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.amount.ColorManaSymbolsAmongControlledPermanents;
+import com.github.laxika.magicalvibes.model.amount.CardsInLibrary;
+import com.github.laxika.magicalvibes.model.amount.Comparison;
+import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.Devotion;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.DevotionToColorAtLeastCardsInLibrary;
+import com.github.laxika.magicalvibes.model.condition.AmountComparison;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.LookDestination;
@@ -22,15 +25,15 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class ThassasOracle extends Card {
 
     public ThassasOracle() {
-        ColorManaSymbolsAmongControlledPermanents blueDevotion =
-                new ColorManaSymbolsAmongControlledPermanents(ManaColor.BLUE);
+        Devotion blueDevotion = new Devotion(ManaColor.BLUE);
         addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(
                 new LookAtTopCardsEffect(
                         blueDevotion, new Fixed(1), null,
                         LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false,
                         LibrarySearchDestination.TOP_OF_LIBRARY, true),
                 new ConditionalEffect(
-                        new DevotionToColorAtLeastCardsInLibrary(ManaColor.BLUE),
+                        new AmountComparison(blueDevotion, Comparison.AT_LEAST,
+                                new CardsInLibrary(CountScope.CONTROLLER)),
                         new WinGameEffect())));
     }
 }

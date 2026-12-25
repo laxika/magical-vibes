@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.CardsDiscardedOrCycledThisTurn;
 import com.github.laxika.magicalvibes.model.amount.CardsDrawnThisTurn;
@@ -17,6 +18,8 @@ import com.github.laxika.magicalvibes.model.amount.CreatureDeathsThisTurn;
 import com.github.laxika.magicalvibes.model.amount.CreaturesAttackedThisTurn;
 import com.github.laxika.magicalvibes.model.amount.CreaturesLeftBattlefieldThisTurn;
 import com.github.laxika.magicalvibes.model.amount.DamageDealtToControllerThisTurn;
+import com.github.laxika.magicalvibes.model.amount.Devotion;
+import com.github.laxika.magicalvibes.model.amount.DistinctPermanentNamesCount;
 import com.github.laxika.magicalvibes.model.amount.Divided;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.HalvedRoundedUp;
@@ -25,6 +28,7 @@ import com.github.laxika.magicalvibes.model.amount.LifeGainedThisTurn;
 import com.github.laxika.magicalvibes.model.amount.LifeLostThisTurn;
 import com.github.laxika.magicalvibes.model.amount.MatchingCardsInHand;
 import com.github.laxika.magicalvibes.model.amount.MatchingCardsInLibrary;
+import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.amount.PermanentsEnteredBattlefieldThisTurn;
 import com.github.laxika.magicalvibes.model.amount.PermanentsSacrificedThisTurn;
 import com.github.laxika.magicalvibes.model.amount.PoisonCounters;
@@ -36,6 +40,7 @@ import com.github.laxika.magicalvibes.model.amount.TurnsTakenByController;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
 import java.util.List;
 
@@ -139,6 +144,51 @@ public final class Conditions {
     /** "It's your first, second, ... or [last]th turn of the game". */
     public static Condition yourTurnNumberAtMost(int last) {
         return new AllOf(List.of(new ControllerTurn(), AmountComparison.atMost(new TurnsTakenByController(), last)));
+    }
+
+    /** "You control [minimum] or more [matching permanents]". */
+    public static Condition controlsAtLeast(int minimum, PermanentPredicate filter) {
+        return AmountComparison.atLeast(new PermanentCount(filter, CountScope.CONTROLLER), minimum);
+    }
+
+    /** "You control [maximum] or fewer [matching permanents]"; "you control no [...]" is at most zero. */
+    public static Condition controlsAtMost(int maximum, PermanentPredicate filter) {
+        return AmountComparison.atMost(new PermanentCount(filter, CountScope.CONTROLLER), maximum);
+    }
+
+    /** "You control [minimum] or more other [matching permanents]". */
+    public static Condition controlsOtherAtLeast(int minimum, PermanentPredicate filter) {
+        return AmountComparison.atLeast(new PermanentCount(filter, CountScope.CONTROLLER, true), minimum);
+    }
+
+    /** "You control no other [matching permanents]". */
+    public static Condition controlsNoOther(PermanentPredicate filter) {
+        return AmountComparison.atMost(new PermanentCount(filter, CountScope.CONTROLLER, true), 0);
+    }
+
+    /** "You control [minimum] or more [matching permanents] with different names". */
+    public static Condition controlsWithDifferentNamesAtLeast(int minimum, PermanentPredicate filter) {
+        return AmountComparison.atLeast(new DistinctPermanentNamesCount(filter, CountScope.CONTROLLER), minimum);
+    }
+
+    /** "There are [minimum] or more [matching permanents] on the battlefield". */
+    public static Condition permanentsOnBattlefieldAtLeast(int minimum, PermanentPredicate filter) {
+        return AmountComparison.atLeast(new PermanentCount(filter, CountScope.ANY_PLAYER), minimum);
+    }
+
+    /** "There are [minimum] or more other [matching permanents] on the battlefield". */
+    public static Condition otherPermanentsOnBattlefieldAtLeast(int minimum, PermanentPredicate filter) {
+        return AmountComparison.atLeast(new PermanentCount(filter, CountScope.ANY_PLAYER, true), minimum);
+    }
+
+    /** "There are [maximum] or fewer [matching permanents] on the battlefield"; "no [...]" is at most zero. */
+    public static Condition permanentsOnBattlefieldAtMost(int maximum, PermanentPredicate filter) {
+        return AmountComparison.atMost(new PermanentCount(filter, CountScope.ANY_PLAYER), maximum);
+    }
+
+    /** "Your devotion to [colors] is [minimum] or more"; "less than" is its negation. */
+    public static Condition devotionAtLeast(int minimum, ManaColor... colors) {
+        return AmountComparison.atLeast(new Devotion(colors), minimum);
     }
 
     /** "You've cast a spell this turn". */

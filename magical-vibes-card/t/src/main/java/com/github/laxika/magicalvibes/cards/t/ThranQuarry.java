@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCountAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -17,7 +17,7 @@ public class ThranQuarry extends Card {
         // At the beginning of the end step, if you control no creatures, sacrifice this land.
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new ControlsPermanentCountAtMost(0, new PermanentIsCreaturePredicate())),
+                        Conditions.controlsAtMost(0, new PermanentIsCreaturePredicate())),
                 new SacrificeSelfEffect());
 
         // {T}: Add one mana of any color.

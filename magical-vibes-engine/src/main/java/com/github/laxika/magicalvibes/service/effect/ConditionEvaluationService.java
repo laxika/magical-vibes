@@ -68,10 +68,7 @@ import com.github.laxika.magicalvibes.model.condition.AnotherCreatureDiedThisTur
 import com.github.laxika.magicalvibes.model.condition.AnotherCreatureOnBattlefield;
 import com.github.laxika.magicalvibes.model.condition.AnotherPermanentEnteredLastTurn;
 import com.github.laxika.magicalvibes.model.condition.AnyOf;
-import com.github.laxika.magicalvibes.model.condition.AnyPlayerControlsNoPermanent;
 import com.github.laxika.magicalvibes.model.condition.AnyPlayerControlsPermanent;
-import com.github.laxika.magicalvibes.model.condition.AnyPlayerControlsPermanentCount;
-import com.github.laxika.magicalvibes.model.condition.AnyPlayerControlsPermanentCountAtMost;
 import com.github.laxika.magicalvibes.model.condition.AnyPlayerDealtCombatDamageAtLeastThisTurn;
 import com.github.laxika.magicalvibes.model.condition.AnyPlayerDealtCombatDamageBySubtypeThisTurn;
 import com.github.laxika.magicalvibes.model.condition.AtLeastPlayersLostGame;
@@ -90,7 +87,6 @@ import com.github.laxika.magicalvibes.model.condition.AttackingPlayerIsOpponent;
 import com.github.laxika.magicalvibes.model.condition.AttackedOpponentHasMoreLifeThanAnotherOpponent;
 import com.github.laxika.magicalvibes.model.condition.AttackedPlayerPoisoned;
 import com.github.laxika.magicalvibes.model.condition.AttacksPlayerAlone;
-import com.github.laxika.magicalvibes.model.condition.BasicLandTypesAmongControlledLandsAtLeast;
 import com.github.laxika.magicalvibes.model.condition.BeholdCostPaid;
 import com.github.laxika.magicalvibes.model.condition.BlockPairLesserPower;
 import com.github.laxika.magicalvibes.model.condition.BlockedByMinCreatures;
@@ -190,13 +186,8 @@ import com.github.laxika.magicalvibes.model.condition.SourceIsSolved;
 import com.github.laxika.magicalvibes.model.condition.ControllerLostLifeLastTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerPlayedOrCastFromOutsideHandThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerTurn;
-import com.github.laxika.magicalvibes.model.condition.ColorsAmongControlledPermanentsAtLeast;
-import com.github.laxika.magicalvibes.model.condition.ControlledCreatureCounterCountAtLeast;
-import com.github.laxika.magicalvibes.model.condition.ControlledCreatureCounterKindsAtLeast;
 import com.github.laxika.magicalvibes.model.condition.ControlledCreaturesTotalPowerAtLeast;
 import com.github.laxika.magicalvibes.model.condition.ControlledCreaturesTotalToughnessAtLeast;
-import com.github.laxika.magicalvibes.model.condition.ControlledOtherPermanentsPlusGraveyardCardsAtLeast;
-import com.github.laxika.magicalvibes.model.condition.ControlledPermanentCounterTotalAtLeast;
 import com.github.laxika.magicalvibes.model.condition.ControllerControlsMoreCreaturesThanTargetSpellController;
 import com.github.laxika.magicalvibes.model.condition.ControllerHasCityBlessing;
 import com.github.laxika.magicalvibes.model.condition.ControllerHasCompletedDungeon;
@@ -207,19 +198,11 @@ import com.github.laxika.magicalvibes.model.condition.ControllerLostGameThisMatc
 import com.github.laxika.magicalvibes.model.condition.ControlsAnotherPermanent;
 import com.github.laxika.magicalvibes.model.condition.ControlsCreatureWithGreatestPower;
 import com.github.laxika.magicalvibes.model.condition.ControlsCreatureWithGreatestToughness;
-import com.github.laxika.magicalvibes.model.condition.ControlsCreaturesSharingCreatureType;
-import com.github.laxika.magicalvibes.model.condition.ControlsDistinctPermanentNamesCount;
 import com.github.laxika.magicalvibes.model.condition.ControlsDistinctUnlockedRoomNamesCount;
 import com.github.laxika.magicalvibes.model.condition.ControlsEachCreatureWithGreatestPower;
 import com.github.laxika.magicalvibes.model.condition.ControlsMoreCreaturesThanOpponent;
-import com.github.laxika.magicalvibes.model.condition.ControlsOtherPermanentCount;
-import com.github.laxika.magicalvibes.model.condition.ControlsOtherThanTriggeringPermanentCount;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCountAtMost;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentsWithDifferentNames;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanentsWithSameName;
-import com.github.laxika.magicalvibes.model.condition.ControlsUnlockedRoomDoorsCount;
 import com.github.laxika.magicalvibes.model.condition.ControlsVillainWithGreaterManaValueThanTarget;
 import com.github.laxika.magicalvibes.model.condition.CoolnessAtLeast;
 import com.github.laxika.magicalvibes.model.condition.Coven;
@@ -232,9 +215,6 @@ import com.github.laxika.magicalvibes.model.condition.DefendingPlayerControlsPer
 import com.github.laxika.magicalvibes.model.condition.DefendingPlayerControlsMoreLandsThanController;
 import com.github.laxika.magicalvibes.model.condition.DefendingPlayerHasMoreCardsInHandThanController;
 import com.github.laxika.magicalvibes.model.condition.Delirium;
-import com.github.laxika.magicalvibes.model.condition.DevotionToColorAtLeast;
-import com.github.laxika.magicalvibes.model.condition.DevotionToColorAtLeastCardsInLibrary;
-import com.github.laxika.magicalvibes.model.condition.DevotionToColorsAtLeast;
 import com.github.laxika.magicalvibes.model.condition.DevouredCreature;
 import com.github.laxika.magicalvibes.model.condition.DidntActivateLoyaltyAbilityThisTurn;
 import com.github.laxika.magicalvibes.model.condition.DidntAttack;
@@ -280,7 +260,6 @@ import com.github.laxika.magicalvibes.model.condition.MinimumAttackingCreaturesO
 import com.github.laxika.magicalvibes.model.condition.MinimumMatchingAttackers;
 import com.github.laxika.magicalvibes.model.condition.Morbid;
 import com.github.laxika.magicalvibes.model.condition.NoMonarch;
-import com.github.laxika.magicalvibes.model.condition.NoOtherPermanent;
 import com.github.laxika.magicalvibes.model.condition.NoSpellsCastLastTurn;
 import com.github.laxika.magicalvibes.model.condition.NoncreaturePermanentDestroyedByOpponentThisTurn;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
@@ -297,7 +276,6 @@ import com.github.laxika.magicalvibes.model.condition.OpponentControlsMoreCreatu
 import com.github.laxika.magicalvibes.model.condition.OpponentControlsMoreLands;
 import com.github.laxika.magicalvibes.model.condition.OpponentControlsNoPermanent;
 import com.github.laxika.magicalvibes.model.condition.OpponentControlsPermanent;
-import com.github.laxika.magicalvibes.model.condition.OpponentControlsPermanentCount;
 import com.github.laxika.magicalvibes.model.condition.OpponentDealtCombatDamageByLegendaryCreatureThisTurn;
 import com.github.laxika.magicalvibes.model.condition.OpponentDealtNoncombatDamageLastTurn;
 import com.github.laxika.magicalvibes.model.condition.OpponentLostLifeLastTurn;
@@ -674,8 +652,6 @@ public class ConditionEvaluationService {
                             && gameData.planechase.planeswalkedToNamesThisTurn.contains(c.planeName());
             case Metalcraft ignored ->
                     isMetalcraftMet(gameData, ctx);
-            case BasicLandTypesAmongControlledLandsAtLeast c ->
-                    basicLandTypesAmongControlledLandsAtLeast(gameData, ctx, c.threshold());
             case MaxSpeed ignored ->
                     ctx.controllerId() != null && gameData.playerSpeeds.getOrDefault(ctx.controllerId(), 0) == 4;
             case CoolnessAtLeast c ->
@@ -689,13 +665,6 @@ public class ConditionEvaluationService {
                     distinctManaValuesAmongCardsInGraveyardAtLeast(gameData, ctx, c.threshold());
             case PermanentTypesInGraveyardAtLeast c ->
                     permanentTypesInGraveyardAtLeast(gameData, ctx, c.threshold());
-            case DevotionToColorAtLeast c ->
-                    devotionToColorAtLeast(gameData, ctx, c);
-            case DevotionToColorAtLeastCardsInLibrary c ->
-                    devotionToColorAtLeast(gameData, ctx,
-                            new DevotionToColorAtLeast(c.color(), countCardsInLibrary(gameData, ctx.controllerId())));
-            case DevotionToColorsAtLeast c ->
-                    devotionToColorsAtLeast(gameData, ctx, c);
             case Coven ignored ->
                     isCovenMet(gameData, ctx);
             case FullParty ignored ->
@@ -827,51 +796,20 @@ public class ConditionEvaluationService {
                     controlsVillainWithGreaterManaValueThanTarget(gameData, ctx);
             case ControlsAnotherPermanent c ->
                     controlsAnotherMatchingPermanent(gameData, ctx, c.filter());
-            case ControlsDistinctPermanentNamesCount c ->
-                    countControlledMatchingPermanentNames(gameData, ctx, c.filter()) >= c.minCount();
             case ControlsDistinctUnlockedRoomNamesCount c ->
                     countDistinctUnlockedRoomNames(gameData, ctx.controllerId()) >= c.minCount();
-            case ControlsUnlockedRoomDoorsCount c ->
-                    countUnlockedRoomDoors(gameData, ctx.controllerId()) >= c.minCount();
             case OpponentControlsPermanent c ->
                     opponentControlsMatchingPermanent(gameData, ctx, c.filter());
             case ChosenPlayerControlsPermanent c ->
                     chosenPlayerControlsMatchingPermanent(gameData, ctx, c.filter());
             case AnyPlayerControlsPermanent c ->
                     anyPlayerControlsMatchingPermanent(gameData, ctx, c.filter());
-            case AnyPlayerControlsPermanentCount c ->
-                    countMatchingPermanentsOnBattlefield(gameData, ctx, c.filter(), c.excludeSource()) >= c.minCount();
-            case AnyPlayerControlsPermanentCountAtMost c ->
-                    countMatchingPermanentsOnBattlefield(gameData, ctx, c.filter(), false) <= c.maxCount();
-            case AnyPlayerControlsNoPermanent c ->
-                    anyPlayerControlsNoMatchingPermanent(gameData, ctx, c.filter());
             case AtLeastPlayersLostGame c ->
                     gameData.playersWhoLostGameThisMatch.stream()
                             .filter(gameData.playerIds::contains)
                             .count() >= c.minimum();
-            case ControlsPermanentCount c ->
-                    countControlledMatchingPermanents(gameData, ctx, c.filter()) >= c.minCount();
-            case ControlsPermanentCountAtMost c ->
-                    countControlledMatchingPermanents(gameData, ctx, c.filter()) <= c.maxCount();
-            case ControlsCreaturesSharingCreatureType c ->
-                    controlsCreaturesSharingCreatureType(gameData, ctx, c.minimum());
-            case ControlsPermanentsWithDifferentNames c ->
-                    countControlledMatchingPermanentNames(gameData, ctx, c.filter()) >= c.minCount();
             case ControlsPermanentsWithSameName c ->
                     controlsMatchingPermanentsWithSameName(gameData, ctx, c.minCount(), c.filter());
-            case ControlledCreatureCounterCountAtLeast c ->
-                    controlledCreatureCounterCount(gameData, ctx) >= c.threshold();
-            case ControlledPermanentCounterTotalAtLeast c ->
-                    controlledPermanentCounterTotal(gameData, ctx, c.counterType(), c.filter()) >= c.threshold();
-            case ControlledCreatureCounterKindsAtLeast c ->
-                    controlledCreatureCounterKinds(gameData, ctx) >= c.threshold();
-            case ControlsOtherPermanentCount c ->
-                    countOtherControlledMatchingPermanents(gameData, ctx, c.filter()) >= c.minCount();
-            case ControlsOtherThanTriggeringPermanentCount c ->
-                    countOtherThanTriggeringControlledMatchingPermanents(gameData, ctx, c.filter()) >= c.minCount();
-            case ControlledOtherPermanentsPlusGraveyardCardsAtLeast c ->
-                    countOtherControlledMatchingPermanents(gameData, ctx, c.permanentFilter())
-                            + countMatchingGraveyardCards(gameData, ctx, c.graveyardFilter()) >= c.threshold();
             case ControlledCreaturesTotalPowerAtLeast c ->
                     controlledCreaturesTotalPower(gameData, ctx) >= c.threshold();
             case ControlledCreaturesTotalToughnessAtLeast c ->
@@ -885,8 +823,6 @@ public class ConditionEvaluationService {
             case SourceRegeneratedThisTurn ignored ->
                     sourcePermanent(gameData, ctx) != null && PermanentStatusHistory.timesRegenerated(
                             gameData.turnHistory(), sourcePermanent(gameData, ctx).getId()) > 0;
-            case NoOtherPermanent c ->
-                    noOtherMatchingPermanent(gameData, ctx, c.filter());
             case NoMonarch ignored ->
                     gameData.monarchPlayerId == null;
             case AttachedPermanentControllerControlsNoOther c ->
@@ -935,8 +871,6 @@ public class ConditionEvaluationService {
                 yield targetPlayerId != null && ctx.controllerId() != null
                         && gameData.getLife(targetPlayerId) > gameData.getLife(ctx.controllerId());
             }
-            case ColorsAmongControlledPermanentsAtLeast c ->
-                    countColorsAmongControlledPermanents(gameData, ctx) >= c.threshold();
             case CardTypesAmongControlledPermanentsAndGraveyardAtLeast c ->
                     countCardTypesAmongControlledPermanentsAndGraveyard(gameData, ctx) >= c.threshold();
             case GraveyardCardThreshold c ->
@@ -1417,8 +1351,8 @@ public class ConditionEvaluationService {
                         && gameQueryService.controlsMoreLandsThan(gameData, ctx.controllerId(), otherPlayerId);
             }
             case ControllerControlsPrimeNumberOfLands ignored ->
-                    isPrime((int) countControlledMatchingPermanents(
-                            gameData, ctx, new PermanentIsLandPredicate()));
+                    isPrime(countMatchingControlledPermanents(
+                            gameData, ctx.controllerId(), new PermanentIsLandPredicate(), ctx));
             case NoncreaturePermanentDestroyedByOpponentThisTurn ignored ->
                     DepartureHistory.departuresUnder(gameData.turnHistory(), ctx.controllerId())
                             .anyMatch(departure -> departure.cause() == ZoneChangeCause.DESTROY
@@ -2047,8 +1981,6 @@ public class ConditionEvaluationService {
                     gameQueryService.anyOpponentControlsMoreLands(gameData, ctx.controllerId());
             case OpponentControlsNoPermanent c ->
                     opponentControlsNoMatchingPermanent(gameData, ctx, c.filter());
-            case OpponentControlsPermanentCount c ->
-                    opponentControlsAtLeastMatchingPermanents(gameData, ctx, c.minCount(), c.filter());
             case ChosenColorStrictlyMostCommonAmongOpponentNontokens ignored -> {
                 Permanent source = sourcePermanent(gameData, ctx);
                 yield source != null
@@ -2579,7 +2511,7 @@ public class ConditionEvaluationService {
 
     private int countMatchingControlledPermanents(GameData gameData, UUID playerId,
                                                    PermanentPredicate filter, ConditionContext context) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
+        List<Permanent> battlefield = playerId == null ? null : gameData.playerBattlefields.get(playerId);
         if (battlefield == null) return 0;
         int count = 0;
         for (Permanent permanent : battlefield) {
@@ -3034,22 +2966,6 @@ public class ConditionEvaluationService {
                 .count() >= 3;
     }
 
-    private boolean basicLandTypesAmongControlledLandsAtLeast(GameData gameData,
-                                                               ConditionContext ctx,
-                                                               int threshold) {
-        if (ctx.controllerId() == null) return false;
-        Set<CardSubtype> basicLandTypes = EnumSet.noneOf(CardSubtype.class);
-        List<Permanent> battlefield = gameData.playerBattlefields.get(ctx.controllerId());
-        if (battlefield == null) return false;
-        for (Permanent permanent : battlefield) {
-            if (GameQueryService.isStaticEvaluationActive()) {
-                basicLandTypes.addAll(gameQueryService.basicLandTypesForStaticEvaluation(gameData, permanent));
-            } else if (gameQueryService.isLand(gameData, permanent)) {
-                basicLandTypes.addAll(gameQueryService.effectiveBasicLandTypes(gameData, permanent));
-            }
-        }
-        return basicLandTypes.size() >= threshold;
-    }
 
     /** Coven: three or more controlled creatures with different effective powers. */
     /**
@@ -3160,17 +3076,7 @@ public class ConditionEvaluationService {
         return found.size() >= threshold;
     }
 
-    private boolean devotionToColorAtLeast(GameData gameData, ConditionContext ctx,
-                                           DevotionToColorAtLeast condition) {
-        return gameQueryService.getDevotionToColor(gameData, ctx.controllerId(), condition.color())
-                >= condition.threshold();
-    }
 
-    private boolean devotionToColorsAtLeast(GameData gameData, ConditionContext ctx,
-                                            DevotionToColorsAtLeast condition) {
-        return gameQueryService.getDevotionToColors(gameData, ctx.controllerId(), condition.colors())
-                >= condition.threshold();
-    }
 
     private boolean isSourceEquipped(GameData gameData, ConditionContext ctx) {
         UUID sourcePermanentId = ctx.sourcePermanentId();
@@ -3444,19 +3350,6 @@ public class ConditionEvaluationService {
         return false;
     }
 
-    private boolean opponentControlsAtLeastMatchingPermanents(GameData gameData, ConditionContext ctx,
-                                                               int minCount, PermanentPredicate filter) {
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            if (playerId.equals(ctx.controllerId())) continue;
-            List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-            if (battlefield == null) continue;
-            long count = battlefield.stream()
-                    .filter(p -> matchesPermanent(gameData, p, filter, ctx))
-                    .count();
-            if (count >= minCount) return true;
-        }
-        return false;
-    }
 
     private boolean anyPlayerControlsMatchingPermanent(GameData gameData, ConditionContext ctx, PermanentPredicate filter) {
         Boolean layeredResult = gameQueryService.withQueryScope(gameData,
@@ -3478,51 +3371,9 @@ public class ConditionEvaluationService {
         return false;
     }
 
-    private long countMatchingPermanentsOnBattlefield(GameData gameData, ConditionContext ctx,
-                                                      PermanentPredicate filter, boolean excludeSource) {
-        Long layeredResult = gameQueryService.withQueryScope(gameData,
-                () -> countMatchingPermanentsOnBattlefieldUnscoped(gameData, ctx, filter, excludeSource));
-        return layeredResult != null
-                ? layeredResult
-                : countMatchingPermanentsOnBattlefieldUnscoped(gameData, ctx, filter, excludeSource);
-    }
 
-    private long countMatchingPermanentsOnBattlefieldUnscoped(GameData gameData, ConditionContext ctx,
-                                                              PermanentPredicate filter, boolean excludeSource) {
-        long count = 0;
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-            if (battlefield == null) continue;
-            for (Permanent permanent : battlefield) {
-                if ((!excludeSource || !isSource(permanent, ctx))
-                        && matchesPermanent(gameData, permanent, filter, ctx)) {
-                    count += countContribution(gameData, permanent, filter);
-                }
-            }
-        }
-        return count;
-    }
 
-    private boolean anyPlayerControlsNoMatchingPermanent(GameData gameData, ConditionContext ctx,
-                                                         PermanentPredicate filter) {
-        Boolean layeredResult = gameQueryService.withQueryScope(gameData,
-                () -> anyPlayerControlsNoMatchingPermanentUnscoped(gameData, ctx, filter));
-        return layeredResult != null
-                ? layeredResult
-                : anyPlayerControlsNoMatchingPermanentUnscoped(gameData, ctx, filter);
-    }
 
-    private boolean anyPlayerControlsNoMatchingPermanentUnscoped(GameData gameData, ConditionContext ctx,
-                                                                 PermanentPredicate filter) {
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-            if (battlefield == null
-                    || battlefield.stream().noneMatch(p -> matchesPermanent(gameData, p, filter, ctx))) {
-                return true;
-            }
-        }
-        return false;
-    }
 
     /**
      * The defending player a condition of an attacking creature names (CR 508.5, 802.2a): the player the attack it is
@@ -3577,18 +3428,6 @@ public class ConditionEvaluationService {
                 && gameQueryService.controlsMoreLandsThan(gameData, defendingPlayerId, ctx.controllerId());
     }
 
-    private long countControlledMatchingPermanents(GameData gameData, ConditionContext ctx, PermanentPredicate filter) {
-        if (ctx.controllerId() == null) return 0;
-        List<Permanent> battlefield = gameData.playerBattlefields.get(ctx.controllerId());
-        if (battlefield == null) return 0;
-        long count = 0;
-        for (Permanent permanent : battlefield) {
-            if (matchesPermanent(gameData, permanent, filter, ctx)) {
-                count += countContribution(gameData, permanent, filter);
-            }
-        }
-        return count;
-    }
 
     private static boolean isPrime(int number) {
         if (number < 2) return false;
@@ -3598,24 +3437,7 @@ public class ConditionEvaluationService {
         return true;
     }
 
-    private boolean controlsCreaturesSharingCreatureType(GameData gameData, ConditionContext ctx, int minimum) {
-        return gameQueryService.controlsCreaturesSharingCreatureType(gameData, ctx.controllerId(), minimum);
-    }
 
-    /**
-     * Counts the DISTINCT names among the controller's permanents matching the filter — "four or
-     * more Demons with different names" is satisfied by four differently named Demons, not by four
-     * copies of one Demon.
-     */
-    private long countControlledMatchingPermanentNames(GameData gameData, ConditionContext ctx, PermanentPredicate filter) {
-        if (ctx.controllerId() == null) return 0;
-        List<Permanent> battlefield = gameData.playerBattlefields.get(ctx.controllerId());
-        if (battlefield == null) return 0;
-        return CardNames.mostDifferent(battlefield.stream()
-                .filter(p -> matchesPermanent(gameData, p, filter, ctx))
-                .map(p -> gameQueryService.namesOf(gameData, p))
-                .toList());
-    }
 
     private long countDistinctUnlockedRoomNames(GameData gameData, java.util.UUID controllerId) {
         if (controllerId == null) return 0;
@@ -3630,107 +3452,17 @@ public class ConditionEvaluationService {
         return names.size();
     }
 
-    private long countUnlockedRoomDoors(GameData gameData, java.util.UUID controllerId) {
-        if (controllerId == null) return 0;
-        List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
-        if (battlefield == null) return 0;
 
-        long count = 0;
-        for (Permanent permanent : battlefield) {
-            if (!gameQueryService.hasEffectiveSubtype(gameData, permanent, CardSubtype.ROOM)) continue;
-            if (permanent.isRoomDoorUnlocked(0)) count++;
-            if (permanent.isRoomDoorUnlocked(1)) count++;
-        }
-        return count;
-    }
 
-    private long controlledCreatureCounterKinds(GameData gameData, ConditionContext ctx) {
-        if (ctx.controllerId() == null) return 0;
-        List<Permanent> battlefield = gameData.playerBattlefields.get(ctx.controllerId());
-        if (battlefield == null) return 0;
 
-        Set<CounterType> counterKinds = EnumSet.noneOf(CounterType.class);
-        for (Permanent permanent : battlefield) {
-            boolean creature = GameQueryService.isStaticEvaluationActive()
-                    ? predicateEvaluationService.matchesStaticLeaf(permanent, CREATURE_FILTER)
-                    : gameQueryService.isCreature(gameData, permanent);
-            if (creature) {
-                permanent.getCounters().forEach((counterType, count) -> {
-                    if (count > 0) counterKinds.add(counterType);
-                });
-            }
-        }
-        return counterKinds.size();
-    }
 
-    private long controlledCreatureCounterCount(GameData gameData, ConditionContext ctx) {
-        if (ctx.controllerId() == null) return 0;
-        List<Permanent> battlefield = gameData.playerBattlefields.get(ctx.controllerId());
-        if (battlefield == null) return 0;
 
-        return battlefield.stream()
-                .filter(permanent -> isCreatureForCondition(gameData, permanent))
-                .mapToLong(permanent -> permanent.getCounters().values().stream()
-                        .mapToLong(Integer::longValue)
-                        .sum())
-                .sum();
-    }
-
-    private long controlledPermanentCounterTotal(GameData gameData, ConditionContext ctx,
-                                                  CounterType counterType, PermanentPredicate filter) {
-        if (ctx.controllerId() == null) return 0;
-        List<Permanent> battlefield = gameData.playerBattlefields.get(ctx.controllerId());
-        if (battlefield == null) return 0;
-
-        return battlefield.stream()
-                .filter(permanent -> matchesPermanent(gameData, permanent, filter, ctx))
-                .mapToLong(permanent -> counterType == CounterType.ANY
-                        ? permanent.getCounters().values().stream().mapToLong(Integer::longValue).sum()
-                        : permanent.getCounterCount(counterType))
-                .sum();
-    }
-
-    private long countOtherControlledMatchingPermanents(GameData gameData, ConditionContext ctx, PermanentPredicate filter) {
-        if (ctx.controllerId() == null) return 0;
-        List<Permanent> battlefield = gameData.playerBattlefields.get(ctx.controllerId());
-        if (battlefield == null) return 0;
-        long count = 0;
-        for (Permanent permanent : battlefield) {
-            if (!isSource(permanent, ctx) && matchesPermanent(gameData, permanent, filter, ctx)) {
-                count += countContribution(gameData, permanent, filter);
-            }
-        }
-        return count;
-    }
-
-    private long countOtherThanTriggeringControlledMatchingPermanents(GameData gameData, ConditionContext ctx,
-                                                                       PermanentPredicate filter) {
-        if (ctx.controllerId() == null) return 0;
-        List<Permanent> battlefield = gameData.playerBattlefields.get(ctx.controllerId());
-        if (battlefield == null) return 0;
-        long count = 0;
-        for (Permanent permanent : battlefield) {
-            if ((ctx.triggeringPermanentId() == null
-                    || !permanent.getId().equals(ctx.triggeringPermanentId()))
-                    && matchesPermanent(gameData, permanent, filter, ctx)) {
-                count += countContribution(gameData, permanent, filter);
-            }
-        }
-        return count;
-    }
 
     private int countContribution(GameData gameData, Permanent permanent, PermanentPredicate filter) {
         return CreatureCountSupport.countsCreatures(filter)
                 ? CreatureCountSupport.creatureCount(gameData, permanent, gameQueryService) : 1;
     }
 
-    private boolean noOtherMatchingPermanent(GameData gameData, ConditionContext ctx, PermanentPredicate filter) {
-        if (ctx.controllerId() == null) return true;
-        List<Permanent> battlefield = gameData.playerBattlefields.get(ctx.controllerId());
-        if (battlefield == null) return true;
-        return battlefield.stream()
-                .noneMatch(p -> !isSource(p, ctx) && matchesPermanent(gameData, p, filter, ctx));
-    }
 
     /**
      * True when the controller of the permanent the source is attached to controls no other
@@ -3822,18 +3554,6 @@ public class ConditionEvaluationService {
                         card, filter, sourceCardId, gameData, ctx.controllerId());
     }
 
-    private int countColorsAmongControlledPermanents(GameData gameData, ConditionContext ctx) {
-        if (ctx.controllerId() == null) return 0;
-        List<Permanent> battlefield = gameData.playerBattlefields.get(ctx.controllerId());
-        if (battlefield == null) return 0;
-        Set<CardColor> colors = EnumSet.noneOf(CardColor.class);
-        for (Permanent permanent : battlefield) {
-            colors.addAll(GameQueryService.isStaticEvaluationActive()
-                    ? gameQueryService.colorsForStaticEvaluation(gameData, permanent)
-                    : gameQueryService.getEffectiveColors(gameData, permanent));
-        }
-        return colors.size();
-    }
 
     private int countCardTypesAmongControlledPermanentsAndGraveyard(
             GameData gameData, ConditionContext ctx) {

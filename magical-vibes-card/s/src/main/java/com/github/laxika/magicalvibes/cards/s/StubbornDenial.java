@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
@@ -27,7 +27,7 @@ public class StubbornDenial extends Card {
                 ),
                 "Target must be a noncreature spell."
         )).addSpellEffect(new ConditionalReplacementEffect(
-                new ControlsPermanentCount(1, new PermanentAllOfPredicate(List.of(
+                Conditions.controlsAtLeast(1, new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
                         new PermanentPowerAtLeastPredicate(4)))),
                 UnlessPaysEffect.counterUnlessPays(1),

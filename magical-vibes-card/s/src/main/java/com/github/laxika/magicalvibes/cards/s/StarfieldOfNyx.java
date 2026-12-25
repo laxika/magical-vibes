@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AnimateNoncreatureArtifactsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -36,7 +36,7 @@ public class StarfieldOfNyx extends Card {
         // in addition to its other types and has base power and base toughness each equal to its mana value." The
         // count includes Starfield itself and is judged as layer 4 applies the type change (CR 613.1d); the base P/T
         // follows the enchantments animated there (CR 613.6).
-        addStaticEffect(new ConditionalEffect(new ControlsPermanentCount(5, new PermanentIsEnchantmentPredicate()),
+        addStaticEffect(new ConditionalEffect(Conditions.controlsAtLeast(5, new PermanentIsEnchantmentPredicate()),
                 AnimateNoncreatureArtifactsEffect.nonAuraEnchantments(Subjects.otherPermanentsYouControl())));
     }
 }

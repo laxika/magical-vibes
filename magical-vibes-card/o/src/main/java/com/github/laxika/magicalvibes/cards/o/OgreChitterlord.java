@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.StaticAbility;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -33,7 +33,7 @@ public class OgreChitterlord extends Card {
         return SequenceEffect.of(
                 ratToken(),
                 new ConditionalEffect(
-                        new ControlsPermanentCount(5, rat),
+                        Conditions.controlsAtLeast(5, rat),
                         BoostEffect.permanentsYouControl(2, 0, rat))
         );
     }

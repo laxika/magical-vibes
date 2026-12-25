@@ -4,7 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -29,7 +30,7 @@ public class ZimoneQuandrixProdigy extends Card {
                 "{1}, {T}: You may put a land card from your hand onto the battlefield tapped."
         ));
 
-        ControlsPermanentCount eightLands = new ControlsPermanentCount(8, new PermanentIsLandPredicate());
+        Condition eightLands = Conditions.controlsAtLeast(8, new PermanentIsLandPredicate());
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{4}",

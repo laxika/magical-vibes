@@ -11,10 +11,12 @@ import com.github.laxika.magicalvibes.model.condition.Condition;
  * <p>
  * Factories, reading like the Oracle wording:
  * <ul>
- *   <li>{@link #attack} — "can't attack unless": Desperate Castaways ({@code ControlsPermanentCount(1, artifact)}),
+ *   <li>{@link #attack} — "can't attack unless": Desperate Castaways
+ *       ({@code Conditions.controlsAtLeast(1, artifact)}),
  *       Sea Monster ({@code DefendingPlayerControlsPermanent(Island)}), Chained Throatseeker
  *       ({@code Conditions.defendingPlayer(Conditions.poisonCountersAtLeast(1))});</li>
- *   <li>{@link #block} — "can't block unless": Marauding Boneslasher ({@code ControlsOtherPermanentCount(1, Zombie)});</li>
+ *   <li>{@link #block} — "can't block unless": Marauding Boneslasher
+ *       ({@code Conditions.controlsOtherAtLeast(1, Zombie)});</li>
  *   <li>{@link #attackOrBlock} — "can't attack or block unless": Blind-Spot Giant
  *       ({@code ControlsAnotherPermanent(Giant)}).</li>
  * </ul>

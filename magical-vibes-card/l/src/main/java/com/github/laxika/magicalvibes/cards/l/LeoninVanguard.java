@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.l;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -21,7 +21,7 @@ public class LeoninVanguard extends Card {
         // Intervening-if (CR 603.4): gated at trigger time and re-checked on resolution.
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new ControlsPermanentCount(3, new PermanentIsCreaturePredicate())),
+                        Conditions.controlsAtLeast(3, new PermanentIsCreaturePredicate())),
                 SequenceEffect.of(BoostEffect.self(1, 1), new GainLifeEffect(1)));
     }
 }

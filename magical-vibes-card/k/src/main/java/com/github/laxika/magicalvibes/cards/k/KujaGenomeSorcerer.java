@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -42,7 +42,7 @@ public class KujaGenomeSorcerer extends Card {
                                         DealDamageEffect.to(Subjects.eachOpponent(), 1))),
                         List.of(), false, false, false, 0, Set.of()),
                 new ConditionalEffect(
-                        new ControlsPermanentCount(4, new PermanentHasSubtypePredicate(CardSubtype.WIZARD)),
+                        Conditions.controlsAtLeast(4, new PermanentHasSubtypePredicate(CardSubtype.WIZARD)),
                         new TransformSelfEffect())));
     }
 

@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.EffectRegistration;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.condition.ControlsDistinctPermanentNamesCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
@@ -34,7 +34,7 @@ public class FieldOfTheDead extends Card {
                         new TriggerCondition(Triggers.enters(ObjectRelation.THIS)),
                         new TriggerCondition(Triggers.enters(Triggers.LAND, ObjectRelation.YOU_CONTROL))),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new ControlsDistinctPermanentNamesCount(7, new PermanentIsLandPredicate())),
+                        Conditions.controlsWithDifferentNamesAtLeast(7, new PermanentIsLandPredicate())),
                 List.of(new EffectRegistration(CreateTokenEffect.blackZombie(1)))));
     }
 }

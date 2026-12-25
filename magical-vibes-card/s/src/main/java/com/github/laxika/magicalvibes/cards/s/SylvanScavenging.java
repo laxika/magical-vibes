@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -43,7 +43,7 @@ public class SylvanScavenging extends Card {
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a 3/3 green Raccoon creature token if you control a creature with power 4 or greater",
                         new ConditionalEffect(
-                                new ControlsPermanentCount(1, largeCreatureYouControl),
+                                Conditions.controlsAtLeast(1, largeCreatureYouControl),
                                 new CreateTokenEffect("Raccoon", 3, 3, CardColor.GREEN,
                                         List.of(CardSubtype.RACCOON), Set.of(), Set.of()))
                 ))));

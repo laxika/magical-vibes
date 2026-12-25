@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.amount.ColorManaSymbolsAmongControlledPermanents;
+import com.github.laxika.magicalvibes.model.amount.Devotion;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -15,8 +15,8 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class ThrenodySinger extends Card {
 
     public ThrenodySinger() {
-        ColorManaSymbolsAmongControlledPermanents blueDevotion =
-                new ColorManaSymbolsAmongControlledPermanents(ManaColor.BLUE);
+        Devotion blueDevotion =
+                new Devotion(ManaColor.BLUE);
         target(TargetFilters.creatureAnOpponentControls()).addTrigger(Triggers.enters(ObjectRelation.THIS),
                 BoostEffect.target(new Scaled(blueDevotion, -1), new Fixed(0)));
     }

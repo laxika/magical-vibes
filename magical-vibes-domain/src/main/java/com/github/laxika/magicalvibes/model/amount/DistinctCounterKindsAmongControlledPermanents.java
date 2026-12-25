@@ -1,5 +1,10 @@
 package com.github.laxika.magicalvibes.model.amount;
 
-/** The number of distinct counter kinds among permanents controlled by the amount's controller. */
-public record DistinctCounterKindsAmongControlledPermanents() implements DynamicAmount {
+import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
+
+/**
+ * The number of distinct counter kinds among permanents controlled by the amount's controller that match
+ * {@code filter} ({@code null}: any).
+ */
+public record DistinctCounterKindsAmongControlledPermanents(PermanentPredicate filter) implements DynamicAmount {
 }

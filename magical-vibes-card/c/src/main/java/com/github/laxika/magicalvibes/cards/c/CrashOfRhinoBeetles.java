@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -14,7 +14,7 @@ public class CrashOfRhinoBeetles extends Card {
 
     public CrashOfRhinoBeetles() {
         addStaticEffect(new ConditionalEffect(
-                new ControlsPermanentCount(10, new PermanentIsLandPredicate()),
+                Conditions.controlsAtLeast(10, new PermanentIsLandPredicate()),
                 new StaticBoostEffect(10, 10, Subjects.source())));
     }
 }

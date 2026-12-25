@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -50,7 +50,7 @@ public class ZimoneAndDina extends Card {
                         SacrificePermanentCost.anotherCreature(),
                         process,
                         new ConditionalEffect(
-                                new ControlsPermanentCount(8, new PermanentIsLandPredicate()),
+                                Conditions.controlsAtLeast(8, new PermanentIsLandPredicate()),
                                 process
                         )
                 ),

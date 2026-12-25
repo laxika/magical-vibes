@@ -126,7 +126,6 @@ import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -198,6 +197,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 
 @Tag("scryfall")
 class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
@@ -220,7 +220,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         card.setManaCost("{3}{U}");
         card.setBackFaceCard(adventure);
         card.addCastingOption(new AdventureCast("{U}"));
-        card.setCastCondition(new ControlsPermanentCount(1, new PermanentIsCreaturePredicate()));
+        card.setCastCondition(Conditions.controlsAtLeast(1, new PermanentIsCreaturePredicate()));
         card.addSpellEffect(new DrawCardEffect(2));
         return card;
     }

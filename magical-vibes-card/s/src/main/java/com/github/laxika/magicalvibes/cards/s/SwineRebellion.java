@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.condition.ControlsDistinctPermanentNamesCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConjureCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureDestination;
@@ -32,14 +32,14 @@ public class SwineRebellion extends Card {
 
     public SwineRebellion() {
         addSpellEffect(new ConditionalEffect(
-                new ControlsDistinctPermanentNamesCount(3, BOAR),
+                Conditions.controlsWithDifferentNamesAtLeast(3, BOAR),
                 ConjureCardsEffect.eachOf(List.of(
                         new DraftFromSpellbookEffect.SpellbookCard("YWOE", "18"),
                         new DraftFromSpellbookEffect.SpellbookCard("YWOE", "24"),
                         new DraftFromSpellbookEffect.SpellbookCard("YWOE", "28")), ConjureDestination.ontoBattlefield())));
 
         addSpellEffect(new ConditionalEffect(
-                new NotCondition(new ControlsDistinctPermanentNamesCount(3, BOAR)),
+                new NotCondition(Conditions.controlsWithDifferentNamesAtLeast(3, BOAR)),
                 SequenceEffect.of(
                         new ConjureCardFromSpellbookToHandEffect(SPELLBOOK, 2),
                         ChooseCardEffect.oneOf(Subjects.cardsThisWay(StepKind.CONJURE),

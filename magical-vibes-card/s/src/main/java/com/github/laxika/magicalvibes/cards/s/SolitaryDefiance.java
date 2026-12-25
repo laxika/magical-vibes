@@ -8,8 +8,7 @@ import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.AttacksAlone;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCountAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
@@ -32,8 +31,8 @@ public class SolitaryDefiance extends Card {
 
     public SolitaryDefiance() {
         AllOf exactlyOneCreature = new AllOf(List.of(
-                new ControlsPermanentCount(1, new PermanentIsCreaturePredicate()),
-                new ControlsPermanentCountAtMost(1, new PermanentIsCreaturePredicate())));
+                Conditions.controlsAtLeast(1, new PermanentIsCreaturePredicate()),
+                Conditions.controlsAtMost(1, new PermanentIsCreaturePredicate())));
 
         addStaticEffect(new ConditionalEffect(exactlyOneCreature,
                 new GrantKeywordEffect(Set.of(Keyword.VIGILANCE, Keyword.WARD), Subjects.creaturesYouControl())));

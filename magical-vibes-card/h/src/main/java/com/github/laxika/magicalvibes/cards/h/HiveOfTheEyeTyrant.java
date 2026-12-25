@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
@@ -28,7 +28,7 @@ public class HiveOfTheEyeTyrant extends Card {
 
     public HiveOfTheEyeTyrant() {
         addStaticEffect(new ConditionalReplacementEffect(
-                new ControlsPermanentCount(2, new PermanentIsLandPredicate()),
+                Conditions.controlsAtLeast(2, new PermanentIsLandPredicate()),
                 new EntersTappedEffect()));
 
         addActivatedAbility(ManaAbilities.tapFor(ManaColor.BLACK));

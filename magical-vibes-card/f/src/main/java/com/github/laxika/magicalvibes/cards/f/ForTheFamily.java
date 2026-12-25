@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -15,7 +15,7 @@ public class ForTheFamily extends Card {
         target(TargetFilters.creature())
                 .addSpellEffect(BoostEffect.target(2, 2))
                 .addSpellEffect(new ConditionalEffect(
-                        new ControlsPermanentCount(4, new PermanentIsCreaturePredicate()),
+                        Conditions.controlsAtLeast(4, new PermanentIsCreaturePredicate()),
                         BoostEffect.target(2, 2)));
     }
 }

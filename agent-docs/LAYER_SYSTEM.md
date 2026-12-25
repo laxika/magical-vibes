@@ -234,7 +234,7 @@ cover; the assembly evaluates the condition fresh on every query
 Step 17 narrowed that skip rather than removing it: `admitsConditionalWrapper` admits a
 `ConditionalEffect` to **layer 4** (plus layer 3 for a `SetNameEffect`, layer 6 for a keyword grant, a grant linked by
 `partOfSameAbilityAs` or the keywords of an animation, and sublayer 7b for the base P/T part of an admitted animation or name change), and only when `ConditionBoardStability` confirms its condition reads nothing outside the
-fingerprint (default-deny; e.g. `Metalcraft`, and a `ControlsPermanentCount` whose filter reads only card types,
+fingerprint (default-deny; e.g. `Metalcraft`, and a `PermanentCount` comparison whose filter reads only card types,
 subtypes and ownership, as Starfield of Nyx's "five or more enchantments"). Everything else — every layer-5/6/7 conditional grant, every wrapper
 with a volatile condition — stays with the assembly as before. An `EnchantedPermanentConditionalEffect` carries a
 permanent predicate, not a condition: it is admitted to layer 4 when all its branches change nothing but types

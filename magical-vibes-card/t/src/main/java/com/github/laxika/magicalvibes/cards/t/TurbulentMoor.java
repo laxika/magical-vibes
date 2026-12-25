@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.AnyPlayerControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
@@ -20,7 +20,7 @@ public class TurbulentMoor extends Card {
     public TurbulentMoor() {
         addStaticEffect(new ConditionalReplacementEffect(
                 new NotCondition(
-                        new AnyPlayerControlsPermanentCount(8, new PermanentAllOfPredicate(List.of(
+                        Conditions.permanentsOnBattlefieldAtLeast(8, new PermanentAllOfPredicate(List.of(
                                 new PermanentIsLandPredicate(),
                                 new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate()))))),
                 new EntersTappedEffect()));

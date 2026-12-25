@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.condition.DevotionToColorsAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -33,7 +33,7 @@ public class AthreosShroudVeiled extends Card {
 
     public AthreosShroudVeiled() {
         addStaticEffect(new ConditionalEffect(
-                new NotCondition(new DevotionToColorsAtLeast(Set.of(ManaColor.WHITE, ManaColor.BLACK), 7)),
+                new NotCondition(Conditions.devotionAtLeast(7, ManaColor.WHITE, ManaColor.BLACK)),
                 new RemoveCardTypeFromAttachedPermanentEffect(CardType.CREATURE, Subjects.source())));
 
         PermanentPredicate anotherCreature = new PermanentAllOfPredicate(List.of(

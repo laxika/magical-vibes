@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
@@ -38,7 +38,7 @@ public class DocentOfPerfection extends Card {
                         List.of(CardSubtype.HUMAN, CardSubtype.WIZARD),
                         Set.of(), Set.of()),
                 new ConditionalEffect(
-                        new ControlsPermanentCount(3, new PermanentHasSubtypePredicate(CardSubtype.WIZARD)),
+                        Conditions.controlsAtLeast(3, new PermanentHasSubtypePredicate(CardSubtype.WIZARD)),
                         new TransformSelfEffect()));
     }
 

@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
@@ -28,7 +28,7 @@ public class HourOfPromise extends Card {
         // Then if you control three or more Deserts, create two 2/2 black Zombie creature tokens.
         // Resolved after the search so fetched Deserts count.
         addSpellEffect(new ConditionalEffect(
-                new ControlsPermanentCount(3, new PermanentHasSubtypePredicate(CardSubtype.DESERT)),
+                Conditions.controlsAtLeast(3, new PermanentHasSubtypePredicate(CardSubtype.DESERT)),
                 CreateTokenEffect.blackZombie(2)));
     }
 }

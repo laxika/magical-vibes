@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCountAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
@@ -22,7 +22,7 @@ public class EdgeOfAutumn extends Card {
 
     public EdgeOfAutumn() {
         addSpellEffect(new ConditionalEffect(
-                new ControlsPermanentCountAtMost(4, new PermanentIsLandPredicate()),
+                Conditions.controlsAtMost(4, new PermanentIsLandPredicate()),
                 new SearchLibraryEffect(CardPredicateUtils.basicLand(), LibrarySearchDestination.BATTLEFIELD_TAPPED)));
         addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(
                 false,

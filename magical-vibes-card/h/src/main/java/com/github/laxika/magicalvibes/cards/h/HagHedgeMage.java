@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
@@ -23,7 +23,7 @@ public class HagHedgeMage extends Card {
         // and again at resolution; the target player is chosen at trigger time (CR 603.3d).
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new ControlsPermanentCount(2, new PermanentHasSubtypePredicate(CardSubtype.SWAMP))),
+                        Conditions.controlsAtLeast(2, new PermanentHasSubtypePredicate(CardSubtype.SWAMP))),
                 new MayEffect(new DiscardEffect(1, Subjects.targetPlayer()),
                         "Have target player discard a card?"));
 
@@ -32,7 +32,7 @@ public class HagHedgeMage extends Card {
         // goes on the stack (CR 603.3d); the may choice is made on resolution.
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new ControlsPermanentCount(2, new PermanentHasSubtypePredicate(CardSubtype.FOREST))),
+                        Conditions.controlsAtLeast(2, new PermanentHasSubtypePredicate(CardSubtype.FOREST))),
                 new MayEffect(ReturnCardFromGraveyardEffect.builder()
                         .destination(GraveyardChoiceDestination.TOP_OF_OWNERS_LIBRARY)
                         .targetGraveyard(true)

@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCountAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -38,7 +38,7 @@ public class NylaShirshuSleuth extends Card {
                                 CreateTokenEffect.ofClueToken(manaValue).withInvestigate(false)))));
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new ControlsPermanentCountAtMost(0, new PermanentHasSubtypePredicate(CardSubtype.CLUE))),
+                        Conditions.controlsAtMost(0, new PermanentHasSubtypePredicate(CardSubtype.CLUE))),
                 new PutCardsIntoHandEffect(Subjects.targetCardExiledWithSource(null)));
     }
 }

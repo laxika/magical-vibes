@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.EquipActivatedAbility;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCountAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.LoseAllLandTypesEffect;
@@ -32,7 +32,7 @@ public class HauntedPlateMail extends Card {
                                 Duration.UNTIL_END_OF_TURN)),
                 "{0}: Until end of turn, this permanent becomes a 4/4 Spirit artifact creature that's no longer an Equipment. Activate only if you control no creatures."
         ).withActivationCondition(
-                new ControlsPermanentCountAtMost(0, new PermanentIsCreaturePredicate()),
+                Conditions.controlsAtMost(0, new PermanentIsCreaturePredicate()),
                 "Activate only if you control no creatures"));
 
         addActivatedAbility(new EquipActivatedAbility("{4}"));

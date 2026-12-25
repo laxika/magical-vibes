@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.amount.ColorManaSymbolsAmongControlledPermanents;
+import com.github.laxika.magicalvibes.model.amount.Devotion;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfAndReturnTransformedEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -29,7 +29,7 @@ public class CliveIfritsDominant extends Card {
 
         addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(
                 SequenceEffect.oneAction(new DiscardHandEffect(), new DrawCardEffect(
-                        new ColorManaSymbolsAmongControlledPermanents(ManaColor.RED))),
+                        new Devotion(ManaColor.RED))),
                 "Discard your hand and draw cards equal to your devotion to red?"));
 
         addActivatedAbility(new ActivatedAbility(

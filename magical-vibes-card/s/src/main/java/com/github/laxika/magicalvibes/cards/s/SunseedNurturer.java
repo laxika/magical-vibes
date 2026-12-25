@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -25,7 +25,7 @@ public class SunseedNurturer extends Card {
         // you may gain 2 life.
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new ControlsPermanentCount(1, new PermanentAllOfPredicate(List.of(
+                        Conditions.controlsAtLeast(1, new PermanentAllOfPredicate(List.of(
                                 new PermanentIsCreaturePredicate(), new PermanentPowerAtLeastPredicate(5))))),
                 new MayEffect(new GainLifeEffect(2), "Gain 2 life?"));
 

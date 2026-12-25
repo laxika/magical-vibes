@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -50,7 +50,7 @@ public class DesertWarfare extends Card {
         PermanentHasSubtypePredicate desertPermanent = new PermanentHasSubtypePredicate(CardSubtype.DESERT);
         PermanentCount deserts = new PermanentCount(desertPermanent, CountScope.CONTROLLER);
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new ControlsPermanentCount(5, desertPermanent)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.controlsAtLeast(5, desertPermanent)),
                 new CreateTokenEffect(
                         CardType.CREATURE,
                         deserts,

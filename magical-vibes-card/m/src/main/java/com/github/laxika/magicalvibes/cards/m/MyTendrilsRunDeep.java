@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PlaysAdditionalLandEachTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
@@ -19,7 +19,7 @@ public class MyTendrilsRunDeep extends Card {
         addStaticEffect(new PlaysAdditionalLandEachTurnEffect(1));
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new ControlsPermanentCount(6, new PermanentIsLandPredicate())),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.controlsAtLeast(6, new PermanentIsLandPredicate())),
                 SequenceEffect.of(new DrawCardEffect(2), new SacrificeSelfEffect()));
     }
 }

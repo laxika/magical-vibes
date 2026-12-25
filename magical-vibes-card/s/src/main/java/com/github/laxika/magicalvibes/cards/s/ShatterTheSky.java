@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.FixedIfCondition;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -24,7 +24,8 @@ public class ShatterTheSky extends Card {
                 new PermanentIsCreaturePredicate(),
                 new PermanentPowerAtLeastPredicate(4)));
         addSpellEffect(DrawCardEffect.eachEvaluatedFor(
-                new FixedIfCondition(new ControlsPermanentCount(1, creaturePowerAtLeastFour), 1, 0), Subjects.eachPlayer()));
+                new FixedIfCondition(Conditions.controlsAtLeast(1, creaturePowerAtLeastFour), 1, 0),
+                        Subjects.eachPlayer()));
         addSpellEffect(DestroyTargetPermanentEffect.all(new PermanentIsCreaturePredicate()));
     }
 }

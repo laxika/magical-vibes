@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -26,9 +26,9 @@ public class DustAnimus extends Card {
 
     public DustAnimus() {
         addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{1}{W}"))));
-        addStaticEffect(new ConditionalEffect(new ControlsPermanentCount(5, UNTAPPED_LAND),
+        addStaticEffect(new ConditionalEffect(Conditions.controlsAtLeast(5, UNTAPPED_LAND),
                         new EnterWithCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new Fixed(2))));
-        addStaticEffect(new ConditionalEffect(new ControlsPermanentCount(5, UNTAPPED_LAND),
+        addStaticEffect(new ConditionalEffect(Conditions.controlsAtLeast(5, UNTAPPED_LAND),
                         new EnterWithCountersEffect(CounterType.LIFELINK, new Fixed(1))));
     }
 }

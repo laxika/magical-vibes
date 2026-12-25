@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.XValue;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCountAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -37,7 +37,7 @@ public class DefendersOfHumanity extends Card {
                         + "Activate only if you control no creatures and only during your turn.",
                 ActivationTimingRestriction.ONLY_DURING_YOUR_TURN
         ).withActivationCondition(
-                new ControlsPermanentCountAtMost(0, new PermanentIsCreaturePredicate()),
+                Conditions.controlsAtMost(0, new PermanentIsCreaturePredicate()),
                 "Activate only if you control no creatures"));
     }
 }

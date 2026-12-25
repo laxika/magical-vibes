@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.p;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.AnyPlayerControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -17,7 +17,7 @@ public class PlanarCollapse extends Card {
     public PlanarCollapse() {
         PermanentIsCreaturePredicate creature = new PermanentIsCreaturePredicate();
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new AnyPlayerControlsPermanentCount(4, creature)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.permanentsOnBattlefieldAtLeast(4, creature)),
                 SequenceEffect.of(new SacrificeSelfEffect(), DestroyTargetPermanentEffect.all(creature, true)));
     }
 }

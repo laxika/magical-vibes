@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.amount.BasicLandTypesAmongControlledLands;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.BasicLandTypesAmongControlledLandsAtLeast;
+import com.github.laxika.magicalvibes.model.condition.AmountComparison;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
@@ -27,6 +27,6 @@ public class NaelAvizoaAeronaut extends Card {
                         LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false,
                         LibrarySearchDestination.TOP_OF_LIBRARY, true),
                 new ConditionalEffect(
-                        new BasicLandTypesAmongControlledLandsAtLeast(5), new DrawCardEffect(1))));
+                        AmountComparison.atLeast(new BasicLandTypesAmongControlledLands(), 5), new DrawCardEffect(1))));
     }
 }

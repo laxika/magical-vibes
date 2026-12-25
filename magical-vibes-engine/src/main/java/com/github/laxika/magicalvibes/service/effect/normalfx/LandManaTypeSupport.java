@@ -205,7 +205,7 @@ public class LandManaTypeSupport {
             } else if (effect instanceof AwardManaOfChosenColorEqualToDevotionEffect) {
                 UUID controllerId = gameQueryService.findPermanentController(gameData, source.getId());
                 for (ManaColor color : ManaColor.COLORS) {
-                    if (gameQueryService.getDevotionToColor(gameData, controllerId, color) > 0) {
+                    if (gameQueryService.getDevotion(gameData, controllerId, Set.of(color)) > 0) {
                         types.add(color);
                     }
                 }

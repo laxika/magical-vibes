@@ -31,13 +31,13 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBeBlockedEffect;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.OfTargetGroup;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AllLandsAreCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -344,7 +344,7 @@ class TextChangeTransformerTest {
                 new SacrificeSelfEffect());
         TriggeredAbility upkeepAbility = new TriggeredAbility(Triggers.upkeep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new ControlsPermanentCount(2, new PermanentHasSubtypePredicate(CardSubtype.MOUNTAIN))),
+                        Conditions.controlsAtLeast(2, new PermanentHasSubtypePredicate(CardSubtype.MOUNTAIN))),
                 new GainLifeEffect(1));
 
         TriggeredAbility changedState = TextChangeTransformer.transformTriggeredAbility(
@@ -356,7 +356,7 @@ class TextChangeTransformerTest {
                 .isEqualTo(new PermanentHasSubtypePredicate(CardSubtype.ISLAND));
         assertThat(changedState.effects()).isSameAs(stateAbility.effects());
         assertThat(changedUpkeep.options().interveningIf())
-                .isEqualTo(new ControlsPermanentCount(2, new PermanentHasSubtypePredicate(CardSubtype.ISLAND)));
+                .isEqualTo(Conditions.controlsAtLeast(2, new PermanentHasSubtypePredicate(CardSubtype.ISLAND)));
         assertThat(TextChangeTransformer.transformTriggeredAbility(
                 upkeepAbility, List.of(BLACK_TO_BLUE), List.of())).isSameAs(upkeepAbility);
     }

@@ -3,10 +3,10 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardMayPutMatchingOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -22,7 +22,7 @@ public class FecundGreenshell extends Card {
 
     public FecundGreenshell() {
         addStaticEffect(new ConditionalEffect(
-                new ControlsPermanentCount(10, new PermanentIsLandPredicate()),
+                Conditions.controlsAtLeast(10, new PermanentIsLandPredicate()),
                 new StaticBoostEffect(2, 2, Subjects.creaturesYouControl())));
         addTrigger(Triggers.enters(
                         new PermanentAllOfPredicate(List.of(

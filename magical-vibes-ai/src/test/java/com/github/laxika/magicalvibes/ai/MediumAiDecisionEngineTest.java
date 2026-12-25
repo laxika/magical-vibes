@@ -119,7 +119,6 @@ import com.github.laxika.magicalvibes.cards.w.WearTear;
 import com.github.laxika.magicalvibes.cards.v.Vivisection;
 import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -152,6 +151,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.amount.XValue;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCreatureTypeCost;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
@@ -275,7 +275,7 @@ class MediumAiDecisionEngineTest {
         card.setManaCost("{3}{U}");
         card.setBackFaceCard(adventure);
         card.addCastingOption(new AdventureCast("{U}"));
-        card.setCastCondition(new ControlsPermanentCount(1, new PermanentIsCreaturePredicate()));
+        card.setCastCondition(Conditions.controlsAtLeast(1, new PermanentIsCreaturePredicate()));
         card.addSpellEffect(new DrawCardEffect(2));
         return card;
     }

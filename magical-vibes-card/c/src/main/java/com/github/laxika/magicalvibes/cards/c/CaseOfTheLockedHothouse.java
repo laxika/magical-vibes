@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.SourceIsSolved;
 import com.github.laxika.magicalvibes.model.effect.AllowCastFromTopOfLibraryEffect;
@@ -30,7 +30,7 @@ public class CaseOfTheLockedHothouse extends Card {
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
                         new AllOf(List.of(
-                                        new ControlsPermanentCount(7, new PermanentIsLandPredicate()),
+                                        Conditions.controlsAtLeast(7, new PermanentIsLandPredicate()),
                                         new NotCondition(new SourceIsSolved())
                                 ))),
                 new SolveSourceEffect());

@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.DevotionToColorAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -36,7 +36,7 @@ public class HeliodSunCrowned extends Card {
 
     public HeliodSunCrowned() {
         addStaticEffect(new ConditionalEffect(
-                new NotCondition(new DevotionToColorAtLeast(ManaColor.WHITE, 5)),
+                new NotCondition(Conditions.devotionAtLeast(5, ManaColor.WHITE)),
                 new RemoveCardTypeFromAttachedPermanentEffect(CardType.CREATURE, Subjects.source())));
 
         target(new PermanentPredicateTargetFilter(

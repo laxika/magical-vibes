@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.DevotionToColorsAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "BNG", collectorNumber = "148")
 @CardRegistration(set = "SLD", collectorNumber = "69")
@@ -29,8 +28,7 @@ public class KarametraGodOfHarvests extends Card {
 
     public KarametraGodOfHarvests() {
         addStaticEffect(new ConditionalEffect(
-                new NotCondition(new DevotionToColorsAtLeast(
-                        Set.of(ManaColor.GREEN, ManaColor.WHITE), 7)),
+                new NotCondition(Conditions.devotionAtLeast(7, ManaColor.GREEN, ManaColor.WHITE)),
                 new RemoveCardTypeFromAttachedPermanentEffect(CardType.CREATURE, Subjects.source())));
         addTrigger(Triggers.youCastSpell().withFilter(new CardTypePredicate(CardType.CREATURE)),
                 new MayEffect(new SearchLibraryEffect(

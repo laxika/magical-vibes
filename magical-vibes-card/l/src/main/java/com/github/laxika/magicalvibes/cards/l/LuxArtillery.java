@@ -4,8 +4,10 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.PermanentCounterSum;
 import com.github.laxika.magicalvibes.model.amount.TriggeringSpellColorsSpentToCast;
-import com.github.laxika.magicalvibes.model.condition.ControlledPermanentCounterTotalAtLeast;
+import com.github.laxika.magicalvibes.model.condition.AmountComparison;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantAdditionalCounterToTriggeringCreatureSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -35,12 +37,10 @@ public class LuxArtillery extends Card {
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new ControlledPermanentCounterTotalAtLeast(
-                                30,
-                                CounterType.ANY,
-                                new PermanentAnyOfPredicate(List.of(
+                        AmountComparison.atLeast(new PermanentCounterSum(
+                                null, new PermanentAnyOfPredicate(List.of(
                                         new PermanentIsArtifactPredicate(),
-                                        new PermanentIsCreaturePredicate())))),
+                                        new PermanentIsCreaturePredicate())), CountScope.CONTROLLER), 30)),
                 DealDamageEffect.to(Subjects.eachOpponent(), 10));
     }
 }

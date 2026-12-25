@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCountAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
@@ -28,7 +28,7 @@ public class ArgothSanctumOfNature extends Card {
 
     public ArgothSanctumOfNature() {
         addStaticEffect(new ConditionalReplacementEffect(
-                new ControlsPermanentCountAtMost(0, new PermanentAllOfPredicate(List.of(
+                Conditions.controlsAtMost(0, new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
                         new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY),
                         new PermanentColorInPredicate(Set.of(CardColor.GREEN))

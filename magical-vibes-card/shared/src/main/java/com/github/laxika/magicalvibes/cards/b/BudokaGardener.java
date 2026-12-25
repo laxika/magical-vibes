@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.cards.d.DokaiWeaverOfLife;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
@@ -34,7 +34,7 @@ public class BudokaGardener extends Card {
                                 "Put a land card from your hand onto the battlefield?"
                         ),
                         new ConditionalEffect(
-                                new ControlsPermanentCount(10, new PermanentIsLandPredicate()),
+                                Conditions.controlsAtLeast(10, new PermanentIsLandPredicate()),
                                 new TransformToBackFaceEffect(true)
                         )
                 ),

@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.EffectRegistration;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -15,6 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -31,7 +31,7 @@ public class DowsingDevice extends Card {
         setBackFaceCard(new GeodeGrotto());
 
         CardEffect transformIfFourArtifacts = new ConditionalEffect(
-                new AllOf(List.of(new ControlsPermanentCount(4, new PermanentIsArtifactPredicate()))),
+                new AllOf(List.of(Conditions.controlsAtLeast(4, new PermanentIsArtifactPredicate()))),
                 new TransformSelfEffect());
 
         CardEffect enterEffect = SequenceEffect.of(BoostEffect.target(1, 0),

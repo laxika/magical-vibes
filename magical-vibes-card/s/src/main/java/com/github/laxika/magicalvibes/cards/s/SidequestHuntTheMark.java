@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.y.YiazmatUltimateMark;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
@@ -34,8 +33,7 @@ public class SidequestHuntTheMark extends Card {
                 SequenceEffect.of(
                         CreateTokenEffect.ofTreasureToken(1),
                         new ConditionalEffect(
-                                new ControlsPermanentCount(3,
-                                        new PermanentHasSubtypePredicate(CardSubtype.TREASURE)),
+                                Conditions.controlsAtLeast(3, new PermanentHasSubtypePredicate(CardSubtype.TREASURE)),
                                 new TransformSelfEffect())));
     }
 

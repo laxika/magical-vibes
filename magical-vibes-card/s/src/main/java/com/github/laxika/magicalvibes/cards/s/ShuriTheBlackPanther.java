@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -19,10 +19,10 @@ public class ShuriTheBlackPanther extends Card {
         // artifacts, creatures you control get +2/+2 until end of turn.
         addTrigger(Triggers.attacks(), SequenceEffect.of(
                 new ConditionalEffect(
-                        new ControlsPermanentCount(3, new PermanentIsArtifactPredicate()),
+                        Conditions.controlsAtLeast(3, new PermanentIsArtifactPredicate()),
                         new DrawCardEffect()),
                 new ConditionalEffect(
-                        new ControlsPermanentCount(6, new PermanentIsArtifactPredicate()),
+                        Conditions.controlsAtLeast(6, new PermanentIsArtifactPredicate()),
                         BoostEffect.creaturesYouControl(2, 2))));
     }
 }

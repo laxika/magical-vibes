@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSupertypePredicate;
@@ -37,7 +37,7 @@ public class MaritLagesSlumber extends Card {
         // token with flying and indestructible.
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new ControlsPermanentCount(10, new PermanentHasSupertypePredicate(CardSupertype.SNOW))),
+                        Conditions.controlsAtLeast(10, new PermanentHasSupertypePredicate(CardSupertype.SNOW))),
                 SequenceEffect.of(new SacrificeSelfEffect(),
                         new ConditionalEffect(HappenedThisWay.sacrificed(), new CreateTokenEffect(
                         CardType.CREATURE,

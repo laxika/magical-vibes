@@ -31,7 +31,6 @@ import com.github.laxika.magicalvibes.model.amount.CreatureDeathsThisTurn;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.LandsEnteredBattlefieldThisTurn;
 import com.github.laxika.magicalvibes.model.amount.XValue;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCountAtMost;
 import com.github.laxika.magicalvibes.model.condition.Kicked;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.SpellXAtLeast;
@@ -394,7 +393,7 @@ class BattlefieldPlacementServiceTest {
         land.setName("Dragonskull Summit");
         land.setType(CardType.LAND);
         land.addStaticEffect(new ConditionalReplacementEffect(
-                new ControlsPermanentCountAtMost(0, predicate), new EntersTappedEffect()));
+                Conditions.controlsAtMost(0, predicate), new EntersTappedEffect()));
         Permanent entering = new Permanent(land);
 
         // Empty battlefield — controls zero matching permanents, so it enters tapped.
@@ -411,7 +410,7 @@ class BattlefieldPlacementServiceTest {
         land.setName("Dragonskull Summit");
         land.setType(CardType.LAND);
         land.addStaticEffect(new ConditionalReplacementEffect(
-                new ControlsPermanentCountAtMost(0, predicate), new EntersTappedEffect()));
+                Conditions.controlsAtMost(0, predicate), new EntersTappedEffect()));
         Permanent entering = new Permanent(land);
 
         // Controller already controls a matching Swamp, so the land enters untapped.

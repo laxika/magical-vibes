@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.cards.b.BloodbatSummoner;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
@@ -38,7 +38,7 @@ public class VoldarenBloodcaster extends Card {
                 new PermanentIsTokenPredicate(), new PermanentHasSubtypePredicate(CardSubtype.BLOOD)));
         addTrigger(Triggers.enters(new PermanentAllOfPredicate(List.of(Triggers.ARTIFACT, bloodToken)),
                         ObjectRelation.ANOTHER_YOU_CONTROL),
-                TriggerOptions.DEFAULT.withInterveningIf(new ControlsPermanentCount(5, bloodToken)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.controlsAtLeast(5, bloodToken)),
                 TRANSFORM_IF_FIVE_BLOOD);
     }
 

@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.NoOtherPermanent;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -30,7 +30,7 @@ public class ThopterAssembly extends Card {
         // are still created (verified ruling).
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new NoOtherPermanent(new PermanentHasSubtypePredicate(CardSubtype.THOPTER))),
+                        Conditions.controlsNoOther(new PermanentHasSubtypePredicate(CardSubtype.THOPTER))),
                 SequenceEffect.of(
                         ReturnToHandEffect.self(),
                         new CreateTokenEffect(5, "Thopter", 1, 1,

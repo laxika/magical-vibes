@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.condition.ControlsOtherPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -27,7 +27,7 @@ public class SvyelunOfSeaAndSky extends Card {
 
     public SvyelunOfSeaAndSky() {
         addStaticEffect(new ConditionalEffect(
-                new ControlsOtherPermanentCount(2, new PermanentHasSubtypePredicate(CardSubtype.MERFOLK)),
+                Conditions.controlsOtherAtLeast(2, new PermanentHasSubtypePredicate(CardSubtype.MERFOLK)),
                 new GrantKeywordEffect(Keyword.INDESTRUCTIBLE, Subjects.source())));
 
         addTrigger(Triggers.attacks(), new DrawCardEffect());

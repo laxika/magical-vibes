@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GraveyardCast;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CrewCost;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -37,6 +37,6 @@ public class TheIndomitable extends Card {
                 new PermanentHasSubtypePredicate(CardSubtype.VEHICLE)));
         PermanentPredicate tappedPirateOrVehicle = new PermanentAllOfPredicate(List.of(
                 new PermanentIsTappedPredicate(), pirateOrVehicle));
-        addCastingOption(new GraveyardCast(new ControlsPermanentCount(3, tappedPirateOrVehicle)));
+        addCastingOption(new GraveyardCast(Conditions.controlsAtLeast(3, tappedPirateOrVehicle)));
     }
 }

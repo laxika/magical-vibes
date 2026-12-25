@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -20,7 +20,7 @@ public class SanctuaryRaptor extends Card {
         // gains first strike until end of turn.
         addTrigger(Triggers.attacks(),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new ControlsPermanentCount(3, new PermanentIsTokenPredicate())),
+                        Conditions.controlsAtLeast(3, new PermanentIsTokenPredicate())),
                 SequenceEffect.of(
                         BoostEffect.self(2, 0),
                         new GrantKeywordEffect(Keyword.FIRST_STRIKE, Subjects.source())));

@@ -11,8 +11,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.MayChoicePlayer;
 import com.github.laxika.magicalvibes.model.OracleData;
 import com.github.laxika.magicalvibes.model.condition.AllConditions;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCountAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchTargetPlayerLibraryForNamedCardToHandEffect;
@@ -67,8 +66,8 @@ public class MothersYamazaki extends Card {
         addStaticEffect(new IgnoreLegendRuleWhenExactlyTwoSameNameEffect(Subjects.permanentsYouControl()));
 
         var exactlyTwo = new AllConditions(List.of(
-                new ControlsPermanentCount(2, new PermanentNamedPredicate(CARD_NAME)),
-                new ControlsPermanentCountAtMost(2, new PermanentNamedPredicate(CARD_NAME))));
+                Conditions.controlsAtLeast(2, new PermanentNamedPredicate(CARD_NAME)),
+                Conditions.controlsAtMost(2, new PermanentNamedPredicate(CARD_NAME))));
         addStaticEffect(new ConditionalEffect(exactlyTwo,
                 new StaticBoostEffect(2, 2, Set.of(Keyword.VIGILANCE, Keyword.HASTE),
                         Subjects.creaturesYouControl(), new PermanentHasSubtypePredicate(CardSubtype.SAMURAI))));

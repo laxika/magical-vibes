@@ -25,8 +25,8 @@ public class PerrieThePulverizer extends Card {
         target(TargetFilters.creatureYouControl())
                 .addTrigger(Triggers.attacks(),
                         BoostEffect.target(
-                        new DistinctCounterKindsAmongControlledPermanents(),
-                        new DistinctCounterKindsAmongControlledPermanents()),
+                        new DistinctCounterKindsAmongControlledPermanents(null),
+                        new DistinctCounterKindsAmongControlledPermanents(null)),
                         new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.target()));
     }
 }

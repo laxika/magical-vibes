@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.cards.m.MycoidMaze;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ExploreEffect;
 import com.github.laxika.magicalvibes.model.effect.ScryBeforeExploreReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
@@ -23,7 +23,7 @@ public class TwistsAndTurns extends Card {
         target(TargetFilters.creatureYouControl())
                 .addTrigger(Triggers.enters(ObjectRelation.THIS), new ExploreEffect(true));
         addTrigger(Triggers.enters(Triggers.LAND, ObjectRelation.YOU_CONTROL),
-                TriggerOptions.DEFAULT.withInterveningIf(new ControlsPermanentCount(7, new PermanentIsLandPredicate())),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.controlsAtLeast(7, new PermanentIsLandPredicate())),
                 new TransformSelfEffect());
     }
 

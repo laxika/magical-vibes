@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
-import com.github.laxika.magicalvibes.model.amount.DistinctPermanentNamesAmongControlled;
+import com.github.laxika.magicalvibes.model.amount.DistinctPermanentNamesCount;
 import com.github.laxika.magicalvibes.model.effect.CreateXTokenWithXCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -35,7 +35,7 @@ public class EmilVastlandsRoamer extends Card {
                         CardColor.GREEN, Set.of(CardColor.GREEN, CardColor.BLUE),
                         List.of(CardSubtype.FRACTAL),
                         CounterType.PLUS_ONE_PLUS_ONE,
-                        new DistinctPermanentNamesAmongControlled(
+                        new DistinctPermanentNamesCount(
                                 new PermanentIsLandPredicate(), CountScope.CONTROLLER))),
                 "{4}{G}, {T}: Create a 0/0 green and blue Fractal creature token. Put X +1/+1 counters on it, where X is the number of differently named lands you control."
         ));

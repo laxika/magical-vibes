@@ -10,8 +10,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCountAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -34,8 +33,8 @@ public class StensiaUprising extends Card {
                         List.of(CardSubtype.HUMAN), Set.of(), Set.of()),
                 new ConditionalEffect(
                         new AllOf(List.of(
-                                new ControlsPermanentCount(13, new PermanentTruePredicate()),
-                                new ControlsPermanentCountAtMost(13, new PermanentTruePredicate()))),
+                                Conditions.controlsAtLeast(13, new PermanentTruePredicate()),
+                                Conditions.controlsAtMost(13, new PermanentTruePredicate()))),
                         new MayEffect(
                                 SequenceEffect.of(
                                         new SacrificePermanentsEffect(1, new PermanentIsSourcePermanentPredicate(), Subjects.you()),

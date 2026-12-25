@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.condition.ControlsOtherPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockUnlessEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
@@ -14,7 +14,7 @@ public class MaraudingBoneslasher extends Card {
     public MaraudingBoneslasher() {
         // This creature can't block unless you control another Zombie.
         addStaticEffect(CantAttackOrBlockUnlessEffect.block(
-                new ControlsOtherPermanentCount(1, new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE)),
+                Conditions.controlsOtherAtLeast(1, new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE)),
                 "you control another Zombie"
         ));
     }

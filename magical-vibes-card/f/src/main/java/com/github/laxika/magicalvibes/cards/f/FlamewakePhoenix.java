@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -23,7 +23,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 public class FlamewakePhoenix extends Card {
 
     public FlamewakePhoenix() {
-        var ferocious = new ControlsPermanentCount(1, new PermanentAllOfPredicate(List.of(
+        var ferocious = Conditions.controlsAtLeast(1, new PermanentAllOfPredicate(List.of(
                 new PermanentIsCreaturePredicate(), new PermanentPowerAtLeastPredicate(4))));
         var returnToBattlefield = new PutCardsOntoBattlefieldEffect(Subjects.sourceObjectCard());
         var mayPay = UnlessPaysEffect.youMayPay("{R}", returnToBattlefield)

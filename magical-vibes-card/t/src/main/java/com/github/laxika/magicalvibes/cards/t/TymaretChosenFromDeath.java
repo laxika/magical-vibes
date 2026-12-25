@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.amount.ColorManaSymbolsAmongControlledPermanents;
+import com.github.laxika.magicalvibes.model.amount.Devotion;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
@@ -22,7 +22,7 @@ public class TymaretChosenFromDeath extends Card {
 
     public TymaretChosenFromDeath() {
         addStaticEffect(new SetPowerToughnessToAmountEffect(
-                new Fixed(2), new ColorManaSymbolsAmongControlledPermanents(ManaColor.BLACK)));
+                new Fixed(2), new Devotion(ManaColor.BLACK)));
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{1}{B}",

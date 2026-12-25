@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSupertypePredicate;
@@ -14,7 +14,7 @@ public class FrostBite extends Card {
 
     public FrostBite() {
         addSpellEffect(new ConditionalReplacementEffect(
-                new ControlsPermanentCount(3, new PermanentHasSupertypePredicate(CardSupertype.SNOW)),
+                Conditions.controlsAtLeast(3, new PermanentHasSupertypePredicate(CardSupertype.SNOW)),
                 DealDamageEffect.toTargetCreatureOrPlaneswalker(2),
                 DealDamageEffect.toTargetCreatureOrPlaneswalker(3)
         ));

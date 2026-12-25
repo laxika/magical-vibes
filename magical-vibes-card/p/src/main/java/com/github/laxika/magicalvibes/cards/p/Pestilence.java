@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.p;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.AnyPlayerControlsPermanentCountAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -30,7 +30,7 @@ public class Pestilence extends Card {
         // At the beginning of the end step, if no creatures are on the battlefield, sacrifice this enchantment.
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new AnyPlayerControlsPermanentCountAtMost(0, new PermanentIsCreaturePredicate())),
+                        Conditions.permanentsOnBattlefieldAtMost(0, new PermanentIsCreaturePredicate())),
                 new SacrificeSelfEffect());
 
         // {B}: This enchantment deals 1 damage to each creature and each player.

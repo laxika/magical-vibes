@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -29,14 +29,14 @@ public class GwyllionHedgeMage extends Card {
         // resolution.
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new ControlsPermanentCount(2, new PermanentHasSubtypePredicate(CardSubtype.PLAINS))),
+                        Conditions.controlsAtLeast(2, new PermanentHasSubtypePredicate(CardSubtype.PLAINS))),
                 new MayEffect(new CreateTokenEffect("Kithkin Soldier", 1, 1, CardColor.WHITE,
                         List.of(CardSubtype.KITHKIN, CardSubtype.SOLDIER), Set.of(), Set.of()),
                         "Create a 1/1 white Kithkin Soldier creature token?"));
 
         target(TargetFilters.creature()).addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new ControlsPermanentCount(2, new PermanentHasSubtypePredicate(CardSubtype.SWAMP))),
+                        Conditions.controlsAtLeast(2, new PermanentHasSubtypePredicate(CardSubtype.SWAMP))),
                 new MayEffect(new PutCountersEffect(CounterType.MINUS_ONE_MINUS_ONE, 1),
                         "Put a -1/-1 counter on target creature?"));
     }

@@ -1,27 +1,39 @@
 package com.github.laxika.magicalvibes.mechanics;
 
+import com.github.laxika.magicalvibes.cards.f.FiveKidsInATrenchcoat;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HolyStrength;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.amount.ControllerLifeTotal;
+import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
+import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.condition.AmountComparison;
 import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostEffect;
+import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsEnchantedPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
+import com.github.laxika.magicalvibes.service.effect.ConditionContext;
+import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -143,6 +155,89 @@ class AmountComparisonMechanicTest extends BaseCardTest {
         harness.setLife(player1, 30);
         harness.castCreature(player1, 0);
         assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("A static ability's count sees what is attached to the permanents it counts")
+    void staticCountReadingAttachments() {
+        PermanentCount enchanted = new PermanentCount(new PermanentIsEnchantedPredicate(), CountScope.CONTROLLER);
+        Card card = new GrizzlyBears();
+        card.addStaticEffect(new SetPowerToughnessToAmountEffect(new Sum(enchanted, new Fixed(1)), new Fixed(4)));
+        Permanent counting = harness.addToBattlefieldAndReturn(player1, card);
+        Permanent other = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        assertThat(gqs.getEffectivePower(gd, counting)).isEqualTo(1);
+
+        harness.addToBattlefieldAndReturn(player1, new HolyStrength()).setAttachedTo(other.getId());
+
+        assertThat(gqs.getEffectivePower(gd, counting)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A creature that counts as five creatures does so for an opponent's count of its controller's creatures")
+    void opponentsCreaturesThatCountAsMore() {
+        Card card = new GrizzlyBears();
+        card.addStaticEffect(new ConditionalEffect(
+                Conditions.anOpponent(Conditions.controlsAtLeast(5, new PermanentIsCreaturePredicate())),
+                new StaticBoostEffect(5, 5, Subjects.source())));
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, card);
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(2);
+
+        harness.addToBattlefield(player2, new FiveKidsInATrenchcoat());
+
+        assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(7);
+    }
+
+    @Test
+    @DisplayName("\"Other\" leaves the source out of a count, and a count of the whole battlefield adds each player's")
+    void otherPermanents() {
+        Permanent source = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        ConditionContext context = ConditionContext.forPermanent(source, player1.getId());
+        PermanentIsCreaturePredicate creature = new PermanentIsCreaturePredicate();
+
+        assertThat(met(Conditions.controlsAtLeast(1, creature), context)).isTrue();
+        assertThat(met(Conditions.controlsNoOther(creature), context)).isTrue();
+        assertThat(met(Conditions.controlsOtherAtLeast(1, creature), context)).isFalse();
+        assertThat(met(Conditions.permanentsOnBattlefieldAtLeast(2, creature), context)).isTrue();
+        assertThat(met(Conditions.permanentsOnBattlefieldAtMost(1, creature), context)).isFalse();
+        assertThat(met(Conditions.otherPermanentsOnBattlefieldAtLeast(2, creature), context)).isFalse();
+
+        harness.addToBattlefield(player1, new GrizzlyBears());
+
+        assertThat(met(Conditions.controlsNoOther(creature), context)).isFalse();
+        assertThat(met(Conditions.controlsOtherAtLeast(1, creature), context)).isTrue();
+        assertThat(met(Conditions.otherPermanentsOnBattlefieldAtLeast(2, creature), context)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Permanents with different names are counted once for each name")
+    void differentNames() {
+        Permanent source = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        ConditionContext context = ConditionContext.forPermanent(source, player1.getId());
+        Condition twoNames = Conditions.controlsWithDifferentNamesAtLeast(2, new PermanentIsCreaturePredicate());
+        assertThat(met(twoNames, context)).isFalse();
+
+        harness.addToBattlefield(player1, new FiveKidsInATrenchcoat());
+
+        assertThat(met(twoNames, context)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Devotion to two colors counts the symbols of either")
+    void devotionToTwoColors() {
+        Permanent source = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.addToBattlefield(player1, new HolyStrength());
+        ConditionContext context = ConditionContext.forPermanent(source, player1.getId());
+
+        assertThat(met(Conditions.devotionAtLeast(2, ManaColor.GREEN), context)).isFalse();
+        assertThat(met(Conditions.devotionAtLeast(2, ManaColor.GREEN, ManaColor.WHITE), context)).isTrue();
+        assertThat(met(Conditions.devotionAtLeast(3, ManaColor.GREEN, ManaColor.WHITE), context)).isFalse();
+    }
+
+    private boolean met(Condition condition, ConditionContext context) {
+        return GameTestEngineContext.get().getBean(ConditionEvaluationService.class).isMet(gd, condition, context);
     }
 
     private Permanent drawsWhenItDiesIf(Condition condition) {

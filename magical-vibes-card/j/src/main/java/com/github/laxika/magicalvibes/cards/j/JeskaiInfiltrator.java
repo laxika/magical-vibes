@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.j;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.NoOtherPermanent;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CantBeBlockedEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileFaceDownPileEffect;
@@ -17,7 +17,7 @@ public class JeskaiInfiltrator extends Card {
 
     public JeskaiInfiltrator() {
         addStaticEffect(new ConditionalEffect(
-                new NoOtherPermanent(new PermanentIsCreaturePredicate()),
+                Conditions.controlsNoOther(new PermanentIsCreaturePredicate()),
                 new GrantEffectEffect(new CantBeBlockedEffect(), Subjects.source())));
         addTrigger(Triggers.dealsCombatDamageToPlayer(),
                 ExileFaceDownPileEffect.thenManifest(

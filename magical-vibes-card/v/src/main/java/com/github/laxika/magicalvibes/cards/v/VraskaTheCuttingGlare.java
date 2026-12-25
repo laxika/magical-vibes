@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.v;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -20,7 +20,8 @@ public class VraskaTheCuttingGlare extends Card {
         // They create a Treasure token.
         target(TargetFilters.permanentAnOpponentControls())
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
-                        TriggerOptions.DEFAULT.withInterveningIf(new ControlsPermanentCount(6, new PermanentIsLandPredicate())),
+                        TriggerOptions.DEFAULT.withInterveningIf(
+                                Conditions.controlsAtLeast(6, new PermanentIsLandPredicate())),
                         new DestroyTargetPermanentEffect(),
                         CreateTokenEffect.ofTreasureToken(1).forController(Subjects.controllerOf(Subjects.target())));
     }

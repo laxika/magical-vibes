@@ -16,6 +16,6 @@ public class StormOfForms extends Card {
         target(TargetFilters.nonlandPermanent())
                 .addSpellEffect(ReturnToHandEffect.target());
         addTrigger(Triggers.youCastThisSpell(),
-                new CopyTriggeringSpellEffect().withCopies(new DistinctCounterKindsAmongControlledPermanents()));
+                new CopyTriggeringSpellEffect().withCopies(new DistinctCounterKindsAmongControlledPermanents(null)));
     }
 }

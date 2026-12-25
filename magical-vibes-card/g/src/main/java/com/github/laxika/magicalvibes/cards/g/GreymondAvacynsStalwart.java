@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.SourceHasChosenMode;
 import com.github.laxika.magicalvibes.model.effect.ChooseModeOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -40,7 +40,7 @@ public class GreymondAvacynsStalwart extends Card {
                         Subjects.creaturesYouControl(), human)));
 
         addStaticEffect(new ConditionalEffect(
-                new ControlsPermanentCount(4, human),
+                Conditions.controlsAtLeast(4, human),
                 new StaticBoostEffect(2, 2, Subjects.creaturesYouControl(), human)));
     }
 }

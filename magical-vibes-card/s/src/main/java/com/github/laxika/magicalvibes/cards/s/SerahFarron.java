@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
-import com.github.laxika.magicalvibes.model.condition.ControlsOtherPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceCastCostForFirstMatchingSpellEachTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
@@ -34,7 +34,7 @@ public class SerahFarron extends Card {
                 legendaryCreatureSpell(), 2));
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new AllOf(List.of(new ControlsOtherPermanentCount(2, new PermanentAllOfPredicate(List.of(
+                        new AllOf(List.of(Conditions.controlsOtherAtLeast(2, new PermanentAllOfPredicate(List.of(
                                         new PermanentIsCreaturePredicate(),
                                         new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY)
                                 )))))),

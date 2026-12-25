@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.amount.ColorManaSymbolsAmongControlledPermanents;
+import com.github.laxika.magicalvibes.model.amount.Devotion;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.IncreaseOpponentCostForTargetingControlledPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
@@ -19,7 +19,7 @@ public class CallapheBelovedOfTheSea extends Card {
 
     public CallapheBelovedOfTheSea() {
         addStaticEffect(new SetPowerToughnessToAmountEffect(
-                new ColorManaSymbolsAmongControlledPermanents(ManaColor.BLUE), new Fixed(3)));
+                new Devotion(ManaColor.BLUE), new Fixed(3)));
         // Each creature and enchantment has the tax ability, so it's paid once per protected target
         addStaticEffect(IncreaseOpponentCostForTargetingControlledPermanentEffect.perTargetedPermanent(
                 new PermanentAnyOfPredicate(List.of(

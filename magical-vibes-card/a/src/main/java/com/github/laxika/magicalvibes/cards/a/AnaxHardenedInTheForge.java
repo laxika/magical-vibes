@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.StaticAbility;
-import com.github.laxika.magicalvibes.model.amount.ColorManaSymbolsAmongControlledPermanents;
+import com.github.laxika.magicalvibes.model.amount.Devotion;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.FixedIfCondition;
 import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
@@ -34,7 +34,7 @@ public class AnaxHardenedInTheForge extends Card {
 
     public AnaxHardenedInTheForge() {
         addStaticEffect(new SetPowerToughnessToAmountEffect(
-                new ColorManaSymbolsAmongControlledPermanents(ManaColor.RED), new Fixed(3)));
+                new Devotion(ManaColor.RED), new Fixed(3)));
 
         addTrigger(Triggers.creatureDies(
                         new PermanentAllOfPredicate(List.of(

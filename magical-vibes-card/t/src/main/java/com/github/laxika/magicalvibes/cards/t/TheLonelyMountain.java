@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -25,7 +25,7 @@ public class TheLonelyMountain extends Card {
     public TheLonelyMountain() {
         PermanentHasSubtypePredicate equipment = new PermanentHasSubtypePredicate(CardSubtype.EQUIPMENT);
         addStaticEffect(new ConditionalReplacementEffect(
-                new NotCondition(new ControlsPermanentCount(1, equipment)), new EntersTappedEffect()));
+                new NotCondition(Conditions.controlsAtLeast(1, equipment)), new EntersTappedEffect()));
 
         PermanentCount equipmentYouControl = new PermanentCount(equipment, CountScope.CONTROLLER);
         addActivatedAbility(new ActivatedAbility(

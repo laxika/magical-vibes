@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.condition.DevotionToColorsAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -28,7 +28,7 @@ public class PharikaGodOfAffliction extends Card {
 
     public PharikaGodOfAffliction() {
         addStaticEffect(new ConditionalEffect(
-                new NotCondition(new DevotionToColorsAtLeast(Set.of(ManaColor.BLACK, ManaColor.GREEN), 7)),
+                new NotCondition(Conditions.devotionAtLeast(7, ManaColor.BLACK, ManaColor.GREEN)),
                 new RemoveCardTypeFromAttachedPermanentEffect(CardType.CREATURE, Subjects.source())));
 
         CreateTokenEffect snake = new CreateTokenEffect(

@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCountAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.SourceUntapped;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
@@ -31,7 +31,7 @@ public class MysticSanctuary extends Card {
 
     public MysticSanctuary() {
         addStaticEffect(new ConditionalReplacementEffect(
-                new ControlsPermanentCountAtMost(2, new PermanentHasSubtypePredicate(CardSubtype.ISLAND)),
+                Conditions.controlsAtMost(2, new PermanentHasSubtypePredicate(CardSubtype.ISLAND)),
                 new EntersTappedEffect()));
 
         addTrigger(Triggers.enters(ObjectRelation.THIS),

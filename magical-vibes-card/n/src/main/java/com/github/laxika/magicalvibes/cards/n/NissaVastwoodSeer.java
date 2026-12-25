@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfAndReturnTransformedEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
@@ -38,7 +38,7 @@ public class NissaVastwoodSeer extends Card {
         // then return her to the battlefield transformed under her owner's control.
         // The land that triggered this has already entered, so it counts toward the seven.
         addTrigger(Triggers.enters(Triggers.LAND, ObjectRelation.YOU_CONTROL),
-                TriggerOptions.DEFAULT.withInterveningIf(new ControlsPermanentCount(7, new PermanentIsLandPredicate())),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.controlsAtLeast(7, new PermanentIsLandPredicate())),
                 new ExileSelfAndReturnTransformedEffect());
     }
 

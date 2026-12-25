@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.k;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCountAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -30,7 +30,7 @@ public class Kookus extends Card {
         // At the beginning of your upkeep, if you don't control a creature named Keeper of Kookus,
         // this creature deals 3 damage to you and attacks this turn if able.
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new ControlsPermanentCountAtMost(0, KEEPER_OF_KOOKUS)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.controlsAtMost(0, KEEPER_OF_KOOKUS)),
                 SequenceEffect.of(
                                 DealDamageEffect.to(Subjects.you(), 3),
                                 ApplyRuleToPermanentEffect.untilEndOfTurn(new MustAttackEffect(), Subjects.source())

@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeToTargetWhileHasCounterEffect;
@@ -21,7 +21,7 @@ public class AquitectsWill extends Card {
         addSpellEffect(new GrantSubtypeToTargetWhileHasCounterEffect(CardSubtype.ISLAND, CounterType.FLOOD));
         // If you control a Merfolk, draw a card.
         addSpellEffect(new ConditionalEffect(
-                new ControlsPermanentCount(1, new PermanentHasSubtypePredicate(CardSubtype.MERFOLK)),
+                Conditions.controlsAtLeast(1, new PermanentHasSubtypePredicate(CardSubtype.MERFOLK)),
                 new DrawCardEffect()));
     }
 }

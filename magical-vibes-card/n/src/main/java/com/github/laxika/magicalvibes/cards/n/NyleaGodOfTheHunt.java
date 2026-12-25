@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.DevotionToColorAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -23,7 +23,7 @@ public class NyleaGodOfTheHunt extends Card {
 
     public NyleaGodOfTheHunt() {
         addStaticEffect(new ConditionalEffect(
-                new NotCondition(new DevotionToColorAtLeast(ManaColor.GREEN, 5)),
+                new NotCondition(Conditions.devotionAtLeast(5, ManaColor.GREEN)),
                 new RemoveCardTypeFromAttachedPermanentEffect(CardType.CREATURE, Subjects.source())));
         addStaticEffect(new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.otherCreaturesYouControl()));
         addActivatedAbility(new ActivatedAbility(

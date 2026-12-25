@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
@@ -34,7 +34,8 @@ public class InfernalDenizen extends Card {
         // and an opponent may gain control of a creature you control of their choice for as long
         // as this creature remains on the battlefield.
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), SequenceEffect.of(
-                new ConditionalEffect(new ControlsPermanentCount(2, new PermanentHasSubtypePredicate(CardSubtype.SWAMP)),
+                new ConditionalEffect(
+                        Conditions.controlsAtLeast(2, new PermanentHasSubtypePredicate(CardSubtype.SWAMP)),
                         new SacrificePermanentsEffect(2, new PermanentHasSubtypePredicate(CardSubtype.SWAMP), Subjects.you())),
                 new ConditionalEffect(new NotCondition(HappenedThisWay.atLeast(StepKind.SACRIFICE, 2)),
                         SequenceEffect.of(

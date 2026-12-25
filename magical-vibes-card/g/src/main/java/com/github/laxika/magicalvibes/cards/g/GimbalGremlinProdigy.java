@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
-import com.github.laxika.magicalvibes.model.amount.DistinctPermanentNamesAmongControlled;
+import com.github.laxika.magicalvibes.model.amount.DistinctPermanentNamesCount;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateXTokenWithXCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -60,7 +60,7 @@ public class GimbalGremlinProdigy extends Card {
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 new CreateXTokenWithXCountersEffect(
                         gremlinToken,
-                        new DistinctPermanentNamesAmongControlled(artifactToken, CountScope.CONTROLLER),
+                        new DistinctPermanentNamesCount(artifactToken, CountScope.CONTROLLER),
                         CounterType.PLUS_ONE_PLUS_ONE));
     }
 }

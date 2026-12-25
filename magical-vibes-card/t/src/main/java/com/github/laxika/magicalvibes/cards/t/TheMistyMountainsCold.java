@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -27,8 +27,7 @@ public class TheMistyMountainsCold extends Card {
         CardEffect treasureThenDragon = SequenceEffect.of(
                 CreateTokenEffect.ofTreasureToken(1),
                 new ConditionalEffect(
-                        new ControlsPermanentCount(4,
-                                new PermanentHasSubtypePredicate(CardSubtype.TREASURE)),
+                        Conditions.controlsAtLeast(4, new PermanentHasSubtypePredicate(CardSubtype.TREASURE)),
                         SequenceEffect.of(new SacrificeSelfEffect(),
                                 new ConditionalEffect(HappenedThisWay.sacrificed(), new CreateTokenEffect(
                                 "Dragon", 6, 6, CardColor.RED,

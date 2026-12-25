@@ -12,6 +12,8 @@ import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.rules.AttackEvent;
 import com.github.laxika.magicalvibes.model.rules.LifeEvent;
+import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
+import com.github.laxika.magicalvibes.model.rules.ZoneChangeEvent;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import org.junit.jupiter.api.BeforeEach;
@@ -220,5 +222,23 @@ class ConditionEvaluationServiceTurnFactTest {
         assertThat(met(Conditions.creaturesDiedThisTurnAtLeast(2))).isFalse();
         assertThat(met(Conditions.anOpponent(Conditions.descendedThisTurn()))).isFalse();
         assertThat(met(Conditions.cardsLeftGraveyardThisTurnAtLeast(1))).isFalse();
+    }
+
+    @Test
+    @DisplayName("Cards that left your graveyard this turn are counted, tokens aren't")
+    void cardsLeftGraveyard() {
+        Card token = card(CardType.CREATURE);
+        token.setToken(true);
+        leftGraveyard(token);
+        assertThat(met(Conditions.cardsLeftGraveyardThisTurnAtLeast(1))).isFalse();
+
+        leftGraveyard(card(CardType.CREATURE));
+        assertThat(met(Conditions.cardsLeftGraveyardThisTurnAtLeast(1))).isTrue();
+        assertThat(met(Conditions.cardsLeftGraveyardThisTurnAtLeast(2))).isFalse();
+    }
+
+    private void leftGraveyard(Card card) {
+        gd.recordEarlierThisTurn(new ZoneChangeEvent(card, you, Zone.GRAVEYARD, Zone.EXILE, ZoneChangeCause.OTHER,
+                null, null));
     }
 }

@@ -42,7 +42,6 @@ import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.condition.DidntAttack;
-import com.github.laxika.magicalvibes.model.condition.AnyPlayerControlsPermanentCount;
 import com.github.laxika.magicalvibes.model.condition.APlayerControlsMoreCreaturesThanEachOtherPlayer;
 import com.github.laxika.magicalvibes.model.condition.OpponentLostLifeLastTurn;
 import com.github.laxika.magicalvibes.model.condition.OpponentDealtNoncombatDamageLastTurn;
@@ -68,7 +67,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.TargetPlayerGainsControlOfSourceCreatureEffect;
 import com.github.laxika.magicalvibes.model.condition.Metalcraft;
 import com.github.laxika.magicalvibes.model.condition.MaxSpeed;
-import com.github.laxika.magicalvibes.model.condition.NoOtherPermanent;
 import com.github.laxika.magicalvibes.model.condition.NoSpellsCastLastTurn;
 import com.github.laxika.magicalvibes.model.condition.NotControllerTurn;
 import com.github.laxika.magicalvibes.model.condition.NotKicked;
@@ -90,7 +88,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.condition.TwoOrMoreSpellsCastLastTurn;
 import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
 import com.github.laxika.magicalvibes.model.condition.ControlledCreaturesTotalPowerAtLeast;
 import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
@@ -659,7 +656,7 @@ class StepTriggerServiceTest {
         void globalPermanentCountTriggersAtThreshold() {
             Card card = createCardWithName("Planar Collapse");
             card.addTrigger(Triggers.upkeep(ActivePlayer.YOU), new ConditionalEffect(
-                    new AnyPlayerControlsPermanentCount(4, new PermanentIsCreaturePredicate()),
+                    Conditions.permanentsOnBattlefieldAtLeast(4, new PermanentIsCreaturePredicate()),
                     new GainLifeEffect(1)));
             gd.playerBattlefields.get(player1Id).add(new Permanent(card));
 
@@ -813,7 +810,8 @@ class StepTriggerServiceTest {
             gd.turnNumber = 2;
             Card card = createCardWithName("Tribal Card");
             card.addTrigger(Triggers.upkeep(ActivePlayer.YOU),
-                    new ConditionalEffect(new NoOtherPermanent(new PermanentHasSubtypePredicate(CardSubtype.HUMAN)), new GainLifeEffect(1)));
+                    new ConditionalEffect(Conditions.controlsNoOther(
+                            new PermanentHasSubtypePredicate(CardSubtype.HUMAN)), new GainLifeEffect(1)));
             Permanent perm = new Permanent(card);
             gd.playerBattlefields.get(player1Id).add(perm);
             // Only one permanent — no other permanents to match, so condition is met
@@ -830,7 +828,8 @@ class StepTriggerServiceTest {
             gd.turnNumber = 2;
             Card card = createCardWithName("Tribal Card");
             card.addTrigger(Triggers.upkeep(ActivePlayer.YOU),
-                    TriggerOptions.DEFAULT.withInterveningIf(new NoOtherPermanent(new PermanentHasSubtypePredicate(CardSubtype.HUMAN))),
+                    TriggerOptions.DEFAULT.withInterveningIf(
+                            Conditions.controlsNoOther(new PermanentHasSubtypePredicate(CardSubtype.HUMAN))),
                     new GainLifeEffect(1));
             Permanent perm = new Permanent(card);
             gd.playerBattlefields.get(player1Id).add(perm);
@@ -1701,7 +1700,9 @@ class StepTriggerServiceTest {
         void allOfInterveningIfSkipsWhenUnmet() {
             Card card = createCardWithName("Graf Rats");
             card.addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
-                    TriggerOptions.DEFAULT.withInterveningIf(new com.github.laxika.magicalvibes.model.condition.AllOf(List.of( new com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount( 1, new PermanentHasSubtypePredicate(CardSubtype.RAT))))),
+                    TriggerOptions.DEFAULT.withInterveningIf(
+                            new com.github.laxika.magicalvibes.model.condition.AllOf(List.of(
+                                    Conditions.controlsAtLeast(1, new PermanentHasSubtypePredicate(CardSubtype.RAT))))),
                     new GainLifeEffect(1));
             gd.playerBattlefields.get(player1Id).add(new Permanent(card));
 
@@ -1767,7 +1768,8 @@ class StepTriggerServiceTest {
         void graveyardBeginningOfCombatFiresWhenConditionIsMet() {
             Card card = createCardWithName("Graveyard Combat Card");
             card.addTrigger(new TriggerCondition(Triggers.beginningOfCombat(ActivePlayer.YOU), AbilityZones.GRAVEYARD),
-                    TriggerOptions.DEFAULT.withInterveningIf(new ControlsPermanentCount(1, new PermanentPowerAtLeastPredicate(4))),
+                    TriggerOptions.DEFAULT.withInterveningIf(
+                            Conditions.controlsAtLeast(1, new PermanentPowerAtLeastPredicate(4))),
                     new GainLifeEffect(1));
             gd.playerGraveyards.get(player1Id).add(card);
             gd.playerBattlefields.get(player1Id).add(new Permanent(createCardWithName("Large Creature")));
@@ -1786,7 +1788,8 @@ class StepTriggerServiceTest {
         void graveyardBeginningOfCombatSkipsWhenConditionIsUnmet() {
             Card card = createCardWithName("Graveyard Combat Card");
             card.addTrigger(new TriggerCondition(Triggers.beginningOfCombat(ActivePlayer.YOU), AbilityZones.GRAVEYARD),
-                    TriggerOptions.DEFAULT.withInterveningIf(new ControlsPermanentCount(1, new PermanentPowerAtLeastPredicate(4))),
+                    TriggerOptions.DEFAULT.withInterveningIf(
+                            Conditions.controlsAtLeast(1, new PermanentPowerAtLeastPredicate(4))),
                     new GainLifeEffect(1));
             gd.playerGraveyards.get(player1Id).add(card);
 

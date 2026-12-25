@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -23,7 +23,7 @@ public class LeafkinDruid extends Card {
                 List.of(
                         new AwardManaEffect(ManaColor.GREEN),
                         new ConditionalEffect(
-                                new ControlsPermanentCount(4, new PermanentIsCreaturePredicate()),
+                                Conditions.controlsAtLeast(4, new PermanentIsCreaturePredicate()),
                                 new AwardManaEffect(ManaColor.GREEN))),
                 "{T}: Add {G}. If you control four or more creatures, add {G}{G} instead."
         ));

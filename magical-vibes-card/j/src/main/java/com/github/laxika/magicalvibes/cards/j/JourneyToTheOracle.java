@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.j;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
@@ -20,7 +20,7 @@ public class JourneyToTheOracle extends Card {
     public JourneyToTheOracle() {
         addSpellEffect(PutCardToBattlefieldEffect.anyNumber(new CardTypePredicate(CardType.LAND), "land"));
         addSpellEffect(new ConditionalEffect(
-                new ControlsPermanentCount(8, new PermanentIsLandPredicate()),
+                Conditions.controlsAtLeast(8, new PermanentIsLandPredicate()),
                 new MayEffect(
                         SequenceEffect.of(
                                 DiscardEffect.matching(1, Subjects.you(), new CardTruePredicate()),

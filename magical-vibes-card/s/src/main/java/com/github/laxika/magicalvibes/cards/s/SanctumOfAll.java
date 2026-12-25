@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AdditionalTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryAndOrGraveyardForCardToBattlefieldEffect;
@@ -25,6 +25,6 @@ public class SanctumOfAll extends Card {
 
         addStaticEffect(new AdditionalTriggeredAbilityEffect(
                         new PermanentHasSubtypePredicate(CardSubtype.SHRINE),
-                        new ControlsPermanentCount(6, new PermanentHasSubtypePredicate(CardSubtype.SHRINE))));
+                        Conditions.controlsAtLeast(6, new PermanentHasSubtypePredicate(CardSubtype.SHRINE))));
     }
 }

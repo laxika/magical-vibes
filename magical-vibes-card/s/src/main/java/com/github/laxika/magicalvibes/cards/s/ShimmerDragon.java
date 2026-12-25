@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -24,7 +24,7 @@ public class ShimmerDragon extends Card {
     public ShimmerDragon() {
         // As long as you control four or more artifacts, this creature has hexproof.
         addStaticEffect(new ConditionalEffect(
-                new ControlsPermanentCount(4, new PermanentIsArtifactPredicate()),
+                Conditions.controlsAtLeast(4, new PermanentIsArtifactPredicate()),
                 new GrantKeywordEffect(Keyword.HEXPROOF, Subjects.source())));
 
         // Tap two untapped artifacts you control: Draw a card.

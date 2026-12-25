@@ -3,8 +3,8 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.AnyPlayerControlsNoPermanent;
 import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -29,7 +29,7 @@ public class SotheraTheSupervoid extends Card {
                 new ExileTargetPermanentEffect(Subjects.thisWay(StepKind.CHOOSE)).withSource());
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new AnyPlayerControlsNoPermanent(new PermanentIsCreaturePredicate())),
+                        Conditions.anyPlayer(Conditions.controlsAtMost(0, new PermanentIsCreaturePredicate()))),
                 SequenceEffect.of(
                         new SacrificeSelfEffect(),
                         new ReturnCardExiledWithSourceToBattlefieldEffect(

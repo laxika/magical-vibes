@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CostModificationScope;
 import com.github.laxika.magicalvibes.model.effect.MeldWithNamedCreatureEffect;
@@ -41,10 +41,10 @@ public class UrzaLordProtector extends Card {
                 "{7}",
                 List.of(new ConditionalEffect(
                         new AllOf(List.of(
-                                new ControlsPermanentCount(1, new PermanentAllOfPredicate(List.of(
+                                Conditions.controlsAtLeast(1, new PermanentAllOfPredicate(List.of(
                                         new PermanentIsSourceCardPredicate(),
                                         new PermanentOwnedBySourceControllerPredicate()))),
-                                new ControlsPermanentCount(1, new PermanentAllOfPredicate(List.of(
+                                Conditions.controlsAtLeast(1, new PermanentAllOfPredicate(List.of(
                                         new PermanentNamedPredicate(PARTNER_NAME),
                                         new PermanentIsArtifactPredicate(),
                                         new PermanentOwnedBySourceControllerPredicate())))

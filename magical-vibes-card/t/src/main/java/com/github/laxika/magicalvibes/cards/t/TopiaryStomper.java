@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockUnlessEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
@@ -19,7 +19,7 @@ public class TopiaryStomper extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new SearchLibraryEffect(CardPredicateUtils.basicLand(), LibrarySearchDestination.BATTLEFIELD_TAPPED));
         addStaticEffect(CantAttackOrBlockUnlessEffect.attackOrBlock(
-                new ControlsPermanentCount(7, new PermanentIsLandPredicate()),
+                Conditions.controlsAtLeast(7, new PermanentIsLandPredicate()),
                 "you control seven or more lands"
         ));
     }

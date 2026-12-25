@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
-import com.github.laxika.magicalvibes.model.amount.DistinctPermanentNamesAmongControlled;
+import com.github.laxika.magicalvibes.model.amount.DistinctPermanentNamesCount;
 import com.github.laxika.magicalvibes.model.effect.BolsterEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
@@ -22,6 +22,6 @@ public class SandsteppeWarRiders extends Card {
                 new PermanentIsArtifactPredicate(),
                 new PermanentIsTokenPredicate()));
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU), new BolsterEffect(
-                new DistinctPermanentNamesAmongControlled(artifactToken, CountScope.CONTROLLER)));
+                new DistinctPermanentNamesCount(artifactToken, CountScope.CONTROLLER)));
     }
 }

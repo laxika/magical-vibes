@@ -4763,14 +4763,6 @@ public class GameQueryService {
         return colors;
     }
 
-    /** Returns the controller's current devotion to one color. */
-    public int getDevotionToColor(GameData gameData, UUID controllerId, ManaColor color) {
-        if (gameData == null || controllerId == null || color == null) {
-            return 0;
-        }
-        return countColorManaSymbolsAmongPermanents(gameData, controllerId, color)
-                + layerSystemService.devotionModifierFor(gameData, controllerId);
-    }
 
     /**
      * Counts mana symbols of one color in the mana costs of the controller's permanents. Unlike
@@ -4795,8 +4787,8 @@ public class GameQueryService {
         return symbols;
     }
 
-    /** Returns the controller's current devotion to a color combination. */
-    public int getDevotionToColors(GameData gameData, UUID controllerId, Set<ManaColor> colors) {
+    /** Returns the controller's current devotion to a color or a combination of colors. */
+    public int getDevotion(GameData gameData, UUID controllerId, Set<ManaColor> colors) {
         if (gameData == null || controllerId == null || colors == null || colors.isEmpty()) {
             return 0;
         }

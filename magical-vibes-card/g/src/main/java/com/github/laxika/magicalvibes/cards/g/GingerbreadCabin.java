@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCountAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.SourceUntapped;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -24,7 +24,7 @@ public class GingerbreadCabin extends Card {
 
     public GingerbreadCabin() {
         addStaticEffect(new ConditionalReplacementEffect(
-                new ControlsPermanentCountAtMost(2, new PermanentHasSubtypePredicate(CardSubtype.FOREST)),
+                Conditions.controlsAtMost(2, new PermanentHasSubtypePredicate(CardSubtype.FOREST)),
                 new EntersTappedEffect()));
 
         addTrigger(Triggers.enters(ObjectRelation.THIS),

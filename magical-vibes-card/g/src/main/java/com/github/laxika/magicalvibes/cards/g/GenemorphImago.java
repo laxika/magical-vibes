@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.g;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
@@ -18,7 +18,7 @@ public class GenemorphImago extends Card {
                 .addTrigger(Triggers.enters(Triggers.LAND, ObjectRelation.YOU_CONTROL),
                         new SetBasePowerToughnessEffect(3, 3),
                         new ConditionalEffect(
-                                new ControlsPermanentCount(6, new PermanentIsLandPredicate()),
+                                Conditions.controlsAtLeast(6, new PermanentIsLandPredicate()),
                                 new SetBasePowerToughnessEffect(6, 6)));
     }
 }

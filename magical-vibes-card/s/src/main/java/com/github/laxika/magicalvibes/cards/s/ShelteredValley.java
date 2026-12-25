@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCountAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeAllPermanentsAsEntersEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSameNameAsSourcePredicate;
@@ -24,7 +24,7 @@ public class ShelteredValley extends Card {
         // At the beginning of your upkeep, if you control three or fewer lands, you gain 1 life.
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new ControlsPermanentCountAtMost(3, new PermanentIsLandPredicate())),
+                        Conditions.controlsAtMost(3, new PermanentIsLandPredicate())),
                 new GainLifeEffect(1));
 
         // {T}: Add {C}.

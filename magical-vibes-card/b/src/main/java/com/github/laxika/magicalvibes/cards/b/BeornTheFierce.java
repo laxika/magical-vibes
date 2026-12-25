@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
@@ -32,8 +32,7 @@ public class BeornTheFierce extends Card {
                         new GrantStaticEffectToPermanentsEffect(GrantSubtypeEffect.adds(CardSubtype.BEAR),
                                 Subjects.target()),
                         new ConditionalEffect(
-                                new ControlsPermanentCount(3,
-                                        new PermanentHasSubtypePredicate(CardSubtype.BEAR)),
+                                Conditions.controlsAtLeast(3, new PermanentHasSubtypePredicate(CardSubtype.BEAR)),
                                 new DrawCardEffect(2))));
     }
 }

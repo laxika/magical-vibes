@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
-import com.github.laxika.magicalvibes.model.condition.AnyPlayerControlsPermanentCountAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -29,7 +29,7 @@ public class WitheringWisps extends Card {
         // At the beginning of the end step, if no creatures are on the battlefield, sacrifice this enchantment.
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new AnyPlayerControlsPermanentCountAtMost(0, new PermanentIsCreaturePredicate())),
+                        Conditions.permanentsOnBattlefieldAtMost(0, new PermanentIsCreaturePredicate())),
                 new SacrificeSelfEffect());
 
         // {B}: This enchantment deals 1 damage to each creature and each player.

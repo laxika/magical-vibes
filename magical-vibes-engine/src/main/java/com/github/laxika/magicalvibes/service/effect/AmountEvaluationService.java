@@ -91,7 +91,7 @@ import com.github.laxika.magicalvibes.model.amount.ChosenPermanentPower;
 import com.github.laxika.magicalvibes.model.amount.ColorManaPairsSpentToCast;
 import com.github.laxika.magicalvibes.model.amount.ColorManaSymbolsAmongControlledPermanents;
 import com.github.laxika.magicalvibes.model.amount.DevotionToChosenColor;
-import com.github.laxika.magicalvibes.model.amount.DevotionToColor;
+import com.github.laxika.magicalvibes.model.amount.Devotion;
 import com.github.laxika.magicalvibes.model.amount.ColorsSpentToActivate;
 import com.github.laxika.magicalvibes.model.amount.ColorsSpentToCast;
 import com.github.laxika.magicalvibes.model.amount.ColorsAmongControlledPermanents;
@@ -155,7 +155,6 @@ import com.github.laxika.magicalvibes.model.amount.DistinctManaCostsAmongCardsIn
 import com.github.laxika.magicalvibes.model.amount.DistinctManaValuesAmongCardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.DistinctManaValuesAmongControlledPermanents;
 import com.github.laxika.magicalvibes.model.amount.DistinctManaValuesAmongStudyCounterCardsInExile;
-import com.github.laxika.magicalvibes.model.amount.DistinctPermanentNamesAmongControlled;
 import com.github.laxika.magicalvibes.model.amount.DistinctPermanentNamesCount;
 import com.github.laxika.magicalvibes.model.amount.DistinctPowersAmongControlledCreatures;
 import com.github.laxika.magicalvibes.model.amount.Divided;
@@ -641,14 +640,12 @@ public class AmountEvaluationService {
                     opponentsControllingReturnedPermanents(gameData, ctx);
             case DistinctManaCostsAmongCardsInGraveyard c ->
                     countDistinctManaCostsAmongCardsInGraveyard(gameData, c, ctx);
-            case DistinctPermanentNamesAmongControlled c ->
-                    countDistinctPermanentNames(gameData, c.filter(), c.scope(), ctx);
             case DistinctManaValuesAmongCardsInGraveyard c ->
                     countDistinctManaValuesAmongCardsInGraveyard(gameData, c, ctx);
             case DistinctColorPairsAmongControlledPermanents ignored ->
                     countDistinctColorPairsAmongControlledPermanents(gameData, ctx);
-            case DistinctCounterKindsAmongControlledPermanents ignored ->
-                    countDistinctCounterKindsAmongControlledPermanents(gameData, ctx);
+            case DistinctCounterKindsAmongControlledPermanents c ->
+                    countDistinctCounterKindsAmongControlledPermanents(gameData, c, ctx);
             case DistinctManaValuesAmongControlledPermanents ignored ->
                     countDistinctManaValuesAmongControlledPermanents(gameData, ctx);
             case DistinctManaValuesAmongStudyCounterCardsInExile ignored ->
@@ -704,12 +701,12 @@ public class AmountEvaluationService {
                     countMatchingLibraryCards(gameData, c, ctx);
             case ColorManaSymbolsAmongControlledPermanents c ->
                     countColorManaSymbolsAmongControlledPermanents(gameData, c, ctx);
-            case DevotionToColor c ->
-                    gameQueryService.getDevotionToColor(gameData, ctx.controllerId(), c.color());
+            case Devotion c ->
+                    gameQueryService.getDevotion(gameData, ctx.controllerId(), c.colors());
             case DevotionToChosenColor ignored ->
-                    gameData.chosenSpellColor == null ? 0 : gameQueryService.getDevotionToColor(
+                    gameData.chosenSpellColor == null ? 0 : gameQueryService.getDevotion(
                             gameData, ctx.controllerId(),
-                            ManaColor.valueOf(gameData.chosenSpellColor.name()));
+                            Set.of(ManaColor.valueOf(gameData.chosenSpellColor.name())));
             case ColorManaPairsSpentToCast c ->
                     manaSpentOnCast(gameData, ctx).ofColor(c.color()) / 2;
             // A cast trigger's "for each color of mana spent to cast that spell" (Magmablood Archaic) reads the colors
@@ -2243,10 +2240,7 @@ public class AmountEvaluationService {
                 continue;
             }
             for (Permanent permanent : gameData.playerBattlefields.getOrDefault(playerId, List.of())) {
-                if (!gameQueryService.isEnchantment(gameData, permanent)
-                        || !gameQueryService.hasEffectiveSubtype(gameData, permanent, CardSubtype.ROOM)) {
-                    continue;
-                }
+                if (!gameQueryService.hasEffectiveSubtype(gameData, permanent, CardSubtype.ROOM)) continue;
                 if (permanent.isRoomDoorUnlocked(0)) {
                     count++;
                 }
@@ -2287,19 +2281,26 @@ public class AmountEvaluationService {
                 .sum();
     }
 
+    /** The context a count judges the permanents on the battlefield in, about {@code ctx}'s source. */
+    private FilterContext countedPermanentContext(GameData gameData, AmountContext ctx) {
+        Permanent source = ctx.sourcePermanent();
+        Card sourceCard = source != null ? source.getCard() : ctx.sourceCard();
+        return new FilterContext(gameData, sourceCard == null ? null : sourceCard.getId(), ctx.controllerId(),
+                ctx.xValue(), source, source == null ? null : source.getId(), ctx.madness(),
+                ctx.stackEntry() == null ? null : defendingPlayerId(gameData, ctx), ctx.triggeringPermanentId(),
+                null, null, null, null, false, null, null, List.of(), null, null, ctx.gainLink());
+    }
+
     /**
-     * The context a count judges the permanents on the battlefield in, about {@code ctx}'s source. While the static
-     * bonuses are assembled it holds the board only for a filter that needs it.
+     * Whether {@code permanent} is the source an "other" count leaves out. The card says it only while no permanent is
+     * the source: the ability of one that left isn't about the permanent its card came back as (CR 400.7).
      */
-    private FilterContext countedPermanentContext(GameData gameData, PermanentPredicate filter, AmountContext ctx) {
-        FilterContext context = GameQueryService.isStaticEvaluationActive() && (filter == null
-                || !predicateEvaluationService.requiresGameDataForStaticFilter(filter))
-                ? FilterContext.empty()
-                : FilterContext.of(gameData);
-        context = context.withSourceControllerId(ctx.controllerId());
-        return ctx.sourcePermanent() == null ? context : context
-                .withSourceCardId(ctx.sourcePermanent().getCard().getId())
-                .withSourcePermanentSnapshot(ctx.sourcePermanent());
+    private static boolean isSource(Permanent permanent, AmountContext ctx) {
+        if (ctx.sourcePermanent() != null) {
+            return permanent.getId().equals(ctx.sourcePermanent().getId());
+        }
+        return ctx.sourceCard() != null && permanent.getCard() == ctx.sourceCard()
+                && (ctx.stackEntry() == null || ctx.stackEntry().getSourcePermanentId() == null);
     }
 
     /**
@@ -2319,7 +2320,7 @@ public class AmountEvaluationService {
      */
     private int countDistinctPermanentNames(GameData gameData, PermanentPredicate filter, CountScope scope,
                                             AmountContext ctx) {
-        FilterContext filterContext = countedPermanentContext(gameData, filter, ctx);
+        FilterContext filterContext = countedPermanentContext(gameData, ctx);
         List<List<String>> names = new ArrayList<>();
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (!isPlayerInScope(gameData, playerId, scope, ctx)) continue;
@@ -2327,7 +2328,7 @@ public class AmountEvaluationService {
             if (battlefield == null) continue;
             for (Permanent permanent : battlefield) {
                 if (matchesCountedPermanent(permanent, filter, filterContext)) {
-                    names.add(predicateEvaluationService.names(permanent, filterContext));
+                    names.add(gameQueryService.namesOf(gameData, permanent));
                 }
             }
         }
@@ -2335,7 +2336,7 @@ public class AmountEvaluationService {
     }
 
     private int sumPermanentManaValues(GameData gameData, PermanentManaValueSum amount, AmountContext ctx) {
-        FilterContext filterContext = countedPermanentContext(gameData, amount.filter(), ctx);
+        FilterContext filterContext = countedPermanentContext(gameData, ctx);
 
         int total = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
@@ -2352,30 +2353,14 @@ public class AmountEvaluationService {
     }
 
     private int sumPermanentCounters(GameData gameData, PermanentCounterSum amount, AmountContext ctx) {
-        boolean staticEvaluation = GameQueryService.isStaticEvaluationActive();
-        boolean ownershipNeedsBoard = staticEvaluation
-                && predicateEvaluationService.requiresGameDataForStaticFilter(amount.filter());
-        FilterContext filterContext = staticEvaluation && !ownershipNeedsBoard
-                ? FilterContext.empty()
-                : FilterContext.of(gameData);
-        filterContext = filterContext.withSourceControllerId(ctx.controllerId());
-        if (ctx.sourcePermanent() != null) {
-            filterContext = filterContext
-                    .withSourceCardId(ctx.sourcePermanent().getCard().getId())
-                    .withSourcePermanentSnapshot(ctx.sourcePermanent());
-        }
-
+        FilterContext filterContext = countedPermanentContext(gameData, ctx);
         int total = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (!isPlayerInScope(gameData, playerId, amount.scope(), ctx)) continue;
             List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
             if (battlefield == null) continue;
             for (Permanent permanent : battlefield) {
-                // Static evaluation reads layered types, so March of the Machines' artifacts are creatures.
-                boolean matchesFilter = amount.filter() == null || (staticEvaluation
-                        ? predicateEvaluationService.matchesStaticFilter(permanent, amount.filter(), filterContext)
-                        : predicateEvaluationService.matchesPermanentPredicate(permanent, amount.filter(), filterContext));
-                if (matchesFilter) {
+                if (matchesCountedPermanent(permanent, amount.filter(), filterContext)) {
                     total += amount.counterType() == null
                             ? permanent.getTotalCounterCount()
                             : permanent.getCounterCount(amount.counterType());
@@ -2403,54 +2388,11 @@ public class AmountEvaluationService {
 
     private int countPermanents(GameData gameData, PermanentCount count, AmountContext ctx,
                                 boolean includeSourceIfAbsent) {
-        // In static evaluation ordinary filters use a null GameData: type and keyword checks then
-        // use intrinsic values, so counting never calls computeStaticBonus on other permanents
-        // (which could recurse back into the count being computed). Ownership-sensitive filters
-        // retain live board context because ownership is not intrinsic to a Permanent. The P/T
-        // leaves are exempt — they route through GameQueryService's recursion-safe accessors. The
-        // source identity is supplied either way: it costs no query, and without it source-relative
-        // predicates silently match nothing.
-        boolean staticEvaluation = GameQueryService.isStaticEvaluationActive();
-        boolean ownershipNeedsBoard = staticEvaluation
-                && predicateEvaluationService.requiresGameDataForStaticFilter(count.filter());
-        FilterContext filterContext = staticEvaluation && !ownershipNeedsBoard
-                ? FilterContext.empty()
-                : FilterContext.of(gameData);
-        filterContext = filterContext.withSourceControllerId(ctx.controllerId());
-        if (ctx.stackEntry() != null) {
-            UUID defendingPlayerId = defendingPlayerId(gameData, ctx);
-            if (defendingPlayerId != null) {
-                filterContext = filterContext.withDefendingPlayerId(defendingPlayerId);
-            }
-        }
-        // Source-relative predicates (e.g. PermanentHasSameNameAsSourcePredicate on
-        // Powerstone Shard's "for each artifact you control named ~") need the source card.
-        // PermanentIsHostOfSourceAuraPredicate also needs the live source permanent when
-        // staticEvaluation nulls GameData (Vampirism: "+1/+1 for each other creature you control").
-        if (ctx.sourcePermanent() != null) {
-            filterContext = filterContext
-                    .withSourceCardId(ctx.sourcePermanent().getCard().getId())
-                    .withSourcePermanentSnapshot(ctx.sourcePermanent());
-        }
-        int matches = 0;
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            if (!isPlayerInScope(gameData, playerId, count.scope(), ctx)) continue;
-            List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-            if (battlefield == null) continue;
-            for (Permanent permanent : battlefield) {
-                if (count.excludeSource() && ctx.sourcePermanent() != null
-                        && permanent.getId().equals(ctx.sourcePermanent().getId())) {
-                    continue;
-                }
-                boolean matchesFilter = staticEvaluation
-                        ? predicateEvaluationService.matchesStaticFilter(permanent, count.filter(), filterContext)
-                        : predicateEvaluationService.matchesPermanentPredicate(permanent, count.filter(), filterContext);
-                if (matchesFilter) {
-                    matches += CreatureCountSupport.countsCreatures(count.filter())
-                            ? CreatureCountSupport.creatureCount(gameData, permanent, gameQueryService) : 1;
-                }
-            }
-        }
+        FilterContext filterContext = countedPermanentContext(gameData, ctx);
+        int matches = count.scope() == CountScope.CONTROLLER || GameQueryService.isStaticEvaluationActive()
+                ? countOnBattlefields(gameData, count, ctx, filterContext)
+                : gameQueryService.withQueryScope(gameData,
+                        () -> countOnBattlefields(gameData, count, ctx, filterContext));
         if (includeSourceIfAbsent) {
             // Look-back (CR 603.10a): permanents that died in the same event were still on the battlefield
             // immediately before it, so they count too. The source itself is handled below.
@@ -2461,8 +2403,7 @@ public class AmountEvaluationService {
                     continue;
                 }
                 if (predicateEvaluationService.matchesPermanentPredicate(permanent, count.filter(), filterContext)) {
-                    matches += CreatureCountSupport.countsCreatures(count.filter())
-                            ? CreatureCountSupport.creatureCount(gameData, permanent, gameQueryService) : 1;
+                    matches += countContribution(gameData, permanent, count.filter());
                 }
             }
         }
@@ -2470,10 +2411,31 @@ public class AmountEvaluationService {
                 && isPlayerInScope(gameData, ctx.controllerId(), count.scope(), ctx)
                 && gameQueryService.findPermanentById(gameData, ctx.sourcePermanent().getId()) == null
                 && predicateEvaluationService.matchesPermanentPredicate(ctx.sourcePermanent(), count.filter(), filterContext)) {
-            matches += CreatureCountSupport.countsCreatures(count.filter())
-                    ? CreatureCountSupport.creatureCount(gameData, ctx.sourcePermanent(), gameQueryService) : 1;
+            matches += countContribution(gameData, ctx.sourcePermanent(), count.filter());
         }
         return matches;
+    }
+
+    private int countOnBattlefields(GameData gameData, PermanentCount count, AmountContext ctx,
+                                    FilterContext filterContext) {
+        int matches = 0;
+        for (UUID playerId : gameData.orderedPlayerIds) {
+            if (!isPlayerInScope(gameData, playerId, count.scope(), ctx)) continue;
+            List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
+            if (battlefield == null) continue;
+            for (Permanent permanent : battlefield) {
+                if ((!count.excludeSource() || !isSource(permanent, ctx))
+                        && matchesCountedPermanent(permanent, count.filter(), filterContext)) {
+                    matches += countContribution(gameData, permanent, count.filter());
+                }
+            }
+        }
+        return matches;
+    }
+
+    private int countContribution(GameData gameData, Permanent permanent, PermanentPredicate filter) {
+        return CreatureCountSupport.countsCreatures(filter)
+                ? CreatureCountSupport.creatureCount(gameData, permanent, gameQueryService) : 1;
     }
 
     /**
@@ -2561,7 +2523,7 @@ public class AmountEvaluationService {
     private int countCardTypesAmongControlledPermanents(
             GameData gameData, CardTypesAmongControlledPermanents amount, AmountContext ctx) {
         boolean staticEvaluation = GameQueryService.isStaticEvaluationActive();
-        FilterContext filterContext = countedPermanentContext(gameData, amount.filter(), ctx);
+        FilterContext filterContext = countedPermanentContext(gameData, ctx);
 
         java.util.Set<CardType> found = java.util.EnumSet.noneOf(CardType.class);
         for (UUID playerId : gameData.orderedPlayerIds) {
@@ -2569,10 +2531,7 @@ public class AmountEvaluationService {
             List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
             if (battlefield == null) continue;
             for (Permanent permanent : battlefield) {
-                if (amount.excludeSource() && ctx.sourcePermanent() != null
-                        && permanent.getId().equals(ctx.sourcePermanent().getId())) {
-                    continue;
-                }
+                if (amount.excludeSource() && isSource(permanent, ctx)) continue;
                 if (!matchesCountedPermanent(permanent, amount.filter(), filterContext)) continue;
 
                 if (staticEvaluation) {
@@ -2649,18 +2608,19 @@ public class AmountEvaluationService {
                 .count();
     }
 
-    private int countDistinctCounterKindsAmongControlledPermanents(GameData gameData, AmountContext ctx) {
+    private int countDistinctCounterKindsAmongControlledPermanents(
+            GameData gameData, DistinctCounterKindsAmongControlledPermanents amount, AmountContext ctx) {
         if (ctx.controllerId() == null) return 0;
         List<Permanent> battlefield = gameData.playerBattlefields.get(ctx.controllerId());
         if (battlefield == null) return 0;
 
+        FilterContext filterContext = countedPermanentContext(gameData, ctx);
         Set<CounterType> found = EnumSet.noneOf(CounterType.class);
         for (Permanent permanent : battlefield) {
-            for (CounterType counterType : CounterType.values()) {
-                if (counterType != CounterType.ANY && counterType != CounterType.SILVER
-                        && permanent.getCounterCount(counterType) > 0) {
-                    found.add(counterType);
-                }
+            if (matchesCountedPermanent(permanent, amount.filter(), filterContext)) {
+                permanent.getCounters().forEach((counterType, number) -> {
+                    if (number > 0) found.add(counterType);
+                });
             }
         }
         return found.size();
@@ -2735,9 +2695,6 @@ public class AmountEvaluationService {
 
     private int countColorManaSymbolsAmongControlledPermanents(
             GameData gameData, ColorManaSymbolsAmongControlledPermanents amount, AmountContext ctx) {
-        if (amount.devotion()) {
-            return gameQueryService.getDevotionToColor(gameData, ctx.controllerId(), amount.color());
-        }
         return gameQueryService.countColorManaSymbolsAmongPermanents(gameData, ctx.controllerId(), amount.color());
     }
 
@@ -3445,7 +3402,7 @@ public class AmountEvaluationService {
     }
 
     private static ScopedChoices sourceChoices(AmountContext ctx) {
-        return ctx.sourcePermanent().choicesFor(ctx.stackEntry() == null ? null : ctx.stackEntry().getGainLink());
+        return ctx.sourcePermanent().choicesFor(ctx.gainLink());
     }
 
     /**
@@ -3750,19 +3707,11 @@ public class AmountEvaluationService {
         if (ctx.controllerId() == null) return 0;
         List<Permanent> battlefield = gameData.playerBattlefields.get(ctx.controllerId());
         if (battlefield == null) return 0;
-        FilterContext filterContext = null;
-        if (amount.filter() != null) {
-            filterContext = countedPermanentContext(gameData, amount.filter(), ctx)
-                    .withSourceCardId(ctx.sourceCard() == null ? null : ctx.sourceCard().getId())
-                    .withSourcePermanentSnapshot(ctx.sourcePermanent())
-                    .withSourcePermanentId(ctx.sourcePermanent() == null
-                            ? null : ctx.sourcePermanent().getId());
-        }
+        FilterContext filterContext = countedPermanentContext(gameData, ctx);
         int total = 0;
         for (Permanent permanent : battlefield) {
             if (gameQueryService.isCreature(gameData, permanent)
-                    && (amount.filter() == null
-                    || matchesCountedPermanent(permanent, amount.filter(), filterContext))) {
+                    && matchesCountedPermanent(permanent, amount.filter(), filterContext)) {
                 total += GameQueryService.isStaticEvaluationActive()
                         ? gameQueryService.powerForStaticFilter(permanent)
                         : gameQueryService.getEffectivePower(gameData, permanent);
@@ -3786,21 +3735,13 @@ public class AmountEvaluationService {
             return greatest.isEmpty() ? 0 : amount.floorAtZero() ? Math.max(0, greatest.getAsInt()) : greatest.getAsInt();
         }
         List<Permanent> battlefield = gameData.playerBattlefields.get(ctx.controllerId());
-        FilterContext filterContext = null;
-        if (amount.filter() != null) {
-            filterContext = countedPermanentContext(gameData, amount.filter(), ctx)
-                    .withSourceCardId(ctx.sourceCard() == null ? null : ctx.sourceCard().getId())
-                    .withSourcePermanentSnapshot(ctx.sourcePermanent())
-                    .withSourcePermanentId(ctx.sourcePermanent() == null
-                            ? null : ctx.sourcePermanent().getId());
-        }
+        FilterContext filterContext = countedPermanentContext(gameData, ctx);
         int greatestPower = amount.floorAtZero() ? 0 : Integer.MIN_VALUE;
         boolean foundCreature = false;
         if (battlefield != null) {
             for (Permanent permanent : battlefield) {
                 if (!gameQueryService.isCreature(gameData, permanent)
-                        || (amount.filter() != null
-                        && !matchesCountedPermanent(permanent, amount.filter(), filterContext))) {
+                        || !matchesCountedPermanent(permanent, amount.filter(), filterContext)) {
                     continue;
                 }
                 foundCreature = true;
@@ -3816,20 +3757,12 @@ public class AmountEvaluationService {
     private int greatestToughnessAmongControlled(
             GameData gameData, GreatestToughnessAmongControlled amount, AmountContext ctx) {
         List<Permanent> battlefield = gameData.playerBattlefields.get(ctx.controllerId());
-        FilterContext filterContext = null;
-        if (amount.filter() != null) {
-            filterContext = countedPermanentContext(gameData, amount.filter(), ctx)
-                    .withSourceCardId(ctx.sourceCard() == null ? null : ctx.sourceCard().getId())
-                    .withSourcePermanentSnapshot(ctx.sourcePermanent())
-                    .withSourcePermanentId(ctx.sourcePermanent() == null
-                            ? null : ctx.sourcePermanent().getId());
-        }
+        FilterContext filterContext = countedPermanentContext(gameData, ctx);
         int greatestToughness = 0;
         if (battlefield != null) {
             for (Permanent permanent : battlefield) {
                 if (!gameQueryService.isCreature(gameData, permanent)
-                        || (amount.filter() != null
-                        && !matchesCountedPermanent(permanent, amount.filter(), filterContext))) {
+                        || !matchesCountedPermanent(permanent, amount.filter(), filterContext)) {
                     continue;
                 }
                 int toughness = gameQueryService.getEffectiveToughness(gameData, permanent);
@@ -3862,26 +3795,13 @@ public class AmountEvaluationService {
             GameData gameData, GreatestPermanentCountAmongOpponents amount, AmountContext ctx) {
         if (ctx.controllerId() == null) return 0;
 
-        boolean staticEvaluation = GameQueryService.isStaticEvaluationActive();
-        FilterContext filterContext = (staticEvaluation
-                ? FilterContext.empty()
-                : FilterContext.of(gameData))
-                .withSourceControllerId(ctx.controllerId())
-                .withSourceCardId(ctx.sourceCard() == null ? null : ctx.sourceCard().getId())
-                .withSourcePermanentSnapshot(ctx.sourcePermanent())
-                .withSourcePermanentId(ctx.sourcePermanent() == null ? null : ctx.sourcePermanent().getId());
-
+        FilterContext filterContext = countedPermanentContext(gameData, ctx);
         int greatest = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (playerId.equals(ctx.controllerId())) continue;
             int count = 0;
             for (Permanent permanent : gameData.playerBattlefields.getOrDefault(playerId, List.of())) {
-                boolean matches = staticEvaluation
-                        ? predicateEvaluationService.matchesStaticFilter(
-                        permanent, amount.filter(), filterContext)
-                        : predicateEvaluationService.matchesPermanentPredicate(
-                        permanent, amount.filter(), filterContext);
-                if (matches) count++;
+                if (matchesCountedPermanent(permanent, amount.filter(), filterContext)) count++;
             }
             greatest = Math.max(greatest, count);
         }
@@ -3974,18 +3894,11 @@ public class AmountEvaluationService {
         if (ctx.controllerId() == null) return 0;
         List<Permanent> battlefield = gameData.playerBattlefields.get(ctx.controllerId());
         if (battlefield == null) return 0;
-        FilterContext filterContext = FilterContext.of(gameData)
-                .withSourceControllerId(ctx.controllerId());
+        FilterContext filterContext = countedPermanentContext(gameData, ctx);
         int greatest = 0;
         for (Permanent permanent : battlefield) {
-            if (amount.excludeSource() && ctx.sourcePermanent() != null
-                    && permanent.getId().equals(ctx.sourcePermanent().getId())) {
-                continue;
-            }
-            boolean matches = GameQueryService.isStaticEvaluationActive()
-                    ? predicateEvaluationService.matchesStaticFilter(permanent, amount.filter(), filterContext)
-                    : predicateEvaluationService.matchesPermanentPredicate(permanent, amount.filter(), filterContext);
-            if (!matches) {
+            if (amount.excludeSource() && isSource(permanent, ctx)
+                    || !matchesCountedPermanent(permanent, amount.filter(), filterContext)) {
                 continue;
             }
             // A face-down permanent's is 0 (CR 708.2), a transformed one's its front face's (CR 712.6d), a melded one's
@@ -4237,7 +4150,7 @@ public class AmountEvaluationService {
         if (battlefield == null) return EnumSet.noneOf(CardColor.class);
 
         boolean staticEvaluation = GameQueryService.isStaticEvaluationActive();
-        FilterContext filterContext = countedPermanentContext(gameData, count.filter(), ctx);
+        FilterContext filterContext = countedPermanentContext(gameData, ctx);
 
         Set<CardColor> colors = EnumSet.noneOf(CardColor.class);
         for (Permanent permanent : battlefield) {
@@ -4865,12 +4778,13 @@ public class AmountEvaluationService {
                                                       OpponentsControllingPermanentMatching amount,
                                                       AmountContext ctx) {
         if (ctx.controllerId() == null) return 0;
+        FilterContext filterContext = countedPermanentContext(gameData, ctx);
         int qualifyingOpponents = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (playerId.equals(ctx.controllerId())) continue;
+            FilterContext opponentContext = filterContext.withSourceControllerId(playerId);
             boolean controlsMatch = gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                    .anyMatch(permanent -> matchesCountedPermanent(permanent, amount.filter(),
-                            countedPermanentContext(gameData, amount.filter(), ctx).withSourceControllerId(playerId)));
+                    .anyMatch(permanent -> matchesCountedPermanent(permanent, amount.filter(), opponentContext));
             if (controlsMatch) {
                 qualifyingOpponents++;
             }

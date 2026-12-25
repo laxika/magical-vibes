@@ -5,7 +5,8 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.condition.AllConditions;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ChooseColorForSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
@@ -40,7 +41,7 @@ public class PucasEye extends Card {
                 "Activate only if there are five colors among permanents you control"));
     }
 
-    private static ControlsPermanentCount controlsColor(CardColor color) {
-        return new ControlsPermanentCount(1, new PermanentColorInPredicate(Set.of(color)));
+    private static Condition controlsColor(CardColor color) {
+        return Conditions.controlsAtLeast(1, new PermanentColorInPredicate(Set.of(color)));
     }
 }

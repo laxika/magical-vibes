@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.SourceUntapped;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
@@ -23,7 +23,7 @@ public class DwarvenMine extends Card {
 
     public DwarvenMine() {
         addStaticEffect(new ConditionalReplacementEffect(
-                new NotCondition(new ControlsPermanentCount(3, new PermanentHasSubtypePredicate(CardSubtype.MOUNTAIN))),
+                new NotCondition(Conditions.controlsAtLeast(3, new PermanentHasSubtypePredicate(CardSubtype.MOUNTAIN))),
                 new EntersTappedEffect()));
 
         addTrigger(Triggers.enters(ObjectRelation.THIS),

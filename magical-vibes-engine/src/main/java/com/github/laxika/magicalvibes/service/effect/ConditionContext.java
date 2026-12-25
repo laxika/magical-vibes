@@ -754,6 +754,8 @@ public record ConditionContext(
                 .withXValue(amount.xValue())
                 .withTargetId(amount.targetPermanentId())
                 .withEventValue(amount.eventValue())
+                .withTriggeringPermanentId(amount.triggeringPermanentId())
+                .withGainLink(amount.gainLink())
                 .withStaticEvaluation(amount.staticEvaluation());
     }
 

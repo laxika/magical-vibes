@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BecomeNightEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -39,7 +39,7 @@ public class TovolarDireOverlord extends Card {
                 new PermanentHasSubtypePredicate(CardSubtype.HUMAN),
                 new PermanentHasSubtypePredicate(CardSubtype.WEREWOLF)));
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new ControlsPermanentCount(3, wolfOrWerewolf)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.controlsAtLeast(3, wolfOrWerewolf)),
                 SequenceEffect.of(new BecomeNightEffect(),
                         ChoosePermanentsEffect.anyNumber(Subjects.controlledBy(Subjects.you(), humanWerewolf),
                                 "Human Werewolves you control to transform"),

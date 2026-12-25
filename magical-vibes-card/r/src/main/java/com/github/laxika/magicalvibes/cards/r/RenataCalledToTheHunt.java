@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.r;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.amount.ColorManaSymbolsAmongControlledPermanents;
+import com.github.laxika.magicalvibes.model.amount.Devotion;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.ControlledPermanentsEnterWithAdditionalCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
@@ -18,7 +18,7 @@ public class RenataCalledToTheHunt extends Card {
 
     public RenataCalledToTheHunt() {
         addStaticEffect(new SetPowerToughnessToAmountEffect(
-                new ColorManaSymbolsAmongControlledPermanents(ManaColor.GREEN), new Fixed(3)));
+                new Devotion(ManaColor.GREEN), new Fixed(3)));
         addStaticEffect(new ControlledPermanentsEnterWithAdditionalCountersEffect(
                 new PermanentIsCreaturePredicate(), 1));
     }

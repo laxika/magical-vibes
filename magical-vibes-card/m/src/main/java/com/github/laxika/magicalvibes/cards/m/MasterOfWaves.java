@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.amount.ColorManaSymbolsAmongControlledPermanents;
+import com.github.laxika.magicalvibes.model.amount.Devotion;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
@@ -28,7 +28,7 @@ public class MasterOfWaves extends Card {
         addStaticEffect(new StaticBoostEffect(1, 1, Subjects.creaturesYouControl(),
                 new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.ELEMENTAL))));
         addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(
-                new ColorManaSymbolsAmongControlledPermanents(ManaColor.BLUE),
+                new Devotion(ManaColor.BLUE),
                 "Elemental", 1, 0, CardColor.BLUE, List.of(CardSubtype.ELEMENTAL), Set.of(), Set.of()));
     }
 }

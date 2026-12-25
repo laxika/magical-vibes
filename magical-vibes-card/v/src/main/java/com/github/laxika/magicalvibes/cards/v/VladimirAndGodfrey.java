@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyBoostCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
@@ -44,7 +44,7 @@ public class VladimirAndGodfrey extends Card {
                 "Rejuvenation — {2}{W}: Return Vladimir and Godfrey from your graveyard to the battlefield tapped. "
                         + "It perpetually gets +1/+1. Activate only if you control a 1/1 creature."
         ).withActivationCondition(
-                new ControlsPermanentCount(1, oneOneCreature),
+                Conditions.controlsAtLeast(1, oneOneCreature),
                 "Activate only if you control a 1/1 creature."
         ));
     }

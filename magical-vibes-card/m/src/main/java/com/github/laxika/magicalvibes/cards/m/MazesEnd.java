@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.ControlsDistinctPermanentNamesCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnSelfToHandCost;
@@ -36,8 +36,8 @@ public class MazesEnd extends Card {
                                 new CardSubtypePredicate(CardSubtype.GATE),
                                 LibrarySearchDestination.BATTLEFIELD),
                         new ConditionalEffect(
-                                new ControlsDistinctPermanentNamesCount(
-                                        10, new PermanentHasSubtypePredicate(CardSubtype.GATE)),
+                                Conditions.controlsWithDifferentNamesAtLeast(10,
+                                        new PermanentHasSubtypePredicate(CardSubtype.GATE)),
                                 new WinGameEffect())
                 ),
                 "{3}, {T}, Return Maze's End to its owner's hand: Search your library for a Gate card, put it onto the battlefield, then shuffle. If you control ten or more Gates with different names, you win the game."

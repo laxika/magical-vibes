@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.r;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
@@ -18,8 +18,7 @@ public class RavingOniSlave extends Card {
         // "you lose 3 life if you don't control a Demon" is checked only on resolution, not an
         // intervening-if (CR 603.4), so the ability triggers even while you control a Demon.
         ConditionalEffect lifeLoss = new ConditionalEffect(
-                new NotCondition(new ControlsPermanentCount(1,
-                        new PermanentHasSubtypePredicate(CardSubtype.DEMON))),
+                new NotCondition(Conditions.controlsAtLeast(1, new PermanentHasSubtypePredicate(CardSubtype.DEMON))),
                 new LoseLifeEffect(3)
         );
         addTrigger(Triggers.enters(ObjectRelation.THIS), lifeLoss);

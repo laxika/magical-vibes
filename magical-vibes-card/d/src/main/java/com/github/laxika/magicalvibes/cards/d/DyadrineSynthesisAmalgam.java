@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.ManaSpentToCast;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -38,7 +38,7 @@ public class DyadrineSynthesisAmalgam extends Card {
         PermanentPredicate creatureWithCounter = new PermanentAllOfPredicate(List.of(
                 new PermanentIsCreaturePredicate(), new PermanentHasCountersPredicate(CounterType.PLUS_ONE_PLUS_ONE)));
         addTrigger(Triggers.youAttack(), new MayEffect(
-                new ConditionalEffect(new ControlsPermanentCount(2, creatureWithCounter), SequenceEffect.of(
+                new ConditionalEffect(Conditions.controlsAtLeast(2, creatureWithCounter), SequenceEffect.of(
                         ChoosePermanentsEffect.exactly(2, Subjects.controlledBy(Subjects.you(), creatureWithCounter),
                                 "two creatures you control with a +1/+1 counter on them"),
                         new RemoveCountersEffect(Subjects.thisWay(StepKind.CHOOSE), CounterType.PLUS_ONE_PLUS_ONE),

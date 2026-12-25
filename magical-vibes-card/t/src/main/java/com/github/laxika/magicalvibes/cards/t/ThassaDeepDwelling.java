@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.DevotionToColorAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.FlickerEffect;
@@ -30,7 +30,7 @@ public class ThassaDeepDwelling extends Card {
 
     public ThassaDeepDwelling() {
         addStaticEffect(new ConditionalEffect(
-                new NotCondition(new DevotionToColorAtLeast(ManaColor.BLUE, 5)),
+                new NotCondition(Conditions.devotionAtLeast(5, ManaColor.BLUE)),
                 new RemoveCardTypeFromAttachedPermanentEffect(CardType.CREATURE, Subjects.source())));
 
         PermanentPredicateTargetFilter anotherCreatureYouControl = new PermanentPredicateTargetFilter(

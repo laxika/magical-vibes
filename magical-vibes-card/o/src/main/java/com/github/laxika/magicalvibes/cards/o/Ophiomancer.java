@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCountAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -27,7 +27,7 @@ public class Ophiomancer extends Card {
         // creature token with deathtouch.
         addTrigger(Triggers.upkeep(ActivePlayer.ANY),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new ControlsPermanentCountAtMost(0, new PermanentHasSubtypePredicate(CardSubtype.SNAKE))),
+                        Conditions.controlsAtMost(0, new PermanentHasSubtypePredicate(CardSubtype.SNAKE))),
                 new CreateTokenEffect("Snake", 1, 1, CardColor.BLACK,
                         List.of(CardSubtype.SNAKE), Set.of(Keyword.DEATHTOUCH), Set.of()));
     }

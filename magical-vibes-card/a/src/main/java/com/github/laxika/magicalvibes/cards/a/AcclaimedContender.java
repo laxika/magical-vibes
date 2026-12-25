@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.ControlsOtherPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -36,7 +36,7 @@ public class AcclaimedContender extends Card {
 
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new ControlsOtherPermanentCount(1, new PermanentHasSubtypePredicate(CardSubtype.KNIGHT))),
+                        Conditions.controlsOtherAtLeast(1, new PermanentHasSubtypePredicate(CardSubtype.KNIGHT))),
                 LookAtTopCardsEffect.mayRevealOneToHandRestOnBottomRandom(5, knightAuraEquipmentOrLegendaryArtifact));
     }
 }

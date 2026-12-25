@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
 import com.github.laxika.magicalvibes.model.condition.SourceCardInGraveyard;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
@@ -27,6 +28,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 /** How {@link ConditionEvaluationService} finds the object a condition's source is. */
 @ExtendWith(MockitoExtension.class)
@@ -68,6 +70,39 @@ class ConditionEvaluationServiceSourceObjectTest {
         verify(predicateEvaluationService, atLeastOnce()).matchesPermanentPredicate(any(Permanent.class),
                 eq(new PermanentIsSourceCardPredicate()), context.capture());
         assertThat(context.getValue().sourcePermanentId()).isEqualTo(source.getId());
+    }
+
+    @Test
+    @DisplayName("A count's filter is told the source permanent, the triggering permanent and the ability's gain")
+    void countFilterKnowsTheAbility() {
+        Permanent source = new Permanent(new Card());
+        gd.playerBattlefields.get(controllerId).add(source);
+        UUID triggeringId = UUID.randomUUID();
+
+        service.isMet(gd, Conditions.controlsAtLeast(1, new PermanentIsSourceCardPredicate()),
+                ConditionContext.forPermanent(source, controllerId).withTriggeringPermanentId(triggeringId)
+                        .withGainLink("gain"));
+
+        ArgumentCaptor<FilterContext> context = ArgumentCaptor.forClass(FilterContext.class);
+        verify(predicateEvaluationService, atLeastOnce()).matchesPermanentPredicate(any(Permanent.class),
+                eq(new PermanentIsSourceCardPredicate()), context.capture());
+        assertThat(context.getValue().sourcePermanentId()).isEqualTo(source.getId());
+        assertThat(context.getValue().triggeringPermanentId()).isEqualTo(triggeringId);
+        assertThat(context.getValue().gainLink()).isEqualTo("gain");
+    }
+
+    @Test
+    @DisplayName("\"Other\" leaves out the permanent of the source's card when only the card is known")
+    void otherWithoutASourcePermanent() {
+        Card card = new Card();
+        gd.playerBattlefields.get(controllerId).add(new Permanent(card));
+        when(predicateEvaluationService.matchesPermanentPredicate(any(Permanent.class), any(), any(FilterContext.class)))
+                .thenReturn(true);
+        ConditionContext context = ConditionContext.forCard(card, controllerId);
+
+        assertThat(service.isMet(gd, Conditions.controlsNoOther(new PermanentIsSourceCardPredicate()), context)).isTrue();
+        gd.playerBattlefields.get(controllerId).add(new Permanent(new Card()));
+        assertThat(service.isMet(gd, Conditions.controlsNoOther(new PermanentIsSourceCardPredicate()), context)).isFalse();
     }
 
     @Test

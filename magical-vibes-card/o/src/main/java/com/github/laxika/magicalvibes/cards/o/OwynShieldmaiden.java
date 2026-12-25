@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -36,8 +35,7 @@ public class OwynShieldmaiden extends Card {
                                 List.of(CardSubtype.HUMAN, CardSubtype.KNIGHT),
                                 Set.of(Keyword.TRAMPLE, Keyword.HASTE), Set.of()),
                         new ConditionalEffect(
-                                new ControlsPermanentCount(6,
-                                        new PermanentHasSubtypePredicate(CardSubtype.HUMAN)),
+                                Conditions.controlsAtLeast(6, new PermanentHasSubtypePredicate(CardSubtype.HUMAN)),
                                 new DrawCardEffect())));
     }
 }

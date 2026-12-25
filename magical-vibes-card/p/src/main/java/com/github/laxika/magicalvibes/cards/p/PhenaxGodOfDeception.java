@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.SourceToughness;
-import com.github.laxika.magicalvibes.model.condition.DevotionToColorsAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCardTypeFromAttachedPermanentEffect;
 
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 @CardRegistration(set = "BNG", collectorNumber = "152")
@@ -24,8 +23,7 @@ public class PhenaxGodOfDeception extends Card {
 
     public PhenaxGodOfDeception() {
         addStaticEffect(new ConditionalEffect(
-                new NotCondition(new DevotionToColorsAtLeast(
-                        Set.of(ManaColor.BLUE, ManaColor.BLACK), 7)),
+                new NotCondition(Conditions.devotionAtLeast(7, ManaColor.BLUE, ManaColor.BLACK)),
                 new RemoveCardTypeFromAttachedPermanentEffect(CardType.CREATURE, Subjects.source())));
 
         addStaticEffect(new GrantActivatedAbilityEffect(

@@ -2093,7 +2093,9 @@ public class PredicateEvaluationService {
             case PermanentSharesCreatureTypeWithSourcePermanentPredicate ignored -> {
                 Permanent source = filterContext == null ? null : filterContext.sourcePermanentSnapshot();
                 if (gameData != null && filterContext != null && filterContext.sourcePermanentId() != null) {
-                    source = gameQueryService.findPermanentById(gameData, filterContext.sourcePermanentId());
+                    // One that left is read as it last existed on the battlefield (CR 608.2h).
+                    Permanent live = gameQueryService.findPermanentById(gameData, filterContext.sourcePermanentId());
+                    source = live != null ? live : source;
                 }
                 if (source == null && gameData != null && sourceCardId != null) {
                     source = findPermanentByOriginalCardId(gameData, sourceCardId);
@@ -3780,56 +3782,6 @@ public class PredicateEvaluationService {
         }
         return source != null && source.getAttackTarget() != null
                 && source.getAttackTarget().equals(permanent.getAttackTarget());
-    }
-
-    /** Whether a static amount filter needs the live board to evaluate permanent ownership. */
-    public boolean requiresGameDataForStaticFilter(PermanentPredicate predicate) {
-        if (predicate instanceof PermanentHasExhaustAbilityPredicate
-                || predicate instanceof PermanentOwnedBySourceControllerPredicate
-                || predicate instanceof PermanentSharesCreatureTypeWithEquippedCreaturePredicate
-                || predicate instanceof PermanentSharesNameWithControlledCreatureOrGraveyardCreaturePredicate
-                || predicate instanceof PermanentHasSupertypePredicate
-                || predicate instanceof PermanentIsCommanderPredicate
-                || predicate instanceof PermanentHasAttachedPermanentPredicate
-                || predicate instanceof PermanentEnteredBattlefieldThisTurnPredicate
-                || predicate instanceof PermanentTurnedFaceUpThisTurnPredicate
-                || predicate instanceof PermanentIsRingBearerPredicate) {
-            return true;
-        }
-        if (predicate instanceof PermanentHasGreatestManaValueAmongControllerCreaturesOrPlaneswalkersPredicate) {
-            return true;
-        }
-        if (predicate instanceof PermanentHasGreatestManaValueAmongControllerPermanentsPredicate) {
-            return true;
-        }
-        if (predicate instanceof PermanentIsModifiedPredicate) {
-            return true;
-        }
-        if (predicate instanceof PermanentIsGoadedPredicate) {
-            return true;
-        }
-        if (predicate instanceof PermanentIsCommanderPredicate) {
-            return true;
-        }
-        if (predicate instanceof PermanentIsEnchantedBySourceControllerAuraPredicate) {
-            return true;
-        }
-        if (predicate instanceof PermanentIsAuraAttachedToCreaturePredicate) {
-            return true;
-        }
-        if (predicate instanceof PermanentSharesCreatureTypeWithEnchantedCreaturePredicate) {
-            return true;
-        }
-        if (predicate instanceof PermanentNotPredicate notPredicate) {
-            return requiresGameDataForStaticFilter(notPredicate.predicate());
-        }
-        if (predicate instanceof PermanentAllOfPredicate allOf) {
-            return allOf.predicates().stream().anyMatch(this::requiresGameDataForStaticFilter);
-        }
-        if (predicate instanceof PermanentAnyOfPredicate anyOf) {
-            return anyOf.predicates().stream().anyMatch(this::requiresGameDataForStaticFilter);
-        }
-        return false;
     }
 
     /**

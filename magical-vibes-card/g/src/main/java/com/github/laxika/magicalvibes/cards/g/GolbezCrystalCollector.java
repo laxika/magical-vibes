@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -38,12 +38,12 @@ public class GolbezCrystalCollector extends Card {
         PermanentIsArtifactPredicate artifact = new PermanentIsArtifactPredicate();
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new ControlsPermanentCount(4, artifact)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.controlsAtLeast(4, artifact)),
                 SequenceEffect.of(
                         returnCreature,
                         new RecordReturnedGraveyardCardValueEffect(ReturnedGraveyardCardValue.POWER),
                         new ConditionalEffect(
-                                new ControlsPermanentCount(8, artifact),
+                                Conditions.controlsAtLeast(8, artifact),
                                 new LoseLifeEffect(new EventValue(), Subjects.eachOpponent()))));
     }
 }

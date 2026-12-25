@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -32,7 +32,7 @@ public class ThopterSpyNetwork extends Card {
         // trigger would go on the stack and again on resolution.
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new ControlsPermanentCount(1, new PermanentIsArtifactPredicate())),
+                        Conditions.controlsAtLeast(1, new PermanentIsArtifactPredicate())),
                 new CreateTokenEffect("Thopter", 1, 1,
                         null, List.of(CardSubtype.THOPTER),
                         Set.of(Keyword.FLYING), Set.of(CardType.ARTIFACT)));

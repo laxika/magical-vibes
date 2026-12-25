@@ -608,7 +608,7 @@ boolean sharesType = (aIsChangeling && (bIsChangeling || !typesB.isEmpty()))
    - Life threshold: `ConditionalEffect(Conditions.lifeAtLeast(N), TransformSelfEffect())` or `ConditionalEffect(Conditions.lifeAtMost(N), MayEffect(TransformSelfEffect(), "..."))`; on an "At the beginning of …, if …" ability the condition is the option `TriggerOptions.DEFAULT.withInterveningIf(condition)` instead (Arguel's Blood Fast)
    - Every player's life: `addTrigger(Triggers.upkeep(ActivePlayer.YOU), TriggerOptions.DEFAULT.withInterveningIf(Conditions.eachPlayer(Conditions.lifeAtMost(N))), TransformSelfEffect())` (Cryptolith Fragment)
    - Counter threshold: `PutCountersEffect.onSelf(type)` then `ConditionalEffect(new SourceCounterThreshold(N, type), SequenceEffect.of(RemoveCountersEffect.allFromSelf(type), new TransformSelfEffect()))` (a `MayEffect` around the sequence for "you may"; Treasure Map)
-   - Creature count: `ConditionalEffect(new ControlsPermanentCount(N, PermanentIsCreaturePredicate), TransformSelfEffect())`
+   - Creature count: `ConditionalEffect(Conditions.controlsAtLeast(N, PermanentIsCreaturePredicate), TransformSelfEffect())`
    - Activated ability: `ActivatedAbility(tap, null, List.of(TransformSelfEffect()), "...")` with optional subtype restriction
    - Inline conditional: chain effects in activated ability list, e.g. `[GainLifeEffect(1), ConditionalEffect(Conditions.lifeAtLeast(30), TransformSelfEffect())]`
 4. **Tests** — See TEST_RECIPES.md "Transform DFC" recipe
@@ -674,8 +674,8 @@ Which engine layers support each condition. Check this before using a conditiona
 | `ConditionalEffect(new ControlsAnotherPermanent(filter), wrapped)` | yes | yes | - |
 | `ConditionalEffect(new ControlsPermanent(filter), wrapped)` | yes | yes | yes (attack) |
 | `EnchantedPermanentConditionalEffect` | yes | - | - |
-| `ConditionalEffect(new ControlsPermanentCount(minCount, filter), wrapped)` | - | yes | yes (attack, upkeep, end step) | attack-time count gates are checked when attackers are declared and the surviving effect is unwrapped |
-| `ConditionalEffect(new NoOtherPermanent(filter), wrapped)` | - | yes | yes (upkeep) |
+| `ConditionalEffect(Conditions.controlsAtLeast(n, filter), wrapped)` | - | yes | yes (attack, upkeep, end step) | attack-time count gates are checked when attackers are declared and the surviving effect is unwrapped |
+| `ConditionalEffect(Conditions.controlsNoOther(filter), wrapped)` | - | yes | yes (upkeep) |
 | `ConditionalEffect(new AttachedPermanentControllerControlsNoOther(filter), wrapped)` | yes | yes | - | same as above but relative to the controller of the permanent the source Aura/Equipment is attached to, excluding that permanent (Predator's Gambit "as long as its controller controls no other creatures"); never met while the source is unattached |
 | `ConditionalEffect(new NoSpellsCastLastTurn(), wrapped)` | - | yes | yes (each upkeep) |
 | `ConditionalEffect(new TwoOrMoreSpellsCastLastTurn(), wrapped)` | - | yes | yes (each upkeep) |

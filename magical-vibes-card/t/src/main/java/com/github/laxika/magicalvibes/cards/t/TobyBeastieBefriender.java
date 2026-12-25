@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StaticAbility;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockAloneEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -33,7 +33,7 @@ public class TobyBeastieBefriender extends Card {
                 1, "Beast", 4, 4, CardColor.WHITE, List.of(CardSubtype.BEAST), Set.of(), Set.of(),
                 List.of(StaticAbility.of(new CantAttackOrBlockAloneEffect()))));
         addStaticEffect(new ConditionalEffect(
-                new ControlsPermanentCount(4, creatureToken),
+                Conditions.controlsAtLeast(4, creatureToken),
                 new GrantKeywordEffect(Keyword.FLYING, Subjects.creaturesYouControl(), creatureToken)));
     }
 }

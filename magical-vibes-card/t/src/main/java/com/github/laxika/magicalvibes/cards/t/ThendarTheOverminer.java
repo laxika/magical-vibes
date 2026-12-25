@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConjureCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureDestination;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
@@ -44,7 +44,7 @@ public class ThendarTheOverminer extends Card {
         target(new PermanentPredicateTargetFilter(
                         nonbasicLandPermanent, "Target must be a nonbasic land"), 0, 1)
                 .addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                        TriggerOptions.DEFAULT.withInterveningIf(new ControlsPermanentCount(2, tappedCreature)),
+                        TriggerOptions.DEFAULT.withInterveningIf(Conditions.controlsAtLeast(2, tappedCreature)),
                         new DestroyTargetPermanentEffect());
     }
 }

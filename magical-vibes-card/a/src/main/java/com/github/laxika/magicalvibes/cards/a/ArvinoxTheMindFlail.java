@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.AllowCastFromCardsExiledWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -23,7 +23,7 @@ public class ArvinoxTheMindFlail extends Card {
 
     public ArvinoxTheMindFlail() {
         addStaticEffect(new ConditionalEffect(
-                new NotCondition(new ControlsPermanentCount(3, new PermanentNotPredicate(
+                new NotCondition(Conditions.controlsAtLeast(3, new PermanentNotPredicate(
                         new PermanentOwnedBySourceControllerPredicate()))),
                 new RemoveCardTypeFromAttachedPermanentEffect(CardType.CREATURE, Subjects.source())));
         addTrigger(Triggers.endStep(ActivePlayer.YOU),

@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.OpponentControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -44,7 +44,7 @@ public class TectonicEdge extends Card {
                         "Target must be a nonbasic land"
                 )
         ).withActivationCondition(
-                new OpponentControlsPermanentCount(4, new PermanentIsLandPredicate()),
+                Conditions.anOpponent(Conditions.controlsAtLeast(4, new PermanentIsLandPredicate())),
                 "Activate only if an opponent controls four or more lands"));
     }
 }

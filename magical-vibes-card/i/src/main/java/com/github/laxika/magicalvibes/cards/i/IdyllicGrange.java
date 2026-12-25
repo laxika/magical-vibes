@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCountAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.SourceUntapped;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
@@ -22,8 +22,7 @@ public class IdyllicGrange extends Card {
 
     public IdyllicGrange() {
         addStaticEffect(new ConditionalReplacementEffect(
-                new ControlsPermanentCountAtMost(2,
-                        new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.PLAINS))),
+                Conditions.controlsAtMost(2, new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.PLAINS))),
                 new EntersTappedEffect()));
 
         target(TargetFilters.creatureYouControl())

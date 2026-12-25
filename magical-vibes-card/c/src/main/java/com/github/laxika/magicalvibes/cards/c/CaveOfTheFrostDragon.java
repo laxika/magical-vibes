@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
@@ -22,7 +22,7 @@ public class CaveOfTheFrostDragon extends Card {
 
     public CaveOfTheFrostDragon() {
         addStaticEffect(new ConditionalReplacementEffect(
-                new ControlsPermanentCount(2, new PermanentIsLandPredicate()),
+                Conditions.controlsAtLeast(2, new PermanentIsLandPredicate()),
                 new EntersTappedEffect()));
 
         addActivatedAbility(ManaAbilities.tapFor(ManaColor.WHITE));

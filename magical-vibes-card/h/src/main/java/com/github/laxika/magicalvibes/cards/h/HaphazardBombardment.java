@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.condition.AnyPlayerControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -39,8 +39,8 @@ public class HaphazardBombardment extends Card {
         // "At the beginning of your end step, if two or more permanents you don't control
         // have an aim counter on them, destroy one of those permanents at random."
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new AnyPlayerControlsPermanentCount(2,
-                        new PermanentAllOfPredicate(List.of(
+                TriggerOptions.DEFAULT.withInterveningIf(
+                        Conditions.permanentsOnBattlefieldAtLeast(2, new PermanentAllOfPredicate(List.of(
                                 new PermanentHasCountersPredicate(CounterType.AIM),
                                 new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate()))))),
                 // Among those without indestructible (its ruling, 2018-04-27).

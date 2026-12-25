@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.CardsInLibrary;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
@@ -30,7 +30,7 @@ public class TheWorldTree extends Card {
         addStaticEffect(new EntersTappedEffect());
 
         addStaticEffect(new ConditionalEffect(
-                new ControlsPermanentCount(6, new PermanentIsLandPredicate()),
+                Conditions.controlsAtLeast(6, new PermanentIsLandPredicate()),
                 new GrantActivatedAbilityEffect(ManaAbilities.tapForAnyColor(), Subjects.landsYouControl())));
 
         addActivatedAbility(new ActivatedAbility(

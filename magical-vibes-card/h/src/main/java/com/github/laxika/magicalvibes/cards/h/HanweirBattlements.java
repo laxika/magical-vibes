@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.MeldWithNamedCreatureEffect;
@@ -45,10 +45,10 @@ public class HanweirBattlements extends Card {
         addActivatedAbility(new ActivatedAbility(true, "{3}{R}{R}",
                 List.of(new ConditionalEffect(
                         new AllOf(List.of(
-                                new ControlsPermanentCount(1, new PermanentAllOfPredicate(List.of(
+                                Conditions.controlsAtLeast(1, new PermanentAllOfPredicate(List.of(
                                         new PermanentIsSourceCardPredicate(),
                                         new PermanentOwnedBySourceControllerPredicate()))),
-                                new ControlsPermanentCount(1, new PermanentAllOfPredicate(List.of(
+                                Conditions.controlsAtLeast(1, new PermanentAllOfPredicate(List.of(
                                         new PermanentNamedPredicate(PARTNER_NAME),
                                         new PermanentIsCreaturePredicate(),
                                         new PermanentOwnedBySourceControllerPredicate()))))),

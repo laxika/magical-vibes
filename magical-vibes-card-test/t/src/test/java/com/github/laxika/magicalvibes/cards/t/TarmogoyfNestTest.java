@@ -14,6 +14,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -79,14 +80,14 @@ class TarmogoyfNestTest extends BaseCardTest {
     @DisplayName("Created Tarmogoyf contributes one green devotion")
     void createdTarmogoyfContributesGreenDevotion() {
         setUpEnchantedForest();
-        int devotionBefore = gqs.getDevotionToColor(gd, player1.getId(), ManaColor.GREEN);
+        int devotionBefore = gqs.getDevotion(gd, player1.getId(), Set.of(ManaColor.GREEN));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
 
-        assertThat(gqs.getDevotionToColor(gd, player1.getId(), ManaColor.GREEN))
+        assertThat(gqs.getDevotion(gd, player1.getId(), Set.of(ManaColor.GREEN)))
                 .isEqualTo(devotionBefore + 1);
     }
 

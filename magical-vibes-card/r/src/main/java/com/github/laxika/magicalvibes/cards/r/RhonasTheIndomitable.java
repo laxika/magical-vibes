@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.ControlsOtherPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockUnlessEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -29,7 +29,7 @@ public class RhonasTheIndomitable extends Card {
 
         // Rhonas can't attack or block unless you control another creature with power 4 or greater.
         addStaticEffect(CantAttackOrBlockUnlessEffect.attackOrBlock(
-                new ControlsOtherPermanentCount(1, new PermanentAllOfPredicate(List.of(
+                Conditions.controlsOtherAtLeast(1, new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
                         new PermanentPowerAtLeastPredicate(4)
                 ))),

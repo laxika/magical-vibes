@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.Metalcraft;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -25,7 +25,7 @@ public class ToolcraftExemplar extends Card {
         // first strike until end of turn.
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new ControlsPermanentCount(1, new PermanentIsArtifactPredicate())),
+                        Conditions.controlsAtLeast(1, new PermanentIsArtifactPredicate())),
                 SequenceEffect.of(
                                 BoostEffect.self(2, 1),
                                 new ConditionalEffect(new Metalcraft(),

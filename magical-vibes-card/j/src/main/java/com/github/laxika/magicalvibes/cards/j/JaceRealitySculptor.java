@@ -8,7 +8,8 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
-import com.github.laxika.magicalvibes.model.condition.ControlledPermanentCounterTotalAtLeast;
+import com.github.laxika.magicalvibes.model.amount.PermanentCounterSum;
+import com.github.laxika.magicalvibes.model.condition.AmountComparison;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.EmpowerJaceEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfOwnLibraryEffect;
@@ -50,8 +51,9 @@ public class JaceRealitySculptor extends Card {
                 "0: Exile all but the bottom card of each opponent's library. Activate only if there are "
                         + "twenty-five or more loyalty counters among Jaces you control."
         ).withActivationCondition(
-                new ControlledPermanentCounterTotalAtLeast(25, CounterType.LOYALTY,
-                        new PermanentHasSubtypePredicate(CardSubtype.JACE)),
+                AmountComparison.atLeast(new PermanentCounterSum(
+                        CounterType.LOYALTY, new PermanentHasSubtypePredicate(CardSubtype.JACE),
+                                CountScope.CONTROLLER), 25),
                 "there are twenty-five or more loyalty counters among Jaces you control"));
     }
 }

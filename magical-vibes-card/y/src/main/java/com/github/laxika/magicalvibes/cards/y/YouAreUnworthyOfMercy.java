@@ -2,7 +2,8 @@ package com.github.laxika.magicalvibes.cards.y;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
@@ -14,7 +15,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 public class YouAreUnworthyOfMercy extends Card {
 
     public YouAreUnworthyOfMercy() {
-        ControlsPermanentCount sixLands = new ControlsPermanentCount(6, new PermanentIsLandPredicate());
+        Condition sixLands = Conditions.controlsAtLeast(6, new PermanentIsLandPredicate());
         PermanentNotPredicate nonland = new PermanentNotPredicate(new PermanentIsLandPredicate());
 
         addSpellEffect(new ConditionalEffect(sixLands,

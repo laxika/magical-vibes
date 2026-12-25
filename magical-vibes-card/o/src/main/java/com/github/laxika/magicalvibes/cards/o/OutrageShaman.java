@@ -16,6 +16,6 @@ public class OutrageShaman extends Card {
         // Chroma — When this creature enters, it deals damage to target creature equal to the number
         // of red mana symbols in the mana costs of permanents you control.
         target(TargetFilters.creature()).addTrigger(Triggers.enters(ObjectRelation.THIS),
-                DealDamageEffect.toTargetCreature(new ColorManaSymbolsAmongControlledPermanents(ManaColor.RED, false)));
+                DealDamageEffect.toTargetCreature(new ColorManaSymbolsAmongControlledPermanents(ManaColor.RED)));
     }
 }

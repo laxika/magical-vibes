@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.condition.AnyPlayerControlsPermanentCountAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
@@ -32,7 +32,7 @@ public class CallToTheGrave extends Card {
         // At the beginning of the end step, if no creatures are on the battlefield, sacrifice this enchantment.
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new AnyPlayerControlsPermanentCountAtMost(0, new PermanentIsCreaturePredicate())),
+                        Conditions.permanentsOnBattlefieldAtMost(0, new PermanentIsCreaturePredicate())),
                 new SacrificeSelfEffect());
     }
 }

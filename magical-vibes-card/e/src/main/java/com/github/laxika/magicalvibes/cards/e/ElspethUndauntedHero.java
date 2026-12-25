@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.amount.ColorManaSymbolsAmongControlledPermanents;
+import com.github.laxika.magicalvibes.model.amount.Devotion;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -37,8 +37,8 @@ public class ElspethUndauntedHero extends Card {
                 "−2: Search your library and/or graveyard for a card named Sunlit Hoplite and put it onto the battlefield. "
                         + "If you search your library this way, shuffle."));
 
-        ColorManaSymbolsAmongControlledPermanents whiteDevotion =
-                new ColorManaSymbolsAmongControlledPermanents(ManaColor.WHITE);
+        Devotion whiteDevotion =
+                new Devotion(ManaColor.WHITE);
         addActivatedAbility(new ActivatedAbility(
                 -8,
                 List.of(

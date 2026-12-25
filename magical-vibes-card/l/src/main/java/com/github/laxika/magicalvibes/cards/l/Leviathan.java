@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.l;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockUnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.DoesntUntapEffect;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
@@ -36,7 +36,7 @@ public class Leviathan extends Card {
 
         // At the beginning of your upkeep, you may sacrifice two Islands. If you do, untap Leviathan.
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), new MayEffect(
-                new ConditionalEffect(new ControlsPermanentCount(2, islands), new SequenceEffect(List.of(
+                new ConditionalEffect(Conditions.controlsAtLeast(2, islands), new SequenceEffect(List.of(
                         new SacrificePermanentsEffect(2, islands, Subjects.you())
                                 .withRecordedSacrificeCount(),
                         new ConditionalEffect(new EventValueAtLeast(2),

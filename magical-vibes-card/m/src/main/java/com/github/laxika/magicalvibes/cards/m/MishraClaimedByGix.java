@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
@@ -37,11 +37,11 @@ public class MishraClaimedByGix extends Card {
                 new GainLifeEffect(attackingCreatures, Subjects.you()),
                 new ConditionalEffect(
                 new AllOf(List.of(
-                        new ControlsPermanentCount(1, new PermanentAllOfPredicate(List.of(
+                        Conditions.controlsAtLeast(1, new PermanentAllOfPredicate(List.of(
                                 new PermanentIsSourceCardPredicate(),
                                 new PermanentIsAttackingPredicate(),
                                 new PermanentOwnedBySourceControllerPredicate()))),
-                        new ControlsPermanentCount(1, new PermanentAllOfPredicate(List.of(
+                        Conditions.controlsAtLeast(1, new PermanentAllOfPredicate(List.of(
                                 new PermanentNamedPredicate(PARTNER_NAME),
                                 new PermanentIsCreaturePredicate(),
                                 new PermanentIsAttackingPredicate(),

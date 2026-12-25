@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -16,7 +16,7 @@ public class GoblinTombRaider extends Card {
 
     public GoblinTombRaider() {
         addStaticEffect(new ConditionalEffect(
-                new ControlsPermanentCount(1, new PermanentIsArtifactPredicate()),
+                Conditions.controlsAtLeast(1, new PermanentIsArtifactPredicate()),
                 new StaticBoostEffect(1, 0, Set.of(Keyword.HASTE), Subjects.source())));
     }
 }

@@ -1,7 +1,11 @@
 package com.github.laxika.magicalvibes.service.effect;
 
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.PermanentCount;
+import com.github.laxika.magicalvibes.model.condition.AmountComparison;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -29,14 +33,15 @@ class ConditionBoardStabilityTest {
         @DisplayName("Is board-stable when its filter reads only a card type")
         void cardTypeCountIsStable() {
             assertThat(ConditionBoardStability.readsOnlyFingerprintedState(
-                    new ControlsPermanentCount(5, new PermanentIsEnchantmentPredicate()))).isTrue();
+                    Conditions.controlsAtLeast(5, new PermanentIsEnchantmentPredicate()))).isTrue();
         }
 
         @Test
         @DisplayName("Is board-stable when its filter combines card types and subtypes")
         void typeAndSubtypeCombinationIsStable() {
-            assertThat(ConditionBoardStability.readsOnlyFingerprintedState(new ControlsPermanentCount(2,
-                    new PermanentAllOfPredicate(List.of(new PermanentIsArtifactPredicate(),
+            assertThat(ConditionBoardStability.readsOnlyFingerprintedState(
+                    Conditions.controlsAtLeast(2,
+                            new PermanentAllOfPredicate(List.of(new PermanentIsArtifactPredicate(),
                             new PermanentNotPredicate(new PermanentHasSubtypePredicate(CardSubtype.EQUIPMENT)))))))
                     .isTrue();
         }
@@ -44,7 +49,7 @@ class ConditionBoardStabilityTest {
         @Test
         @DisplayName("Is board-stable when its filter reads only who owns the permanents")
         void ownerCountIsStable() {
-            assertThat(ConditionBoardStability.readsOnlyFingerprintedState(new ControlsPermanentCount(3,
+            assertThat(ConditionBoardStability.readsOnlyFingerprintedState(Conditions.controlsAtLeast(3,
                     new PermanentNotPredicate(new PermanentOwnedBySourceControllerPredicate())))).isTrue();
         }
 
@@ -52,22 +57,46 @@ class ConditionBoardStabilityTest {
         @DisplayName("Is not board-stable when its filter counts creatures")
         void creatureCountIsNotStable() {
             assertThat(ConditionBoardStability.readsOnlyFingerprintedState(
-                    new ControlsPermanentCount(3, new PermanentIsCreaturePredicate()))).isFalse();
+                    Conditions.controlsAtLeast(3, new PermanentIsCreaturePredicate()))).isFalse();
         }
 
         @Test
         @DisplayName("Is not board-stable when its filter reads anything besides types and owners")
         void nonTypeFilterIsNotStable() {
-            assertThat(ConditionBoardStability.readsOnlyFingerprintedState(new ControlsPermanentCount(4,
+            assertThat(ConditionBoardStability.readsOnlyFingerprintedState(Conditions.controlsAtLeast(4,
                     new PermanentAllOfPredicate(List.of(new PermanentIsEnchantmentPredicate(),
                             new PermanentIsTokenPredicate()))))).isFalse();
+        }
+
+        @Test
+        @DisplayName("Is board-stable whichever permanents it counts and whichever number it is compared with")
+        void scopeAndComparisonDoNotMatter() {
+            PermanentIsEnchantmentPredicate enchantment = new PermanentIsEnchantmentPredicate();
+            assertThat(List.of(Conditions.controlsAtMost(1, enchantment), Conditions.controlsNoOther(enchantment),
+                    Conditions.permanentsOnBattlefieldAtLeast(5, enchantment)))
+                    .allMatch(ConditionBoardStability::readsOnlyFingerprintedState);
+        }
+
+        @Test
+        @DisplayName("Is not board-stable when it counts the permanents of an attacked or targeted player")
+        void otherPlayersCountIsNotStable() {
+            assertThat(List.of(CountScope.DEFENDING_PLAYER, CountScope.TARGET_PLAYER)).noneMatch(scope ->
+                    ConditionBoardStability.readsOnlyFingerprintedState(AmountComparison.atLeast(
+                            new PermanentCount(new PermanentIsEnchantmentPredicate(), scope), 1)));
         }
 
         @Test
         @DisplayName("Keeps its verdict under a negation")
         void negatedCountKeepsItsVerdict() {
             assertThat(ConditionBoardStability.readsOnlyFingerprintedState(new NotCondition(
-                    new ControlsPermanentCount(5, new PermanentIsEnchantmentPredicate())))).isTrue();
+                    Conditions.controlsAtLeast(5, new PermanentIsEnchantmentPredicate())))).isTrue();
         }
+    }
+
+    @Test
+    @DisplayName("Devotion is board-stable")
+    void devotionIsStable() {
+        assertThat(ConditionBoardStability.readsOnlyFingerprintedState(new NotCondition(
+                Conditions.devotionAtLeast(5, ManaColor.RED, ManaColor.WHITE)))).isTrue();
     }
 }

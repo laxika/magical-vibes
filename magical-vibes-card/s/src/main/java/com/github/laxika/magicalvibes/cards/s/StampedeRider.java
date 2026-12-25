@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPowerAtLeastPredicate;
@@ -19,7 +19,7 @@ public class StampedeRider extends Card {
     public StampedeRider() {
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.ANY),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new ControlsPermanentCount(1, new PermanentAllOfPredicate(List.of(
+                        Conditions.controlsAtLeast(1, new PermanentAllOfPredicate(List.of(
                                 new PermanentIsCreaturePredicate(), new PermanentPowerAtLeastPredicate(4))))),
                 BoostEffect.self(1, 1));
     }

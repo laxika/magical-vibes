@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCountAtMost;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
@@ -16,6 +15,7 @@ import com.github.laxika.magicalvibes.model.effect.RevealSubtypeOrEntersWithCoun
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 @CardRegistration(set = "AFR", collectorNumber = "13")
@@ -29,7 +29,7 @@ public class DragonsDisciple extends Card {
                 new EnterWithCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new Fixed(1))));
 
         addStaticEffect(new ConditionalReplacementEffect(
-                new ControlsPermanentCountAtMost(0, dragon),
+                Conditions.controlsAtMost(0, dragon),
                 new RevealSubtypeOrEntersWithCountersEffect(
                         CardSubtype.DRAGON, CounterType.PLUS_ONE_PLUS_ONE, 1)));
 

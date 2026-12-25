@@ -4,7 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.FightTargetsEffect;
@@ -24,8 +25,8 @@ import java.util.List;
 public class BlizzardBrawl extends Card {
 
     public BlizzardBrawl() {
-        ControlsPermanentCount controlsThreeSnowPermanents = new ControlsPermanentCount(
-                3, new PermanentHasSupertypePredicate(CardSupertype.SNOW));
+        Condition controlsThreeSnowPermanents = Conditions.controlsAtLeast(3,
+                new PermanentHasSupertypePredicate(CardSupertype.SNOW));
 
         target(new ControlledPermanentPredicateTargetFilter(
                 new PermanentIsCreaturePredicate(),

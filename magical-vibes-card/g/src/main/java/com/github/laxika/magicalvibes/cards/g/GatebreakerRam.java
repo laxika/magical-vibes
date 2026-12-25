@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -24,7 +24,7 @@ public class GatebreakerRam extends Card {
                 new PermanentHasSubtypePredicate(CardSubtype.GATE), CountScope.CONTROLLER);
         addStaticEffect(BoostEffect.self(gatesYouControl, gatesYouControl));
         addStaticEffect(new ConditionalEffect(
-                new ControlsPermanentCount(2, new PermanentHasSubtypePredicate(CardSubtype.GATE)),
+                Conditions.controlsAtLeast(2, new PermanentHasSubtypePredicate(CardSubtype.GATE)),
                 new GrantKeywordEffect(Set.of(Keyword.VIGILANCE, Keyword.TRAMPLE), Subjects.source())));
     }
 }

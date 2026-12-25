@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.amount.ColorManaSymbolsAmongControlledPermanents;
+import com.github.laxika.magicalvibes.model.amount.Devotion;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -18,7 +18,7 @@ import java.util.Set;
 public class MogissMarauder extends Card {
 
     public MogissMarauder() {
-        targetUpTo(new ColorManaSymbolsAmongControlledPermanents(ManaColor.BLACK),
+        targetUpTo(new Devotion(ManaColor.BLACK),
                 new PermanentPredicateTargetFilter(
                         new PermanentIsCreaturePredicate(),
                         "Targets must be creatures"),

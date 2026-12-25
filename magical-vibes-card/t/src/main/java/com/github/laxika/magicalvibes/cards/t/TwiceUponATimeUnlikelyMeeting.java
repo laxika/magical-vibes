@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.cards.u.UnlikelyMeeting;
 import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ControllerExtraTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSpellEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -17,8 +17,7 @@ public class TwiceUponATimeUnlikelyMeeting extends Card {
     public TwiceUponATimeUnlikelyMeeting() {
         setBackFaceCard(new UnlikelyMeeting());
         addCastingOption(new AdventureCast("{2}{U}"));
-        setCastCondition(new ControlsPermanentCount(2,
-                new PermanentHasSubtypePredicate(CardSubtype.DOCTOR)));
+        setCastCondition(Conditions.controlsAtLeast(2, new PermanentHasSubtypePredicate(CardSubtype.DOCTOR)));
         addSpellEffect(new ControllerExtraTurnEffect(1));
         addSpellEffect(new ExileSpellEffect());
     }

@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.amount.DevotionToColor;
+import com.github.laxika.magicalvibes.model.amount.Devotion;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ReplaceLandManaWithColorEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
@@ -82,7 +82,7 @@ public class ChosenManaContinuation implements ListChoiceContinuation<ChoiceCont
         int amount = source == null && !ctx.sourcePlanar()
                 ? 0
                 : amountEvaluationService.evaluate(gameData,
-                        new DevotionToColor(manaColor),
+                        new Devotion(manaColor),
                         source == null
                                 ? AmountContext.forCasting(ctx.playerId())
                                 : AmountContext.forManaAbility(source, ctx.playerId())) * ctx.manaMultiplier();

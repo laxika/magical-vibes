@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.OpponentControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostEffect;
@@ -19,7 +19,7 @@ public class AvatarOfFury extends Card {
 
     public AvatarOfFury() {
         addStaticEffect(new ConditionalEffect(
-                new OpponentControlsPermanentCount(7, new PermanentIsLandPredicate()),
+                Conditions.anOpponent(Conditions.controlsAtLeast(7, new PermanentIsLandPredicate())),
                 new ReduceOwnCastCostEffect(new Fixed(6))));
 
         addActivatedAbility(new ActivatedAbility(

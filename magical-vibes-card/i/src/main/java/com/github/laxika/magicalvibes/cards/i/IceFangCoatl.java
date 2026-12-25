@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.ControlsOtherPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -25,7 +25,7 @@ public class IceFangCoatl extends Card {
 
         // This creature has deathtouch as long as you control at least three other snow permanents.
         addStaticEffect(new ConditionalEffect(
-                new ControlsOtherPermanentCount(3, new PermanentHasSupertypePredicate(CardSupertype.SNOW)),
+                Conditions.controlsOtherAtLeast(3, new PermanentHasSupertypePredicate(CardSupertype.SNOW)),
                 new GrantKeywordEffect(Keyword.DEATHTOUCH, Subjects.source())
         ));
     }

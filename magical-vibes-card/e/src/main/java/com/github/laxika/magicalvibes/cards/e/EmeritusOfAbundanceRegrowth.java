@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.e;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.cards.r.Regrowth;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BecomePreparedEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
@@ -18,7 +18,7 @@ public class EmeritusOfAbundanceRegrowth extends Card {
 
         addStaticEffect(new BecomePreparedEffect());
         addTrigger(Triggers.attacks(),
-                TriggerOptions.DEFAULT.withInterveningIf(new ControlsPermanentCount(8, new PermanentIsLandPredicate())),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.controlsAtLeast(8, new PermanentIsLandPredicate())),
                 new BecomePreparedEffect());
     }
 

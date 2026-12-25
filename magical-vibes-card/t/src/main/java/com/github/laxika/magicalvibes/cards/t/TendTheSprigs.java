@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
@@ -24,7 +24,7 @@ public class TendTheSprigs extends Card {
     public TendTheSprigs() {
         addSpellEffect(new SearchLibraryEffect(CardPredicateUtils.basicLand(), LibrarySearchDestination.BATTLEFIELD_TAPPED));
         addSpellEffect(new ConditionalEffect(
-                new ControlsPermanentCount(7, new PermanentAnyOfPredicate(List.of(
+                Conditions.controlsAtLeast(7, new PermanentAnyOfPredicate(List.of(
                         new PermanentIsLandPredicate(),
                         new PermanentHasSubtypePredicate(CardSubtype.TREEFOLK)
                 ))),

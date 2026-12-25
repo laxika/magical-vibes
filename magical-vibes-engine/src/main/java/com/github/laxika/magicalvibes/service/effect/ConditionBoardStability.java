@@ -1,7 +1,10 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.Devotion;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.amount.PermanentsEnteredBattlefieldThisTurn;
 import com.github.laxika.magicalvibes.model.condition.AmountComparison;
 import com.github.laxika.magicalvibes.model.condition.AllConditions;
@@ -9,9 +12,6 @@ import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.AnyOf;
 import com.github.laxika.magicalvibes.model.condition.CastForAlternateCost;
 import com.github.laxika.magicalvibes.model.condition.Condition;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
-import com.github.laxika.magicalvibes.model.condition.DevotionToColorAtLeast;
-import com.github.laxika.magicalvibes.model.condition.DevotionToColorsAtLeast;
 import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
 import com.github.laxika.magicalvibes.model.condition.Metalcraft;
 import com.github.laxika.magicalvibes.model.condition.NotControllerTurn;
@@ -62,10 +62,6 @@ public final class ConditionBoardStability {
             // type, and the static branch counts through StaticEffectSupport
             // .isArtifactForStaticFilter, which reads the in-flight layer-4 state (CR 613.1d).
             case Metalcraft ignored -> true;
-            // "As long as you control five or more enchantments": battlefield membership plus each permanent's
-            // types and owner, when the filter reads nothing else; the types come from the in-flight layer-4
-            // states like metalcraft's.
-            case ControlsPermanentCount c -> readsTypesOrOwner(c.filter());
             // Counter quantities are part of the structural board fingerprint.
             case SourceCounterThreshold ignored -> true;
             // Impending and other alternate-cost statics read the source permanent's alternate-cost
@@ -75,10 +71,6 @@ public final class ConditionBoardStability {
             case SourceIntensityThreshold ignored -> true;
             // Each permanent's tapped flag is part of the board fingerprint.
             case SourceIsTapped ignored -> true;
-            // Devotion reads the mana costs of battlefield permanents, whose identities and
-            // current mana-cost strings are included in the board fingerprint.
-            case DevotionToColorAtLeast ignored -> true;
-            case DevotionToColorsAtLeast ignored -> true;
             // Graveyard contents and the card identities/types they carry are hashed by the board
             // fingerprint, so creature-card thresholds can safely participate in layer 4.
             case GraveyardCardThreshold ignored -> true;
@@ -96,6 +88,16 @@ public final class ConditionBoardStability {
     private static boolean readsOnlyFingerprintedState(DynamicAmount amount) {
         return switch (amount) {
             case Fixed ignored -> true;
+            // "Five or more enchantments": battlefield membership plus each permanent's types and owner, when the
+            // filter reads nothing else; the types come from the in-flight layer-4 states like metalcraft's. The
+            // other scopes read who is attacked, targeted or chosen.
+            case PermanentCount c -> !c.declaredAttackersOnly()
+                    && (c.scope() == CountScope.CONTROLLER || c.scope() == CountScope.OPPONENTS
+                    || c.scope() == CountScope.ANY_PLAYER)
+                    && readsTypesOrOwner(c.filter());
+            // Devotion reads the mana costs of battlefield permanents, whose identities and
+            // current mana-cost strings are included in the board fingerprint.
+            case Devotion ignored -> true;
             // Each player's cards that entered this turn are hashed by the board fingerprint.
             case PermanentsEnteredBattlefieldThisTurn ignored -> true;
             default -> false;

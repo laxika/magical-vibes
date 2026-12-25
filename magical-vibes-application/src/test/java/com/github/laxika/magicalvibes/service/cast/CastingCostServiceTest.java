@@ -172,6 +172,8 @@ class CastingCostServiceTest {
         gd.status = GameStatus.RUNNING;
         gd.activePlayerId = player1Id;
         gd.currentStep = TurnStep.PRECOMBAT_MAIN;
+        lenient().when(gameQueryService.withQueryScope(any(), any()))
+                .thenAnswer(invocation -> invocation.<java.util.function.Supplier<?>>getArgument(1).get());
         lenient().when(gameQueryService.canPayLifeOrSacrificeCreaturesForCosts(any())).thenReturn(true);
         lenient().when(gameQueryService.canPayLifeForCosts(any())).thenReturn(true);
         lenient().when(gameQueryService.canPayLifeForCosts(any(), any(java.util.UUID.class))).thenReturn(true);

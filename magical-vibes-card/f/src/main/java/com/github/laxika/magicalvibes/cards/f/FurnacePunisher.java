@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
-import com.github.laxika.magicalvibes.model.condition.AnyPlayerControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -25,8 +25,8 @@ public class FurnacePunisher extends Card {
                 new PermanentIsLandPredicate(),
                 new PermanentHasSupertypePredicate(CardSupertype.BASIC),
                 new PermanentControlledByActivePlayerPredicate()));
-        var activePlayerControlsTwoBasicLands = new AnyPlayerControlsPermanentCount(
-                2, basicLandControlledByActivePlayer);
+        var activePlayerControlsTwoBasicLands = Conditions.permanentsOnBattlefieldAtLeast(2,
+                basicLandControlledByActivePlayer);
 
         addTrigger(Triggers.upkeep(ActivePlayer.ANY), new ConditionalEffect(
                 new NotCondition(activePlayerControlsTwoBasicLands),

@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.amount.ColorManaSymbolsAmongControlledPermanents;
+import com.github.laxika.magicalvibes.model.amount.Devotion;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 @CardRegistration(set = "BNG", collectorNumber = "117")
@@ -12,8 +12,8 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 public class AspectOfHydra extends Card {
 
     public AspectOfHydra() {
-        ColorManaSymbolsAmongControlledPermanents greenDevotion =
-                new ColorManaSymbolsAmongControlledPermanents(ManaColor.GREEN);
+        Devotion greenDevotion =
+                new Devotion(ManaColor.GREEN);
         target(TargetFilters.creature()).addSpellEffect(BoostEffect.target(greenDevotion, greenDevotion));
     }
 }

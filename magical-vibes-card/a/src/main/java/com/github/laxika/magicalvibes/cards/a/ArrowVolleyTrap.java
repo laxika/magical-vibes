@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.AnyPlayerControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DivisionMode;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
@@ -19,7 +19,7 @@ public class ArrowVolleyTrap extends Card {
     public ArrowVolleyTrap() {
         addCastingOption(new AlternateHandCast(
                 List.of(new ManaCastingCost("{1}{W}")),
-                new AnyPlayerControlsPermanentCount(4, new PermanentIsAttackingPredicate()),
+                Conditions.permanentsOnBattlefieldAtLeast(4, new PermanentIsAttackingPredicate()),
                 false));
         addSpellEffect(new DealDividedDamageEffect(
                 new Fixed(5),

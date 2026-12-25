@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.ControlsOtherPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockUnlessEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -22,7 +22,7 @@ public class OketraTheTrue extends Card {
     public OketraTheTrue() {
         // Oketra can't attack or block unless you control at least three other creatures.
         addStaticEffect(CantAttackOrBlockUnlessEffect.attackOrBlock(
-                new ControlsOtherPermanentCount(3, new PermanentIsCreaturePredicate()),
+                Conditions.controlsOtherAtLeast(3, new PermanentIsCreaturePredicate()),
                 "you control at least three other creatures"
         ));
 

@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.cards.s.SpiresOfOrazca;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
@@ -30,7 +30,7 @@ public class ThaumaticCompass extends Card {
 
         // At the beginning of your end step, if you control seven or more lands, transform this artifact.
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new ControlsPermanentCount(7, new PermanentIsLandPredicate())),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.controlsAtLeast(7, new PermanentIsLandPredicate())),
                 new TransformSelfEffect());
     }
 

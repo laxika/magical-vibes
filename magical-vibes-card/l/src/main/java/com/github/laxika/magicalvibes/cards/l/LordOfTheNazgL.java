@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
@@ -44,7 +44,7 @@ public class LordOfTheNazgL extends Card {
                 new CreateTokenEffect("Wraith", 3, 3, CardColor.BLACK,
                         List.of(CardSubtype.WRAITH), Set.of(Keyword.MENACE), Set.of()),
                 new ConditionalEffect(
-                        new ControlsPermanentCount(9, wraiths),
+                        Conditions.controlsAtLeast(9, wraiths),
                         SetAllOwnCreaturesBasePowerToughnessEffect.permanentsYouControl(9, 9, wraiths)));
     }
 }

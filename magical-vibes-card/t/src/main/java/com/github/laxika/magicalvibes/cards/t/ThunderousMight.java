@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.amount.ColorManaSymbolsAmongControlledPermanents;
+import com.github.laxika.magicalvibes.model.amount.Devotion;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -19,7 +19,7 @@ public class ThunderousMight extends Card {
         setAttackTriggerOwnedByAura(true);
 
         target(TargetFilters.creature()).addTrigger(Triggers.attacks(),
-                BoostEffect.of(Subjects.triggering(), new ColorManaSymbolsAmongControlledPermanents(ManaColor.RED),
+                BoostEffect.of(Subjects.triggering(), new Devotion(ManaColor.RED),
                         new Fixed(0)));
     }
 }

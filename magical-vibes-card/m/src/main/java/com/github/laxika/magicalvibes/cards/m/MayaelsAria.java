@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -30,13 +30,13 @@ public class MayaelsAria extends Card {
         // with power N or greater" is a resolution-time condition (not an intervening-if gate).
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), SequenceEffect.of(
                 new ConditionalEffect(
-                        new ControlsPermanentCount(1, creatureWithPowerAtLeast(5)),
+                        Conditions.controlsAtLeast(1, creatureWithPowerAtLeast(5)),
                         PutCountersEffect.onEachYouControl(CounterType.PLUS_ONE_PLUS_ONE, 1, new PermanentIsCreaturePredicate())),
                 new ConditionalEffect(
-                        new ControlsPermanentCount(1, creatureWithPowerAtLeast(10)),
+                        Conditions.controlsAtLeast(1, creatureWithPowerAtLeast(10)),
                         new GainLifeEffect(10)),
                 new ConditionalEffect(
-                        new ControlsPermanentCount(1, creatureWithPowerAtLeast(20)),
+                        Conditions.controlsAtLeast(1, creatureWithPowerAtLeast(20)),
                         new WinGameEffect())));
     }
 

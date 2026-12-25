@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.XValue;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
@@ -28,7 +28,7 @@ public class RemnantOfTheRisingStar extends Card {
                         new PutCountersEffect(Subjects.triggering(), CounterType.PLUS_ONE_PLUS_ONE, new XValue()))));
 
         addStaticEffect(new ConditionalEffect(
-                new ControlsPermanentCount(5, new PermanentAllOfPredicate(List.of(
+                Conditions.controlsAtLeast(5, new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(), new PermanentIsModifiedPredicate()))),
                 new StaticBoostEffect(5, 5, Set.of(Keyword.TRAMPLE), Subjects.source())));
     }

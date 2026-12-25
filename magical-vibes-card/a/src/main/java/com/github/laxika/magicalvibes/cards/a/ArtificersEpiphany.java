@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCountAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -17,7 +17,7 @@ public class ArtificersEpiphany extends Card {
         // Draw two cards. If you control no artifacts, discard a card.
         addSpellEffect(new DrawCardEffect(2));
         addSpellEffect(new ConditionalEffect(
-                new ControlsPermanentCountAtMost(0, new PermanentIsArtifactPredicate()),
+                Conditions.controlsAtMost(0, new PermanentIsArtifactPredicate()),
                 new DiscardEffect(1, Subjects.you())));
     }
 }

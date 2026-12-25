@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.cards.e.EchoingEquation;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
@@ -22,7 +22,7 @@ public class AugmenterPugilist extends Card {
         setModalDoubleFaced(true);
 
         addStaticEffect(new ConditionalEffect(
-                new ControlsPermanentCount(8, new PermanentIsLandPredicate()),
+                Conditions.controlsAtLeast(8, new PermanentIsLandPredicate()),
                 new StaticBoostEffect(5, 5, Subjects.source())));
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption("Augmenter Pugilist", List.of()),

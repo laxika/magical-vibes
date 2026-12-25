@@ -11,13 +11,13 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenAttachedToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -35,7 +35,7 @@ public class CelestineCaveWitch extends Card {
                 List.of(CardSubtype.INSECT), Set.of(), Set.of(), false, false,
                 List.of(), List.of(), false, false, false, 0, Set.of()));
         addTrigger(Triggers.attacks(), new ConditionalEffect(
-                new ControlsPermanentCount(1, new PermanentHasSubtypePredicate(CardSubtype.INSECT)),
+                Conditions.controlsAtLeast(1, new PermanentHasSubtypePredicate(CardSubtype.INSECT)),
                 new MayEffect(
                         SequenceEffect.of(
                                 new SacrificePermanentsEffect(1, new PermanentHasSubtypePredicate(CardSubtype.INSECT), Subjects.you()),

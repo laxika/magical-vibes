@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
@@ -31,7 +31,7 @@ public class HallowedHaunting extends Card {
     public HallowedHaunting() {
         // As long as you control seven or more enchantments, creatures you control have flying and vigilance.
         addStaticEffect(new ConditionalEffect(
-                new ControlsPermanentCount(7, new PermanentIsEnchantmentPredicate()),
+                Conditions.controlsAtLeast(7, new PermanentIsEnchantmentPredicate()),
                 new StaticBoostEffect(0, 0, Set.of(Keyword.FLYING, Keyword.VIGILANCE), Subjects.creaturesYouControl())));
 
         // Whenever you cast an enchantment spell, create a white Spirit Cleric token whose P/T

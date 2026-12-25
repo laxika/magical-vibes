@@ -2,7 +2,8 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -14,7 +15,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 public class SylvanAdvocate extends Card {
 
     public SylvanAdvocate() {
-        ControlsPermanentCount sixLands = new ControlsPermanentCount(6, new PermanentIsLandPredicate());
+        Condition sixLands = Conditions.controlsAtLeast(6, new PermanentIsLandPredicate());
 
         addStaticEffect(new ConditionalEffect(sixLands,
                 new StaticBoostEffect(2, 2, Subjects.source())));

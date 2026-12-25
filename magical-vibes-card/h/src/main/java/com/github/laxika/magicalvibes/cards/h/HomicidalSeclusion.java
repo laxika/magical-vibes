@@ -4,8 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCountAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -24,8 +23,8 @@ public class HomicidalSeclusion extends Card {
         // own-creatures boost.
         addStaticEffect(new ConditionalEffect(
                         new AllOf(List.of(
-                                new ControlsPermanentCount(1, new PermanentIsCreaturePredicate()),
-                                new ControlsPermanentCountAtMost(1, new PermanentIsCreaturePredicate()))),
+                                Conditions.controlsAtLeast(1, new PermanentIsCreaturePredicate()),
+                                Conditions.controlsAtMost(1, new PermanentIsCreaturePredicate()))),
                         new StaticBoostEffect(3, 1, Set.of(Keyword.LIFELINK), Subjects.creaturesYouControl())));
     }
 }

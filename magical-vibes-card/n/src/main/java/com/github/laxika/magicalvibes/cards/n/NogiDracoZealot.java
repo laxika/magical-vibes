@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CostModificationScope;
 import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
@@ -34,7 +34,7 @@ public class NogiDracoZealot extends Card {
         // becomes a Dragon with base power and toughness 5/5 and gains flying.
         addTrigger(Triggers.attacks(),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new ControlsPermanentCount(3, new PermanentHasSubtypePredicate(CardSubtype.DRAGON))),
+                        Conditions.controlsAtLeast(3, new PermanentHasSubtypePredicate(CardSubtype.DRAGON))),
                 SequenceEffect.of(
                         GrantStaticEffectToPermanentsEffect.untilEndOfTurn(
                                 GrantSubtypeEffect.becomes(CardSubtype.DRAGON), Subjects.source()),

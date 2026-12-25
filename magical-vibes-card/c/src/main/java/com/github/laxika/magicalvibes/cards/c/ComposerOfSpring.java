@@ -3,7 +3,8 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -26,8 +27,7 @@ public class ComposerOfSpring extends Card {
             "Put a creature or land card from your hand onto the battlefield tapped?";
 
     public ComposerOfSpring() {
-        ControlsPermanentCount sixEnchantments = new ControlsPermanentCount(
-                6, new PermanentIsEnchantmentPredicate());
+        Condition sixEnchantments = Conditions.controlsAtLeast(6, new PermanentIsEnchantmentPredicate());
         PutCardToBattlefieldEffect land = new PutCardToBattlefieldEffect(
                 new CardTypePredicate(CardType.LAND), "land", true);
         PutCardToBattlefieldEffect creatureOrLand = new PutCardToBattlefieldEffect(

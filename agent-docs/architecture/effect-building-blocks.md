@@ -1032,7 +1032,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   offers only the nonbasic ones), then `.of` over
   `narrowed(allLands(), new PermanentHasTypeChosenThisResolutionPredicate())` with the type chosen and replacing, CR 305.7: Vision Charm,
   entry 54), `LosesAllAbilitiesEffect.exceptManaAbilities`, `AnimateNoncreatureArtifactsEffect`
-  (CR 613.6; a count threshold is a `ConditionalEffect(ControlsPermanentCount(...), ...)` around it, judged in layer 4), `SetBasePowerToughnessEffect` / `SetBasePowerToughnessToAmountEffect` (keep negative toughness: `SourceToughness(true)`,
+  (CR 613.6; a count threshold is a `ConditionalEffect(Conditions.controlsAtLeast(...), ...)` around it, judged in layer 4), `SetBasePowerToughnessEffect` / `SetBasePowerToughnessToAmountEffect` (keep negative toughness: `SourceToughness(true)`,
   CR 107.1b), `BecomeColorsEffect` (every resolving "becomes [colors]": fixed, chosen, colorless, in addition, spells),
   `GrantColorEffect.chosenColor`, `SetNameEffect`, `GrantStaticEffectToPermanentsEffect` (every resolving change of card types,
   subtypes and supertypes: `GrantSubtypeEffect.adds` / `.becomes`, CR 205.1a; the set is fixed, CR 611.2c; "perpetually becomes" is

@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.h;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.AnyPlayerControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostEffect;
@@ -18,7 +18,8 @@ public class HourOfRevelation extends Card {
     public HourOfRevelation() {
         // This spell costs {3} less to cast if there are ten or more nonland permanents on the battlefield.
         addStaticEffect(new ConditionalEffect(
-                new AnyPlayerControlsPermanentCount(10, new PermanentNotPredicate(new PermanentIsLandPredicate())),
+                Conditions.permanentsOnBattlefieldAtLeast(10,
+                        new PermanentNotPredicate(new PermanentIsLandPredicate())),
                 new ReduceOwnCastCostEffect(new Fixed(3))));
         // Destroy all nonland permanents.
         addSpellEffect(DestroyTargetPermanentEffect.all(

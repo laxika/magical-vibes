@@ -5,8 +5,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
 import com.github.laxika.magicalvibes.model.amount.XValue;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ImprintFromTopCardsEffect;
@@ -32,7 +32,7 @@ public class RabbleRousing extends Card {
                 List.of(), List.of(), false, false, false, 0, Set.of());
         addTrigger(Triggers.youAttack(), SequenceEffect.of(
                 citizen,
-                new ConditionalEffect(new ControlsPermanentCount(10, new PermanentIsCreaturePredicate()),
+                new ConditionalEffect(Conditions.controlsAtLeast(10, new PermanentIsCreaturePredicate()),
                         new PlayImprintedCardWithoutPayingManaCostEffect())));
     }
 }

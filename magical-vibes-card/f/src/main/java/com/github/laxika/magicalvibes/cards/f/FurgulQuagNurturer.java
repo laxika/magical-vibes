@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.XValue;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCountAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureCardsEffect;
@@ -26,8 +26,7 @@ public class FurgulQuagNurturer extends Card {
     public FurgulQuagNurturer() {
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 new ConditionalReplacementEffect(
-                        new ControlsPermanentCountAtMost(0,
-                                new PermanentHasSubtypePredicate(CardSubtype.LEECH)),
+                        Conditions.controlsAtMost(0, new PermanentHasSubtypePredicate(CardSubtype.LEECH)),
                         PutCountersEffect.onEachYouControl(CounterType.PLUS_ONE_PLUS_ONE, 1, new PermanentHasSubtypePredicate(CardSubtype.LEECH)),
                         ConjureCardsEffect.named("MKM", "104", ConjureDestination.ontoBattlefield())));
 

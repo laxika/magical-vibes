@@ -7,8 +7,8 @@ import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.ControllerTurn;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -22,7 +22,7 @@ public class SardianCliffstomper extends Card {
         var mountain = new PermanentHasSubtypePredicate(CardSubtype.MOUNTAIN);
         var mountains = new PermanentCount(mountain, CountScope.CONTROLLER);
         addStaticEffect(new ConditionalEffect(
-                new AllOf(List.of(new ControllerTurn(), new ControlsPermanentCount(4, mountain))),
+                new AllOf(List.of(new ControllerTurn(), Conditions.controlsAtLeast(4, mountain))),
                 BoostEffect.self(mountains, new Fixed(0))));
     }
 }

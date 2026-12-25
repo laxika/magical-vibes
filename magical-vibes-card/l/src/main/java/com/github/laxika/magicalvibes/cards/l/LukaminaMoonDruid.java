@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.WasCast;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -78,7 +78,7 @@ public class LukaminaMoonDruid extends Card {
                         + " (discard a " + color.name().toLowerCase() + " card or "
                         + basicLandType.name().toLowerCase() + ")",
                 ActivationTimingRestriction.SORCERY_SPEED);
-        ability.withActivationCondition(new ControlsPermanentCount(6, new PermanentIsLandPredicate()),
+        ability.withActivationCondition(Conditions.controlsAtLeast(6, new PermanentIsLandPredicate()),
                 "Activate only if you control six or more lands.");
         card.addActivatedAbility(ability);
     }

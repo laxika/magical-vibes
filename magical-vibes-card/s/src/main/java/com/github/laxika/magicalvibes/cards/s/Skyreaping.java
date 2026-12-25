@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.amount.ColorManaSymbolsAmongControlledPermanents;
+import com.github.laxika.magicalvibes.model.amount.Devotion;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
 
@@ -13,7 +13,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
 public class Skyreaping extends Card {
 
     public Skyreaping() {
-        addSpellEffect(DealDamageEffect.toEachCreature(new ColorManaSymbolsAmongControlledPermanents(ManaColor.GREEN),
+        addSpellEffect(DealDamageEffect.toEachCreature(new Devotion(ManaColor.GREEN),
                 new PermanentHasKeywordPredicate(Keyword.FLYING)));
     }
 }

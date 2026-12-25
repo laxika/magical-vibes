@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ControlledPermanentsEnterUntappedEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -35,7 +35,7 @@ public class TheWanderingMinstrel extends Card {
 
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new ControlsPermanentCount(5, new PermanentHasSubtypePredicate(CardSubtype.TOWN))),
+                        Conditions.controlsAtLeast(5, new PermanentHasSubtypePredicate(CardSubtype.TOWN))),
                 new CreateTokenEffect("Elemental", 2, 2, null, ALL_COLORS, List.of(CardSubtype.ELEMENTAL)));
 
         PermanentCount towns = new PermanentCount(

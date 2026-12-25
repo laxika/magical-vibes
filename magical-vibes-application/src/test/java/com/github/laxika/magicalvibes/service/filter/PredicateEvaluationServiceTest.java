@@ -4151,8 +4151,7 @@ class PredicateEvaluationServiceTest {
         equipment.setAttachedTo(equipped.getId());
         gd.playerBattlefields.get(player1Id).addAll(List.of(equipped, matching, other, equipment));
         var filter = new com.github.laxika.magicalvibes.model.filter.PermanentSharesCreatureTypeWithEquippedCreaturePredicate();
-        FilterContext context = (evaluator.requiresGameDataForStaticFilter(filter)
-                ? FilterContext.of(gd) : FilterContext.empty())
+        FilterContext context = FilterContext.of(gd)
                 .withSourcePermanentSnapshot(equipment).withSourceControllerId(player1Id);
 
         assertThat(evaluator.matchesStaticFilter(matching, filter, context)).isTrue();

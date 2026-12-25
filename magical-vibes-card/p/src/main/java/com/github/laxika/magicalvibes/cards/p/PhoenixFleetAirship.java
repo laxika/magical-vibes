@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CrewCost;
@@ -25,7 +24,7 @@ public class PhoenixFleetAirship extends Card {
                 CreateTokenCopyOfTargetPermanentEffect.sourceCopy());
 
         addStaticEffect(new ConditionalEffect(
-                new ControlsPermanentCount(8, new PermanentNamedPredicate("Phoenix Fleet Airship")),
+                Conditions.controlsAtLeast(8, new PermanentNamedPredicate("Phoenix Fleet Airship")),
                 AnimatePermanentsEffect.crew()));
 
         addActivatedAbility(new ActivatedAbility(

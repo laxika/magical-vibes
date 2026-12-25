@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.n;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromTopUntilEffect;
@@ -21,7 +21,7 @@ public class NoSecretIsHiddenFromMe extends Card {
                 .withoutPayingItsManaCost();
         addSpellEffect(exile);
         addSpellEffect(cast);
-        addSpellEffect(new ConditionalEffect(new ControlsPermanentCount(6, new PermanentIsLandPredicate()),
+        addSpellEffect(new ConditionalEffect(Conditions.controlsAtLeast(6, new PermanentIsLandPredicate()),
                 SequenceEffect.of(exile, cast)));
     }
 }
