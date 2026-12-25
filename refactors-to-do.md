@@ -355,6 +355,20 @@ Not done with R89: the conditional kind changes the branching and has rulings of
 
 ---
 
+## 115. "Can't be the target of ... this turn" still has a record of its own
+
+**Found:** 2026-12-25, while checking which records ending in "until end of turn" were left.
+
+`GrantTargetingRestrictionToTargetUntilEndOfTurnEffect` (AutumnsVeil, DisplayOfDominance, VeilstoneAmulet,
+VinesOfVastwood) is a static effect, a subject and a duration. Its handler floats `GrantNonAbilityEffectEffect`, which
+the layered pass hands to `TargetabilityService` and to the client's ability list with the static restrictions. To drop
+it, let the one-target form be `ApplyRuleToPermanentEffect` and the sets `GrantStaticEffectToPlayerEffect` with a
+subject on the restriction (as `CantBlockEffect` has), and have `TargetabilityService` and `GrantedAbilityViewFactory`
+read the floats too; `FloatedRuleFixingService` then writes "your opponents" (`withOpponentsOf`) into the rule. Saves
+about 100 lines and costs a second reader in each place.
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 
