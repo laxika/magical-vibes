@@ -132,7 +132,8 @@ class AdvocateOfTheBeastTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(beast.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
-        assertThat(gd.stack).isEmpty();
+        // Ray of Command ends in the cleanup step, where its own "when you lose control" ability triggers (CR 514.3a).
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getName()).containsExactly("Ray of Command");
     }
 
     @Test

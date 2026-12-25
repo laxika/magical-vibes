@@ -74,8 +74,8 @@ class NazahnReveredBladesmithTest extends BaseCardTest {
     @DisplayName("Taps a defending creature when an equipped creature attacks and accepts the may")
     void attackTriggerMayTapDefendingCreature() {
         Permanent attacker = addReady(player1, new GrizzlyBears());
-        Permanent nazahn = addReady(player1, new NazahnReveredBladesmith());
-        nazahn.setAttachedTo(attacker.getId());
+        addReady(player1, new NazahnReveredBladesmith());
+        addReady(player1, new LeoninScimitar()).setAttachedTo(attacker.getId());
         Permanent defender = addReady(player2, new GrizzlyBears());
 
         declareAttackers(player1, List.of(0));
@@ -90,8 +90,8 @@ class NazahnReveredBladesmithTest extends BaseCardTest {
     @DisplayName("Does not tap when the attack trigger's may is declined")
     void attackTriggerMayBeDeclined() {
         Permanent attacker = addReady(player1, new GrizzlyBears());
-        Permanent nazahn = addReady(player1, new NazahnReveredBladesmith());
-        nazahn.setAttachedTo(attacker.getId());
+        addReady(player1, new NazahnReveredBladesmith());
+        addReady(player1, new LeoninScimitar()).setAttachedTo(attacker.getId());
         Permanent defender = addReady(player2, new GrizzlyBears());
 
         declareAttackers(player1, List.of(0));
@@ -100,6 +100,40 @@ class NazahnReveredBladesmithTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(defender.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Does not trigger when only a creature without Equipment attacks, Nazahn included")
+    void doesNotTriggerForUnequippedAttackers() {
+        Permanent equipped = addReady(player1, new GrizzlyBears());
+        addReady(player1, new NazahnReveredBladesmith());
+        addReady(player1, new GrizzlyBears());
+        addReady(player1, new LeoninScimitar()).setAttachedTo(equipped.getId());
+        addReady(player2, new GrizzlyBears());
+
+        declareAttackers(player1, List.of(1, 2));
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Triggers once for each equipped attacker, whatever the number of Equipment on it")
+    void triggersOncePerEquippedAttacker() {
+        Permanent first = addReady(player1, new GrizzlyBears());
+        Permanent second = addReady(player1, new GrizzlyBears());
+        addReady(player1, new NazahnReveredBladesmith());
+        addReady(player1, new LeoninScimitar()).setAttachedTo(first.getId());
+        addReady(player1, new LeoninScimitar()).setAttachedTo(first.getId());
+        addReady(player1, new LeoninScimitar()).setAttachedTo(second.getId());
+        Permanent defender = addReady(player2, new GrizzlyBears());
+
+        declareAttackers(player1, List.of(0, 1));
+        harness.handlePermanentChosen(player1, defender.getId());
+        harness.handlePermanentChosen(player1, defender.getId());
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
+        assertThat(gd.stack).hasSize(2);
     }
 
     private Permanent addReady(Player player, Card card) {

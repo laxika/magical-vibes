@@ -20,6 +20,7 @@ import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledByDefendingPlayerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsEquippedPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -46,7 +47,7 @@ public class NazahnReveredBladesmith extends Card {
         target(new PermanentPredicateTargetFilter(
                 defendingCreature,
                 "Target must be a creature defending player controls"
-        )).addTrigger(Triggers.attacks(),
+        )).addTrigger(Triggers.creatureYouControlAttacks().withFilter(new PermanentIsEquippedPredicate()),
                 new MayEffect(
                         new TapPermanentsEffect(Subjects.target(), defendingCreature),
                         "Tap target creature defending player controls?"));

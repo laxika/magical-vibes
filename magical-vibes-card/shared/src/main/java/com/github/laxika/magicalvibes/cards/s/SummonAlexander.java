@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -15,14 +15,12 @@ import java.util.List;
 public class SummonAlexander extends Card {
 
     public SummonAlexander() {
-        var creaturesYouControl = new PermanentAllOfPredicate(List.of(
-                new PermanentIsCreaturePredicate(),
-                new PermanentControlledBySourceControllerPredicate()));
+        var creaturesYouControl = Subjects.controlledBy(Subjects.you(), new PermanentIsCreaturePredicate());
 
         addTrigger(Triggers.chapter(1),
-                PreventDamageEffect.to(Subjects.controlledBy(Subjects.you(), creaturesYouControl)));
+                PreventDamageEffect.to(creaturesYouControl));
         addTrigger(Triggers.chapter(2),
-                PreventDamageEffect.to(Subjects.controlledBy(Subjects.you(), creaturesYouControl)));
+                PreventDamageEffect.to(creaturesYouControl));
         addTrigger(Triggers.chapter(3), new TapPermanentsEffect(
                 Subjects.controlledBy(Subjects.eachPlayer(),
                         new PermanentAllOfPredicate(List.of(new PermanentIsCreaturePredicate(),
