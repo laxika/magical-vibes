@@ -207,3 +207,12 @@ needed priority. It wasn't made there because more than the clear has to change:
 Seeker of Slaanesh) with exactly two Orcish Conscripts ("can't attack unless at least two other creatures attack"), `declareAttackers` refuses
 [], [0], [1] and [0, 1], so the game is stuck. **Fix.** Ask whether a declaration that disobeys no restriction attacks one of the targets;
 best done with the refactor below, which gives the attack search this requirement.
+
+---
+
+## 698. The AI's search knows an opponent's face-down exiled cards
+
+**Found:** 2026-12-24, plan of the AI's casts from other zones (R101); read from the code, not run.
+
+`Determinizer` pools the opponent's hand and library, but their face-down exiled cards (foretold) keep their real identity in every
+determinization, so the search plays around a card its player can't see. **Fix.** Pool the face-down exiled cards the AI may not look at.

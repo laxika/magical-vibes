@@ -420,6 +420,47 @@ only touched tests. Don't commit.
 
 ---
 
+## 128. The AI casts no Adventure or Omen face from its hand, and gives "exile it, you may play it" no value
+
+**Found:** 2026-12-24, plan of the AI's casts from other zones (R101); read from the code. Cut from that entry.
+
+- `legalHandCastIds` keeps only the `FRONT` and `BACK` faces `CastLegality` lists, so neither the live AI nor the simulator ever considers
+  casting a card's Adventure or Omen (the cast session itself can ask the face step and cast them).
+- `SpellEvaluator` values an effect that exiles cards its controller may then play at 0; about 225 card files use such effects, so the AI
+  casts them only by accident of their other text. A permission that exists is a different matter: R101 has the AI use it before it ends.
+
+**Direction.** List the `ADVENTURE` / `OMEN` faces as candidates of their own, valued by the face's effects plus what the card is still worth
+from exile (Adventure) or the library (Omen), and let the evaluator value an "exile, may play" effect by the cards it gives access to and how
+long the permission lasts.
+
+---
+
+## 129. The client can't tell which picks of a multi-card prompt are valid together
+
+**Found:** 2026-12-25, step-by-step permission costs (R101); read from the client code.
+
+`MULTI_CARD_PICK` carries only `minCount` and `maxCount`, so the Confirm button of `game.component.html` is enabled for a pick the engine then
+refuses: Nethergoyf's escape needs four card types among the cards exiled (`CastCostCards.minimumCardTypes`), and collecting evidence needs a
+total mana value (`MultiGraveyardChoice.minimumTotalManaValue`). Both are named only in the prompt text; the prompt stays open after a refusal.
+
+**Direction.** Send both bounds with the prompt and let `confirmGraveyardCardChoice` and the button judge the picks by them, showing what is
+still missing.
+
+---
+
+## 130. The AI never foretells or plots a card
+
+**Found:** 2026-12-25, the AI's casts from other zones (R101); read from the code.
+
+Foretelling and plotting are special actions (CR 116.2h, 116.2k), not casts, so `CastLegality.legalCasts` doesn't list them and no AI takes
+one: a foretold or plotted card is cast from exile only when something else put it there. A card on top of the library that a permission
+lets its player plot (`CastLegality.canPlotLibraryTop`) is left as well.
+
+**Direction.** List these actions beside the casts, each with its card and the mana it takes now, and have the scored AIs and Hard take one with
+mana that would go unused this turn, valued by the card's own value less a turn's delay; the simulator could then offer them like a cast.
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 
