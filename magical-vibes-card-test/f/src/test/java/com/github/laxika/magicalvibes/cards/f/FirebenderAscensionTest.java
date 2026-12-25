@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.c.CoalitionWarbrute;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.InfernoTitan;
 import com.github.laxika.magicalvibes.cards.i.IsshinTwoHeavensAsOne;
+import com.github.laxika.magicalvibes.cards.s.Stifle;
 import com.github.laxika.magicalvibes.cards.t.TeoSpiritedGlider;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -25,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({FirebenderAscension.class, FireSages.class, FireNationRaider.class, TeoSpiritedGlider.class,
         GrizzlyBears.class, CoalitionWarbrute.class, InfernoTitan.class, IsshinTwoHeavensAsOne.class,
-        BindingGeist.class})
+        BindingGeist.class, Stifle.class})
 class FirebenderAscensionTest extends BaseCardTest {
 
     @Test
@@ -246,5 +247,57 @@ class FirebenderAscensionTest extends BaseCardTest {
         harness.passUntil(TurnStep.END_OF_COMBAT);
 
         assertThat(ascension.getCounterCount(CounterType.QUEST)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("An attacking creature's ability countered in response is copied as it last existed on the stack")
+    void copiesAnAbilityThatHasLeftTheStack() {
+        Permanent ascension = harness.addToBattlefieldAndReturn(player1, new FirebenderAscension());
+        ascension.setCounterCount(CounterType.QUEST, 3);
+        addCreatureReady(player1, new InfernoTitan());
+        harness.setHand(player2, List.of(new Stifle()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+        int life = gd.playerLifeTotals.get(player2.getId());
+        harness.declareDivision(Map.of(player2.getId(), 3));
+
+        declareAttackers(List.of(1));
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, gd.stack.getFirst().getTargetableId());
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getName()).containsExactly("Firebender Ascension");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        if (gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class) != null) {
+            harness.handleMayAbilityChosen(player1, false);
+        }
+        harness.passUntil(TurnStep.END_OF_COMBAT);
+
+        // The copy's 3 and the unblocked Titan's 6 combat damage: the original dealt none.
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(life - 9);
+    }
+
+    @Test
+    @DisplayName("Two of its abilities about different abilities are ordered by their controller (CR 603.3b)")
+    void abilitiesAboutDifferentAbilitiesAreOrdered() {
+        harness.addToBattlefield(player1, new FirebenderAscension());
+        addCreatureReady(player1, new InfernoTitan());
+        addCreatureReady(player1, new FireSages());
+        harness.setAutoOrderTriggers(player1, false);
+
+        declareAttackers(List.of(1, 2));
+        harness.handleMultiplePermanentsChosen(player1, List.of(player2.getId()));
+        PendingInteraction.ColorChoice ofTheCreatures =
+                gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(ofTheCreatures).as("%s | %s", gd.interaction.activeInteraction(), gd.stack).isNotNull();
+        assertThat(ofTheCreatures.options()).noneMatch(option -> option.contains("Firebender Ascension"));
+        harness.handleListChoice(player1, ofTheCreatures.choices().getFirst().key());
+
+        PendingInteraction.ColorChoice ofTheAscension =
+                gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(ofTheAscension.options()).hasSizeGreaterThanOrEqualTo(2)
+                .filteredOn(option -> option.contains("Firebender Ascension")).hasSize(2);
+        harness.handleListChoice(player1, ofTheAscension.choices().getFirst().key());
+        assertThat(gd.stack).hasSize(4);
+        assertThat(gd.stack.subList(2, 4)).extracting(entry -> entry.getCard().getName())
+                .containsOnly("Firebender Ascension");
     }
 }
