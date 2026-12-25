@@ -37,7 +37,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.LookedAtCardsDistribution,
         PendingInteraction.LibraryReorder,
         PendingInteraction.MayAbilityChoice,
-        PendingInteraction.PlarggAndNassariOpponentChoice,
         PendingInteraction.CommanderReturnChoice,
          PendingInteraction.ExileInstantOrSorcerySpellCostChoice,
          PendingInteraction.PutCardExiledWithSourceIntoGraveyardCostChoice,
@@ -522,29 +521,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         }
     }
 
-    /** Controller chooses which opponent makes Plargg and Nassari's nonland-card choice. */
-    record PlarggAndNassariOpponentChoice(UUID controllerId, java.util.List<UUID> opponentIds,
-                                          java.util.List<UUID> validCardIds, int maxCastCount,
-                                          java.util.List<UUID> adventureLandIds)
-            implements PendingInteraction {
-
-        public PlarggAndNassariOpponentChoice {
-            opponentIds = java.util.List.copyOf(opponentIds);
-            validCardIds = java.util.List.copyOf(validCardIds);
-            adventureLandIds = java.util.List.copyOf(adventureLandIds);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return controllerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiPermanentPick(
-                    java.util.List.of(), opponentIds, 1, 1);
-        }
-    }
     /** Choice of a spell to exile as an activated-ability cost. */
     record ExileInstantOrSorcerySpellCostChoice(UUID playerId, java.util.List<UUID> validCardIds,
                                                 boolean anySpell)

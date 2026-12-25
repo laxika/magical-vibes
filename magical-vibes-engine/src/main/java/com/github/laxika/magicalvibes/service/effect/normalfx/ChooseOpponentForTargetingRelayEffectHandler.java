@@ -1,26 +1,27 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.ChosenOpponentFollowUp;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOpponentForTargetingRelayEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.input.PlayerInputService;
+import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.UUID;
 
-/** Resolves Triarch Stalker's non-targeting opponent choice. */
+/** "Choose an opponent", also secretly, for the source's linked abilities. */
 @Component
 @RequiredArgsConstructor
-public class ChooseOpponentForTargetingRelayEffectHandler implements NormalEffectHandlerBean {
+public class ChooseOpponentForTargetingRelayEffectHandler implements NormalEffectHandlerBean,
+        ChosenOpponentContinuation<ChosenOpponentFollowUp.RememberedBySource> {
 
     private final GameQueryService gameQueryService;
-    private final PlayerInputService playerInputService;
+    private final ChosenOpponentSupport chosenOpponentSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -37,46 +38,34 @@ public class ChooseOpponentForTargetingRelayEffectHandler implements NormalEffec
             return;
         }
 
-        List<UUID> opponents = opponentsOf(gameData, entry.getControllerId());
-        if (opponents.isEmpty()) {
-            return;
-        }
-        boolean secret = ((ChooseOpponentForTargetingRelayEffect) effect).secret();
-        if (opponents.size() == 1) {
-            remember(source, opponents.getFirst(), entry.getControllerId(), secret, entry.getGainLink());
-            return;
-        }
-
-        playerInputService.beginPlayerChoice(gameData, entry.getControllerId(), opponents,
-                new PermanentChoiceContext.ChooseOpponentForTargetingRelay(entry.getControllerId(), sourcePermanentId,
-                        entry.getCard().getName(), secret, entry.getGainLink()),
-                entry.getCard().getName() + " — choose an opponent.");
+        chosenOpponentSupport.chooseThen(gameData, entry.getControllerId(), entry.getCard().getName(),
+                new ChosenOpponentFollowUp.RememberedBySource(sourcePermanentId, entry.getControllerId(),
+                        ((ChooseOpponentForTargetingRelayEffect) effect).secret(), entry.getGainLink()));
     }
 
-    public void completeChoice(GameData gameData, UUID chosenOpponentId,
-                               PermanentChoiceContext.ChooseOpponentForTargetingRelay context) {
-        if (!opponentsOf(gameData, context.controllerId()).contains(chosenOpponentId)) {
-            return;
-        }
-        Permanent source = gameQueryService.findPermanentById(gameData, context.sourcePermanentId());
-        if (source != null) {
-            remember(source, chosenOpponentId, context.controllerId(), context.secret(), context.gainLink());
-        }
+    @Override
+    public Class<ChosenOpponentFollowUp.RememberedBySource> followUpType() {
+        return ChosenOpponentFollowUp.RememberedBySource.class;
     }
 
     /**
-     * Records the chosen opponent for the abilities the source gained through {@code gainLink} ({@code null}: its own),
-     * the ones linked to the relay (CR 607.5a); a secret choice also records who may reveal it.
+     * Records the chosen opponent for the abilities the source gained through the follow-up's gain link, the ones
+     * linked to the relay (CR 607.5a); a secret choice also records who may reveal it.
      */
-    private void remember(Permanent source, UUID opponentId, UUID chooserId, boolean secret, String gainLink) {
-        source.updateChoices(gainLink, choices -> secret
-                ? choices.withPlayersChosen(chooserId, List.of(opponentId))
+    @Override
+    public void continueWithOpponent(GameData gameData, UUID opponentId,
+                                     ChosenOpponentFollowUp.RememberedBySource followUp) {
+        Permanent source = gameQueryService.findPermanentById(gameData, followUp.sourcePermanentId());
+        if (opponentId == null || source == null) {
+            return;
+        }
+        source.updateChoices(followUp.gainLink(), choices -> followUp.secret()
+                ? choices.withPlayersChosen(followUp.chooserId(), List.of(opponentId))
                 : choices.withPlayer(opponentId));
     }
 
-    private List<UUID> opponentsOf(GameData gameData, UUID controllerId) {
-        return gameData.orderedPlayerIds.stream()
-                .filter(playerId -> !playerId.equals(controllerId))
-                .toList();
+    @Override
+    public Epilogue epilogue() {
+        return Epilogue.FINISH;
     }
 }

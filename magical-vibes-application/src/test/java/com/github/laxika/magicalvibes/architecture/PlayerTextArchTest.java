@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CardOrderContext;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.ChosenOpponentFollowUp;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -178,20 +179,17 @@ class PlayerTextArchTest {
             entry("ManaAbilityAddToChosenPlayer#sourceCardName", PUBLIC),
             entry("GraveyardChoice#prompt", PUBLIC + " where another player chooses; otherwise " + TO_CONTROLLER),
             entry("LibraryRevealChoice#prompt", PUBLIC + " or fixed text"),
-            entry("ChooseOpponentThenSearchLandDifference#sourceCardName", "the source of a leaves-the-battlefield "
+            entry("SearchForLandDifference#sourceCardName", "the source of a leaves-the-battlefield "
                     + "trigger, which its owner revealed as it left if it was face down (CR 708.9)"),
             entry("BalduvianWarlordChoosesAttacker#sourceCardName", NEVER_SHOWN),
-            entry("ChooseOpponentForSelfFlicker#sourceCardName", NEVER_SHOWN),
-            entry("ChooseOpponentForTargetingRelay#sourceCardName", NEVER_SHOWN),
-            entry("ChooseOpponentGainsControlOfSource#sourceCardName", NEVER_SHOWN),
-            entry("ChooseOpponentGainsControlOfSourceAndMatchingPermanents#sourceCardName", NEVER_SHOWN),
+            entry("GainControlOfPermanents#sourceCardName", NEVER_SHOWN),
             entry("DestroyChosenCreature#sourceCardName", NEVER_SHOWN),
             entry("GainControlOfDefendingPlayerCreatureAndAttack#sourceCardName", NEVER_SHOWN));
 
     /** The sealed contexts a prompt carries to say what its answer does. */
     private static final Set<Class<?>> CONTEXTS = Set.of(
             ChoiceContext.class, MultiPermanentChoiceContext.class, PermanentChoiceContext.class,
-            YesNoContext.class, CardChoiceContext.class, CardOrderContext.class);
+            YesNoContext.class, CardChoiceContext.class, CardOrderContext.class, ChosenOpponentFollowUp.class);
 
     /**
      * The classes that may construct a {@code GameText.ObjectRef}: {@code FaceDownVisibility}, which decides who may

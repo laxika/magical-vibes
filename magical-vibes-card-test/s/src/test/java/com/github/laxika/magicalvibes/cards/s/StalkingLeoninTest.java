@@ -161,4 +161,28 @@ class StalkingLeoninTest extends BaseCardTest {
     private int battlefieldIndex(Permanent permanent) {
         return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
+
+    @Test
+    @DisplayName("With two opponents, the opponents are not told which one was secretly chosen")
+    void secretChoiceIsNotLogged() {
+        Player player3 = harness.addOpponent("Charlie");
+        Permanent leonin = castStalkingLeonin();
+        harness.passBothPriorities();
+
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
+        assertThat(choice.validPlayerIds()).containsExactly(player2.getId(), player3.getId());
+        harness.handlePermanentChosen(player1, player3.getId());
+
+        assertThat(gameLogContains("is chosen")).isFalse();
+        harness.publishState();
+        assertThat(connectionOf(player2).getSentMessages()).noneMatch(message -> message.contains("is chosen"));
+
+        Permanent attacker = addAttacker(player2, player1, new StalkingLeonin());
+        prepareActivation();
+        harness.activateAbility(player1, battlefieldIndex(leonin), null, attacker.getId());
+        harness.passBothPriorities();
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(attacker);
+    }
 }

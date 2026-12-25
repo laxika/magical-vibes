@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.List;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -142,5 +143,27 @@ class ZukoConflictedTest extends BaseCardTest {
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.DRAW);
         harness.passUntil(player, TurnStep.PRECOMBAT_MAIN);
+    }
+
+    @Test
+    @DisplayName("With two opponents, he returns under the control of the one chosen, then the life is lost")
+    void controllerChoosesTheOpponent() {
+        Player player3 = harness.addOpponent("Charlie");
+        harness.setLife(player1, 20);
+        addZuko(player1);
+        advanceToPrecombatMain(player1);
+        harness.handleListChoice(player1,
+                "Exile Zuko, then return him to the battlefield under an opponent's control");
+        harness.passBothPriorities();
+
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
+        assertThat(choice.validPlayerIds()).containsExactly(player2.getId(), player3.getId());
+        harness.handlePermanentChosen(player1, player3.getId());
+
+        harness.assertOnBattlefield(player3, "Zuko, Conflicted");
+        harness.assertNotOnBattlefield(player1, "Zuko, Conflicted");
+        harness.assertLife(player1, 18);
     }
 }

@@ -23,15 +23,11 @@ import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
 import com.github.laxika.magicalvibes.service.effect.entryfx.UpgradeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.BendOrBreakEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseOpponentForTargetingRelayEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseOpponentGainsControlOfSourceEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseOpponentThenSearchLandDifferenceEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChoosePermanentsEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChosenOpponentSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DawnbreakReclaimerEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ExileSelfAndReturnUnderOpponentControlEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.InventoryManagementEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.JuxtaposeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.MemoriesReturningEffectHandler;
@@ -39,7 +35,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSu
 import com.github.laxika.magicalvibes.service.effect.normalfx.PsychicBattleSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ReturnAurasFromGraveyardAttachedToCreaturesEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ReturnCardFromGraveyardToHandOfOpponentsChoiceEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.TapAndChooseOpponentGainsControlOfSourceAndMatchingPermanentsEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ToymakersTrapEffectHandler;
 import com.github.laxika.magicalvibes.service.input.PermanentChoiceBattlefieldHandlerService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -115,8 +110,6 @@ class OpponentEntryAndFlowChoiceContinuationsTest {
     @DisplayName("An opponent chosen by the controller")
     class ChosenOpponents {
 
-        private ChooseOpponentGainsControlOfSourceEffectHandler gainsControlHandler;
-        private ChooseOpponentThenSearchLandDifferenceEffectHandler searchHandler;
         private ToymakersTrapEffectHandler toymakersTrapHandler;
         private DawnbreakReclaimerEffectHandler dawnbreakHandler;
         private ChosenOpponentSupport chosenOpponentSupport;
@@ -124,15 +117,10 @@ class OpponentEntryAndFlowChoiceContinuationsTest {
 
         @BeforeEach
         void setUp() {
-            gainsControlHandler = mock(ChooseOpponentGainsControlOfSourceEffectHandler.class);
-            searchHandler = mock(ChooseOpponentThenSearchLandDifferenceEffectHandler.class);
             toymakersTrapHandler = mock(ToymakersTrapEffectHandler.class);
             dawnbreakHandler = mock(DawnbreakReclaimerEffectHandler.class);
             chosenOpponentSupport = mock(ChosenOpponentSupport.class);
-            continuation = new ChosenOpponentChoiceContinuation(gainsControlHandler,
-                    mock(ChooseOpponentForTargetingRelayEffectHandler.class), searchHandler,
-                    mock(TapAndChooseOpponentGainsControlOfSourceAndMatchingPermanentsEffectHandler.class),
-                    mock(ExileSelfAndReturnUnderOpponentControlEffectHandler.class), toymakersTrapHandler,
+            continuation = new ChosenOpponentChoiceContinuation(toymakersTrapHandler,
                     mock(MemoriesReturningEffectHandler.class),
                     mock(ReturnCardFromGraveyardToHandOfOpponentsChoiceEffectHandler.class),
                     mock(BendOrBreakEffectHandler.class), dawnbreakHandler, chosenOpponentSupport,
@@ -140,25 +128,13 @@ class OpponentEntryAndFlowChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("An opponent who gains control of the source ends by going on with the game")
-        void gainsControlEndsWithSba() {
-            var context = new PermanentChoiceContext.ChooseOpponentGainsControlOfSource(UUID.randomUUID(), "Source");
+        @DisplayName("A resolution's chosen opponent ends the way the follow-up's continuation says")
+        void followUpNamesTheEpilogue() {
+            var context = new PermanentChoiceContext.ChooseOpponentThen(
+                    new ChosenOpponentFollowUp.ReturnSourceUnderTheirControl());
+            when(chosenOpponentSupport.complete(gameData, bob.getId(), context)).thenReturn(Epilogue.FINISH);
 
-            assertThat(continuation.apply(gameData, alice, context, bob.getId()))
-                    .isEqualTo(Epilogue.FINISH);
-            verify(gainsControlHandler).completeChoice(gameData, bob.getId(), context);
-        }
-
-        @Test
-        @DisplayName("The land-difference search refuses an opponent its handler refuses, before anything changes")
-        void searchRefusalComesFromTheHandler() {
-            var context = new PermanentChoiceContext.ChooseOpponentThenSearchLandDifference(alice.getId(), null,
-                    "Boreas Charger");
-            doThrow(new IllegalStateException("Invalid opponent choice"))
-                    .when(searchHandler).checkChoice(gameData, bob.getId(), context);
-
-            assertThatThrownBy(() -> continuation.validate(gameData, alice, context, bob.getId()))
-                    .hasMessage("Invalid opponent choice");
+            assertThat(continuation.apply(gameData, alice, context, bob.getId())).isEqualTo(Epilogue.FINISH);
         }
 
         @Test
@@ -234,16 +210,6 @@ class OpponentEntryAndFlowChoiceContinuationsTest {
             assertThat(continuation.apply(gameData, alice, new PermanentChoiceContext.DawnbreakReclaimerOpponentChoice(),
                     bob.getId())).isEqualTo(Epilogue.FINISH);
             verify(dawnbreakHandler).completeOpponentChoice(gameData, bob.getId());
-        }
-
-        @Test
-        @DisplayName("A resolution's \"an opponent\" follow-up goes on with the chosen opponent and ends itself")
-        void followUpEndsItself() {
-            var context = new PermanentChoiceContext.ChooseOpponentThen(
-                    new ChosenOpponentFollowUp.HostileNegotiationsPiles(true));
-
-            assertThat(continuation.apply(gameData, alice, context, bob.getId())).isEqualTo(Epilogue.NONE);
-            verify(chosenOpponentSupport).complete(gameData, bob.getId(), context);
         }
     }
 

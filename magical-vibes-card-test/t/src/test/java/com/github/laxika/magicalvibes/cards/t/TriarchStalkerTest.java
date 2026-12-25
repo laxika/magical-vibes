@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.n.NecronDeathmark;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -8,6 +9,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -149,5 +151,25 @@ class TriarchStalkerTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
         resolveAllTriggers();
+    }
+
+    @Test
+    @DisplayName("With two opponents, only creatures attacking the chosen one have menace")
+    void controllerChoosesTheOpponent() {
+        Player player3 = harness.addOpponent("Charlie");
+        addCreatureReady(player1, new TriarchStalker());
+        Permanent attacker = addCreatureReady(player1, new NecronDeathmark());
+        beginCombatAndResolveRelay(player1);
+
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertTrue(choice.validPlayerIds().containsAll(List.of(player2.getId(), player3.getId())));
+        harness.handlePermanentChosen(player1, player3.getId());
+
+        attacker.setAttacking(true);
+        attacker.setAttackTarget(player2.getId());
+        assertFalse(gqs.hasKeyword(gd, attacker, Keyword.MENACE));
+        attacker.setAttackTarget(player3.getId());
+        assertTrue(gqs.hasKeyword(gd, attacker, Keyword.MENACE));
     }
 }

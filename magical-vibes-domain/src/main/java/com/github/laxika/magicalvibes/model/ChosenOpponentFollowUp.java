@@ -11,6 +11,47 @@ import java.util.UUID;
  */
 public sealed interface ChosenOpponentFollowUp {
 
+    /** Whether the other players aren't told who was chosen ("secretly choose an opponent"). */
+    default boolean secret() {
+        return false;
+    }
+
+    /** The chosen opponent gains control of the permanents still on the battlefield, all at once. */
+    record GainControlOfPermanents(List<UUID> permanentIds, String sourceCardName) implements ChosenOpponentFollowUp {
+        public GainControlOfPermanents {
+            permanentIds = List.copyOf(permanentIds);
+        }
+    }
+
+    /**
+     * The source remembers the opponent {@code chooserId} chose, for the abilities it gained through {@code gainLink}
+     * ({@code null}: its own).
+     */
+    record RememberedBySource(UUID sourcePermanentId, UUID chooserId, boolean secret, String gainLink)
+            implements ChosenOpponentFollowUp {}
+
+    /**
+     * {@code controllerId} searches their library for as many cards of {@code subtype} as the opponent controls more
+     * lands than they do.
+     */
+    record SearchForLandDifference(UUID controllerId, CardSubtype subtype, String sourceCardName)
+            implements ChosenOpponentFollowUp {}
+
+    /** The resolving ability's source is exiled and returns under the opponent's control. */
+    record ReturnSourceUnderTheirControl() implements ChosenOpponentFollowUp {}
+
+    /**
+     * The opponent chooses one of the exiled {@code nonlandCardIds}, and {@code controllerId} may cast up to
+     * {@code maxCastCount} spells from among the others and the Adventures of {@code adventureLandIds}.
+     */
+    record SetExiledCardAside(UUID controllerId, List<UUID> nonlandCardIds, int maxCastCount,
+                              List<UUID> adventureLandIds) implements ChosenOpponentFollowUp {
+        public SetExiledCardAside {
+            nonlandCardIds = List.copyOf(nonlandCardIds);
+            adventureLandIds = List.copyOf(adventureLandIds);
+        }
+    }
+
     /** Abstract Performance: the two exiled piles, before an opponent chooses the one put into the graveyard. */
     record AbstractPerformancePiles(Card sourceCard, UUID controllerId, List<Card> faceDownPile,
                                     List<Card> faceUpPile) implements ChosenOpponentFollowUp {

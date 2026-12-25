@@ -2,18 +2,18 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.ChosenOpponentFollowUp;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchFollowUp;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOpponentThenSearchLandDifferenceEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.input.PlayerInputService;
+import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -28,11 +28,12 @@ import java.util.UUID;
  */
 @Component
 @RequiredArgsConstructor
-public class ChooseOpponentThenSearchLandDifferenceEffectHandler implements NormalEffectHandlerBean {
+public class ChooseOpponentThenSearchLandDifferenceEffectHandler implements NormalEffectHandlerBean,
+        ChosenOpponentContinuation<ChosenOpponentFollowUp.SearchForLandDifference> {
 
     private final GameQueryService gameQueryService;
     private final LibrarySearchSupport librarySearchSupport;
-    private final PlayerInputService playerInputService;
+    private final ChosenOpponentSupport chosenOpponentSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -60,29 +61,26 @@ public class ChooseOpponentThenSearchLandDifferenceEffectHandler implements Norm
             return;
         }
 
-        playerInputService.beginPlayerChoice(gameData, controllerId, eligibleOpponents,
-                new PermanentChoiceContext.ChooseOpponentThenSearchLandDifference(controllerId, searchEffect.subtype(),
-                        entry.getCard().getName()),
-                entry.getCard().getName() + " — choose an opponent who controls more lands than you.");
+        chosenOpponentSupport.askThen(gameData, controllerId, eligibleOpponents,
+                entry.getCard().getName() + " — choose an opponent who controls more lands than you.",
+                new ChosenOpponentFollowUp.SearchForLandDifference(controllerId, searchEffect.subtype(),
+                        entry.getCard().getName()));
     }
 
-    /**
-     * Refuses {@code chosenOpponentId} unless a resolution is parked for the choice and the opponent still controls
-     * more lands than the controller. Changes nothing, so a refused answer leaves the prompt waiting.
-     */
-    public void checkChoice(GameData gameData, UUID chosenOpponentId,
-                            PermanentChoiceContext.ChooseOpponentThenSearchLandDifference context) {
-        if (gameData.pendingEffectResolutionEntry == null
-                || !eligibleOpponents(gameData, context.controllerId()).contains(chosenOpponentId)) {
-            throw new IllegalStateException("Invalid opponent choice");
-        }
+    @Override
+    public Class<ChosenOpponentFollowUp.SearchForLandDifference> followUpType() {
+        return ChosenOpponentFollowUp.SearchForLandDifference.class;
     }
 
-    /** The controller's answer, already checked with {@link #checkChoice}: the search for the land difference. */
-    public void completeChoice(GameData gameData, UUID chosenOpponentId,
-                               PermanentChoiceContext.ChooseOpponentThenSearchLandDifference context) {
-        beginSearch(gameData, context.controllerId(), chosenOpponentId, context.subtype(),
-                context.sourceCardName());
+    @Override
+    public void continueWithOpponent(GameData gameData, UUID opponentId,
+                                     ChosenOpponentFollowUp.SearchForLandDifference followUp) {
+        beginSearch(gameData, followUp.controllerId(), opponentId, followUp.subtype(), followUp.sourceCardName());
+    }
+
+    @Override
+    public Epilogue epilogue() {
+        return Epilogue.FINISH;
     }
 
     private void beginSearch(GameData gameData, UUID controllerId, UUID opponentId,

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.ChosenOpponentFollowUp;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -26,12 +27,13 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class EachPlayerExilesTopUntilNonlandAndMayCastSpellsEffectHandler
-        implements NormalEffectHandlerBean {
+        implements NormalEffectHandlerBean, ChosenOpponentContinuation<ChosenOpponentFollowUp.SetExiledCardAside> {
 
     private final GameLogService gameLogService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final SubjectResolutionService subjectResolutionService;
     private final ExileFreeCastQueueSupport exileFreeCastQueueSupport;
+    private final ChosenOpponentSupport chosenOpponentSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -81,18 +83,9 @@ public class EachPlayerExilesTopUntilNonlandAndMayCastSpellsEffectHandler
             if (nonlandCardIds.isEmpty()) {
                 return;
             }
-            List<UUID> opponentIds = gameData.orderedPlayerIds.stream()
-                    .filter(playerId -> !playerId.equals(controllerId))
-                    .toList();
-            if (opponentIds.size() == 1) {
-                interactionHandlerRegistry.begin(gameData, setAsideChoice(gameData, opponentIds.getFirst(), controllerId,
-                        nonlandCardIds, exileEffect.maxCastCount(), adventureLandIds));
-            } else {
-                interactionHandlerRegistry.begin(gameData,
-                        new PendingInteraction.PlarggAndNassariOpponentChoice(
-                                controllerId, opponentIds, nonlandCardIds, exileEffect.maxCastCount(),
-                                adventureLandIds));
-            }
+            chosenOpponentSupport.chooseThen(gameData, controllerId, sourceName,
+                    new ChosenOpponentFollowUp.SetExiledCardAside(controllerId, nonlandCardIds,
+                            exileEffect.maxCastCount(), adventureLandIds));
             return;
         }
 
@@ -111,18 +104,24 @@ public class EachPlayerExilesTopUntilNonlandAndMayCastSpellsEffectHandler
                 gameData.id, sourceName, castableSpellIds.size());
     }
 
-    /**
-     * {@code opponentId}'s choice of the nonland card that {@code controllerId}, who may cast spells from among the
-     * others, leaves uncast. The land cards of {@code adventureLandIds} can't be chosen but may be cast as their
-     * Adventures.
-     */
-    public static PendingInteraction.CardPick setAsideChoice(GameData gameData, UUID opponentId, UUID controllerId,
-                                                             List<UUID> nonlandCardIds, int maxCastCount,
-                                                             List<UUID> adventureLandIds) {
-        return PendingInteraction.CardPick.one(opponentId, gameData.exiledCards(nonlandCardIds),
+    @Override
+    public Class<ChosenOpponentFollowUp.SetExiledCardAside> followUpType() {
+        return ChosenOpponentFollowUp.SetExiledCardAside.class;
+    }
+
+    /** The opponent chooses the nonland card the controller may not cast; land cards can't be chosen. */
+    @Override
+    public void continueWithOpponent(GameData gameData, UUID opponentId,
+                                     ChosenOpponentFollowUp.SetExiledCardAside followUp) {
+        if (opponentId == null) {
+            return;
+        }
+        interactionHandlerRegistry.begin(gameData, PendingInteraction.CardPick.one(opponentId,
+                gameData.exiledCards(followUp.nonlandCardIds()),
                 GameText.plain("Choose a nonland card exiled with Plargg and Nassari."),
-                new CardChoiceContext.SetAsideThenCastOthers(controllerId,
-                        Stream.concat(nonlandCardIds.stream(), adventureLandIds.stream()).toList(), maxCastCount));
+                new CardChoiceContext.SetAsideThenCastOthers(followUp.controllerId(),
+                        Stream.concat(followUp.nonlandCardIds().stream(), followUp.adventureLandIds().stream())
+                                .toList(), followUp.maxCastCount())));
     }
 
     private static boolean isSpell(Card card) {

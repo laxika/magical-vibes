@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LindblumIndustrialRegency;
@@ -177,5 +178,34 @@ class PlarggAndNassariTest extends BaseCardTest {
         assertThat(castChoice.validCardIds())
                 .containsExactlyInAnyOrder(land.getId(), secondSpell.getId());
         assertThat(castChoice.count().max()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("With two opponents, the controller chooses which one chooses the nonland card")
+    void controllerChoosesTheOpponent() {
+        Player player3 = harness.addOpponent("Charlie");
+        GrizzlyBears first = new GrizzlyBears();
+        GrizzlyBears second = new GrizzlyBears();
+        GrizzlyBears third = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(first));
+        harness.setLibrary(player2, List.of(second));
+        harness.setLibrary(player3, List.of(third));
+        harness.addToBattlefield(player1, new PlarggAndNassari());
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
+        assertThat(choice.validPlayerIds()).containsExactly(player2.getId(), player3.getId());
+        harness.handlePermanentChosen(player1, player3.getId());
+
+        PendingInteraction.CardPick setAside = gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+        assertThat(setAside.playerId()).isEqualTo(player3.getId());
+        harness.handleMultipleCardsChosen(player3, List.of(third.getId()));
+
+        PendingInteraction.CardPick casting = gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+        assertThat(casting.playerId()).isEqualTo(player1.getId());
+        assertThat(casting.validCardIds()).containsExactlyInAnyOrder(first.getId(), second.getId());
     }
 }

@@ -1,16 +1,12 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.ChosenOpponentFollowUp;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOpponentGainsControlOfSourceEffect;
-import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
-import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -23,9 +19,8 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class ChooseOpponentGainsControlOfSourceEffectHandler implements NormalEffectHandlerBean {
 
-    private final CreatureControlService creatureControlService;
     private final GameQueryService gameQueryService;
-    private final PlayerInputService playerInputService;
+    private final ChosenOpponentSupport chosenOpponentSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -57,41 +52,8 @@ public class ChooseOpponentGainsControlOfSourceEffectHandler implements NormalEf
             return;
         }
 
-        List<UUID> opponents = gameData.orderedPlayerIds.stream()
-                .filter(playerId -> !playerId.equals(entry.getControllerId()))
-                .toList();
-        if (opponents.isEmpty()) {
-            return;
-        }
-
-        if (opponents.size() == 1) {
-            gainControl(gameData, sourcePermanentId, opponents.getFirst(), entry.getCard().getName());
-            return;
-        }
-
-        playerInputService.beginAnyTargetChoice(gameData, entry.getControllerId(), List.of(), opponents,
-                new PermanentChoiceContext.ChooseOpponentGainsControlOfSource(sourcePermanentId,
-                        entry.getCard().getName()),
-                entry.getCard().getName() + " — choose an opponent.");
-    }
-
-    public void completeChoice(GameData gameData, UUID chosenOpponentId,
-                               PermanentChoiceContext.ChooseOpponentGainsControlOfSource context) {
-        if (!gameData.playerIds.contains(chosenOpponentId)) {
-            return;
-        }
-        gainControl(gameData, context.sourcePermanentId(), chosenOpponentId, context.sourceCardName());
-    }
-
-    private void gainControl(GameData gameData, UUID sourcePermanentId, UUID newControllerId,
-                             String sourceCardName) {
-        var source = gameQueryService.findPermanentById(gameData, sourcePermanentId);
-        if (source == null) {
-            return;
-        }
-
-        creatureControlService.applyControlEffect(gameData, newControllerId, source,
-                new GainControlOfTargetEffect(Duration.PERMANENT),
-                Duration.PERMANENT, null, sourceCardName);
+        chosenOpponentSupport.chooseThen(gameData, entry.getControllerId(), entry.getCard().getName(),
+                new ChosenOpponentFollowUp.GainControlOfPermanents(List.of(sourcePermanentId),
+                        entry.getCard().getName()));
     }
 }

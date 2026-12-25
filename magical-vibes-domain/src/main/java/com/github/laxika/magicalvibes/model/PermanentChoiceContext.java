@@ -269,16 +269,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     /** The Toymaker's Trap: choose which opponent makes the guess in a multiplayer game. */
     record ToymakersTrapOpponentChoice(UUID controllerId, UUID sourcePermanentId, Card sourceCard,
                                        int chosenNumber) implements PermanentChoiceContext {}
-    /**
-     * Triarch Stalker: choose the opponent remembered by its targeting relay, for the abilities the source gained
-     * through {@code gainLink} ({@code null}: its own).
-     */
-    record ChooseOpponentForTargetingRelay(UUID controllerId, UUID sourcePermanentId, String sourceCardName,
-                                           boolean secret, String gainLink) implements PermanentChoiceContext {
-            }
-    /** Boreas Charger: choose an opponent before searching for the land-count difference. */
-    record ChooseOpponentThenSearchLandDifference(UUID controllerId, CardSubtype subtype,
-                                                   String sourceCardName) implements PermanentChoiceContext {}
 
     /**
      * Pending choice of a new target for a spell or ability on the stack. When {@code chooseEachTarget} is set,
@@ -388,24 +378,9 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     record BalduvianWarlordChoosesAttacker(UUID blockerId, String sourceCardName)
             implements PermanentChoiceContext {}
 
-    /** Goblin Festival: the ability controller chooses which opponent gains control of the source. */
-    record ChooseOpponentGainsControlOfSource(UUID sourcePermanentId, String sourceCardName)
-            implements PermanentChoiceContext {}
-
     /** Demonstrate: the controller chooses the opponent who gets the second spell copy. */
     record DemonstrateOpponentChoice(StackEntry spellSnapshot, UUID controllerId)
             implements PermanentChoiceContext {}
-
-    /** Rohgahh of Kher Keep: the ability controller chooses which opponent gains the tapped permanents. */
-    record ChooseOpponentGainsControlOfSourceAndMatchingPermanents(
-            UUID choosingPlayerId,
-            String sourceCardName,
-            List<UUID> affectedPermanentIds
-    ) implements PermanentChoiceContext {
-        public ChooseOpponentGainsControlOfSourceAndMatchingPermanents {
-            affectedPermanentIds = List.copyOf(affectedPermanentIds);
-        }
-    }
 
     record MemoriesReturningOpponentChoice(UUID controllerId, List<Card> remainingCards,
                                            int phase, String sourceCardName)
@@ -856,10 +831,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
                     false, triggeringCardId, null, null, false);
         }
     }
-
-    /** A resolving effect asks its controller to choose an opponent before returning its source under that opponent's control. */
-    record ChooseOpponentForSelfFlicker(UUID sourcePermanentId, UUID controllerId, String sourceCardName)
-            implements PermanentChoiceContext {}
 
     /**
      * The controller of a triggered ability whose target is "of an opponent's choice" chooses which opponent makes the

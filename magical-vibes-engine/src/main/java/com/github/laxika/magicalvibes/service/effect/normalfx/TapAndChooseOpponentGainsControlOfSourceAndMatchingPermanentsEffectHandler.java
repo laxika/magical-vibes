@@ -1,22 +1,17 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.ChosenOpponentFollowUp;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.TapAndChooseOpponentGainsControlOfSourceAndMatchingPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
-import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.UUID;
@@ -29,9 +24,8 @@ import java.util.UUID;
 public class TapAndChooseOpponentGainsControlOfSourceAndMatchingPermanentsEffectHandler
         implements NormalEffectHandlerBean {
 
-    private final CreatureControlService creatureControlService;
     private final GameQueryService gameQueryService;
-    private final PlayerInputService playerInputService;
+    private final ChosenOpponentSupport chosenOpponentSupport;
     private final PredicateEvaluationService predicateEvaluationService;
     private final TapUntapSupport tapUntapSupport;
 
@@ -74,47 +68,8 @@ public class TapAndChooseOpponentGainsControlOfSourceAndMatchingPermanentsEffect
             }
         }
 
-        List<UUID> opponents = gameData.orderedPlayerIds.stream()
-                .filter(playerId -> !playerId.equals(entry.getControllerId()))
-                .toList();
-        if (opponents.isEmpty()) {
-            return;
-        }
-
-        if (opponents.size() == 1) {
-            completeChoice(gameData, opponents.getFirst(), new PermanentChoiceContext
-                    .ChooseOpponentGainsControlOfSourceAndMatchingPermanents(
-                            entry.getControllerId(), entry.getCard().getName(), new ArrayList<>(affectedPermanentIds)));
-            return;
-        }
-
-        playerInputService.beginAnyTargetChoice(
-                gameData,
-                entry.getControllerId(),
-                List.of(),
-                opponents,
-                new PermanentChoiceContext
-                        .ChooseOpponentGainsControlOfSourceAndMatchingPermanents(
-                                entry.getControllerId(), entry.getCard().getName(), new ArrayList<>(affectedPermanentIds)),
-                entry.getCard().getName() + " — choose an opponent.");
-    }
-
-    public void completeChoice(GameData gameData, UUID chosenOpponentId,
-                               PermanentChoiceContext.ChooseOpponentGainsControlOfSourceAndMatchingPermanents context) {
-        if (!gameData.playerIds.contains(chosenOpponentId)
-                || chosenOpponentId.equals(context.choosingPlayerId())) {
-            return;
-        }
-
-        List<Permanent> affected = new ArrayList<>();
-        for (UUID permanentId : context.affectedPermanentIds()) {
-            Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
-            if (permanent != null) {
-                affected.add(permanent);
-            }
-        }
-        creatureControlService.applyControlEffects(gameData, chosenOpponentId, affected,
-                new GainControlOfTargetEffect(Duration.PERMANENT), Duration.PERMANENT, null,
-                context.sourceCardName());
+        chosenOpponentSupport.chooseThen(gameData, entry.getControllerId(), entry.getCard().getName(),
+                new ChosenOpponentFollowUp.GainControlOfPermanents(List.copyOf(affectedPermanentIds),
+                        entry.getCard().getName()));
     }
 }

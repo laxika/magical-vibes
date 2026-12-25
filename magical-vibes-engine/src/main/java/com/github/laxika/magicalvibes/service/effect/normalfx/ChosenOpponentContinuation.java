@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.ChosenOpponentFollowUp;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
 
 import java.util.UUID;
 
@@ -15,4 +16,9 @@ public interface ChosenOpponentContinuation<F extends ChosenOpponentFollowUp> {
 
     /** Continues {@code followUp}'s flow with {@code opponentId}, {@code null} when the controller has no opponent. */
     void continueWithOpponent(GameData gameData, UUID opponentId, F followUp);
+
+    /** How the resolution goes on after an asked opponent; by default the flow ends itself or has asked again. */
+    default Epilogue epilogue() {
+        return Epilogue.NONE;
+    }
 }

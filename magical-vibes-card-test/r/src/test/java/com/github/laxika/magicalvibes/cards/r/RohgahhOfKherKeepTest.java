@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.cards.b.BarbaryApes;
 import com.github.laxika.magicalvibes.cards.b.Boomerang;
 import com.github.laxika.magicalvibes.cards.c.CrimsonKobolds;
@@ -201,5 +202,26 @@ class RohgahhOfKherKeepTest extends BaseCardTest {
                 gd.playerBattlefields.get(player.getId()).indexOf(kherKeep), 1, null, null);
         harness.passBothPriorities();
         return findPermanent(player, "Kobolds of Kher Keep");
+    }
+
+    @Test
+    @DisplayName("With two opponents, one the controller chooses gains control of all the tapped creatures")
+    void controllerChoosesTheOpponent() {
+        Player player3 = harness.addOpponent("Charlie");
+        Permanent kobold = createKoboldToken(player1);
+        Permanent opponentKobold = createKoboldToken(player2);
+        Permanent rohgahh = harness.addToBattlefieldAndReturn(player1, new RohgahhOfKherKeep());
+        beginUpkeep(player1);
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(rohgahh.isTapped()).isTrue();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(rohgahh, kobold);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
+        assertThat(choice.validPlayerIds()).containsExactly(player2.getId(), player3.getId());
+        harness.handlePermanentChosen(player1, player3.getId());
+
+        assertThat(gd.playerBattlefields.get(player3.getId())).containsExactlyInAnyOrder(rohgahh, kobold, opponentKobold);
     }
 }

@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
+import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
@@ -51,18 +52,21 @@ public class ChosenOpponentSupport {
                 prompt);
     }
 
-    /** The controller's answer: the chosen opponent goes on with the follow-up. */
-    public void complete(GameData gameData, UUID opponentId, PermanentChoiceContext.ChooseOpponentThen context) {
-        gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(opponentId) + " is chosen."));
-        continueWith(gameData, opponentId, context.followUp());
+    /** The controller's answer: the chosen opponent, named to all unless it is a secret, goes on with the follow-up. */
+    public Epilogue complete(GameData gameData, UUID opponentId, PermanentChoiceContext.ChooseOpponentThen context) {
+        if (!context.followUp().secret()) {
+            gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(opponentId) + " is chosen."));
+        }
+        return continueWith(gameData, opponentId, context.followUp());
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private void continueWith(GameData gameData, UUID opponentId, ChosenOpponentFollowUp followUp) {
+    private Epilogue continueWith(GameData gameData, UUID opponentId, ChosenOpponentFollowUp followUp) {
         ChosenOpponentContinuation continuation = continuations.stream()
                 .filter(candidate -> candidate.followUpType().isInstance(followUp))
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("No continuation for " + followUp.getClass()));
         continuation.continueWithOpponent(gameData, opponentId, followUp);
+        return continuation.epilogue();
     }
 }

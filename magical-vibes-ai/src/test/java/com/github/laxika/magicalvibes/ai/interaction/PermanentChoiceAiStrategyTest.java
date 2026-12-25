@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.ai.interaction;
 import com.github.laxika.magicalvibes.ai.AiGameActions;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.ChosenOpponentFollowUp;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -70,6 +71,20 @@ class PermanentChoiceAiStrategyTest {
         gameData.orderedPlayerIds.add(opponentId);
         gameData.playerBattlefields.put(aiPlayerId, Collections.synchronizedList(new ArrayList<>()));
         gameData.playerBattlefields.put(opponentId, Collections.synchronizedList(new ArrayList<>()));
+    }
+
+    @Test
+    @DisplayName("The AI chooses the first opponent offered")
+    void choosesTheFirstOpponentOffered() throws Exception {
+        PendingInteraction.PermanentChoice interaction = new PendingInteraction.PermanentChoice(aiPlayerId, List.of(),
+                List.of(opponentId, UUID.randomUUID()), new PermanentChoiceContext.ChooseOpponentThen(
+                        new ChosenOpponentFollowUp.SetExiledCardAside(aiPlayerId, List.of(), 2, List.of())),
+                GameText.plain("Choose an opponent."));
+
+        strategy.answer(interaction, new AiInteractionContext(gameData, gameData.id, aiPlayerId, gameQueryService,
+                gameActions));
+
+        verify(gameActions).answerInteraction(new InteractionAnswer.PermanentChosen(opponentId));
     }
 
     @Test

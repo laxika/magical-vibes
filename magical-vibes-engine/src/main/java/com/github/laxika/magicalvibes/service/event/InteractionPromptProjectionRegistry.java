@@ -93,8 +93,6 @@ public class InteractionPromptProjectionRegistry {
         registerForRecipient(PendingInteraction.YesNoPick.class, (gameData, interaction, recipientId) ->
                 InteractionPromptMessage.acceptDecline(
                         interaction.prompt().renderFor(recipientId), interaction.canPay(), null));
-        register(PendingInteraction.PlarggAndNassariOpponentChoice.class,
-                this::projectPlarggAndNassariOpponentChoice);
         register(PendingInteraction.ExileInstantOrSorcerySpellCostChoice.class,
                 this::projectExileInstantOrSorcerySpellCostChoice);
         register(PendingInteraction.PutCardExiledWithSourceIntoGraveyardCostChoice.class,
@@ -353,13 +351,6 @@ public class InteractionPromptProjectionRegistry {
         }
         return InteractionPromptMessage.acceptDecline(
                 interaction.description().renderFor(recipientId), canPay, interaction.manaCost());
-    }
-
-    private InteractionPromptMessage projectPlarggAndNassariOpponentChoice(
-            GameData gameData, PendingInteraction.PlarggAndNassariOpponentChoice interaction) {
-        return InteractionPromptMessage.multiPermanentPick(
-                List.of(), new ArrayList<>(interaction.opponentIds()), 1,
-                "Choose an opponent to choose a nonland card exiled with Plargg and Nassari.");
     }
 
     private InteractionPromptMessage projectExileInstantOrSorcerySpellCostChoice(

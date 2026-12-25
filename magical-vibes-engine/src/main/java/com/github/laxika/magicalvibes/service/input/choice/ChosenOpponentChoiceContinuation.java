@@ -7,15 +7,10 @@ import com.github.laxika.magicalvibes.model.PendingPileSeparation;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.effect.normalfx.BendOrBreakEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseOpponentForTargetingRelayEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseOpponentGainsControlOfSourceEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseOpponentThenSearchLandDifferenceEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChosenOpponentSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DawnbreakReclaimerEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ExileSelfAndReturnUnderOpponentControlEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.MemoriesReturningEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ReturnCardFromGraveyardToHandOfOpponentsChoiceEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.TapAndChooseOpponentGainsControlOfSourceAndMatchingPermanentsEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ToymakersTrapEffectHandler;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import lombok.RequiredArgsConstructor;
@@ -28,30 +23,21 @@ import java.util.UUID;
  * The opponent a resolving effect or an entering permanent asks its controller to choose, and what that opponent then
  * does or gets:
  * <ul>
- *   <li>gains control of the source (and, for the tap-and-give-away abilities, its matching permanents), is
- *       remembered as the source's chosen opponent, is searched against for the land difference, or receives the
- *       flickered source; these end with {@link Epilogue#FINISH};</li>
+ *   <li>goes on with a resolution's "an opponent" follow-up, whose continuation names the epilogue;</li>
  *   <li>guesses Toymaker's Trap's number ({@link Epilogue#FINISH} unless the guess is asked, then
  *       {@link Epilogue#NONE});</li>
  *   <li>is the opponent Dawnbreak Reclaimer's parked ability goes on with ({@link Epilogue#FINISH});</li>
  *   <li>chooses a creature type for a permanent entering under the controller, makes the next pick of Memories
- *       Returning, Mausoleum Turnkey's card choice, Bend or Break's pile choice or a Curator's pile separation, or goes
- *       on with a resolution's "an opponent" follow-up: each begins that next prompt or ends its own flow
- *       ({@link Epilogue#NONE}).</li>
+ *       Returning, Mausoleum Turnkey's card choice, Bend or Break's pile choice or a Curator's pile separation: each
+ *       begins that next prompt or ends its own flow ({@link Epilogue#NONE}).</li>
  * </ul>
- * The search, the creature type, the Bend or Break piles and the pile separation are refused (the prompt stays) when
- * what they need is no longer there.
+ * The creature type, the Bend or Break piles and the pile separation are refused (the prompt stays) when what they need
+ * is no longer there.
  */
 @Component
 @RequiredArgsConstructor
 public class ChosenOpponentChoiceContinuation implements PermanentChoiceContinuation<PermanentChoiceContext> {
 
-    private final ChooseOpponentGainsControlOfSourceEffectHandler gainsControlOfSourceHandler;
-    private final ChooseOpponentForTargetingRelayEffectHandler targetingRelayHandler;
-    private final ChooseOpponentThenSearchLandDifferenceEffectHandler searchLandDifferenceHandler;
-    private final TapAndChooseOpponentGainsControlOfSourceAndMatchingPermanentsEffectHandler
-            gainsControlOfMatchingPermanentsHandler;
-    private final ExileSelfAndReturnUnderOpponentControlEffectHandler selfFlickerHandler;
     private final ToymakersTrapEffectHandler toymakersTrapHandler;
     private final MemoriesReturningEffectHandler memoriesReturningHandler;
     private final ReturnCardFromGraveyardToHandOfOpponentsChoiceEffectHandler mausoleumTurnkeyHandler;
@@ -62,12 +48,7 @@ public class ChosenOpponentChoiceContinuation implements PermanentChoiceContinua
 
     @Override
     public Set<Class<? extends PermanentChoiceContext>> contextTypes() {
-        return Set.of(PermanentChoiceContext.ChooseOpponentGainsControlOfSource.class,
-                PermanentChoiceContext.ChooseOpponentForTargetingRelay.class,
-                PermanentChoiceContext.ChooseOpponentThenSearchLandDifference.class,
-                PermanentChoiceContext.ChooseOpponentGainsControlOfSourceAndMatchingPermanents.class,
-                PermanentChoiceContext.ChooseOpponentForSelfFlicker.class,
-                PermanentChoiceContext.ToymakersTrapOpponentChoice.class,
+        return Set.of(PermanentChoiceContext.ToymakersTrapOpponentChoice.class,
                 PermanentChoiceContext.ChooseOpponentForSubtype.class,
                 PermanentChoiceContext.ChooseOpponentThen.class,
                 PermanentChoiceContext.MemoriesReturningOpponentChoice.class,
@@ -80,8 +61,6 @@ public class ChosenOpponentChoiceContinuation implements PermanentChoiceContinua
     @Override
     public void validate(GameData gameData, Player player, PermanentChoiceContext context, UUID opponentId) {
         switch (context) {
-            case PermanentChoiceContext.ChooseOpponentThenSearchLandDifference ctx ->
-                    searchLandDifferenceHandler.checkChoice(gameData, opponentId, ctx);
             case PermanentChoiceContext.ChooseOpponentForSubtype ctx -> {
                 if (!gameData.playerIds.contains(opponentId) || opponentId.equals(ctx.controllerId())) {
                     throw new IllegalStateException("Choose an opponent");
@@ -105,16 +84,9 @@ public class ChosenOpponentChoiceContinuation implements PermanentChoiceContinua
     @Override
     public Epilogue apply(GameData gameData, Player player, PermanentChoiceContext context, UUID opponentId) {
         switch (context) {
-            case PermanentChoiceContext.ChooseOpponentGainsControlOfSource ctx ->
-                    gainsControlOfSourceHandler.completeChoice(gameData, opponentId, ctx);
-            case PermanentChoiceContext.ChooseOpponentForTargetingRelay ctx ->
-                    targetingRelayHandler.completeChoice(gameData, opponentId, ctx);
-            case PermanentChoiceContext.ChooseOpponentThenSearchLandDifference ctx ->
-                    searchLandDifferenceHandler.completeChoice(gameData, opponentId, ctx);
-            case PermanentChoiceContext.ChooseOpponentGainsControlOfSourceAndMatchingPermanents ctx ->
-                    gainsControlOfMatchingPermanentsHandler.completeChoice(gameData, opponentId, ctx);
-            case PermanentChoiceContext.ChooseOpponentForSelfFlicker ctx ->
-                    selfFlickerHandler.completeChoice(gameData, opponentId, ctx);
+            case PermanentChoiceContext.ChooseOpponentThen ctx -> {
+                return chosenOpponentSupport.complete(gameData, opponentId, ctx);
+            }
             case PermanentChoiceContext.ToymakersTrapOpponentChoice ctx -> {
                 toymakersTrapHandler.completeOpponentChoice(gameData, opponentId, ctx);
                 return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.FINISH;
@@ -128,7 +100,6 @@ public class ChosenOpponentChoiceContinuation implements PermanentChoiceContinua
                 return Epilogue.NONE;
             }
         }
-        return Epilogue.FINISH;
     }
 
     private void beginNextPrompt(GameData gameData, PermanentChoiceContext context, UUID opponentId) {
@@ -136,7 +107,6 @@ public class ChosenOpponentChoiceContinuation implements PermanentChoiceContinua
             case PermanentChoiceContext.ChooseOpponentForSubtype ctx ->
                     playerInputService.beginSubtypeChoice(gameData, opponentId, ctx.permanentId(),
                             ctx.allowedSubtypes(), ctx.landPlay());
-            case PermanentChoiceContext.ChooseOpponentThen ctx -> chosenOpponentSupport.complete(gameData, opponentId, ctx);
             case PermanentChoiceContext.MemoriesReturningOpponentChoice ctx ->
                     memoriesReturningHandler.completeOpponentChoice(gameData, opponentId, ctx);
             case PermanentChoiceContext.MausoleumTurnkeyOpponentChoice ctx ->

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.p.PortentOfBetrayal;
 import com.github.laxika.magicalvibes.cards.v.VoyagesEnd;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -139,5 +141,26 @@ class AkroanHorseTest extends BaseCardTest {
 
         assertThat(findPermanents(player2, "Soldier")).hasSize(1);
         assertThat(findPermanents(player1, "Soldier")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("With two opponents, its controller chooses which one gains control")
+    void controllerChoosesTheOpponent() {
+        Player player3 = harness.addOpponent("Charlie");
+        harness.setHand(player1, List.of(new AkroanHorse()));
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.castCreature(player1, 0);
+        resolveAllTriggers();
+
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
+        assertThat(choice.validPlayerIds()).containsExactly(player2.getId(), player3.getId());
+        harness.handlePermanentChosen(player1, player3.getId());
+
+        harness.assertNotOnBattlefield(player1, "Akroan Horse");
+        harness.assertOnBattlefield(player3, "Akroan Horse");
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gameLogContains("Charlie is chosen")).isTrue();
     }
 }

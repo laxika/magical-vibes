@@ -25,7 +25,6 @@ public final class AiInteractionStrategies {
         register(new VerdantMasteryLandChoiceAiStrategy());
         register(new LibraryReorderAiStrategy());
         register(new MayAbilityChoiceAiStrategy());
-        register(new PlarggAndNassariOpponentChoiceAiStrategy());
         register(new HandCardPickAiStrategy());
         register(new CardPickAiStrategy());
         register(new CommanderReturnChoiceAiStrategy());
