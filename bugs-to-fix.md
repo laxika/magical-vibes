@@ -264,3 +264,37 @@ a boost, which the pass doesn't collect.
 `~/.cache/mv-refactor/scratch/R97/stage5-GraveyardThresholdMechanicTest.java` (application module, `mechanics/`; it uses
 `Conditions.cardsInGraveyardAtLeast(7)`, which reads `CardsInGraveyard` and doesn't reproduce the bug yet: until stage 5 of entry 97 write
 `new GraveyardCardThreshold(7, null)` there).
+
+---
+
+## 702. The same object can't be the target of two instances of the word "target" unless the card says so in code
+
+**Found:** 2026-12-25, refactor 86 (triggered abilities' targets), at the review of its stage 3. Not caused by it.
+
+**Problem.** CR 115.3: "If the spell or ability uses the word 'target' in multiple places, the same object or player can be
+chosen once for each instance of the word 'target' (as long as it fits the targeting criteria)." The engine has the default
+the other way round: two target groups of a card, or two target filters of an activated ability, can't share an object
+unless the card calls `setAllowSharedTargets(true)` / `withAllowSharedTargets()`. A card whose author didn't think of it
+refuses a legal choice, and is removed or can't be cast when the only legal target would have to be chosen twice.
+
+All registered cards and faces were scanned (two or more target groups, no flag), then their Oracle text read: no "another",
+"other" or "second" target, and groups whose restrictions one object can meet together.
+
+- **Everyday case:** Vivien, Arkbow Ranger −3 ("Target creature you control deals damage equal to its power to target
+  creature or planeswalker"): can't target the same creature twice.
+- **Spells, a permanent that is a creature and a planeswalker** ("target creature" and "target player or planeswalker"):
+  Lunge, Punish the Enemy, Hungry Flames, Shower of Sparks, Goblin Barrage (kicked), Insult // Injury's Injury, Searing Blaze.
+- **Activated abilities, the same:** Chandra, Pyromaster +1; Soul of Shandalar, both abilities.
+- **Triggered ability, the same (the only one):** Ravager of the Fells, "target opponent or planeswalker" and "up to one
+  target creature that player or that planeswalker's controller controls".
+- **Spells, a land creature:** Chandra's Revolution ("target creature", "target land"); Rush of Ice and Roil Spout with
+  awaken ("target creature", "target land you control").
+- **Spell, any permanent that can be dealt damage:** Jeskai Revelation ("target spell or permanent", "any target").
+
+**Where.** `TargetLegalityService.checkMultiTargetCount` and its callers, `ValidTargetService` (l. 277, 859),
+`TriggerTargetLegality.canJoin`, `CastLegality` (l. 1059), `AiTargetSelector`, `AiDecisionEngine` (l. 5354).
+
+**Direction.** Setting the flag on the 15 cards repairs them, each with a test. Turning the default round (shared, and
+"another target" declared by the group that says it) would make a new card right without its author thinking of it, but
+every card that says "another", "other" or "second" must then declare it. No official ruling on one of these cards says
+otherwise; the rulings of Vivien, Jeskai Revelation, Rush of Ice, Hungry Flames and Huntmaster were read.
