@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventRegenerationOfCreaturesDamagedBySourceThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.CreaturesDamagedBySourceCantBeRegeneratedEffect;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
@@ -1069,13 +1069,13 @@ public class GraveyardService {
                 if (DamageHistory.creatureCardsDamaged(gameData.turnHistory(), DamageHistory.by(source.getId()))
                         .contains(cardId)
                         && !gameQueryService.currentStaticEffectsOfType(gameData, source,
-                        PreventRegenerationOfCreaturesDamagedBySourceThisTurnEffect.class).isEmpty()) {
+                        CreaturesDamagedBySourceCantBeRegeneratedEffect.class).isEmpty()) {
                     return true;
                 }
             }
         }
         // Runesword's effect names the creature whose damage it watches, and outlives it leaving.
-        return gameData.floatingEffectsOfTypes(PreventRegenerationOfCreaturesDamagedBySourceThisTurnEffect.class).stream()
+        return gameData.floatingEffectsOfTypes(CreaturesDamagedBySourceCantBeRegeneratedEffect.class).stream()
                 .anyMatch(floating -> floating.affectedPermanentId() != null
                         && DamageHistory.creatureCardsDamaged(gameData.turnHistory(),
                         DamageHistory.by(floating.affectedPermanentId())).contains(cardId));

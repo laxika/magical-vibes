@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.model.effect.CantBeSacrificedEffect;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.g.GavonyIronwright;
@@ -7,7 +8,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.model.effect.ControllerCantSacrificeTargetThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
@@ -27,7 +27,7 @@ class FeedThePackTest extends BaseCardTest {
         Permanent other = harness.addToBattlefieldAndReturn(player1, new GavonyIronwright());
         Permanent third = harness.addToBattlefieldAndReturn(player1, new GavonyIronwright());
         gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("Test", null, player1.getId(),
-                new ControllerCantSacrificeTargetThisTurnEffect(Subjects.target()), protectedCreature.getId(), Duration.UNTIL_END_OF_TURN));
+                new CantBeSacrificedEffect(Subjects.you()), protectedCreature.getId(), Duration.UNTIL_END_OF_TURN));
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);

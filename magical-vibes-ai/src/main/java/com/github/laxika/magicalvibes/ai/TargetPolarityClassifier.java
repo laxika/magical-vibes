@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
@@ -296,6 +297,9 @@ public class TargetPolarityClassifier {
         }
         if (effect instanceof GrantStaticEffectToTargetEffect grant) {
             return classify(gameData, grant.staticEffect(), aiPlayerId);
+        }
+        if (effect instanceof ApplyRuleToPermanentEffect apply) {
+            return apply.subject().declaresTarget() ? classify(gameData, apply.rule(), aiPlayerId) : null;
         }
         if (effect instanceof GrantEffectToTargetEffect grant) {
             if (!grant.subject().declaresTarget()) {
@@ -856,7 +860,7 @@ public class TargetPolarityClassifier {
             entry("MustBlockSourceEffect", TargetPolarity.HARMFUL),
             entry("MustAttackEffect", TargetPolarity.HARMFUL),
             entry("GoadTargetCreatureUntilNextTurnEffect", TargetPolarity.HARMFUL),
-            entry("PreventTargetCreatureRegenerationThisTurnEffect", TargetPolarity.HARMFUL),
+            entry("CantBeRegeneratedEffect", TargetPolarity.HARMFUL),
             entry("RemoveKeywordEffect", TargetPolarity.HARMFUL),
             entry("UnattachEquipmentFromTargetPermanentsEffect", TargetPolarity.HARMFUL),
             entry("PutCounterOnEitherTargetPermanentEffect", TargetPolarity.HARMFUL),
@@ -884,9 +888,9 @@ public class TargetPolarityClassifier {
             entry("GrantFlyingToTargetCreatureOrPlayerEffect", TargetPolarity.BENEFICIAL),
             entry("MakeTargetCreatureCommanderEffect", TargetPolarity.BENEFICIAL),
             entry("GrantActivatedAbilityEffect", TargetPolarity.BENEFICIAL),
-            entry("CanBlockAnyNumberOfCreaturesUntilEndOfTurnEffect", TargetPolarity.BENEFICIAL),
+            entry("CanBlockAnyNumberOfCreaturesEffect", TargetPolarity.BENEFICIAL),
             entry("CantBeBlockedEffect", TargetPolarity.BENEFICIAL),
-            entry("GrantAdditionalBlockToTargetUntilEndOfTurnEffect", TargetPolarity.BENEFICIAL),
+            entry("GrantAdditionalBlockEffect", TargetPolarity.BENEFICIAL),
             entry("GrantChosenKeywordEffect", TargetPolarity.BENEFICIAL),
             entry("GrantProtectionChoiceUntilEndOfTurnEffect", TargetPolarity.BENEFICIAL),
             entry("ProtectionFromColorsEffect", TargetPolarity.BENEFICIAL),
@@ -896,7 +900,8 @@ public class TargetPolarityClassifier {
             entry("GrantProtectionFromOpponentsUntilEndOfTurnEffect", TargetPolarity.BENEFICIAL),
             entry("GuardianAngelPermissionEffect", TargetPolarity.BENEFICIAL),
             entry("MakeCreatureUnblockableEffect", TargetPolarity.BENEFICIAL),
-            entry("MakeCreatureBlockableOnlyByFilterThisTurnEffect", TargetPolarity.BENEFICIAL),
+            entry("CanBeBlockedOnlyByFilterEffect", TargetPolarity.BENEFICIAL),
+            entry("CantBeBlockedByCreaturesMatchingPredicateEffect", TargetPolarity.BENEFICIAL),
             entry("TapCombatOpponentsOfTargetAtEndOfCombatEffect", TargetPolarity.BENEFICIAL),
             entry("PreventDamageFromChosenSourceAndRedirectToAnyTargetEffect", TargetPolarity.BENEFICIAL),
             entry("PreventDividedDamageEffect", TargetPolarity.BENEFICIAL),

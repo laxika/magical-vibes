@@ -1,11 +1,12 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.effect.CanBeBlockedOnlyByFilterEffect;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.MakeCreatureBlockableOnlyByFilterThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSupertypePredicate;
@@ -23,11 +24,9 @@ public class RimeTransfusion extends Card {
                         new ActivatedAbility(
                                 false,
                                 "{S}",
-                                List.of(new MakeCreatureBlockableOnlyByFilterThisTurnEffect(
+                                List.of(ApplyRuleToPermanentEffect.untilEndOfTurn(new CanBeBlockedOnlyByFilterEffect(
                                         new PermanentHasSupertypePredicate(CardSupertype.SNOW),
-                                        "snow creatures",
-                                        true
-                                )),
+                                        "snow creatures"), Subjects.source())),
                                 "{S}: This creature can't be blocked this turn except by snow creatures."
                         ),
                         Subjects.attachedCreature()

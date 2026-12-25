@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.architecture;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.CantBeRegeneratedEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
@@ -50,14 +52,14 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * A static effect a resolution floats on a player ({@link GrantStaticEffectToPlayerEffect}) does something only if the
- * rule it changes looks for floated copies beside the battlefield's static abilities. One that nobody looks for does
- * nothing, without an error. So each static effect a card floats must have a reader: engine code that asks the floating
- * effects for its class (or for an interface it implements), directly or through a helper that takes the
- * class or a test of the effect.
+ * A static effect a resolution floats on a player ({@link GrantStaticEffectToPlayerEffect}) or on a permanent
+ * ({@link ApplyRuleToPermanentEffect}) does something only if the rule it changes looks for floated copies beside the
+ * battlefield's static abilities. One that nobody looks for does nothing, without an error. So each static effect a
+ * card floats must have a reader: engine code that asks the floating effects for its class (or for an interface it
+ * implements), directly or through a helper that takes the class or a test of the effect.
  *
  * <p>Reads the compiled classes with the JDK class-file API, since ArchUnit can't read this JDK's class files. Only the
- * cards whose classes name the wrapper are constructed.
+ * cards whose classes name a wrapper are constructed.
  */
 class FloatedRuleReaderTest {
 
@@ -82,7 +84,7 @@ class FloatedRuleReaderTest {
     }
 
     @Test
-    @DisplayName("Every static effect a card floats on a player is looked for among the floating effects")
+    @DisplayName("Every static effect a card floats on a player or a permanent is looked for among the floating effects")
     void everyFloatedRuleHasAReader() {
         Map<MethodKey, MethodFacts> methods = new HashMap<>();
         outputs(false).forEach(output -> eachClass(output, model -> collectFacts(model, methods)));
@@ -90,13 +92,16 @@ class FloatedRuleReaderTest {
 
         Map<String, Set<String>> cardsByEffect = new TreeMap<>();
         outputs(true).forEach(output -> eachClass(output, model -> {
-            if (namesClass(model, internalName(GrantStaticEffectToPlayerEffect.class))) {
-                construct(model).ifPresent(card -> grantsOf(card).forEach(grant -> cardsByEffect
-                        .computeIfAbsent(grant.staticEffect().getClass().getName(), name -> new TreeSet<>())
+            if (namesClass(model, internalName(GrantStaticEffectToPlayerEffect.class))
+                    || namesClass(model, internalName(ApplyRuleToPermanentEffect.class))) {
+                construct(model).ifPresent(card -> floatedBy(card).forEach(floated -> cardsByEffect
+                        .computeIfAbsent(floated.getClass().getName(), name -> new TreeSet<>())
                         .add(card.getClass().getSimpleName())));
             }
         }));
-        assertThat(cardsByEffect).as("cards that float a static effect are found").hasSizeGreaterThan(20);
+        assertThat(cardsByEffect).as("cards that float a static effect are found").hasSizeGreaterThan(30);
+        assertThat(cardsByEffect).as("rules floated on a permanent are among them")
+                .containsKey(CantBeRegeneratedEffect.class.getName());
         assertThat(cardsByEffect.keySet().stream().map(name -> name.substring(name.lastIndexOf('.') + 1)))
                 .as("exceptions that some card still floats").containsAll(READ_ANOTHER_WAY.keySet());
 
@@ -243,26 +248,29 @@ class FloatedRuleReaderTest {
         }
     }
 
-    /** The grants anywhere in {@code card}: its spell effects, abilities, modes and other faces. */
-    private static List<GrantStaticEffectToPlayerEffect> grantsOf(Card card) {
-        List<GrantStaticEffectToPlayerEffect> grants = new ArrayList<>();
-        walk(card, grants, Collections.newSetFromMap(new IdentityHashMap<>()));
-        return grants;
+    /** The static effects floated anywhere in {@code card}: by its spell effects, abilities, modes and other faces. */
+    private static List<CardEffect> floatedBy(Card card) {
+        List<CardEffect> floated = new ArrayList<>();
+        walk(card, floated, Collections.newSetFromMap(new IdentityHashMap<>()));
+        return floated;
     }
 
-    private static void walk(Object value, List<GrantStaticEffectToPlayerEffect> grants, Set<Object> seen) {
+    private static void walk(Object value, List<CardEffect> floated, Set<Object> seen) {
         if (value == null || value instanceof Enum<?> || !seen.add(value)) {
             return;
         }
         if (value instanceof GrantStaticEffectToPlayerEffect grant) {
-            grants.add(grant);
+            floated.add(grant.staticEffect());
+        }
+        if (value instanceof ApplyRuleToPermanentEffect apply) {
+            floated.add(apply.rule());
         }
         if (value instanceof Collection<?> collection) {
-            collection.forEach(element -> walk(element, grants, seen));
+            collection.forEach(element -> walk(element, floated, seen));
         } else if (value instanceof Map<?, ?> map) {
             map.forEach((key, element) -> {
-                walk(key, grants, seen);
-                walk(element, grants, seen);
+                walk(key, floated, seen);
+                walk(element, floated, seen);
             });
         } else if (value.getClass().getName().startsWith("com.github.laxika.")) {
             for (Class<?> type = value.getClass(); type != null && type != Object.class; type = type.getSuperclass()) {
@@ -270,7 +278,7 @@ class FloatedRuleReaderTest {
                     if (!Modifier.isStatic(field.getModifiers()) && !field.getType().isPrimitive()) {
                         try {
                             field.setAccessible(true);
-                            walk(field.get(value), grants, seen);
+                            walk(field.get(value), floated, seen);
                         } catch (IllegalAccessException e) {
                             throw new AssertionError(e);
                         }

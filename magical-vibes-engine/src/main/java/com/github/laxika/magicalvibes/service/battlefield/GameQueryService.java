@@ -51,7 +51,6 @@ import com.github.laxika.magicalvibes.model.MiracleCost;
 import com.github.laxika.magicalvibes.model.ManaValueParity;
 import com.github.laxika.magicalvibes.model.SaturatingMath;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
-import com.github.laxika.magicalvibes.model.effect.ControllerCantSacrificeTargetThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.PayBlackManaWithLifeEffect;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -5458,10 +5457,12 @@ public class GameQueryService {
 
     /** Returns whether the permanent cannot be sacrificed. */
     public boolean cantBeSacrificed(GameData gameData, Permanent permanent) {
-        // Call for Aid: the player its effect names can't sacrifice it this turn.
+        // A resolution's rule about it, for everybody or for the players it names ("you can't sacrifice those
+        // creatures").
         UUID controllerId = findPermanentController(gameData, permanent.getId());
-        if (gameData.floatingEffectsOnPermanent(permanent.getId(), ControllerCantSacrificeTargetThisTurnEffect.class)
-                .stream().anyMatch(forbidden -> forbidden.controllerId().equals(controllerId))) {
+        if (gameData.floatingEffectsOnPermanent(permanent.getId(), CantBeSacrificedEffect.class).stream()
+                .anyMatch(rule -> SubjectResolutionService.namesPlayer(null, rule.controllerId(), controllerId,
+                        ((CantBeSacrificedEffect) rule.effect()).byWhom()))) {
             return true;
         }
         if (!permanent.isFaceDown() && !computeStaticBonus(gameData, permanent).losesAllAbilities()
@@ -5601,6 +5602,18 @@ public class GameQueryService {
         return attachedPermanentRestrictions(gameData, permanent).stream()
                 .map(attached -> new GrantedEffectAttribution(
                         GameText.of(FaceDownVisibility.ref(gameData, attached.source())), attached.restriction()))
+                .toList();
+    }
+
+    /**
+     * The resolved "it can't be sacrificed" rules on {@code permanent} with what made each, for the permanent's view;
+     * one that binds only some players is left out, since the permanent can be sacrificed.
+     */
+    public List<GrantedEffectAttribution> floatingRestrictionAttributions(GameData gameData, Permanent permanent) {
+        return gameData.floatingEffectsOnPermanent(permanent.getId(), CantBeSacrificedEffect.class).stream()
+                .filter(rule -> rule.effect().equals(new CantBeSacrificedEffect()))
+                .map(rule -> new GrantedEffectAttribution(rule.sourceCardName() == null ? GameText.plain("Effect")
+                        : FaceDownVisibility.effectSource(gameData, rule), rule.effect()))
                 .toList();
     }
 

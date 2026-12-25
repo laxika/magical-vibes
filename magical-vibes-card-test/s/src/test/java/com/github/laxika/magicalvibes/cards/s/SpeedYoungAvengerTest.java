@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.effect.CanBeBlockedOnlyByFilterEffect;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LightningElemental;
 import com.github.laxika.magicalvibes.cards.r.RagingGoblin;
@@ -100,9 +101,9 @@ class SpeedYoungAvengerTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, target.getId());
 
         assertThat(gd.stack).hasSize(2);
-        assertThat(gd.blockRestrictions(target.getId())).isEmpty();
+        assertThat(gd.floatingEffectsOnPermanent(target.getId(), CanBeBlockedOnlyByFilterEffect.class)).isEmpty();
         harness.passBothPriorities();
-        assertThat(gd.blockRestrictions(target.getId())).hasSize(1);
+        assertThat(gd.floatingEffectsOnPermanent(target.getId(), CanBeBlockedOnlyByFilterEffect.class)).hasSize(1);
         assertThat(gd.stack).hasSize(1);
     }
 
@@ -138,11 +139,11 @@ class SpeedYoungAvengerTest extends BaseCardTest {
         assertThat(choice.validPermanentIds()).contains(opponentTarget.getId()).doesNotContain(nonHaste.getId());
         harness.handlePermanentChosen(player1, opponentTarget.getId());
         harness.passBothPriorities();
-        assertThat(gd.blockRestrictions(opponentTarget.getId())).hasSize(1);
+        assertThat(gd.floatingEffectsOnPermanent(opponentTarget.getId(), CanBeBlockedOnlyByFilterEffect.class)).hasSize(1);
 
         harness.passBothPriorities();
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.blockRestrictions(opponentTarget.getId())).isEmpty();
+        assertThat(gd.floatingEffectsOnPermanent(opponentTarget.getId(), CanBeBlockedOnlyByFilterEffect.class)).isEmpty();
     }
 
     private Permanent prepareTrigger() {

@@ -35,7 +35,7 @@ import java.util.Objects;
  * quoted ability (Caduceus, Staff of Hermes's
  * {@code GrantEffectEffect(to(Subjects.source()), Subjects.attachedCreature())}) is that permanent's own: it is the
  * holder, so {@code source()} names it, and an ability loss with a later timestamp ends it. A permanent that loses its
- * own ability of this kind ({@code SuppressStaticEffectUntilEndOfTurnEffect(PreventDamageEffect.class)}, Glittering
+ * own ability of this kind ({@code LosesStaticAbilitiesEffect(PreventDamageEffect.class)}, Glittering
  * Lion) loses all of them.
  *
  * @param damage             which damage it prevents

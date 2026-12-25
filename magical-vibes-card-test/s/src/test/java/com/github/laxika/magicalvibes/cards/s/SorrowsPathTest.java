@@ -1,8 +1,8 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.effect.GrantAdditionalBlockEffect;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GrantAdditionalBlockToTargetUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 
 import com.github.laxika.magicalvibes.cards.l.Lurker;
@@ -92,7 +92,7 @@ class SorrowsPathTest extends BaseCardTest {
         Permanent blockerB = addCreatureReady(player2, new Lurker());
         setupCombat(attackerA, attackerB, attackerC);
         gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, null,
-                new GrantAdditionalBlockToTargetUntilEndOfTurnEffect(1), blockerA.getId(), Duration.UNTIL_END_OF_TURN));
+                new GrantAdditionalBlockEffect(1), blockerA.getId(), Duration.UNTIL_END_OF_TURN));
         assignBlocker(blockerA, attackerA);
         assignBlocker(blockerA, attackerB);
         assignBlocker(blockerB, attackerC);

@@ -1,8 +1,8 @@
 package com.github.laxika.magicalvibes.cards.w;
 
 import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.model.effect.LosesStaticAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.SuppressStaticEffectUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.cards.o.OltecMatterweaver;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -90,7 +90,7 @@ class WorldwalkerHelmTest extends BaseCardTest {
     void doesNotAddMapWhenReplacementAbilityIsSuppressed() {
         addHelmAndMatterweaver();
         gd.addEffectOnPermanent("Test", null, player1.getId(),
-                new SuppressStaticEffectUntilEndOfTurnEffect(AddTokenCreationEffect.class),
+                new LosesStaticAbilitiesEffect(AddTokenCreationEffect.class),
                 findPermanent(player1, "Worldwalker Helm").getId(), Duration.UNTIL_END_OF_TURN);
 
         castCreatureAndChooseGnome();

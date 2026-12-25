@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.effect.CantBeSacrificedEffect;
 import com.github.laxika.magicalvibes.cards.a.AshayaSoulOfTheWild;
 import com.github.laxika.magicalvibes.cards.c.CosisTrickster;
 import com.github.laxika.magicalvibes.cards.d.DryadArbor;
@@ -20,7 +21,6 @@ import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
-import com.github.laxika.magicalvibes.model.effect.ControllerCantSacrificeTargetThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
@@ -330,7 +330,7 @@ class ScapeshiftTest extends BaseCardTest {
     void landThatCantBeSacrificedIsNotOffered() {
         List<Permanent> lands = setupLands(2);
         gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("Test", null, player1.getId(),
-                new ControllerCantSacrificeTargetThisTurnEffect(Subjects.target()), lands.getFirst().getId(), Duration.UNTIL_END_OF_TURN));
+                new CantBeSacrificedEffect(Subjects.you()), lands.getFirst().getId(), Duration.UNTIL_END_OF_TURN));
         setupLibraryWithLands();
         castScapeshift();
 

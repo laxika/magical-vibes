@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.k.KeenEyedArchers;
 import com.github.laxika.magicalvibes.model.Card;
@@ -41,6 +42,23 @@ class TadeasJuniperAscendantTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(tadeas.isTapped()).isFalse();
+
+        prepareDeclareBlockers(player1);
+        assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
+                gd.playerBattlefields.get(player2.getId()).indexOf(bears),
+                gd.playerBattlefields.get(player1.getId()).indexOf(tadeas)))))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("The restriction isn't an ability of the attacker, so it stays when the attacker loses all abilities")
+    void restrictionSurvivesLosingAllAbilities() {
+        Permanent tadeas = addCreatureReady(player1, new TadeasJuniperAscendant());
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+
+        declareAttackers(player1, List.of(0));
+        harness.passBothPriorities();
+        PermanentGrants.loseAllAbilitiesUntilEndOfTurn(gd, tadeas);
 
         prepareDeclareBlockers(player1);
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(

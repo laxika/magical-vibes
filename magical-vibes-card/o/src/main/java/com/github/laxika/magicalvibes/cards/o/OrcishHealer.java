@@ -1,10 +1,12 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.CantBeRegeneratedEffect;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.effect.PreventTargetCreatureRegenerationThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.RegenerateEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
@@ -19,7 +21,8 @@ public class OrcishHealer extends Card {
 
     public OrcishHealer() {
         addActivatedAbility(new ActivatedAbility(true, "{R}{R}",
-                List.of(new PreventTargetCreatureRegenerationThisTurnEffect()),
+                List.of(ApplyRuleToPermanentEffect.untilEndOfTurn(
+                        new CantBeRegeneratedEffect(), Subjects.target()).asHarmful()),
                 "{R}{R}, {T}: Target creature can't be regenerated this turn."));
 
         addActivatedAbility(new ActivatedAbility(true, "{B}{B}{R}",

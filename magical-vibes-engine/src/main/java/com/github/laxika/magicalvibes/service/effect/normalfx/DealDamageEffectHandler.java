@@ -31,7 +31,7 @@ import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyBoostCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
-import com.github.laxika.magicalvibes.model.effect.PreventTargetCreatureRegenerationThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.CantBeRegeneratedEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
@@ -190,7 +190,7 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
                 if (target == null) continue;
                 boolean anyTargetCreature = gameQueryService.isCreature(gameData, target);
                 if (e.preventRegenerationWithoutDamage() && anyTargetCreature) {
-                    gameData.addEffectOnPermanent(entry, new PreventTargetCreatureRegenerationThisTurnEffect(),
+                    gameData.addEffectOnPermanent(entry, new CantBeRegeneratedEffect(),
                             target.getId(), Duration.UNTIL_END_OF_TURN);
                 }
                 // "If that creature would die this turn": marked whether or not it is dealt damage.

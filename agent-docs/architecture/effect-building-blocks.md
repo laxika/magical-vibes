@@ -1013,8 +1013,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `attackOrBlock(condition, text)` (CR 508.1c, 509.1b), `CreaturesCantAttackUnlessPredicateEffect.youControl(exemption)`, `EnchantedPermanentCantActivateAbilitiesEffect.includingManaAbilities()` (CR 602.5).
   Run U: `MakeCreatureUnblockableEffect` over one permanent subject (`()` target, `self([Duration])`, `of(subject[, Duration])`,
   `targetPermanent(filter)`, `.byCreaturesYourOpponentsControl()`; a set refused, CR 611.2c), a floating rule for every duration (CR 613.11).
-  Any other "it [rule] this turn" about one permanent: `ApplyRuleToPermanentEffect` (a non-ability `GrantNonAbilityEffectEffect`,
-  CR 611.2a); a permanent's static rule about a set ("lethal damage dealt to creatures you control …", "Spiders you control can't be
+  Any other "it [rule] this turn" about one permanent: `ApplyRuleToPermanentEffect` (the static effect itself floats bare on it,
+  CR 611.2a, and its reader asks for floats; `FloatedRuleReaderTest`); a permanent's static rule about a set ("lethal damage dealt to creatures you control …", "Spiders you control can't be
   blocked by …", unquoted): a STATIC `GrantNonAbilityEffectEffect` over the set and its filter; a quoted ability or keyword they "have" is a
   `GrantEffectEffect`. Neither is lost when the affected permanent loses all abilities (CR 613.1f).
   Run G: `GoadTargetCreatureUntilNextTurnEffect.eachCreature(filter)` / `creaturesControlledBy(player)` / `creaturesTargetPlayerControls()` (a

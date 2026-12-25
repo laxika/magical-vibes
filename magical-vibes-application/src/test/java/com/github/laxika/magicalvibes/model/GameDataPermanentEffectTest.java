@@ -1,14 +1,18 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.LosesStaticAbilitiesEffect;
+import com.github.laxika.magicalvibes.model.effect.DamageToThisCantBePreventedOrRedirectedEffect;
+import com.github.laxika.magicalvibes.model.effect.CantBeRegeneratedEffect;
+import com.github.laxika.magicalvibes.model.effect.CanBlockAnyNumberOfCreaturesEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantAdditionalBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.AllowTargetCreatureToAdaptEffect;
 import com.github.laxika.magicalvibes.model.effect.AllowTargetPlayerToTargetSourceIgnoringShroudEffect;
-import com.github.laxika.magicalvibes.model.effect.CanBlockAnyNumberOfCreaturesUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBlockSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DampingEngineEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GrantAdditionalBlockToTargetUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.IgnoreSourceAuraEffectsUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
 import com.github.laxika.magicalvibes.model.effect.MustBlockSourceEffect;
@@ -67,13 +71,28 @@ class GameDataPermanentEffectTest {
     @Test
     @DisplayName("Additional blocks add up, and \"any number\" overrides the count")
     void additionalBlocksAddUp() {
-        on(creatureId, new GrantAdditionalBlockToTargetUntilEndOfTurnEffect(1), Duration.UNTIL_END_OF_TURN);
-        on(creatureId, new GrantAdditionalBlockToTargetUntilEndOfTurnEffect(2), Duration.UNTIL_END_OF_TURN);
+        on(creatureId, new GrantAdditionalBlockEffect(1), Duration.UNTIL_END_OF_TURN);
+        on(creatureId, new GrantAdditionalBlockEffect(2), Duration.UNTIL_END_OF_TURN);
         assertThat(gd.additionalBlocksThisTurn(creatureId)).isEqualTo(3);
 
-        on(creatureId, new CanBlockAnyNumberOfCreaturesUntilEndOfTurnEffect(), Duration.UNTIL_END_OF_TURN);
+        on(creatureId, new CanBlockAnyNumberOfCreaturesEffect(), Duration.UNTIL_END_OF_TURN);
         assertThat(gd.additionalBlocksThisTurn(creatureId)).isEqualTo(Integer.MAX_VALUE);
         assertThat(gd.additionalBlocksThisTurn(otherCreatureId)).isZero();
+    }
+
+    @Test
+    @DisplayName("Resolved rules against regenerating, preventing and an ability apply to their own permanent only")
+    void rulesApplyToTheirOwnPermanent() {
+        on(creatureId, new CantBeRegeneratedEffect(), Duration.UNTIL_END_OF_TURN);
+        on(creatureId, new DamageToThisCantBePreventedOrRedirectedEffect(), Duration.UNTIL_END_OF_TURN);
+        on(creatureId, new LosesStaticAbilitiesEffect(PreventDamageEffect.class), Duration.UNTIL_END_OF_TURN);
+
+        assertThat(gd.cantBeRegenerated(creatureId)).isTrue();
+        assertThat(gd.damageCantBePreventedOrRedirected(creatureId)).isTrue();
+        assertThat(gd.removesOwnStaticAbility(creatureId, PreventDamageEffect.class)).isTrue();
+        assertThat(gd.cantBeRegenerated(otherCreatureId)).isFalse();
+        assertThat(gd.damageCantBePreventedOrRedirected(otherCreatureId)).isFalse();
+        assertThat(gd.removesOwnStaticAbility(otherCreatureId, PreventDamageEffect.class)).isFalse();
     }
 
     @Test

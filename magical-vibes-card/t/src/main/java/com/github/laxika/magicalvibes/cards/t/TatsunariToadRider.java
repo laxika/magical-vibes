@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.effect.CanBeBlockedOnlyByFilterEffect;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -13,7 +15,6 @@ import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.MakeCreatureBlockableOnlyByFilterThisTurnEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -57,10 +58,10 @@ public class TatsunariToadRider extends Card {
                 false,
                 "{1}{G/U}",
                 List.of(
-                        new MakeCreatureBlockableOnlyByFilterThisTurnEffect(
-                                FLYING_OR_REACH, "creatures with flying or reach", true),
-                        new MakeCreatureBlockableOnlyByFilterThisTurnEffect(
-                                FLYING_OR_REACH, "creatures with flying or reach")),
+                        ApplyRuleToPermanentEffect.untilEndOfTurn(new CanBeBlockedOnlyByFilterEffect(
+                                FLYING_OR_REACH, "creatures with flying or reach"), Subjects.source()),
+                        ApplyRuleToPermanentEffect.untilEndOfTurn(new CanBeBlockedOnlyByFilterEffect(
+                                FLYING_OR_REACH, "creatures with flying or reach"), Subjects.target())),
                 "{1}{G/U}: Tatsunari and target Frog you control can't be blocked this turn except by creatures with flying or reach.",
                 new ControlledPermanentPredicateTargetFilter(
                         FROG, "Target must be a Frog you control")));

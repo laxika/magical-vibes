@@ -1,9 +1,11 @@
 package com.github.laxika.magicalvibes.cards.y;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.GrantAdditionalBlockEffect;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantAdditionalBlockToTargetUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledByDefendingPlayerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -25,6 +27,7 @@ public class Yare extends Card {
                         new PermanentControlledByDefendingPlayerPredicate())),
                 "Target must be a creature defending player controls"))
                 .addSpellEffect(BoostEffect.target(POWER_BOOST, TOUGHNESS_BOOST))
-                .addSpellEffect(new GrantAdditionalBlockToTargetUntilEndOfTurnEffect(ADDITIONAL_BLOCKS));
+                .addSpellEffect(ApplyRuleToPermanentEffect.untilEndOfTurn(
+                        new GrantAdditionalBlockEffect(ADDITIONAL_BLOCKS), Subjects.target()));
     }
 }

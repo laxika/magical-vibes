@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.effect.CanBeBlockedOnlyByFilterEffect;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -7,7 +9,6 @@ import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.ChoosePlayerEffect;
-import com.github.laxika.magicalvibes.model.effect.MakeCreatureBlockableOnlyByFilterThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.MayPayLifeOrEntersTappedEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledByPlayersPredicate;
@@ -34,9 +35,10 @@ public class TheBlackGate extends Card {
                 "{1}{B}",
                 List.of(new ChoosePlayerEffect(Subjects.matching(Subjects.eachPlayer(), new PlayerHasMostLifePredicate()),
                                 "a player with the most life or tied for most life"),
-                        new MakeCreatureBlockableOnlyByFilterThisTurnEffect(new PermanentNotPredicate(
+                        ApplyRuleToPermanentEffect.untilEndOfTurn(
+                                new CanBeBlockedOnlyByFilterEffect(new PermanentNotPredicate(
                                 new PermanentControlledByPlayersPredicate(Subjects.playersThisWay(StepKind.CHOOSE))),
-                                "creatures not controlled by the chosen player")),
+                                "creatures not controlled by the chosen player"), Subjects.target())),
                 "{1}{B}, {T}: Choose a player with the most life or tied for most life. Target creature can't be blocked by creatures that player controls this turn.",
                 TargetFilters.creature()));
     }

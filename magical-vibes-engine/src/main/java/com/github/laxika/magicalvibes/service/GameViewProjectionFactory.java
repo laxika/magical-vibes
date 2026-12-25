@@ -386,6 +386,7 @@ public class GameViewProjectionFactory {
                     List<GrantedEffectAttribution> attributions =
                             new ArrayList<>(explained.grantedEffectAttributions());
                     attributions.addAll(gameQueryService.attachedRestrictionAttributions(data, p));
+                    attributions.addAll(gameQueryService.floatingRestrictionAttributions(data, p));
                     List<GrantedAbilityText> grantedAbilities = grantedAbilityViewFactory.create(
                             data, p, bonus, attributions,
                             data.hasFloatingEffectOnPermanent(p.getId(), CantBeBlockedEffect.class));

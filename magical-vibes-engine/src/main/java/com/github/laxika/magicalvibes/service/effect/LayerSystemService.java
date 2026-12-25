@@ -63,7 +63,7 @@ import com.github.laxika.magicalvibes.model.effect.GrantSupertypeUntilEndOfTurnE
 import com.github.laxika.magicalvibes.model.effect.LoseAllCreatureTypesEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseAllLandTypesEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
-import com.github.laxika.magicalvibes.model.effect.SuppressStaticEffectUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.LosesStaticAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.PrimevalCounterEffect;
 import com.github.laxika.magicalvibes.model.effect.NonbasicLandsBecomeTypeEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
@@ -3569,7 +3569,7 @@ public class LayerSystemService {
                             state.removeProtectionColors(Set.of(remove.color()), instance.timestamp());
                     case RemoveAllProtectionUntilEndOfTurnEffect ignored ->
                             state.removeAllProtection(instance.timestamp());
-                    case SuppressStaticEffectUntilEndOfTurnEffect remove ->
+                    case LosesStaticAbilitiesEffect remove ->
                             state.removeStaticAbilities(remove.effectType());
                     case GrantKeywordEffect grant -> {
                         state.addKeywords(grant.keywords(), instance.timestamp());

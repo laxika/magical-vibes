@@ -1,11 +1,13 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.CanBeBlockedOnlyByFilterEffect;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.effect.MakeCreatureBlockableOnlyByFilterThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -31,8 +33,9 @@ public class SpeedYoungAvenger extends Card {
 
         target(targetFilter).addTrigger(Triggers.youCastSpell()
                         .withFilter(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))),
-                UnlessPaysEffect.youMayPay("{1}", new QueueReflexiveAbilityEffect(new MakeCreatureBlockableOnlyByFilterThisTurnEffect(
-                                hasteCreatures,
-                                "creatures with haste"))).withPrompt("Pay {1} to make target creature with haste blockable only by creatures with haste?"));
+                UnlessPaysEffect.youMayPay("{1}", new QueueReflexiveAbilityEffect(
+                        ApplyRuleToPermanentEffect.untilEndOfTurn(new CanBeBlockedOnlyByFilterEffect(
+                                hasteCreatures, "creatures with haste"), Subjects.target()))).withPrompt(
+                        "Pay {1} to make target creature with haste blockable only by creatures with haste?"));
     }
 }

@@ -3818,6 +3818,39 @@ class GameQueryServiceTest {
     }
 
     @Nested
+    @DisplayName("resolved \"can't be sacrificed\" rules")
+    class ResolvedSacrificeRules {
+
+        @Test
+        @DisplayName("bind whoever controls the permanent, even after it loses all abilities")
+        void bindEverybody() {
+            Permanent creature = addPermanent(player1Id, createCreature("Grizzly Bears", 2, 2, CardColor.GREEN));
+            gd.addEffectOnPermanent("Rule", null, player2Id, new CantBeSacrificedEffect(), creature.getId(),
+                    Duration.UNTIL_END_OF_TURN);
+            gd.addEffectOnPermanent("Loss", null, player2Id, new LosesAllAbilitiesEffect(Subjects.target()),
+                    creature.getId(), Duration.UNTIL_END_OF_TURN);
+
+            assertThat(gqs.cantBeSacrificed(gd, creature)).isTrue();
+            assertThat(gqs.floatingRestrictionAttributions(gd, creature)).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("\"you can't sacrifice it\" binds only the effect's controller, so the permanent's view doesn't show it")
+        void youBindsTheEffectsController() {
+            Permanent own = addPermanent(player1Id, createCreature("Grizzly Bears", 2, 2, CardColor.GREEN));
+            Permanent other = addPermanent(player2Id, createCreature("Grizzly Bears", 2, 2, CardColor.GREEN));
+            for (Permanent creature : List.of(own, other)) {
+                gd.addEffectOnPermanent("Rule", null, player1Id, new CantBeSacrificedEffect(Subjects.you()),
+                        creature.getId(), Duration.UNTIL_END_OF_TURN);
+            }
+
+            assertThat(gqs.cantBeSacrificed(gd, own)).isTrue();
+            assertThat(gqs.cantBeSacrificed(gd, other)).isFalse();
+            assertThat(gqs.floatingRestrictionAttributions(gd, own)).isEmpty();
+        }
+    }
+
+    @Nested
     @DisplayName("attached permanent restrictions")
     class AttachedPermanentRestrictions {
 

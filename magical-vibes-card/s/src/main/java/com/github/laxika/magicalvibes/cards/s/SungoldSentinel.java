@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.effect.CanBeBlockedOnlyByFilterEffect;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
@@ -8,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.ChooseColorAtResolutionEffect
 import com.github.laxika.magicalvibes.model.effect.ClearChosenColorEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantControllerAndPermanentsHexproofFromColorsEffect;
-import com.github.laxika.magicalvibes.model.effect.MakeCreatureBlockableOnlyByFilterThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasChosenSpellColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
@@ -31,9 +32,9 @@ public class SungoldSentinel extends Card {
                 List.of(
                         new ChooseColorAtResolutionEffect(),
                         GrantControllerAndPermanentsHexproofFromColorsEffect.chosenColor(Subjects.source()),
-                        new MakeCreatureBlockableOnlyByFilterThisTurnEffect(
+                        ApplyRuleToPermanentEffect.untilEndOfTurn(new CanBeBlockedOnlyByFilterEffect(
                                 new PermanentNotPredicate(new PermanentHasChosenSpellColorPredicate()),
-                                "creatures that aren't the chosen color", true),
+                                "creatures that aren't the chosen color"), Subjects.source()),
                         new ClearChosenColorEffect()),
                 "Coven — {1}{W}: Choose a color. This creature gains hexproof from that color until end of turn "
                         + "and can't be blocked by creatures of that color this turn. Activate only if you control "

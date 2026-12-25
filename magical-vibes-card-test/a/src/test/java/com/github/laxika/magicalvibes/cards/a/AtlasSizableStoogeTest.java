@@ -1,8 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.effect.GrantAdditionalBlockEffect;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GrantAdditionalBlockToTargetUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -57,7 +57,7 @@ class AtlasSizableStoogeTest extends BaseCardTest {
     void blockingMultipleCreaturesGainsLifeOnce() {
         Permanent atlas = addCreatureReady(player1, new AtlasSizableStooge());
         gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, null,
-                new GrantAdditionalBlockToTargetUntilEndOfTurnEffect(1), atlas.getId(), Duration.UNTIL_END_OF_TURN));
+                new GrantAdditionalBlockEffect(1), atlas.getId(), Duration.UNTIL_END_OF_TURN));
         addCreatureReady(player2, new GrizzlyBears());
         addCreatureReady(player2, new GrizzlyBears());
         int startingLife = gd.playerLifeTotals.get(player1.getId());

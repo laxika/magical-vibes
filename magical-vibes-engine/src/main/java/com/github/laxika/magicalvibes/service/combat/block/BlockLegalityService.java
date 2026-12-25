@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.AttackOrBlockRestrictionEffec
 import com.github.laxika.magicalvibes.model.effect.BlockabilityPermissionEffect;
 import com.github.laxika.magicalvibes.model.effect.BlockabilityRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.BlockingRestrictionEffect;
-import com.github.laxika.magicalvibes.model.effect.CanBeBlockedOnlyByFilterEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBlockCreaturesWithPowerGreaterOrEqualToOwnToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -390,11 +389,6 @@ public class BlockLegalityService {
         if (pairRestrictionDenial != null) {
             return pairRestrictionDenial;
         }
-        for (CanBeBlockedOnlyByFilterEffect restriction : gameData.blockRestrictions(attacker.getId())) {
-            if (!predicateEvaluationService.matchesPermanentPredicate(gameData, blocker, restriction.blockerPredicate())) {
-                return new BlockDenial(BlockDenial.Reason.ATTACKER_LIMITED_TO_BLOCKERS, restriction.allowedBlockersDescription());
-            }
-        }
         for (FloatingContinuousEffect restriction
                 : gameData.floatingEffectsOnPermanent(attacker.getId(), RagingRiverEffect.class)) {
             if (!gameQueryService.hasKeyword(gameData, blocker, Keyword.FLYING)
@@ -585,6 +579,11 @@ public class BlockLegalityService {
             if (effect instanceof BlockabilityRestrictionEffect restriction) {
                 restrictions.add(new AttackerRestriction(attacker, restriction));
             }
+        }
+        // A resolution's rule about the attacker is no ability of it, so losing abilities leaves it.
+        for (FloatingContinuousEffect rule
+                : gameData.floatingEffectsOnPermanent(attacker.getId(), BlockabilityRestrictionEffect.class)) {
+            restrictions.add(new AttackerRestriction(attacker, (BlockabilityRestrictionEffect) rule.effect()));
         }
         for (Permanent source : context.attachedTo(attacker)) {
             if (!source.isFaceDown() && !gameQueryService.hasLostPrintedAbilities(gameData, source)) {

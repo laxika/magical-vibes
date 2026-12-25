@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.CantBeRegeneratedEffect;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.PreventTargetCreatureRegenerationThisTurnEffect;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -14,9 +16,11 @@ public class LimDLsCohort extends Card {
         // Whenever this creature blocks or becomes blocked by a creature, that creature
         // can't be regenerated this turn. The combat opponent is carried as the trigger's
         // (non-targeting) target.
-        addTrigger(Triggers.blocks(), new PreventTargetCreatureRegenerationThisTurnEffect());
+        addTrigger(Triggers.blocks(), ApplyRuleToPermanentEffect.untilEndOfTurn(
+                new CantBeRegeneratedEffect(), Subjects.target()).asHarmful());
         addTrigger(Triggers.becomesBlocked(),
                 TriggerOptions.EACH_BLOCKER,
-                new PreventTargetCreatureRegenerationThisTurnEffect());
+                ApplyRuleToPermanentEffect.untilEndOfTurn(
+                        new CantBeRegeneratedEffect(), Subjects.target()).asHarmful());
     }
 }

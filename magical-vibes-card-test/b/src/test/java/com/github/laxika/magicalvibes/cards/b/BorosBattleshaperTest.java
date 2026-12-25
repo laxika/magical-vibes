@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.m.MazeBehemoth;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -33,7 +34,7 @@ class BorosBattleshaperTest extends BaseCardTest {
         decline();
         harness.passBothPriorities();
 
-        assertThat(gqs.hasActiveStaticEffectIncludingGranted(gd, bears, MustAttackEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(bears.getId(), MustAttackEffect.class)).isTrue();
 
     }
 
@@ -48,7 +49,7 @@ class BorosBattleshaperTest extends BaseCardTest {
         decline();
         harness.passBothPriorities();
 
-        assertThat(gqs.hasActiveStaticEffectIncludingGranted(gd, bears, MustBlockEachCombatEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(bears.getId(), MustBlockEachCombatEffect.class)).isTrue();
 
     }
 
@@ -105,8 +106,8 @@ class BorosBattleshaperTest extends BaseCardTest {
         chooseTarget(locked.getId());
         harness.passBothPriorities();
 
-        assertThat(gqs.hasActiveStaticEffectIncludingGranted(gd, forced, MustAttackEffect.class)).isTrue();
-        assertThat(gqs.hasActiveStaticEffectIncludingGranted(gd, locked, MustAttackEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(forced.getId(), MustAttackEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(locked.getId(), MustAttackEffect.class)).isFalse();
 
         int lockedIndex = gd.playerBattlefields.get(player1.getId()).indexOf(locked);
 
@@ -145,7 +146,7 @@ class BorosBattleshaperTest extends BaseCardTest {
         decline();
         harness.passBothPriorities();
 
-        assertThat(gqs.hasActiveStaticEffectIncludingGranted(gd, bears, MustAttackEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(bears.getId(), MustAttackEffect.class)).isTrue();
     }
 
     @Test
@@ -272,6 +273,36 @@ class BorosBattleshaperTest extends BaseCardTest {
 
         assertThatThrownBy(() -> declareAttackers(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("The first target must still attack after losing all abilities, since the requirement is no ability of it")
+    void requirementSurvivesLosingAllAbilities() {
+        Permanent creature = addCreatureReady(player1, new MazeBehemoth());
+        addCreatureReady(player1, new BorosBattleshaper());
+
+        advanceToCombat(player1);
+        chooseTarget(creature.getId());
+        decline();
+        harness.passBothPriorities();
+        PermanentGrants.loseAllAbilitiesUntilEndOfTurn(gd, creature);
+
+        assertThatThrownBy(() -> declareAttackers(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("With only the second target chosen, no creature is required to attack or block")
+    void secondTargetAloneIsNotRequiredToAttack() {
+        Permanent locked = addCreatureReady(player1, new MazeBehemoth());
+        addCreatureReady(player1, new BorosBattleshaper());
+
+        advanceToCombat(player1);
+        decline();
+        chooseTarget(locked.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.floatingEffectsOfTypes(MustAttackEffect.class, MustBlockEachCombatEffect.class)).isEmpty();
     }
 
     @Test

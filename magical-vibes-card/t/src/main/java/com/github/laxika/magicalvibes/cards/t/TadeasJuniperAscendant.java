@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -9,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CantBeBlockedByCreaturesMatch
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToTargetUntilEndOfCombatEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
@@ -36,10 +36,9 @@ public class TadeasJuniperAscendant extends Card {
                                 new PermanentHasKeywordPredicate(Keyword.REACH)))),
                 SequenceEffect.of(
                         new UntapPermanentsEffect(Subjects.target()),
-                        new GrantStaticEffectToTargetUntilEndOfCombatEffect(
-                                new CantBeBlockedByCreaturesMatchingPredicateEffect(
+                        ApplyRuleToPermanentEffect.untilEndOfCombat(new CantBeBlockedByCreaturesMatchingPredicateEffect(
                                         new PermanentNotPredicate(
-                                                new PermanentPowerAtMostSourcePowerPredicate())))));
+                                                new PermanentPowerAtMostSourcePowerPredicate())), Subjects.target())));
 
         addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer(),
                 new DrawCardEffect(1));

@@ -55,6 +55,8 @@ public final class CombatHelper {
             }
         }
         declaredStaticEffects.addAll(gameQueryService.computeStaticBonus(gameData, attacker).grantedEffects());
+        gameData.floatingEffectsOnPermanent(attacker.getId(), BlockabilityRestrictionEffect.class)
+                .forEach(rule -> declaredStaticEffects.add(rule.effect()));
         for (CardEffect effect : declaredStaticEffects) {
             if (effect instanceof BlockabilityRestrictionEffect restriction
                     && unblockableByDefender(gameQueryService, predicateEvaluationService, gameData, attacker,

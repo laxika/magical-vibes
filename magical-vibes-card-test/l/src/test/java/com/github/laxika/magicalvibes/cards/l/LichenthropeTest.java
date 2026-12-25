@@ -1,10 +1,10 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.model.effect.DamageToThisCantBePreventedOrRedirectedEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 
 import com.github.laxika.magicalvibes.model.effect.Duration;
 
-import com.github.laxika.magicalvibes.model.effect.DamageToTargetCreatureCantBePreventedOrRedirectedThisTurnEffect;
 
 import com.github.laxika.magicalvibes.cards.f.Fireblast;
 import com.github.laxika.magicalvibes.cards.m.MeliraSylvokOutcast;
@@ -103,7 +103,7 @@ class LichenthropeTest extends BaseCardTest {
     @DisplayName("Damage replacement still applies when damage cannot be prevented")
     void unpreventableDamageIsReplacedWithCounters() {
         Permanent lichenthrope = harness.addToBattlefieldAndReturn(player2, new Lichenthrope());
-        gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, null, new DamageToTargetCreatureCantBePreventedOrRedirectedThisTurnEffect(), lichenthrope.getId(), Duration.UNTIL_END_OF_TURN));
+        gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, null, new DamageToThisCantBePreventedOrRedirectedEffect(), lichenthrope.getId(), Duration.UNTIL_END_OF_TURN));
         harness.setHand(player1, List.of(new Fireblast()));
         harness.addMana(player1, ManaColor.RED, 6);
 

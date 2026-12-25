@@ -336,7 +336,7 @@ public final class LayerClassifier {
         map.put(RemoveKeywordEffect.class, fixed(Layer.L6_ABILITIES));
         map.put(RemoveAllLandwalkAbilitiesEffect.class, fixed(Layer.L6_ABILITIES));
         map.put(RemoveAllProtectionUntilEndOfTurnEffect.class, fixed(Layer.L6_ABILITIES));
-        map.put(com.github.laxika.magicalvibes.model.effect.SuppressStaticEffectUntilEndOfTurnEffect.class,
+        map.put(com.github.laxika.magicalvibes.model.effect.LosesStaticAbilitiesEffect.class,
                 fixed(Layer.L6_ABILITIES));
         map.put(CountAsCreaturesEffect.class, fixed(Layer.L6_ABILITIES));
         map.put(AllCreaturesAreTokensEffect.class, fixed(Layer.L6_ABILITIES));

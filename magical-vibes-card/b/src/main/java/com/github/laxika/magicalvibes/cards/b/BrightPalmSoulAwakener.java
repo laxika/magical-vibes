@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.CanBeBlockedOnlyByFilterEffect;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -9,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DoublePlusOneCountersOnTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
-import com.github.laxika.magicalvibes.model.effect.MakeCreatureBlockableOnlyByFilterThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -32,9 +34,9 @@ public class BrightPalmSoulAwakener extends Card {
     public BrightPalmSoulAwakener() {
         CardEffect attackTrigger = SequenceEffect.of(
                 new DoublePlusOneCountersOnTargetCreatureEffect(),
-                new MakeCreatureBlockableOnlyByFilterThisTurnEffect(
+                ApplyRuleToPermanentEffect.untilEndOfTurn(new CanBeBlockedOnlyByFilterEffect(
                         new PermanentPowerAtLeastPredicate(3),
-                        "creatures with power 3 or greater"));
+                        "creatures with power 3 or greater"), Subjects.target()));
         addTrigger(Triggers.attacks(), attackTrigger);
 
         PermanentPredicate anotherCreature = new PermanentAllOfPredicate(List.of(

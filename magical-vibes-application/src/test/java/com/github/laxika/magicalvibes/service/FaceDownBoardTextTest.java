@@ -119,6 +119,20 @@ class FaceDownBoardTextTest extends BaseCardTest {
                     new GrantedAbilityView("Can't be sacrificed", Permanent.FACE_DOWN_PERMANENT));
             assertHiddenFrom(player2, angel.getCard(), survivalist.getCard());
         }
+
+        @Test
+        @DisplayName("A rule a face-down permanent's ability made names it to its controller only")
+        void ruleNamesItsSourceToItsController() {
+            harness.inMutationScope(() -> gd.addFloatingEffect(FloatingContinuousEffect.onPermanent(
+                    Permanent.FACE_DOWN_PERMANENT, angel.getId(), player1.getId(), new CantBeSacrificedEffect(),
+                    bears.getId(), Duration.UNTIL_END_OF_TURN)));
+
+            assertThat(viewOf(player1).grantedAbilities()).containsExactly(
+                    new GrantedAbilityView("Can't be sacrificed", ANGEL));
+            assertThat(viewOf(player2).grantedAbilities()).containsExactly(
+                    new GrantedAbilityView("Can't be sacrificed", Permanent.FACE_DOWN_PERMANENT));
+            assertHiddenFrom(player2, angel.getCard());
+        }
     }
 
     @Nested

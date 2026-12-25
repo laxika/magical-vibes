@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.effect.CantBeSacrificedEffect;
 import com.github.laxika.magicalvibes.model.effect.SpellLimitScope;
 import com.github.laxika.magicalvibes.model.effect.LimitSpellsPerTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
@@ -97,7 +98,6 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.ControllerCantSacrificeTargetThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.MultiplyDamageFromSourcesEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -1960,25 +1960,25 @@ class RunedTerrorTest extends BaseCardTest {
         UUID ownEquipment = UUID.randomUUID();
         UUID otherEquipment = UUID.randomUUID();
         gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("Test", null, player1.getId(),
-                new ControllerCantSacrificeTargetThisTurnEffect(Subjects.target()), ownCreature, Duration.UNTIL_END_OF_TURN));
+                new CantBeSacrificedEffect(Subjects.you()), ownCreature, Duration.UNTIL_END_OF_TURN));
         gd.addDelayedAbility(controlLossUnattach(player1, source, ownEquipment));
         gs.advanceStep(gd);
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("Test", null, player2.getId(),
-                new ControllerCantSacrificeTargetThisTurnEffect(Subjects.target()), otherCreature, Duration.UNTIL_END_OF_TURN));
+                new CantBeSacrificedEffect(Subjects.you()), otherCreature, Duration.UNTIL_END_OF_TURN));
         var otherUnattach = gd.addDelayedAbility(controlLossUnattach(player2, source, otherEquipment));
         gs.advanceStep(gd);
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
-        assertThat(gd.hasFloatingEffectOnPermanent(ownCreature, ControllerCantSacrificeTargetThisTurnEffect.class))
+        assertThat(gd.hasFloatingEffectOnPermanent(ownCreature, CantBeSacrificedEffect.class))
                 .isFalse();
-        assertThat(gd.hasFloatingEffectOnPermanent(otherCreature, ControllerCantSacrificeTargetThisTurnEffect.class))
+        assertThat(gd.hasFloatingEffectOnPermanent(otherCreature, CantBeSacrificedEffect.class))
                 .isTrue();
         assertThat(gd.temporaryGlobalTriggeredAbilities).containsExactly(otherUnattach);
 
         harness.passUntil(player2, TurnStep.CLEANUP);
-        assertThat(gd.hasFloatingEffectOnPermanent(otherCreature, ControllerCantSacrificeTargetThisTurnEffect.class))
+        assertThat(gd.hasFloatingEffectOnPermanent(otherCreature, CantBeSacrificedEffect.class))
                 .isFalse();
         assertThat(gd.temporaryGlobalTriggeredAbilities).isEmpty();
     }

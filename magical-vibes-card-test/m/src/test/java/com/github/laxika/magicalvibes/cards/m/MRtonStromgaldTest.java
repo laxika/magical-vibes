@@ -1,8 +1,8 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.model.effect.GrantAdditionalBlockEffect;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GrantAdditionalBlockToTargetUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 
 import com.github.laxika.magicalvibes.cards.b.BalduvianBears;
@@ -224,7 +224,7 @@ class MRtonStromgaldTest extends BaseCardTest {
         addCreatureReady(player1, new BalduvianBears()).setAttacking(true);
         Permanent marton = addCreatureReady(player2, new MRtonStromgald());
         gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, null,
-                new GrantAdditionalBlockToTargetUntilEndOfTurnEffect(1), marton.getId(), Duration.UNTIL_END_OF_TURN));
+                new GrantAdditionalBlockEffect(1), marton.getId(), Duration.UNTIL_END_OF_TURN));
         Permanent bear = addCreatureReady(player2, new BalduvianBears());
 
         prepareDeclareBlockers();

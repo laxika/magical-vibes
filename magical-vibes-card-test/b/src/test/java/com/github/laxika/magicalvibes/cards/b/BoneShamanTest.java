@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
-import com.github.laxika.magicalvibes.model.effect.PreventRegenerationOfCreaturesDamagedBySourceThisTurnEffect;
 
+import com.github.laxika.magicalvibes.model.effect.CreaturesDamagedBySourceCantBeRegeneratedEffect;
 import com.github.laxika.magicalvibes.cards.o.OrcishCannoneers;
 import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
 import com.github.laxika.magicalvibes.cards.w.WallOfShields;
@@ -151,14 +151,14 @@ class BoneShamanTest extends BaseCardTest {
         Permanent shaman = addCreatureReady(player1, new BoneShaman());
         activateAbility();
         assertThat(gqs.currentStaticEffectsOfType(gd, shaman,
-                PreventRegenerationOfCreaturesDamagedBySourceThisTurnEffect.class)).isNotEmpty();
+                CreaturesDamagedBySourceCantBeRegeneratedEffect.class)).isNotEmpty();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
         assertThat(gqs.currentStaticEffectsOfType(gd, shaman,
-                PreventRegenerationOfCreaturesDamagedBySourceThisTurnEffect.class)).isEmpty();
+                CreaturesDamagedBySourceCantBeRegeneratedEffect.class)).isEmpty();
     }
 
     private void activateAbility() {

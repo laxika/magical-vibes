@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.effect.CanBeBlockedOnlyByFilterEffect;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LuckBobblehead;
 import com.github.laxika.magicalvibes.cards.r.RagingGoblin;
@@ -64,9 +65,9 @@ class AgilityBobbleheadTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, stolen, Keyword.HASTE)).isFalse();
-        assertThat(gd.blockRestrictions(stolen.getId())).isEmpty();
+        assertThat(gd.floatingEffectsOnPermanent(stolen.getId(), CanBeBlockedOnlyByFilterEffect.class)).isEmpty();
         assertThat(gqs.hasKeyword(gd, kept, Keyword.HASTE)).isTrue();
-        assertThat(gd.blockRestrictions(kept.getId())).hasSize(1);
+        assertThat(gd.floatingEffectsOnPermanent(kept.getId(), CanBeBlockedOnlyByFilterEffect.class)).hasSize(1);
     }
 
     @Test
@@ -243,8 +244,8 @@ class AgilityBobbleheadTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, first, Keyword.HASTE)).isTrue();
         assertThat(gqs.hasKeyword(gd, second, Keyword.HASTE)).isTrue();
-        assertThat(gd.blockRestrictions(first.getId())).hasSize(1);
-        assertThat(gd.blockRestrictions(second.getId())).hasSize(1);
+        assertThat(gd.floatingEffectsOnPermanent(first.getId(), CanBeBlockedOnlyByFilterEffect.class)).hasSize(1);
+        assertThat(gd.floatingEffectsOnPermanent(second.getId(), CanBeBlockedOnlyByFilterEffect.class)).hasSize(1);
     }
 
     @Test
@@ -262,7 +263,7 @@ class AgilityBobbleheadTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, second, Keyword.HASTE)).isTrue();
-        assertThat(gd.blockRestrictions(second.getId())).hasSize(1);
+        assertThat(gd.floatingEffectsOnPermanent(second.getId(), CanBeBlockedOnlyByFilterEffect.class)).hasSize(1);
     }
 
     @Test
@@ -291,7 +292,7 @@ class AgilityBobbleheadTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, creature, Keyword.HASTE)).isTrue();
-        assertThat(gd.blockRestrictions(creature.getId())).hasSize(1);
+        assertThat(gd.floatingEffectsOnPermanent(creature.getId(), CanBeBlockedOnlyByFilterEffect.class)).hasSize(1);
 
         gd.interaction.clearAwaitingInput();
         harness.forceStep(TurnStep.END_STEP);
@@ -299,6 +300,6 @@ class AgilityBobbleheadTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.UPKEEP);
 
         assertThat(gqs.hasKeyword(gd, creature, Keyword.HASTE)).isFalse();
-        assertThat(gd.blockRestrictions(creature.getId())).isEmpty();
+        assertThat(gd.floatingEffectsOnPermanent(creature.getId(), CanBeBlockedOnlyByFilterEffect.class)).isEmpty();
     }
 }

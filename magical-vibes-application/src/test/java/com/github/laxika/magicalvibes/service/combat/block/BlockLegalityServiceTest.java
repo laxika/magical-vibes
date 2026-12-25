@@ -1,5 +1,15 @@
 package com.github.laxika.magicalvibes.service.combat.block;
 
+import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
+import com.github.laxika.magicalvibes.service.combat.CombatHelper;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentPowerAtMostSourcePowerPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
+import com.github.laxika.magicalvibes.model.effect.CantBeBlockedIfDefenderControlsMatchingPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.CantBeBlockedByCreaturesMatchingPredicateEffect;
+import com.github.laxika.magicalvibes.model.effect.CanBeBlockedOnlyByFilterEffect;
+import com.github.laxika.magicalvibes.model.effect.BlockabilityRestrictionEffect;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -250,5 +260,63 @@ class BlockLegalityServiceTest extends BaseCardTest {
         assertThat(bls.canBlock(context, glider)).isFalse();
         assertThat(bls.canBlock(context, drone)).isFalse();
         assertThat(bls.canBlock(context, zombies)).isFalse();
+    }
+
+    @Test
+    @DisplayName("A resolved \"can't be blocked except by\" rule limits the blockers, even after the attacker loses all abilities")
+    void resolvedOnlyByRuleLimitsBlockers() {
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        Permanent zombies = addCreatureReady(player2, new ScatheZombies());
+        Permanent glider = addCreatureReady(player2, new TrainingDrone());
+        rule(attacker, new CanBeBlockedOnlyByFilterEffect(new PermanentIsArtifactPredicate(), "artifact creatures"));
+        PermanentGrants.loseAllAbilitiesUntilEndOfTurn(gd, attacker);
+
+        List<Permanent> defenders = gd.playerBattlefields.get(player2.getId());
+        assertThat(bls.getBlockingIllegalityReason(gd, zombies, attacker, defenders).orElseThrow().renderPublic())
+                .contains("artifact creatures");
+        assertThat(bls.getBlockingIllegalityReason(gd, glider, attacker, defenders)
+                .filter(reason -> reason.renderPublic().contains("artifact creatures"))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A resolved \"can't be blocked by creatures with greater power\" rule compares with the attacker's power as blockers are declared")
+    void resolvedPowerRuleReadsTheAttackersPower() {
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
+        rule(attacker, new CantBeBlockedByCreaturesMatchingPredicateEffect(
+                new PermanentNotPredicate(new PermanentPowerAtMostSourcePowerPredicate())));
+        List<Permanent> defenders = gd.playerBattlefields.get(player2.getId());
+
+        assertThat(bls.canBlockAttacker(gd, blocker, attacker, defenders)).isTrue();
+
+        gd.addPowerToughnessBoost("test", blocker, 1, 0);
+
+        assertThat(bls.canBlockAttacker(gd, blocker, attacker, defenders)).isFalse();
+    }
+
+    @Test
+    @DisplayName("A resolved \"can't be blocked as long as defending player controls a land\" rule is judged with the board")
+    void resolvedDefenderRuleReadsTheDefendersBoard() {
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
+        rule(attacker, new CantBeBlockedIfDefenderControlsMatchingPermanentEffect(new PermanentIsLandPredicate()));
+        List<Permanent> defenders = gd.playerBattlefields.get(player2.getId());
+
+        assertThat(bls.canBlockAttacker(gd, blocker, attacker, defenders)).isTrue();
+        assertThat(unblockableByDefender(attacker, defenders)).isFalse();
+
+        harness.addToBattlefield(player2, new Forest());
+
+        assertThat(bls.canBlockAttacker(gd, blocker, attacker, defenders)).isFalse();
+        assertThat(unblockableByDefender(attacker, defenders)).isTrue();
+    }
+
+    private boolean unblockableByDefender(Permanent attacker, List<Permanent> defenders) {
+        return CombatHelper.isCantBeBlockedDueToDefenderCondition(gqs, new PredicateEvaluationService(gqs), gd,
+                attacker, defenders);
+    }
+
+    private void rule(Permanent creature, BlockabilityRestrictionEffect rule) {
+        gd.addEffectOnPermanent("test", null, player1.getId(), rule, creature.getId(), Duration.UNTIL_END_OF_TURN);
     }
 }

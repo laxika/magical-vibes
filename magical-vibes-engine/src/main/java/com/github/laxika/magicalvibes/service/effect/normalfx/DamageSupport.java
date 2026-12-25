@@ -40,7 +40,7 @@ import com.github.laxika.magicalvibes.model.effect.CrumblingSanctuaryDamageRepla
 import com.github.laxika.magicalvibes.model.effect.DralnuDamageReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.NefariousLichDamageReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.PreventTargetCreatureRegenerationThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.CantBeRegeneratedEffect;
 import com.github.laxika.magicalvibes.model.effect.RedirectAllCreatureDamageToControllerEffect;
 import com.github.laxika.magicalvibes.model.rules.DamageDealtEvent;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
@@ -1131,7 +1131,7 @@ public class DamageSupport {
 
     /** "It can't be regenerated this turn": the damage's rider, an effect on the creature until end of turn. */
     private static void cantBeRegeneratedThisTurn(GameData gameData, StackEntry entry, Permanent creature) {
-        gameData.addEffectOnPermanent(entry, new PreventTargetCreatureRegenerationThisTurnEffect(), creature.getId(),
+        gameData.addEffectOnPermanent(entry, new CantBeRegeneratedEffect(), creature.getId(),
                 Duration.UNTIL_END_OF_TURN);
     }
 

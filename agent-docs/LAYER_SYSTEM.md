@@ -537,11 +537,13 @@ ability) is a floating effect on the permanent (`GameData.grantAbilityToPermanen
 timestamp order (CR 613.1f, 613.7): a triggered ability as `GrantTriggeredAbilityEffect`, each effect of a static one as
 `GrantEffectEffect`, an activated one as `GrantActivatedAbilityEffect` (`Subjects.target()`). "Loses all abilities"
 (`LosesAllAbilitiesEffect`) and the removal of one kind of static ability ("loses 'prevent all damage…'", "loses all
-'bands with other' abilities": the `SuppressStaticEffect…` records as payloads) are floating layer-6 effects too, so a
+'bands with other' abilities": `LosesStaticAbilitiesEffect` as the payload) are floating layer-6 effects too, so a
 grant older than a removal is gone and a newer one stays; a rules restriction added as a non-ability
 (`CharacteristicState.addNonAbilityEffect`, `GrantNonAbilityEffectEffect`: a resolution's "it can't be the target of …",
-"it can't be sacrificed this turn", or another permanent's static rule about it, Zilortha) is never removed by a loss on
-the permanent it applies to; a static one ends as its source loses its abilities (CR 613.8a).
+or another permanent's static rule about it, Zilortha) is never removed by a loss on
+the permanent it applies to; a static one ends as its source loses its abilities (CR 613.8a). A resolution's rule that
+changes no characteristic ("it can't be sacrificed this turn", "it can't be blocked this turn except by Walls") is in no
+layer: `ApplyRuleToPermanentEffect` floats the static effect bare on the permanent and its reader asks for it there.
 "Can't have [keyword]" (`CantHaveOrGainKeywordEffect`) is such a stated quality (CR 113.12), however it is granted: it takes the keyword
 away and blocks every grant of it in the pass, older or newer, even after the permanent loses all abilities (CR 113.11).
 A resolving effect gives a permanent only what it can gain (`GainableAbilities`, asked by every handler that creates a keyword

@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.model.effect.GrantAdditionalBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GrantAdditionalBlockToTargetUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -105,7 +105,7 @@ class ElderGargarothTest extends BaseCardTest {
         second.setAttacking(true);
         Permanent gargaroth = addReadyGargaroth(player2);
         gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, null,
-                new GrantAdditionalBlockToTargetUntilEndOfTurnEffect(1), gargaroth.getId(), Duration.UNTIL_END_OF_TURN));
+                new GrantAdditionalBlockEffect(1), gargaroth.getId(), Duration.UNTIL_END_OF_TURN));
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();

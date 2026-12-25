@@ -3902,7 +3902,7 @@ public class GameData {
     private static boolean appliesToItsLastKnownSelf(CardEffect effect) {
         return effect instanceof PreventDamageEffect
                 || effect instanceof com.github.laxika.magicalvibes.model.effect
-                        .PreventRegenerationOfCreaturesDamagedBySourceThisTurnEffect
+                        .CreaturesDamagedBySourceCantBeRegeneratedEffect
                 || effect instanceof com.github.laxika.magicalvibes.model.effect
                         .ExileCreaturesDamagedBySourceInsteadOfDyingEffect;
     }
@@ -4324,8 +4324,8 @@ public class GameData {
      */
     public boolean removesOwnStaticAbility(UUID permanentId, Class<? extends CardEffect> type) {
         for (FloatingContinuousEffect fe : floatingEffectsOnPermanent(permanentId,
-                com.github.laxika.magicalvibes.model.effect.SuppressStaticEffectUntilEndOfTurnEffect.class)) {
-            if (((com.github.laxika.magicalvibes.model.effect.SuppressStaticEffectUntilEndOfTurnEffect) fe.effect())
+                com.github.laxika.magicalvibes.model.effect.LosesStaticAbilitiesEffect.class)) {
+            if (((com.github.laxika.magicalvibes.model.effect.LosesStaticAbilitiesEffect) fe.effect())
                     .effectType() == type) {
                 return true;
             }
@@ -4477,9 +4477,9 @@ public class GameData {
     public int additionalBlocksThisTurn(UUID permanentId) {
         int total = 0;
         for (FloatingContinuousEffect fe : floatingEffectsOnPermanent(permanentId,
-                com.github.laxika.magicalvibes.model.effect.GrantAdditionalBlockToTargetUntilEndOfTurnEffect.class,
-                com.github.laxika.magicalvibes.model.effect.CanBlockAnyNumberOfCreaturesUntilEndOfTurnEffect.class)) {
-            if (!(fe.effect() instanceof com.github.laxika.magicalvibes.model.effect.GrantAdditionalBlockToTargetUntilEndOfTurnEffect grant)) {
+                com.github.laxika.magicalvibes.model.effect.GrantAdditionalBlockEffect.class,
+                com.github.laxika.magicalvibes.model.effect.CanBlockAnyNumberOfCreaturesEffect.class)) {
+            if (!(fe.effect() instanceof com.github.laxika.magicalvibes.model.effect.GrantAdditionalBlockEffect grant)) {
                 return Integer.MAX_VALUE;
             }
             total += grant.additionalBlocks();
@@ -4533,15 +4533,6 @@ public class GameData {
         return sources;
     }
 
-    /** The resolved "can't be blocked except by …" effects on the permanent {@code permanentId}, oldest first. */
-    public List<com.github.laxika.magicalvibes.model.effect.CanBeBlockedOnlyByFilterEffect> blockRestrictions(
-            UUID permanentId) {
-        return floatingEffectsOnPermanent(permanentId,
-                com.github.laxika.magicalvibes.model.effect.CanBeBlockedOnlyByFilterEffect.class).stream()
-                .map(fe -> (com.github.laxika.magicalvibes.model.effect.CanBeBlockedOnlyByFilterEffect) fe.effect())
-                .toList();
-    }
-
     /**
      * Whether a resolved effect makes the permanent {@code permanentId} a creature: a floating animation or card-type
      * effect on it that adds or sets the creature type ("becomes a 3/3 creature until end of turn", crew). For readers
@@ -4570,7 +4561,7 @@ public class GameData {
      */
     public boolean damageCantBePreventedOrRedirected(UUID permanentId) {
         return hasFloatingEffectOnPermanent(permanentId,
-                com.github.laxika.magicalvibes.model.effect.DamageToTargetCreatureCantBePreventedOrRedirectedThisTurnEffect.class);
+                com.github.laxika.magicalvibes.model.effect.DamageToThisCantBePreventedOrRedirectedEffect.class);
     }
 
     /**
@@ -4591,7 +4582,7 @@ public class GameData {
     /** Whether the permanent {@code permanentId} can't be regenerated this turn, by a resolved effect on it. */
     public boolean cantBeRegenerated(UUID permanentId) {
         return hasFloatingEffectOnPermanent(permanentId,
-                com.github.laxika.magicalvibes.model.effect.PreventTargetCreatureRegenerationThisTurnEffect.class);
+                com.github.laxika.magicalvibes.model.effect.CantBeRegeneratedEffect.class);
     }
 
     /**

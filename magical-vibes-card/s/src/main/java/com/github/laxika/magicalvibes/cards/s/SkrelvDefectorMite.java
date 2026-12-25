@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.effect.CanBeBlockedOnlyByFilterEffect;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -11,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.ClearChosenColorEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantControllerAndPermanentsHexproofFromColorsEffect;
-import com.github.laxika.magicalvibes.model.effect.MakeCreatureBlockableOnlyByFilterThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.ToxicEffect;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
@@ -36,9 +37,9 @@ public class SkrelvDefectorMite extends Card {
                 new GrantKeywordEffect(Keyword.TOXIC, Subjects.target(), new PermanentIsCreaturePredicate()),
                 GrantEffectToTargetEffect.untilEndOfTurn(StaticAbility.of(new ToxicEffect(1))),
                 GrantControllerAndPermanentsHexproofFromColorsEffect.chosenColor(Subjects.target()),
-                new MakeCreatureBlockableOnlyByFilterThisTurnEffect(
+                ApplyRuleToPermanentEffect.untilEndOfTurn(new CanBeBlockedOnlyByFilterEffect(
                         new PermanentNotPredicate(new PermanentHasChosenSpellColorPredicate()),
-                        "creatures that aren't the chosen color"),
+                        "creatures that aren't the chosen color"), Subjects.target()),
                 new ClearChosenColorEffect()
         ), "{W/P}, {T}: Choose a color. Another target creature you control gains toxic 1 and "
                 + "hexproof from that color until end of turn. It can't be blocked by creatures of "

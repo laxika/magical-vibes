@@ -1,12 +1,13 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.effect.CantBeSacrificedEffect;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.effect.ControllerCantSacrificeTargetThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.CreaturesCantAttackControllerUntilNextTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -31,6 +32,6 @@ public class CallForAid extends Card {
         addSpellEffect(new GrantKeywordEffect(Keyword.HASTE, gained));
         addSpellEffect(new CreaturesCantAttackControllerUntilNextTurnEffect(Subjects.you(), Subjects.targetPlayer(),
                 false, Duration.UNTIL_END_OF_TURN));
-        addSpellEffect(new ControllerCantSacrificeTargetThisTurnEffect(gained));
+        addSpellEffect(ApplyRuleToPermanentEffect.untilEndOfTurn(new CantBeSacrificedEffect(Subjects.you()), gained));
     }
 }

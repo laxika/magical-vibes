@@ -1,5 +1,10 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.model.effect.GrantAdditionalBlockEffect;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
+import com.github.laxika.magicalvibes.model.effect.CantBeRegeneratedEffect;
+import com.github.laxika.magicalvibes.model.effect.CanBeBlockedOnlyByFilterEffect;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.cards.CardPrinting;
 import com.github.laxika.magicalvibes.cards.CardScanner;
 import com.github.laxika.magicalvibes.cards.d.DimensionXPizzasaur;
@@ -42,7 +47,6 @@ import com.github.laxika.magicalvibes.model.effect.FlipCoinWinEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantCardCharacteristicsEffect;
 import com.github.laxika.magicalvibes.model.effect.MakeTargetAttackingCreatureBlockedEffect;
-import com.github.laxika.magicalvibes.model.effect.MakeCreatureBlockableOnlyByFilterThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfSubjectEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PhaseOutEffect;
@@ -570,11 +574,29 @@ class TargetPolarityGuardTest {
         assertThat(classifier.classify(gd, new BoostTargetCreaturesByPositionEffect(List.of(
                 BoostEffect.target(3, 3), BoostEffect.target(-1, -1))), aiPlayerId))
                 .isEqualTo(TargetPolarity.HARMFUL);
-        assertThat(classifier.classify(gd, new MakeCreatureBlockableOnlyByFilterThisTurnEffect(
+        assertThat(classifier.classify(gd, ApplyRuleToPermanentEffect.untilEndOfTurn(new CanBeBlockedOnlyByFilterEffect(
                 new com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate(CardSubtype.WALL),
-                "Walls"), aiPlayerId)).isEqualTo(TargetPolarity.BENEFICIAL);
+                "Walls"), Subjects.target()), aiPlayerId)).isEqualTo(TargetPolarity.BENEFICIAL);
         assertThat(classifier.classify(gd, BecomeCopyOfSubjectEffect.of(Subjects.target(1)).by(Subjects.target(0)), aiPlayerId))
                 .isEqualTo(TargetPolarity.NEUTRAL);
+    }
+
+    @Test
+    @DisplayName("A rule about the target is scored by what it says, and one about the source has no polarity")
+    void ruleAboutTheTargetIsScoredByWhatItSays() {
+        GameTestHarness harness = new GameTestHarness();
+        GameData gd = harness.getGameData();
+        UUID aiPlayerId = harness.getPlayer2().getId();
+        TargetPolarityClassifier classifier = createClassifier(harness);
+
+        assertThat(classifier.classify(gd, ApplyRuleToPermanentEffect.untilEndOfTurn(new CantBeRegeneratedEffect(),
+                Subjects.target()).asHarmful(), aiPlayerId)).isEqualTo(TargetPolarity.HARMFUL);
+        assertThat(classifier.classify(gd, ApplyRuleToPermanentEffect.untilEndOfCombat(new MustAttackEffect(),
+                Subjects.target()), aiPlayerId)).isEqualTo(TargetPolarity.HARMFUL);
+        assertThat(classifier.classify(gd, ApplyRuleToPermanentEffect.untilEndOfTurn(new GrantAdditionalBlockEffect(1),
+                Subjects.target()), aiPlayerId)).isEqualTo(TargetPolarity.BENEFICIAL);
+        assertThat(classifier.classify(gd, ApplyRuleToPermanentEffect.untilEndOfTurn(new GrantAdditionalBlockEffect(1),
+                Subjects.source()), aiPlayerId)).isNull();
     }
 
     @Test
