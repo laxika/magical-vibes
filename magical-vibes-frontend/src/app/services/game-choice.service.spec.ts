@@ -201,6 +201,46 @@ describe('GameChoiceService cast step prompts', () => {
     expect(service.choosingGraveyardCards).toBe(true);
   });
 
+  it('answers the graveyard cards a cast exiles once the minimum is reached, never more than the maximum', () => {
+    const { service, sent } = setup();
+    const ids = ['a', 'b', 'c', 'd'];
+    service.handleInteractionPrompt(prompt({ shape: 'MULTI_CARD_PICK', cards: ids.map(id => card(id)), cardIds: ids,
+      minCount: 2, maxCount: 3, cast: { ...cast, step: 'COSTS' } }));
+    expect(service.casting.castInProgress()?.step).toBe('COSTS');
+
+    service.toggleGraveyardCardSelection(0);
+    service.confirmGraveyardCardChoice();
+    expect(sent).toEqual([]);
+    expect(service.choosingGraveyardCards).toBe(true);
+
+    [1, 2, 3].forEach(index => service.toggleGraveyardCardSelection(index));
+    service.confirmGraveyardCardChoice();
+    expect(sent.length).toBe(1);
+    expect(sent[0].shape).toBe('MULTI_CARD_PICK');
+    expect(sent[0].ids).toEqual(['a', 'b', 'c']);
+    expect(service.choosingGraveyardCards).toBe(false);
+    expect(service.casting.castInProgress()).toBeNull();
+  });
+
+  it('answers the permanents a cast sacrifices, and starts empty when the next cost asks again', () => {
+    const { service, sent } = setup();
+    const ask = prompt({ shape: 'MULTI_PERMANENT_PICK', permanentIds: ['a', 'b', 'c'], minCount: 1, maxCount: 1,
+      cast: { ...cast, step: 'COSTS' } });
+    service.handleInteractionPrompt(ask);
+    service.toggleMultiPermanentSelection('b');
+    service.confirmMultiPermanentChoice();
+    expect(sent[0].shape).toBe('MULTI_PERMANENT_PICK');
+    expect(sent[0].ids).toEqual(['b']);
+    expect(service.casting.castInProgress()).toBeNull();
+
+    service.handleInteractionPrompt(ask);
+    expect(service.casting.castInProgress()?.step).toBe('COSTS');
+    expect(service.multiPermanentSelectedIds().size).toBe(0);
+    service.toggleMultiPermanentSelection('b');
+    service.confirmMultiPermanentChoice();
+    expect(sent[1].ids).toEqual(['b']);
+  });
+
   it('lets mana sources be tapped while a cast waits on its payment', () => {
     const { service } = setup();
     const land = { id: 'forest', tapped: false, summoningSick: false,
