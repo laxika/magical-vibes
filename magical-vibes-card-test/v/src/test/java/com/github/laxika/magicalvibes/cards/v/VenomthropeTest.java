@@ -45,6 +45,8 @@ class VenomthropeTest extends BaseCardTest {
     @Test
     void hexproofPreventsOpponentTargeting() {
         Permanent venomthrope = addCreatureReady(player1, new Venomthrope());
+        addCreatureReady(player1, new GrizzlyBears());
+        harness.forceActivePlayer(player2);
         harness.setHand(player2, List.of(new PoisonArrow()));
         harness.addMana(player2, ManaColor.BLACK, 2);
         harness.addMana(player2, ManaColor.COLORLESS, 4);
