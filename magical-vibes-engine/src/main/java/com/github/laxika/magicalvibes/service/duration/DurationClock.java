@@ -397,7 +397,7 @@ public class DurationClock {
      * (CR 514.2). While players take their phases one after another
      * (Runed Terror), a turn's effects end only at the cleanup step of the player who was active as they began.
      */
-    private boolean endsAtCleanup(GameData gameData, UUID activePlayerId, FloatingContinuousEffect effect) {
+    private static boolean endsAtCleanup(GameData gameData, UUID activePlayerId, FloatingContinuousEffect effect) {
         if (ends(effect, Duration.End.END_OF_YOUR_NEXT_TURN)) {
             return activePlayerId != null && activePlayerId.equals(durationPlayer(effect))
                     && startedBefore(effect, gameData.turnStartTimestamp);
@@ -416,6 +416,17 @@ public class DurationClock {
         }
         return activePlayerId.equals(
                 gameData.floatingEffectCreatingActivePlayerIds.getOrDefault(effect.id(), activePlayerId));
+    }
+
+    /**
+     * Whether {@code effect} lasts no longer than the turn being taken: this turn's end step or cleanup step ends it
+     * (CR 514.2), whatever is cast before.
+     */
+    public static boolean endsThisTurn(GameData gameData, FloatingContinuousEffect effect) {
+        return endsAtCleanup(gameData, gameData.activePlayerId, effect)
+                || ends(effect, Duration.End.NEXT_END_STEP)
+                || ends(effect, Duration.End.YOUR_NEXT_END_STEP)
+                && gameData.activePlayerId != null && gameData.activePlayerId.equals(durationPlayer(effect));
     }
 
     /**

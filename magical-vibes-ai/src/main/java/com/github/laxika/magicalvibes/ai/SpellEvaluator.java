@@ -427,9 +427,8 @@ public class SpellEvaluator {
      * The value of the {@code count} cheapest of {@code payerId}'s permanents matching {@code filter} that they could
      * choose to sacrifice; with fewer of them, never paid.
      */
-    private double cheapestSacrifices(GameData gameData, UUID payerId, UUID opponentId,
-                                      com.github.laxika.magicalvibes.model.filter.PermanentPredicate filter,
-                                      int count) {
+    double cheapestSacrifices(GameData gameData, UUID payerId, UUID opponentId,
+                              com.github.laxika.magicalvibes.model.filter.PermanentPredicate filter, int count) {
         double[] costs = gameData.playerBattlefields.getOrDefault(payerId, List.of()).stream()
                 .filter(p -> filter == null || predicateEvaluationService.matchesPermanentPredicate(gameData, p,
                         filter))

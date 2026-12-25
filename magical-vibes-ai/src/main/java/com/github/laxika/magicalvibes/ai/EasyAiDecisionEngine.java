@@ -82,7 +82,7 @@ public class EasyAiDecisionEngine extends ScoredAiDecisionEngine {
      * "can't block this turn" spell with no creature to attack, scores zero.
      */
     @Override
-    protected double scoreHandCast(GameData gameData, Card card) {
+    protected double scoreCast(GameData gameData, Card card) {
         int score = gameData.manaValueOf(card) * 10;
 
         if (card.hasType(CardType.CREATURE)) {

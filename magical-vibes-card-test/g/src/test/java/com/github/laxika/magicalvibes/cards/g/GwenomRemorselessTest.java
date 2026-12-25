@@ -34,7 +34,8 @@ class GwenomRemorselessTest extends BaseCardTest {
         int lifeAfterAttack = gd.getLife(player1.getId());
         harness.addMana(player1, ManaColor.RED, 1);
 
-        harness.castAndResolveFromLibraryTop(player1, player2.getId());
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
+                () -> harness.castAndResolveFromLibraryTop(player1, player2.getId()));
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeAfterAttack - shock.getManaValue());
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(1);

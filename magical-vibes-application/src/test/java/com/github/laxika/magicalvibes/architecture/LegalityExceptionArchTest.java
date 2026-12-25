@@ -33,7 +33,7 @@ class LegalityExceptionArchTest {
             Map.entry("GraveyardArrangementService.java", new Allowed(1, "reflection on a field it may not read")),
             Map.entry("GameMessageTransport.java", new Allowed(1, "a message that can't be delivered")),
             Map.entry("GameEventDispatcher.java", new Allowed(1, "a broken observer mustn't undo a committed event")),
-            Map.entry("AiGameActions.java", new Allowed(12, "the AI's command, refused by the engine and logged")),
+            Map.entry("AiGameActions.java", new Allowed(13, "the AI's command, refused by the engine and logged")),
             Map.entry("AiChoiceHandler.java", new Allowed(1, "the AI's turn goes on after a failed answer, logged")),
             Map.entry("AiDecisionScheduler.java", new Allowed(1, "the scheduler outlives a failed decision, logged")),
             Map.entry("AiDecisionEngine.java", new Allowed(4,

@@ -64,7 +64,12 @@ application → engine, websocket, ai (config @Imports)
   `legalHandCastIds`), and after sending a cast or land play checks it with one helper, `castStarted` (the card left
   its zone, or the cast stopped for a question, `StoppedCastQuestion`). Easy and Medium share one priority flow,
   `ScoredAiDecisionEngine` (land, best-scored sorcery-speed cast, best-scored instant, pass), and supply only
-  `scoreHandCast` and `instantWindowOpen`. Every live hand or command-zone cast (Easy,
+  `scoreCast` and `instantWindowOpen`. A live cast from a graveyard, exile or a library top the AI can see is an option
+  of `AiDecisionEngine.castableZoneCasts` (the engine's `visibleZoneCasts`), weighed against the hand's casts in one pass
+  by its spell's value less what its permission takes beside mana (`ZoneCastValuation`) and begun with `beginZoneCast`;
+  the engine asks its steps, which Hard answers with the line its search settled on (`MCTSEngine.lastBestLine`) while
+  they offer it, and every AI else with the modes and targets a hand cast would plan. A cast given up isn't begun again
+  in the same step. Every live hand or command-zone cast (Easy,
   Medium, Hard, a commander, a Sen Triplets hand) is planned by `AiDecisionEngine.buildSpellCastingPlan` /
   `buildCommanderCastingPlan` into a `SpellCastingPlan` (Hard's
   burn-to-face fills one in itself) and paid and sent by `sendPlannedCast` / `executeSpellCast`; the permanents its

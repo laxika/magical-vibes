@@ -156,7 +156,7 @@ class ScoredAiDecisionEngineTest {
         }
 
         @Override
-        protected double scoreHandCast(GameData gameData, Card card) {
+        protected double scoreCast(GameData gameData, Card card) {
             return scores.getOrDefault(card.getName(), 0.0);
         }
 

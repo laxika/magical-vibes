@@ -75,6 +75,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
+import java.util.stream.Collectors;
 
 import static com.github.laxika.magicalvibes.service.ActingSeat.senderFor;
 
@@ -625,20 +626,16 @@ public class GameSimulator {
 
     /**
      * The sorcery-speed spells the MCTS player could cast right now from their graveyard, exile, outside the game or
-     * the top of a library, as the engine lists them ({@link CastLegality#legalCasts}), with the same policy as a cast
-     * from hand: no lands, no instants, no dead casts. A card on top of a library its player can't see is left out, as
-     * they couldn't know what they would cast, and so is a card cast face down, which has no step-by-step cast.
+     * the top of a library they can see, as the engine lists them ({@link CastLegality#visibleZoneCasts}), with the
+     * same policy as a cast from hand: no lands, no instants, no dead casts. A card cast face down is left out, as it
+     * has no step-by-step cast.
      */
     private List<SimulationAction.BeginZoneCast> enumerateZoneCasts(GameData gd, UUID playerId, ManaPool virtualPool) {
-        CastLegality legality = actionAvailabilityService.castLegality();
-        List<CastOption> options = new ArrayList<>(bestGraveyardCasts(gd, playerId, worthSearching(gd, playerId,
-                legality.legalCasts(gd, playerId, Zone.GRAVEYARD, playerId, virtualPool, 0))));
-        options.addAll(worthSearching(gd, playerId, legality.exileCasts(gd, playerId, virtualPool)));
-        List<CastOption> libraryTops = worthSearching(gd, playerId, legality.libraryTopCasts(gd, playerId, virtualPool));
-        if (!libraryTops.isEmpty()) {
-            Set<UUID> visible = castingPermissionService.libraryTopsVisibleTo(gd, playerId);
-            libraryTops.stream().filter(option -> visible.contains(option.zoneOwnerId())).forEach(options::add);
-        }
+        Map<Boolean, List<CastOption>> byGraveyard = worthSearching(gd, playerId,
+                actionAvailabilityService.visibleZoneCasts(gd, playerId, virtualPool)).stream()
+                .collect(Collectors.partitioningBy(option -> option.zone() == Zone.GRAVEYARD));
+        List<CastOption> options = new ArrayList<>(bestGraveyardCasts(gd, playerId, byGraveyard.get(true)));
+        options.addAll(byGraveyard.get(false));
         return options.stream().map(SimulationAction.BeginZoneCast::new).toList();
     }
 

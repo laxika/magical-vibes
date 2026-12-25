@@ -34,7 +34,7 @@ class CastLegalityTest {
 
     @BeforeEach
     void setUp() {
-        castLegality = new CastLegality(castingPermissionService, null, null, null, null, null, null, null);
+        castLegality = new CastLegality(castingPermissionService, null, null, null, null, null, null, null, null);
         playerId = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", playerId, "Player1");
         instant = new Card();

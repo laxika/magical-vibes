@@ -1152,7 +1152,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
      */
     private double estimateTotalCastableValue(GameData gameData, List<Card> hand,
                                               ManaPool virtualPool, int reservedMana) {
-        record SpellCandidate(Card card, double value) {}
+        record SpellCandidate(int cost, double value) {}
         List<SpellCandidate> candidates = new ArrayList<>();
 
         for (Card card : hand) {
@@ -1161,7 +1161,14 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             if (!isSpellCastable(gameData, card, virtualPool)) continue;
             double value = spellEvaluator.estimateSpellValue(gameData, card, aiPlayer.getId());
             if (value > 0) {
-                candidates.add(new SpellCandidate(card, value));
+                int costModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card);
+                candidates.add(new SpellCandidate(Math.max(0, gameData.manaValueOf(card) + costModifier), value));
+            }
+        }
+        for (ZoneCast cast : castableZoneCasts(gameData, virtualPool, false)) {
+            double value = zoneCastValue(gameData, cast);
+            if (value > 0) {
+                candidates.add(new SpellCandidate(zoneCastMana(gameData, cast), value));
             }
         }
 
@@ -1175,11 +1182,9 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         int manaSpent = 0;
 
         for (SpellCandidate candidate : candidates) {
-            int costModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), candidate.card);
-            int effectiveCost = Math.max(0, gameData.manaValueOf(candidate.card) + costModifier);
-            if (manaSpent + effectiveCost <= availableMana) {
+            if (manaSpent + candidate.cost <= availableMana) {
                 totalValue += candidate.value;
-                manaSpent += effectiveCost;
+                manaSpent += candidate.cost;
             }
         }
 
@@ -1220,6 +1225,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             castableCount++;
         }
         castableCount += castableSpellCountFromOpponentHand(gameData);
+        castableCount += castableZoneCasts(gameData, virtualPool, false).size();
 
         if (castableCount == 0) {
             return false;
@@ -1239,6 +1245,8 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             List<SimulationAction> spellRootActions = gameSimulator.getLegalActions(
                             gameData, aiPlayer.getId()).stream()
                     .filter(action -> action instanceof SimulationAction.BeginCast
+                            || action instanceof SimulationAction.BeginZoneCast cast
+                            && !wasGivenUp(gameData, cast.option())
                             || action instanceof SimulationAction.PassPriority)
                     .toList();
             SimulationAction bestAction = mctsEngine.search(
@@ -1254,6 +1262,13 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                 return executeSpellCast(gameData, plan, "AI (Hard/MCTS)");
             }
 
+            if (bestAction instanceof SimulationAction.BeginZoneCast(CastOption option)) {
+                Card spell = actionAvailabilityService.castLegality().characteristicsOf(gameData, option).orElse(null);
+                log.info("AI (Hard/MCTS): Casting {} from {} in game {}", spell == null ? "?" : spell.getName(),
+                        option.zone(), gameId);
+                return beginZoneCast(gameData, new ZoneCast(option, spell), mctsEngine.lastBestLine());
+            }
+
             if (bestAction instanceof SimulationAction.PassPriority) {
                 log.info("AI (Hard/MCTS): MCTS recommends passing in game {}", gameId);
                 return false; // Let handleGameState send the pass
@@ -1264,6 +1279,11 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         }
 
         return false;
+    }
+
+    private double zoneCastValue(GameData gameData, ZoneCast cast) {
+        return zoneCastValue(gameData, cast,
+                spellEvaluator.estimateSpellValue(gameData, cast.spell(), aiPlayer.getId()));
     }
 
     /**
@@ -1321,8 +1341,17 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
 
         Set<UUID> legalCastIds = legalHandCastIds(gameData, virtualPool);
 
-        record CastCandidate(int index, double value, int effectiveCost) {}
+        // The card at index in hand, or zoneCast when that isn't null.
+        record CastCandidate(int index, ZoneCast zoneCast, double value, int effectiveCost) {}
         List<CastCandidate> candidates = new ArrayList<>();
+        List<CastCandidate> afterHand = new ArrayList<>();
+        for (ZoneCast cast : castableZoneCasts(gameData, virtualPool, false)) {
+            double value = zoneCastValue(gameData, cast);
+            if (value > 0) {
+                (goesBeforeHand(gameData, cast) ? candidates : afterHand).add(new CastCandidate(-1, cast,
+                        hasCardDrawEtb(cast.spell()) ? value + 0.5 : value, zoneCastMana(gameData, cast)));
+            }
+        }
 
         for (int i = 0; i < hand.size(); i++) {
             Card card = hand.get(i);
@@ -1346,10 +1375,11 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                     effectiveCost = Math.max(0,
                             effectiveCost - countUntappedConvokeCreatures(gameData, card));
                 }
-                candidates.add(new CastCandidate(i, value, effectiveCost));
+                candidates.add(new CastCandidate(i, null, value, effectiveCost));
             }
         }
 
+        candidates.addAll(afterHand);
         if (candidates.isEmpty()) {
             return false;
         }
@@ -1389,6 +1419,13 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
 
         if (best == null) {
             return false;
+        }
+
+        if (best.zoneCast != null) {
+            log.info("AI (Hard): Casting {} from {} (value={}) in game {}", best.zoneCast.spell().getName(),
+                    best.zoneCast.option().zone(), String.format("%.1f", best.value), gameId);
+            // One the engine refused is given up for this step, so the next best is chosen without it.
+            return beginZoneCast(gameData, best.zoneCast, List.of()) || tryCastSpell(gameData, reservedMana);
         }
 
         SpellCastingPlan plan = buildSpellCastingPlan(gameData, best.index, null, false);

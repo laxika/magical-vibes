@@ -363,13 +363,13 @@ public class AutoPassService {
         // The strict check above uses the floating mana pool, which a live AI player
         // almost never holds outside of a cast — so it would auto-pass an AI straight
         // through combat even when an instant plus untapped lands gives it a play
-        // (e.g. pumping an unblocked attacker for lethal). Re-check against the
-        // potential pool for live AI players. Headless simulation keeps the strict
-        // behavior: rollouts don't enumerate mid-combat casts, and the extra
-        // potential-pool build per priority window would slow MCTS for nothing.
+        // (e.g. pumping an unblocked attacker for lethal). Re-check every zone the
+        // player could cast from against the potential pool for live AI players.
+        // Headless simulation keeps the strict behavior: rollouts don't enumerate
+        // mid-combat casts, and the extra potential-pool build per priority window
+        // would slow MCTS for nothing.
         if (!gameData.simulation && hasPolicyDrivenPriority(gameData, priorityHolder)
-                && !actionAvailabilityService.getPotentialPlayableCardIndices(
-                        gameData, priorityHolder, List.of()).isEmpty()) {
+                && actionAvailabilityService.hasPotentialCast(gameData, priorityHolder)) {
             return true;
         }
 

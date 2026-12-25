@@ -71,9 +71,9 @@ public class MediumAiDecisionEngine extends ScoredAiDecisionEngine {
         this.combatSimulator = new CombatSimulator(gameQueryService, blockLegalityService, boardEvaluator);
     }
 
-    /** Medium scores a hand card by {@link SpellEvaluator#estimateSpellValue}. */
+    /** Medium scores a spell by {@link SpellEvaluator#estimateSpellValue}. */
     @Override
-    protected double scoreHandCast(GameData gameData, Card card) {
+    protected double scoreCast(GameData gameData, Card card) {
         return spellEvaluator.estimateSpellValue(gameData, card, aiPlayer.getId());
     }
 

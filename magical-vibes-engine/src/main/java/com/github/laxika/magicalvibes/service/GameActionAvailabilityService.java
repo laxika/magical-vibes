@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
+import com.github.laxika.magicalvibes.service.spell.CastCosts;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import com.github.laxika.magicalvibes.service.ability.ActivationCosts;
 import com.github.laxika.magicalvibes.service.ability.ActivationLegality;
@@ -117,11 +118,13 @@ public class GameActionAvailabilityService {
                                                           CastingPermissionService castingPermissionService,
                                                           PredicateEvaluationService predicateEvaluationService,
                                                           CostHandlerRegistry costHandlerRegistry) {
+        AdditionalSpellCostService additionalSpellCostService = new AdditionalSpellCostService(gameQueryService,
+                predicateEvaluationService, costHandlerRegistry);
         return new CastLegality(castingPermissionService, gameQueryService, validTargetService, castingCostService,
-                new AdditionalSpellCostService(gameQueryService, predicateEvaluationService, costHandlerRegistry),
-                predicateEvaluationService,
+                additionalSpellCostService, predicateEvaluationService,
                 new ManaSpendRules(gameQueryService, predicateEvaluationService, castingPermissionService),
-                compatibilityLandPlayLegality(gameQueryService, castingPermissionService, predicateEvaluationService));
+                compatibilityLandPlayLegality(gameQueryService, castingPermissionService, predicateEvaluationService),
+                new CastCosts(castingPermissionService, additionalSpellCostService, castingCostService));
     }
 
     /** The additional spell cost rules the availability checks use. */
@@ -285,6 +288,14 @@ public class GameActionAvailabilityService {
         return gameQueryService.withQueryScope(gameData,
                 () -> getPotentialPlayableCardIndicesWithinQueryScope(
                         gameData, playerId, strictIndices));
+    }
+
+    /**
+     * Every way {@code playerId} could cast a card or play a land they can see outside a hand or the command zone now
+     * with {@code pool} paying for it ({@link CastLegality#visibleZoneCasts}).
+     */
+    public List<CastOption> visibleZoneCasts(GameData gameData, UUID playerId, ManaPool pool) {
+        return castLegality.visibleZoneCasts(gameData, playerId, pool);
     }
 
     /**

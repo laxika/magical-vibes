@@ -251,6 +251,31 @@ class AutoPassServiceTest {
         }
 
         @Test
+        @DisplayName("Stops an AI whose only play is a cast from another zone its untapped lands could pay")
+        void stopsAiThatCouldCastFromAnotherZone() {
+            gd.aiPlayerIds.add(player1Id);
+            when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player1Id);
+            when(actionAvailabilityService.hasPotentialCast(gd, player1Id)).thenReturn(true);
+
+            sut.resolveAutoPass(gd, ignored -> { throw new AssertionError("Passed over the AI's cast"); });
+
+            assertThat(gd.priorityPassedBy).isEmpty();
+            verifyStateInvalidated();
+        }
+
+        @Test
+        @DisplayName("A simulated game never counts mana the player's lands could add")
+        void simulationJudgesTheManaPoolAlone() {
+            gd.simulation = true;
+            gd.aiPlayerIds.add(player1Id);
+            when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player1Id, player2Id, (UUID) null);
+
+            sut.resolveAutoPass(gd, ignored -> gd.status = GameStatus.FINISHED);
+
+            verify(actionAvailabilityService, never()).hasPotentialCast(any(), any());
+        }
+
+        @Test
         @DisplayName("Auto-passes human priority holder with playable cards at a non-stop step")
         void autoPassesHumanWithPlayableCardsAtNonStopStep() {
             // Human (not in aiPlayerIds) holds a castable instant (e.g. Mutagenic Growth) but the

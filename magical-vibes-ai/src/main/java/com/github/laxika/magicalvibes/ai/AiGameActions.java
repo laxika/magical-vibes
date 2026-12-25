@@ -19,9 +19,11 @@ import com.github.laxika.magicalvibes.networking.message.MulliganRequest;
 import com.github.laxika.magicalvibes.networking.message.PassPriorityRequest;
 import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.networking.message.TapPermanentRequest;
+import com.github.laxika.magicalvibes.service.CastOptionRequests;
 import com.github.laxika.magicalvibes.service.GameRegistry;
 import com.github.laxika.magicalvibes.service.GameService;
 import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
+import com.github.laxika.magicalvibes.service.cast.CastOption;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import lombok.extern.slf4j.Slf4j;
 
@@ -138,6 +140,20 @@ public class AiGameActions {
         } catch (IllegalArgumentException | IllegalStateException e) {
             // Illegal action is a no-op for the AI; logged so fuzz failures show the engine's reason
             log.info("AI: engine rejected playCard (index={}) in game {}: {}", request.cardIndex(), gameId, e.getMessage());
+        }
+    }
+
+    /**
+     * Begins the cast {@code option} names, a card in a graveyard, in exile, outside the game or on top of a library;
+     * the engine asks for each of the cast's choices in turn (CR 601.2b).
+     */
+    public void beginCast(CastOption option) {
+        GameData gameData = game();
+        if (gameData == null) return;
+        try {
+            playCardRequestDispatchService.dispatchStepwise(gameData, aiPlayer, CastOptionRequests.of(option));
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            log.info("AI: engine rejected a cast from {} in game {}: {}", option.zone(), gameId, e.getMessage());
         }
     }
 

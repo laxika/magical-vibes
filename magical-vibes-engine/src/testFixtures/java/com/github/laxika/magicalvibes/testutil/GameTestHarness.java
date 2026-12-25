@@ -3161,7 +3161,10 @@ public class GameTestHarness {
         // After auto-pass rework, the first pass may trigger an auto-pass cascade
         // that handles the second player too (advancing the step or resolving the stack).
         // Also stop if the game entered an awaiting-input state (e.g. may ability prompt).
-        if (priorityRoundEnded(stepBefore, stackSizeBefore, stackBefore)) {
+        // The combat damage step has a round before and one after the damage, so a cascade that ends the first may
+        // leave the same step with priority back at the first player.
+        if (priorityRoundEnded(stepBefore, stackSizeBefore, stackBefore)
+                || !second.getId().equals(gameData.currentPriorityPlayerId())) {
             return;
         }
 

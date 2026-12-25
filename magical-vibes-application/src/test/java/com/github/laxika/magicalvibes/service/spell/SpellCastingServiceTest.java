@@ -454,7 +454,7 @@ class SpellCastingServiceTest {
                 actionAvailabilityService, gameLogService,
                 castingCostService, castingPermissionService,
                 new com.github.laxika.magicalvibes.service.cast.CastLegality(castingPermissionService,
-                        null, null, null, null, null, null, null),
+                        null, null, null, null, null, null, null, null),
                 new com.github.laxika.magicalvibes.service.cast.LandPlayLegality(castingPermissionService,
                         gameQueryService, null),
                 turnProgressionService,

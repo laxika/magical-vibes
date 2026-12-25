@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.ExileNCardsFromGraveyardCastingCost;
 import com.github.laxika.magicalvibes.model.ExilePermanentCastingCost;
 import com.github.laxika.magicalvibes.model.ExileXCardsFromGraveyardCastingCost;
+import com.github.laxika.magicalvibes.model.FlashbackCast;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GraveyardCast;
 import com.github.laxika.magicalvibes.model.GraveyardCastPermission;
@@ -909,11 +910,19 @@ public class CastCosts {
      * A graveyard exile counts the caster's graveyard as it is once the card being cast has left it (CR 601.2a).
      */
     public List<PayableCost> permissionCosts(GameData gameData, UUID playerId, Card face, CastSource source) {
+        return parts(permissionCostRecords(gameData, playerId, face, source));
+    }
+
+    /**
+     * The records of every cost {@link #permissionCosts} reads, in the same order, with those that take no object a
+     * payment names (life, a flashback's mana) too.
+     */
+    public List<?> permissionCostRecords(GameData gameData, UUID playerId, Card face, CastSource source) {
         return switch (source) {
             case CastSource.Graveyard graveyard -> graveyardPermissionCosts(gameData, playerId, graveyard);
             case CastSource.LibraryTop top -> libraryTopPermissionCosts(gameData, playerId, face, top.permissionId());
-            case CastSource.Exile exile -> parts(counterRemoval(castingPermissionService
-                    .findAdditionalCounterCostFromSource(gameData, playerId, exile.cardId(), face)));
+            case CastSource.Exile exile -> counterRemoval(castingPermissionService
+                    .findAdditionalCounterCostFromSource(gameData, playerId, exile.cardId(), face));
             default -> List.of();
         };
     }
@@ -1081,27 +1090,25 @@ public class CastCosts {
         return count.orElse(0) > 0 ? List.of(new CounterRemoval(count.getAsInt())) : List.of();
     }
 
-    private List<PayableCost> graveyardPermissionCosts(GameData gameData, UUID playerId,
-                                                       CastSource.Graveyard source) {
+    private List<?> graveyardPermissionCosts(GameData gameData, UUID playerId, CastSource.Graveyard source) {
         GraveyardCastPermission.Kind kind = source.permissionKind();
         Card card = graveyardCard(gameData, source);
         if (kind == null || card == null) {
             return List.of();
         }
         return switch (kind) {
-            case FLASHBACK -> parts(card.effectiveFlashbackCast().map(flashback -> List.<Object>copyOf(
-                    flashback.costs())).orElse(List.of()));
-            case JUMP_START -> parts(List.of(new PermissionDiscard(false)));
-            case RETRACE -> parts(List.of(new PermissionDiscard(true)));
-            case HARMONIZE, GRANTED_HARMONIZE -> parts(List.of(new HarmonizeTap()));
-            case GRAVEYARD_CAST -> parts(card.getCastingOption(GraveyardCast.class)
+            case FLASHBACK -> card.effectiveFlashbackCast().map(FlashbackCast::costs).orElse(List.of());
+            case JUMP_START -> List.of(new PermissionDiscard(false));
+            case RETRACE -> List.of(new PermissionDiscard(true));
+            case HARMONIZE, GRANTED_HARMONIZE -> List.of(new HarmonizeTap());
+            case GRAVEYARD_CAST -> card.getCastingOption(GraveyardCast.class)
                     .or(() -> castingPermissionService.findMayhemCastOption(gameData, playerId, card))
-                    .map(option -> List.<Object>copyOf(option.costs())).orElse(List.of()));
+                    .map(GraveyardCast::costs).orElse(List.of());
             case CARD_PERMISSION -> source.grant() instanceof GameData.GraveyardCardCastPermission grant
                     && grant.additionalGraveyardExileCount() > 0
-                    ? parts(List.of(new EscapeExile(grant.additionalGraveyardExileCount()))) : List.of();
+                    ? List.of(new EscapeExile(grant.additionalGraveyardExileCount())) : List.of();
             case PLAY_PERMISSION -> source.grant() instanceof GameData.GraveyardCastFilterPermission grant
-                    && grant.additionalCost() != null ? parts(List.of(new Forage())) : List.of();
+                    && grant.additionalCost() != null ? List.of(new Forage()) : List.of();
             case FILTERED_PERMISSION -> {
                 if (!(source.grant() instanceof CastSpellsFromGraveyardPermission filtered)) {
                     yield List.of();
@@ -1110,7 +1117,7 @@ public class CastCosts {
                 if (filtered.additionalGraveyardExileCount() > 0) {
                     costs.add(new EscapeExile(filtered.additionalGraveyardExileCount()));
                 }
-                yield parts(costs);
+                yield costs;
             }
             default -> List.of();
         };
@@ -1129,8 +1136,7 @@ public class CastCosts {
                 .filter(card -> card.getId().equals(source.cardId())).findFirst().orElse(null);
     }
 
-    private List<PayableCost> libraryTopPermissionCosts(GameData gameData, UUID playerId, Card face,
-                                                        String permissionId) {
+    private List<?> libraryTopPermissionCosts(GameData gameData, UUID playerId, Card face, String permissionId) {
         if (face == null) {
             return List.of();
         }
@@ -1140,7 +1146,7 @@ public class CastCosts {
             costs.addAll(counterRemoval(castingPermissionService.findAdditionalCounterCostFromTopOfLibrary(gameData,
                     playerId, face, permissionId)));
         }
-        return parts(costs);
+        return costs;
     }
 
     /**

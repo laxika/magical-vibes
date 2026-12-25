@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.ai.simulation;
 
 import com.github.laxika.magicalvibes.model.CastStep;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.service.cast.CastOption;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 
@@ -36,7 +37,26 @@ public sealed interface SimulationAction {
      * Answers the cast step {@code step} the engine asks of a cast in progress with {@code answer}, one of the step's
      * own legal options.
      */
-    record AnswerCastStep(CastStep step, InteractionAnswer answer) implements SimulationAction {}
+    record AnswerCastStep(CastStep step, InteractionAnswer answer) implements SimulationAction {
+
+        /** Whether {@code asked}, a question of the same step in the real game, offers this answer. */
+        public boolean isOfferedBy(PendingInteraction asked) {
+            return switch (asked) {
+                case PendingInteraction.ColorChoice choice -> answer instanceof InteractionAnswer.ListOptionChosen chosen
+                        && CastStepPolicy.enabledKeys(choice).contains(chosen.key());
+                case PendingInteraction.XValueChoice choice -> answer instanceof InteractionAnswer.NumberChosen chosen
+                        && chosen.value() >= choice.minValue() && chosen.value() <= choice.maxValue();
+                case PendingInteraction.PermanentChoice choice ->
+                        answer instanceof InteractionAnswer.PermanentChosen chosen
+                                && choice.validIds().contains(chosen.permanentId());
+                case PendingInteraction.MultiPermanentChoice choice ->
+                        answer instanceof InteractionAnswer.PermanentsChosen chosen
+                                && chosen.permanentIds().size() <= choice.maxCount()
+                                && CastStepPolicy.allIds(choice).containsAll(chosen.permanentIds());
+                default -> false;
+            };
+        }
+    }
 
     record PassPriority() implements SimulationAction {}
 

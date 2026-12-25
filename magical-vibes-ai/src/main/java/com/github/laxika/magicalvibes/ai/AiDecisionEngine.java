@@ -16,6 +16,10 @@ import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.ai.cost.AiCostPlanner;
 import com.github.laxika.magicalvibes.ai.cost.CostValuation;
+import com.github.laxika.magicalvibes.ai.simulation.SimulationAction;
+import com.github.laxika.magicalvibes.model.CastStep;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.service.OutsideGameCards;
 import com.github.laxika.magicalvibes.service.spell.CostCandidates;
 import com.github.laxika.magicalvibes.service.spell.StoppedCastQuestion;
 import com.github.laxika.magicalvibes.service.cast.CastOption;
@@ -122,8 +126,12 @@ import com.github.laxika.magicalvibes.service.GameRegistry;
 import com.github.laxika.magicalvibes.service.GameService;
 import lombok.extern.slf4j.Slf4j;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -139,6 +147,7 @@ import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Abstract base class for all AI difficulty levels. Provides message dispatch,
@@ -195,6 +204,34 @@ public abstract class AiDecisionEngine {
      */
     private final Map<UUID, PlannedModalX> plannedModalXValues = new java.util.concurrent.ConcurrentHashMap<>();
 
+    private final ZoneCastValuation zoneCastValuation;
+    /** The cast from another zone than a hand this AI is making step by step, or {@code null}. */
+    private ZoneCastInProgress zoneCastInProgress;
+    /** The casts from other zones than a hand this AI gave up in the step {@link #givenUpIn} names. */
+    private final Set<ZoneCastKey> givenUpZoneCasts = new HashSet<>();
+    private StepOfTurn givenUpIn;
+
+    /** A cast the engine lists from a graveyard, exile, outside the game or the top of a library, and its spell. */
+    protected record ZoneCast(CastOption option, Card spell) {
+    }
+
+    /** What {@code option} casts and how, wherever in its zone the card now is. */
+    private record ZoneCastKey(UUID cardId, CastOption.Face face, CastOption.Route route) {
+        private static ZoneCastKey of(CastOption option) {
+            return new ZoneCastKey(option.cardId(), option.face(), option.route());
+        }
+    }
+
+    private record StepOfTurn(int turn, TurnStep step) {
+    }
+
+    /**
+     * {@code line}: the answers to its steps the search settled on, in the order the steps are asked;
+     * {@code stackSize}: how many objects were on the stack before it.
+     */
+    private record ZoneCastInProgress(CastOption option, Deque<SimulationAction.AnswerCastStep> line, int stackSize) {
+    }
+
     /** An X planned for a modal spell's cast, valid only with the mode selection {@code modeEncoding}. */
     private record PlannedModalX(int modeEncoding, int xValue) {
     }
@@ -248,8 +285,11 @@ public abstract class AiDecisionEngine {
                 targetLegalityService, boardEvaluator);
         this.choiceHandler = new AiChoiceHandler(gameId, aiPlayer.getId(), gameQueryService, gameActions);
         this.castPayment = new AiCastPayment(manaManager, true);
-        this.valuationByValue = CostValuation.byValue(new SpellEvaluator(gameQueryService, boardEvaluator,
-                actionAvailabilityService.manaSpendRules(), targetSelector.validTargetService()));
+        SpellEvaluator spellEvaluator = new SpellEvaluator(gameQueryService, boardEvaluator,
+                actionAvailabilityService.manaSpendRules(), targetSelector.validTargetService());
+        this.zoneCastValuation = new ZoneCastValuation(actionAvailabilityService.castLegality(),
+                castingPermissionService, predicateEvaluationService, gameQueryService, spellEvaluator);
+        this.valuationByValue = CostValuation.byValue(spellEvaluator);
     }
 
     /**
@@ -304,6 +344,7 @@ public abstract class AiDecisionEngine {
 
         switch (kind) {
             case GAME_STATE -> {
+                settleZoneCast(gameData);
                 if (passPriorityForControlledPlayer(gameData)) return;
                 if (!tryPayDelayedTriggerCosts(gameData) && !tryCastCommander(gameData)
                         && !tryPlayFromOpponentHand(gameData)) handleGameState(gameData);
@@ -565,13 +606,13 @@ public abstract class AiDecisionEngine {
 
     /**
      * Answers the Phyrexian mana step of this AI's cast
-     * ({@link com.github.laxika.magicalvibes.model.CastStep#PHYREXIAN}, CR 601.2b): as many symbols paid with 2 life
+     * ({@link CastStep#PHYREXIAN}, CR 601.2b): as many symbols paid with 2 life
      * as its mana sources couldn't pay beside the rest of the spell's mana cost and X, as an automatic payment would
      * (CR 107.4f), within what the step allows. Returns false, answering nothing, for any other number choice.
      */
     protected boolean answerPhyrexianLife(GameData gameData, PendingInteraction.XValueChoice choice) {
         if (choice.castStep() == null
-                || choice.castStep().step() != com.github.laxika.magicalvibes.model.CastStep.PHYREXIAN
+                || choice.castStep().step() != CastStep.PHYREXIAN
                 || !aiPlayer.getId().equals(choice.playerId())) {
             return false;
         }
@@ -697,15 +738,15 @@ public abstract class AiDecisionEngine {
     }
 
     /**
-     * Answers the payment step of this AI's cast ({@link com.github.laxika.magicalvibes.model.CastStep#PAYMENT}), which
+     * Answers the payment step of this AI's cast ({@link CastStep#PAYMENT}), which
      * asks it to activate mana abilities before paying the cast's total cost (CR 601.2g): when the cast is worth its
      * mana ({@link #castPaymentWorthIt}), it taps mana sources for that cost and pays if they cover it; else it doesn't
      * cast it. A cast it must make if able offers no "Don't cast it", so it pays. Returns false, answering nothing, for
      * any other list choice.
      */
     protected boolean answerCastPayment(GameData gameData, PendingInteraction.ColorChoice choice) {
-        if (!(choice.context() instanceof com.github.laxika.magicalvibes.model.ChoiceContext.CastStepChoice step)
-                || step.step() != com.github.laxika.magicalvibes.model.CastStep.PAYMENT
+        if (!(choice.context() instanceof ChoiceContext.CastStepChoice step)
+                || step.step() != CastStep.PAYMENT
                 || !aiPlayer.getId().equals(choice.playerId())) {
             return false;
         }
@@ -725,12 +766,23 @@ public abstract class AiDecisionEngine {
     }
 
     /**
+     * Answers the active interaction prompt: a step of the cast from another zone this AI is making by
+     * {@link #answerZoneCastChoice}, or else like any other prompt ({@link #answerPrompt}).
+     */
+    protected void handleInteractionPrompt(GameData gameData) {
+        if (!asksOwnZoneCast(gameData) || !answerZoneCastChoice(gameData)) {
+            answerPrompt(gameData);
+        }
+        settleZoneCast(gameData);
+    }
+
+    /**
      * Routes the generic interaction prompt by the active interaction kind, preserving the
      * per-difficulty overridable routes (hand picks, color/list picks, may abilities, scry);
      * every other kind is answered by the strategy registry via
      * {@code AiChoiceHandler.handleActiveInteraction}.
      */
-    protected void handleInteractionPrompt(GameData gameData) {
+    private void answerPrompt(GameData gameData) {
         if (answerCastCost(gameData)) {
             return;
         }
@@ -966,6 +1018,257 @@ public abstract class AiDecisionEngine {
             }
         }
         return ids;
+    }
+
+    /**
+     * The spells the AI could cast now, with {@code pool} paying, from its graveyard, exile, outside the game or the top
+     * of a library it can see, as the engine lists them ({@link GameActionAvailabilityService#visibleZoneCasts}): only
+     * instants when {@code instants}, else every other spell. Left out are a cast it gave up in this step, one of a
+     * card face down, which has no step-by-step cast, and one without targets worth choosing
+     * ({@link #hasTargetsWorthChoosing}). Those whose permission ends this turn come first, then the tops of libraries.
+     */
+    protected List<ZoneCast> castableZoneCasts(GameData gameData, ManaPool pool, boolean instants) {
+        List<CastOption> options = actionAvailabilityService.visibleZoneCasts(gameData, aiPlayer.getId(), pool);
+        if (options == null || options.isEmpty()) {
+            return List.of();
+        }
+        List<ZoneCast> casts = new ArrayList<>();
+        for (CastOption option : options) {
+            if (option.landPlay() || option.face() == CastOption.Face.FACE_DOWN || wasGivenUp(gameData, option)) {
+                continue;
+            }
+            actionAvailabilityService.castLegality().characteristicsOf(gameData, option)
+                    .filter(spell -> spell.hasType(CardType.INSTANT) == instants)
+                    .filter(spell -> hasTargetsWorthChoosing(gameData, spell))
+                    .ifPresent(spell -> casts.add(new ZoneCast(option, spell)));
+        }
+        casts.sort(Comparator.comparing((ZoneCast cast) -> !endsThisTurn(gameData, cast))
+                .thenComparing(cast -> cast.option().zone() != Zone.LIBRARY));
+        return casts;
+    }
+
+    /**
+     * Whether {@code cast} goes before an equally valued cast from hand: its permission ends this turn, or it is the top
+     * card of a library, which makes room for the next one.
+     */
+    protected boolean goesBeforeHand(GameData gameData, ZoneCast cast) {
+        return cast.option().zone() == Zone.LIBRARY || endsThisTurn(gameData, cast);
+    }
+
+    /** Whether the permission {@code cast} is made through ends with this turn. */
+    protected boolean endsThisTurn(GameData gameData, ZoneCast cast) {
+        return zoneCastValuation.endsThisTurn(gameData, cast.option());
+    }
+
+    /**
+     * What {@code cast} is worth, given that its spell is worth {@code spellValue}: less what its permission takes
+     * beside mana ({@link ZoneCastValuation#value}).
+     */
+    protected double zoneCastValue(GameData gameData, ZoneCast cast, double spellValue) {
+        return zoneCastValuation.value(gameData, aiPlayer.getId(), cast.option(), cast.spell(), spellValue,
+                costValuation());
+    }
+
+    /** The mana {@code cast} takes, its cost changes included. */
+    protected int zoneCastMana(GameData gameData, ZoneCast cast) {
+        int mana = zoneCastValuation.manaValue(gameData, aiPlayer.getId(), cast.option(), cast.spell());
+        return Math.max(0, mana + castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), cast.spell(), 0,
+                cast.option().zone()));
+    }
+
+    /**
+     * Whether {@code spell}, cast step by step, has targets this AI would choose, or needs none, by the same choices
+     * the plan of a cast from hand makes ({@link #buildSpellCastingPlan}); a spell that targets a spell never has.
+     */
+    private boolean hasTargetsWorthChoosing(GameData gameData, Card spell) {
+        UUID playerId = aiPlayer.getId();
+        if (findChooseOneEffect(spell) != null) {
+            return hasValidModalMode(gameData, spell);
+        }
+        if (EffectResolution.needsSpellTarget(spell)) {
+            return false;
+        }
+        boolean chosen;
+        if (EffectResolution.needsDamageDistribution(spell)) {
+            chosen = targetSelector.buildDamageAssignments(gameData, spell, playerId) != null;
+        } else if (targetSelector.hasSeparateGraveyardTarget(spell)) {
+            chosen = targetSelector.chooseSeparateGraveyardTargets(gameData, spell, playerId) != null;
+        } else if (targetSelector.needsMultiTargetSelection(spell)) {
+            chosen = targetSelector.chooseMultiTargets(gameData, spell, playerId) != null;
+        } else {
+            chosen = !EffectResolution.needsTarget(spell) && !spell.isAura()
+                    || targetSelector.needsXScaledTargetSelection(gameData, spell)
+                    || hasPermanentManaValueEqualsXTarget(spell) || hasPermanentManaValueAtMostXTarget(spell)
+                    || targetSelector.chooseTarget(gameData, spell, playerId) != null;
+        }
+        return chosen && targetSelector.hasWorthwhileEtbTargets(gameData, spell, playerId);
+    }
+
+    /**
+     * Begins {@code cast}, whose steps the engine asks one by one: {@code line} answers those the search decided, as far
+     * as the steps offer its answers, and this AI's own judgement the others ({@link #answerZoneCastChoice}).
+     *
+     * @return true when the cast started; false when the engine refused it, which gives it up for this step
+     */
+    protected boolean beginZoneCast(GameData gameData, ZoneCast cast, List<SimulationAction> line) {
+        Deque<SimulationAction.AnswerCastStep> answers = new ArrayDeque<>();
+        for (SimulationAction action : line) {
+            if (action instanceof SimulationAction.AnswerCastStep answer) {
+                answers.add(answer);
+            }
+        }
+        zoneCastInProgress = new ZoneCastInProgress(cast.option(), answers, gameData.stack.size());
+        send(() -> gameActions.beginCast(cast.option()));
+        return settleZoneCast(gameData);
+    }
+
+    /**
+     * Ends the cast in progress once nothing is asked any more: it was cast, or it is back where it was, given up, and
+     * isn't begun again in this step.
+     *
+     * @return false when it was given up
+     */
+    private boolean settleZoneCast(GameData gameData) {
+        if (zoneCastInProgress == null || gameData.interaction.isAwaitingInput()) {
+            return true;
+        }
+        CastOption option = zoneCastInProgress.option();
+        // A copy of the card may be what is cast, the card staying where it is (a prepared spell).
+        boolean onStack = gameData.stack.size() > zoneCastInProgress.stackSize();
+        zoneCastInProgress = null;
+        if (onStack || castStarted(gameData, option.zone(), option.zoneOwnerId(), option.cardId())) {
+            return true;
+        }
+        StepOfTurn now = stepOfTurn(gameData);
+        if (!now.equals(givenUpIn)) {
+            givenUpZoneCasts.clear();
+            givenUpIn = now;
+        }
+        givenUpZoneCasts.add(ZoneCastKey.of(option));
+        log.info("AI: Gave up a cast from {} in game {}", option.zone(), gameId);
+        return false;
+    }
+
+    /** Whether this AI gave up the cast {@code option} names in the current step. */
+    protected boolean wasGivenUp(GameData gameData, CastOption option) {
+        return stepOfTurn(gameData).equals(givenUpIn) && givenUpZoneCasts.contains(ZoneCastKey.of(option));
+    }
+
+    private static StepOfTurn stepOfTurn(GameData gameData) {
+        return new StepOfTurn(gameData.turnNumber, gameData.currentStep);
+    }
+
+    /** Whether the active interaction asks a step of the cast from another zone this AI is making. */
+    private boolean asksOwnZoneCast(GameData gameData) {
+        PendingInteraction active = gameData.interaction.activeInteraction();
+        if (zoneCastInProgress == null || active == null || !isAuthorizedFor(gameData, active)) {
+            return false;
+        }
+        StoppedCastQuestion question = StoppedCastQuestion.of(gameData);
+        return question != null && zoneCastInProgress.option().cardId().equals(question.cast().castCardId());
+    }
+
+    /**
+     * Answers a step of the cast from another zone this AI is making: with the search's next answer when it is one for
+     * this step that the step offers, else the modes and targets with the ones a cast from hand would plan. Returns
+     * false, answering nothing, for any other step.
+     */
+    private boolean answerZoneCastChoice(GameData gameData) {
+        PendingInteraction active = gameData.interaction.activeInteraction();
+        StoppedCastQuestion question = StoppedCastQuestion.of(gameData);
+        InteractionAnswer answer = nextSearchedAnswer(question.step(), active);
+        if (answer == null) {
+            answer = plannedStepAnswer(gameData, question, active);
+        }
+        if (answer == null) {
+            return false;
+        }
+        InteractionAnswer chosen = answer;
+        log.info("AI: Answering the {} step of a cast with {} in game {}", question.step(), chosen, gameId);
+        send(() -> gameActions.answerInteraction(chosen));
+        return true;
+    }
+
+    /**
+     * The search's next answer when it answers {@code step} and {@code asked} offers it. One it doesn't offer ends the
+     * searched line, as its later answers assume it.
+     */
+    private InteractionAnswer nextSearchedAnswer(String step, PendingInteraction asked) {
+        Deque<SimulationAction.AnswerCastStep> line = zoneCastInProgress.line();
+        if (line.isEmpty() || !line.peekFirst().step().name().equals(step)) {
+            return null;
+        }
+        SimulationAction.AnswerCastStep next = line.pollFirst();
+        if (!next.isOfferedBy(asked)) {
+            line.clear();
+            return null;
+        }
+        return next.answer();
+    }
+
+    private InteractionAnswer plannedStepAnswer(GameData gameData, StoppedCastQuestion question,
+                                                PendingInteraction asked) {
+        Card spell = question.spell(gameData);
+        if (spell == null) {
+            return null;
+        }
+        if (asked instanceof PendingInteraction.ColorChoice choice
+                && choice.context() instanceof ChoiceContext.CastStepChoice step && step.step() == CastStep.MODES) {
+            String mode = plannedMode(gameData, spell, choice, step);
+            return mode == null ? null : new InteractionAnswer.ListOptionChosen(mode);
+        }
+        if (!CastStep.TARGETS.name().equals(question.step())) {
+            return null;
+        }
+        if (asked instanceof PendingInteraction.PermanentChoice choice) {
+            return plannedTargets(gameData, spell).stream().filter(choice.validIds()::contains).findFirst()
+                    .map(InteractionAnswer.PermanentChosen::new).orElse(null);
+        }
+        if (asked instanceof PendingInteraction.MultiPermanentChoice choice
+                && choice.context() instanceof MultiPermanentChoiceContext.FreeCastTargetGroup group) {
+            Set<UUID> offered = new HashSet<>();
+            for (Collection<UUID> ids : Arrays.asList(choice.validIds(), choice.validPlayerIds(),
+                    choice.validCardIds())) {
+                if (ids != null) offered.addAll(ids);
+            }
+            List<UUID> targets = plannedTargets(gameData, spell).stream().filter(offered::contains).distinct()
+                    .limit(choice.maxCount()).toList();
+            return targets.isEmpty() || targets.size() < group.minTargets() ? null
+                    : new InteractionAnswer.PermanentsChosen(targets);
+        }
+        return null;
+    }
+
+    /** The next of the modes {@link #prepareModalSpellCast} picks that isn't chosen yet, or to stop choosing. */
+    private String plannedMode(GameData gameData, Card spell, PendingInteraction.ColorChoice choice,
+                               ChoiceContext.CastStepChoice step) {
+        ModalCastPlan plan = prepareModalSpellCast(gameData, spell);
+        if (plan == null) {
+            return null;
+        }
+        List<Integer> remaining = new ArrayList<>(findChooseOneEffect(spell).decodeModeIndices(plan.modeIndex()));
+        step.chosenModes().forEach(remaining::remove);
+        int next = remaining.isEmpty() ? ChoiceContext.CastStepChoice.FINISH_MODES : remaining.getFirst();
+        return choice.keys().stream()
+                .filter(key -> !choice.disabledOptions().contains(key) && Integer.valueOf(next).equals(
+                        step.answers().get(key)))
+                .findFirst().orElse(null);
+    }
+
+    /** The targets a cast of {@code spell} from hand would plan, best first; empty when it would plan none. */
+    private List<UUID> plannedTargets(GameData gameData, Card spell) {
+        ModalCastPlan modal = prepareModalSpellCast(gameData, spell);
+        if (modal != null) {
+            return modal.targetId() == null || modal.targetIds().contains(modal.targetId()) ? modal.targetIds()
+                    : Stream.concat(Stream.of(modal.targetId()),
+                            modal.targetIds().stream()).toList();
+        }
+        if (targetSelector.needsMultiTargetSelection(spell)) {
+            List<UUID> targets = targetSelector.chooseMultiTargets(gameData, spell, aiPlayer.getId());
+            return targets == null ? List.of() : targets;
+        }
+        UUID target = targetSelector.chooseTarget(gameData, spell, aiPlayer.getId());
+        return target == null ? List.of() : List.of(target);
     }
 
     // ===== Utility =====
@@ -3650,16 +3953,21 @@ public abstract class AiDecisionEngine {
 
     /**
      * Whether the cast or land play of the card {@code cardId} that was just sent from {@code ownerId}'s {@code zone}
-     * (a hand or the command zone) started: the card left that zone, or the cast stopped, with the card back there, for
+     * started: the card left that zone, or the cast stopped, with the card back there, for
      * a question that must be answered before the spell moves to the stack — one of its cast steps, the kind of counter
      * or the cost it pays, the object an unnamed cost takes ({@link StoppedCastQuestion}), the opponent's choice of its
      * target, its graveyard targets or a death replacement of a permanent it sacrifices. False means the engine refused
      * the request. The card is found by id: hand size alone can't tell, as an enters or cast trigger may draw cards.
      */
     protected boolean castStarted(GameData gameData, Zone zone, UUID ownerId, UUID cardId) {
-        List<Card> cards = zone == Zone.COMMAND
-                ? gameData.playerCommandZones.getOrDefault(ownerId, List.of())
-                : gameData.playerHands.getOrDefault(ownerId, List.of());
+        List<Card> cards = switch (zone) {
+            case COMMAND -> gameData.playerCommandZones.getOrDefault(ownerId, List.of());
+            case GRAVEYARD -> gameData.playerGraveyards.getOrDefault(ownerId, List.of());
+            case LIBRARY -> gameData.playerDecks.getOrDefault(ownerId, List.of());
+            case EXILE -> gameData.getPlayerExiledCards(ownerId);
+            case OUTSIDE_GAME -> OutsideGameCards.view(gameData, ownerId);
+            default -> gameData.playerHands.getOrDefault(ownerId, List.of());
+        };
         if (cards.stream().noneMatch(card -> card.getId().equals(cardId))) {
             return true;
         }

@@ -19,17 +19,20 @@ import com.github.laxika.magicalvibes.service.effect.TargetValidationService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import lombok.extern.slf4j.Slf4j;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
 /**
- * An AI that casts from its hand by score: the Easy and Medium AIs. Its priority flow is fixed — in its own main
- * phase with an empty stack it plays a land, else casts the best-scored sorcery-speed spell; in any priority window
- * it then casts the best-scored instant whose window is open; otherwise it passes. A subclass supplies only how much
- * a hand card is worth casting now ({@link #scoreHandCast}) and when an instant's window is open
- * ({@link #instantWindowOpen}); planning, paying and sending the cast are the shared
- * {@link #buildSpellCastingPlan} / {@link #executeSpellCast}.
+ * An AI that casts by score, from its hand and any other zone it may cast from: the Easy and Medium AIs. Its priority
+ * flow is fixed — in its own main phase with an empty stack it plays a land, else casts the best-scored sorcery-speed
+ * spell; in any priority window it then casts the best-scored instant whose window is open; otherwise it passes. A
+ * subclass supplies only how much a spell is worth casting now ({@link #scoreCast}) and when an instant's window is
+ * open ({@link #instantWindowOpen}); planning, paying and sending a cast from hand are the shared
+ * {@link #buildSpellCastingPlan} / {@link #executeSpellCast}, and a cast from another zone is begun and answered step by
+ * step ({@link #beginZoneCast}).
  */
 @Slf4j
 public abstract class ScoredAiDecisionEngine extends AiDecisionEngine {
@@ -49,12 +52,12 @@ public abstract class ScoredAiDecisionEngine extends AiDecisionEngine {
     }
 
     /**
-     * How much casting {@code card} from hand is worth now; zero or less means "don't cast it". Asked only for a card
-     * the AI can legally cast and afford, and among equal scores the card earliest in hand wins.
+     * How much casting {@code card}, a hand card or a card as another zone casts it, is worth now; zero or less means
+     * "don't cast it". Asked only for a card the AI can legally cast and afford.
      */
-    protected abstract double scoreHandCast(GameData gameData, Card card);
+    protected abstract double scoreCast(GameData gameData, Card card);
 
-    /** Whether now is a window this AI casts the instant {@code card} in. Asked before {@link #scoreHandCast}. */
+    /** Whether now is a window this AI casts the instant {@code card} in. Asked before {@link #scoreCast}. */
     protected abstract boolean instantWindowOpen(GameData gameData, Card card);
 
     /** The prefix of this AI's cast log lines, e.g. {@code "AI (Easy)"}. */
@@ -74,12 +77,12 @@ public abstract class ScoredAiDecisionEngine extends AiDecisionEngine {
             if (tryPlayLand(gameData)) {
                 return;
             }
-            if (castBestFromHand(gameData, false)) {
+            if (castBest(gameData, false)) {
                 return;
             }
         }
 
-        if (castBestFromHand(gameData, true)) {
+        if (castBest(gameData, true)) {
             return;
         }
 
@@ -87,22 +90,63 @@ public abstract class ScoredAiDecisionEngine extends AiDecisionEngine {
     }
 
     /**
-     * Casts the best-scored castable hand card: an instant when {@code instants} (one that targets no spell and whose
-     * window is open), else a non-land, non-instant card. Cards with no mana cost are skipped.
+     * Casts the best-scored spell the AI could cast from its hand or, as the engine lists them
+     * ({@link #castableZoneCasts}), from another zone: an instant when {@code instants} (one that targets no spell and
+     * whose window is open), else a non-land, non-instant card. Hand cards with no mana cost are skipped. A cast from
+     * another zone is worth its spell less what its permission takes ({@link #zoneCastValue}); among equals one whose
+     * permission ends this turn goes first, then the top of a library, the card earliest in hand, and a permission that
+     * stays. A hand card that can't be planned or a cast the engine refuses leaves the next best cast from another zone.
      *
-     * @return true if the spell was cast or a mana ability opened a decision window
+     * @return true if the spell was cast, its cast started or a mana ability opened a decision window
      */
-    protected boolean castBestFromHand(GameData gameData, boolean instants) {
-        List<Card> hand = gameData.playerHands.get(aiPlayer.getId());
-        if (hand == null) {
-            return false;
-        }
-
+    protected boolean castBest(GameData gameData, boolean instants) {
         ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
-        Set<UUID> legalCastIds = legalHandCastIds(gameData, virtualPool);
+        List<ScoredCast> casts = new ArrayList<>();
+        List<ScoredCast> afterHand = new ArrayList<>();
+        for (ZoneCast cast : castableZoneCasts(gameData, virtualPool, instants)) {
+            if (instants && !instantWindowOpen(gameData, cast.spell()) && !isLastWindow(gameData, cast)) continue;
+            double score = zoneCastValue(gameData, cast, scoreCast(gameData, cast.spell()));
+            (goesBeforeHand(gameData, cast) ? casts : afterHand).add(new ScoredCast(-1, cast, score));
+        }
+        casts.addAll(scoreHand(gameData, virtualPool, instants));
+        casts.addAll(afterHand);
+        casts.removeIf(cast -> cast.score() <= 0);
+        // Stable, so equal scores keep the order above.
+        casts.sort(Comparator.comparingDouble(ScoredCast::score).reversed());
 
-        int bestIndex = -1;
-        double bestScore = 0;
+        boolean handFailed = false;
+        for (ScoredCast best : casts) {
+            if (best.zoneCast() != null) {
+                log.info("{}: Casting {}{} from {} (value={}) in game {}", logLabel(), instants ? "instant " : "",
+                        best.zoneCast().spell().getName(), best.zoneCast().option().zone(),
+                        String.format("%.1f", best.score()), gameId);
+                if (beginZoneCast(gameData, best.zoneCast(), List.of())) {
+                    return true;
+                }
+                continue;
+            }
+            if (handFailed) continue;
+            SpellCastingPlan plan = buildSpellCastingPlan(gameData, best.handIndex(), null, false);
+            if (plan == null) {
+                handFailed = true;
+                continue;
+            }
+            log.info("{}: Casting {}{}{} (value={}) in game {}", logLabel(), instants ? "instant " : "",
+                    plan.card().getName(), plan.xValue() != null ? " (X=" + plan.xValue() + ")" : "",
+                    String.format("%.1f", best.score()), gameId);
+            return instants ? executeInstantCast(gameData, plan) : executeSpellCast(gameData, plan, logLabel());
+        }
+        return false;
+    }
+
+    /** A cast and its score: the card at {@code handIndex}, or {@code zoneCast} when that isn't null. */
+    private record ScoredCast(int handIndex, ZoneCast zoneCast, double score) {
+    }
+
+    private List<ScoredCast> scoreHand(GameData gameData, ManaPool virtualPool, boolean instants) {
+        List<Card> hand = gameData.playerHands.getOrDefault(aiPlayer.getId(), List.of());
+        Set<UUID> legalCastIds = legalHandCastIds(gameData, virtualPool);
+        List<ScoredCast> casts = new ArrayList<>();
         for (int i = 0; i < hand.size(); i++) {
             Card card = hand.get(i);
             if (instants) {
@@ -114,25 +158,15 @@ public abstract class ScoredAiDecisionEngine extends AiDecisionEngine {
             if (instants && EffectResolution.needsSpellTarget(card)) continue;
             if (!isSpellCastable(gameData, card, virtualPool, legalCastIds)) continue;
             if (instants && !instantWindowOpen(gameData, card)) continue;
+            casts.add(new ScoredCast(i, null, scoreCast(gameData, card)));
+        }
+        return casts;
+    }
 
-            double score = scoreHandCast(gameData, card);
-            if (score > bestScore) {
-                bestIndex = i;
-                bestScore = score;
-            }
-        }
-        if (bestIndex < 0) {
-            return false;
-        }
-
-        SpellCastingPlan plan = buildSpellCastingPlan(gameData, bestIndex, null, false);
-        if (plan == null) {
-            return false;
-        }
-        log.info("{}: Casting {}{}{} (value={}) in game {}", logLabel(), instants ? "instant " : "",
-                plan.card().getName(), plan.xValue() != null ? " (X=" + plan.xValue() + ")" : "",
-                String.format("%.1f", bestScore), gameId);
-        return instants ? executeInstantCast(gameData, plan) : executeSpellCast(gameData, plan, logLabel());
+    /** Whether this is the AI's last main phase before the permission {@code cast} is made through ends. */
+    private boolean isLastWindow(GameData gameData, ZoneCast cast) {
+        return aiPlayer.getId().equals(gameData.activePlayerId) && gameData.currentStep == TurnStep.POSTCOMBAT_MAIN
+                && endsThisTurn(gameData, cast);
     }
 
     /**

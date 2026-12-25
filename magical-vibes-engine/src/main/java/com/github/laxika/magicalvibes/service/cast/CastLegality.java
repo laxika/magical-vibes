@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.HandCastCardCharacteristicsService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
+import com.github.laxika.magicalvibes.service.spell.CastCosts;
 import com.github.laxika.magicalvibes.service.spell.SplitCards;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import lombok.RequiredArgsConstructor;
@@ -72,6 +73,7 @@ public class CastLegality {
     private final PredicateEvaluationService predicateEvaluationService;
     private final ManaSpendRules manaSpendRules;
     private final LandPlayLegality landPlayLegality;
+    private final CastCosts castCosts;
 
     /**
      * Why {@code candidate} can't begin to be cast now, or empty when it may: a card cast only from a graveyard
@@ -184,6 +186,26 @@ public class CastLegality {
             UUID handOwnerId = gameData.handPlayableBy(playerId);
             if (gameData.canPlayFromHandOf(playerId, handOwnerId)) {
                 options.addAll(legalCasts(gameData, playerId, Zone.HAND, handOwnerId, pool, 0));
+            }
+            return options;
+        });
+    }
+
+    /**
+     * Every way {@code playerId} could cast a card or play a land right now with {@code pool} paying for it from
+     * their graveyard, from exile and outside the game ({@link #exileCasts}), and from the top of each library open to
+     * them ({@link #libraryTopCasts}) whose top card they can see
+     * ({@link CastingPermissionService#libraryTopsVisibleTo}): a player who may cast a card they can't see doesn't
+     * know what they would cast, so it isn't listed for one who plans ahead.
+     */
+    public List<CastOption> visibleZoneCasts(GameData gameData, UUID playerId, ManaPool pool) {
+        return gameQueryService.withQueryScope(gameData, () -> {
+            List<CastOption> options = new ArrayList<>(legalCasts(gameData, playerId, Zone.GRAVEYARD, playerId, pool, 0));
+            options.addAll(exileCasts(gameData, playerId, pool));
+            List<CastOption> libraryTops = libraryTopCasts(gameData, playerId, pool);
+            if (!libraryTops.isEmpty()) {
+                Set<UUID> visible = castingPermissionService.libraryTopsVisibleTo(gameData, playerId);
+                libraryTops.stream().filter(option -> visible.contains(option.zoneOwnerId())).forEach(options::add);
             }
             return options;
         });
@@ -1567,6 +1589,48 @@ public class CastLegality {
             case OMEN, SECOND_ADVENTURE ->
                     throw new IllegalArgumentException(option.face() + " is cast only from a hand");
         });
+    }
+
+    /**
+     * The graveyard permission the cast {@code option} names, as the characteristics it casts have it; empty for a cast
+     * from another zone or once the card has no such permission any more.
+     */
+    public Optional<GraveyardCastPermission> graveyardPermissionOf(GameData gameData, UUID playerId,
+                                                                   CastOption option) {
+        return graveyardCastOf(gameData, playerId, option).map(Map.Entry::getValue);
+    }
+
+    /**
+     * The records of the costs {@code playerId}'s cast {@code option}, of a card outside a hand and the command zone,
+     * owes for the permission it is made through beside a price for the card itself
+     * ({@link CastCosts#permissionCostRecords}).
+     */
+    public List<?> permissionCosts(GameData gameData, UUID playerId, CastOption option) {
+        CastSource source = switch (option.zone()) {
+            case GRAVEYARD -> graveyardCastOf(gameData, playerId, option)
+                    .map(cast -> castingPermissionService.graveyardCastSource(gameData, playerId,
+                            option.zoneOwnerId(), cast.getKey(), cast.getValue())).orElse(null);
+            case LIBRARY -> new CastSource.LibraryTop(option.zoneOwnerId(), null);
+            case EXILE -> new CastSource.Exile(option.cardId(), gameData.exileCastZone(option.cardId()));
+            default -> null;
+        };
+        return source == null ? List.of() : characteristicsOf(gameData, option).<List<?>>map(face ->
+                castCosts.permissionCostRecords(gameData, playerId, face, source)).orElse(List.of());
+    }
+
+    /** The characteristics and the permission {@code option} casts a graveyard card with ({@link #graveyardCasts}). */
+    private Optional<Map.Entry<Card, GraveyardCastPermission>> graveyardCastOf(GameData gameData, UUID playerId,
+                                                                               CastOption option) {
+        if (option.zone() != Zone.GRAVEYARD
+                || !(option.route() instanceof CastOption.Route.GraveyardPermission named)) {
+            return Optional.empty();
+        }
+        return cardOf(gameData, option).flatMap(card -> graveyardSpellFaces(card).stream()
+                .filter(face -> face.getKey() == option.face())
+                .flatMap(face -> castingPermissionService.graveyardCastPermissions(gameData, playerId,
+                        face.getValue()).stream().filter(permission -> permission.id().equals(named.permissionId()))
+                        .map(permission -> Map.entry(face.getValue(), permission)))
+                .findFirst());
     }
 
     /** The card {@code option} names, when it still is where the option found it. */
