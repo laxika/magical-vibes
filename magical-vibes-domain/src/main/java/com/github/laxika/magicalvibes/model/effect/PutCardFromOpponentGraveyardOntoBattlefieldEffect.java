@@ -49,6 +49,12 @@ public record PutCardFromOpponentGraveyardOntoBattlefieldEffect(
         this(tapped, filter, requireManaValueEqualsX, maxManaValue, false);
     }
 
+    /** "Up to one target card from an opponent's graveyard". */
+    @Override
+    public boolean hasOptionalTarget() {
+        return upTo;
+    }
+
     @Override public TargetSpec targetSpec() {
         return TargetSpec.benign(TargetPredicates.graveyardCards(filter, GraveyardSearchScope.OPPONENT_GRAVEYARD));
     }

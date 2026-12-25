@@ -25,14 +25,17 @@ import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetedGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
-import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-@Component
-public class GraveyardTargetingSupport {
+/** What the effects of an ability say about the graveyard cards it targets. */
+public final class GraveyardTargetingSupport {
 
-    public Target findTarget(List<CardEffect> effects) {
+    private GraveyardTargetingSupport() {
+    }
+
+    /** The graveyard cards the first of {@code effects} that targets any describes, or {@code null}. */
+    public static Target findTarget(List<CardEffect> effects) {
         for (CardEffect effect : effects) {
             CardEffect targetEffect = unwrapTargetingWrappers(effect);
             // A "you may [exile this, then return target cards]" bundle keeps its steps in a
@@ -62,7 +65,7 @@ public class GraveyardTargetingSupport {
         return null;
     }
 
-    private CardEffect unwrapTargetingWrappers(CardEffect effect) {
+    private static CardEffect unwrapTargetingWrappers(CardEffect effect) {
         CardEffect unwrapped = effect;
         while (true) {
             if (unwrapped instanceof MayEffect may) {
@@ -77,7 +80,7 @@ public class GraveyardTargetingSupport {
         }
     }
 
-    private Target targetOf(CardEffect effect) {
+    private static Target targetOf(CardEffect effect) {
         if (effect instanceof ReturnTargetEquipmentFromGraveyardAndAttachToCreatedTokenEffect) {
             return new Target(new CardSubtypePredicate(CardSubtype.EQUIPMENT),
                     GraveyardSearchScope.CONTROLLERS_GRAVEYARD, "to the battlefield attached to the token", 1, 1);
@@ -123,7 +126,8 @@ public class GraveyardTargetingSupport {
         }
         if (effect instanceof ReturnTargetCardsFromGraveyardToBattlefieldEffect returnTargets) {
             int maxTargets = returnTargets.xScaled() ? 1
-                    : returnTargets.hasTotalManaValueCap() ? Integer.MAX_VALUE : returnTargets.maxTargets();
+                    : returnTargets.maxTargets() == 0 && returnTargets.hasTotalManaValueCap() ? Integer.MAX_VALUE
+                    : returnTargets.maxTargets();
             int minTargets = returnTargets.xScaled() ? 1 : returnTargets.minTargets();
             // "Up to X target cards" (Rot Hulk, Marshal's Anthem): the count read as the ability goes on the stack.
             return new Target(returnTargets.filter(), returnTargets.source(),
@@ -175,10 +179,6 @@ public class GraveyardTargetingSupport {
     public record Target(CardPredicate filter, GraveyardSearchScope scope, String destination,
                          int maxTargets, int minTargets, DynamicAmount maximumManaValue,
                          boolean singleGraveyard, DynamicAmount dynamicMaxTargets) {
-
-        public DynamicAmount maximumTargetCount() {
-            return dynamicMaxTargets;
-        }
 
         public Target(CardPredicate filter, GraveyardSearchScope scope, String destination,
                 int maxTargets, int minTargets, DynamicAmount maximumManaValue,

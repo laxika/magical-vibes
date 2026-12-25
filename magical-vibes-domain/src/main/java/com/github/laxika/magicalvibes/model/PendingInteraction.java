@@ -829,12 +829,13 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * triggers, plus pile separation over just-exiled cards). {@code cards} keeps the begin-time
      * order — IDs and card views are derived from it at prompt time. {@code prompt} is the
      * exact begin-time text, rendered for the player it is sent to, so a face-down object it names is named only to a
-     * player who may look at it (CR 708.5, 708.6).
+     * player who may look at it (CR 708.5, 708.6). {@code trigger} is the parked triggered ability the cards are chosen as
+     * targets for ({@code null} for any other pick).
      */
     record MultiGraveyardChoice(UUID playerId, java.util.List<Card> cards, int maxCount,
                                 GameText prompt, int minCount,
                                 Integer minimumTotalManaValue, Integer maxTotalManaValue,
-                                Integer maxTotalPower) implements PendingInteraction {
+                                Integer maxTotalPower, StackEntry trigger) implements PendingInteraction {
 
         /** Optional choice ({@code minCount} 0) — the shape used by every graveyard-targeting flow. */
         public MultiGraveyardChoice(UUID playerId, java.util.List<Card> cards, int maxCount, String prompt) {
@@ -856,18 +857,18 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                     Integer minimumTotalManaValue, Integer maxTotalManaValue,
                                     Integer maxTotalPower) {
             this(playerId, cards, maxCount, plainText(prompt), minCount, minimumTotalManaValue, maxTotalManaValue,
-                    maxTotalPower);
+                    maxTotalPower, null);
         }
 
         /** A choice whose prompt may name a face-down object. */
         public MultiGraveyardChoice(UUID playerId, java.util.List<Card> cards, int maxCount, GameText prompt) {
-            this(playerId, cards, maxCount, prompt, 0, null, null, null);
+            this(playerId, cards, maxCount, prompt, 0, null, null, null, null);
         }
 
         public MultiGraveyardChoice(UUID playerId, java.util.List<Card> cards, int maxCount,
                                     GameText prompt, int minCount,
                                     Integer minimumTotalManaValue, Integer maxTotalManaValue,
-                                    Integer maxTotalPower) {
+                                    Integer maxTotalPower, StackEntry trigger) {
             this.playerId = playerId;
             this.cards = java.util.List.copyOf(cards);
             this.maxCount = maxCount;
@@ -876,6 +877,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
             this.minimumTotalManaValue = minimumTotalManaValue;
             this.maxTotalManaValue = maxTotalManaValue;
             this.maxTotalPower = maxTotalPower;
+            this.trigger = trigger;
         }
 
         /** The selectable card IDs, in begin-time order (derived from {@link #cards}). */

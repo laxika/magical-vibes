@@ -65,11 +65,11 @@ class StrixhavenTest extends BaseCardTest {
         harness.inMutationScope(() -> planar.chaos(gd));
         harness.beginTriggerChoices();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(ownSpell.getId(), opposingSpell.getId());
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(opposingSpell.getId()));
+        harness.handleMultipleCardsChosen(player1, List.of(opposingSpell.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player2.getId())).contains(opposingSpell);
@@ -187,7 +187,7 @@ class StrixhavenTest extends BaseCardTest {
 
         harness.inMutationScope(() -> planar.chaos(gd));
         harness.beginTriggerChoices();
-        harness.handleMultiplePermanentsChosen(player1, List.of());
+        harness.handleMultipleCardsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(spell);
@@ -202,7 +202,7 @@ class StrixhavenTest extends BaseCardTest {
 
         harness.inMutationScope(() -> planar.chaos(gd));
         harness.beginTriggerChoices();
-        harness.handleMultiplePermanentsChosen(player1, List.of(spell.getId()));
+        harness.handleMultipleCardsChosen(player1, List.of(spell.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(spell);

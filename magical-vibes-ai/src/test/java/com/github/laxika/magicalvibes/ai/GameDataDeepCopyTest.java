@@ -2384,19 +2384,17 @@ class GameDataDeepCopyTest {
     }
 
     @Test
-    @DisplayName("Deep copy keeps the parked record of a target-player-then-graveyard-cards choice independently")
-    void deepCopyKeepsTheRecordOfATargetPlayerGraveyardChoiceIndependently() {
+    @DisplayName("Deep copy keeps the parked record of a choice of target cards in graveyards independently")
+    void deepCopyKeepsTheRecordOfATargetGraveyardCardsChoiceIndependently() {
         StackEntry record = TestStackDoor.triggered(new SerraAngel(), player1.getId(), "Enters ability", List.of());
-        gd.interaction.beginInteraction(new PendingInteraction.PermanentChoice(player1.getId(), List.of(), List.of(),
-                new PermanentChoiceContext.TargetPlayerGraveyardCardsTrigger(record.getCard(), player1.getId(), record,
-                        com.github.laxika.magicalvibes.model.effect.ShuffleTargetCardsFromGraveyardIntoLibraryEffect
-                                .fromTargetPlayersGraveyard(null, 0)), ""));
+        gd.interaction.beginInteraction(new PendingInteraction.MultiGraveyardChoice(player1.getId(), List.of(), 1,
+                com.github.laxika.magicalvibes.model.text.GameText.empty(), 0, null, null, null, record));
 
         GameData copy = gd.simulationCopy();
-        var copied = (PermanentChoiceContext.TargetPlayerGraveyardCardsTrigger) copy.interaction.permanentChoiceContext();
-        copied.record().setXValue(3);
+        StackEntry copied = copy.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).trigger();
+        copied.setXValue(3);
 
-        assertThat(copied.record()).isNotSameAs(record);
+        assertThat(copied).isNotSameAs(record);
         assertThat(record.getXValue()).isZero();
     }
 
@@ -2459,19 +2457,12 @@ class GameDataDeepCopyTest {
     void deepCopyKeepsPendingGraveyardTargetChoiceFields() {
         UUID cardId = UUID.randomUUID();
         UUID otherId = UUID.randomUUID();
-        Permanent attacker = new Permanent(new GrizzlyBears());
         GraveyardTargetOperationState op = gd.graveyardTargetOperation;
         op.independentTargetGroupIndex = 1;
         op.independentTargetCardIds.add(cardId);
         op.independentTargetGroupSizes.add(2);
         op.spellXValueOverride = 3;
         op.chosenCreatureType = CardSubtype.ELF;
-        op.totalManaValueCap = 4;
-        op.onceEachTurnActionKey = "key";
-        op.sourceAlternateCostAtTrigger = true;
-        op.attackingPermanentSnapshots = List.of(attacker);
-        op.attackedTargetId = otherId;
-        op.chapterName = "Chapter II";
         op.resolutionTimeExileMatchingCardsResume =
                 new GraveyardTargetOperationState.ExileMatchingCardsFromGraveyardAndLibraryContext(otherId, null);
         op.resolutionTimeExileOneOfEachCardTypeResume = true;
@@ -2493,13 +2484,6 @@ class GameDataDeepCopyTest {
         assertThat(copied.independentTargetGroupSizes).containsExactly(2);
         assertThat(copied.spellXValueOverride).isEqualTo(3);
         assertThat(copied.chosenCreatureType).isEqualTo(CardSubtype.ELF);
-        assertThat(copied.totalManaValueCap).isEqualTo(4);
-        assertThat(copied.onceEachTurnActionKey).isEqualTo("key");
-        assertThat(copied.sourceAlternateCostAtTrigger).isTrue();
-        assertThat(copied.attackingPermanentSnapshots).doesNotContain(attacker)
-                .extracting(Permanent::getId).containsExactly(attacker.getId());
-        assertThat(copied.attackedTargetId).isEqualTo(otherId);
-        assertThat(copied.chapterName).isEqualTo("Chapter II");
         assertThat(copied.resolutionTimeExileMatchingCardsResume).isEqualTo(op.resolutionTimeExileMatchingCardsResume);
         assertThat(copied.resolutionTimeExileOneOfEachCardTypeResume).isTrue();
         assertThat(copied.resolutionTimeExileOneOfEachCardTypeChoiceMade).isTrue();

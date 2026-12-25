@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.BendOrBreakEffectH
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChosenOpponentSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DawnbreakReclaimerEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.MemoriesReturningEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ReturnCardFromGraveyardToHandOfOpponentsChoiceEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ToymakersTrapEffectHandler;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import lombok.RequiredArgsConstructor;
@@ -28,7 +27,7 @@ import java.util.UUID;
  *       {@link Epilogue#NONE});</li>
  *   <li>is the opponent Dawnbreak Reclaimer's parked ability goes on with ({@link Epilogue#FINISH});</li>
  *   <li>chooses a creature type for a permanent entering under the controller, makes the next pick of Memories
- *       Returning, Mausoleum Turnkey's card choice, Bend or Break's pile choice or a Curator's pile separation: each
+ *       Returning, Bend or Break's pile choice or a Curator's pile separation: each
  *       begins that next prompt or ends its own flow ({@link Epilogue#NONE}).</li>
  * </ul>
  * The creature type, the Bend or Break piles and the pile separation are refused (the prompt stays) when what they need
@@ -40,7 +39,6 @@ public class ChosenOpponentChoiceContinuation implements PermanentChoiceContinua
 
     private final ToymakersTrapEffectHandler toymakersTrapHandler;
     private final MemoriesReturningEffectHandler memoriesReturningHandler;
-    private final ReturnCardFromGraveyardToHandOfOpponentsChoiceEffectHandler mausoleumTurnkeyHandler;
     private final BendOrBreakEffectHandler bendOrBreakHandler;
     private final DawnbreakReclaimerEffectHandler dawnbreakReclaimerHandler;
     private final ChosenOpponentSupport chosenOpponentSupport;
@@ -52,7 +50,6 @@ public class ChosenOpponentChoiceContinuation implements PermanentChoiceContinua
                 PermanentChoiceContext.ChooseOpponentForSubtype.class,
                 PermanentChoiceContext.ChooseOpponentThen.class,
                 PermanentChoiceContext.MemoriesReturningOpponentChoice.class,
-                PermanentChoiceContext.MausoleumTurnkeyOpponentChoice.class,
                 PermanentChoiceContext.BendOrBreakOpponentChoice.class,
                 PermanentChoiceContext.DawnbreakReclaimerOpponentChoice.class,
                 PermanentChoiceContext.CuratorOpponentChoice.class);
@@ -109,8 +106,6 @@ public class ChosenOpponentChoiceContinuation implements PermanentChoiceContinua
                             ctx.allowedSubtypes(), ctx.landPlay());
             case PermanentChoiceContext.MemoriesReturningOpponentChoice ctx ->
                     memoriesReturningHandler.completeOpponentChoice(gameData, opponentId, ctx);
-            case PermanentChoiceContext.MausoleumTurnkeyOpponentChoice ctx ->
-                    mausoleumTurnkeyHandler.completeOpponentChoice(gameData, opponentId, ctx);
             case PermanentChoiceContext.BendOrBreakOpponentChoice ignored ->
                     bendOrBreakHandler.completeOpponentChoice(gameData, opponentId);
             case PermanentChoiceContext.CuratorOpponentChoice ignored -> beginPileSeparation(gameData, opponentId);

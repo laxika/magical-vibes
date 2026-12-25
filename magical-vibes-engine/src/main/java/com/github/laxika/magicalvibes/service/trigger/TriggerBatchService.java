@@ -180,14 +180,10 @@ public class TriggerBatchService {
         gameData.pendingInteractions.addFirst(pending);
         switch (trigger) {
             case PermanentChoiceContext.TriggerTargetChoice ignored -> triggerChoiceService.askNext(gameData);
-            case PermanentChoiceContext.SpellGraveyardTargetTrigger ignored ->
-                    triggeredAbilityQueueService.processNextSpellGraveyardTargetTrigger(gameData);
             case PermanentChoiceContext.SagaChapterTarget ignored ->
                     triggeredAbilityQueueService.processNextSagaChapterTarget(gameData);
             case PermanentChoiceContext.SagaChapterPlayerTarget ignored ->
                     triggeredAbilityQueueService.processNextSagaChapterPlayerTarget(gameData);
-            case PermanentChoiceContext.SagaChapterGraveyardTarget ignored ->
-                    triggeredAbilityQueueService.processNextSagaChapterGraveyardTarget(gameData);
             default -> throw new IllegalStateException("No choice begins for " + trigger);
         }
     }

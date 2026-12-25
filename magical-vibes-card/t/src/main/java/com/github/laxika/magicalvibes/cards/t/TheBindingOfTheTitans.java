@@ -23,7 +23,8 @@ public class TheBindingOfTheTitans extends Card {
     public TheBindingOfTheTitans() {
         addTrigger(Triggers.chapter(1), new MillEffect(3, Subjects.eachPlayer()));
         addTrigger(Triggers.chapter(2),
-                new ExileCardsEffect(2, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD),
+                new ExileCardsEffect(2, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD, null, false, false, false, null,
+                        false, true),
                 new GainLifeEffect(AmountThisWay.exiledCards(new CardTypePredicate(CardType.CREATURE))));
         addTrigger(Triggers.chapter(3), ReturnCardFromGraveyardEffect.builder()
                 .destination(GraveyardChoiceDestination.HAND)

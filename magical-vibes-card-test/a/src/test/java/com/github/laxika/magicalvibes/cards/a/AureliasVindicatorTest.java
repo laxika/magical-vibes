@@ -44,7 +44,7 @@ class AureliasVindicatorTest extends BaseCardTest {
                 .isInstanceOf(PendingInteraction.TurnFaceUpXValueChoice.class);
         harness.handleXValueChosen(player1, 2);
 
-        harness.handleMultipleCardsChosen(player1, List.of(bears.getCard().getId(), giantId));
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId(), giantId));
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Aurelia's Vindicator").isFaceDown()).isFalse();
@@ -99,11 +99,10 @@ class AureliasVindicatorTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         harness.setGraveyard(player2, List.of(new HillGiant()));
         castFaceDown();
-        UUID bearsCardId = findPermanent(player2, "Grizzly Bears").getCard().getId();
         UUID bearsPermanentId = harness.getPermanentId(player2, "Grizzly Bears");
         UUID giantId = gd.playerGraveyards.get(player2.getId()).getFirst().getId();
         turnFaceUpChoosingX(2);
-        harness.handleMultipleCardsChosen(player1, List.of(bearsCardId, giantId));
+        harness.handleMultiplePermanentsChosen(player1, List.of(bearsPermanentId, giantId));
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castAndResolveInstant(player1, 0, bearsPermanentId);
@@ -141,10 +140,10 @@ class AureliasVindicatorTest extends BaseCardTest {
     void exileAbilityTriggersOpposingWard() {
         harness.addToBattlefield(player2, new AureliasVindicator());
         castFaceDown();
-        UUID targetCardId = findPermanent(player2, "Aurelia's Vindicator").getCard().getId();
+        UUID targetId = harness.getPermanentId(player2, "Aurelia's Vindicator");
         turnFaceUpChoosingX(1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.handleMultipleCardsChosen(player1, List.of(targetCardId));
+        harness.handleMultiplePermanentsChosen(player1, List.of(targetId));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction())
@@ -161,7 +160,7 @@ class AureliasVindicatorTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         castFaceDown();
         turnFaceUpChoosingX(1);
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
@@ -174,9 +173,9 @@ class AureliasVindicatorTest extends BaseCardTest {
     void leavingBeforeExileResolutionDoesNotPreventExile() {
         harness.addToBattlefield(player2, new GrizzlyBears());
         castFaceDown();
-        UUID targetCardId = findPermanent(player2, "Grizzly Bears").getCard().getId();
+        UUID targetId = harness.getPermanentId(player2, "Grizzly Bears");
         turnFaceUpChoosingX(1);
-        harness.handleMultipleCardsChosen(player1, List.of(targetCardId));
+        harness.handleMultiplePermanentsChosen(player1, List.of(targetId));
         harness.setHand(player1, List.of(new Unsummon()));
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.castAndResolveInstant(player1, 0,
@@ -196,7 +195,6 @@ class AureliasVindicatorTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         castFaceDown();
         turnFaceUpChoosingX(0);
-        harness.handleMultipleCardsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Aurelia's Vindicator").isFaceDown()).isFalse();
@@ -211,7 +209,7 @@ class AureliasVindicatorTest extends BaseCardTest {
         castFaceDown();
         UUID giantId = gd.playerGraveyards.get(player1.getId()).getFirst().getId();
         turnFaceUpChoosingX(1);
-        harness.handleMultipleCardsChosen(player1, List.of(giantId));
+        harness.handleMultiplePermanentsChosen(player1, List.of(giantId));
         harness.passBothPriorities();
         harness.assertNotInGraveyard(player1, "Hill Giant");
         assertThat(gd.getPlayerExiledCards(player1.getId()))
@@ -264,12 +262,11 @@ class AureliasVindicatorTest extends BaseCardTest {
         castFaceDown();
         turnFaceUpChoosingX(2);
 
-        assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
-        PendingInteraction.MultiGraveyardChoice choice =
-                (PendingInteraction.MultiGraveyardChoice) gd.interaction.activeInteraction();
-        assertThat(choice.cards()).extracting(Card::getName)
-                .contains("Hill Giant").doesNotContain("Pincher Beetles");
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validCardIds())
+                .containsExactly(gd.playerGraveyards.get(player2.getId()).getFirst().getId());
+        assertThat(choice.validIds()).doesNotContain(harness.getPermanentId(player2, "Pincher Beetles"));
     }
 
     @Test
@@ -280,11 +277,11 @@ class AureliasVindicatorTest extends BaseCardTest {
         castFaceDown();
         turnFaceUpChoosingX(1);
 
-        PendingInteraction.MultiGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.cards()).extracting(Card::getName)
-                .containsExactlyInAnyOrder("Grizzly Bears", "Hill Giant");
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).containsExactly(harness.getPermanentId(player2, "Grizzly Bears"));
+        assertThat(choice.validCardIds())
+                .containsExactly(gd.playerGraveyards.get(player2.getId()).getFirst().getId());
         assertThat(choice.maxCount()).isEqualTo(1);
     }
 
@@ -347,9 +344,9 @@ class AureliasVindicatorTest extends BaseCardTest {
                 findPermanent(player1, "Aurelia's Vindicator")));
         harness.handleXValueChosen(player1, 2);
         List<UUID> ids = List.of(
-                gd.playerBattlefields.get(player2.getId()).getFirst().getCard().getId(),
+                gd.playerBattlefields.get(player2.getId()).getFirst().getId(),
                 gd.playerGraveyards.get(player2.getId()).getFirst().getId());
-        harness.handleMultipleCardsChosen(player1, ids);
+        harness.handleMultiplePermanentsChosen(player1, ids);
         harness.passBothPriorities();
     }
 }

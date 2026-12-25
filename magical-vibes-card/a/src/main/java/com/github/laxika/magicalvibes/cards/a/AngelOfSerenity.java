@@ -19,7 +19,7 @@ public class AngelOfSerenity extends Card {
         // battlefield and/or creature cards from graveyards.
         // When this creature leaves the battlefield, return the exiled cards to their owners' hands.
         // Each exiled card is registered for the separate leaves-the-battlefield ability.
-        addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new ExileTargetCreaturesUntilSourceLeavesEffect(3, true, false, true));
+        target(0, 3).addTrigger(Triggers.enters(ObjectRelation.THIS),
+                new ExileTargetCreaturesUntilSourceLeavesEffect(true, true));
     }
 }

@@ -45,13 +45,6 @@ public class GraveyardTargetOperationState {
      * Scarab Feast). Enforced in {@code GraveyardChoiceHandlerService.handleMultipleCardsChosen}.
      */
     public boolean singleGraveyard;
-    /**
-     * The mana value limit of the graveyard targets a death trigger chose as it went on the stack, fixed from the dying
-     * object as it last existed; the triggered entry carries it ({@code StackEntry.graveyardTargetMaxManaValue}).
-     */
-    public Integer graveyardTargetMaxManaValue;
-    /** Evaluated aggregate mana-value limit for an ETB graveyard return choice, when present. */
-    public Integer totalManaValueCap;
     /** In-progress cumulative-upkeep payments, one single-graveyard choice per age counter. */
     public CumulativeUpkeepPaymentContext cumulativeUpkeepPayment;
     /** In-progress replacement effect that exiles a chosen number of cards from a player's graveyard. */
@@ -134,40 +127,6 @@ public class GraveyardTargetOperationState {
     public boolean kicked;
     /** The payments of the pending spell's repeatable additional costs, one entry per payment. */
     public List<String> repeatedAdditionalCosts = List.of();
-    /** Source permanent ID for saga chapter graveyard targets (used in SBA check CR 715.4). */
-    public UUID sourcePermanentId;
-    /**
-     * The limit key of the pending triggered ability when accepting its "you may" uses up its "do this only once each
-     * turn" (CR 603.2h); {@code null} otherwise.
-     */
-    public String onceEachTurnActionKey;
-    /** Whether the source permanent was cast for an alternate cost when its trigger fired. */
-    public boolean sourceAlternateCostAtTrigger;
-    /** Effective power of an attack-trigger source, captured before graveyard target selection. */
-    public Integer triggeringPermanentPowerAtTrigger;
-    /** Declared attackers of an attack trigger, retained through its graveyard target selection. */
-    public List<Permanent> attackingPermanentSnapshots = List.of();
-    /** Permanent that caused a triggered ability, retained through graveyard target selection. */
-    public UUID triggeringPermanentId;
-    /** The trigger event's card ("that card"), retained through graveyard target selection for the stack entry. */
-    public UUID triggeringCardId;
-    /** The graveyard incarnation {@link #triggeringCardId} had as the ability triggered, {@code -1} for none. */
-    public long triggeringCardGraveyardEntryVersion = -1;
-    /**
-     * The spell a spell-cast ability triggered on, as it was on the stack then, retained through graveyard target
-     * selection for the stack entry ("target card with the same name as that spell"), or {@code null}.
-     */
-    public StackEntry triggeringSpell;
-    /**
-     * The entry the collector builds for an ability of the same trigger that needs no choice, or {@code null}: the
-     * triggered entry the chosen cards go on the stack with carries what it records
-     * ({@code StackEntry.carryTriggerRecord}).
-     */
-    public StackEntry triggerRecord;
-    /** Attack destination captured for an attack trigger whose graveyard target is chosen interactively. */
-    public UUID attackedTargetId;
-    /** Chapter name for saga chapter graveyard targets (e.g. "I", "II"). */
-    public String chapterName;
     /**
      * Spell-on-stack target (a counter) chosen at cast time for a modal mode that pairs a counter
      * with an interactive graveyard return (e.g. Soul Manipulation's "both" mode). Carried through

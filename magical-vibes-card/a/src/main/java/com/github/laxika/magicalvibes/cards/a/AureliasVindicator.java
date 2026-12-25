@@ -16,7 +16,7 @@ public class AureliasVindicator extends Card {
         addMorph("{X}{3}{W}");
         addTrigger(Triggers.becomesTargetOfOpponentSpellOrAbility(),
                 UnlessPaysEffect.counterUnlessPays(2));
-        addTrigger(Triggers.turnedFaceUp(null, ObjectRelation.THIS),
-                new ExileTargetCreaturesUntilSourceLeavesEffect(Integer.MAX_VALUE, true, true));
+        targetX(null, 99).addTrigger(Triggers.turnedFaceUp(null, ObjectRelation.THIS),
+                new ExileTargetCreaturesUntilSourceLeavesEffect(true, false));
     }
 }

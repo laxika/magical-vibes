@@ -205,15 +205,6 @@ public interface CardEffect {
     }
 
     /**
-     * The permanents and graveyard cards this effect chooses together as its ability is put on the stack, in one
-     * selection across both zones ("up to three other target creatures from the battlefield and/or creature cards from
-     * graveyards", Angel of Serenity); {@code null} for an effect that chooses none.
-     */
-    default BattlefieldAndGraveyardCardChoosingEffect battlefieldAndGraveyardChoice() {
-        return null;
-    }
-
-    /**
      * This effect of a permanent's own "when this enters" ability as the ability triggers: an "if" about a fact fixed
      * as the permanent entered (how it was cast, whether its evoke cost or tribute was paid) is judged now from
      * {@code facts}, as the ability's stack entry can't read how the permanent was cast. {@code null} leaves the effect

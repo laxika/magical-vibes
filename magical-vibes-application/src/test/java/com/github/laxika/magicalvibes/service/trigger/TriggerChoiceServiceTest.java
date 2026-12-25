@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.service.trigger;
 
+import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
@@ -32,6 +36,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DisplayName("Asking for a triggered ability's modes, chooser and target as it goes on the stack")
 @CardUsed(GrizzlyBears.class)
@@ -320,5 +325,90 @@ class TriggerChoiceServiceTest extends BaseCardTest {
             assertThat(entry.getTargetIds()).containsExactly(bears.getId(), player2.getId());
             assertThat(entry.getDamageAssignments()).containsEntry(bears.getId(), 1).containsEntry(player2.getId(), 2);
         });
+    }
+
+    private static CardEffect returnTargetCard() {
+        return ReturnCardFromGraveyardEffect.builder().destination(GraveyardChoiceDestination.HAND)
+                .targetGraveyard(true).build();
+    }
+
+    @Test
+    @DisplayName("Target cards in a graveyard are asked for among those cards, with the parked ability itself")
+    void graveyardCardsAreAskedFor() {
+        Card first = new GrizzlyBears();
+        Card second = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(first, second));
+        StackEntry trigger = parked(new ReturnTargetCardsFromGraveyardToHandEffect(null, 3));
+
+        ask(trigger);
+
+        var choice = gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.trigger()).isSameAs(trigger);
+        assertThat(choice.cards()).containsExactly(first, second);
+        assertThat(choice.minCount()).isZero();
+        assertThat(choice.maxCount()).isEqualTo(2);
+        assertThat(choice.prompt().renderPublic()).isEqualTo(
+                "Test Source's ability - Choose up to 2 target cards from your graveyard.");
+        harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getTargetCardIds()).containsExactly(second.getId());
+            assertThat(entry.getTargetId()).isNull();
+        });
+    }
+
+    @Test
+    @DisplayName("A required target card must be chosen, and without one the ability is removed")
+    void requiredGraveyardCard() {
+        ask(parked(returnTargetCard()));
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+
+        Card card = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(card));
+        ask(parked(returnTargetCard()));
+
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.handleMultipleCardsChosen(player1, List.of(card.getId()));
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getTargetCardIds()).containsExactly(card.getId()));
+    }
+
+    @Test
+    @DisplayName("A card in a graveyard chosen at random is a target without anyone being asked")
+    void randomGraveyardCard() {
+        Card card = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(card));
+
+        ask(parked(ExileCardsEffect.oneTargetFromControllerGraveyard(null).chosenAtRandom()));
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getTargetCardIds()).containsExactly(card.getId()));
+    }
+
+    @Test
+    @DisplayName("A creature and a card in a graveyard, targets of two instructions, are asked for in turn")
+    void permanentThenGraveyardCard() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Card card = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(card));
+        CardEffect destroy = new DestroyTargetPermanentEffect();
+        CardEffect returning = returnTargetCard();
+        Card source = new Card();
+        source.setName("Test Source");
+        source.target(TargetFilters.creatureAnOpponentControls()).bindEffect(destroy);
+        source.target(null).bindEffect(returning);
+        StackEntry trigger = TestStackDoor.triggered(source, player1.getId(), "Test trigger",
+                List.of(destroy, returning));
+        trigger.setParkedAtStackDoor(true);
+
+        ask(trigger);
+        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(card.getId()));
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+        harness.assertInHand(player1, "Grizzly Bears");
     }
 }

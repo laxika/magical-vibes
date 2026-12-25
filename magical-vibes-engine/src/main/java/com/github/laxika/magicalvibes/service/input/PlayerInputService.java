@@ -810,6 +810,17 @@ public class PlayerInputService {
                 null, null, maximumTotalPower));
     }
 
+    /**
+     * Asks for the target cards of {@code trigger}, a parked triggered ability, among {@code cards}: together of at most
+     * {@code maxTotalManaValue} mana value and {@code maxTotalPower} power, {@code null} for no limit.
+     */
+    public void beginTriggerGraveyardChoice(GameData gameData, UUID playerId, List<Card> cards, int maxCount,
+                                            int minCount, Integer maxTotalManaValue, Integer maxTotalPower,
+                                            String prompt, StackEntry trigger) {
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.MultiGraveyardChoice(playerId, cards,
+                maxCount, GameText.plain(prompt), minCount, null, maxTotalManaValue, maxTotalPower, trigger));
+    }
+
     public void beginAsEntersCounterTypeChoice(GameData gameData,
                                                 ChoiceContext.AsEntersCounterTypeChoice context) {
         List<String> options = context.counterTypes().stream()

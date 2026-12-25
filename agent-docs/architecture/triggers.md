@@ -647,12 +647,13 @@ The door also stamps `TriggeredAbility.targetFilter()`, read by the target choic
   for an effect that could target nothing but its kind, so "any target" beside "that creature" is chosen. An undeclared
   player-targeting effect is "that player" (cards printing "target opponent" declare it: Brash Taunter, Daredevil,
   Fearless Fighter).
-- **Graveyard.** `targetChosenAtRandom` (Power Pack) is picked now, none removes it. A graveyard target or choice
-  (`targetSpec`, `graveyardCardChoice()`, which looks through "you may" and "if") parks for one graveyard choice with the
-  record's X, power and attackers, narrowed to "that player's graveyard" when the record has a triggering player
-  (`choosesFromEventPlayersGraveyard`), up to the event's amount for a count reading it (Froghemoth). The effect's own
-  description picks the target for any departure (`GraveyardTargetingSupport.findTarget`: Iname, Life Aspect; Exhumer
-  Thrull). "Another target card" is judged against the source's physical card (Gixian Puppeteer); "other than it" is
+- **Graveyard.** An instruction that targets only cards in graveyards (`TargetInstruction.graveyardCards`, a
+  `TriggerGraveyardTargets`: predicates, scope, counts, total mana value or power, one graveyard) reads them from its
+  group's filter and its effects' own description (`GraveyardTargetingSupport.findTarget`, `graveyardCardChoice()`, which
+  look through "you may" and "if": Iname, Life Aspect; Exhumer Thrull). `TriggerTargetLegality.graveyardOwner` narrows it
+  to "that player's graveyard": the event's player (`choosesFromEventPlayersGraveyard`, or an opponent's graveyard of an
+  ability about one opponent) or the player the ability targets, whose cards are the instruction after the player's
+  (Loaming Shaman). It is asked with a `MultiGraveyardChoice` carrying the record. "Another target card" is judged against the source's physical card (Gixian Puppeteer); "other than it" is
   `CardIsTriggeringCardPredicate`, bound by `AmountEvaluationService.bindTriggeringCard`; `CardIsSelfPredicate` is the
   source's card. An exiled-card target "they own" (Time Reaper) is `CardOwnedByTriggeringPlayerPredicate`, bound with the
   record's triggering player by `PredicateEvaluationService.bindTriggeringPlayerOwner`. A reflexive ability's "target card exiled
@@ -665,10 +666,9 @@ The door also stamps `TriggeredAbility.targetFilter()`, read by the target choic
   Insubordination); an Aura's bare group belongs to no ability; a trailing bare group belongs to the last bound group's
   ability (Iroh, Tea Master). A graveyard card beside other groups or under the card's constraint (Orzhova) is such an
   instruction too, and a division (`dividesAmongTargetsAsItGoesOnTheStack`, Towashi) is asked after the last one; a target
-  that may be a permanent or graveyard card (Taskmaster, Mercenary Mimic) is one choice; a joint
-  battlefield-and-graveyard selection (`battlefieldAndGraveyardChoice`: Angel of Serenity, Savior of Ollenbock, Aurelia's
-  Vindicator) is the mixed route, also used by controller end-step abilities with bound groups (graveyard candidates pass
-  the group's predicate and the effects' shared validators). A target is offered only if it can stand beside those
+  that may be a permanent or graveyard card (Taskmaster, Mercenary Mimic) is one choice, as is any number
+  of creatures and creature cards in graveyards (Angel of Serenity, Savior of Ollenbock, Aurelia's Vindicator), whose
+  targets the entry keeps by id (`declaredTargetIds`). A target is offered only if it can stand beside those
   chosen before (another object, unless the card `allowSharedTargets`; the card's `MultiTargetConstraint`) and leaves
   every later instruction its least number of targets (CR 601.2c): the first target of Puca's Mischief
   (`MANA_VALUE_AT_MOST_FIRST_TARGET`) and Spawnbroker (`POWER_AT_MOST_FIRST_TARGET`). `ONE_PER_PLAYER` and the other
@@ -682,8 +682,8 @@ The door also stamps `TriggeredAbility.targetFilter()`, read by the target choic
   `MayChoicePlayer.ACTIVE_PLAYER` or `TargetFilter.activePlayerChoosesTarget`; an opponent for
   `targetChosenByAnOpponent` (Karplusan Minotaur: the lone opponent, else the one the controller chooses,
   `TriggerChoiceKind.CHOOSER`); else the controller (`TriggerTargetLegality.targetChooser`).
-- **Other.** A random permanent or player target
-  (Witch Hunt, Furnace Layer) is picked among legal ones (CR 603.3d); it is a target, so "becomes the target" abilities
+- **Other.** A random target
+  (Witch Hunt, Furnace Layer, Power Pack's card) is picked among legal ones (CR 603.3d); it is a target, so "becomes the target" abilities
   trigger and targeting an opponent is a crime (CR 700.13). A spell-or-ability target is offered what its
   `StackEntryPredicateTargetFilter` admits (`TargetLegalityService.checkSpellTargetOnStack`), else what its effect's own target spec declares
   (`TargetLegalityService.stackTargetFilter`). Choices offer players as
@@ -693,8 +693,7 @@ The door also stamps `TriggeredAbility.targetFilter()`, read by the target choic
 ### Parking and `finishParked`
 
 - A parked entry (`StackEntry.isParkedAtStackDoor`) travels as the choice's `triggerRecord` (`TriggerTargetChoice`,
-  `SpellGraveyardTargetTrigger`, `CounterDistributionAssignment`, `GraveyardTargetOperationState`;
-  `withTriggerRecord`). The choice holds the record itself, not a copy, so a departure's stamp reaches the answer;
+  `CounterDistributionAssignment`, `MultiGraveyardChoice.trigger`; `withTriggerRecord`). The choice holds the record itself, not a copy, so a departure's stamp reaches the answer;
   simulations copy it. Each additional time the ability triggers has a `TriggerTargetChoice` record of its own (CR 603.2d,
   `GameData.queueInteraction`), as the choices are kept on it.
 - `TriggerTargetChoice(triggerRecord)` is every choice of an ability's modes and of its targets.
@@ -710,19 +709,15 @@ The door also stamps `TriggeredAbility.targetFilter()`, read by the target choic
   many candidates as the mode needs targets, one for each of its filters, or the graveyard cards it names).
   `nextTargetChoice` is what the next instruction offers and how many targets it takes (kicked, X and dynamic counts, a
   divided total as the cap, CR 601.2d); `refusal` judges a whole answer: the constraint, a limit on the targets' total mana
-  value, the later instructions.
+  value or power, cards from a single graveyard, the later instructions.
   Never judge a mode or target from the card, or from a value the choice carries beside the record.
 - The handler finishes it through `finishParked(gameData, record, choice)`: a new stack object of the record with the choice applied, then,
   once targeted, the becomes-the-target and crime checks (CR 700.13). Callers:
-  `TriggerChoiceService` (its targets and division, none for "up to one", modes without targets), `GraveyardChoiceHandlerService` (a narrowed graveyard names that player as target)
-  and `TriggeredAbilityQueueService.pushSpellGraveyardTriggeredAbilityWithoutTargets`.
-- The pumps (`TriggerChoiceService.askNext`,
-  `processNextSpellGraveyardTargetTrigger`) take one step with the first queued
-  trigger of their kind and are called by `TriggerBatchService` alone. `GameData.graveyardTargetOperation` is one per game: a graveyard choice that would begin during another choice
-  is queued as `SpellGraveyardTargetTrigger.deferring(...)`; never write over a choice in progress. Its function is
-  shared with simulation copies, so it captures no game object: `onParkedRecord` hands it the record of the game it runs in.
-- A graveyard target restricted by the event is chosen before the entry exists, so it reads the record
-  (`GameData.queuedTriggerRecord(choice)`), never an X of the choice or a rebuilt effect: the mana value limit
+  `TriggerChoiceService` (its targets and division, none for "up to one", modes without targets).
+  Target cards in graveyards go to `targetCardIds`; beside other targets every target is in `declaredTargetIds`.
+- `TriggerChoiceService.askNext` takes one step with the first queued trigger and is called by `TriggerBatchService`
+  alone.
+- A graveyard target restricted by the event reads the record: the mana value limit
   (`dynamicMaxManaValue(new EventValue())`, `TriggeringCardManaValue`) is evaluated with the record as the amount's entry
   and the filter gets the record's event value (`CardManaValueEqualsEventValuePredicate`); on resolution the same
   amounts read the entry (`TargetValidationContext.eventValue`). A death trigger evaluates its limit as it triggers with
@@ -876,8 +871,7 @@ Matchers record the event whatever the effects are; effects read it as they reso
 - Its mana value is `TargetSpellManaValue`, never `EventValue` (the event value is the kick count of a kicked-spell
   trigger, else the mana value as a fallback); cascade, Kellan, Living Breakthrough, Lady Loki, Ancient Cellarspawn, The
   Ruinous Powers, Baral and Kari Zev use it. A target restricted by it (`PermanentManaValueEqualsXPredicate`,
-  `PermanentMaxManaValueXPredicate`: Skyfire Kirin, Hammerhead Tyrant; `SpellGraveyardTargetTrigger.xValue`,
-  `ReturnCardFromGraveyardEffect.requiresManaValueEqualsX` / `AtMostX`) is chosen with it as X. An effect's own filter by
+  `PermanentMaxManaValueXPredicate`: Skyfire Kirin, Hammerhead Tyrant; `ReturnCardFromGraveyardEffect.requiresManaValueEqualsX` / `AtMostX`) is chosen with it as X. An effect's own filter by
   it (`PermanentManaValueEqualsTriggeringSpellPredicate`, `CardManaValueEqualsTriggeringSpellPredicate`: the Kirins) is
   bound on resolution by `AmountEvaluationService.bindTriggeringSpellManaValue`. A cast trigger's X is the spell's.
 - `ManaSpentToCast`, `SpellManaSpentAtLeast`, `SpellCreatureManaSpentAtLeast`, `SpellManaSpentGreaterThanSourcePower`
@@ -896,7 +890,7 @@ Matchers record the event whatever the effects are; effects read it as they reso
 - `TriggeringSpellMatches` on an effect is judged on resolution; Spellweaver Helix's "if" at the cast and on resolution.
   `PermanentIsTargetOfTriggeringSpellPredicate` (Loki, God of Lies, Dack Fayden's emblem) and Vesuvan Duplimancy use the
   spell's targets as it triggered; `TriggeringSpellTargetCount` counts on resolution. "Same name as that spell" is
-  `CardSharesNameWithTriggeringSpellPredicate` (Harness the Storm, against `SpellGraveyardTargetTrigger.triggeringSpell`;
+  `CardSharesNameWithTriggeringSpellPredicate` (Harness the Storm, against the record's triggering spell;
   `CardsInGraveyard`).
 
 ### Graveyard stays

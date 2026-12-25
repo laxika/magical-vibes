@@ -32,7 +32,7 @@ class TheSpotLivingPortalTest extends BaseCardTest {
         UUID graveyardTargetId = gd.playerGraveyards.get(player2.getId()).getFirst().getId();
 
         harness.handleMultiplePermanentsChosen(player1, List.of(battlefieldTarget.getId()));
-        harness.handleMultiplePermanentsChosen(player1, List.of(graveyardTargetId));
+        harness.handleMultipleCardsChosen(player1, List.of(graveyardTargetId));
         harness.passBothPriorities();
 
         Permanent spotPermanent = findPermanentByCardId(spot.getId());
@@ -84,7 +84,7 @@ class TheSpotLivingPortalTest extends BaseCardTest {
                 .doesNotContain(land.getId());
         harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validCardIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).validCardIds())
                 .containsExactly(creatureCard.getId());
     }
 
@@ -96,7 +96,7 @@ class TheSpotLivingPortalTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(graveyardTarget));
         castSpot();
         harness.handleMultiplePermanentsChosen(player1, List.of(battlefieldTarget.getId()));
-        harness.handleMultiplePermanentsChosen(player1, List.of(graveyardTarget.getId()));
+        harness.handleMultipleCardsChosen(player1, List.of(graveyardTarget.getId()));
 
         harness.getPermanentRemovalService().removePermanentToGraveyard(gd, battlefieldTarget);
         harness.passBothPriorities();
@@ -116,7 +116,7 @@ class TheSpotLivingPortalTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(target));
         TheSpotLivingPortal spot = castSpot();
         harness.handleMultiplePermanentsChosen(player1, List.of());
-        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
+        harness.handleMultipleCardsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         Permanent spotPermanent = findPermanentByCardId(spot.getId());

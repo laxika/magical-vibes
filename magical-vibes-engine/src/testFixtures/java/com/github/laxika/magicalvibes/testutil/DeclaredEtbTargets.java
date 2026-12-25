@@ -27,9 +27,11 @@ import com.github.laxika.magicalvibes.service.target.TargetSource;
 import com.github.laxika.magicalvibes.service.target.TargetabilityService;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 /**
@@ -254,7 +256,15 @@ final class DeclaredEtbTargets {
         }
         if (active instanceof PendingInteraction.MultiPermanentChoice choice
                 && choice.context() instanceof MultiPermanentChoiceContext.TriggerTargets door) {
-            return answerDoorTargets(choice, door.pending().triggerRecord(), door.minTargets());
+            StackEntry trigger = door.pending().triggerRecord();
+            List<UUID> offered = Stream.of(choice.validIds(), choice.validPlayerIds(), choice.validCardIds())
+                    .flatMap(Collection::stream).toList();
+            return answerDoorTargets(trigger, offered, door.minTargets(), choice.maxCount(), choice.playerId(),
+                    InteractionAnswer.PermanentsChosen::new);
+        }
+        if (active instanceof PendingInteraction.MultiGraveyardChoice choice && choice.trigger() != null) {
+            return answerDoorTargets(choice.trigger(), choice.validCardIds(), choice.minCount(), choice.maxCount(),
+                    choice.playerId(), InteractionAnswer.CardsChosen::new);
         }
         return false;
     }
@@ -264,24 +274,23 @@ final class DeclaredEtbTargets {
      * instruction that takes none of them is left to the test, unless none were declared, others of the ability took
      * some, or a later one may.
      */
-    private boolean answerDoorTargets(PendingInteraction.MultiPermanentChoice choice,
-                                      StackEntry trigger, int minTargets) {
+    private boolean answerDoorTargets(StackEntry trigger, List<UUID> offered, int minTargets, int maxTargets,
+                                      UUID playerId, Function<List<UUID>, InteractionAnswer> answer) {
         Declaration declaration = find(trigger.getCard(), trigger.getSourcePermanentId());
         if (declaration == null) {
             return false;
         }
         TriggerChoices choices = TriggerChoices.of(trigger);
         List<UUID> chosen = declared(declaration, trigger)
-                .filter(id -> choice.validIds().contains(id) || choice.validPlayerIds().contains(id)
-                        || choice.validCardIds().contains(id))
-                .limit(choice.maxCount())
+                .filter(offered::contains)
+                .limit(maxTargets)
                 .toList();
         if (chosen.isEmpty() && (minTargets > 0 || !declaration.targetIds.isEmpty()
                 && choices.allTargets().stream().noneMatch(declaration.targetIds::contains)
                 && choices.targets().size() + 1 == TriggerTargetLegality.instructionsOf(trigger).size())) {
             return false;
         }
-        answer(choice.playerId(), new InteractionAnswer.PermanentsChosen(chosen), declaration, trigger.getCard());
+        answer(playerId, answer.apply(chosen), declaration, trigger.getCard());
         return true;
     }
 
@@ -338,6 +347,8 @@ final class DeclaredEtbTargets {
         } else if (interaction instanceof PendingInteraction.MultiPermanentChoice choice
                 && choice.context() instanceof MultiPermanentChoiceContext.TriggerTargets door) {
             context = door.pending();
+        } else if (interaction instanceof PendingInteraction.MultiGraveyardChoice choice && choice.trigger() != null) {
+            return choice.trigger().getCard().getId().equals(cardId);
         }
         return context instanceof PermanentChoiceContext.TriggerTargetChoice(StackEntry trigger)
                 && trigger.getCard().getId().equals(cardId);

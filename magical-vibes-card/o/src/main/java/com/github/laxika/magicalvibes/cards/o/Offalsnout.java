@@ -18,9 +18,6 @@ public class Offalsnout extends Card {
 
     public Offalsnout() {
         // "When this creature leaves the battlefield, exile target card from a graveyard."
-        // The graveyard target is chosen at leaves-the-battlefield time via the
-        // its leaves-the-battlefield trigger (no cast-time target filter, which would
-        // wrongly prompt when the creature is cast).
         addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS),
                 new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD));
 

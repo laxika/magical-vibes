@@ -65,7 +65,6 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
-import com.github.laxika.magicalvibes.service.effect.GraveyardTargetingSupport;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationContext;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
@@ -149,8 +148,8 @@ class AiTargetSelector {
         this.amountEvaluationService = new AmountEvaluationService(predicateEvaluationService, gameQueryService);
         this.triggerTargetLegality = new TriggerTargetLegality(new TriggerTargetCollector(gameQueryService,
                 predicateEvaluationService, targetLegalityService, targetabilityService, targetValidationService),
-                gameQueryService, predicateEvaluationService, new GraveyardTargetingSupport(), validTargetService,
-                targetLegalityService, targetValidationService, amountEvaluationService);
+                gameQueryService, predicateEvaluationService, validTargetService, targetLegalityService,
+                amountEvaluationService);
         this.polarityClassifier = new TargetPolarityClassifier(amountEvaluationService);
         this.boardEvaluator = boardEvaluator;
         this.sizeGatedRemovalPump = new SizeGatedRemovalPump(gameQueryService, amountEvaluationService);
@@ -398,7 +397,7 @@ class AiTargetSelector {
     /**
      * The answer to one of a triggered ability's choices of targets among {@code validIds}: those of the targets planned
      * for the whole ability that can be chosen together, then others while {@code minTargets} aren't reached, opposing
-     * permanents first. Without a plan it takes as many cards as it may, but only the permanents and players it must.
+     * permanents first. It takes as many cards in graveyards as it may, but only the permanents and players it must.
      * {@code null} when these make no legal answer.
      */
     List<UUID> chooseTriggeredAbilityTargets(GameData gameData, StackEntry trigger, Collection<UUID> validIds,
@@ -410,8 +409,8 @@ class AiTargetSelector {
             addLegalTargets(gameData, trigger, plan.stream().filter(validIds::contains).toList(), maxTargets, chosen);
         }
         boolean cards = validIds.stream().allMatch(id -> gameQueryService.findGraveyardOwnerById(gameData, id) != null);
-        int wanted = plan == null && cards ? maxTargets : minTargets;
-        addLegalTargets(gameData, trigger, opposingFirst(gameData, validIds, aiPlayerId), wanted, chosen);
+        addLegalTargets(gameData, trigger, cards ? largestGraveyardFirst(gameData, validIds)
+                : opposingFirst(gameData, validIds, aiPlayerId), cards ? maxTargets : minTargets, chosen);
         return chosen.size() < minTargets ? null : chosen;
     }
 
@@ -429,6 +428,15 @@ class AiTargetSelector {
                 }
             }
         }
+    }
+
+    /** {@code cardIds} by graveyard, the one with the most of them first ("from a single graveyard" then takes the most). */
+    private List<UUID> largestGraveyardFirst(GameData gameData, Collection<UUID> cardIds) {
+        Map<UUID, List<UUID>> byOwner = new LinkedHashMap<>();
+        cardIds.forEach(id -> byOwner.computeIfAbsent(gameQueryService.findGraveyardOwnerById(gameData, id),
+                owner -> new ArrayList<>()).add(id));
+        return byOwner.values().stream().sorted(Comparator.comparingInt((List<UUID> ids) -> -ids.size()))
+                .flatMap(List::stream).toList();
     }
 
     /** {@code ids} with the opposing permanents first, the best of them leading, and the AI's own best ones last. */

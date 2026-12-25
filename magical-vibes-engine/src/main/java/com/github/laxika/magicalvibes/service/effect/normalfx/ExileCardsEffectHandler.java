@@ -415,10 +415,7 @@ public class ExileCardsEffectHandler implements NormalEffectHandlerBean {
      * came back is a new object (CR 400.7) and is not affected, whichever way its target was recorded.
      */
     private boolean isTargetedGraveyardObject(GameData gameData, StackEntry entry, UUID cardId) {
-        long version = gameData.graveyardEntryVersion(cardId);
-        Long mixedZoneVersion = entry.getMixedZoneTargetGraveyardVersions().get(cardId);
-        return (mixedZoneVersion == null || mixedZoneVersion == version)
-                && entry.isTargetCardSameGraveyardObject(cardId, version);
+        return entry.isTargetCardSameGraveyardObject(cardId, gameData.graveyardEntryVersion(cardId));
     }
 
     private void resolveTargetOpponentCards(GameData gameData, StackEntry entry,
@@ -448,8 +445,7 @@ public class ExileCardsEffectHandler implements NormalEffectHandlerBean {
             if (card == null) {
                 continue;
             }
-            Long targetedVersion = entry.getMixedZoneTargetGraveyardVersions().get(cardId);
-            if (targetedVersion != null && gameData.graveyardEntryVersion(cardId) != targetedVersion) {
+            if (!isTargetedGraveyardObject(gameData, entry, cardId)) {
                 continue;
             }
             UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);

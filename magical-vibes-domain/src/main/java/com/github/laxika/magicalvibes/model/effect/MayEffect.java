@@ -80,8 +80,8 @@ public record MayEffect(CardEffect wrapped, String prompt, CardEffect elseEffect
     }
 
     @Override
-    public BattlefieldAndGraveyardCardChoosingEffect battlefieldAndGraveyardChoice() {
-        return wrapped.battlefieldAndGraveyardChoice();
+    public boolean hasOptionalTarget() {
+        return wrapped.hasOptionalTarget();
     }
 
     @Override

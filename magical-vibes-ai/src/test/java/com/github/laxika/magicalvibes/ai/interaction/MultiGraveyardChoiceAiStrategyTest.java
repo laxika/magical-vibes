@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.effect.BattlefieldAndGraveyardCardChoosingEffect;
 import com.github.laxika.magicalvibes.model.effect.CastCardsWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardsEffect;
@@ -51,65 +50,6 @@ class MultiGraveyardChoiceAiStrategyTest {
     void setUp() {
         aiPlayerId = UUID.randomUUID();
         gameData = new GameData(UUID.randomUUID(), "test", aiPlayerId, "AI");
-        gameData.graveyardTargetOperation.effects = new ArrayList<>(
-                List.of(new UpToOneFromEachZone()));
-    }
-
-    /** A mixed-zone choice of up to one permanent and up to one graveyard card. */
-    private record UpToOneFromEachZone() implements BattlefieldAndGraveyardCardChoosingEffect {
-
-        @Override
-        public int mixedZoneMaxTargets() {
-            return 2;
-        }
-
-        @Override
-        public int mixedZoneMaxBattlefieldTargets() {
-            return 1;
-        }
-
-        @Override
-        public int mixedZoneMaxGraveyardTargets() {
-            return 1;
-        }
-    }
-
-    @Test
-    @DisplayName("Mixed-zone choice skips battlefield cards beyond the zone maximum")
-    void mixedZoneChoiceSkipsExtraBattlefieldCards() throws Exception {
-        Card firstBattlefieldCard = new Card();
-        Card secondBattlefieldCard = new Card();
-        Card graveyardCard = new Card();
-        when(gameQueryService.findCardInGraveyardById(any(), any()))
-                .thenAnswer(invocation -> graveyardCard.getId().equals(invocation.getArgument(1))
-                        ? graveyardCard : null);
-
-        strategy.answer(choice(List.of(firstBattlefieldCard, secondBattlefieldCard, graveyardCard)), context());
-
-        assertChosen(firstBattlefieldCard.getId(), graveyardCard.getId());
-    }
-
-    @Test
-    @DisplayName("Mixed-zone choice skips graveyard cards beyond the zone maximum")
-    void mixedZoneChoiceSkipsExtraGraveyardCards() throws Exception {
-        Card firstGraveyardCard = new Card();
-        Card secondGraveyardCard = new Card();
-        Card battlefieldCard = new Card();
-        when(gameQueryService.findCardInGraveyardById(any(), any()))
-                .thenAnswer(invocation -> {
-                    UUID cardId = invocation.getArgument(1);
-                    if (firstGraveyardCard.getId().equals(cardId)) {
-                        return firstGraveyardCard;
-                    }
-                    if (secondGraveyardCard.getId().equals(cardId)) {
-                        return secondGraveyardCard;
-                    }
-                    return null;
-                });
-
-        strategy.answer(choice(List.of(firstGraveyardCard, secondGraveyardCard, battlefieldCard)), context());
-
-        assertChosen(firstGraveyardCard.getId(), battlefieldCard.getId());
     }
 
     @Test

@@ -211,7 +211,7 @@ class CombatDamageCollectorAbilityStackObjectTest extends BaseCardTest {
 
         assertThat(entriesOf("Lucky Raider")).singleElement().satisfies(entry -> {
             assertThat(entry.getEffectsToResolve()).hasSize(2);
-            assertThat(entry.getTargetId()).isEqualTo(divination.getId());
+            assertThat(entry.getTargetCardIds()).containsExactly(divination.getId());
         });
     }
 

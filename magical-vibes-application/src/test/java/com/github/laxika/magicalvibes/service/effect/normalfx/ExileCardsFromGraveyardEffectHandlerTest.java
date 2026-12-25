@@ -246,4 +246,22 @@ class ExileCardsFromGraveyardEffectHandlerTest {
                 verify(exileService, never()).exileCard(any(), any(), any());
                 verify(gameLogService, never()).append(any(), any(GameLogEntry.class));
             }
+
+    @Test
+    @DisplayName("Doesn't exile a target card that left its graveyard and came back")
+    void doesNotExileACardThatLeftAndCameBack() {
+        Card creature = createCard("Grizzly Bears");
+        gd.playerGraveyards.get(player1Id).add(creature);
+        gd.markGraveyardEntry(creature);
+        ExileCardsFromGraveyardEffect effect = new ExileCardsFromGraveyardEffect(1, 0);
+        StackEntry entry = TestStackDoor.triggered(createCard("Scavenging Ooze"), player1Id, "Scavenging Ooze",
+                List.of(effect), List.of(creature.getId()));
+        entry.recordTargetCardGraveyardVersion(creature.getId(), gd.graveyardEntryVersion(creature.getId()));
+        gd.markGraveyardEntry(creature);
+        when(gameQueryService.findCardInGraveyardById(gd, creature.getId())).thenReturn(creature);
+
+        exileCardsFromGraveyardHandler.resolve(gd, entry, effect);
+
+        verifyNoInteractions(exileService);
+    }
 }

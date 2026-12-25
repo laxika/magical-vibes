@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class SaviorOfOllenbock extends Card {
 
     public SaviorOfOllenbock() {
-        addTrigger(Triggers.trains(),
-                new ExileTargetCreaturesUntilSourceLeavesEffect(1, false));
+        target(0, 1).addTrigger(Triggers.trains(),
+                new ExileTargetCreaturesUntilSourceLeavesEffect(false, false));
     }
 }

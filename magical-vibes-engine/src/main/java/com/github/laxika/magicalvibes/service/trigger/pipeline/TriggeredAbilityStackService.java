@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.EffectRegistration;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
@@ -21,12 +20,10 @@ import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.condition.EntryFactCondition;
 import com.github.laxika.magicalvibes.model.condition.EventFactCondition;
-import com.github.laxika.magicalvibes.model.effect.BattlefieldAndGraveyardCardChoosingEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EntryFacts;
-import com.github.laxika.magicalvibes.model.effect.GraveyardCardChoosingEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
 import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter;
@@ -41,7 +38,6 @@ import com.github.laxika.magicalvibes.model.rules.DepartedAttachments;
 import com.github.laxika.magicalvibes.model.rules.PermanentChangeEvent;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeEvent;
-import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.trigger.ChapterTrigger;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.PermanentChangeTrigger;
@@ -49,7 +45,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.model.trigger.TriggerLimit;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.ZoneChangeTrigger;
-import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -69,7 +64,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -107,8 +101,6 @@ public class TriggeredAbilityStackService extends StackDoor {
 
     private final GameQueryService gameQueryService;
 
-    private final GraveyardTargetingSupport graveyardTargetingSupport;
-
     private final GameLogService gameLogService;
 
     private final ZoneChangeRequests zoneChangeRequests;
@@ -125,15 +117,10 @@ public class TriggeredAbilityStackService extends StackDoor {
 
     @org.springframework.beans.factory.annotation.Autowired
     @Lazy
-    private com.github.laxika.magicalvibes.service.battlefield.GraveyardTargetingService graveyardTargetingService;
-
-    @org.springframework.beans.factory.annotation.Autowired
-    @Lazy
     private AttackTriggers attackTriggers;
 
     public TriggeredAbilityStackService(@Lazy ConditionEvaluationService conditionEvaluationService,
                                         @Lazy GameQueryService gameQueryService,
-                                        @Lazy GraveyardTargetingSupport graveyardTargetingSupport,
                                         @Lazy GameLogService gameLogService,
                                         @Lazy ZoneChangeRequests zoneChangeRequests,
                                         @Lazy TargetTriggers targetTriggers,
@@ -148,7 +135,6 @@ public class TriggeredAbilityStackService extends StackDoor {
         this.triggeredAbilityQueueService = triggeredAbilityQueueService;
         this.conditionEvaluationService = conditionEvaluationService;
         this.gameQueryService = gameQueryService;
-        this.graveyardTargetingSupport = graveyardTargetingSupport;
         this.gameLogService = gameLogService;
         this.amountEvaluationService = amountEvaluationService;
     }
@@ -513,8 +499,7 @@ public class TriggeredAbilityStackService extends StackDoor {
         Permanent source = held.getSourcePermanentId() == null ? null
                 : gameQueryService.findPermanentById(gameData, held.getSourcePermanentId());
         gameData.routeTriggeredAbility(() -> routeEntry(gameData, held, held.getEffectsToResolve(),
-                ConditionContext.forStackEntry(held), source != null ? source : held.getSourcePermanentSnapshot(),
-                false));
+                ConditionContext.forStackEntry(held), source != null ? source : held.getSourcePermanentSnapshot()));
     }
 
     /**
@@ -860,8 +845,7 @@ public class TriggeredAbilityStackService extends StackDoor {
                     enqueue(gameData, made);
                     return;
                 }
-                routeEntry(gameData, made, made.getEffectsToResolve(), ConditionContext.forStackEntry(made), source,
-                        false);
+                routeEntry(gameData, made, made.getEffectsToResolve(), ConditionContext.forStackEntry(made), source);
             });
         } finally {
             gameData.restoreTriggeredAbilityCopies(previousCopies);
@@ -947,7 +931,7 @@ public class TriggeredAbilityStackService extends StackDoor {
         if (parksForChapterTargets(gameData, request.ability(), entry, effects, randomMode)) {
             return;
         }
-        routeEntry(gameData, entry, effects, request.ifContext(), request.sourcePermanent(), ownEntry(request));
+        routeEntry(gameData, entry, effects, request.ifContext(), request.sourcePermanent());
     }
 
     /** {@code request}'s entry of {@code effects}, its record stamped. */
@@ -1009,7 +993,8 @@ public class TriggeredAbilityStackService extends StackDoor {
      * may decline) or its effects choose, chosen as it goes on the stack (CR 603.3d); a mode chosen at random brings
      * its own target ({@code randomMode}, Summon: Magus Sisters). A target that may be a player or a permanent, with no
      * filter of the chapter's, takes the chapter's "any target" filter and the ordinary target choice; a mode
-     * announced as it triggers takes its own choice, and graveyard cards the chapter's graveyard choice. Returns whether it parked the entry; the choice's handler finishes it ({@link #finishParked}).
+     * announced as it triggers and graveyard cards take the ordinary choices too. Returns whether it parked the entry;
+     * the choice's handler finishes it ({@link #finishParked}).
      */
     private boolean parksForChapterTargets(GameData gameData, TriggeredAbility ability, StackEntry entry,
                                                   List<CardEffect> effects,
@@ -1038,23 +1023,11 @@ public class TriggeredAbilityStackService extends StackDoor {
             entry.setTargetFilter(chapterAnyTargetFilter(effects));
             return false;
         }
-        // Graveyard cards it targets, declared, or described by an effect of graveyard-card targets
-        // ({@code TargetCardGroupEffect}: "return up to two target snow permanent cards from your graveyard", The Three
-        // Seasons); a target a "when you do" inside an effect chooses is that ability's.
-        boolean graveyard = effects.stream()
-                .anyMatch(effect -> effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD)
-                        || effect instanceof com.github.laxika.magicalvibes.model.effect.TargetCardGroupEffect
-                        && graveyardTargetingSupport.findTarget(List.of(effect)) != null);
-        if (!player && !permanent && !graveyard) {
+        if (!player && !permanent) {
             return false;
         }
         handOff(gameData, entry);
         entry.setParkedAtStackDoor(true);
-        if (!player && !permanent) {
-            gameData.queueInteraction(new PermanentChoiceContext.SagaChapterGraveyardTarget(card,
-                    entry.getControllerId(), effects, entry.getSourcePermanentId(), chapter.numeral(), entry));
-            return true;
-        }
         if (groups.isEmpty() && !permanent) {
             gameData.queueInteraction(new PermanentChoiceContext.SagaChapterPlayerTarget(card,
                     entry.getControllerId(), effects, entry.getSourcePermanentId(), chapter.numeral(), filters,
@@ -1089,19 +1062,17 @@ public class TriggeredAbilityStackService extends StackDoor {
     /**
      * Routes {@code entry}, an ability's stamped entry of {@code effects}: parks it for the mode or targets chosen as it
      * goes on the stack, or queues it. {@code ifContext} judges a "choose both instead" condition; {@code
-     * sourcePermanent} is the ability's source, or {@code null}; {@code entering} tells an entering permanent's own
-     * ability.
+     * sourcePermanent} is the ability's source, or {@code null}.
      */
     private void routeEntry(GameData gameData, StackEntry entry, List<CardEffect> effects, ConditionContext ifContext,
-                            Permanent sourcePermanent, boolean entering) {
-        parkOrEnqueue(gameData, entry, effects, ifContext, sourcePermanent, entering);
+                            Permanent sourcePermanent) {
+        parkOrEnqueue(gameData, entry, effects, ifContext, sourcePermanent);
         notifyAttackingSourceTriggered(gameData, entry);
     }
 
     private void parkOrEnqueue(GameData gameData, StackEntry entry, List<CardEffect> effects,
-                               ConditionContext ifContext, Permanent sourcePermanent, boolean entering) {
+                               ConditionContext ifContext, Permanent sourcePermanent) {
         Card card = entry.getCard();
-        UUID controllerId = entry.getControllerId();
         aimAtTriggeringSpell(gameData, entry, effects);
         handOff(gameData, entry);
         ChooseOneEffect modes = null;
@@ -1122,11 +1093,6 @@ public class TriggeredAbilityStackService extends StackDoor {
         }
         List<CardEffect> choosing = effects.stream().filter(effect -> !effect.targetsChosenByReflexiveAbility())
                 .toList();
-        // A permanent that left the battlefield is the event's (its own departure, or another's: "whenever a creature
-        // you control dies", "when the haunted creature dies").
-        boolean departure = entry.getTriggeringPermanentSnapshot() != null
-                && gameQueryService.findPermanentById(gameData, entry.getTriggeringPermanentSnapshot().getId()) == null;
-        TargetPredicate.GraveyardCards randomGraveyardTarget = randomGraveyardTarget(choosing);
         if (modes != null) {
             entry.setParkedAtStackDoor(true);
             ChooseOneEffect modal = modes;
@@ -1154,73 +1120,12 @@ public class TriggeredAbilityStackService extends StackDoor {
             }
             entry.setProgress(TriggerChoices.ofModal(modal));
             gameData.queueInteraction(new PermanentChoiceContext.TriggerTargetChoice(entry));
-        } else if (choosing.stream().anyMatch(CardEffect::targetChosenByAnOpponent)) {
-            // "Any target of an opponent's choice" (Karplusan Minotaur): the target choice has no chooser yet; its
-            // controller chooses which of their opponents makes it as it is taken from the queue.
+        } else if (choosing.stream().anyMatch(effect -> effect.targetChosenByAnOpponent()
+                || effect.targetChosenAtRandom())
+                || choosesGraveyardCards(card, entry, choosing) || choosesTarget(gameData, card, entry, choosing)) {
             entry.setParkedAtStackDoor(true);
             entry.replaceEffectsToResolve(effects);
-            gameData.queueInteraction(new PermanentChoiceContext.TriggerTargetChoice(entry));
-        } else if (targetPlayersGraveyardChoice(choosing) != null) {
-            // A target player, then target cards in that player's graveyard ("target player shuffles any number of
-            // target cards from their graveyard into their library", Loaming Shaman), chosen one after the other once
-            // no other choice is being made.
-            entry.setParkedAtStackDoor(true);
-            GraveyardCardChoosingEffect choice = targetPlayersGraveyardChoice(choosing);
-            gameData.queueInteraction(new PermanentChoiceContext.SpellGraveyardTargetTrigger(card, controllerId,
-                    effects, null, 0, entry.getXValue(), 0, null, false, null, entry.getSourcePermanentId())
-                    .withTriggerRecord(entry)
-                    .deferring(onParkedRecord((game, record) ->
-                            graveyardTargetingService.beginTargetPlayerGraveyardChoice(game, record, choice))));
-        } else if (battlefieldAndGraveyardChoice(choosing) != null) {
-            // Permanents and graveyard cards chosen in one selection across both zones ("up to three other target
-            // creatures from the battlefield and/or creature cards from graveyards", Angel of Serenity; Savior of
-            // Ollenbock's "whenever this creature trains"), which begins once no other choice is being made.
-            entry.setParkedAtStackDoor(true);
-            BattlefieldAndGraveyardCardChoosingEffect choice = battlefieldAndGraveyardChoice(choosing);
-            gameData.queueInteraction(new PermanentChoiceContext.SpellGraveyardTargetTrigger(card, controllerId,
-                    effects, null, 0, entry.getXValue(), 0, null, false, null, entry.getSourcePermanentId())
-                    .withTriggerRecord(entry)
-                    .deferring(onParkedRecord((game, record) ->
-                            graveyardTargetingService.beginBattlefieldAndGraveyardChoice(game, record, choice))));
-        } else if (randomGraveyardTarget != null) {
-            putWithRandomPick(gameData, entry, effects,
-                    (game, ability) -> putWithRandomGraveyardTarget(game, ability, randomGraveyardTarget));
-        } else if (choosing.stream().anyMatch(CardEffect::targetChosenAtRandom)) {
-            putWithRandomPick(gameData, entry, effects,
-                    (game, ability) -> putWithRandomTarget(game, sourceOf(game, ability), ability, choosing));
-        } else if (choosing.stream().anyMatch(effect -> choosesGraveyardCard(effect)
-                || choosesDeclaredGraveyardCards(card, effect))
-                && !TriggerTargetLegality.targetGroupsOf(card, entry, choosing).isEmpty()
-                && (TriggerTargetLegality.targetGroupsOf(card, entry, choosing).size() > 1
-                || card.getMultiTargetConstraint() != null)) {
-            // A graveyard card and other targets of the card's groups ("up to one other target creature you control …
-            // up to one target creature card from your graveyard", Betor, Ancestor's Voice), or graveyard cards under
-            // the card's constraint between its targets ("up to one … from each opponent's graveyard", Orzhova):
-            // chosen in turn.
-            entry.setParkedAtStackDoor(true);
-            entry.replaceEffectsToResolve(effects);
-            gameData.queueInteraction(new PermanentChoiceContext.TriggerTargetChoice(entry));
-        } else if (choosing.stream().anyMatch(effect -> choosesGraveyardCard(effect)
-                || choosesDeclaredGraveyardCards(card, effect)
-                // An ability a resolution made chooses the graveyard cards its effect describes as it goes on the
-                // stack ("when you do, return up to that many target … cards from your graveyard", Loamcrafter Faun),
-                // and so does an entering permanent's own ability ("return up to two target land cards from your
-                // graveyard to your hand", Tilling Treefolk).
-                || choosesDescribedGraveyardCard(effect, departure || entry.isMadeByResolution() || entering))
-                && choosing.stream().noneMatch(TriggeredAbilityStackService::choosesBattlefieldOrPlayer)) {
-            entry.setParkedAtStackDoor(true);
-            gameData.queueInteraction(new PermanentChoiceContext.SpellGraveyardTargetTrigger(
-                    card, controllerId, effects, graveyardOwner(gameData, entry, choosing), 0, entry.getXValue(),
-                    graveyardChoiceMaxTargets(gameData, entry, choosing, sourcePermanent),
-                    entry.getTriggeringPermanentPowerAtTrigger(),
-                    entry.isAlternateCost(), entry.getTriggeringPermanentId(), entry.getSourcePermanentId(),
-                    entry.getOnceEachTurnActionKey(), entry.getAttackingPermanentSnapshots(),
-                    graveyardTargetMaxManaValue(gameData, entry, choosing, sourcePermanent, entering), null)
-                    .withTriggeringSpell(entry.getTriggeringSpellSnapshot())
-                    .withTriggerRecord(entry));
-        } else if (choosesTarget(gameData, card, entry, choosing)) {
-            entry.setParkedAtStackDoor(true);
-            entry.replaceEffectsToResolve(effects);
+            keepDepartedManaValueLimit(gameData, entry, choosing);
             gameData.queueInteraction(new PermanentChoiceContext.TriggerTargetChoice(entry));
         } else {
             enqueue(gameData, entry);
@@ -1278,21 +1183,20 @@ public class TriggeredAbilityStackService extends StackDoor {
                 : java.util.Collections.nCopies(copies, entry);
     }
 
-    /** The source of {@code ability} in {@code gameData}: the permanent, or as it last existed. */
-    private Permanent sourceOf(GameData gameData, StackEntry ability) {
-        Permanent source = ability.getSourcePermanentId() == null ? null
-                : gameQueryService.findPermanentById(gameData, ability.getSourcePermanentId());
-        return source != null ? source : ability.getSourcePermanentSnapshot();
-    }
-
     /**
-     * A target choice that waits in the queue ({@code SpellGraveyardTargetTrigger.deferring}): it takes the waiting
-     * ability from the queue of the game it is begun in and hands {@code targeting} the record it holds there, as a
-     * copied game has a record of its own.
+     * Whether {@code entry}'s ability chooses target cards in graveyards as it goes on the stack (CR 603.3d): those one of
+     * its {@code effects} says or {@code card} declares for one, when no effect may target a permanent or player beside
+     * them, or they belong to one of the ability's several target groups, or the card restricts its targets together.
      */
-    private static Consumer<GameData> onParkedRecord(BiConsumer<GameData, StackEntry> targeting) {
-        return game -> targeting.accept(game, game.pollPendingInteraction(
-                PermanentChoiceContext.SpellGraveyardTargetTrigger.class).triggerRecord());
+    private static boolean choosesGraveyardCards(Card card, StackEntry entry, List<CardEffect> effects) {
+        if (effects.stream().noneMatch(effect -> choosesGraveyardCard(effect)
+                || choosesDeclaredGraveyardCards(card, effect)
+                || GraveyardTargetingSupport.findTarget(List.of(effect)) != null)) {
+            return false;
+        }
+        int groups = TriggerTargetLegality.targetGroupsOf(card, entry, effects).size();
+        return effects.stream().noneMatch(TriggeredAbilityStackService::choosesBattlefieldOrPlayer)
+                || groups > 1 || groups == 1 && card.getMultiTargetConstraint() != null;
     }
 
     /**
@@ -1302,33 +1206,6 @@ public class TriggeredAbilityStackService extends StackDoor {
     private static boolean choosesBattlefieldOrPlayer(CardEffect effect) {
         return effect.targetSpec().admits(TargetPredicate.Kind.PERMANENT)
                 || effect.targetSpec().admits(TargetPredicate.Kind.PLAYER);
-    }
-
-    /** The choice across the battlefield and graveyards one of {@code effects} makes ({@link CardEffect#battlefieldAndGraveyardChoice}), or {@code null}. */
-    private static BattlefieldAndGraveyardCardChoosingEffect battlefieldAndGraveyardChoice(List<CardEffect> effects) {
-        for (CardEffect effect : effects) {
-            BattlefieldAndGraveyardCardChoosingEffect choice = effect.battlefieldAndGraveyardChoice();
-            if (choice != null) {
-                return choice;
-            }
-        }
-        return null;
-    }
-
-    /**
-     * The graveyard cards one of {@code effects} chooses in the graveyard of the player it targets
-     * ({@link CardEffect#graveyardCardChoice} of an effect whose target is a player), or {@code null}.
-     */
-    private static GraveyardCardChoosingEffect targetPlayersGraveyardChoice(List<CardEffect> effects) {
-        for (CardEffect effect : effects) {
-            TargetSpec spec = effect.targetSpec();
-            if (effect.graveyardCardChoice() != null && spec.admits(TargetPredicate.Kind.PLAYER)
-                    && !spec.admits(TargetPredicate.Kind.PERMANENT)
-                    && !spec.admits(TargetPredicate.Kind.GRAVEYARD_CARD)) {
-                return effect.graveyardCardChoice();
-            }
-        }
-        return null;
     }
 
     /**
@@ -1347,171 +1224,6 @@ public class TriggeredAbilityStackService extends StackDoor {
     /** Whether {@code effect} chooses a graveyard card as its ability goes on the stack (CR 603.3d). */
     private static boolean choosesGraveyardCard(CardEffect effect) {
         return effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD) || effect.graveyardCardChoice() != null;
-    }
-
-    /**
-     * Whether {@code effect}, an effect of an ability a permanent leaving the battlefield triggered, an ability a
-     * resolution made or an entering permanent's own ability ({@code departure}), returns target graveyard cards it
-     * describes itself and chooses them as the
-     * ability goes on the stack (CR 603.3d): "return any number of target Spirit cards from your graveyard" (Iname, Life
-     * Aspect), "return target creature card from your graveyard" when the haunted creature dies (Exhumer Thrull).
-     */
-    private boolean choosesDescribedGraveyardCard(CardEffect effect, boolean departure) {
-        return departure && graveyardTargetingSupport.findTarget(List.of(effect)) != null;
-    }
-
-    /**
-     * The graveyard {@code effects} choose from when the event names it: "that player's graveyard" of an ability whose
-     * event is about one opponent, its triggering player (an opponent's graveyard, or graveyard cards whose effect names
-     * no graveyard of its own), and "defending player's graveyard" of a choice that says so. {@code null} for the
-     * graveyards the effects' scope says, "an opponent's graveyard" or "a graveyard" of an attack among them.
-     */
-    private static UUID graveyardOwner(GameData gameData, StackEntry entry, List<CardEffect> effects) {
-        UUID player = null;
-        for (CardEffect effect : effects) {
-            GraveyardSearchScope scope = effect.targetSpec().graveyardScope().orElse(null);
-            GraveyardCardChoosingEffect choice = effect.graveyardCardChoice();
-            if (choice != null && choice.choosesFromEventPlayersGraveyard()) {
-                player = entry.getDefendingPlayerId() != null ? entry.getDefendingPlayerId()
-                        : entry.getTriggeringPlayerId();
-                break;
-            }
-            if ((scope == GraveyardSearchScope.OPPONENT_GRAVEYARD || choice != null && scope == null)
-                    && entry.getTriggeringPlayerId() != null) {
-                player = entry.getTriggeringPlayerId();
-            }
-        }
-        return player != null && gameData.playerIds.contains(player) && !player.equals(entry.getControllerId())
-                ? player : null;
-    }
-
-    /**
-     * The most cards a graveyard choice of {@code effects} takes when it isn't a declared target (Rysorian Badger's "up
-     * to two"), or a described target's count read as the ability goes on the stack, or 0 for the count the effects
-     * declare.
-     */
-    private int graveyardChoiceMaxTargets(GameData gameData, StackEntry entry, List<CardEffect> effects,
-                                          Permanent sourcePermanent) {
-        for (CardEffect effect : effects) {
-            GraveyardCardChoosingEffect choice = effect.graveyardCardChoice();
-            if (choice != null && !effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD)) {
-                return choice.graveyardChoiceMaxTargets();
-            }
-        }
-        // "Up to X target cards" an effect describes (Rot Hulk; Marshal's Anthem's "for each time it was kicked"):
-        // X is read as the ability goes on the stack, from its record.
-        GraveyardTargetingSupport.Target described = graveyardTargetingSupport.findTarget(effects);
-        if (described != null && described.maximumTargetCount() != null) {
-            return Math.max(0, amountEvaluationService.evaluate(gameData, described.maximumTargetCount(),
-                    AmountContext.forStackEntry(entry, sourcePermanent)));
-        }
-        return 0;
-    }
-
-    /** The graveyard target of {@code effects} chosen at random ("chosen at random", Power Pack), or {@code null}. */
-    private static TargetPredicate.GraveyardCards randomGraveyardTarget(List<CardEffect> effects) {
-        return effects.stream()
-                .filter(CardEffect::targetChosenAtRandom)
-                .map(effect -> effect.targetSpec().declaredTarget())
-                .filter(TargetPredicate.GraveyardCards.class::isInstance)
-                .map(TargetPredicate.GraveyardCards.class::cast)
-                .findFirst().orElse(null);
-    }
-
-    /**
-     * Puts an ability whose target is picked at random on the stack by {@code put}: at once, or, while a spell or
-     * ability is resolving, once that is over, so the pick is among what is legal then (CR 603.3, 603.3d).
-     */
-    private void putWithRandomPick(GameData gameData, StackEntry entry, List<CardEffect> effects,
-                                   BiConsumer<GameData, StackEntry> put) {
-        if (!gameData.isMidResolution()) {
-            put.accept(gameData, entry);
-            return;
-        }
-        entry.setParkedAtStackDoor(true);
-        gameData.queueInteraction(new PermanentChoiceContext.SpellGraveyardTargetTrigger(entry.getCard(),
-                entry.getControllerId(), effects, null, 0, entry.getXValue(), 0, null, false, null,
-                entry.getSourcePermanentId())
-                .withTriggerRecord(entry)
-                .deferring(onParkedRecord((game, record) -> {
-                    StackEntry ability = record.copyForNewStackObject();
-                    ability.setParkedAtStackDoor(false);
-                    put.accept(game, ability);
-                    if (game.stack.contains(ability)) {
-                        tellTriggeringAbility(game, record, ability);
-                    }
-                })));
-    }
-
-    /**
-     * Puts {@code entry} on the stack with its graveyard target picked at random among the legal ones as it goes there
-     * (CR 603.3d); without a legal one the ability is removed.
-     */
-    private void putWithRandomGraveyardTarget(GameData gameData, StackEntry entry,
-                                              TargetPredicate.GraveyardCards target) {
-        Card card = entry.getCard();
-        List<Card> candidates = new ArrayList<>();
-        for (UUID owner : target.scope().graveyardOwners(gameData.orderedPlayerIds, entry.getControllerId())) {
-            for (Card graveyardCard : gameQueryService.targetableGraveyardCards(gameData, owner,
-                    entry.getControllerId())) {
-                if (predicateEvaluationService.matchesCardPredicate(graveyardCard, target.inner(),
-                        entry.getSourceObjectCardId(),
-                        gameData, owner)) {
-                    candidates.add(graveyardCard);
-                }
-            }
-        }
-        if (candidates.isEmpty()) {
-            return;
-        }
-        Card chosen = candidates.get(ThreadLocalRandom.current().nextInt(candidates.size()));
-        entry.setTargetId(chosen.getId());
-        entry.setTargetZone(Zone.GRAVEYARD);
-        entry.setNonTargeting(true);
-        enqueue(gameData, entry);
-        gameLogService.append(gameData, GameLog.cardThen(card,
-                "'s ability targets " + chosen.getName() + " at random."));
-    }
-
-    /**
-     * Puts {@code entry} on the stack with its target, a permanent or player ("target opponent chosen at random",
-     * Witch Hunt), picked at random among the legal ones as it goes there (CR 603.3d); without a legal one the ability is
-     * removed. The pick is a target like a chosen one: "becomes the target" abilities trigger (CR 601.2c) and targeting
-     * an opponent or what one controls is a crime (CR 700.13).
-     */
-    private void putWithRandomTarget(GameData gameData, Permanent sourcePermanent, StackEntry entry,
-                                     List<CardEffect> effects) {
-        Card card = entry.getCard();
-        List<CardEffect> randomlyTargeting = effects.stream().filter(CardEffect::targetChosenAtRandom).toList();
-        // The ability's own target filter, else the one the card declares for its effects.
-        TargetFilter targetFilter = entry.getTargetFilter() != null ? entry.getTargetFilter()
-                : TriggerTargetLegality.declaredTargetFilter(card, randomlyTargeting);
-        List<UUID> candidates = triggerTargetCollector.collect(gameData, randomlyTargeting, targetFilter,
-                entry.getControllerId(), card,
-                sourcePermanent).validTargets();
-        if (candidates.isEmpty()) {
-            gameLogService.append(gameData, GameLog.cardThen(card, "'s ability has no valid targets."));
-            return;
-        }
-        UUID chosen = candidates.get(ThreadLocalRandom.current().nextInt(candidates.size()));
-        entry.setTargetId(chosen);
-        entry.setNonTargeting(false);
-        if (targetFilter != null) {
-            entry.setTargetFilter(targetFilter);
-        }
-        enqueue(gameData, entry);
-        Permanent targetPermanent = gameData.playerIdToName.containsKey(chosen) ? null
-                : gameQueryService.findPermanentById(gameData, chosen);
-        GameText targetName = gameData.playerIdToName.containsKey(chosen)
-                ? GameText.plain(gameData.playerIdToName.get(chosen))
-                : targetPermanent != null ? GameText.of(FaceDownVisibility.ref(gameData, targetPermanent))
-                : GameText.plain("a permanent");
-        gameLogService.append(gameData, GameLog.builder().card(card).text("'s ability randomly targets ")
-                .text(targetName).text(".").build());
-        if (!gameData.stack.isEmpty() && gameData.stack.getLast() == entry) {
-            targetTriggers.checkBecomesTargetOfAbilityTriggers(gameData);
-            ActionEvents.crimeCommitted(gameData, entry);
-        }
     }
 
     /**
@@ -1666,41 +1378,21 @@ public class TriggeredAbilityStackService extends StackDoor {
     }
 
     /**
-     * The mana value limit of the graveyard target of {@code effects} when the record's triggering permanent has left
-     * the battlefield: evaluated with that permanent as it last existed as the amount's source, so it looks back at
-     * the others that left with it (CR 603.10a; Soulshift X counts the Kodama, "with lesser mana value" is the dying
-     * object's). {@code null} otherwise, and when the effects have no such limit; the choice then reads the record.
+     * Fixes the most mana value the graveyard cards {@code effects} target may have on {@code entry} when the permanent
+     * its event was about has left the battlefield: evaluated with that permanent as it last existed as the amount's
+     * source, so it looks back at the others that left with it (CR 603.10a; Soulshift X counts the Kodama, "with lesser
+     * mana value" is the dying object's).
      */
-    /**
-     * The mana value limit of {@code entry}'s graveyard target: an entering permanent's own ability's, read with its
-     * record and source as it entered, a departed source's as it last existed, else the one the maker of an ability a
-     * resolution made fixed on its record ("less than or equal to this creature's power").
-     */
-    private Integer graveyardTargetMaxManaValue(GameData gameData, StackEntry entry, List<CardEffect> effects,
-                                                Permanent sourcePermanent, boolean entering) {
-        if (entering) {
-            // An entering permanent's own ability reads it as it entered ("with mana value X or less, where X is the
-            // amount of mana spent to cast this", Astelli Reclaimer).
-            var target = graveyardTargetingSupport.findTarget(effects);
-            return target == null || target.maximumManaValue() == null ? null
-                    : amountEvaluationService.evaluate(gameData, target.maximumManaValue(),
-                    AmountContext.forStackEntry(entry, sourcePermanent));
-        }
-        Integer departed = departedGraveyardTargetMaxManaValue(gameData, entry, effects);
-        return departed != null || !entry.isMadeByResolution() ? departed : entry.getGraveyardTargetMaxManaValue();
-    }
-
-    private Integer departedGraveyardTargetMaxManaValue(GameData gameData, StackEntry entry, List<CardEffect> effects) {
+    private void keepDepartedManaValueLimit(GameData gameData, StackEntry entry, List<CardEffect> effects) {
         Permanent departed = entry.getTriggeringPermanentSnapshot();
         if (departed == null || gameQueryService.findPermanentById(gameData, departed.getId()) != null) {
-            return null;
+            return;
         }
-        var target = graveyardTargetingSupport.findTarget(effects);
-        if (target == null || target.maximumManaValue() == null) {
-            return null;
+        var target = GraveyardTargetingSupport.findTarget(effects);
+        if (target != null && target.maximumManaValue() != null) {
+            entry.setGraveyardTargetMaxManaValue(amountEvaluationService.evaluateAtDeath(gameData,
+                    target.maximumManaValue(), entry.getControllerId(), departed, entry));
         }
-        return amountEvaluationService.evaluateAtDeath(gameData, target.maximumManaValue(), entry.getControllerId(),
-                departed, entry);
     }
 
     /**

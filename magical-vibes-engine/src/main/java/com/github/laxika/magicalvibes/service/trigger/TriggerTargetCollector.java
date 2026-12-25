@@ -388,13 +388,14 @@ public class TriggerTargetCollector {
                     .map(TriggerTargetCollector::unwrap)
                     .filter(e -> e.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD))
                     .toList();
-            for (List<Card> graveyard : gameData.playerGraveyards.values()) {
-                for (Card card : graveyard) {
+            for (UUID ownerId : gameData.orderedPlayerIds) {
+                for (Card card : gameQueryService.targetableGraveyardCards(gameData, ownerId, controllerId)) {
                     boolean valid = graveyardEffects.stream().anyMatch(effect ->
                             targetValidationService.checkEffectTargets(
                                     List.of(effect),
                                     new TargetValidationContext(gameData, card.getId(), Zone.GRAVEYARD,
-                                            sourceCard, 0, controllerId, sourcePermanentSnapshot)
+                                            sourceCard, xValue == null ? 0 : xValue, controllerId,
+                                            sourcePermanentSnapshot).withEventValue(eventValue)
                                             .withGainLink(gainLink)).isEmpty());
                     if (valid) {
                         validGraveyardCardIds.add(card.getId());

@@ -33,7 +33,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasCountersPredicate
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -80,7 +79,6 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
-import com.github.laxika.magicalvibes.service.effect.GraveyardTargetingSupport;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import java.util.ArrayList;
 import java.util.List;
@@ -121,8 +119,6 @@ class TriggeredAbilityStackServiceTest {
     @Mock
     private ConditionEvaluationService conditionEvaluationService;
     @Mock
-    private GraveyardTargetingSupport graveyardTargetingSupport;
-    @Mock
     private TargetTriggers targetTriggers;
     @Mock
     private AttackTriggers attackTriggers;
@@ -142,7 +138,7 @@ class TriggeredAbilityStackServiceTest {
     @BeforeEach
     void setUp() {
         stackService = new TriggeredAbilityStackService(conditionEvaluationService, gameQueryService,
-                graveyardTargetingSupport, gameLogService, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.ZoneChangeRequests.class), targetTriggers, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService.class), amountEvaluationService,
+                gameLogService, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.ZoneChangeRequests.class), targetTriggers, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService.class), amountEvaluationService,
                 predicateEvaluationService, triggerTargetCollector);
         org.springframework.test.util.ReflectionTestUtils.setField(stackService, "attackTriggers", attackTriggers);
         gd = new GameData(UUID.randomUUID(), "test-game", PLAYER1_ID, "Player1");
@@ -610,7 +606,7 @@ class TriggeredAbilityStackServiceTest {
         trigger(ctx, effect);
 
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.pendingInteractions).filteredOn(PermanentChoiceContext.SpellGraveyardTargetTrigger.class::isInstance).hasSize(1);
+        assertThat(gd.pendingInteractions).filteredOn(PermanentChoiceContext.TriggerTargetChoice.class::isInstance).hasSize(1);
     }
 
     @Test
@@ -620,14 +616,11 @@ class TriggeredAbilityStackServiceTest {
         var effect = new ReturnTargetCardsFromGraveyardToHandEffect(null, 2);
         Permanent perm = new Permanent(card);
         var ctx = dies(card, PLAYER1_ID, perm);
-        when(graveyardTargetingSupport.findTarget(List.of(effect))).thenReturn(
-                new com.github.laxika.magicalvibes.service.effect.GraveyardTargetingSupport.Target(
-                        null, GraveyardSearchScope.CONTROLLERS_GRAVEYARD, "to your hand", 2));
 
         trigger(ctx, effect);
 
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.pendingInteractions).filteredOn(PermanentChoiceContext.SpellGraveyardTargetTrigger.class::isInstance).hasSize(1);
+        assertThat(gd.pendingInteractions).filteredOn(PermanentChoiceContext.TriggerTargetChoice.class::isInstance).hasSize(1);
     }
 
     @Test
@@ -983,7 +976,7 @@ class TriggeredAbilityStackServiceTest {
                 blocker));
 
         assertThat(gd.stack).isEmpty();
-        var choice = gd.peekPendingInteraction(PermanentChoiceContext.SpellGraveyardTargetTrigger.class);
+        var choice = gd.peekPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class);
         assertThat(choice.triggerRecord().getEffectsToResolve()).containsExactly(effect);
         assertThat(choice.triggerRecord().isParkedAtStackDoor()).isTrue();
         assertThat(choice.triggerRecord().getTriggeringPermanentId()).isEqualTo(blocker.getId());
@@ -1123,11 +1116,10 @@ class TriggeredAbilityStackServiceTest {
                 new Permanent(card), PLAYER1_ID, "attack", ConditionContext.forCard(card, PLAYER1_ID),
                 entry -> entry.setDefendingPlayerId(PLAYER2_ID)));
 
-        var choices = gd.pendingInteractions.stream()
-                .filter(PermanentChoiceContext.SpellGraveyardTargetTrigger.class::isInstance)
-                .map(PermanentChoiceContext.SpellGraveyardTargetTrigger.class::cast).toList();
-        assertThat(choices).extracting(PermanentChoiceContext.SpellGraveyardTargetTrigger::graveyardOwnerId)
-                .containsExactly(PLAYER2_ID, null);
+        assertThat(gd.pendingInteractions).extracting(waiting -> {
+            StackEntry trigger = ((PermanentChoiceContext.TriggerTargetChoice) waiting).triggerRecord();
+            return TriggerTargetLegality.graveyardOwner(gd, trigger, TriggerTargetLegality.nextInstructionOf(trigger));
+        }).containsExactly(PLAYER2_ID, null);
     }
 
     @Test
@@ -1582,39 +1574,6 @@ class TriggeredAbilityStackServiceTest {
                 PermanentChoiceContext.TriggerTargetChoice.class).triggerRecord()).modal();
         assertThat(offered.choicesRequired()).isEqualTo(2);
         assertThat(offered.choicesMax()).isEqualTo(2);
-    }
-
-    @Test
-    @DisplayName("Permanents and graveyard cards chosen together wait for one selection across both zones")
-    void battlefieldAndGraveyardTargetsWaitForTheirSelection() {
-        Card card = createCreature("Angel", 5, 6);
-        Permanent source = new Permanent(card);
-
-        stackService.put(gd, ownEntry(new TriggeredAbility(Triggers.enters(ObjectRelation.THIS),
-                new com.github.laxika.magicalvibes.model.effect.ExileTargetCreaturesUntilSourceLeavesEffect(3, true)),
-                source));
-
-        assertThat(gd.stack).isEmpty();
-        var choice = gd.peekPendingInteraction(PermanentChoiceContext.SpellGraveyardTargetTrigger.class);
-        assertThat(choice.deferredTargeting()).isNotNull();
-        assertThat(choice.triggerRecord().isParkedAtStackDoor()).isTrue();
-    }
-
-    @Test
-    @DisplayName("A target player and target cards in that player's graveyard wait for their choices, the player first")
-    void targetPlayerThenItsGraveyardCardsWaitForTheirChoices() {
-        Card card = createCreature("Shaman", 2, 2);
-        Permanent source = new Permanent(card);
-
-        stackService.put(gd, ownEntry(new TriggeredAbility(Triggers.enters(ObjectRelation.THIS),
-                com.github.laxika.magicalvibes.model.effect.ShuffleTargetCardsFromGraveyardIntoLibraryEffect
-                        .fromTargetPlayersGraveyard(null, 0)), source));
-
-        assertThat(gd.stack).isEmpty();
-        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class)).isFalse();
-        var choice = gd.peekPendingInteraction(PermanentChoiceContext.SpellGraveyardTargetTrigger.class);
-        assertThat(choice.deferredTargeting()).isNotNull();
-        assertThat(choice.triggerRecord().isParkedAtStackDoor()).isTrue();
     }
 
     @Test

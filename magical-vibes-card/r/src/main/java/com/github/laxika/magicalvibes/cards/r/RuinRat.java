@@ -13,8 +13,6 @@ public class RuinRat extends Card {
     public RuinRat() {
         // Deathtouch is auto-loaded from Scryfall.
         // "When this creature dies, exile target card from an opponent's graveyard."
-        // The death analogue of Disposal Mummy's ETB; the opponent's-graveyard card is chosen as the
-        // trigger goes on the stack (see DeathTriggerCollectorService / processNextDeathTriggerTarget).
         addTrigger(Triggers.dies(ObjectRelation.THIS),
                 new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_OPPONENT_GRAVEYARD));
     }

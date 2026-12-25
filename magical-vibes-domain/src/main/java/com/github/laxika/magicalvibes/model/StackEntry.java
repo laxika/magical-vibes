@@ -1193,9 +1193,6 @@ public class StackEntry {
     private UUID eventDamageSourceControllerId;
     /** {@link #eventDamageSource}'s keywords when it left the battlefield, or null while it is still there. */
     @Setter private Set<Keyword> eventDamageSourceKeywordsAtLeave;
-    /** Mixed-zone card targets remember their original permanent identity or graveyard incarnation. */
-    private final Map<UUID, UUID> mixedZoneTargetPermanentIds = new HashMap<>();
-    private final Map<UUID, Long> mixedZoneTargetGraveyardVersions = new HashMap<>();
     /**
      * The graveyard stay ({@code GameData.graveyardEntryVersion}) each object this entry targets had as the entry was
      * put on the stack, by card id: a card that left its graveyard and came back is a new object (CR 400.7).

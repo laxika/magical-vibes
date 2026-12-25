@@ -53,11 +53,11 @@ class BetorAncestorsVoiceTest extends BaseCardTest {
 
         advanceToEndStep(player1);
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice.validCardIds()).containsExactly(eligible.getId());
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(eligible.getId()));
+        harness.handleMultipleCardsChosen(player1, List.of(eligible.getId()));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
@@ -75,7 +75,7 @@ class BetorAncestorsVoiceTest extends BaseCardTest {
 
         advanceToEndStep(player1);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
         harness.assertInGraveyard(player1, "Thundering Giant");
     }
 
@@ -91,7 +91,7 @@ class BetorAncestorsVoiceTest extends BaseCardTest {
 
         advanceToEndStep(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
-        harness.handleMultiplePermanentsChosen(player1, List.of(graveyardTarget.getId()));
+        harness.handleMultipleCardsChosen(player1, List.of(graveyardTarget.getId()));
 
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
@@ -125,7 +125,7 @@ class BetorAncestorsVoiceTest extends BaseCardTest {
         LifeHistoryFixtures.lostLife(gd, player1.getId(), 2);
 
         advanceToEndStep(player1);
-        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
+        harness.handleMultipleCardsChosen(player1, List.of(target.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(betor);
         gd.playerBattlefields.get(player2.getId()).add(betor);
         harness.passBothPriorities();
@@ -159,7 +159,7 @@ class BetorAncestorsVoiceTest extends BaseCardTest {
         LifeHistoryFixtures.lostLife(gd, player1.getId(), 2);
 
         advanceToEndStep(player1);
-        harness.handleMultiplePermanentsChosen(player1, List.of());
+        harness.handleMultipleCardsChosen(player1, List.of());
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Grizzly Bears");

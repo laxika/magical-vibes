@@ -111,7 +111,7 @@ class DiluvianPrimordialTest extends BaseCardTest {
 
         harness.castFromHand(player1, new DiluvianPrimordial(), "{5}{U}{U}");
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of());
+        harness.handleMultipleCardsChosen(player1, List.of());
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Diluvian Primordial");

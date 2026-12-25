@@ -1433,9 +1433,6 @@ public class TargetTriggers {
         if (abilityEntry.getTargetIds() != null) {
             targetIds.addAll(abilityEntry.getTargetIds());
         }
-        if (!abilityEntry.isNonTargeting()) {
-            targetIds.addAll(abilityEntry.getMixedZoneTargetPermanentIds().values());
-        }
         targetIds.removeAll(unchanged);
         return List.copyOf(targetIds);
     }

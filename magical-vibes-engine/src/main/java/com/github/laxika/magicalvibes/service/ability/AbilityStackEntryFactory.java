@@ -146,9 +146,6 @@ public class AbilityStackEntryFactory {
             entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, card, controllerId, description, entryEffects,
                     xValue, request.targetId(), null, Map.of(), Zone.GRAVEYARD, new ArrayList<>(graveyardTargetIds),
                     List.of());
-            for (UUID targetId : graveyardTargetIds) {
-                entry.getMixedZoneTargetGraveyardVersions().put(targetId, gameData.graveyardEntryVersion(targetId));
-            }
         } else if (ability.targetsSpellOnStack(null)) {
             entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, card, controllerId, description, entryEffects,
                     xValue, request.targetId(), null, Map.of(), Zone.STACK, List.of(), List.of());

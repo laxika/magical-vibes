@@ -247,7 +247,6 @@ class StepTriggerServiceTest {
                 sagaChapterService);
         TriggeredAbilityStackService stackService = new TriggeredAbilityStackService(new ConditionEvaluationService(gameQueryService, predicateEvaluationService),
                 gameQueryService,
-                org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.GraveyardTargetingSupport.class),
                 gameLogService, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.ZoneChangeRequests.class), org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers.class), triggeredAbilityQueueService, amountEvaluationService,
                 predicateEvaluationService, triggerTargetCollector);
         org.springframework.test.util.ReflectionTestUtils.setField(sut, "triggeredAbilityStackService", stackService);
@@ -1022,7 +1021,7 @@ class StepTriggerServiceTest {
 
             sut.handleUpkeepTriggers(gd);
 
-            assertThat(gd.hasPendingInteraction(PermanentChoiceContext.SpellGraveyardTargetTrigger.class)).isTrue();
+            assertThat(gd.hasPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class)).isTrue();
             assertThat(gd.stack).isEmpty();
         }
 
@@ -2689,7 +2688,7 @@ class StepTriggerServiceTest {
             sut.handlePrecombatMainTriggers(gd);
 
             assertThat(gd.stack).isEmpty();
-            assertThat(gd.hasPendingInteraction(PermanentChoiceContext.SpellGraveyardTargetTrigger.class)).isTrue();
+            assertThat(gd.hasPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class)).isTrue();
         }
     }
 
@@ -2815,7 +2814,7 @@ class StepTriggerServiceTest {
             sut.handlePostcombatMainTriggers(gd);
 
             assertThat(gd.stack).isEmpty();
-            assertThat(gd.hasPendingInteraction(PermanentChoiceContext.SpellGraveyardTargetTrigger.class))
+            assertThat(gd.hasPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class))
                     .isTrue();
         }
 

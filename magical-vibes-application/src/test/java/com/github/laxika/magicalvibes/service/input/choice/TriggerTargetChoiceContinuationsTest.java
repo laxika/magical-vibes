@@ -11,10 +11,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.battlefield.GraveyardTargetingService;
-import com.github.laxika.magicalvibes.service.input.PermanentChoiceTriggerHandlerService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
-import com.github.laxika.magicalvibes.service.target.TargetabilityService;
 import com.github.laxika.magicalvibes.service.trigger.StackedModalTriggerService;
 import com.github.laxika.magicalvibes.service.trigger.TriggerChoiceService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
@@ -28,11 +25,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -89,29 +83,22 @@ class TriggerTargetChoiceContinuationsTest {
     @DisplayName("A trigger's target, chooser or attachment")
     class TriggerTargets {
 
-        private GraveyardTargetingService graveyardTargetingService;
         private StackedModalTriggerService stackedModalTriggerService;
         private TriggerChoiceService triggerChoiceService;
         private TriggerTargetChoiceContinuation continuation;
 
         @BeforeEach
         void setUp() {
-            graveyardTargetingService = mock(GraveyardTargetingService.class);
             stackedModalTriggerService = mock(StackedModalTriggerService.class);
             triggerChoiceService = mock(TriggerChoiceService.class);
             continuation = new TriggerTargetChoiceContinuation(chosenTargetNames, triggeredAbilityQueueService,
                     mock(TriggeredAbilityStackService.class), triggerChoiceService, stackedModalTriggerService,
-                    graveyardTargetingService, gameQueryService, mock(GameLogService.class));
+                    gameQueryService, mock(GameLogService.class));
         }
 
         private PermanentChoiceContext.TriggerTargetChoice opponentChoosesTarget() {
             return new PermanentChoiceContext.TriggerTargetChoice(TestStackDoor.triggered(card("Karplusan Minotaur"),
                     alice.getId(), "Coin flip", List.of(DealDamageEffect.toAnyTargetOfAnOpponentsChoice(1))));
-        }
-
-        private PermanentChoiceContext.TargetPlayerGraveyardCardsTrigger graveyardCardsTrigger() {
-            return new PermanentChoiceContext.TargetPlayerGraveyardCardsTrigger(card("Loaming Shaman"),
-                    alice.getId(), new StackEntry(new Card(), alice.getId()), null);
         }
 
         @Test
@@ -144,28 +131,6 @@ class TriggerTargetChoiceContinuationsTest {
             assertThat(continuation.apply(gameData, alice, choice, bob.getId())).isEqualTo(Epilogue.FINISH);
 
             verify(triggerChoiceService).chooseChooser(gameData, choice.triggerRecord(), bob.getId());
-        }
-
-        @Test
-        @DisplayName("A target player whose graveyard holds no matching card ends as the card choice would")
-        void targetPlayerWithNoMatchingCardsEnds() {
-            Epilogue ending = continuation.apply(gameData, alice, graveyardCardsTrigger(), bob.getId());
-
-            assertThat(ending).isEqualTo(Epilogue.FINISH);
-            verify(graveyardTargetingService).chooseTargetPlayersGraveyardCards(eq(gameData), eq(bob.getId()),
-                    any());
-        }
-
-        @Test
-        @DisplayName("A target player whose graveyard cards are then chosen ends with that choice")
-        void targetPlayerWithMatchingCardsAsksForCards() {
-            doAnswer(invocation -> {
-                awaitSomething();
-                return null;
-            }).when(graveyardTargetingService).chooseTargetPlayersGraveyardCards(any(), any(), any());
-
-            assertThat(continuation.apply(gameData, alice, graveyardCardsTrigger(), bob.getId()))
-                    .isEqualTo(Epilogue.NONE);
         }
 
         @Test

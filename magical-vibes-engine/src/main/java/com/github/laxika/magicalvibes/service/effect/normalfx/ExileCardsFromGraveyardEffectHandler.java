@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.LastKnownCardStats;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -70,14 +69,12 @@ public class ExileCardsFromGraveyardEffectHandler implements NormalEffectHandler
             List<String> exiledNames = new ArrayList<>();
             for (UUID cardId : targetCardIds) {
                 Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
-                // "Cards from the defending player's graveyard": a card that moved to another graveyard
-                // since the trigger chose it is a new object (CR 400.7) and is no longer the target.
-                if (card != null && entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY
-                        && entry.getTargetId() != null && gameData.playerIds.contains(entry.getTargetId())
-                        && !entry.getTargetId().equals(gameQueryService.findGraveyardOwnerById(gameData, cardId))) {
+                UUID ownerId = card == null ? null : gameQueryService.findGraveyardOwnerById(gameData, cardId);
+                // A card that left the graveyard and came back is another object (CR 400.7).
+                if (card != null && !entry.isTargetCardSameGraveyardObject(cardId,
+                        gameData.graveyardEntryVersion(cardId))) {
                     card = null;
                 }
-                UUID ownerId = card == null ? null : gameQueryService.findGraveyardOwnerById(gameData, cardId);
                 if (card != null && e.ownGraveyardOnly() && !controllerId.equals(ownerId)) {
                     card = null;
                 }

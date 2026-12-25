@@ -115,6 +115,7 @@ class RysorianBadgerTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(defenderCards.getFirst().getId()));
         harness.setGraveyard(player2, defenderCards.subList(1, defenderCards.size()));
         harness.setGraveyard(player1, List.of(defenderCards.getFirst()));
+        gd.markGraveyardEntry(defenderCards.getFirst());
         resolveTriggerAcceptingMay();
 
         assertThat(gd.playerGraveyards.get(player2.getId()))
@@ -214,6 +215,7 @@ class RysorianBadgerTest extends BaseCardTest {
                 List.of(defenderCards.get(0).getId(), defenderCards.get(1).getId()));
         harness.setGraveyard(player2, defenderCards.subList(1, defenderCards.size()));
         harness.setGraveyard(player1, List.of(defenderCards.getFirst()));
+        gd.markGraveyardEntry(defenderCards.getFirst());
         harness.passBothPriorities();
         if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
             harness.handleMayAbilityChosen(player1, true);

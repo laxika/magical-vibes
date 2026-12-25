@@ -10,9 +10,6 @@ public class GravenAbomination extends Card {
 
     public GravenAbomination() {
         // "Whenever this creature attacks, exile target card from defending player's graveyard."
-        // Attack-trigger analogue of Disposal Mummy's ETB / Ruin Rat's death exile. The defending
-        // player's graveyard card is chosen as the trigger goes on the stack
-        // (CombatAttackService → GraveyardTargetingService.handleAttackGraveyardTargeting).
         addTrigger(Triggers.attacks(),
                 ExileCardsEffect.fromDefendingPlayerGraveyard());
     }

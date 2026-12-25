@@ -93,11 +93,6 @@ public record ConditionalEffect(Condition condition, CardEffect wrapped)
     }
 
     @Override
-    public BattlefieldAndGraveyardCardChoosingEffect battlefieldAndGraveyardChoice() {
-        return wrapped.battlefieldAndGraveyardChoice();
-    }
-
-    @Override
     public boolean targetChosenByActivePlayer() {
         return wrapped.targetChosenByActivePlayer();
     }

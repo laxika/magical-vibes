@@ -75,11 +75,11 @@ class TheMoonbaseTest extends BaseCardTest {
         harness.inMutationScope(() -> planar.chaos(gd));
         harness.beginTriggerChoices();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice.validCardIds()).containsExactly(creature.getId());
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         Permanent cyberman = gd.playerBattlefields.get(player1.getId()).stream()

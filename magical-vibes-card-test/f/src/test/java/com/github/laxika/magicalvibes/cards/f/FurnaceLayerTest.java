@@ -58,6 +58,7 @@ class FurnaceLayerTest extends BaseCardTest {
 
         harness.inMutationScope(() -> GameTestEngineContext.get().getBean(StepTriggerService.class)
                 .handleUpkeepTriggers(gd));
+        harness.beginTriggerChoices();
         harness.passBothPriorities();
         resolveRandomDiscardChoice();
 
@@ -86,6 +87,7 @@ class FurnaceLayerTest extends BaseCardTest {
 
         harness.inMutationScope(() -> planar.trigger(gd, source,
                 Triggers.planeswalkToThis(), player1.getId()));
+        harness.beginTriggerChoices();
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getTargetId()).isIn(player1.getId(), player2.getId());
@@ -100,6 +102,7 @@ class FurnaceLayerTest extends BaseCardTest {
             harness.inMutationScope(() -> planar.trigger(gd, source,
                     Triggers.planeswalkToThis(), player1.getId()));
         }
+        harness.beginTriggerChoices();
 
         // The player is a target (CR 115.1), chosen at random among the legal ones as the ability goes on the stack.
         assertThat(gd.stack).hasSize(12)
@@ -113,6 +116,7 @@ class FurnaceLayerTest extends BaseCardTest {
 
         harness.inMutationScope(() -> planar.trigger(gd, source,
                 Triggers.planeswalkToThis(), player1.getId()));
+        harness.beginTriggerChoices();
         harness.passBothPriorities();
         PendingInteraction.DiscardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class);
@@ -133,6 +137,7 @@ class FurnaceLayerTest extends BaseCardTest {
 
         harness.inMutationScope(() -> planar.trigger(gd, source,
                 Triggers.planeswalkToThis(), player1.getId()));
+        harness.beginTriggerChoices();
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);
@@ -148,6 +153,7 @@ class FurnaceLayerTest extends BaseCardTest {
 
         harness.inMutationScope(() -> planar.trigger(gd, source,
                 Triggers.planeswalkToThis(), player1.getId()));
+        harness.beginTriggerChoices();
         harness.passBothPriorities();
         PendingInteraction.DiscardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class);
@@ -181,6 +187,7 @@ class FurnaceLayerTest extends BaseCardTest {
 
     private void resolveRandomDiscard(Trigger trigger) {
         harness.inMutationScope(() -> planar.trigger(gd, source, trigger, player1.getId()));
+        harness.beginTriggerChoices();
         harness.passBothPriorities();
         resolveRandomDiscardChoice();
     }

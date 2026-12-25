@@ -31,7 +31,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -207,6 +206,26 @@ class TriggerBatchTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The active player chooses target cards in graveyards first, whichever ability triggered first")
+    void activePlayerChoosesGraveyardCardsFirst() {
+        harness.addToBattlefield(player1, new MyrRetriever());
+        harness.addToBattlefield(player2, new MyrRetriever());
+        PerilousMyr mine = new PerilousMyr();
+        PerilousMyr theirs = new PerilousMyr();
+        harness.setGraveyard(player1, List.of(mine));
+        harness.setGraveyard(player2, List.of(theirs));
+
+        pyroclasm(player2);
+
+        assertThat(askedPlayer()).isEqualTo(player2.getId());
+        harness.handleMultipleCardsChosen(player2, List.of(theirs.getId()));
+        assertThat(askedPlayer()).isEqualTo(player1.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(mine.getId()));
+        assertThat(gd.stack).extracting(entry -> entry.getControllerId())
+                .containsExactly(player2.getId(), player1.getId());
+    }
+
+    @Test
     @DisplayName("A creature with lethal damage dies before the target of an ability a cast triggered is chosen (CR 704.3)")
     void stateBasedActionsComeBeforeTheFirstChoice() {
         Permanent champion = harness.addToBattlefieldAndReturn(player1, new ElvishChampion());
@@ -311,7 +330,7 @@ class TriggerBatchTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castAndResolveInstant(player1, 0, knight.getId());
         assertThat(gd.interaction.activeInteraction(PendingInteraction.Scry.class)).isNotNull();
-        var waiting = gd.peekPendingInteraction(PermanentChoiceContext.SpellGraveyardTargetTrigger.class);
+        var waiting = gd.peekPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class);
         assertThat(waiting.triggerRecord().isParkedAtStackDoor()).isTrue();
 
         GameData copy = gd.simulationCopy();
@@ -319,8 +338,7 @@ class TriggerBatchTest extends BaseCardTest {
         copy.pendingEffectResolutionEntry = null;
         copy.resolvingEntry = null;
         GameTestEngineContext.get().getBean(GameMutationCoordinator.class).mutate(copy, () ->
-                GameTestEngineContext.get().getBean(TriggeredAbilityQueueService.class)
-                        .processNextSpellGraveyardTargetTrigger(copy));
+                GameTestEngineContext.get().getBean(TriggerChoiceService.class).askNext(copy));
 
         assertThat(copy.stack).extracting(entry -> entry.getCard().getName())
                 .containsExactly("Get the Point", "Knight Rampager");

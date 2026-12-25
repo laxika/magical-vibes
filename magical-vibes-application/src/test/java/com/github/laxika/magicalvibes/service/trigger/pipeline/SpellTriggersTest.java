@@ -145,8 +145,6 @@ class SpellTriggersTest {
     private TargetLegalityService targetLegalityService;
 
     @Mock
-    private com.github.laxika.magicalvibes.service.effect.GraveyardTargetingSupport graveyardTargetingSupport;
-    @Mock
     private TriggerTargetCollector triggerTargetCollector;
     @Mock
     private TriggerIndex triggerIndex;
@@ -176,7 +174,7 @@ class SpellTriggersTest {
                 .thenAnswer(invocation -> invocation.<com.github.laxika.magicalvibes.model.TriggeredAbility>getArgument(1).options().eventCondition() == null);
         // The collector hands every ability to the stack door, which builds its entry.
         org.springframework.test.util.ReflectionTestUtils.setField(sut, "triggeredAbilityStackService",
-                new com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService(conditionEvaluationService, gameQueryService, graveyardTargetingSupport, gameLogService, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.ZoneChangeRequests.class), org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers.class), org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService.class), amountEvaluationService, predicateEvaluationService,
+                new com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService(conditionEvaluationService, gameQueryService, gameLogService, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.ZoneChangeRequests.class), org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers.class), org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService.class), amountEvaluationService, predicateEvaluationService,
                         triggerTargetCollector));
     }
 
@@ -1506,7 +1504,7 @@ class SpellTriggersTest {
                     player1Id, returnCreature);
 
             assertThat(result).isTrue();
-            assertThat(gd.hasPendingInteraction(PermanentChoiceContext.SpellGraveyardTargetTrigger.class)).isTrue();
+            assertThat(gd.hasPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class)).isTrue();
             assertThat(gd.stack).isEmpty();
         }
 
@@ -1602,12 +1600,11 @@ class SpellTriggersTest {
             boolean result = sut.collectCastAbility(match(perm, player1Id, returnEffect), effect, ctx, true);
 
             assertThat(result).isTrue();
-            var choice = gd.peekPendingInteraction(PermanentChoiceContext.SpellGraveyardTargetTrigger.class);
+            var choice = gd.peekPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class);
             assertThat(choice).isNotNull();
-            assertThat(choice.xValue()).isZero();
-            assertThat(gd.queuedTriggerRecord(choice).getXValue()).isZero();
-            assertThat(gd.queuedTriggerRecord(choice).getEventValue()).isEqualTo(3);
-            assertThat(choice.effects()).containsExactly(returnEffect);
+            assertThat(choice.triggerRecord().getXValue()).isZero();
+            assertThat(choice.triggerRecord().getEventValue()).isEqualTo(3);
+            assertThat(choice.triggerRecord().getEffectsToResolve()).containsExactly(returnEffect);
         }
     }
 

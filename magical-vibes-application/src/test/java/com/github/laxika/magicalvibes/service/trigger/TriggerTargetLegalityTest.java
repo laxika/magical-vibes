@@ -1,5 +1,15 @@
 package com.github.laxika.magicalvibes.service.trigger;
 
+import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.cards.o.Ornithopter;
+import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetCreaturesUntilSourceLeavesEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.ShuffleTargetCardsFromGraveyardIntoLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
@@ -330,5 +340,109 @@ class TriggerTargetLegalityTest extends BaseCardTest {
         assertThat(next(parked).minTargets()).isEqualTo(1);
         assertThat(next(parked).maxTargets()).isEqualTo(3);
         assertThat(legality.divisionOf(gd, parked).total()).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("\"From a single graveyard\" offers the cards of every graveyard, but not two of different ones together")
+    void singleGraveyardIsJudgedOverTheWholeAnswer() {
+        Card mine = new GrizzlyBears();
+        Card first = new GrizzlyBears();
+        Card second = new HillGiant();
+        harness.setGraveyard(player1, List.of(mine));
+        harness.setGraveyard(player2, List.of(first, second));
+        StackEntry exile = trigger(List.of(new ExileCardsFromGraveyardEffect(2, true, false)));
+
+        assertThat(ids(exile)).containsExactlyInAnyOrder(mine.getId(), first.getId(), second.getId());
+        assertThat(next(exile).minTargets()).isZero();
+        assertThat(next(exile).maxTargets()).isEqualTo(2);
+        assertThat(legality.refusal(gd, exile, List.of(first.getId(), second.getId()))).isEmpty();
+        assertThat(legality.refusal(gd, exile, List.of(mine.getId(), first.getId()))).isPresent();
+    }
+
+    @Test
+    @DisplayName("A limit on total mana value rules out a card above it, and cards above it together")
+    void totalManaValueLimitsGraveyardCards() {
+        Card bears = new GrizzlyBears();
+        Card otherBears = new GrizzlyBears();
+        Card giant = new HillGiant();
+        harness.setGraveyard(player1, List.of(bears, otherBears, giant));
+        StackEntry returning = trigger(List.of(new ReturnTargetCardsFromGraveyardToHandEffect(null, 3)));
+
+        returning.setGraveyardTargetMaxManaValue(3);
+        assertThat(ids(returning)).containsExactly(bears.getId(), otherBears.getId());
+        assertThat(legality.refusal(gd, returning, List.of(bears.getId()))).isEmpty();
+        assertThat(legality.refusal(gd, returning, List.of(bears.getId(), otherBears.getId()))).isPresent();
+
+        returning.setGraveyardTargetMaxManaValue(4);
+        assertThat(legality.refusal(gd, returning, List.of(bears.getId(), otherBears.getId()))).isEmpty();
+        assertThat(ids(returning)).contains(giant.getId());
+    }
+
+    @Test
+    @DisplayName("\"Target player\" and \"target cards from their graveyard\" are two instructions, the cards of that player alone")
+    void targetPlayerThenCardsOfThatPlayer() {
+        Card theirs = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(new GrizzlyBears()));
+        harness.setGraveyard(player2, List.of(theirs));
+        StackEntry shuffle = trigger(List.of(
+                ShuffleTargetCardsFromGraveyardIntoLibraryEffect.fromTargetPlayersGraveyard(null, 0)));
+
+        assertThat(TriggerTargetLegality.instructionsOf(shuffle)).hasSize(2);
+        assertThat(ids(shuffle)).containsExactlyInAnyOrder(player1.getId(), player2.getId());
+
+        shuffle.setProgress(TriggerChoices.NONE.withTargets(List.of(player2.getId())));
+        assertThat(ids(shuffle)).containsExactly(theirs.getId());
+        assertThat(next(shuffle).minTargets()).isZero();
+    }
+
+    @Test
+    @DisplayName("Creatures and creature cards in graveyards are candidates of one instruction")
+    void creaturesAndGraveyardCardsAreCandidatesTogether() {
+        Permanent theirs = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Card card = new HillGiant();
+        harness.setGraveyard(player1, List.of(card));
+        StackEntry exile = trigger(null, 0, 3, new ExileTargetCreaturesUntilSourceLeavesEffect(true, false));
+
+        assertThat(ids(exile)).containsExactlyInAnyOrder(theirs.getId(), card.getId());
+        assertThat(TriggerTargetLegality.instructionsOf(exile)).singleElement()
+                .satisfies(instruction -> assertThat(instruction.graveyardCards()).isNull());
+    }
+
+    @Test
+    @DisplayName("A limit on total mana value below zero leaves no card to target")
+    void negativeManaValueLimitLeavesNoCard() {
+        harness.setGraveyard(player1, List.of(new GrizzlyBears(), new Ornithopter()));
+        StackEntry returning = trigger(List.of(new ReturnTargetCardsFromGraveyardToHandEffect(null, 3)));
+
+        returning.setGraveyardTargetMaxManaValue(-1);
+        assertThat(ids(returning)).isEmpty();
+
+        returning.setGraveyardTargetMaxManaValue(null);
+        assertThat(ids(returning)).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("\"Exile target card from a graveyard\" needs its target, \"exile up to one\" doesn't")
+    void onlyUpToOneGraveyardCardIsOptional() {
+        harness.setGraveyard(player2, List.of(new GrizzlyBears()));
+
+        assertThat(next(trigger(List.of(new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD))))
+                .minTargets()).isEqualTo(1);
+        assertThat(next(trigger(List.of(ExileCardsEffect.upToOneTargetFromAnyGraveyard()))).minTargets()).isZero();
+    }
+
+    @Test
+    @DisplayName("A \"when you do\" ability doesn't have the target of the step before it, but has the one no step before it takes")
+    void reflexiveAbilityDoesNotShareTheTargetOfItsMaker() {
+        CardEffect draw = new DrawCardEffect();
+        Card card = new GrizzlyBears().createRuntimeCopy();
+        card.registerEffectTargetIndex(SequenceEffect.of(new DestroyTargetPermanentEffect(),
+                new QueueReflexiveAbilityEffect(draw)), 0);
+        assertThat(card.hasEffectTargetIndex(draw)).isFalse();
+
+        CardEffect destroy = new DestroyTargetPermanentEffect();
+        card.registerEffectTargetIndex(SequenceEffect.of(new DrawCardEffect(2),
+                new QueueReflexiveAbilityEffect(destroy)), 0);
+        assertThat(card.hasEffectTargetIndex(destroy)).isTrue();
     }
 }

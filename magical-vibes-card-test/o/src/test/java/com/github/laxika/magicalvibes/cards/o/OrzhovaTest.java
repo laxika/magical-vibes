@@ -64,11 +64,11 @@ class OrzhovaTest extends BaseCardTest {
         harness.inMutationScope(() -> planar.chaos(gd));
         harness.beginTriggerChoices();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice.validCardIds()).containsExactly(creature.getId());
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.findExiledCard(creature.getId())).isNotNull();
@@ -82,7 +82,7 @@ class OrzhovaTest extends BaseCardTest {
 
         harness.inMutationScope(() -> planar.chaos(gd));
         harness.beginTriggerChoices();
-        harness.handleMultiplePermanentsChosen(player1, List.of());
+        harness.handleMultipleCardsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -100,10 +100,10 @@ class OrzhovaTest extends BaseCardTest {
 
         harness.inMutationScope(() -> planar.chaos(gd));
         harness.beginTriggerChoices();
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(selected.getId(), unselected.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(selected.getId()));
+        harness.handleMultipleCardsChosen(player1, List.of(selected.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.findExiledCard(selected.getId())).isNotNull();
@@ -120,7 +120,7 @@ class OrzhovaTest extends BaseCardTest {
         harness.inMutationScope(() -> planar.chaos(gd));
         harness.beginTriggerChoices();
 
-        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(
                 player1, List.of(first.getId(), second.getId())))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(first, second);

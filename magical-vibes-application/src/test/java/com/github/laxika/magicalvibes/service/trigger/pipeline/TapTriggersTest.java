@@ -50,7 +50,6 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.EffectHandlerRegistry;
-import com.github.laxika.magicalvibes.service.effect.GraveyardTargetingSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AddManaOfTypeProducedByTappedPermanentEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AddManaOnEnchantedLandTapEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AddManaWhenTappedForManaEffectHandler;
@@ -111,8 +110,6 @@ class TapTriggersTest {
     @Mock
     private PredicateEvaluationService predicateEvaluationService;
 
-    @Mock
-    private GraveyardTargetingSupport graveyardTargetingSupport;
 
     @Mock
     private TriggerTargetCollector triggerTargetCollector;
@@ -138,7 +135,7 @@ class TapTriggersTest {
         gd.playerManaPools.put(player2Id, new ManaPool());
         gd.playerIds.addAll(List.of(player1Id, player2Id));
         TriggeredAbilityStackService door = new TriggeredAbilityStackService(conditionEvaluationService,
-                gameQueryService, graveyardTargetingSupport, gameLogService, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.ZoneChangeRequests.class), org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers.class), triggeredAbilityQueueService,
+                gameQueryService, gameLogService, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.ZoneChangeRequests.class), org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers.class), triggeredAbilityQueueService,
                 amountEvaluationService, predicateEvaluationService, triggerTargetCollector);
         sut = new TapTriggers(null, gameQueryService, predicateEvaluationService, conditionEvaluationService,
                 gameLogService, null, effectHandlerRegistry, door);

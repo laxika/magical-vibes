@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.battlefield.GraveyardTargetingService;
 import com.github.laxika.magicalvibes.service.trigger.StackedModalTriggerService;
 import com.github.laxika.magicalvibes.service.trigger.TriggerChoiceKind;
 import com.github.laxika.magicalvibes.service.trigger.TriggerChoiceService;
@@ -29,8 +28,7 @@ import java.util.UUID;
 /**
  * The target, attachment or chooser picked for a triggered ability or spell waiting at the stack door, as it is put
  * on the stack (CR 603.3d): the answer finishes the parked ability (or records the choice on the stacked object) and
- * ends, and the ending begins the next choice. A two-step choice (a target player's graveyard cards) asks its next
- * step instead.
+ * ends, and the ending begins the next choice.
  */
 @Slf4j
 @Component
@@ -42,7 +40,6 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
     private final TriggeredAbilityStackService triggeredAbilityStackService;
     private final TriggerChoiceService triggerChoiceService;
     private final StackedModalTriggerService stackedModalTriggerService;
-    private final GraveyardTargetingService graveyardTargetingService;
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
 
@@ -52,7 +49,6 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
                 PermanentChoiceContext.DayNightTransformAttachment.class,
                 PermanentChoiceContext.SagaChapterTarget.class,
                 PermanentChoiceContext.SagaChapterPlayerTarget.class,
-                PermanentChoiceContext.TargetPlayerGraveyardCardsTrigger.class,
                 PermanentChoiceContext.StackedModalTriggerTarget.class,
                 PermanentChoiceContext.ModeChoosingOpponent.class);
     }
@@ -93,12 +89,6 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
             case PermanentChoiceContext.SagaChapterPlayerTarget scpt -> {
                 finishSagaChapterPlayerTarget(gameData, chosenId, scpt);
                 yield Epilogue.FINISH;
-            }
-            case PermanentChoiceContext.TargetPlayerGraveyardCardsTrigger playerTarget -> {
-                graveyardTargetingService.chooseTargetPlayersGraveyardCards(gameData, chosenId, playerTarget);
-                // With no matching card the ability went on the stack targeting the player alone: it ends as its
-                // card choice would have.
-                yield endUnlessAsking(gameData);
             }
             case PermanentChoiceContext.StackedModalTriggerTarget stackedModalTarget -> {
                 stackedModalTriggerService.recordTargetChosen(gameData, chosenId, stackedModalTarget);

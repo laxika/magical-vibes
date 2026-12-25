@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.effect.BattlefieldAndGraveyardCardChoosingEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.CastCardsWithoutPayingManaCostEffect;
@@ -82,11 +81,6 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
         int maxCount = interaction.maxCount();
         if (maxCount <= 0) {
             return List.of();
-        }
-        BattlefieldAndGraveyardCardChoosingEffect mixedZoneTargets = mixedZoneTargets(ctx.gameData());
-        if (mixedZoneTargets != null) {
-            return applyMaximumTotalManaValue(
-                    chooseMixedZoneCards(validIds, maxCount, mixedZoneTargets, ctx), interaction, ctx.gameData());
         }
         IndependentlyTargetedGraveyardCardsEffect independentTargets = independentTargets(ctx.gameData());
         if (independentTargets != null && independentTargets.requiresDistinctTargets()) {
@@ -225,36 +219,6 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
         return chosen;
     }
 
-    private List<UUID> chooseMixedZoneCards(
-            List<UUID> validIds,
-            int maxCount,
-            BattlefieldAndGraveyardCardChoosingEffect effect,
-            AiInteractionContext ctx) {
-        int battlefieldTargets = 0;
-        int graveyardTargets = 0;
-        List<UUID> chosen = new ArrayList<>();
-        for (UUID cardId : validIds) {
-            boolean inGraveyard = ctx.gameQueryService()
-                    .findCardInGraveyardById(ctx.gameData(), cardId) != null;
-            if (inGraveyard) {
-                if (graveyardTargets >= effect.mixedZoneMaxGraveyardTargets()) {
-                    continue;
-                }
-                graveyardTargets++;
-            } else {
-                if (battlefieldTargets >= effect.mixedZoneMaxBattlefieldTargets()) {
-                    continue;
-                }
-                battlefieldTargets++;
-            }
-            chosen.add(cardId);
-            if (chosen.size() == maxCount) {
-                break;
-            }
-        }
-        return chosen;
-    }
-
     private List<UUID> chooseCardsForDistinctFilters(
             List<UUID> validIds,
             int maxCount,
@@ -342,17 +306,6 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
         return effects.stream()
                 .filter(IndependentlyTargetedGraveyardCardsEffect.class::isInstance)
                 .map(IndependentlyTargetedGraveyardCardsEffect.class::cast)
-                .findFirst()
-                .orElse(null);
-    }
-
-    private BattlefieldAndGraveyardCardChoosingEffect mixedZoneTargets(GameData gameData) {
-        if (gameData.graveyardTargetOperation.effects == null) {
-            return null;
-        }
-        return gameData.graveyardTargetOperation.effects.stream()
-                .filter(BattlefieldAndGraveyardCardChoosingEffect.class::isInstance)
-                .map(BattlefieldAndGraveyardCardChoosingEffect.class::cast)
                 .findFirst()
                 .orElse(null);
     }

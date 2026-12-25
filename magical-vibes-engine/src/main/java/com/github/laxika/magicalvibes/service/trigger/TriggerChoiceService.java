@@ -16,13 +16,11 @@ import com.github.laxika.magicalvibes.model.TriggerChoices;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
+import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.effect.GraveyardTargetingSupport;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.input.choice.ChosenTargetNames;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
@@ -32,11 +30,13 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Asks for what a triggered ability needs chosen as it goes on the stack ({@code
@@ -48,7 +48,6 @@ import java.util.UUID;
 public class TriggerChoiceService {
 
     private final TriggerTargetLegality triggerTargetLegality;
-    private final GraveyardTargetingSupport graveyardTargetingSupport;
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
@@ -56,14 +55,12 @@ public class TriggerChoiceService {
     private final TriggeredAbilityStackService triggeredAbilityStackService;
 
     public TriggerChoiceService(TriggerTargetLegality triggerTargetLegality,
-                                GraveyardTargetingSupport graveyardTargetingSupport,
                                 GameQueryService gameQueryService,
                                 GameLogService gameLogService,
                                 PlayerInputService playerInputService,
                                 ChosenTargetNames chosenTargetNames,
                                 @Lazy TriggeredAbilityStackService triggeredAbilityStackService) {
         this.triggerTargetLegality = triggerTargetLegality;
-        this.graveyardTargetingSupport = graveyardTargetingSupport;
         this.gameQueryService = gameQueryService;
         this.gameLogService = gameLogService;
         this.playerInputService = playerInputService;
@@ -196,20 +193,13 @@ public class TriggerChoiceService {
 
     private void putWithModes(GameData gameData, StackEntry trigger, List<ChooseOneEffect.ChooseOneOption> modes) {
         List<CardEffect> effects = modes.stream().flatMap(mode -> mode.effects().stream()).toList();
-        if (!TriggerTargetLegality.choosesTarget(effects)) {
+        Card card = cardOfModes(trigger.getCard(), modes);
+        if (card.getTargetGroups().isEmpty()) {
             trigger.chooseModes(trigger.getCard(), effects);
-            if (effects.stream().anyMatch(effect -> effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD)
-                    || graveyardTargetingSupport.findTarget(List.of(effect)) != null)) {
-                // An X in the chosen mode's target count is the ability's ("up to X target creature cards", Orcus,
-                // Prince of Undeath).
-                gameData.queueInteractionFirst(new PermanentChoiceContext.SpellGraveyardTargetTrigger(trigger.getCard(),
-                        trigger.getControllerId(), effects, null, 0, trigger.getXValue()).withTriggerRecord(trigger));
-            } else {
-                triggeredAbilityStackService.finishParked(gameData, trigger, entry -> { });
-            }
+            triggeredAbilityStackService.finishParked(gameData, trigger, entry -> { });
             return;
         }
-        trigger.chooseModes(cardOfModes(trigger.getCard(), modes), effects);
+        trigger.chooseModes(card, effects);
         // The mode's own target filter restricts its target, not one the ability had before.
         trigger.setTargetFilter(null);
         waitForNextChoice(gameData, trigger);
@@ -233,10 +223,14 @@ public class TriggerChoiceService {
                         copy.registerEffectTargetIndex(mode.effects().get(i), target.getIndex());
                     }
                 }
-            } else if (mode.targetFilter() != null || TriggerTargetLegality.choosesTarget(mode.effects())) {
-                SpellTarget target = mode.minTargets() == 1 && mode.maxTargets() == 1
-                        ? copy.target(mode.targetFilter())
-                        : copy.target(mode.targetFilter(), mode.minTargets(), mode.maxTargets());
+                continue;
+            }
+            TriggerTargetLegality.TargetInstruction instruction =
+                    TriggerTargetLegality.TargetInstruction.of(mode, mode.effects());
+            if (mode.targetFilter() != null || instruction.graveyardCards() != null
+                    || TriggerTargetLegality.choosesTarget(mode.effects())) {
+                SpellTarget target = copy.target(mode.targetFilter(), instruction.minTargets(mode),
+                        instruction.maxTargets(mode));
                 mode.effects().forEach(effect -> copy.registerEffectTargetIndex(effect, target.getIndex()));
             }
         }
@@ -280,11 +274,15 @@ public class TriggerChoiceService {
                         : "'s triggered ability has too few valid targets."));
                 return;
             }
-            if (!choice.ids().isEmpty() && choice.maxTargets() > 0) {
+            if (choice.ids().isEmpty() || choice.maxTargets() <= 0) {
+                trigger.setProgress(TriggerChoices.of(trigger).withTargets(List.of()));
+            } else if (choice.instruction().effects().stream().anyMatch(CardEffect::targetChosenAtRandom)) {
+                recordTargets(gameData, trigger, List.of(choice.ids().get(
+                        ThreadLocalRandom.current().nextInt(choice.ids().size()))), " at random");
+            } else {
                 ask(gameData, trigger, choice);
                 return;
             }
-            trigger.setProgress(TriggerChoices.of(trigger).withTargets(List.of()));
         }
         if (TriggerChoices.of(trigger).allTargets().isEmpty()) {
             gameLogService.append(gameData, GameLog.cardThen(trigger.getCard(),
@@ -296,7 +294,9 @@ public class TriggerChoiceService {
     private void ask(GameData gameData, StackEntry trigger, TriggerTargetLegality.TargetChoice choice) {
         String description = describe(gameData, choice);
         String prompt = trigger.getCard().getName() + "'s ability - Choose ";
-        if (choice.one()) {
+        if (choice.instruction().graveyardCards() != null) {
+            askGraveyardCards(gameData, trigger, choice, prompt);
+        } else if (choice.one()) {
             askOneTarget(gameData, trigger, choice.ids(), prompt + description + ".");
         } else {
             int maxTargets = Math.min(choice.maxTargets(), choice.ids().size());
@@ -357,6 +357,31 @@ public class TriggerChoiceService {
                         new PermanentChoiceContext.TriggerTargetChoice(trigger), minTargets), prompt);
     }
 
+    private void askGraveyardCards(GameData gameData, StackEntry trigger, TriggerTargetLegality.TargetChoice choice,
+                                   String prompt) {
+        TriggerGraveyardTargets targets = choice.instruction().graveyardCards();
+        List<Card> cards = choice.ids().stream().map(id -> gameQueryService.findCardInGraveyardById(gameData, id))
+                .toList();
+        int maxTargets = Math.min(choice.maxTargets(), cards.size());
+        String count = maxTargets == 1 ? choice.minTargets() == 1 ? "target " : "up to one target "
+                : (choice.minTargets() == maxTargets ? "" : "up to ") + maxTargets + " target ";
+        String kind = CardPredicateUtils.describeFilter(targets.predicates().isEmpty() ? null
+                : targets.predicates().getFirst()) + (maxTargets == 1 ? "" : "s");
+        String from = TriggerTargetLegality.graveyardOwner(gameData, trigger, choice.instruction()) != null
+                ? "that player's graveyard" : switch (targets.scope()) {
+                    case ALL_GRAVEYARDS -> targets.singleGraveyard() ? "a single graveyard" : "a graveyard";
+                    case OPPONENT_GRAVEYARD -> "an opponent's graveyard";
+                    case CONTROLLERS_GRAVEYARD -> "your graveyard";
+                };
+        String limit = choice.maxTotalManaValue() != null
+                ? " with total mana value " + choice.maxTotalManaValue() + " or less"
+                : targets.maxTotalPower() != null ? " with total power " + targets.maxTotalPower() + " or less" : "";
+        playerInputService.beginTriggerGraveyardChoice(gameData, TriggerTargetLegality.targetChooser(gameData, trigger),
+                cards, maxTargets, choice.minTargets(),
+                choice.maxTotalManaValue(), targets.maxTotalPower(),
+                prompt + count + kind + " from " + from + limit + ".", trigger);
+    }
+
     /** Why {@code targetIds} can't be the targets chosen next for {@code trigger}, or empty when they can. */
     public Optional<GameText> refusal(GameData gameData, StackEntry trigger, List<UUID> targetIds) {
         return triggerTargetLegality.refusal(gameData, trigger, targetIds);
@@ -367,6 +392,11 @@ public class TriggerChoiceService {
      * next choice, or for its place on the stack.
      */
     public void chooseTargets(GameData gameData, StackEntry trigger, List<UUID> targetIds) {
+        recordTargets(gameData, trigger, targetIds, "");
+        waitForNextChoice(gameData, trigger);
+    }
+
+    private void recordTargets(GameData gameData, StackEntry trigger, List<UUID> targetIds, String how) {
         trigger.setProgress(TriggerChoices.of(trigger).withTargets(targetIds));
         if (targetIds.isEmpty()) {
             gameLogService.append(gameData, GameLog.cardThen(trigger.getCard(), "'s ability targets nothing."));
@@ -375,9 +405,8 @@ public class TriggerChoiceService {
             for (int i = 0; i < targetIds.size(); i++) {
                 names.text(i == 0 ? "" : ", ").text(chosenTargetNames.of(gameData, targetIds.get(i)));
             }
-            gameLogService.append(gameData, names.text(".").build());
+            gameLogService.append(gameData, names.text(how + ".").build());
         }
-        waitForNextChoice(gameData, trigger);
     }
 
     /**
@@ -417,20 +446,46 @@ public class TriggerChoiceService {
 
     private void finish(GameData gameData, StackEntry trigger, Map<UUID, Integer> division) {
         List<TriggerTargetLegality.TargetInstruction> instructions = TriggerTargetLegality.instructionsOf(trigger);
-        List<UUID> targetIds = TriggerChoices.of(trigger).allTargets();
+        List<List<UUID>> targets = TriggerChoices.of(trigger).targets();
+        // The cards chosen by the instructions that target nothing but cards in graveyards, and what the others chose.
+        List<UUID> cards = new ArrayList<>();
+        Map<CardEffect, List<UUID>> cardsByEffect = new IdentityHashMap<>();
+        List<TriggerTargetLegality.TargetInstruction> others = new ArrayList<>();
+        List<UUID> otherTargets = new ArrayList<>();
+        for (int i = 0; i < instructions.size(); i++) {
+            if (instructions.get(i).graveyardCards() == null) {
+                others.add(instructions.get(i));
+                otherTargets.addAll(targets.get(i));
+            } else {
+                cards.addAll(targets.get(i));
+                List<UUID> chosen = targets.get(i);
+                instructions.get(i).effects().forEach(effect -> cardsByEffect.put(effect, chosen));
+            }
+        }
+        // One other target at most is kept as the ability's target beside its cards.
+        boolean oneTarget = others.isEmpty() || others.size() == 1 && hasOneTarget(trigger, others.getFirst())
+                && (instructions.size() == 1 || others.getFirst().group() == null);
         TargetFilter targetFilter = TriggerTargetLegality.targetFilterOf(trigger);
         triggeredAbilityStackService.finishParked(gameData, trigger, entry -> {
             entry.setNonTargeting(false);
-            if (instructions.size() == 1 && division.isEmpty() && hasOneTarget(trigger, instructions.getFirst())) {
-                UUID target = targetIds.isEmpty() ? null : targetIds.getFirst();
+            if (others.size() < instructions.size()) {
+                entry.setTargetCardIds(cards);
+                entry.setTargetCardIdsByEffect(cardsByEffect);
+            }
+            if (division.isEmpty() && oneTarget) {
+                UUID target = otherTargets.isEmpty() ? null : otherTargets.getFirst();
                 Zone zone = target == null ? null : zoneOf(gameData, target);
                 entry.setTargetId(target);
                 entry.setTargetZone(zone);
+                if (others.isEmpty()) {
+                    entry.setMultiTargetConstraint(trigger.getCard().getMultiTargetConstraint());
+                }
                 if (target != null && zone == null && targetFilter != null) {
                     entry.setTargetFilter(targetFilter);
                 }
                 return;
             }
+            List<UUID> targetIds = TriggerChoices.of(trigger).allTargets();
             entry.setTargetId(null);
             entry.setTargetZone(targetIds.stream().anyMatch(id -> zoneOf(gameData, id) == Zone.STACK)
                     ? Zone.STACK : null);
@@ -445,13 +500,12 @@ public class TriggerChoiceService {
     }
 
     /**
-     * Whether {@code instruction}, the ability's one, has at most one target, which its entry keeps as its target. An
-     * Aura's groups after what it enchants, and a graveyard card, are kept among the entry's groups of targets.
+     * Whether {@code instruction} has at most one target, which its entry keeps as its target. An Aura's groups after
+     * what it enchants are kept among the entry's groups of targets.
      */
     private static boolean hasOneTarget(StackEntry trigger, TriggerTargetLegality.TargetInstruction instruction) {
         TargetGroup group = instruction.group();
         return group == null || !(trigger.getCard().isAura() && group.getIndex() > 0)
-                && !(group.getFilter() instanceof GraveyardCardPredicateTargetFilter)
                 && Math.max(group.getMaxTargets(), group.getKickedMaxTargets()) <= 1;
     }
 

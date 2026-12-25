@@ -32,12 +32,12 @@ class UldarosTheorixTest extends BaseCardTest {
         harness.passBothPriorities();
     }
 
-    private PendingInteraction.MultiPermanentChoice targetPrompt() {
-        return gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+    private PendingInteraction.MultiGraveyardChoice targetPrompt() {
+        return gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
     }
 
     private void chooseTarget(UUID cardId) {
-        harness.handleMultiplePermanentsChosen(player1, List.of(cardId));
+        harness.handleMultipleCardsChosen(player1, List.of(cardId));
     }
 
     @Test

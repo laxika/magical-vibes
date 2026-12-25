@@ -5,10 +5,10 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TargetGroup;
-import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.effect.AggregateManaValueTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -16,20 +16,18 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongTargetsEffect;
+import com.github.laxika.magicalvibes.model.effect.GraveyardCardChoosingEffect;
 import com.github.laxika.magicalvibes.model.effect.OptionalTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
 import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
+import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
-import com.github.laxika.magicalvibes.service.effect.GraveyardTargetingSupport;
-import com.github.laxika.magicalvibes.service.effect.TargetValidationContext;
-import com.github.laxika.magicalvibes.service.effect.TargetValidationService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
@@ -58,10 +56,8 @@ public class TriggerTargetLegality {
     private final TriggerTargetCollector triggerTargetCollector;
     private final GameQueryService gameQueryService;
     private final PredicateEvaluationService predicateEvaluationService;
-    private final GraveyardTargetingSupport graveyardTargetingSupport;
     private final ValidTargetService validTargetService;
     private final TargetLegalityService targetLegalityService;
-    private final TargetValidationService targetValidationService;
     private final AmountEvaluationService amountEvaluationService;
 
     /**
@@ -80,11 +76,17 @@ public class TriggerTargetLegality {
     /** What {@code trigger} may target with {@code effects}, restricted by {@code targetFilter}. */
     public Candidates candidates(GameData gameData, StackEntry trigger, List<CardEffect> effects,
                                  TargetFilter targetFilter) {
-        if (targetFilter instanceof GraveyardCardPredicateTargetFilter graveyard) {
-            List<UUID> cards = graveyardCandidates(gameData, trigger, effects, graveyard);
+        return candidates(gameData, trigger, TargetInstruction.of(null, effects, targetFilter, true));
+    }
+
+    private Candidates candidates(GameData gameData, StackEntry trigger, TargetInstruction instruction) {
+        if (instruction.graveyardCards() != null) {
+            List<UUID> cards = graveyardCandidates(gameData, trigger, instruction);
             return new Candidates(cards, new TriggerTargetCollector.Result(List.of(), false, false, false, cards,
                     false));
         }
+        List<CardEffect> effects = instruction.effects();
+        TargetFilter targetFilter = instruction.targetFilter();
         Permanent source = sourceOf(gameData, trigger);
         // An ability another object grants the permanent, whose card then carries it, is the permanent's own (CR 113.7).
         Card sourceCard = source != null && !source.getCard().getId().equals(trigger.getCard().getId())
@@ -115,17 +117,13 @@ public class TriggerTargetLegality {
      */
     public boolean hasLegalMode(GameData gameData, StackEntry trigger, ChooseOneEffect.ChooseOneOption mode) {
         List<CardEffect> effects = mode.effectsForSelection();
-        if (!hasGraveyardTargets(gameData, trigger, effects)) {
-            return false;
-        }
         if (mode.targetFilters() != null) {
             return hasTargetForEachFilter(gameData, trigger, effects, mode.targetFilters());
         }
-        if (mode.minTargets() == 0) {
-            return true;
-        }
-        return !choosesTarget(effects) && !(mode.targetFilter() instanceof GraveyardCardPredicateTargetFilter)
-                || candidates(gameData, trigger, effects, mode.targetFilter()).ids().size() >= mode.minTargets();
+        TargetInstruction instruction = TargetInstruction.of(mode, effects);
+        int minTargets = instruction.minTargets(mode);
+        return minTargets == 0 || instruction.graveyardCards() == null && !choosesTarget(effects)
+                || candidates(gameData, trigger, instruction).ids().size() >= minTargets;
     }
 
     /** Whether one of {@code effects} targets a player, a permanent, a card in exile or an object on the stack. */
@@ -154,40 +152,59 @@ public class TriggerTargetLegality {
         return true;
     }
 
-    /** Whether graveyards hold the cards one of {@code effects} must target, when it describes such cards. */
-    private boolean hasGraveyardTargets(GameData gameData, StackEntry trigger, List<CardEffect> effects) {
-        GraveyardTargetingSupport.Target target = graveyardTargetingSupport.findTarget(effects);
-        if (target == null || target.minTargets() == 0) {
-            return true;
-        }
-        long legalCards = target.scope().graveyardOwners(gameData.orderedPlayerIds, trigger.getControllerId()).stream()
-                .mapToLong(ownerId -> gameQueryService.targetableGraveyardCards(gameData, ownerId,
-                                trigger.getControllerId()).stream()
-                        .filter(card -> target.filter() == null || predicateEvaluationService.matchesCardPredicate(card,
-                                target.filter(), sourceObjectCardId(trigger), gameData, ownerId))
-                        .count())
-                .sum();
-        return legalCards >= target.minTargets();
-    }
-
-    /** The cards {@code filter} admits in the graveyards it names, as far as {@code effects} may target them. */
-    private List<UUID> graveyardCandidates(GameData gameData, StackEntry trigger, List<CardEffect> effects,
-                                           GraveyardCardPredicateTargetFilter filter) {
-        Permanent source = sourceOf(gameData, trigger);
+    /** The cards in graveyards {@code instruction} of {@code trigger} may target. */
+    private List<UUID> graveyardCandidates(GameData gameData, StackEntry trigger, TargetInstruction instruction) {
+        TriggerGraveyardTargets targets = instruction.graveyardCards();
+        List<CardPredicate> predicates = targets.predicates().stream()
+                .map(predicate -> AmountEvaluationService.bindTriggeringCard(AmountEvaluationService
+                        .bindTriggeringSpellName(gameData, predicate, trigger), trigger.getTriggeringCardId()))
+                .toList();
+        UUID namedOwner = graveyardOwner(gameData, trigger, instruction);
+        List<UUID> owners = namedOwner != null ? List.of(namedOwner)
+                : targets.scope().graveyardOwners(gameData.orderedPlayerIds, trigger.getControllerId());
+        UUID sourceCardId = sourceObjectCardId(trigger);
         List<UUID> cards = new ArrayList<>();
-        for (UUID ownerId : filter.scope().graveyardOwners(gameData.orderedPlayerIds, trigger.getControllerId())) {
+        for (UUID ownerId : owners) {
             for (Card card : gameQueryService.targetableGraveyardCards(gameData, ownerId, trigger.getControllerId())) {
-                if ((filter.predicate() == null || predicateEvaluationService.matchesCardPredicate(card,
-                        filter.predicate(), sourceObjectCardId(trigger), gameData, ownerId,
-                        trigger.getSourcePermanentId(), null, trigger.getXValue()))
-                        && targetValidationService.checkEffectTargets(effects, new TargetValidationContext(gameData,
-                        card.getId(), Zone.GRAVEYARD, trigger.getCard(), trigger.getXValue(),
-                        trigger.getControllerId(), source, trigger.getSourcePermanentId(), null)).isEmpty()) {
+                if (predicates.stream().allMatch(predicate -> predicateEvaluationService.matchesCardPredicate(card,
+                        predicate, sourceCardId, gameData, ownerId, trigger.getSourcePermanentId(),
+                        trigger.getTriggeringPermanentPowerAtTrigger(), trigger.getXValue(),
+                        trigger.getSourcePermanentSnapshot(), trigger.getEventValue(), trigger.getGainLink()))
+                        && targetLegalityService.isTargetCardLegal(gameData, trigger, card.getId(),
+                        instruction.effects())) {
                     cards.add(card.getId());
                 }
             }
         }
         return cards;
+    }
+
+    /**
+     * The player whose graveyard the target cards of {@code instruction} are in: the player {@code trigger} targets,
+     * the defending player or the player its event was about ("that player's graveyard"); {@code null} when its scope
+     * says whose they are.
+     */
+    public static UUID graveyardOwner(GameData gameData, StackEntry trigger, TargetInstruction instruction) {
+        if (instruction.graveyardCards().ofTargetPlayer()) {
+            return TriggerChoices.of(trigger).allTargets().stream().filter(gameData.playerIds::contains)
+                    .findFirst().orElse(null);
+        }
+        UUID player = null;
+        for (CardEffect effect : instruction.effects()) {
+            GraveyardSearchScope scope = effect.targetSpec().graveyardScope().orElse(null);
+            GraveyardCardChoosingEffect choice = effect.graveyardCardChoice();
+            if (choice != null && choice.choosesFromEventPlayersGraveyard()) {
+                player = trigger.getDefendingPlayerId() != null ? trigger.getDefendingPlayerId()
+                        : trigger.getTriggeringPlayerId();
+                break;
+            }
+            if ((scope == GraveyardSearchScope.OPPONENT_GRAVEYARD || choice != null && scope == null)
+                    && trigger.getTriggeringPlayerId() != null) {
+                player = trigger.getTriggeringPlayerId();
+            }
+        }
+        return player != null && gameData.playerIds.contains(player) && !player.equals(trigger.getControllerId())
+                ? player : null;
     }
 
     /**
@@ -232,11 +249,38 @@ public class TriggerTargetLegality {
      * One instruction of a triggered ability to choose targets ("target creature you control", "up to two target
      * lands"), which are chosen together (CR 601.2c via CR 603.3d).
      *
-     * @param group        the target group of its card that declares it, or {@code null} when its effects do
-     * @param effects      the effects that act on its targets; none when the filter alone says what they are
-     * @param targetFilter what restricts its targets beside those effects, or {@code null}
+     * @param group          the target group of its card that declares it, or {@code null} when its effects do
+     * @param effects        the effects that act on its targets; none when the filter alone says what they are
+     * @param targetFilter   what restricts its targets beside those effects, or {@code null}
+     * @param graveyardCards the cards in graveyards it targets, or {@code null} when it may target anything else
      */
-    public record TargetInstruction(TargetGroup group, List<CardEffect> effects, TargetFilter targetFilter) {
+    public record TargetInstruction(TargetGroup group, List<CardEffect> effects, TargetFilter targetFilter,
+                                    TriggerGraveyardTargets graveyardCards) {
+
+        static TargetInstruction of(TargetGroup group, List<CardEffect> effects, TargetFilter targetFilter,
+                                    boolean ownFilter) {
+            return new TargetInstruction(group, effects, targetFilter,
+                    TriggerGraveyardTargets.of(effects, targetFilter, ownFilter));
+        }
+
+        /** The instruction of {@code mode}, which has no filter for each of its targets. */
+        static TargetInstruction of(ChooseOneEffect.ChooseOneOption mode, List<CardEffect> effects) {
+            return of(null, effects, mode.targetFilter(), true);
+        }
+
+        /** How many targets {@code mode}, whose instruction this is, needs: unless it says so, what its effects say. */
+        int minTargets(ChooseOneEffect.ChooseOneOption mode) {
+            return countedByEffects(mode) ? graveyardCards.minTargets() : mode.minTargets();
+        }
+
+        /** How many targets {@code mode}, whose instruction this is, can have. */
+        int maxTargets(ChooseOneEffect.ChooseOneOption mode) {
+            return countedByEffects(mode) ? graveyardCards.maxTargets() : mode.maxTargets();
+        }
+
+        private boolean countedByEffects(ChooseOneEffect.ChooseOneOption mode) {
+            return graveyardCards != null && mode.minTargets() == 1 && mode.maxTargets() == 1;
+        }
     }
 
     /** The instructions of {@code trigger} to choose targets, in the order written. */
@@ -246,11 +290,18 @@ public class TriggerTargetLegality {
                 .filter(effect -> !effect.targetsChosenByReflexiveAbility()).toList();
         List<TargetGroup> groups = targetGroupsOf(card, trigger, effects);
         if (groups.size() < 2) {
-            return List.of(new TargetInstruction(groups.isEmpty() ? null : groups.getFirst(), effects,
-                    targetFilterOf(trigger)));
+            TargetGroup group = groups.isEmpty() ? null : groups.getFirst();
+            TargetInstruction instruction = TargetInstruction.of(group, effects, targetFilterOf(trigger),
+                    group != null || trigger.getTargetFilter() != null);
+            // "Target player shuffles any number of target cards from their graveyard into their library" (Loaming
+            // Shaman): the player, then the cards.
+            return effects.stream().filter(effect -> TriggerGraveyardTargets.ofTargetPlayer(effect) != null).findFirst()
+                    .map(effect -> List.of(instruction, new TargetInstruction(null, List.of(effect), null,
+                            TriggerGraveyardTargets.ofTargetPlayer(effect))))
+                    .orElse(List.of(instruction));
         }
-        return groups.stream().map(group -> new TargetInstruction(group, effectsOf(card, group, effects),
-                group.getFilter())).toList();
+        return groups.stream().map(group -> TargetInstruction.of(group, effectsOf(card, group, effects),
+                group.getFilter(), true)).toList();
     }
 
     /** The instruction whose targets are chosen next for {@code trigger}. */
@@ -280,9 +331,10 @@ public class TriggerTargetLegality {
      * @param one         whether it asks for exactly one target
      * @param minTargets  how many targets must be chosen; when {@code ids} are fewer the ability is removed
      * @param maxTargets  how many targets can be chosen
+     * @param maxTotalManaValue the most mana value they may have together, or {@code null} for no limit
      */
     public record TargetChoice(TargetInstruction instruction, List<UUID> ids, TriggerTargetCollector.Result collected,
-                               boolean one, int minTargets, int maxTargets) {
+                               boolean one, int minTargets, int maxTargets, Integer maxTotalManaValue) {
     }
 
     /** The choice of targets {@code trigger} is at, the first of its {@code instructions} without any chosen yet. */
@@ -290,13 +342,13 @@ public class TriggerTargetLegality {
         return gameQueryService.withQueryScope(gameData, () -> {
             List<List<UUID>> chosen = TriggerChoices.of(trigger).targets();
             TargetInstruction instruction = instructions.get(chosen.size());
-            Candidates candidates = candidates(gameData, trigger, instruction.effects(), instruction.targetFilter());
+            Candidates candidates = candidates(gameData, trigger, instruction);
             List<UUID> ids = candidates.ids();
             if (!chosen.isEmpty()) {
                 ids = ids.stream().filter(id -> canJoin(gameData, trigger, chosen, id)).toList();
             }
-            int limit = manaValueLimit(gameData, trigger, instruction);
-            if (limit >= 0) {
+            Integer limit = manaValueLimit(gameData, trigger, instruction);
+            if (limit != null) {
                 ids = ids.stream().filter(id -> totalManaValue(gameData, List.of(id)) <= limit).toList();
             }
             List<RequiredTargets> later = laterRequirements(gameData, trigger, instructions, chosen.size() + 1);
@@ -320,7 +372,8 @@ public class TriggerTargetLegality {
                     chosen)) {
                 ids = List.of();
             }
-            return new TargetChoice(instruction, ids, candidates.collected(), one, minTargets, maxTargets);
+            return new TargetChoice(instruction, ids, candidates.collected(), one, minTargets, maxTargets,
+                    limit);
         });
     }
 
@@ -334,8 +387,7 @@ public class TriggerTargetLegality {
         for (TargetInstruction instruction : instructions.subList(from, instructions.size())) {
             int count = Math.min(minTargets(gameData, trigger, instruction), maxTargets(gameData, trigger, instruction));
             if (count > 0) {
-                later.add(new RequiredTargets(candidates(gameData, trigger, instruction.effects(),
-                        instruction.targetFilter()).ids(), count));
+                later.add(new RequiredTargets(candidates(gameData, trigger, instruction).ids(), count));
             }
         }
         return later;
@@ -403,9 +455,20 @@ public class TriggerTargetLegality {
         if (refusal.isPresent()) {
             return refusal;
         }
-        int limit = manaValueLimit(gameData, trigger, nextInstructionOf(trigger));
-        if (limit >= 0 && totalManaValue(gameData, targetIds) > limit) {
+        TargetInstruction instruction = nextInstructionOf(trigger);
+        Integer limit = manaValueLimit(gameData, trigger, instruction);
+        if (limit != null && totalManaValue(gameData, targetIds) > limit) {
             return Optional.of(GameText.plain("The total mana value of the targets cannot exceed " + limit));
+        }
+        TriggerGraveyardTargets graveyard = instruction.graveyardCards();
+        if (graveyard != null && graveyard.maxTotalPower() != null
+                && totalPower(gameData, targetIds) > graveyard.maxTotalPower()) {
+            return Optional.of(GameText.plain("The total power of the targets cannot exceed "
+                    + graveyard.maxTotalPower()));
+        }
+        if (graveyard != null && graveyard.singleGraveyard() && targetIds.stream()
+                .map(id -> gameQueryService.findGraveyardOwnerById(gameData, id)).distinct().count() > 1) {
+            return Optional.of(GameText.plain("All targets must be in a single graveyard"));
         }
         return leavesTargets(gameData, trigger, laterRequirements(gameData, trigger, instructions,
                 with.targets().size()), with.targets()) ? Optional.empty()
@@ -430,12 +493,14 @@ public class TriggerTargetLegality {
     private int minTargets(GameData gameData, StackEntry trigger, TargetInstruction instruction) {
         TargetGroup group = instruction.group();
         int maximum = maxTargets(gameData, trigger, instruction);
-        if (maximum <= 1 && instruction.effects().stream().anyMatch(effect -> effect instanceof OptionalTargetEffect
-                || effect.hasOptionalTarget())) {
+        boolean optional = instruction.graveyardCards() != null ? instruction.graveyardCards().minTargets() == 0
+                : instruction.effects().stream().anyMatch(effect -> effect instanceof OptionalTargetEffect
+                        || effect.hasOptionalTarget());
+        if (maximum <= 1 && optional) {
             return 0;
         }
         if (group == null) {
-            return 1;
+            return instruction.graveyardCards() == null ? 1 : instruction.graveyardCards().minTargets();
         }
         int minimum = isKicked(gameData, trigger) ? group.getKickedMinTargets() : group.getMinTargets();
         if (group.isXScaled()) {
@@ -447,8 +512,12 @@ public class TriggerTargetLegality {
 
     private int maxTargets(GameData gameData, StackEntry trigger, TargetInstruction instruction) {
         TargetGroup group = instruction.group();
+        TriggerGraveyardTargets graveyard = instruction.graveyardCards();
+        if (graveyard != null && graveyard.dynamicMaxTargets() != null) {
+            return Math.max(0, amountOf(gameData, trigger, graveyard.dynamicMaxTargets()));
+        }
         if (group == null) {
-            return 1;
+            return graveyard == null ? 1 : graveyard.maxTargets();
         }
         int maximum = isKicked(gameData, trigger) ? group.getKickedMaxTargets() : group.getMaxTargets();
         if (group.isXScaled()) {
@@ -476,22 +545,43 @@ public class TriggerTargetLegality {
                 AmountContext.forStackEntry(trigger, sourceOf(gameData, trigger)));
     }
 
-    /** The most mana value the targets of {@code instruction} may have together, or -1 for no limit. */
-    private int manaValueLimit(GameData gameData, StackEntry trigger, TargetInstruction instruction) {
+    /** The most mana value the targets of {@code instruction} may have together, or {@code null} for no limit. */
+    private Integer manaValueLimit(GameData gameData, StackEntry trigger, TargetInstruction instruction) {
+        if (instruction.graveyardCards() != null) {
+            // The limit fixed as the ability triggered, that of an object as it last existed (Soulshift X), or the one
+            // its maker set; else the one its effects say, as it goes on the stack.
+            DynamicAmount limit = instruction.graveyardCards().maxTotalManaValue();
+            if (trigger.getGraveyardTargetMaxManaValue() != null || limit == null) {
+                return trigger.getGraveyardTargetMaxManaValue();
+            }
+            return amountOf(gameData, trigger, limit);
+        }
         return instruction.effects().stream()
                 .filter(AggregateManaValueTargetEffect.class::isInstance)
                 .map(AggregateManaValueTargetEffect.class::cast)
                 .filter(effect -> effect.hasAggregateManaValueLimit()
                         && effect.targetSpec().admits(TargetPredicate.Kind.PERMANENT))
-                .mapToInt(effect -> effect.dynamicMaxTotalManaValue() == null ? effect.maxTotalManaValue()
+                .map(effect -> effect.dynamicMaxTotalManaValue() == null ? effect.maxTotalManaValue()
                         : amountOf(gameData, trigger, effect.dynamicMaxTotalManaValue()))
-                .min().orElse(-1);
+                .min(Integer::compare).orElse(null);
     }
 
     private int totalManaValue(GameData gameData, List<UUID> targetIds) {
-        return targetIds.stream().map(id -> gameQueryService.findPermanentById(gameData, id))
+        return targetIds.stream().mapToInt(id -> {
+            Permanent permanent = gameQueryService.findPermanentById(gameData, id);
+            if (permanent != null) {
+                return gameQueryService.getPermanentManaValue(gameData, permanent);
+            }
+            Card card = gameQueryService.findCardInGraveyardById(gameData, id);
+            return card == null ? 0 : gameData.manaValueOf(card);
+        }).sum();
+    }
+
+    private int totalPower(GameData gameData, List<UUID> cardIds) {
+        return cardIds.stream().map(id -> gameQueryService.findCardInGraveyardById(gameData, id))
                 .filter(Objects::nonNull)
-                .mapToInt(permanent -> gameQueryService.getPermanentManaValue(gameData, permanent)).sum();
+                .map(card -> gameQueryService.getEffectiveCardPower(gameData, card)).filter(Objects::nonNull)
+                .mapToInt(Integer::intValue).sum();
     }
 
     /**

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.n;
 
 import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
+import com.github.laxika.magicalvibes.cards.e.EleshNornGrandCenobite;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.ThayanEvokers;
 import com.github.laxika.magicalvibes.cards.m.MatterReshaper;
@@ -19,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({NantukoSlicer.class, GrizzlyBears.class, Shock.class, ThayanEvokers.class, MatterReshaper.class})
+@CardUsed({NantukoSlicer.class, EleshNornGrandCenobite.class, GrizzlyBears.class, Shock.class, ThayanEvokers.class, MatterReshaper.class})
 class NantukoSlicerTest extends BaseCardTest {
 
     @Test
@@ -145,6 +146,30 @@ class NantukoSlicerTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Shock");
         harness.assertNotInHand(player1, "Shock");
         harness.assertOnBattlefield(player1, "Nantuko Slicer");
+    }
+
+    @Test
+    @DisplayName("A kicked Nantuko Slicer that dies as it enters still conjures a duplicate of the opponent's card")
+    void kickedSlicerThatDiesAsItEntersStillHasBothTargets() {
+        harness.addToBattlefield(player2, new EleshNornGrandCenobite());
+        Shock ownCard = new Shock();
+        GrizzlyBears opponentCard = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(ownCard));
+        harness.setGraveyard(player2, List.of(opponentCard));
+        harness.setHand(player1, List.of(new NantukoSlicer()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.castKickedCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Nantuko Slicer");
+        harness.handleMultipleCardsChosen(player1, List.of(ownCard.getId()));
+        harness.handleMultipleCardsChosen(player1, List.of(opponentCard.getId()));
+        harness.passBothPriorities();
+
+        harness.assertInHand(player1, "Shock");
+        harness.assertInHand(player1, "Grizzly Bears");
     }
 
     @Test

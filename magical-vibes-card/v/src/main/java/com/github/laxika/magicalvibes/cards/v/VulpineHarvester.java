@@ -6,8 +6,12 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.amount.Comparison;
+import com.github.laxika.magicalvibes.model.amount.TargetCardsManaValueSum;
 import com.github.laxika.magicalvibes.model.amount.TotalPowerOfControlledCreatures;
+import com.github.laxika.magicalvibes.model.condition.AmountComparison;
 import com.github.laxika.magicalvibes.model.condition.HasAttacker;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -22,13 +26,15 @@ public class VulpineHarvester extends Card {
         addTrigger(Triggers.youAttack(),
                 TriggerOptions.DEFAULT.withEventCondition(
                         new HasAttacker(new PermanentHasSubtypePredicate(CardSubtype.PHYREXIAN))),
-                ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                        .filter(new CardTypePredicate(CardType.ARTIFACT))
-                        .source(GraveyardSearchScope.CONTROLLERS_GRAVEYARD)
-                        .targetGraveyard(true)
-                        .dynamicMaxManaValue(TotalPowerOfControlledCreatures.declaredAttackers(
-                                new PermanentHasSubtypePredicate(CardSubtype.PHYREXIAN)))
-                        .build());
+                // Any artifact card can be the target; its mana value is compared as the ability resolves.
+                new ConditionalEffect(new AmountComparison(new TargetCardsManaValueSum(true), Comparison.AT_MOST,
+                        TotalPowerOfControlledCreatures.declaredAttackers(
+                                new PermanentHasSubtypePredicate(CardSubtype.PHYREXIAN))),
+                        ReturnCardFromGraveyardEffect.builder()
+                                .destination(GraveyardChoiceDestination.BATTLEFIELD)
+                                .filter(new CardTypePredicate(CardType.ARTIFACT))
+                                .source(GraveyardSearchScope.CONTROLLERS_GRAVEYARD)
+                                .targetGraveyard(true)
+                                .build()));
     }
 }

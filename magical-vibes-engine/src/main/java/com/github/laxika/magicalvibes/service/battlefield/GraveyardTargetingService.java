@@ -3,16 +3,10 @@ package com.github.laxika.magicalvibes.service.battlefield;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
-import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.effect.BattlefieldAndGraveyardCardChoosingEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
-import com.github.laxika.magicalvibes.model.effect.GraveyardCardChoosingEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnUpToOneOfEachFilterFromGraveyardToHandEffect;
@@ -21,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.ShuffleTargetCardsFromGraveya
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
-import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -29,11 +22,6 @@ import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Lazy;
-import com.github.laxika.magicalvibes.service.target.TargetSource;
-import com.github.laxika.magicalvibes.service.target.TargetabilityService;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -50,8 +38,6 @@ public class GraveyardTargetingService {
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
     private final GameQueryService gameQueryService;
-    private final TargetabilityService targetabilityService;
-    @Autowired @Lazy private TriggeredAbilityStackService triggeredAbilityStackService;
 
     /**
      * Returns the given player's graveyard as a pool of legal targets, or {@code null} when no card
@@ -79,157 +65,6 @@ public class GraveyardTargetingService {
         return graveyard.stream()
                 .filter(card -> !gameQueryService.isLandCardTargetRestricted(gameData, card, sourceControllerId))
                 .toList();
-    }
-
-    /**
-     * Begins the one selection across the battlefield and graveyards that {@code record}'s ability makes as it goes on
-     * the stack (CR 603.3d), an ability the stack door parked for it ({@code CardEffect.battlefieldAndGraveyardChoice}:
-     * "up to three other target creatures from the battlefield and/or creature cards from graveyards", Angel of
-     * Serenity). The chosen cards finish the parked ability ({@code GraveyardChoiceHandlerService}); with nothing to
-     * choose it goes on the stack with no target, as "up to" allows.
-     */
-    public void beginBattlefieldAndGraveyardChoice(GameData gameData, StackEntry record,
-                                                   BattlefieldAndGraveyardCardChoosingEffect choosingEffect) {
-        Card card = record.getCard();
-        UUID controllerId = record.getControllerId();
-        UUID sourcePermanentId = record.getSourcePermanentId();
-        List<Card> pool = battlefieldAndGraveyardPool(gameData, controllerId, card, sourcePermanentId,
-                choosingEffect);
-        if (pool.isEmpty()) {
-            triggeredAbilityStackService.finishParked(gameData, record, entry -> {
-            });
-            gameLogService.append(gameData, GameLog.cardThen(card, "'s ability triggers targeting no cards."));
-            return;
-        }
-        int maxTargets = Math.min(choosingEffect.mixedZoneMaxTargets(record.getXValue()), pool.size());
-        gameData.graveyardTargetOperation.card = card;
-        gameData.graveyardTargetOperation.controllerId = controllerId;
-        gameData.graveyardTargetOperation.effects = new ArrayList<>(record.getEffectsToResolve());
-        gameData.graveyardTargetOperation.sourcePermanentId = sourcePermanentId;
-        Permanent sourcePermanent = gameQueryService.findPermanentById(gameData, sourcePermanentId);
-        gameData.graveyardTargetOperation.attackedTargetId = sourcePermanent == null
-                ? null : sourcePermanent.getAttackTarget();
-        gameData.graveyardTargetOperation.xValue = record.getXValue();
-        gameData.graveyardTargetOperation.anyNumber = true;
-        gameData.graveyardTargetOperation.triggerRecord = record;
-        playerInputService.beginMultiGraveyardChoice(gameData, controllerId, pool, maxTargets,
-                card.getName() + "'s ability — Choose up to " + maxTargets + " "
-                        + choosingEffect.mixedZoneChoiceDescription(maxTargets));
-    }
-
-    /**
-     * Begins the player target of {@code record}'s ability, which the stack door parked for a target player and then
-     * target cards in that player's graveyard ({@code choice}, Loaming Shaman), as it goes on the stack (CR 603.3d);
-     * {@link #chooseTargetPlayersGraveyardCards} takes the answer. With no player it can target, the ability is removed.
-     */
-    public void beginTargetPlayerGraveyardChoice(GameData gameData, StackEntry record,
-                                                 GraveyardCardChoosingEffect choice) {
-        Card card = record.getCard();
-        UUID controllerId = record.getControllerId();
-        TargetSource targeting = targetabilityService.of(gameData, record, null);
-        List<UUID> players = gameData.orderedPlayerIds.stream()
-                .filter(playerId -> targetabilityService.playerReason(gameData, playerId, targeting).isEmpty())
-                .toList();
-        if (players.isEmpty()) {
-            gameLogService.append(gameData, GameLog.cardThen(card, "'s ability has no valid targets."));
-            return;
-        }
-        playerInputService.beginAnyTargetChoice(gameData, controllerId, List.of(), players,
-                new PermanentChoiceContext.TargetPlayerGraveyardCardsTrigger(card, controllerId, record, choice),
-                card.getName() + "'s ability — Choose target player.");
-    }
-
-    /**
-     * Takes the player target {@code targetPlayerId} of the ability {@code pending} is about and begins the choice of
-     * target cards in that player's graveyard; with none to choose, the ability goes on the stack targeting the player
-     * alone.
-     */
-    public void chooseTargetPlayersGraveyardCards(GameData gameData, UUID targetPlayerId,
-                                                  PermanentChoiceContext.TargetPlayerGraveyardCardsTrigger pending) {
-        StackEntry record = pending.record();
-        Card card = pending.sourceCard();
-        UUID controllerId = pending.controllerId();
-        GraveyardCardChoosingEffect choice = pending.choice();
-        List<Card> matchingCards = new ArrayList<>();
-        List<Card> graveyard = targetableGraveyard(gameData, targetPlayerId, controllerId);
-        if (graveyard != null) {
-            for (Card graveyardCard : graveyard) {
-                if (choice.graveyardChoiceFilter() == null || predicateEvaluationService.matchesCardPredicate(
-                        graveyardCard, choice.graveyardChoiceFilter(), card.getId(), gameData)) {
-                    matchingCards.add(graveyardCard);
-                }
-            }
-        }
-        if (matchingCards.isEmpty()) {
-            triggeredAbilityStackService.finishParked(gameData, record, entry -> {
-                entry.setTargetId(targetPlayerId);
-                entry.setNonTargeting(false);
-            });
-            gameLogService.append(gameData, GameLog.cardThen(card, "'s ability targets "
-                    + gameData.playerIdToName.get(targetPlayerId) + "."));
-            return;
-        }
-        int maxTargets = Math.min(choice.graveyardChoiceMaxTargets(), matchingCards.size());
-        gameData.graveyardTargetOperation.card = card;
-        gameData.graveyardTargetOperation.controllerId = controllerId;
-        gameData.graveyardTargetOperation.effects = new ArrayList<>(record.getEffectsToResolve());
-        gameData.graveyardTargetOperation.targetPlayerId = targetPlayerId;
-        gameData.graveyardTargetOperation.sourcePermanentId = record.getSourcePermanentId();
-        gameData.graveyardTargetOperation.anyNumber = true;
-        gameData.graveyardTargetOperation.triggerRecord = record;
-        playerInputService.beginMultiGraveyardChoice(gameData, controllerId, matchingCards, maxTargets,
-                "Choose any number of target cards from "
-                        + gameData.playerIdToName.get(targetPlayerId) + "'s graveyard.");
-    }
-
-    /**
-     * The battlefield permanents (as their cards) and graveyard cards {@code choosingEffect} of {@code card}'s ability
-     * may choose, each a legal target of the ability.
-     */
-    private List<Card> battlefieldAndGraveyardPool(GameData gameData, UUID controllerId, Card card,
-                                                   UUID sourcePermanentId,
-                                                   BattlefieldAndGraveyardCardChoosingEffect choosingEffect) {
-        PermanentPredicate battlefieldPredicate = choosingEffect.mixedZoneBattlefieldPredicate();
-        CardPredicate graveyardPredicate = choosingEffect.mixedZoneGraveyardPredicate();
-        TargetSource targeting = targetabilityService.triggeredAbility(gameData, card, sourcePermanentId, controllerId,
-                List.of(choosingEffect), null);
-        List<Card> pool = new ArrayList<>();
-        gameData.forEachBattlefield((playerId, battlefield) -> {
-            for (Permanent permanent : battlefield) {
-                if (choosingEffect.mixedZoneExcludesSourcePermanent()
-                        && permanent.getId().equals(sourcePermanentId)) continue;
-                if (targetabilityService.reason(gameData, permanent, targeting).isPresent()) continue;
-                if (battlefieldPredicate == null
-                        ? gameQueryService.isCreature(gameData, permanent)
-                        : predicateEvaluationService.matchesPermanentPredicate(gameData, permanent,
-                        battlefieldPredicate)) {
-                    pool.add(permanent.getCard());
-                }
-            }
-        });
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            List<Card> graveyard = targetableGraveyard(gameData, playerId, controllerId);
-            if (graveyard == null) continue;
-            for (Card graveyardCard : graveyard) {
-                if (!gameQueryService.isLandCardTargetRestricted(gameData, graveyardCard, controllerId)
-                        && (graveyardPredicate == null
-                        ? gameQueryService.cardHasType(graveyardCard, CardType.CREATURE, gameData)
-                        : predicateEvaluationService.matchesCardPredicate(graveyardCard, graveyardPredicate,
-                        card.getId(), gameData, playerId))) {
-                    pool.add(graveyardCard);
-                }
-            }
-        }
-        return pool;
-    }
-
-
-    private UUID sourcePermanentId(GameData gameData, UUID controllerId, Card card) {
-        return gameData.playerBattlefields.getOrDefault(controllerId, List.of()).stream()
-                .filter(permanent -> permanent.getCard().getId().equals(card.getId()))
-                .map(Permanent::getId)
-                .findFirst()
-                .orElse(null);
     }
 
     public void handleGraveyardSpellTargeting(GameData gameData, UUID controllerId, Card card,

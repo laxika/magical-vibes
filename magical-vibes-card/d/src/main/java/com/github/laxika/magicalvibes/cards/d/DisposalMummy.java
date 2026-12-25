@@ -13,8 +13,6 @@ public class DisposalMummy extends Card {
 
     public DisposalMummy() {
         // "When this creature enters, exile target card from an opponent's graveyard."
-        // Graveyard-targeting ETBs never target at cast time; the opponent's-graveyard card is
-        // chosen as the trigger goes on the stack (see BattlefieldEntryService ETB routing).
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_OPPONENT_GRAVEYARD));
     }

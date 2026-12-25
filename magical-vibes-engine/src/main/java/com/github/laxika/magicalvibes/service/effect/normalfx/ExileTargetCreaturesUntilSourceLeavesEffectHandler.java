@@ -30,10 +30,9 @@ import com.github.laxika.magicalvibes.service.target.TargetabilityService;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 
 /**
- * Resolves the mixed-zone exile half of Angel of Serenity. The chosen ids ride on the trigger's
- * {@code targetCardIds} (they were picked from one pool spanning battlefields and graveyards), and the
- * entry records which permanent, or which stay in a graveyard, each one was. A target that has since
- * changed zones or can't be targeted any more is skipped (CR 608.2b).
+ * Resolves {@link ExileTargetCreaturesUntilSourceLeavesEffect}: exiles the target creatures and the target creature
+ * cards in graveyards together. A target that has since changed zones or can't be targeted any more is skipped
+ * (CR 608.2b).
  */
 @Slf4j
 @Component
@@ -56,13 +55,14 @@ public class ExileTargetCreaturesUntilSourceLeavesEffectHandler implements Norma
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var e = (ExileTargetCreaturesUntilSourceLeavesEffect) effect;
-        List<UUID> chosenCardIds = entry.getTargetCardIds();
-        if (chosenCardIds.isEmpty()) {
+        List<UUID> targetIds = entry.getTargetIds().isEmpty() && entry.getTargetId() != null
+                ? List.of(entry.getTargetId()) : entry.getTargetIds();
+        if (targetIds.isEmpty()) {
             return;
         }
         if (e.optionalAtResolution()) {
             MayEffect optionalExile = new MayEffect(new ExileTargetCreaturesUntilSourceLeavesEffect(
-                    e.maxTargets(), e.returnToHand(), e.xScaled(), false), "Exile the chosen creatures or creature cards?");
+                    e.returnToHand(), false), "Exile the chosen creatures or creature cards?");
             entry.replaceEffectToResolve(entry.getResolvingEffectIndex(), optionalExile);
             effectHandlerRegistry.getHandler(optionalExile).resolve(gameData, entry, optionalExile);
             return;
@@ -80,22 +80,19 @@ public class ExileTargetCreaturesUntilSourceLeavesEffectHandler implements Norma
         TargetSource targeting = targetabilityService.of(gameData, entry, null);
         List<Permanent> legalPermanents = new ArrayList<>();
         List<Card> legalGraveyardCards = new ArrayList<>();
-        for (UUID cardId : chosenCardIds) {
-            UUID permanentId = entry.getMixedZoneTargetPermanentIds().get(cardId);
-            if (permanentId != null) {
-                Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
-                if (target != null && gameQueryService.isCreature(gameData, target)
-                        && targetabilityService.reason(gameData, target, targeting).isEmpty()) {
-                    legalPermanents.add(target);
+        for (UUID targetId : targetIds) {
+            Permanent permanent = gameQueryService.findPermanentById(gameData, targetId);
+            if (permanent != null) {
+                if (gameQueryService.isCreature(gameData, permanent)
+                        && targetabilityService.reason(gameData, permanent, targeting).isEmpty()) {
+                    legalPermanents.add(permanent);
                 }
                 continue;
             }
-            Long graveyardVersion = entry.getMixedZoneTargetGraveyardVersions().get(cardId);
-            Card target = gameQueryService.findCardInGraveyardById(gameData, cardId);
-            if (graveyardVersion != null && target != null
-                    && graveyardVersion == gameData.graveyardEntryVersion(cardId)
-                    && gameQueryService.canGraveyardCardsBeTargeted(gameData)) {
-                legalGraveyardCards.add(target);
+            Card card = gameQueryService.findCardInGraveyardById(gameData, targetId);
+            if (card != null && gameQueryService.canGraveyardCardsBeTargeted(gameData)
+                    && entry.isTargetCardSameGraveyardObject(targetId, gameData.graveyardEntryVersion(targetId))) {
+                legalGraveyardCards.add(card);
             }
         }
 

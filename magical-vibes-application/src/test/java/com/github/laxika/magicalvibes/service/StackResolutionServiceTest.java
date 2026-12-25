@@ -464,7 +464,6 @@ class StackResolutionServiceTest {
                     gameQueryService, predicates);
             var stackService = new com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService(
                     conditions, gameQueryService,
-                    org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.GraveyardTargetingSupport.class),
                     gameLogService,
                     org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.ZoneChangeRequests.class),
                     org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers.class),

@@ -1101,7 +1101,10 @@ public class Card {
             // sequence's target group (fuse halves that bundle multi-step one-target instructions).
             case SequenceEffect e -> {
                 for (CardEffect step : e.steps()) {
-                    bindEffectToTargetGroup(step, targetIndex);
+                    // Once another step has the target, a "when you do" doesn't have it: its ability chooses its own.
+                    if (!step.targetsChosenByReflexiveAbility() || e.targetsChosenByReflexiveAbility()) {
+                        bindEffectToTargetGroup(step, targetIndex);
+                    }
                 }
             }
             case ChooseOneForTargetPermanentEffect e -> {

@@ -31,7 +31,7 @@ class SaviorOfOllenbockTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(savior.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
-        harness.handleMultipleCardsChosen(player1, List.of(bears.getCard().getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
@@ -51,7 +51,7 @@ class SaviorOfOllenbockTest extends BaseCardTest {
 
         declareAttackers(List.of(0, 1));
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(giantId));
+        harness.handleMultiplePermanentsChosen(player1, List.of(giantId));
         harness.passBothPriorities();
 
         assertThat(savior.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -70,7 +70,7 @@ class SaviorOfOllenbockTest extends BaseCardTest {
 
         declareAttackers(List.of(0, 1));
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(giantId));
+        harness.handleMultiplePermanentsChosen(player1, List.of(giantId));
         harness.passBothPriorities();
 
         harness.forceActivePlayer(player2);
@@ -98,7 +98,7 @@ class SaviorOfOllenbockTest extends BaseCardTest {
 
         declareAttackers(List.of(0, 1));
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(savior.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -128,7 +128,7 @@ class SaviorOfOllenbockTest extends BaseCardTest {
 
         declareAttackers(List.of(0, 1));
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(bears.getCard().getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
 
         harness.setHand(player1, List.of(new Unsummon()));
         harness.addMana(player1, ManaColor.BLUE, 1);

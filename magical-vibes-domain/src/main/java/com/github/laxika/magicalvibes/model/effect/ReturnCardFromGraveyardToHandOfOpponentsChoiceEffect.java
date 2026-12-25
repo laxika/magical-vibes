@@ -12,6 +12,11 @@ public record ReturnCardFromGraveyardToHandOfOpponentsChoiceEffect(CardPredicate
         implements CardEffect {
 
     @Override
+    public boolean targetChosenByAnOpponent() {
+        return true;
+    }
+
+    @Override
     public TargetSpec targetSpec() {
         return TargetSpec.benign(TargetPredicates.graveyardCards(
                 filter, GraveyardSearchScope.CONTROLLERS_GRAVEYARD));

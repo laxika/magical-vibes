@@ -146,7 +146,6 @@ class PlayerTextArchTest {
             entry("SearchLibraryAndOrGraveyardChoice#cardLabel", FIXED),
             entry("SagaChapterTarget#chapterName", FIXED),
             entry("SagaChapterPlayerTarget#chapterName", FIXED),
-            entry("SagaChapterGraveyardTarget#chapterName", FIXED),
             entry("BasicLandToHandPick#description", FIXED),
             entry("PredicatePick#prompt", FIXED),
             entry("SecondBoundedPick#prompt", FIXED),

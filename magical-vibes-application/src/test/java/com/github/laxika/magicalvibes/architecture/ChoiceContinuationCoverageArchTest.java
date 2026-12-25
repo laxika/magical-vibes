@@ -22,7 +22,6 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.TreeMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -75,16 +74,8 @@ class ChoiceContinuationCoverageArchTest {
         assertThat(strays).isEmpty();
     }
 
-    /**
-     * Permanent choice records that are never the context of an answered prompt: they wait in a trigger queue and the
-     * stack door begins its own prompts from them.
-     */
-    private static final Set<Class<?>> QUEUE_ONLY_PERMANENT_CONTEXTS = Set.of(
-            PermanentChoiceContext.SagaChapterGraveyardTarget.class,
-            PermanentChoiceContext.SpellGraveyardTargetTrigger.class);
-
     @Test
-    @DisplayName("Every permanent choice context but the queue-only ones has exactly one choice continuation")
+    @DisplayName("Every permanent choice context has exactly one choice continuation")
     void everyPermanentChoiceContextHasExactlyOneContinuation() {
         List<? extends ChoiceContinuation<?, ?>> permanentContinuations = continuationsOfKind(
                 PermanentChoiceContinuation.class);
@@ -94,14 +85,12 @@ class ChoiceContinuationCoverageArchTest {
             long count = permanentContinuations.stream()
                     .filter(continuation -> continuation.contextTypes().contains(context))
                     .count();
-            long expected = QUEUE_ONLY_PERMANENT_CONTEXTS.contains(context) ? 0 : 1;
-            if (count != expected) {
+            if (count != 1) {
                 wrongCounts.put(context.getSimpleName(), count);
             }
         }
 
-        assertThat(wrongCounts).as("PermanentChoiceContext records without the expected number of continuations")
-                .isEmpty();
+        assertThat(wrongCounts).as("PermanentChoiceContext records without exactly one continuation").isEmpty();
     }
 
     @Test

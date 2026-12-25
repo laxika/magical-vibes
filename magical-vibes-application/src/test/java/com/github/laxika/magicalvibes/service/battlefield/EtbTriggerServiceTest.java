@@ -41,7 +41,6 @@ import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.battlefield.etb.EtbEffectResolver;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
-import com.github.laxika.magicalvibes.service.effect.GraveyardTargetingSupport;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.trigger.TriggerTargetCollector;
@@ -86,7 +85,7 @@ class EtbTriggerServiceTest {
         service = new EtbTriggerService(gameQueryService, gameLogService, playerInputService,
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.GrantedTriggeredAbilitySupport.class), new EtbEffectResolver(conditionEvaluationService));
         // A permanent's own enters abilities go on the stack through the stack door.
-        ReflectionTestUtils.setField(service, "triggeredAbilityStackService", new TriggeredAbilityStackService(conditionEvaluationService, gameQueryService, new GraveyardTargetingSupport(), gameLogService, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.ZoneChangeRequests.class), org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers.class), triggeredAbilityQueueService, amountEvaluationService, predicateEvaluationService,
+        ReflectionTestUtils.setField(service, "triggeredAbilityStackService", new TriggeredAbilityStackService(conditionEvaluationService, gameQueryService, gameLogService, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.ZoneChangeRequests.class), org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers.class), triggeredAbilityQueueService, amountEvaluationService, predicateEvaluationService,
                 new TriggerTargetCollector(gameQueryService, predicateEvaluationService, targetLegalityService,
                         org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.target.TargetabilityService.class),
                         org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.TargetValidationService.class))));
@@ -230,8 +229,8 @@ class EtbTriggerServiceTest {
 
         service.processCreatureETBEffects(gameData, controllerId, creature, null, false);
 
-        PermanentChoiceContext.SpellGraveyardTargetTrigger pending =
-                gameData.peekPendingInteraction(PermanentChoiceContext.SpellGraveyardTargetTrigger.class);
+        PermanentChoiceContext.TriggerTargetChoice pending =
+                gameData.peekPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class);
         assertThat(pending.triggerRecord().getEffectsToResolve()).containsExactly(exile, lifeLoss);
         assertThat(gameData.stack).isEmpty();
     }

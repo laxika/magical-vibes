@@ -533,6 +533,12 @@ public record ReturnCardFromGraveyardEffect(
         }
     }
 
+    /** "Up to one target card from your graveyard". */
+    @Override
+    public boolean hasOptionalTarget() {
+        return targetGraveyard && upTo;
+    }
+
     @Override
     public TargetSpec targetSpec() {
         // Only the targeted-graveyard variant participates in cast/activation-time targeting; the

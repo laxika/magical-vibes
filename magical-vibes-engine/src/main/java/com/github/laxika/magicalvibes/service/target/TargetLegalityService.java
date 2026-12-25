@@ -50,7 +50,6 @@ import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffe
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
-import com.github.laxika.magicalvibes.model.effect.BattlefieldAndGraveyardCardChoosingEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.AggregateManaValueTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -4632,6 +4631,11 @@ public class TargetLegalityService {
                 entry.getEffectsToResolve());
     }
 
+    /** Whether {@code effects} of {@code entry}, a parked triggered ability, may target the graveyard card {@code cardId}. */
+    public boolean isTargetCardLegal(GameData gameData, StackEntry entry, UUID cardId, List<CardEffect> effects) {
+        return isTargetCardLegal(gameData, entry, cardId, -1, effects);
+    }
+
     /**
      * Whether the graveyard card {@code cardId} is legal at {@code position} of the entry's target cards ({@code -1}: no
      * particular one) for {@code effects}, those of the entry's that name it.
@@ -4708,15 +4712,7 @@ public class TargetLegalityService {
                     entry.getSourcePermanentSnapshot(), null, entry.getGainLink()));
         }
 
-        Permanent permanent = gameQueryService.findPermanentByCardId(gameData, cardId);
-        if (permanent == null) {
-            return false;
-        }
-
-        return effects.stream()
-                .filter(BattlefieldAndGraveyardCardChoosingEffect.class::isInstance)
-                .map(BattlefieldAndGraveyardCardChoosingEffect.class::cast)
-                .anyMatch(effect -> isMixedZoneBattlefieldTargetLegal(gameData, entry, permanent, effect));
+        return false;
     }
 
     /**
@@ -4748,24 +4744,6 @@ public class TargetLegalityService {
             }
         }
         return true;
-    }
-
-    private boolean isMixedZoneBattlefieldTargetLegal(GameData gameData, StackEntry entry,
-                                                       Permanent permanent,
-                                                       BattlefieldAndGraveyardCardChoosingEffect effect) {
-        if (effect.mixedZoneExcludesSourcePermanent()
-                && permanent.getId().equals(entry.getSourcePermanentId())) {
-            return false;
-        }
-        PermanentPredicate predicate = effect.mixedZoneBattlefieldPredicate();
-        if (predicate == null) {
-            if (!gameQueryService.isCreature(gameData, permanent)) {
-                return false;
-            }
-        } else if (!predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, predicate)) {
-            return false;
-        }
-        return isBattlefieldTargetLegalOnResolution(gameData, entry, permanent.getId(), null);
     }
 
     public boolean isPrimaryTargetLegalOnResolution(GameData gameData, StackEntry entry, UUID targetId) {

@@ -34,16 +34,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         BrunaTheFadingLight.class, BriselaVoiceOfNightmares.class})
 class AngelOfSerenityTest extends BaseCardTest {
 
-    private AngelOfSerenity castAngel() {
+    private void castAngel() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        AngelOfSerenity angel = new AngelOfSerenity();
-        harness.setHand(player1, List.of(angel));
+        harness.setHand(player1, List.of(new AngelOfSerenity()));
         harness.addMana(player1, ManaColor.WHITE, 3);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.castCreature(player1, 0);
         harness.passBothPriorities(); // resolve the creature spell; the ETB choice opens
-        return angel;
     }
 
     private UUID graveyardCardId(com.github.laxika.magicalvibes.model.Player player, String cardName) {
@@ -55,13 +53,13 @@ class AngelOfSerenityTest extends BaseCardTest {
     @Test
     @DisplayName("ETB exiles chosen creatures from the battlefield and creature cards from graveyards")
     void etbExilesAcrossBothZones() {
-        UUID bearsId = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears()).getCard().getId();
+        UUID bearsId = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears()).getId();
         harness.setGraveyard(player2, List.of(new HillGiant()));
 
         castAngel();
         UUID giantId = graveyardCardId(player2, "Hill Giant");
 
-        harness.handleMultipleCardsChosen(player1, List.of(bearsId, giantId));
+        harness.handleMultiplePermanentsChosen(player1, List.of(bearsId, giantId));
         resolveExileTrigger();
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
@@ -78,7 +76,7 @@ class AngelOfSerenityTest extends BaseCardTest {
 
         castAngel();
 
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
@@ -88,12 +86,12 @@ class AngelOfSerenityTest extends BaseCardTest {
     @Test
     @DisplayName("Exiled cards return to their owners' hands when the Angel leaves the battlefield")
     void exiledCardsReturnToOwnersHandsWhenAngelLeaves() {
-        UUID bearsId = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears()).getCard().getId();
+        UUID bearsId = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears()).getId();
         harness.setGraveyard(player2, List.of(new HillGiant()));
 
         castAngel();
         UUID giantId = graveyardCardId(player2, "Hill Giant");
-        harness.handleMultipleCardsChosen(player1, List.of(bearsId, giantId));
+        harness.handleMultiplePermanentsChosen(player1, List.of(bearsId, giantId));
         resolveExileTrigger();
 
         // Bounce the Angel — the exiled cards go to their owner's hand, not back where they came from.
@@ -114,9 +112,9 @@ class AngelOfSerenityTest extends BaseCardTest {
     @Test
     @DisplayName("Cards stay exiled when the Angel lost its abilities before leaving the battlefield")
     void losingAbilitiesBeforeLeavingKeepsLinkedCardsExiled() {
-        UUID bearsId = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears()).getCard().getId();
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         castAngel();
-        harness.handleMultipleCardsChosen(player1, List.of(bearsId));
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         resolveExileTrigger();
         UUID angelPermanentId = harness.getPermanentId(player1, "Angel of Serenity");
         harness.setHand(player2, List.of(new Humble(), new Unsummon()));
@@ -130,7 +128,7 @@ class AngelOfSerenityTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Angel of Serenity");
         harness.assertNotInHand(player2, "Grizzly Bears");
-        assertThat(gd.findExiledCard(bearsId)).isNotNull();
+        assertThat(gd.findExiledCard(bears.getCard().getId())).isNotNull();
         assertThat(gd.stack).isEmpty();
     }
 
@@ -139,9 +137,10 @@ class AngelOfSerenityTest extends BaseCardTest {
     void angelIsNotALegalChoice() {
         harness.addToBattlefield(player2, new GrizzlyBears());
 
-        AngelOfSerenity angel = castAngel();
+        castAngel();
+        UUID angelPermanentId = harness.getPermanentId(player1, "Angel of Serenity");
 
-        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(angel.getId())))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(angelPermanentId)))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -154,7 +153,7 @@ class AngelOfSerenityTest extends BaseCardTest {
         castAngel();
         UUID mountainId = graveyardCardId(player2, "Mountain");
 
-        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(mountainId)))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(mountainId)))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -167,7 +166,7 @@ class AngelOfSerenityTest extends BaseCardTest {
         castAngel();
         List<UUID> allFour = gd.playerGraveyards.get(player2.getId()).stream().map(Card::getId).toList();
 
-        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, allFour))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, allFour))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -182,9 +181,9 @@ class AngelOfSerenityTest extends BaseCardTest {
     @DisplayName("The controller may decline exile after choosing targets")
     void mayDeclineExileOnResolution() {
         ArmoryGuard guard = new ArmoryGuard();
-        harness.addToBattlefield(player2, guard);
+        UUID guardPermanentId = harness.addToBattlefieldAndReturn(player2, guard).getId();
         castAngel();
-        harness.handleMultipleCardsChosen(player1, List.of(guard.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(guardPermanentId));
 
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
@@ -199,10 +198,9 @@ class AngelOfSerenityTest extends BaseCardTest {
         ArmoryGuard dyingGuard = new ArmoryGuard();
         ArmoryGuard survivingGuard = new ArmoryGuard();
         UUID dyingPermanentId = harness.addToBattlefieldAndReturn(player2, dyingGuard).getId();
-        harness.addToBattlefield(player2, survivingGuard);
+        UUID survivingPermanentId = harness.addToBattlefieldAndReturn(player2, survivingGuard).getId();
         castAngel();
-        harness.handleMultipleCardsChosen(player1, List.of(dyingGuard.getId(), survivingGuard.getId()));
-
+        harness.handleMultiplePermanentsChosen(player1, List.of(dyingPermanentId, survivingPermanentId));
 
         harness.setHand(player2, List.of(new UltimatePrice()));
         harness.addMana(player2, ManaColor.BLACK, 1);
@@ -218,11 +216,11 @@ class AngelOfSerenityTest extends BaseCardTest {
     @DisplayName("An opposing hexproof creature cannot be targeted")
     void opposingHexproofCreatureIsNotALegalChoice() {
         RubblebackRhino rhino = new RubblebackRhino();
-        harness.addToBattlefield(player2, rhino);
+        UUID rhinoPermanentId = harness.addToBattlefieldAndReturn(player2, rhino).getId();
         harness.addToBattlefield(player2, new ArmoryGuard());
         castAngel();
 
-        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(rhino.getId())))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(rhinoPermanentId)))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -232,7 +230,7 @@ class AngelOfSerenityTest extends BaseCardTest {
         RubblebackRhino rhino = new RubblebackRhino();
         harness.setGraveyard(player2, List.of(rhino));
         castAngel();
-        harness.handleMultipleCardsChosen(player1, List.of(rhino.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(rhino.getId()));
         resolveExileTrigger();
 
         harness.assertNotInGraveyard(player2, "Rubbleback Rhino");
@@ -243,9 +241,9 @@ class AngelOfSerenityTest extends BaseCardTest {
     @DisplayName("Leaves trigger goes on the stack and returns nothing when the Angel leaves before its enters ability resolves")
     void leavesTriggerIsPutOnStackBeforeAnythingIsExiled() {
         ArmoryGuard guard = new ArmoryGuard();
-        harness.addToBattlefield(player2, guard);
+        UUID guardPermanentId = harness.addToBattlefieldAndReturn(player2, guard).getId();
         castAngel();
-        harness.handleMultipleCardsChosen(player1, List.of(guard.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(guardPermanentId));
 
         bounceAngel();
 
@@ -259,9 +257,9 @@ class AngelOfSerenityTest extends BaseCardTest {
     @DisplayName("Targets are exiled indefinitely when the Angel leaves before its enters ability resolves")
     void targetsStayExiledWhenAngelLeavesFirst() {
         ArmoryGuard guard = new ArmoryGuard();
-        harness.addToBattlefield(player2, guard);
+        UUID guardPermanentId = harness.addToBattlefieldAndReturn(player2, guard).getId();
         castAngel();
-        harness.handleMultipleCardsChosen(player1, List.of(guard.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(guardPermanentId));
 
         bounceAngel();
         resolveAllTriggers();
@@ -288,7 +286,7 @@ class AngelOfSerenityTest extends BaseCardTest {
         resolveAllTriggers();
 
         castAngel();
-        harness.handleMultipleCardsChosen(player1, List.of(druid.getId(), forest.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(harness.getPermanentId(player1, "Awakener Druid"), forestPermanentId));
         resolveExileTrigger();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(druid, forest);
@@ -300,10 +298,10 @@ class AngelOfSerenityTest extends BaseCardTest {
     void untargetableGraveyardCardIsNotExiled() {
         ArmoryGuard guard = new ArmoryGuard();
         HillGiant giant = new HillGiant();
-        harness.addToBattlefield(player2, guard);
+        UUID guardPermanentId = harness.addToBattlefieldAndReturn(player2, guard).getId();
         harness.setGraveyard(player2, List.of(giant));
         castAngel();
-        harness.handleMultipleCardsChosen(player1, List.of(guard.getId(), giant.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(guardPermanentId, giant.getId()));
 
         harness.addToBattlefield(player2, new GroundSeal());
         resolveExileTrigger();
@@ -324,7 +322,7 @@ class AngelOfSerenityTest extends BaseCardTest {
         Permanent brisela = findPermanent(player1, "Brisela, Voice of Nightmares");
 
         castAngel();
-        harness.handleMultipleCardsChosen(player1, List.of(brisela.getCard().getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(brisela.getId()));
         resolveExileTrigger();
         assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(2);
 
@@ -340,9 +338,9 @@ class AngelOfSerenityTest extends BaseCardTest {
     @DisplayName("Cards exiled while the Angel is phased out return to hand when it later leaves the battlefield")
     void cardsExiledWhileAngelIsPhasedOutReturnLater() {
         ArmoryGuard guard = new ArmoryGuard();
-        harness.addToBattlefield(player2, guard);
+        UUID guardPermanentId = harness.addToBattlefieldAndReturn(player2, guard).getId();
         castAngel();
-        harness.handleMultipleCardsChosen(player1, List.of(guard.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(guardPermanentId));
 
         harness.setHand(player1, List.of(new SlipOutTheBack()));
         harness.addMana(player1, ManaColor.BLUE, 1);
@@ -371,7 +369,7 @@ class AngelOfSerenityTest extends BaseCardTest {
         Permanent stolen = harness.addToBattlefieldAndReturn(player1, guard);
         setOwnerAndController(stolen, player2, player1);
         castAngel();
-        harness.handleMultipleCardsChosen(player1, List.of(guard.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(stolen.getId()));
         resolveExileTrigger();
 
         bounceAngel();

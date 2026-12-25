@@ -47,11 +47,11 @@ class RagnarokDivineDeliveranceTest extends BaseCardTest {
         kill(ragnarok);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, destroyed.getId());
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validIds()).containsExactly(returned.getId());
-        harness.handlePermanentChosen(player1, returned.getId());
+        assertThat(choice.validCardIds()).containsExactly(returned.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(returned.getId()));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Forest");
@@ -69,7 +69,7 @@ class RagnarokDivineDeliveranceTest extends BaseCardTest {
         kill(ragnarok);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, destroyed.getId());
-        harness.handlePermanentChosen(player1, returned.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(returned.getId()));
         assertThat(gd.stack).hasSize(1);
         harness.inMutationScope(() ->
                 harness.getPermanentRemovalService().removePermanentToHand(gd, destroyed));
@@ -89,7 +89,7 @@ class RagnarokDivineDeliveranceTest extends BaseCardTest {
         kill(ragnarok);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, destroyed.getId());
-        harness.handlePermanentChosen(player1, returned.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(returned.getId()));
         assertThat(gd.stack).hasSize(1);
         harness.setGraveyard(player1, List.of(ragnarok.getCard()));
         harness.setExile(player1, List.of(returned));

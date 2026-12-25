@@ -3591,7 +3591,7 @@ class RandomAiDecisionEngineTest {
         harness.castFromHand(aiPlayer, new MysteriousStranger(), "{2}{R}{R}");
         harness.passBothPriorities();
 
-        assertThat(gameData.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class))
+        assertThat(gameData.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class))
                 .isNotNull();
 
         RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
