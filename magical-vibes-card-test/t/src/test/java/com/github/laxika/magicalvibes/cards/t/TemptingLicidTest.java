@@ -52,7 +52,7 @@ class TemptingLicidTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("must block enchanted creature if able");
+                .hasMessageContaining("Spined Wurm must block Spined Wurm if able");
 
         gs.declareBlockers(gd, player2, List.of(
                 new BlockerAssignment(0, 0),

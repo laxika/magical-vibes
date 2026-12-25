@@ -205,3 +205,15 @@ needed priority. It wasn't made there because more than the clear has to change:
 - a cancelled activation (`AbilityActivationService.revertManaActivations`) never happened, so A's pass has to come
   back; the passes would have to be kept with `revertableManaActivations`.
 - the AI's search gets an extra pass node after each mana activation; measure it.
+
+---
+
+## 697. A player whose only creatures are two Orcish Conscripts has no legal attack declaration against Trove of Temptation
+
+**Found:** 2026-12-25, block requirements get one judge (R89); reproduced.
+
+"Attack with at least one creature if able" is a requirement, and requirements are obeyed only as far as the restrictions allow (CR 508.1d).
+`CombatAttackService.enforcedOpponentRequirementTargets` asks only whether some creature can attack for free. Against Trove of Temptation (or
+Seeker of Slaanesh) with exactly two Orcish Conscripts ("can't attack unless at least two other creatures attack"), `declareAttackers` refuses
+[], [0], [1] and [0, 1], so the game is stuck. **Fix.** Ask whether a declaration that disobeys no restriction attacks one of the targets;
+best done with the refactor below, which gives the attack search this requirement.

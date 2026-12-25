@@ -160,40 +160,6 @@ kind per run, Sagas last. Run only the touched test classes by FQCN. Don't commi
 
 ---
 
-## 89. Block requirements are checked by six local validators before the exact search
-
-**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (combat)
-
-**Problem.** `CombatBlockService.validateBlockRequirementsInScope` runs six per-kind validators (about 560 lines with their
-helpers): `validateMaximumBlockRequirements` (with its own max-flow), `validatePerCreatureMustBlockRequirements`,
-`validateMustBeBlockedIfAbleRequirements`, `validateMustBeBlockedByMatchingCreatureIfAbleRequirements`,
-`validateMustBlockIfAbleRequirements` and `validateMustBlockEachAttackingCreatureRequirements`. Only when one throws does the
-exact CR 509.1c maximizer, `BlockRequirementSearch` (about 500 lines), run. That search is already the sole judge for the
-AI's `requirementObeyingDeclaration`.
-
-**Why it matters.** There are two definitions of a legal block declaration. One that passes all six local checks is
-accepted without asking whether more requirements could be obeyed (CR 509.1c). No failing case has been built yet. Every
-new requirement kind needs a local validator as well as search support. `bugs-to-fix.md` entry 2 shows the same
-requirement-versus-restriction confusion on the attack side.
-
-**Proposed direction.** Judge every declaration with requirements by `BlockRequirementSearch` alone: reject when it finds a
-declaration obeying more requirements, and build the error message from that better declaration. Keep the budget bound
-(`BRANCHING_FLOW_BUDGET`) and measure the cost on the combat tests. Estimated 500–600 lines removed. Check whether the
-attack side (`AttackLegalityService`, `bugs-to-fix.md` entry 2) wants the same single-judge treatment while doing it.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 89: make BlockRequirementSearch the only judge of block requirements (CR 509.1c). Read
-AGENTS.md, agent-docs/ARCHITECTURE.md and the CombatBlockService / BlockRequirementSearch Javadoc. Try to build a
-declaration the six local validators accept but the search would reject, and add it as a failing test if one exists.
-Replace validateBlockRequirementsInScope's validators with the search, deriving the error message from the better
-declaration, delete the validators, and measure the combat test suite's runtime before and after. Run only the touched
-test classes by FQCN. Don't commit.
-```
-
----
-
 ## 94. "This turn" effect records are thin wrappers that float a static effect
 
 **Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (domain state)
@@ -409,6 +375,8 @@ abilities" rule is read as if a spell asked.
 **Proposed direction.** Pass `legalTargets` the kind of source (`TargetabilityService.activatedAbility` for abilities) and
 let the boost and counter branches take their best creature from `bestTargetValue`.
 
+Likewise `AiDecisionEngine.hasMustBlockIfAbleRequirement` keeps a yes/no copy of `GameQueryService.mustBlockRequirementCount` (entry 89).
+
 ---
 
 ## 111. One "redirect the next damage" effect instead of a shield record per wording
@@ -424,6 +392,29 @@ let the boost and counter branches take their best creature from `bestTargetValu
 `CastingCostService.getCastCostModifier` puts a hand without the card into `gameData.playerHands` (and drops `layeredBoardCache`) while it
 prices the card, because the spell has left the hand by then, and restores both under the game's lock. The last write an availability question
 makes. Likely fix: let hand-size readers take "cards that count as gone" through the query scope instead of the live list.
+
+---
+
+## 113. An attack declaration is judged by three judges, and the last two don't know the restrictions the first weighs
+
+**Found:** 2026-12-25, block requirements get one judge (R89); read from the code; the stuck declaration reproduced.
+
+`CombatAttackService.declareAttackers` counts most attack requirements in one search (`validateMaximumAttackRequirements`,
+`AttackRequirementBranching`, CR 508.1d), then runs two checks of its own kind each: `validateAttackTogetherRequirements` ("if a creature
+attacks, this creature attacks if able": Ekundu Cyclops, Viashino Bey, War's Toll, Magnetic Web) and `validateOpponentRequiredAttackTargets`
+("attack with at least one creature" / "attack you or a planeswalker you control": Seeker of Slaanesh, Trove of Temptation).
+- Each refuses by itself, so a declaration can be refused although it obeys as many requirements as possible: a requirement of one kind can
+  only be traded for one of another kind inside the search (a creature that must attack player A while Trove names B; one attacker allowed).
+- `enforcedOpponentRequirementTargets` asks only whether some creature can attack for free, not whether a declaration within the restrictions
+  exists. With Trove against exactly two Orcish Conscripts ("can't attack unless at least two other creatures attack") both are attackable,
+  every non-empty attack is illegal and the empty one is refused: the player has no accepted declaration.
+- The refusal messages of the search name an index ("Creature at index 3 must attack this combat"), not the creature.
+
+**Refactor.** Give the search both kinds: "at least one creature attacks one of these targets" is one more unit of gain on the first attacker
+into those targets (a parallel arc), and "if a trigger creature attacks, X attacks" is a requirement that is obeyed while no trigger creature
+attacks, so it needs a branch on whether one does. Count each as `BlockRequirements` in `CombatBlockService` does, build the message from the
+better declaration, delete both checks, and compare the verdicts with a brute-force count on small random boards as `RandomBlockBoard` does.
+Not done with R89: the conditional kind changes the branching and has rulings of its own (four cards), so it is not small.
 
 ---
 

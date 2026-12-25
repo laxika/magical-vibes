@@ -960,5 +960,206 @@ class CombatBlockServiceTest extends BaseCardTest {
 
             assertThat(service().requirementObeyingDeclaration(gd, List.of())).isEmpty();
         }
+
+        @Test
+        @CardUsed({com.github.laxika.magicalvibes.cards.s.SlayersCleaver.class, GrizzlyBears.class,
+                com.github.laxika.magicalvibes.cards.e.EldraziDevastator.class})
+        @DisplayName("CR 509.1c: the only Eldrazi blocks the attacker with two Slayer's Cleavers, not the one with one")
+        void onlyEldraziBlocksTheAttackerWithMoreCleavers() {
+            Permanent twice = attacking(player1, new GrizzlyBears());
+            Permanent once = attacking(player1, new GrizzlyBears());
+            for (Permanent equipped : List.of(twice, twice, once)) {
+                harness.addToBattlefieldAndReturn(player1, new com.github.laxika.magicalvibes.cards.s.SlayersCleaver())
+                        .setAttachedTo(equipped.getId());
+            }
+            Permanent eldrazi = addCreatureReady(player2,
+                    new com.github.laxika.magicalvibes.cards.e.EldraziDevastator());
+            enterDeclareBlockers();
+
+            BlockerAssignment blocksTwice = new BlockerAssignment(defenderIndex(eldrazi), attackerIndex(twice));
+            assertThat(service().obeysRestrictionsAndRequirements(gd,
+                    List.of(new BlockerAssignment(defenderIndex(eldrazi), attackerIndex(once))))).isFalse();
+            assertThat(service().obeysRestrictionsAndRequirements(gd, List.of(blocksTwice))).isTrue();
+        }
+
+        @Test
+        @CardUsed({com.github.laxika.magicalvibes.cards.g.GaeasProtector.class, GrizzlyBears.class})
+        @DisplayName("CR 509.1c: the only blocker blocks the attacker two effects say must be blocked, not the one a single effect does")
+        void attackerWithTwoMustBeBlockedRequirementsOutweighsOneWithOne() {
+            Permanent once = attacking(player1, new com.github.laxika.magicalvibes.cards.g.GaeasProtector());
+            Permanent twice = attacking(player1, new com.github.laxika.magicalvibes.cards.g.GaeasProtector());
+            require(twice, new com.github.laxika.magicalvibes.model.effect.MustBeBlockedIfAbleEffect());
+            Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
+            enterDeclareBlockers();
+
+            assertThat(service().obeysRestrictionsAndRequirements(gd,
+                    List.of(new BlockerAssignment(defenderIndex(blocker), attackerIndex(once))))).isFalse();
+            assertThat(service().obeysRestrictionsAndRequirements(gd,
+                    List.of(new BlockerAssignment(defenderIndex(blocker), attackerIndex(twice))))).isTrue();
+        }
+
+        @Test
+        @CardUsed({com.github.laxika.magicalvibes.cards.s.SilentArbiter.class,
+                com.github.laxika.magicalvibes.cards.g.GrandMelee.class,
+                com.github.laxika.magicalvibes.cards.w.Watchdog.class, GrizzlyBears.class})
+        @DisplayName("CR 509.1c: when only one creature may block, the one two effects say blocks if able does")
+        void creatureWithTwoBlocksIfAbleRequirementsOutweighsOneWithOne() {
+            harness.addToBattlefield(player1, new com.github.laxika.magicalvibes.cards.s.SilentArbiter());
+            harness.addToBattlefield(player1, new com.github.laxika.magicalvibes.cards.g.GrandMelee());
+            Permanent attacker = attacking(player1, new GrizzlyBears());
+            Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+            Permanent watchdog = addCreatureReady(player2, new com.github.laxika.magicalvibes.cards.w.Watchdog());
+            enterDeclareBlockers();
+
+            assertThat(service().obeysRestrictionsAndRequirements(gd,
+                    List.of(new BlockerAssignment(defenderIndex(bears), attackerIndex(attacker))))).isFalse();
+            assertThat(service().obeysRestrictionsAndRequirements(gd,
+                    List.of(new BlockerAssignment(defenderIndex(watchdog), attackerIndex(attacker))))).isTrue();
+        }
+
+        /** This thread's own processor time, so a busy machine doesn't slow the measured judgement. */
+        private long cpuMillis() {
+            return java.lang.management.ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime() / 1_000_000;
+        }
+
+        private void require(Permanent creature, com.github.laxika.magicalvibes.model.effect.CardEffect requirement) {
+            gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, null, requirement,
+                    creature.getId(), Duration.UNTIL_END_OF_TURN));
+        }
+
+        @Test
+        @CardUsed({GrizzlyBears.class, com.github.laxika.magicalvibes.cards.b.BoggartBrute.class,
+                com.github.laxika.magicalvibes.cards.o.OrcishConscripts.class, PalaceGuard.class,
+                com.github.laxika.magicalvibes.cards.s.SilentArbiter.class})
+        @DisplayName("CR 509.1b, 509.1c: on random small boards exactly the declarations obeying the most requirements within the restrictions are accepted")
+        void acceptsExactlyTheDeclarationsObeyingTheMostRequirements() {
+            RandomBlockBoard.assertJudgedAsCounted(service(), harness, gd, player1, player2, 150);
+        }
+
+        @Test
+        @CardUsed({GrizzlyBears.class, com.github.laxika.magicalvibes.cards.b.BoggartBrute.class,
+                com.github.laxika.magicalvibes.cards.w.Watchdog.class, PalaceGuard.class,
+                com.github.laxika.magicalvibes.cards.o.OrcishConscripts.class})
+        @DisplayName("Twenty-four attackers and twenty-four blockers under every kind of requirement are judged well within a second")
+        void largeBoardIsJudgedQuickly() {
+            for (int i = 0; i < 24; i++) {
+                Permanent attacker = attacking(player1, i % 2 == 0
+                        ? new com.github.laxika.magicalvibes.cards.b.BoggartBrute() : new GrizzlyBears());
+                if (i % 3 != 2) {
+                    require(attacker, new com.github.laxika.magicalvibes.model.effect.MustBeBlockedIfAbleEffect(i % 3 == 0
+                            ? null : new com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate(
+                                    java.util.Set.of(com.github.laxika.magicalvibes.model.CardColor.WHITE))));
+                }
+                if (i % 8 == 0) {
+                    require(attacker, new com.github.laxika.magicalvibes.model.effect.MustBeBlockedByAllCreaturesEffect());
+                }
+            }
+            for (int i = 0; i < 24; i++) {
+                Permanent blocker = addCreatureReady(player2, switch (i % 4) {
+                    case 0 -> new com.github.laxika.magicalvibes.cards.w.Watchdog();
+                    case 1 -> i == 1 ? new PalaceGuard() : new GrizzlyBears();
+                    case 2 -> new com.github.laxika.magicalvibes.cards.o.OrcishConscripts();
+                    default -> new GrizzlyBears();
+                });
+                if (i % 5 == 0) {
+                    require(blocker, new com.github.laxika.magicalvibes.model.effect.MustBlockSourceEffect(
+                            gd.playerBattlefields.get(player1.getId()).get(i).getId()));
+                }
+            }
+            enterDeclareBlockers();
+            service().obeysRestrictionsAndRequirements(gd, List.of());
+
+            long start = cpuMillis();
+            assertThat(service().obeysRestrictionsAndRequirements(gd, List.of())).isFalse();
+            List<BlockerAssignment> repaired = service().requirementObeyingDeclaration(gd, List.of());
+            assertThat(service().obeysRestrictionsAndRequirements(gd, repaired)).isTrue();
+            long millis = cpuMillis() - start;
+            assertThat(millis).isLessThan(1000);
+        }
+
+        @Test
+        @CardUsed({GrizzlyBears.class, com.github.laxika.magicalvibes.cards.b.BoggartBrute.class})
+        @DisplayName("When the search gives up, a declaration obeying the most requirements is still accepted, and one is always found to replace a refused one")
+        void searchThatGivesUpRefusesNoLegalDeclaration() {
+            for (int i = 0; i < 20; i++) {
+                require(attacking(player1, new com.github.laxika.magicalvibes.cards.b.BoggartBrute()),
+                        new com.github.laxika.magicalvibes.model.effect.MustBeBlockedIfAbleEffect(
+                                new com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate(
+                                        java.util.Set.of(com.github.laxika.magicalvibes.model.CardColor.GREEN))));
+            }
+            List<BlockerAssignment> pairs = new java.util.ArrayList<>();
+            for (int i = 0; i < 20; i++) {
+                addCreatureReady(player2, new GrizzlyBears());
+                pairs.add(new BlockerAssignment(i, i / 2));
+            }
+            enterDeclareBlockers();
+            service().obeysRestrictionsAndRequirements(gd, List.of());
+
+            long start = cpuMillis();
+            assertThat(service().obeysRestrictionsAndRequirements(gd, pairs)).isTrue();
+            long millis = cpuMillis() - start;
+            assertThat(millis).isLessThan(1000);
+            assertThat(service().obeysRestrictionsAndRequirements(gd, List.of())).isFalse();
+            assertThat(service().obeysRestrictionsAndRequirements(gd,
+                    service().requirementObeyingDeclaration(gd, List.of()))).isTrue();
+        }
+    }
+
+    @Nested
+    @DisplayName("What a refused declaration is told")
+    class RequirementNamedInTheRefusal {
+
+        @Test
+        @CardUsed({GrizzlyBears.class, HillGiant.class, com.github.laxika.magicalvibes.cards.g.GaeasProtector.class})
+        @DisplayName("CR 509.1c: each kind of unmet requirement is named with the creatures it is about")
+        void namesTheUnmetRequirement() {
+            Permanent giant = attacking(player1, new HillGiant());
+            Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+            enterDeclareBlockers();
+
+            assertRefused(bears, new com.github.laxika.magicalvibes.model.effect.MustBlockSourceEffect(giant.getId()),
+                    "Grizzly Bears must block Hill Giant if able");
+            assertRefused(bears, new com.github.laxika.magicalvibes.model.effect.MustBlockEachAttackingCreatureThisTurnEffect(),
+                    "Grizzly Bears must block Hill Giant if able");
+            assertRefused(giant, new com.github.laxika.magicalvibes.model.effect.MustBeBlockedByAllCreaturesEffect(),
+                    "Grizzly Bears must block Hill Giant if able");
+            assertRefused(giant, new com.github.laxika.magicalvibes.model.effect.MustBeBlockedIfAbleEffect(),
+                    "Hill Giant must be blocked if able");
+            assertRefused(giant, new com.github.laxika.magicalvibes.model.effect.MustBeBlockedIfAbleEffect(
+                            new com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate(
+                                    java.util.Set.of(com.github.laxika.magicalvibes.model.CardColor.GREEN))),
+                    "Hill Giant must be blocked by a matching creature if able");
+            assertRefused(bears, new com.github.laxika.magicalvibes.model.effect.MustBlockEachCombatEffect(),
+                    "Grizzly Bears must block this turn if able");
+        }
+
+        @Test
+        @CardUsed({GrizzlyBears.class, HillGiant.class, com.github.laxika.magicalvibes.cards.g.GaeasProtector.class})
+        @DisplayName("CR 509.1c: the refusal names the requirement left unmet, not one the declaration obeys")
+        void namesOnlyAnUnmetRequirement() {
+            Permanent protector = attacking(player1, new com.github.laxika.magicalvibes.cards.g.GaeasProtector());
+            Permanent giant = attacking(player1, new HillGiant());
+            Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+            addCreatureReady(player2, new GrizzlyBears());
+            gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, null,
+                    new com.github.laxika.magicalvibes.model.effect.MustBlockSourceEffect(giant.getId()), bears.getId(),
+                    Duration.UNTIL_END_OF_TURN));
+            enterDeclareBlockers();
+
+            assertThatThrownBy(() -> gs.declareBlockers(gd, player2,
+                    List.of(new BlockerAssignment(defenderIndex(bears), attackerIndex(giant)))))
+                    .hasMessage("Gaea's Protector must be blocked if able");
+            assertThatThrownBy(() -> gs.declareBlockers(gd, player2,
+                    List.of(new BlockerAssignment(defenderIndex(bears), attackerIndex(protector)))))
+                    .hasMessage("Grizzly Bears must block Hill Giant if able");
+        }
+
+        private void assertRefused(Permanent creature, com.github.laxika.magicalvibes.model.effect.CardEffect requirement,
+                                   String message) {
+            gd.floatingEffects.clear();
+            gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, null, requirement,
+                    creature.getId(), Duration.UNTIL_END_OF_TURN));
+            assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of())).hasMessage(message);
+        }
     }
 }

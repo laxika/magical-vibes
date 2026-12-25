@@ -8,10 +8,9 @@ import com.github.laxika.magicalvibes.model.CounterType;
  * if able. The attacker is the stack entry's triggering permanent, set by {@code CombatAttackService} when the
  * {@code Triggers.creatureAttacks()} trigger is put on the stack.
  * <p>
- * Adds the attacker's id to each matching creature's {@code Permanent.mustBlockIds}, so enforcement
- * (and the vacuous satisfaction when a creature can't legally block that attacker) is the shared
- * {@code CombatBlockService.validatePerCreatureMustBlockRequirements} path (CR 509.1c). Cleared at
- * end of turn.
+ * A floating effect on the attacker until end of turn, read by {@code GameData.requiredBlockSourceCounts} for the
+ * creatures that have the counter as blockers are declared, and weighed with the other requirements by
+ * {@code CombatBlockService.BlockRequirementSearch} (CR 509.1c).
  */
 public record CreaturesWithCounterMustBlockTriggeringAttackerEffect(CounterType counterType) implements CardEffect {
 }

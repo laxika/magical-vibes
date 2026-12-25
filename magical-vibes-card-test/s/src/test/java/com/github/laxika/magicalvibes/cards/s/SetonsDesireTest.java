@@ -67,7 +67,7 @@ class SetonsDesireTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("must block enchanted creature if able");
+                .hasMessageContaining("Patrol Hound must block Patrol Hound if able");
 
         gs.declareBlockers(gd, player2, List.of(
                 new BlockerAssignment(0, 0),
@@ -99,7 +99,7 @@ class SetonsDesireTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player1, List.of()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("must block enchanted creature if able");
+                .hasMessageContaining("Patrol Hound must block Patrol Hound if able");
     }
 
     @Test
@@ -127,7 +127,7 @@ class SetonsDesireTest extends BaseCardTest {
         prepareDeclareBlockers();
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("must block enchanted creature if able");
+                .hasMessageContaining("Patrol Hound must block Patrol Hound if able");
 
         harness.setGraveyard(player1, graveyardWithSevenCards().subList(0, 6));
         prepareDeclareBlockers();
@@ -168,7 +168,7 @@ class SetonsDesireTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("must block enchanted creature if able");
+                .hasMessageContaining("Patrol Hound must block Patrol Hound if able");
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
     }
 
@@ -186,7 +186,7 @@ class SetonsDesireTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("must block enchanted creature if able");
+                .hasMessageContaining("Patrol Hound must block Patrol Hound if able");
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
     }
 
@@ -204,7 +204,7 @@ class SetonsDesireTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("must block enchanted creature if able");
+                .hasMessageContaining("Patrol Hound must block Patrol Hound if able");
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 1)));
     }
 

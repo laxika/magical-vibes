@@ -202,6 +202,7 @@ import com.github.laxika.magicalvibes.model.effect.GrantLifelinkToControllerSpel
 import com.github.laxika.magicalvibes.model.effect.DoubleDamageToOpponentsAndTheirPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.LoseAllLandTypesEffect;
+import com.github.laxika.magicalvibes.model.effect.EachOpponentCreatureBlocksThisTurnIfAbleEffect;
 import com.github.laxika.magicalvibes.model.effect.MustBlockEachCombatEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.GrantSplitSecondToControllerSpellsUsingArtifactManaEffect;
@@ -13470,14 +13471,6 @@ public class GameQueryService {
                 .anyMatch(requirement -> requirement.blockerFilter() == null);
     }
 
-    /** The requirements on {@code attacker} that only a block by a matching creature obeys ("by an Eldrazi"). */
-    public List<MustBeBlockedIfAbleEffect> mustBeBlockedByMatchingCreatureRequirements(GameData gameData,
-                                                                                       Permanent attacker) {
-        return mustBeBlockedRequirements(gameData, attacker).stream()
-                .filter(requirement -> requirement.blockerFilter() != null)
-                .toList();
-    }
-
     /** Whether {@code blocker} blocking obeys {@code requirement}. */
     public boolean obeysMustBeBlockedRequirement(GameData gameData, MustBeBlockedIfAbleEffect requirement,
                                                  Permanent blocker) {
@@ -13496,14 +13489,43 @@ public class GameQueryService {
      * Melee's "all creatures"): the ability is its source's, so the blocker losing its own abilities doesn't free it.
      */
     public boolean isNamedByStaticMustBlockSet(GameData gameData, Permanent blocker) {
+        return staticMustBlockSetsNaming(gameData, blocker) > 0;
+    }
+
+    private int staticMustBlockSetsNaming(GameData gameData, Permanent blocker) {
         UUID blockerControllerId = findPermanentController(gameData, blocker.getId());
         if (blockerControllerId == null) {
-            return false;
+            return 0;
         }
-        return activeStaticEffects(gameData, MustBlockEachCombatEffect.class).stream()
+        return (int) activeStaticEffects(gameData, MustBlockEachCombatEffect.class).stream()
                 .filter(active -> !(active.effect().subject() instanceof PermanentSubject.Source))
-                .anyMatch(active -> staticSubjectNames(gameData, active.source(), active.controllerId(),
-                        blockerControllerId, blocker, active.effect().subject()));
+                .filter(active -> staticSubjectNames(gameData, active.source(), active.controllerId(),
+                        blockerControllerId, blocker, active.effect().subject()))
+                .count();
+    }
+
+    /**
+     * How many effects say {@code blocker} blocks if able, each a requirement of its own (CR 509.1c): a resolution's on it
+     * or on its opponent (Predatory Rampage), its own static abilities and those granted to it (Watchdog), those of the
+     * Auras and Equipment attached to it, and other permanents' over a set that names it (Grand Melee).
+     */
+    public int mustBlockRequirementCount(GameData gameData, Permanent blocker) {
+        UUID blockerControllerId = findPermanentController(gameData, blocker.getId());
+        int[] count = {gameData.floatingEffectsOnPermanent(blocker.getId(), MustBlockEachCombatEffect.class).size()
+                + staticMustBlockSetsNaming(gameData, blocker)};
+        count[0] += (int) gameData.floatingEffectsOnNamedPlayers(EachOpponentCreatureBlocksThisTurnIfAbleEffect.class)
+                .stream().filter(floating -> !floating.affectedPlayerId().equals(blockerControllerId)).count();
+        count[0] += (int) ownActiveStaticEffects(gameData, blocker, MustBlockEachCombatEffect.class)
+                .filter(effect -> effect.subject() instanceof PermanentSubject.Source).count();
+        count[0] += (int) computeStaticBonus(gameData, blocker).grantedEffects().stream()
+                .filter(MustBlockEachCombatEffect.class::isInstance).count();
+        hasAuraWithEffect(gameData, blocker, effect -> {
+            if (effect instanceof MustBlockEachCombatEffect) {
+                count[0]++;
+            }
+            return false;
+        });
+        return count[0];
     }
 
     /** Returns whether a permanent carries the requested active static effect, including a grant. */

@@ -58,7 +58,7 @@ class BlazeOfGloryTest extends BaseCardTest {
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2,
                 List.of(new BlockerAssignment(0, 0))))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("each attacking creature");
+                .hasMessageContaining("Grizzly Bears must block Grizzly Bears if able");
     }
 
     @Test

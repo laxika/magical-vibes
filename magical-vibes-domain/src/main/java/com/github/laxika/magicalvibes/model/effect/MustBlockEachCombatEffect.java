@@ -11,7 +11,7 @@ import java.util.Objects;
  * {@link CombatRequirement#MUST_BLOCK} (a one-shot that puts this effect on the creature as a floating effect until end
  * of turn). A set such as {@link Subjects#allCreatures()} is "all creatures block each combat if able" (Grand Melee,
  * Invasion Plans): the source's own ability, read from it, so a creature that lost its abilities is still bound by it.
- * All are enforced in {@code CombatBlockService.validateMustBlockIfAbleRequirements}; satisfied vacuously when the
+ * All are enforced in {@code CombatBlockService.BlockRequirementSearch}; satisfied vacuously when the
  * creature can't legally block any declared attacker.
  *
  * @param subject the creatures that must block: {@code source()} or a static set

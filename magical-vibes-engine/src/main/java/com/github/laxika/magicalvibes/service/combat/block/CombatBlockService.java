@@ -29,12 +29,10 @@ import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.effect.CanBlockAnyNumberOfCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockAloneEffect;
-import com.github.laxika.magicalvibes.model.effect.EachOpponentCreatureBlocksThisTurnIfAbleEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantAdditionalBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantAdditionalBlockPerEquipmentEffect;
 import com.github.laxika.magicalvibes.model.effect.MustBeBlockedIfAbleEffect;
-import com.github.laxika.magicalvibes.model.effect.MustBlockEachCombatEffect;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
@@ -428,15 +426,20 @@ public class CombatBlockService {
         BlockLegalityContext blockContext = blockLegalityService.createBlockLegalityContext(gameData, defenderBattlefield);
         return checkBlockRestrictions(gameData, blockContext, attackerBattlefield, defenderBattlefield, blockable,
                 blockerAssignments).isEmpty()
-                && checkBlockRequirements(gameData, blockContext, attackerBattlefield, defenderBattlefield, blockable,
-                blockerAssignments).isEmpty();
+                && gameQueryService.withQueryScope(gameData, () -> {
+                    BlockRequirements requirements = new BlockRequirements(gameData, attackerBattlefield,
+                            defenderBattlefield, blockable);
+                    return declarationObeyingMore(blockContext, requirements,
+                            requirements.obeyedBy(blockerAssignments)).isEmpty();
+                });
     }
 
     /**
      * {@code blockerAssignments} when {@link #obeysRestrictionsAndRequirements} accepts them, else a declaration it
      * accepts found by the requirement search {@link #declareBlockers} judges with: each pass finds one obeying more
      * requirements (CR 509.1c) until none obeys more. Blockers with a cost aren't added. For a caller whose declaration
-     * was refused (the AI's fallback); {@code blockerAssignments} unchanged when the search's budget runs out first.
+     * was refused (the AI's fallback); {@code blockerAssignments} unchanged when the search finds none for blocks that
+     * disobey a restriction.
      */
     public List<BlockerAssignment> requirementObeyingDeclaration(GameData gameData,
                                                                  List<BlockerAssignment> blockerAssignments) {
@@ -449,19 +452,20 @@ public class CombatBlockService {
         }
         List<Integer> blockable = getBlockableCreatureIndices(gameData, defenderId);
         BlockLegalityContext blockContext = blockLegalityService.createBlockLegalityContext(gameData, defenderBattlefield);
-        List<BlockerAssignment> current = blockerAssignments;
-        while (!obeysRestrictionsAndRequirements(gameData, current)) {
-            int toBeat = checkBlockRestrictions(gameData, blockContext, attackerBattlefield, defenderBattlefield,
-                    blockable, current).isEmpty()
-                    ? obeyedBlockRequirements(gameData, attackerBattlefield, defenderBattlefield, current) : -1;
-            BlockRequirementSearch search = new BlockRequirementSearch(gameData, blockContext, attackerBattlefield,
-                    defenderBattlefield, blockable, toBeat);
-            if (!search.findsMore()) {
-                return blockerAssignments;
+        boolean allowed = checkBlockRestrictions(gameData, blockContext, attackerBattlefield, defenderBattlefield,
+                blockable, blockerAssignments).isEmpty();
+        return gameQueryService.withQueryScope(gameData, () -> {
+            BlockRequirements requirements = new BlockRequirements(gameData, attackerBattlefield, defenderBattlefield,
+                    blockable);
+            List<BlockerAssignment> current = blockerAssignments;
+            Optional<List<BlockerAssignment>> better = declarationObeyingMore(blockContext, requirements,
+                    allowed ? requirements.obeyedBy(current) : -1);
+            while (better.isPresent()) {
+                current = better.get();
+                better = declarationObeyingMore(blockContext, requirements, requirements.obeyedBy(current));
             }
-            current = search.declaration;
-        }
-        return current;
+            return current;
+        });
     }
 
     /** The total mana the proposed blocks cost (CR 509.1d). */
@@ -827,7 +831,7 @@ public class CombatBlockService {
         List<Integer> mustBeBlockedIndices = new ArrayList<>();
         for (int idx : attackerIndices) {
             Permanent attacker = attackerBattlefield.get(idx);
-            if (mustBeBlockedIfAble(gameData, attacker)) {
+            if (gameQueryService.mustBeBlockedIfAble(gameData, attacker)) {
                 mustBeBlockedIndices.add(idx);
             }
         }
@@ -1080,10 +1084,13 @@ public class CombatBlockService {
     }
 
     /**
-     * Upper bound on the flows one blocking-requirement search solves; past it the search logs a warning and settles
-     * for what it found.
+     * Upper bound on the work of one blocking-requirement search, counted in the possible blocks its flows weigh; past it
+     * the search gives up.
      */
-    private static final int BRANCHING_FLOW_BUDGET = 10_000;
+    private static final int BRANCHING_WORK_BUDGET = 300_000;
+
+    /** What one requirement earns in the search's flows: divisible by the usual minimums of blockers. */
+    private static final int GAIN_UNIT = 60;
 
     /**
      * CR 509.1b: why {@code blockerAssignments} are illegal, empty when they disobey no restriction. The restrictions
@@ -1204,275 +1211,301 @@ public class CombatBlockService {
     }
 
     /**
-     * CR 509.1c: why {@code blockerAssignments} are illegal, obeying fewer blocking requirements than
-     * some declaration that disobeys no restriction and needs no cost to block could obey; empty otherwise. Each kind of requirement first checks the
-     * declaration against the most of its own kind that could be obeyed; only when one says too few does a search
-     * over the declarations weigh every kind together under the restrictions (how many creatures may block, for one),
-     * and the declaration stands when no declaration obeys more of them in all. Every check only reads the game, so
-     * they share one query scope.
+     * CR 509.1c: why {@code blockerAssignments}, which disobey no restriction, are illegal, obeying fewer blocking
+     * requirements than some declaration that disobeys no restriction and needs no cost to block could obey; empty
+     * otherwise. {@link BlockRequirementSearch} is the one judge, over every kind of requirement together, and the
+     * declaration it finds names a requirement the refused one leaves unmet. Judging only reads the game, so it runs in
+     * one query scope.
      */
     private Optional<GameText> checkBlockRequirements(GameData gameData, BlockLegalityContext blockContext,
                                                       List<Permanent> attackerBattlefield, List<Permanent> defenderBattlefield,
                                                       List<Integer> blockable, List<BlockerAssignment> blockerAssignments) {
-        return gameQueryService.withQueryScope(gameData, () -> checkBlockRequirementsInScope(gameData, blockContext,
-                attackerBattlefield, defenderBattlefield, blockable, blockerAssignments));
-    }
-
-    private Optional<GameText> checkBlockRequirementsInScope(GameData gameData, BlockLegalityContext blockContext,
-                                                             List<Permanent> attackerBattlefield,
-                                                             List<Permanent> defenderBattlefield, List<Integer> blockable,
-                                                             List<BlockerAssignment> blockerAssignments) {
-        Optional<GameText> tooFewObeyed = checkEachBlockRequirement(gameData, blockContext, attackerBattlefield,
-                defenderBattlefield, blockable, blockerAssignments);
-        if (tooFewObeyed.isEmpty()) {
-            return Optional.empty();
-        }
-        int obeyed = obeyedBlockRequirements(gameData, attackerBattlefield, defenderBattlefield, blockerAssignments);
-        return new BlockRequirementSearch(gameData, blockContext, attackerBattlefield, defenderBattlefield,
-                blockable, obeyed).findsMore() ? tooFewObeyed : Optional.empty();
-    }
-
-    /** The first kind of requirement {@code blockerAssignments} obey fewer of than the most of that kind possible. */
-    private Optional<GameText> checkEachBlockRequirement(GameData gameData, BlockLegalityContext blockContext,
-                                                         List<Permanent> attackerBattlefield,
-                                                         List<Permanent> defenderBattlefield, List<Integer> blockable,
-                                                         List<BlockerAssignment> blockerAssignments) {
-        Optional<GameText> refusal =
-                checkMaximumBlockRequirements(gameData, blockContext, attackerBattlefield, defenderBattlefield,
-                blockable, blockerAssignments);
-        if (refusal.isPresent()) {
-            return refusal;
-        }
-        refusal = checkPerCreatureMustBlockRequirements(gameData, blockContext, attackerBattlefield, defenderBattlefield,
-                blockable, blockerAssignments);
-        if (refusal.isPresent()) {
-            return refusal;
-        }
-        refusal = checkMustBeBlockedIfAbleRequirements(gameData, blockContext, attackerBattlefield, defenderBattlefield,
-                blockable, blockerAssignments);
-        if (refusal.isPresent()) {
-            return refusal;
-        }
-        refusal = checkMustBeBlockedByMatchingCreatureIfAbleRequirements(
-                gameData, blockContext, attackerBattlefield, defenderBattlefield, blockable, blockerAssignments);
-        if (refusal.isPresent()) {
-            return refusal;
-        }
-        refusal = checkMustBlockIfAbleRequirements(gameData, blockContext, attackerBattlefield, defenderBattlefield,
-                blockable, blockerAssignments);
-        if (refusal.isPresent()) {
-            return refusal;
-        }
-        return checkMustBlockEachAttackingCreatureRequirements(
-                gameData, blockContext, attackerBattlefield, defenderBattlefield, blockable, blockerAssignments);
+        return gameQueryService.withQueryScope(gameData, () -> {
+            BlockRequirements requirements = new BlockRequirements(gameData, attackerBattlefield, defenderBattlefield,
+                    blockable);
+            return declarationObeyingMore(blockContext, requirements, requirements.obeyedBy(blockerAssignments))
+                    .map(better -> requirements.firstMissed(blockerAssignments, better));
+        });
     }
 
     /**
-     * The number of blocking requirements {@code blockerAssignments} obey: each block of an attacker its blocker must
-     * block (Lure and the like, one per requirement; provoke and "blocks target creature"; "blocks each attacking
-     * creature"), each blocker that must block if able, each attacker that must be blocked if able and blocked, and each
-     * "must be blocked by a [quality] creature if able" met.
+     * A declaration that disobeys no restriction, needs no cost to block and obeys more than {@code obeyed} of
+     * {@code requirements}; empty when there is none or the search gives up, so that a declaration is never refused
+     * without a better one to make instead.
      */
-    private int obeyedBlockRequirements(GameData gameData, List<Permanent> attackerBattlefield,
-                                        List<Permanent> defenderBattlefield,
-                                        List<BlockerAssignment> blockerAssignments) {
-        int obeyed = 0;
-        Set<Integer> blockers = new HashSet<>();
-        Set<Integer> blockedAttackers = new HashSet<>();
-        for (BlockerAssignment assignment : blockerAssignments) {
-            obeyed += pairRequirementCount(gameData, defenderBattlefield.get(assignment.blockerIndex()),
-                    attackerBattlefield.get(assignment.attackerIndex()));
-            blockers.add(assignment.blockerIndex());
-            blockedAttackers.add(assignment.attackerIndex());
-        }
-        for (int blockerIdx : blockers) {
-            if (mustBlockIfAble(gameData, defenderBattlefield.get(blockerIdx))) {
-                obeyed++;
-            }
-        }
-        for (int attackerIdx : blockedAttackers) {
-            if (mustBeBlockedIfAble(gameData, attackerBattlefield.get(attackerIdx))) {
-                obeyed++;
-            }
-        }
-        for (int attackerIdx = 0; attackerIdx < attackerBattlefield.size(); attackerIdx++) {
-            Permanent attacker = attackerBattlefield.get(attackerIdx);
-            if (!attacker.isAttacking()) continue;
-            int currentAttackerIdx = attackerIdx;
-            for (MustBeBlockedIfAbleEffect requirement
-                    : gameQueryService.mustBeBlockedByMatchingCreatureRequirements(gameData, attacker)) {
-                if (blockerAssignments.stream()
-                        .filter(assignment -> assignment.attackerIndex() == currentAttackerIdx)
-                        .map(assignment -> defenderBattlefield.get(assignment.blockerIndex()))
-                        .anyMatch(blocker -> predicateEvaluationService.matchesPermanentPredicate(
-                                gameData, blocker, requirement.blockerFilter()))) {
-                    obeyed++;
+    private Optional<List<BlockerAssignment>> declarationObeyingMore(BlockLegalityContext blockContext,
+                                                                     BlockRequirements requirements, int obeyed) {
+        return obeyed >= requirements.total ? Optional.empty()
+                : new BlockRequirementSearch(blockContext, requirements, obeyed).find();
+    }
+
+    /**
+     * The blocking requirements of one combat (CR 509.1c), each effect a requirement of its own: an attacker that must
+     * be blocked if able or must be blocked by a [quality] creature if able, a creature that blocks if able, and a
+     * creature that blocks a certain attacker if able (Lure and the like, provoke and "target creature blocks it",
+     * "blocks each attacking creature"). They count whether or not a declaration could obey them.
+     */
+    private final class BlockRequirements {
+
+        private final GameData gameData;
+        private final List<Permanent> attackerBattlefield;
+        private final List<Permanent> defenderBattlefield;
+        private final List<Integer> blockable;
+        private final List<Integer> attackers = new ArrayList<>();
+        private final int[] mustBeBlocked;
+        private final List<List<MustBeBlockedIfAbleEffect>> matching = new ArrayList<>();
+        private final int[] mustBlock;
+        private final int[][] mustBlockAttacker;
+        private final int total;
+
+        private BlockRequirements(GameData gameData, List<Permanent> attackerBattlefield,
+                                  List<Permanent> defenderBattlefield, List<Integer> blockable) {
+            this.gameData = gameData;
+            this.attackerBattlefield = attackerBattlefield;
+            this.defenderBattlefield = defenderBattlefield;
+            this.blockable = blockable;
+            this.mustBeBlocked = new int[attackerBattlefield.size()];
+            this.mustBlock = new int[defenderBattlefield.size()];
+            this.mustBlockAttacker = new int[defenderBattlefield.size()][attackerBattlefield.size()];
+            int count = 0;
+            for (int attackerIdx = 0; attackerIdx < attackerBattlefield.size(); attackerIdx++) {
+                List<MustBeBlockedIfAbleEffect> byMatchingCreature = new ArrayList<>();
+                matching.add(byMatchingCreature);
+                Permanent attacker = attackerBattlefield.get(attackerIdx);
+                if (!attacker.isAttacking()) {
+                    continue;
+                }
+                attackers.add(attackerIdx);
+                for (MustBeBlockedIfAbleEffect requirement
+                        : gameQueryService.mustBeBlockedRequirements(gameData, attacker)) {
+                    count++;
+                    if (requirement.blockerFilter() == null) {
+                        mustBeBlocked[attackerIdx]++;
+                    } else {
+                        byMatchingCreature.add(requirement);
+                    }
                 }
             }
+            for (int blockerIdx : blockable) {
+                Permanent blocker = defenderBattlefield.get(blockerIdx);
+                mustBlock[blockerIdx] = gameQueryService.mustBlockRequirementCount(gameData, blocker);
+                count += mustBlock[blockerIdx];
+                Map<UUID, Integer> namedAttackers = gameData.requiredBlockSourceCounts(blocker.getId());
+                int eachAttacker = gameData.floatingEffectsOnPermanent(blocker.getId(),
+                        MustBlockEachAttackingCreatureThisTurnEffect.class).size();
+                for (int attackerIdx : attackers) {
+                    Permanent attacker = attackerBattlefield.get(attackerIdx);
+                    int blocks = eachAttacker + namedAttackers.getOrDefault(attacker.getId(), 0);
+                    if (gameQueryService.isRequiredToBlockByLure(gameData, attacker, blocker)) {
+                        blocks += gameQueryService.lureRequirementCount(gameData, attacker, blocker);
+                    }
+                    mustBlockAttacker[blockerIdx][attackerIdx] = blocks;
+                    count += blocks;
+                }
+            }
+            this.total = count;
         }
-        return obeyed;
+
+        /** Which of the attacker's "must be blocked by a [quality] creature" requirements the creature's block obeys. */
+        private boolean[] matches(int blockerIdx, int attackerIdx) {
+            List<MustBeBlockedIfAbleEffect> requirements = matching.get(attackerIdx);
+            boolean[] matches = new boolean[requirements.size()];
+            for (int r = 0; r < matches.length; r++) {
+                matches[r] = predicateEvaluationService.matchesPermanentPredicate(gameData,
+                        defenderBattlefield.get(blockerIdx), requirements.get(r).blockerFilter());
+            }
+            return matches;
+        }
+
+        /** How many requirements {@code blocks} obey. */
+        private int obeyedBy(List<BlockerAssignment> blocks) {
+            int obeyed = 0;
+            boolean[] blocking = new boolean[mustBlock.length];
+            boolean[][] matched = new boolean[mustBeBlocked.length][];
+            for (BlockerAssignment block : blocks) {
+                int blockerIdx = block.blockerIndex();
+                int attackerIdx = block.attackerIndex();
+                obeyed += mustBlockAttacker[blockerIdx][attackerIdx];
+                if (!blocking[blockerIdx]) {
+                    blocking[blockerIdx] = true;
+                    obeyed += mustBlock[blockerIdx];
+                }
+                if (matched[attackerIdx] == null) {
+                    matched[attackerIdx] = new boolean[matching.get(attackerIdx).size()];
+                    obeyed += mustBeBlocked[attackerIdx];
+                }
+                boolean[] matches = matches(blockerIdx, attackerIdx);
+                for (int r = 0; r < matches.length; r++) {
+                    if (matches[r] && !matched[attackerIdx][r]) {
+                        matched[attackerIdx][r] = true;
+                        obeyed++;
+                    }
+                }
+            }
+            return obeyed;
+        }
+
+        /** The first requirement {@code better}, which obeys more of them, obeys and {@code declared} doesn't, in words. */
+        private GameText firstMissed(List<BlockerAssignment> declared, List<BlockerAssignment> better) {
+            for (BlockerAssignment block : better) {
+                if (mustBlockAttacker[block.blockerIndex()][block.attackerIndex()] > 0 && !declared.contains(block)) {
+                    return GameText.builder().ref(blocker(block)).text(" must block ").ref(attacker(block))
+                            .text(" if able").build();
+                }
+            }
+            for (BlockerAssignment block : better) {
+                List<BlockerAssignment> sameAttacker = declared.stream()
+                        .filter(other -> other.attackerIndex() == block.attackerIndex()).toList();
+                if (mustBeBlocked[block.attackerIndex()] > 0 && sameAttacker.isEmpty()) {
+                    return GameText.of(attacker(block), " must be blocked if able");
+                }
+                boolean[] matches = matches(block.blockerIndex(), block.attackerIndex());
+                for (int r = 0; r < matches.length; r++) {
+                    int requirement = r;
+                    if (matches[r] && sameAttacker.stream().noneMatch(other ->
+                            matches(other.blockerIndex(), other.attackerIndex())[requirement])) {
+                        return GameText.of(attacker(block), " must be blocked by a matching creature if able");
+                    }
+                }
+            }
+            for (BlockerAssignment block : better) {
+                if (mustBlock[block.blockerIndex()] > 0 && declared.stream()
+                        .noneMatch(other -> other.blockerIndex() == block.blockerIndex())) {
+                    return GameText.of(blocker(block), " must block this turn if able");
+                }
+            }
+            throw new IllegalArgumentException("Not a declaration obeying more requirements: " + better);
+        }
+
+        private GameText.ObjectRef attacker(BlockerAssignment block) {
+            return FaceDownVisibility.ref(gameData, attackerBattlefield.get(block.attackerIndex()));
+        }
+
+        private GameText.ObjectRef blocker(BlockerAssignment block) {
+            return FaceDownVisibility.ref(gameData, defenderBattlefield.get(block.blockerIndex()));
+        }
     }
 
     /**
-     * The blocking requirements {@code blocker} blocking {@code attacker} obeys on its own: the attacker's Lure-like
-     * requirements on it, each effect that makes it block the attacker (provoke, "target creature blocks it"), and its
-     * "blocks each attacking creature if able".
-     */
-    private int pairRequirementCount(GameData gameData, Permanent blocker, Permanent attacker) {
-        int count = gameQueryService.isRequiredToBlockByLure(gameData, attacker, blocker)
-                ? gameQueryService.lureRequirementCount(gameData, attacker, blocker) : 0;
-        count += gameData.requiredBlockSourceCounts(blocker.getId()).getOrDefault(attacker.getId(), 0);
-        if (gameData.hasFloatingEffectOnPermanent(blocker.getId(), MustBlockEachAttackingCreatureThisTurnEffect.class)) {
-            count++;
-        }
-        return count;
-    }
-
-    private boolean mustBeBlockedIfAble(GameData gameData, Permanent attacker) {
-        return gameQueryService.mustBeBlockedIfAble(gameData, attacker);
-    }
-
-    /**
-     * Decides for {@link #checkBlockRequirements} and {@link #requirementObeyingDeclaration} whether a declaration of
-     * blockers that disobeys no restriction and needs no cost to block obeys more blocking requirements than
-     * {@code toBeat} (CR 509.1c), and finds one. A maximum-gain flow ({@link #flowGain}) weighs every requirement under
-     * the restrictions a flow can express — which creatures can block which attackers, how many attackers each blocks,
-     * how many creatures may block each attacker and, counting each creature's first block, how many creatures may
-     * block — so it obeys at least as many requirements as any declaration; when even it obeys no more than
-     * {@code toBeat}, nothing does.
+     * Decides whether a declaration of blockers that disobeys no restriction and needs no cost to block obeys more
+     * {@link BlockRequirements} than {@code toBeat} (CR 509.1c), and finds one. A maximum-gain flow ({@link #flowGain})
+     * weighs every requirement under the restrictions a flow can express — which creatures can block which attackers,
+     * how many attackers each blocks, how many creatures may block each attacker and, counting each creature's first
+     * block, how many creatures may block — so it obeys at least as many requirements as any declaration; when even it
+     * obeys no more than {@code toBeat}, nothing does.
      *
-     * <p>Branch and bound ({@link #branch}) meets the rest. Menace and "can't be blocked except by N or more creatures":
-     * an attacker the flow gives too few blockers is left unblocked or given at least its minimum. "Can't be blocked
-     * unless all creatures defending player controls block it": such an attacker is left unblocked or given them all as
-     * its minimum. "Can't block alone" and "can't block unless [N other creatures, a creature with greater power] also
-     * block": a creature the flow has block without its companions is made to block or kept from blocking, and once it
-     * must block, so is one of the companions the flow leaves out. A creature the flow has block without counting toward
-     * how many creatures may block is made to block or kept from blocking while more creatures block than may. And as
-     * the flow counts "must be blocked by a [quality] creature" once per matching blocker, an attacker with several such
-     * requirements that the flow counts high has a matching blocker made to block it, so the requirements it meets are
-     * counted once, or kept from blocking it. A branch whose flow meets every restriction has that flow's blocks as its
-     * best declaration. The branching stops after {@link #BRANCHING_FLOW_BUDGET} flows, logging a warning, and settles
-     * for what it found by then.
+     * <p>Branch and bound ({@link #branch}) meets the rest. Menace, "can't be blocked except by N or more creatures" and
+     * "can't be blocked unless all creatures defending player controls block it": an attacker the flow gives too few
+     * blockers is left unblocked or given at least its minimum. "Can't block alone" and "can't block unless [N other
+     * creatures, a creature with greater power] also block": a creature the flow has block without its companions is
+     * made to block or kept from blocking, and once it must block, so is one of the companions the flow leaves out. A
+     * creature the flow has block without counting toward how many creatures may block is made to block or kept from
+     * blocking while more creatures block than may. And as the flow counts "must be blocked by a [quality] creature"
+     * once per matching blocker, an attacker with several such requirements that the flow counts high has a matching
+     * blocker made to block it, so the requirements it meets are counted once, or kept from blocking it. A branch whose
+     * flow meets every restriction has that flow's blocks as its best declaration. The branching gives up after
+     * {@link #BRANCHING_WORK_BUDGET}, logging a warning, and has then found nothing.
      */
     private final class BlockRequirementSearch {
 
         private final GameData gameData;
         private final BlockLegalityContext blockContext;
+        private final BlockRequirements requirements;
         private final List<Permanent> attackerBattlefield;
         private final List<Permanent> defenderBattlefield;
-        private final List<Integer> blockable;
         private final int toBeat;
         private final List<Integer> blockers = new ArrayList<>();
         private final List<BlockOptions> options = new ArrayList<>();
-        private final List<Boolean> mustBlock = new ArrayList<>();
-        private final List<Map<Integer, Integer>> pairCounts = new ArrayList<>();
         private final List<Map<Integer, boolean[]>> matchedRequirements = new ArrayList<>();
-        private final boolean[] mustBeBlocked;
-        private final int[] matchingRequirementCounts;
+        /** How many creatures may block each attacker, 0 for one that no declaration without costs can block. */
         private final int[] attackerCaps;
+        /** How many creatures at least must block each attacker if any does. */
         private final int[] minimumBlockers;
         private final int maximumBlockers;
         private final int bonus;
         private final List<List<CantAttackOrBlockAloneEffect>> companionRestrictions = new ArrayList<>();
         private final List<List<boolean[]>> companions = new ArrayList<>();
         /**
-         * Per attacker that can't be blocked unless all creatures defending player controls block it, how many those
-         * are, or -1 when one of them can't block it in a declaration without costs; 0 for every other attacker.
-         */
-        private final int[] allMustBlock;
-        /**
          * The creatures the last flow that listed its blocks had block without a first block through the cap on how
          * many creatures may block, so without counting toward it.
          */
         private final boolean[] uncountedBlockers;
-        private int flows;
-        private boolean found;
-        private List<BlockerAssignment> declaration = List.of();
+        private long work;
+        private List<BlockerAssignment> found;
 
         /** The attackers a creature can block without a cost, and how many of them it may block at once. */
         private record BlockOptions(List<Integer> attackers, int maxBlocks) {
         }
 
         /**
-         * One branch's choices: each attacker blocked by at least {@code atLeast} creatures (0 for no minimum) or
-         * {@code unblocked}; each creature by position made to block (1), kept from blocking (-1) or left free
-         * ({@code blockerChoice}); and each creature by position made to block an attacker (1), kept from blocking it
-         * (-1) or left free ({@code pairChoice}, by position then attacker index).
+         * One branch's choices, each made (1), ruled out (-1) or left free (0): an attacker blocked by at least its
+         * minimum of creatures or unblocked ({@code attackerChoice}), a creature by position blocking
+         * ({@code blockerChoice}), and a creature by position blocking an attacker ({@code pairChoice}, by position then
+         * attacker index).
          */
-        private record Choices(int[] atLeast, boolean[] unblocked, int[] blockerChoice, int[][] pairChoice) {
+        private record Choices(int[] attackerChoice, int[] blockerChoice, int[][] pairChoice) {
         }
 
-        private BlockRequirementSearch(GameData gameData, BlockLegalityContext blockContext,
-                                       List<Permanent> attackerBattlefield, List<Permanent> defenderBattlefield,
-                                       List<Integer> blockable, int toBeat) {
-            this.gameData = gameData;
+        private BlockRequirementSearch(BlockLegalityContext blockContext, BlockRequirements requirements, int toBeat) {
+            this.gameData = requirements.gameData;
             this.blockContext = blockContext;
-            this.attackerBattlefield = attackerBattlefield;
-            this.defenderBattlefield = defenderBattlefield;
-            this.blockable = blockable;
+            this.requirements = requirements;
+            this.attackerBattlefield = requirements.attackerBattlefield;
+            this.defenderBattlefield = requirements.defenderBattlefield;
             this.toBeat = toBeat;
-            this.mustBeBlocked = new boolean[attackerBattlefield.size()];
-            this.matchingRequirementCounts = new int[attackerBattlefield.size()];
             this.attackerCaps = new int[attackerBattlefield.size()];
             this.minimumBlockers = new int[attackerBattlefield.size()];
-            List<Integer> attackers = new ArrayList<>();
-            List<List<MustBeBlockedIfAbleEffect>> matchingRequirements = new ArrayList<>();
+            int[] ableBlockers = new int[attackerBattlefield.size()];
             int obeyable = 1;
-            for (int attackerIdx = 0; attackerIdx < attackerBattlefield.size(); attackerIdx++) {
-                Permanent attacker = attackerBattlefield.get(attackerIdx);
-                List<MustBeBlockedIfAbleEffect> requirements = List.of();
-                if (attacker.isAttacking()) {
-                    attackers.add(attackerIdx);
-                    mustBeBlocked[attackerIdx] = mustBeBlockedIfAble(gameData, attacker);
-                    requirements = gameQueryService.mustBeBlockedByMatchingCreatureRequirements(gameData, attacker);
-                    obeyable += (mustBeBlocked[attackerIdx] ? 1 : 0) + requirements.size();
-                    matchingRequirementCounts[attackerIdx] = requirements.size();
-                    attackerCaps[attackerIdx] = Math.min(MaxGainFlow.UNBOUNDED, maxBlockersOn(gameData, attacker));
-                    minimumBlockers[attackerIdx] = gameQueryService.getMinBlockersRequired(gameData, attacker);
-                }
-                matchingRequirements.add(requirements);
-            }
-            for (int blockerIdx : blockable) {
+            for (int blockerIdx : requirements.blockable) {
                 Permanent blocker = defenderBattlefield.get(blockerIdx);
                 if (combatCostPaymentService.hasBlockCost(gameData, blocker)
                         || gameQueryService.getGlobalBlockManaTax(gameData, blocker) > 0) {
                     continue;
                 }
                 List<Integer> blockableAttackers = new ArrayList<>();
-                Map<Integer, Integer> counts = new HashMap<>();
                 Map<Integer, boolean[]> matched = new HashMap<>();
-                for (int attackerIdx : attackers) {
+                for (int attackerIdx : requirements.attackers) {
                     Permanent attacker = attackerBattlefield.get(attackerIdx);
                     if (blockLegalityService.canBlockAttacker(blockContext, blocker, attacker)
                             && gameQueryService.getBlockManaTax(gameData, blocker, attacker) == 0
                             && gameQueryService.getGlobalBlockLifeTax(gameData, blocker, attacker) == 0) {
                         blockableAttackers.add(attackerIdx);
-                        counts.put(attackerIdx, pairRequirementCount(gameData, blocker, attacker));
-                        List<MustBeBlockedIfAbleEffect> requirements = matchingRequirements.get(attackerIdx);
-                        boolean[] matches = new boolean[requirements.size()];
-                        for (int r = 0; r < requirements.size(); r++) {
-                            matches[r] = predicateEvaluationService.matchesPermanentPredicate(
-                                    gameData, blocker, requirements.get(r).blockerFilter());
-                        }
-                        matched.put(attackerIdx, matches);
+                        ableBlockers[attackerIdx]++;
+                        obeyable += requirements.mustBlockAttacker[blockerIdx][attackerIdx];
+                        matched.put(attackerIdx, requirements.matches(blockerIdx, attackerIdx));
                     }
                 }
                 if (blockableAttackers.isEmpty()) {
                     continue;
                 }
-                boolean blockerMustBlock = mustBlockIfAble(gameData, blocker);
                 blockers.add(blockerIdx);
                 options.add(new BlockOptions(blockableAttackers,
                         Math.min(getMaxBlocksForCreature(gameData, blocker, defenderBattlefield),
                                 blockableAttackers.size())));
-                mustBlock.add(blockerMustBlock);
-                pairCounts.add(counts);
                 matchedRequirements.add(matched);
-                obeyable += (blockerMustBlock ? 1 : 0) + counts.values().stream().mapToInt(Integer::intValue).sum();
+                obeyable += requirements.mustBlock[blockerIdx];
             }
-            this.bonus = obeyable;
+            int defendingCreatures = -1;
+            for (int attackerIdx : requirements.attackers) {
+                Permanent attacker = attackerBattlefield.get(attackerIdx);
+                obeyable += requirements.mustBeBlocked[attackerIdx] + requirements.matching.get(attackerIdx).size();
+                int minimum = gameQueryService.getMinBlockersRequired(gameData, attacker);
+                if (blockLegalityService.requiresAllDefendingCreaturesToBlock(blockContext, attacker)) {
+                    if (defendingCreatures < 0) {
+                        defendingCreatures = (int) defenderBattlefield.stream()
+                                .filter(defender -> gameQueryService.isCreature(gameData, defender)).count();
+                    }
+                    minimum = Math.max(minimum, defendingCreatures);
+                }
+                int maximum = Math.min(ableBlockers[attackerIdx], maxBlockersOn(gameData, attacker));
+                minimumBlockers[attackerIdx] = minimum;
+                attackerCaps[attackerIdx] = minimum > maximum ? 0 : maximum;
+            }
+            this.bonus = obeyable * GAIN_UNIT;
             this.maximumBlockers = CombatHelper.getMaximumBlockers(gameQueryService, gameData,
                     controllerIdOf(gameData, defenderBattlefield));
+            this.uncountedBlockers = new boolean[blockers.size()];
             for (int p = 0; p < blockers.size(); p++) {
                 Permanent blocker = defenderBattlefield.get(blockers.get(p));
                 List<CantAttackOrBlockAloneEffect> restrictions =
@@ -1489,39 +1522,18 @@ public class CombatBlockService {
                 companionRestrictions.add(restrictions);
                 companions.add(companionsOf);
             }
-            this.allMustBlock = new int[attackerBattlefield.size()];
-            this.uncountedBlockers = new boolean[blockers.size()];
-            List<Integer> defendingCreatures = new ArrayList<>();
-            for (int blockerIdx = 0; blockerIdx < defenderBattlefield.size(); blockerIdx++) {
-                if (gameQueryService.isCreature(gameData, defenderBattlefield.get(blockerIdx))) {
-                    defendingCreatures.add(blockerIdx);
-                }
-            }
-            for (int attackerIdx : attackers) {
-                if (!blockLegalityService.requiresAllDefendingCreaturesToBlock(blockContext,
-                        attackerBattlefield.get(attackerIdx))) {
-                    continue;
-                }
-                int currentAttackerIdx = attackerIdx;
-                boolean everyCreatureCanBlock = defendingCreatures.stream().allMatch(blockerIdx -> {
-                    int p = blockers.indexOf(blockerIdx);
-                    return p >= 0 && options.get(p).attackers().contains(currentAttackerIdx);
-                });
-                allMustBlock[attackerIdx] = everyCreatureCanBlock ? defendingCreatures.size() : -1;
-            }
         }
 
-        private boolean findsMore() {
-            if (flowGain(null, null) <= toBeat) {
-                return false;
+        private Optional<List<BlockerAssignment>> find() {
+            if (flowGain(null, null) > toBeat) {
+                branch(new Choices(new int[attackerBattlefield.size()], new int[blockers.size()],
+                        new int[blockers.size()][attackerBattlefield.size()]));
+                if (found == null && work > BRANCHING_WORK_BUDGET) {
+                    log.warn("Game {} - block requirement search gave up without finding a declaration obeying more"
+                            + " than {} of {} requirements", gameData.id, toBeat, requirements.total);
+                }
             }
-            branch(new Choices(new int[attackerBattlefield.size()], new boolean[attackerBattlefield.size()],
-                    new int[blockers.size()], new int[blockers.size()][attackerBattlefield.size()]));
-            if (flows > BRANCHING_FLOW_BUDGET && !found) {
-                log.warn("Game {} - block requirement search gave up after {} flows without finding a declaration"
-                        + " obeying more than {}", gameData.id, BRANCHING_FLOW_BUDGET, toBeat);
-            }
-            return found;
+            return Optional.ofNullable(found);
         }
 
         /**
@@ -1532,10 +1544,7 @@ public class CombatBlockService {
          * none, they are the declaration found.
          */
         private void branch(Choices choices) {
-            if (found) {
-                return;
-            }
-            if (flows++ >= BRANCHING_FLOW_BUDGET) {
+            if (found != null || work > BRANCHING_WORK_BUDGET) {
                 return;
             }
             List<BlockerAssignment> flowBlocks = new ArrayList<>();
@@ -1543,8 +1552,6 @@ public class CombatBlockService {
             if (gain <= toBeat) {
                 return;
             }
-            int[] atLeast = choices.atLeast();
-            boolean[] unblocked = choices.unblocked();
             int[] blockerChoice = choices.blockerChoice();
             int[] blockersOnAttacker = new int[attackerBattlefield.size()];
             Set<Integer> blocking = new HashSet<>();
@@ -1552,32 +1559,10 @@ public class CombatBlockService {
                 blockersOnAttacker[block.attackerIndex()]++;
                 blocking.add(block.blockerIndex());
             }
-            for (int attackerIdx = 0; attackerIdx < blockersOnAttacker.length; attackerIdx++) {
-                if (atLeast[attackerIdx] == 0 && blockersOnAttacker[attackerIdx] > 0
+            for (int attackerIdx : requirements.attackers) {
+                if (blockersOnAttacker[attackerIdx] > 0
                         && blockersOnAttacker[attackerIdx] < minimumBlockers[attackerIdx]) {
-                    atLeast[attackerIdx] = minimumBlockers[attackerIdx];
-                    branch(choices);
-                    atLeast[attackerIdx] = 0;
-                    unblocked[attackerIdx] = true;
-                    branch(choices);
-                    unblocked[attackerIdx] = false;
-                    return;
-                }
-            }
-            for (int attackerIdx = 0; attackerIdx < blockersOnAttacker.length; attackerIdx++) {
-                int needed = allMustBlock[attackerIdx];
-                if (needed != 0 && blockersOnAttacker[attackerIdx] > 0
-                        && (needed < 0 || blockersOnAttacker[attackerIdx] < needed)) {
-                    int minimum = atLeast[attackerIdx];
-                    if (needed > 0) {
-                        atLeast[attackerIdx] = Math.max(needed, minimumBlockers[attackerIdx]);
-                        branch(choices);
-                    }
-                    atLeast[attackerIdx] = 0;
-                    unblocked[attackerIdx] = true;
-                    branch(choices);
-                    unblocked[attackerIdx] = false;
-                    atLeast[attackerIdx] = minimum;
+                    branchOn(choices, choices.attackerChoice(), attackerIdx);
                     return;
                 }
             }
@@ -1604,80 +1589,80 @@ public class CombatBlockService {
                     if (choose < 0) {
                         return;
                     }
-                    branchOnBlocker(choices, choose);
+                    branchOn(choices, blockerChoice, choose);
                     return;
                 }
             }
             if (blocking.size() > maximumBlockers) {
                 for (int p = 0; p < blockers.size(); p++) {
                     if (uncountedBlockers[p] && blockerChoice[p] == 0) {
-                        branchOnBlocker(choices, p);
+                        branchOn(choices, blockerChoice, p);
                         return;
                     }
                 }
             }
-            int obeyed = obeyedBlockRequirements(gameData, attackerBattlefield, defenderBattlefield, flowBlocks);
+            int obeyed = requirements.obeyedBy(flowBlocks);
             if (obeyed < gain) {
                 for (BlockerAssignment block : flowBlocks) {
                     int p = blockers.indexOf(block.blockerIndex());
                     int attackerIdx = block.attackerIndex();
                     if (choices.pairChoice()[p][attackerIdx] == 0
                             && matchesUncoveredRequirement(choices, p, attackerIdx)) {
-                        choices.pairChoice()[p][attackerIdx] = 1;
-                        branch(choices);
-                        choices.pairChoice()[p][attackerIdx] = -1;
-                        branch(choices);
-                        choices.pairChoice()[p][attackerIdx] = 0;
+                        branchOn(choices, choices.pairChoice()[p], attackerIdx);
                         return;
                     }
                 }
             }
             if (obeyed > toBeat && allowed(flowBlocks)) {
-                found = true;
-                declaration = List.copyOf(flowBlocks);
+                found = List.copyOf(flowBlocks);
             } else {
                 log.warn("Game {} - block requirement search reached blocks obeying {} of {} requirements that it"
                         + " can't decide: {}", gameData.id, obeyed, gain, flowBlocks);
             }
         }
 
-        /** Branches on the creature at {@code position} blocking (first) or not blocking. */
-        private void branchOnBlocker(Choices choices, int position) {
-            choices.blockerChoice()[position] = 1;
+        /** Branches on the free choice {@code choice[index]} of {@code choices} being made (first) or ruled out. */
+        private void branchOn(Choices choices, int[] choice, int index) {
+            choice[index] = 1;
             branch(choices);
-            choices.blockerChoice()[position] = -1;
+            choice[index] = -1;
             branch(choices);
-            choices.blockerChoice()[position] = 0;
+            choice[index] = 0;
         }
 
         /**
          * The most requirements a declaration meeting {@code choices} (none when {@code null}) could obey, by a
          * maximum-gain flow: each blocker sends one unit to each attacker it blocks, earning that block's own
          * requirements and, on its first block, its "blocks if able"; an attacker earns its "must be blocked if able"
-         * with its first blocker and its "must be blocked by a [quality] creature" requirements that no block
-         * {@code choices} makes covers with matching blockers: one per matching blocker up to as many as there are, and
-         * each matching blocker's further matches on top, so they are never counted below what the blocks meet but
-         * may be counted high when several matching creatures block; those a block {@code choices} makes covers are
-         * counted once.
-         * How many creatures may block caps each creature's first block only, as a flow can't tell a creature's first
-         * block from its others: a creature may still block through its other blocks alone, so the bound stays above
-         * every declaration. With {@code flowBlocks} non-null, the blocks the flow makes are added to it, and
-         * {@link #uncountedBlockers} marks the creatures blocking that way.
+         * with its minimum of blockers, in equal shares of {@link #GAIN_UNIT} (fewer obey nothing, so the shares keep the
+         * bound close and never below a declaration), and its "must be blocked by a
+         * [quality] creature" requirements that no block {@code choices} makes covers with matching blockers: one per
+         * matching blocker up to as many as there are, and each matching blocker's further matches on top, so they are
+         * never counted below what the blocks meet but may be counted high when several matching creatures block;
+         * those a block {@code choices} makes covers are counted once. How many creatures may block caps each
+         * creature's first block only, as a flow can't tell a creature's first block from its others: a creature may
+         * still block through its other blocks alone, so the bound stays above every declaration. With
+         * {@code flowBlocks} non-null, the blocks the flow makes are added to it, and {@link #uncountedBlockers} marks the
+         * creatures blocking that way.
          *
-         * <p>Each attacker {@code choices} gives a minimum must be blocked by at least that many creatures, each creature
+         * <p>Each attacker {@code choices} has blocked must be blocked by at least its minimum of creatures, each creature
          * it makes block must block, and each block it makes must be made: those first blocks each earn a bonus larger
          * than every requirement together, so the flow meets them before it weighs any requirement, and the bonuses
          * are taken off the gain. Returns -1 when the choices can't all be met.
          */
         private int flowGain(Choices choices, List<BlockerAssignment> flowBlocks) {
-            int[] atLeast = choices == null ? null : choices.atLeast();
             int bonusUnits = 0;
             int forcedBlockers = 0;
             int covered = 0;
             boolean[][] coveredRequirements = new boolean[attackerBattlefield.size()][];
             if (choices != null) {
-                for (int minimum : atLeast) {
-                    bonusUnits += minimum;
+                for (int attackerIdx : requirements.attackers) {
+                    if (choices.attackerChoice()[attackerIdx] > 0) {
+                        if (attackerCaps[attackerIdx] == 0) {
+                            return -1;
+                        }
+                        bonusUnits += minimumBlockers[attackerIdx];
+                    }
                 }
                 for (int choice : choices.blockerChoice()) {
                     forcedBlockers += choice > 0 ? 1 : 0;
@@ -1730,28 +1715,25 @@ public class CombatBlockService {
                 }
                 int blockerNode = network.addNode();
                 int maxBlocks = options.get(p).maxBlocks();
-                int firstGain = (mustBlock.get(p) ? 1 : 0) + (choice > 0 ? bonus : 0);
+                int firstGain = requirements.mustBlock[blockers.get(p)] * GAIN_UNIT + (choice > 0 ? bonus : 0);
                 firstArcs[p] = network.addArc(firstBlocks, blockerNode, 1, firstGain);
                 network.addArc(source, blockerNode, maxBlocks - 1, 0);
                 for (int attackerIdx : options.get(p).attackers()) {
                     int pairChoice = choices == null ? 0 : choices.pairChoice()[p][attackerIdx];
                     int room = attackerCaps[attackerIdx];
-                    if (room <= 0 || pairChoice < 0 || (choices != null && choices.unblocked()[attackerIdx])) {
+                    if (room <= 0 || pairChoice < 0 || (choices != null && choices.attackerChoice()[attackerIdx] < 0)) {
                         continue;
                     }
                     if (attackerNodes[attackerIdx] < 0) {
                         attackerNodes[attackerIdx] = network.addNode();
                         int node = attackerNodes[attackerIdx];
-                        int firstBlockGain = mustBeBlocked[attackerIdx] ? 1 : 0;
-                        int minimum = atLeast == null ? 0 : Math.min(atLeast[attackerIdx], room);
-                        if (minimum > 0) {
-                            network.addArc(node, sink, 1, bonus + firstBlockGain);
-                            network.addArc(node, sink, minimum - 1, bonus);
-                            network.addArc(node, sink, room - minimum, 0);
-                        } else {
-                            network.addArc(node, sink, 1, firstBlockGain);
-                            network.addArc(node, sink, room - 1, 0);
-                        }
+                        int minimum = minimumBlockers[attackerIdx];
+                        int gain = requirements.mustBeBlocked[attackerIdx] * GAIN_UNIT;
+                        int forced = choices != null && choices.attackerChoice()[attackerIdx] > 0 ? bonus : 0;
+                        int largerShares = gain % minimum;
+                        network.addArc(node, sink, largerShares, forced + gain / minimum + 1);
+                        network.addArc(node, sink, minimum - largerShares, forced + gain / minimum);
+                        network.addArc(node, sink, room - minimum, 0);
                     }
                     int into = attackerNodes[attackerIdx];
                     int matched = pairChoice == 0 ? uncoveredMatches(coveredRequirements, p, attackerIdx) : 0;
@@ -1759,18 +1741,20 @@ public class CombatBlockService {
                         if (matchingNodes[attackerIdx] < 0) {
                             matchingNodes[attackerIdx] = network.addNode();
                             network.addArc(matchingNodes[attackerIdx], attackerNodes[attackerIdx],
-                                    uncoveredMatchingRequirements(coveredRequirements, attackerIdx), 1);
+                                    uncoveredMatchingRequirements(coveredRequirements, attackerIdx), GAIN_UNIT);
                             network.addArc(matchingNodes[attackerIdx], attackerNodes[attackerIdx],
                                     MaxGainFlow.UNBOUNDED, 0);
                         }
                         into = matchingNodes[attackerIdx];
                     }
                     int arc = network.addArc(blockerNode, into, 1,
-                            pairCounts.get(p).get(attackerIdx) + (pairChoice > 0 ? bonus : 0) + Math.max(0, matched - 1));
+                            (requirements.mustBlockAttacker[blockers.get(p)][attackerIdx] + Math.max(0, matched - 1))
+                                    * GAIN_UNIT + (pairChoice > 0 ? bonus : 0));
                     blockArcs.add(new int[]{arc, p, attackerIdx, pairChoice});
                 }
             }
-            int gain = network.maximize(source, sink) + covered;
+            work += blockArcs.size();
+            int gain = network.maximize(source, sink);
             if (bonusUnits > 0) {
                 int[] blockersOnAttacker = new int[attackerBattlefield.size()];
                 for (int[] blockArc : blockArcs) {
@@ -1779,8 +1763,9 @@ public class CombatBlockService {
                         return -1;
                     }
                 }
-                for (int attackerIdx = 0; attackerIdx < atLeast.length; attackerIdx++) {
-                    if (blockersOnAttacker[attackerIdx] < atLeast[attackerIdx]) {
+                for (int attackerIdx : requirements.attackers) {
+                    if (choices.attackerChoice()[attackerIdx] > 0
+                            && blockersOnAttacker[attackerIdx] < minimumBlockers[attackerIdx]) {
                         return -1;
                     }
                 }
@@ -1800,7 +1785,7 @@ public class CombatBlockService {
                     }
                 }
             }
-            return gain;
+            return gain / GAIN_UNIT + covered;
         }
 
         /**
@@ -1840,7 +1825,7 @@ public class CombatBlockService {
 
         private int uncoveredMatchingRequirements(boolean[][] coveredRequirements, int attackerIdx) {
             int uncovered = 0;
-            for (int r = 0; r < matchingRequirementCounts[attackerIdx]; r++) {
+            for (int r = 0; r < requirements.matching.get(attackerIdx).size(); r++) {
                 if (coveredRequirements[attackerIdx] == null || !coveredRequirements[attackerIdx][r]) {
                     uncovered++;
                 }
@@ -1849,162 +1834,8 @@ public class CombatBlockService {
         }
 
         private boolean allowed(List<BlockerAssignment> declared) {
-            return checkBlockRestrictions(gameData, blockContext, attackerBattlefield, defenderBattlefield, blockable,
-                    declared).isEmpty();
-        }
-    }
-
-    private Optional<GameText> checkMaximumBlockRequirements(GameData gameData,
-                                                              BlockLegalityContext blockContext,
-                                                              List<Permanent> attackerBattlefield,
-                                                              List<Permanent> defenderBattlefield,
-                                                              List<Integer> blockable,
-                                                              List<BlockerAssignment> blockerAssignments) {
-        Map<Integer, Set<Integer>> requiredAttackersByBlocker = new LinkedHashMap<>();
-        Map<Long, Integer> requirementWeights = new HashMap<>();
-        for (int blockerIdx : blockable) {
-            Permanent blocker = defenderBattlefield.get(blockerIdx);
-            Set<Integer> requiredAttackerIndices = new LinkedHashSet<>();
-            for (int attackerIdx = 0; attackerIdx < attackerBattlefield.size(); attackerIdx++) {
-                Permanent attacker = attackerBattlefield.get(attackerIdx);
-                if (attacker.isAttacking()
-                        && gameQueryService.isRequiredToBlockByLure(gameData, attacker, blocker)
-                        && canBlockAsPartOfLegalDeclaration(gameData, blockContext, attackerBattlefield,
-                        defenderBattlefield, blockable, blockerIdx, attackerIdx)) {
-                    requiredAttackerIndices.add(attackerIdx);
-                    requirementWeights.put(requirementKey(blockerIdx, attackerIdx),
-                            gameQueryService.lureRequirementCount(gameData, attacker, blocker));
-                }
-            }
-            if (!requiredAttackerIndices.isEmpty()) {
-                requiredAttackersByBlocker.put(blockerIdx, requiredAttackerIndices);
-            }
-        }
-        if (requiredAttackersByBlocker.isEmpty()) {
-            return Optional.empty();
-        }
-
-        int maximumSatisfiable = maximumSatisfiableLureRequirements(
-                gameData, attackerBattlefield, defenderBattlefield, requiredAttackersByBlocker,
-                requirementWeights);
-        long currentLureBlocks = blockerAssignments.stream()
-                .filter(assignment -> requiredAttackersByBlocker.getOrDefault(
-                        assignment.blockerIndex(), Set.of()).contains(assignment.attackerIndex()))
-                .mapToLong(assignment -> requirementWeights.getOrDefault(
-                        requirementKey(assignment.blockerIndex(), assignment.attackerIndex()), 1))
-                .sum();
-        if (currentLureBlocks < maximumSatisfiable) {
-            int missingBlockerIdx = requiredAttackersByBlocker.entrySet().stream()
-                    .filter(entry -> entry.getValue().stream()
-                            .anyMatch(attackerIdx -> blockerAssignments.stream()
-                                    .noneMatch(assignment -> assignment.blockerIndex() == entry.getKey()
-                                            && assignment.attackerIndex() == attackerIdx)))
-                    .map(Map.Entry::getKey)
-                    .findFirst()
-                    .orElse(requiredAttackersByBlocker.keySet().iterator().next());
-            return Optional.of(GameText.of(
-                    FaceDownVisibility.ref(gameData, defenderBattlefield.get(missingBlockerIdx)),
-                    " must block enchanted creature if able"));
-        }
-        return Optional.empty();
-    }
-
-    private int maximumSatisfiableLureRequirements(
-            GameData gameData,
-            List<Permanent> attackerBattlefield,
-            List<Permanent> defenderBattlefield,
-            Map<Integer, Set<Integer>> requiredAttackersByBlocker,
-            Map<Long, Integer> requirementWeights) {
-        List<Integer> blockerIndices = new ArrayList<>(requiredAttackersByBlocker.keySet());
-        List<Integer> attackerIndices = requiredAttackersByBlocker.values().stream()
-                .flatMap(Set::stream)
-                .distinct()
-                .toList();
-        MaxGainFlow network = new MaxGainFlow();
-        int source = network.addNode();
-        int sink = network.addNode();
-        int maxWeight = 1;
-
-        Map<Integer, Integer> blockerNodes = new HashMap<>();
-        for (int blockerIdx : blockerIndices) {
-            int blockerNode = network.addNode();
-            blockerNodes.put(blockerIdx, blockerNode);
-            int capacity = Math.min(getMaxBlocksForCreature(gameData, defenderBattlefield.get(blockerIdx),
-                    defenderBattlefield), attackerIndices.size());
-            network.addArc(source, blockerNode, capacity, 0);
-        }
-
-        Map<Integer, Integer> attackerNodes = new HashMap<>();
-        int globalMaxBlockers = CombatHelper.getMaximumBlockers(gameQueryService, gameData,
-                controllerIdOf(gameData, defenderBattlefield));
-        for (int attackerIdx : attackerIndices) {
-            int attackerNode = network.addNode();
-            attackerNodes.put(attackerIdx, attackerNode);
-            int capacity = Math.min(
-                    maxBlockersOn(gameData, attackerBattlefield.get(attackerIdx)),
-                    globalMaxBlockers);
-            capacity = Math.min(capacity, blockerIndices.size());
-            network.addArc(attackerNode, sink, capacity, 0);
-        }
-
-        for (Map.Entry<Integer, Set<Integer>> entry : requiredAttackersByBlocker.entrySet()) {
-            int blockerNode = blockerNodes.get(entry.getKey());
-            for (int attackerIdx : entry.getValue()) {
-                int weight = requirementWeights.getOrDefault(requirementKey(entry.getKey(), attackerIdx), 1);
-                network.addArc(blockerNode, attackerNodes.get(attackerIdx), 1, weight);
-                maxWeight = Math.max(maxWeight, weight);
-            }
-        }
-        int flow = network.maximize(source, sink);
-        if (globalMaxBlockers < blockerIndices.size()) {
-            // A global cap on blocking creatures (Dueling Grounds) also bounds how many requirements
-            // can be met: at most that many creatures block, each within its own block capacity.
-            int cappedFlow = blockerIndices.stream()
-                    .map(blockerIdx -> Math.min(getMaxBlocksForCreature(gameData,
-                            defenderBattlefield.get(blockerIdx), defenderBattlefield), attackerIndices.size()))
-                    .sorted(Comparator.reverseOrder())
-                    .limit(globalMaxBlockers)
-                    .mapToInt(Integer::intValue)
-                    .sum();
-            flow = Math.min(flow, cappedFlow * maxWeight);
-        }
-        return flow;
-    }
-
-    private static long requirementKey(int blockerIdx, int attackerIdx) {
-        return ((long) blockerIdx << 32) | attackerIdx;
-    }
-
-    private int maximumFlow(int[][] residual, int source, int sink) {
-        int flow = 0;
-        while (true) {
-            int[] parent = new int[residual.length];
-            Arrays.fill(parent, -1);
-            parent[source] = source;
-            ArrayDeque<Integer> queue = new ArrayDeque<>();
-            queue.add(source);
-            while (!queue.isEmpty() && parent[sink] < 0) {
-                int current = queue.removeFirst();
-                for (int next = 0; next < residual.length; next++) {
-                    if (parent[next] < 0 && residual[current][next] > 0) {
-                        parent[next] = current;
-                        queue.addLast(next);
-                    }
-                }
-            }
-            if (parent[sink] < 0) {
-                return flow;
-            }
-            int pathCapacity = Integer.MAX_VALUE;
-            for (int current = sink; current != source; current = parent[current]) {
-                pathCapacity = Math.min(pathCapacity, residual[parent[current]][current]);
-            }
-            for (int current = sink; current != source; current = parent[current]) {
-                int previous = parent[current];
-                residual[previous][current] -= pathCapacity;
-                residual[current][previous] += pathCapacity;
-            }
-            flow += pathCapacity;
+            return checkBlockRestrictions(gameData, blockContext, attackerBattlefield, defenderBattlefield,
+                    requirements.blockable, declared).isEmpty();
         }
     }
 
@@ -2046,544 +1877,6 @@ public class CombatBlockService {
         return Optional.empty();
     }
 
-    private Optional<GameText> checkPerCreatureMustBlockRequirements(GameData gameData,
-                                                                      BlockLegalityContext blockContext,
-                                                                      List<Permanent> attackerBattlefield,
-                                                                      List<Permanent> defenderBattlefield,
-                                                                      List<Integer> blockable,
-                                                                      List<BlockerAssignment> blockerAssignments) {
-        for (int blockerIdx : blockable) {
-            Permanent blocker = defenderBattlefield.get(blockerIdx);
-            Map<UUID, Integer> requiredBlockSourceCounts = gameData.requiredBlockSourceCounts(blocker.getId());
-            if (requiredBlockSourceCounts.isEmpty()) {
-                continue;
-            }
-
-            Map<Integer, Integer> requirementCounts = new HashMap<>();
-            for (int i = 0; i < attackerBattlefield.size(); i++) {
-                Permanent attacker = attackerBattlefield.get(i);
-                int count = requiredBlockSourceCounts.getOrDefault(attacker.getId(), 0);
-                if (count > 0 && attacker.isAttacking()
-                        && canBlockAsPartOfLegalDeclaration(gameData, blockContext, attackerBattlefield,
-                        defenderBattlefield, blockable, blockerIdx, i)) {
-                    requirementCounts.put(i, count);
-                }
-            }
-
-            int obeyed = 0;
-            for (BlockerAssignment assignment : blockerAssignments) {
-                if (assignment.blockerIndex() == blockerIdx) {
-                    obeyed += requirementCounts.getOrDefault(assignment.attackerIndex(), 0);
-                }
-            }
-
-            int maximum = requirementCounts.values().stream()
-                    .sorted(Comparator.reverseOrder())
-                    .limit(getMaxBlocksForCreature(gameData, blocker, defenderBattlefield))
-                    .mapToInt(Integer::intValue)
-                    .sum();
-            if (obeyed < maximum) {
-                return Optional.of(GameText.of(FaceDownVisibility.ref(gameData, blocker),
-                        " must block target creature this turn if able"));
-            }
-        }
-        return Optional.empty();
-    }
-
-    private Optional<GameText> checkMustBeBlockedIfAbleRequirements(GameData gameData,
-                                                                     BlockLegalityContext blockContext,
-                                                                     List<Permanent> attackerBattlefield,
-                                                                     List<Permanent> defenderBattlefield,
-                                                                     List<Integer> blockable,
-                                                                     List<BlockerAssignment> blockerAssignments) {
-        // Find all attacking creatures with "must be blocked if able" (at least one blocker required)
-        Set<Integer> mustBeBlockedAttackerIndices = new HashSet<>();
-        for (int i = 0; i < attackerBattlefield.size(); i++) {
-            Permanent attacker = attackerBattlefield.get(i);
-            if (!attacker.isAttacking()) continue;
-            if (mustBeBlockedIfAble(gameData, attacker)) {
-                mustBeBlockedAttackerIndices.add(i);
-            }
-        }
-        if (mustBeBlockedAttackerIndices.isEmpty()) {
-            return Optional.empty();
-        }
-
-        Set<Integer> blockedAttackerIndices = new HashSet<>();
-        for (BlockerAssignment assignment : blockerAssignments) {
-            blockedAttackerIndices.add(assignment.attackerIndex());
-        }
-        List<Integer> mustBeBlockedAttackers = List.copyOf(mustBeBlockedAttackerIndices);
-        int obeyed = 0;
-        Integer firstUnblocked = null;
-        for (int attackerIdx : mustBeBlockedAttackers) {
-            if (blockedAttackerIndices.contains(attackerIdx)) {
-                obeyed++;
-            } else if (firstUnblocked == null) {
-                firstUnblocked = attackerIdx;
-            }
-        }
-        // CR 509.1c: the declaration is illegal when fewer requirements are obeyed than the maximum
-        // that some declaration violating no restrictions could obey.
-        if (firstUnblocked != null && maxObeyableMustBeBlockedAttackers(gameData, blockContext,
-                attackerBattlefield, defenderBattlefield, blockable, mustBeBlockedAttackers) > obeyed) {
-            return Optional.of(GameText.of(
-                    FaceDownVisibility.ref(gameData, attackerBattlefield.get(firstUnblocked)),
-                    " must be blocked if able"));
-        }
-        return Optional.empty();
-    }
-
-    private int maxObeyableMustBeBlockedAttackers(GameData gameData,
-                                                  BlockLegalityContext blockContext,
-                                                  List<Permanent> attackerBattlefield,
-                                                  List<Permanent> defenderBattlefield,
-                                                  List<Integer> blockable,
-                                                  List<Integer> mustBeBlockedAttackers) {
-        List<Integer> blockerSlots = new ArrayList<>();
-        for (int blockerIdx : blockable) {
-            int capacity = Math.min(
-                    getMaxBlocksForCreature(gameData, defenderBattlefield.get(blockerIdx), defenderBattlefield),
-                    mustBeBlockedAttackers.size());
-            for (int slot = 0; slot < capacity; slot++) {
-                blockerSlots.add(blockerIdx);
-            }
-        }
-        Integer[] slotAttacker = new Integer[blockerSlots.size()];
-        Map<Long, Boolean> canBlock = new HashMap<>();
-        int matched = 0;
-        for (int attackerIdx : mustBeBlockedAttackers) {
-            if (assignBlockerSlotToMustBeBlockedAttacker(gameData, blockContext, attackerBattlefield,
-                    defenderBattlefield, blockable, blockerSlots, slotAttacker,
-                    new boolean[blockerSlots.size()], canBlock, attackerIdx)) {
-                matched++;
-            }
-        }
-        return matched;
-    }
-
-    private boolean assignBlockerSlotToMustBeBlockedAttacker(GameData gameData,
-                                                             BlockLegalityContext blockContext,
-                                                             List<Permanent> attackerBattlefield,
-                                                             List<Permanent> defenderBattlefield,
-                                                             List<Integer> blockable,
-                                                             List<Integer> blockerSlots,
-                                                             Integer[] slotAttacker,
-                                                             boolean[] visited,
-                                                             Map<Long, Boolean> canBlock,
-                                                             int attackerIdx) {
-        for (int slot = 0; slot < blockerSlots.size(); slot++) {
-            int blockerIdx = blockerSlots.get(slot);
-            if (visited[slot] || !canBlock.computeIfAbsent(requirementKey(blockerIdx, attackerIdx),
-                    pair -> canBlockAsPartOfLegalDeclaration(gameData, blockContext, attackerBattlefield,
-                            defenderBattlefield, blockable, blockerIdx, attackerIdx))) {
-                continue;
-            }
-            visited[slot] = true;
-            if (slotAttacker[slot] == null || assignBlockerSlotToMustBeBlockedAttacker(gameData, blockContext,
-                    attackerBattlefield, defenderBattlefield, blockable, blockerSlots, slotAttacker, visited,
-                    canBlock, slotAttacker[slot])) {
-                slotAttacker[slot] = attackerIdx;
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private Optional<GameText> checkMustBeBlockedByMatchingCreatureIfAbleRequirements(
-            GameData gameData,
-            BlockLegalityContext blockContext,
-            List<Permanent> attackerBattlefield,
-            List<Permanent> defenderBattlefield,
-            List<Integer> blockable,
-            List<BlockerAssignment> blockerAssignments) {
-        List<Integer> requirementAttackers = new ArrayList<>();
-        List<MustBeBlockedIfAbleEffect> requirements = new ArrayList<>();
-        for (int attackerIdx = 0; attackerIdx < attackerBattlefield.size(); attackerIdx++) {
-            Permanent attacker = attackerBattlefield.get(attackerIdx);
-            if (!attacker.isAttacking()) continue;
-            for (MustBeBlockedIfAbleEffect requirement
-                    : gameQueryService.mustBeBlockedByMatchingCreatureRequirements(gameData, attacker)) {
-                requirementAttackers.add(attackerIdx);
-                requirements.add(requirement);
-            }
-        }
-        if (requirements.isEmpty()) {
-            return Optional.empty();
-        }
-
-        int obeyed = 0;
-        int firstUnobeyed = -1;
-        for (int i = 0; i < requirements.size(); i++) {
-            int currentAttackerIdx = requirementAttackers.get(i);
-            MustBeBlockedIfAbleEffect requirement = requirements.get(i);
-            boolean hasMatchingBlocker = blockerAssignments.stream()
-                    .filter(assignment -> assignment.attackerIndex() == currentAttackerIdx)
-                    .map(assignment -> defenderBattlefield.get(assignment.blockerIndex()))
-                    .anyMatch(blocker -> predicateEvaluationService.matchesPermanentPredicate(
-                            gameData, blocker, requirement.blockerFilter()));
-            if (hasMatchingBlocker) {
-                obeyed++;
-            } else if (firstUnobeyed < 0) {
-                firstUnobeyed = i;
-            }
-        }
-        if (firstUnobeyed < 0) {
-            return Optional.empty();
-        }
-
-        // CR 509.1c: the declaration is illegal when fewer requirements are obeyed than the maximum
-        // that some declaration violating no restrictions could obey, so a single matching blocker
-        // facing several requirements only has to satisfy one of them.
-        int maxObeyable = maxObeyableMatchingBlockerRequirements(gameData, blockContext, attackerBattlefield,
-                defenderBattlefield, blockable, requirementAttackers, requirements);
-        if (maxObeyable > obeyed) {
-            return Optional.of(GameText.of(
-                    FaceDownVisibility.ref(gameData, attackerBattlefield.get(requirementAttackers.get(firstUnobeyed))),
-                    " must be blocked by a matching creature if able"));
-        }
-        return Optional.empty();
-    }
-
-    private int maxObeyableMatchingBlockerRequirements(
-            GameData gameData,
-            BlockLegalityContext blockContext,
-            List<Permanent> attackerBattlefield,
-            List<Permanent> defenderBattlefield,
-            List<Integer> blockable,
-            List<Integer> requirementAttackers,
-            List<MustBeBlockedIfAbleEffect> requirements) {
-        List<Integer> blockerSlots = new ArrayList<>();
-        for (int blockerIdx : blockable) {
-            int capacity = Math.min(
-                    getMaxBlocksForCreature(gameData, defenderBattlefield.get(blockerIdx), defenderBattlefield),
-                    requirements.size());
-            for (int slot = 0; slot < capacity; slot++) {
-                blockerSlots.add(blockerIdx);
-            }
-        }
-        Integer[] slotRequirement = new Integer[blockerSlots.size()];
-        int matched = 0;
-        for (int i = 0; i < requirements.size(); i++) {
-            if (assignBlockerSlotToMatchingRequirement(gameData, blockContext, attackerBattlefield,
-                    defenderBattlefield, blockable, blockerSlots, slotRequirement,
-                    new boolean[blockerSlots.size()], requirementAttackers, requirements, i)) {
-                matched++;
-            }
-        }
-        return matched;
-    }
-
-    private boolean assignBlockerSlotToMatchingRequirement(
-            GameData gameData,
-            BlockLegalityContext blockContext,
-            List<Permanent> attackerBattlefield,
-            List<Permanent> defenderBattlefield,
-            List<Integer> blockable,
-            List<Integer> blockerSlots,
-            Integer[] slotRequirement,
-            boolean[] visited,
-            List<Integer> requirementAttackers,
-            List<MustBeBlockedIfAbleEffect> requirements,
-            int requirementIdx) {
-        int attackerIdx = requirementAttackers.get(requirementIdx);
-        for (int slot = 0; slot < blockerSlots.size(); slot++) {
-            int blockerIdx = blockerSlots.get(slot);
-            if (visited[slot]
-                    || !predicateEvaluationService.matchesPermanentPredicate(gameData,
-                    defenderBattlefield.get(blockerIdx), requirements.get(requirementIdx).blockerFilter())
-                    || !canBlockAsPartOfLegalDeclaration(gameData, blockContext, attackerBattlefield,
-                    defenderBattlefield, blockable, blockerIdx, attackerIdx)) {
-                continue;
-            }
-            visited[slot] = true;
-            if (slotRequirement[slot] == null || assignBlockerSlotToMatchingRequirement(gameData, blockContext,
-                    attackerBattlefield, defenderBattlefield, blockable, blockerSlots, slotRequirement, visited,
-                    requirementAttackers, requirements, slotRequirement[slot])) {
-                slotRequirement[slot] = requirementIdx;
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
-     * "Target creature blocks this turn if able" (Nacatl Hunt-Pride): a creature with a floating
-     * {@link MustBlockEachCombatEffect} until end of turn must be declared as a blocker of at least one
-     * attacker if it is able to block any of them. The requirement is satisfied vacuously when the
-     * creature can't legally block any declared attacker (evasion, tapped, etc.). The permanent
-     * static form, {@link MustBlockEachCombatEffect} ("this creature blocks each combat if able" —
-     * Watchdog), is enforced on the same path.
-     */
-    private Optional<GameText> checkMustBlockIfAbleRequirements(GameData gameData,
-                                                                BlockLegalityContext blockContext,
-                                                                List<Permanent> attackerBattlefield,
-                                                                List<Permanent> defenderBattlefield,
-                                                                List<Integer> blockable,
-                                                                List<BlockerAssignment> blockerAssignments) {
-        Set<Integer> assignedBlockerIndices = new HashSet<>();
-        for (BlockerAssignment assignment : blockerAssignments) {
-            assignedBlockerIndices.add(assignment.blockerIndex());
-        }
-
-        List<Integer> satisfiableRequirementBlockers = new ArrayList<>();
-        Permanent firstUnobeyedBlocker = null;
-        for (int blockerIdx : blockable) {
-            Permanent blocker = defenderBattlefield.get(blockerIdx);
-            if (!mustBlockIfAble(gameData, blocker)) {
-                continue;
-            }
-            for (int attackerIdx = 0; attackerIdx < attackerBattlefield.size(); attackerIdx++) {
-                Permanent attacker = attackerBattlefield.get(attackerIdx);
-                if (attacker.isAttacking() && canBlockAsPartOfLegalDeclaration(gameData, blockContext,
-                        attackerBattlefield, defenderBattlefield, blockable, blockerIdx, attackerIdx)) {
-                    satisfiableRequirementBlockers.add(blockerIdx);
-                    if (!assignedBlockerIndices.contains(blockerIdx) && firstUnobeyedBlocker == null) {
-                        firstUnobeyedBlocker = blocker;
-                    }
-                    break;
-                }
-            }
-        }
-        if (firstUnobeyedBlocker == null) {
-            return Optional.empty();
-        }
-
-        int obeyedRequirements = (int) satisfiableRequirementBlockers.stream()
-                .filter(assignedBlockerIndices::contains)
-                .count();
-        int maximumObeyableRequirements = Math.min(satisfiableRequirementBlockers.size(),
-                CombatHelper.getMaximumBlockers(gameQueryService, gameData,
-                        controllerIdOf(gameData, defenderBattlefield)));
-        if (obeyedRequirements < maximumObeyableRequirements) {
-            return Optional.of(GameText.of(FaceDownVisibility.ref(gameData, firstUnobeyedBlocker),
-                    " must block this turn if able"));
-        }
-        return Optional.empty();
-    }
-
-    private Optional<GameText> checkMustBlockEachAttackingCreatureRequirements(
-            GameData gameData,
-            BlockLegalityContext blockContext,
-            List<Permanent> attackerBattlefield,
-            List<Permanent> defenderBattlefield,
-            List<Integer> blockable,
-            List<BlockerAssignment> blockerAssignments) {
-        for (int blockerIdx : blockable) {
-            Permanent blocker = defenderBattlefield.get(blockerIdx);
-            if (!gameData.hasFloatingEffectOnPermanent(blocker.getId(), MustBlockEachAttackingCreatureThisTurnEffect.class)) {
-                continue;
-            }
-
-            for (int attackerIdx = 0; attackerIdx < attackerBattlefield.size(); attackerIdx++) {
-                Permanent attacker = attackerBattlefield.get(attackerIdx);
-                if (!attacker.isAttacking()
-                        || !canBlockAsPartOfLegalDeclaration(gameData, blockContext, attackerBattlefield,
-                        defenderBattlefield, blockable, blockerIdx, attackerIdx)) {
-                    continue;
-                }
-
-                int currentAttackerIdx = attackerIdx;
-                boolean blocksAttacker = blockerAssignments.stream()
-                        .anyMatch(assignment -> assignment.blockerIndex() == blockerIdx
-                                && assignment.attackerIndex() == currentAttackerIdx);
-                if (!blocksAttacker) {
-                    return Optional.of(GameText.of(FaceDownVisibility.ref(gameData, blocker),
-                            " must block each attacking creature this turn if able"));
-                }
-            }
-        }
-        return Optional.empty();
-    }
-
-    private boolean canBlockAsPartOfLegalDeclaration(GameData gameData,
-                                                      BlockLegalityContext blockContext,
-                                                      List<Permanent> attackerBattlefield,
-                                                      List<Permanent> defenderBattlefield,
-                                                      List<Integer> blockable,
-                                                      int blockerIdx,
-                                                      int attackerIdx) {
-        Permanent blocker = defenderBattlefield.get(blockerIdx);
-        Permanent attacker = attackerBattlefield.get(attackerIdx);
-        if (!blockLegalityService.canBlockAttacker(blockContext, blocker, attacker)) {
-            return false;
-        }
-        if (gameQueryService.getBlockManaTax(gameData, blocker, attacker) > 0
-                || gameQueryService.getGlobalBlockManaTax(gameData, blocker) > 0
-                || gameQueryService.getGlobalBlockLifeTax(gameData, blocker, attacker) > 0) {
-            return false;
-        }
-
-        int minimumBlockers = gameQueryService.getMinBlockersRequired(gameData, attacker);
-
-        int maximumBlockers = Math.min(
-                maxBlockersOn(gameData, attacker),
-                CombatHelper.getMaximumBlockers(gameQueryService, gameData,
-                        controllerIdOf(gameData, defenderBattlefield)));
-        if (minimumBlockers > maximumBlockers) {
-            return false;
-        }
-
-        if (!canSatisfyBlockerSideRequirements(
-                gameData, blockContext, attackerBattlefield, defenderBattlefield, blockable,
-                blockerIdx, attackerIdx)) {
-            return false;
-        }
-        if (minimumBlockers <= 1 && blockable.contains(blockerIdx)) {
-            return true;
-        }
-
-        long availableBlockers = blockable.stream()
-                .filter(candidateIdx -> blockLegalityService.canBlockAttacker(
-                        blockContext, defenderBattlefield.get(candidateIdx), attacker))
-                .count();
-        return availableBlockers >= minimumBlockers;
-    }
-
-    private boolean canSatisfyBlockerSideRequirements(
-            GameData gameData,
-            BlockLegalityContext blockContext,
-            List<Permanent> attackerBattlefield,
-            List<Permanent> defenderBattlefield,
-            List<Integer> blockable,
-            int blockerIdx,
-            int assignedAttackerIdx) {
-        Permanent blocker = defenderBattlefield.get(blockerIdx);
-        Integer maximumAdditionalBlockers = null;
-        for (CantAttackOrBlockAloneEffect restriction : combatCompanionRestrictions.restrictions(gameData, blocker, false)) {
-            if (restriction.companion() == null && maximumAdditionalBlockers == null) {
-                maximumAdditionalBlockers = maximumAdditionalBlockers(gameData, blockContext, attackerBattlefield,
-                        defenderBattlefield, blockable, assignedAttackerIdx, blockerIdx);
-            }
-            if (restriction.companion() == null
-                    ? maximumAdditionalBlockers < restriction.otherCount()
-                    : companionBlockers(gameData, blockContext, attackerBattlefield, defenderBattlefield, blockable,
-                            assignedAttackerIdx, blockerIdx, restriction) < restriction.otherCount()) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /**
-     * How many other possible blockers match {@code restriction}'s companion filter ("a creature with greater power")
-     * and could block beside {@code blockerIdx}'s block.
-     */
-    private long companionBlockers(
-            GameData gameData,
-            BlockLegalityContext blockContext,
-            List<Permanent> attackerBattlefield,
-            List<Permanent> defenderBattlefield,
-            List<Integer> blockable,
-            int assignedAttackerIdx,
-            int blockerIdx,
-            CantAttackOrBlockAloneEffect restriction) {
-        if (CombatHelper.getMaximumBlockers(gameQueryService, gameData,
-                controllerIdOf(gameData, defenderBattlefield)) <= 1) {
-            return 0;
-        }
-        Permanent blocker = defenderBattlefield.get(blockerIdx);
-        return blockable.stream()
-                .filter(otherBlockerIdx -> otherBlockerIdx != blockerIdx)
-                .map(defenderBattlefield::get)
-                .filter(other -> combatCompanionRestrictions.isCompanion(gameData, blocker, restriction, other)
-                        && canBeAssignedAsAdditionalBlocker(gameData, blockContext, attackerBattlefield,
-                        defenderBattlefield, other, assignedAttackerIdx))
-                .count();
-    }
-
-    private boolean canBeAssignedAsAdditionalBlocker(
-            GameData gameData,
-            BlockLegalityContext blockContext,
-            List<Permanent> attackerBattlefield,
-            List<Permanent> defenderBattlefield,
-            Permanent blocker,
-            int assignedAttackerIdx) {
-        for (int attackerIdx = 0; attackerIdx < attackerBattlefield.size(); attackerIdx++) {
-            Permanent attacker = attackerBattlefield.get(attackerIdx);
-            if (!attacker.isAttacking()
-                    || !blockLegalityService.canBlockAttacker(blockContext, blocker, attacker)) {
-                continue;
-            }
-            if (attackerIdx != assignedAttackerIdx
-                    || maximumBlockersForAttacker(gameData, attacker, defenderBattlefield) >= 2) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private int maximumAdditionalBlockers(
-            GameData gameData,
-            BlockLegalityContext blockContext,
-            List<Permanent> attackerBattlefield,
-            List<Permanent> defenderBattlefield,
-            List<Integer> blockable,
-            int assignedAttackerIdx,
-            int blockerIdx) {
-        int globalMaximum = CombatHelper.getMaximumBlockers(gameQueryService, gameData,
-                controllerIdOf(gameData, defenderBattlefield));
-        if (globalMaximum <= 1) {
-            return 0;
-        }
-
-        List<Integer> partnerIndices = blockable.stream()
-                .filter(candidateIdx -> candidateIdx != blockerIdx)
-                .toList();
-        List<Integer> attackingIndices = new ArrayList<>();
-        for (int attackerIdx = 0; attackerIdx < attackerBattlefield.size(); attackerIdx++) {
-            if (attackerBattlefield.get(attackerIdx).isAttacking()) {
-                attackingIndices.add(attackerIdx);
-            }
-        }
-        if (partnerIndices.isEmpty() || attackingIndices.isEmpty()) {
-            return 0;
-        }
-
-        int source = 0;
-        int partnerStart = 1;
-        int attackerStart = partnerStart + partnerIndices.size();
-        int sink = attackerStart + attackingIndices.size();
-        int[][] residual = new int[sink + 1][sink + 1];
-
-        for (int i = 0; i < partnerIndices.size(); i++) {
-            int partnerIdx = partnerIndices.get(i);
-            int partnerNode = partnerStart + i;
-            residual[source][partnerNode] = 1;
-            Permanent partner = defenderBattlefield.get(partnerIdx);
-            for (int j = 0; j < attackingIndices.size(); j++) {
-                int attackerIdx = attackingIndices.get(j);
-                if (canBeAssignedAsAdditionalBlocker(
-                        gameData, blockContext, attackerBattlefield,
-                        defenderBattlefield, partner, assignedAttackerIdx)
-                        && blockLegalityService.canBlockAttacker(
-                        blockContext, partner, attackerBattlefield.get(attackerIdx))) {
-                    residual[partnerNode][attackerStart + j] = 1;
-                }
-            }
-        }
-
-        for (int i = 0; i < attackingIndices.size(); i++) {
-            int attackerIdx = attackingIndices.get(i);
-            int capacity = maximumBlockersForAttacker(
-                    gameData, attackerBattlefield.get(attackerIdx), defenderBattlefield);
-            if (attackerIdx == assignedAttackerIdx) {
-                capacity--;
-            }
-            residual[attackerStart + i][sink] = Math.max(0, capacity);
-        }
-
-        return Math.min(maximumFlow(residual, source, sink), globalMaximum - 1);
-    }
-
-    private int maximumBlockersForAttacker(
-            GameData gameData, Permanent attacker, List<Permanent> defenderBattlefield) {
-        return Math.min(
-                maxBlockersOn(gameData, attacker),
-                CombatHelper.getMaximumBlockers(gameQueryService, gameData,
-                        controllerIdOf(gameData, defenderBattlefield)));
-    }
-
     private UUID controllerIdOf(GameData gameData, List<Permanent> battlefield) {
         for (Permanent permanent : battlefield) {
             UUID controllerId = gameData.findControllerOf(permanent);
@@ -2592,24 +1885,6 @@ public class CombatBlockService {
             }
         }
         return null;
-    }
-
-    /**
-     * A creature carries a "blocks if able" requirement either from a one-shot effect this turn (a floating
-     * {@link MustBlockEachCombatEffect} on it, or Predatory Rampage's on its opponent) or from a permanent static
-     * {@link MustBlockEachCombatEffect} on itself or on an Aura attached to it, or from another permanent's static
-     * one over a set that names it (Grand Melee).
-     */
-    private boolean mustBlockIfAble(GameData gameData, Permanent blocker) {
-        UUID blockerController = gameQueryService.findPermanentController(gameData, blocker.getId());
-        boolean opponentRequirement = gameData
-                .floatingEffectsOnNamedPlayers(EachOpponentCreatureBlocksThisTurnIfAbleEffect.class).stream()
-                .anyMatch(floating -> !floating.affectedPlayerId().equals(blockerController));
-        return opponentRequirement || gameData.hasFloatingEffectOnPermanent(blocker.getId(), MustBlockEachCombatEffect.class)
-                || gameQueryService.hasActiveStaticEffectIncludingGranted(gameData, blocker,
-                        MustBlockEachCombatEffect.class)
-                || gameQueryService.hasAuraWithEffect(gameData, blocker, MustBlockEachCombatEffect.class)
-                || gameQueryService.isNamedByStaticMustBlockSet(gameData, blocker);
     }
 
     private Optional<GameText> checkCompanionsAlsoBlock(GameData gameData, List<Permanent> defenderBattlefield,

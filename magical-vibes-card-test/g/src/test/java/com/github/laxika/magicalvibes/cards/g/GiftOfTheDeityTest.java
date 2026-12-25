@@ -61,7 +61,7 @@ class GiftOfTheDeityTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("must block enchanted creature if able");
+                .hasMessageContaining("Grizzly Bears must block Grizzly Bears if able");
 
         gs.declareBlockers(gd, player2, List.of(
                 new BlockerAssignment(0, 0),

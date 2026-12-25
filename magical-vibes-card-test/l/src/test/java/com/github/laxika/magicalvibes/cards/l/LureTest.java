@@ -36,7 +36,7 @@ class LureTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("must block enchanted creature if able");
+                .hasMessageContaining("Grizzly Bears must block Grizzly Bears if able");
 
         gs.declareBlockers(gd, player2, List.of(
                 new BlockerAssignment(0, 0),
@@ -61,7 +61,7 @@ class LureTest extends BaseCardTest {
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2,
                 List.of(new BlockerAssignment(0, 1))))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("must block enchanted creature if able");
+                .hasMessageContaining("Grizzly Bears must block Grizzly Bears if able");
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
 
@@ -101,7 +101,7 @@ class LureTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("must block enchanted creature if able");
+                .hasMessageContaining("Air Elemental must block Air Elemental if able");
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(1, 0)));
 
@@ -203,7 +203,7 @@ class LureTest extends BaseCardTest {
         assertThatThrownBy(() -> gs.declareBlockers(gd, player1,
                 List.of(new BlockerAssignment(0, 0))))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("must block enchanted creature if able");
+                .hasMessageContaining("Grizzly Bears must block Grizzly Bears if able");
 
         gs.declareBlockers(gd, player1, List.of(
                 new BlockerAssignment(0, 0),
@@ -227,7 +227,7 @@ class LureTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("must block enchanted creature if able");
+                .hasMessageContaining("Grizzly Bears must block Grizzly Bears if able");
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 1)));
 
@@ -245,7 +245,7 @@ class LureTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("must block enchanted creature if able");
+                .hasMessageContaining("Hipparion must block Grizzly Bears if able");
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
 
