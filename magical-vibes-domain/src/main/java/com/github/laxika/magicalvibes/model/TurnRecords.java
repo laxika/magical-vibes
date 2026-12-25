@@ -154,6 +154,12 @@ public class TurnRecords {
     public boolean untapStepSkipped;
 
     /**
+     * Whether the untap step has yet to begin: a restarted turn's waits until the effect that restarts it has resolved,
+     * a restarted game's first one until the choices made as its cards enter are answered.
+     */
+    public boolean untapStepPending;
+
+    /**
      * Players who took the first draw of the current draw step of theirs, for replacements that exempt "the first card
      * they draw in each of their draw steps" (Notion Thief). Each draw step empties it.
      */

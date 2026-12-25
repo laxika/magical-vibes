@@ -368,32 +368,8 @@ public class TurnProgressionService {
 
     private void beginRunedTerrorBeginningPhase(GameData gameData) {
         gameData.runedTerrorSequentialUntapInProgress = true;
-        UUID activePlayerId = gameData.activePlayerId;
-        if (untapStepService.playersSkipUntapStepApplies(gameData) || applyQueuedUntapStepSkip(gameData)) {
-            untapStepService.untapPermanents(gameData, activePlayerId, null, true);
-        } else if (untapStepService.phaseThenCheckStorageMatrixRestriction(gameData, activePlayerId)) {
-            playerInputService.beginStorageMatrixUntapChoice(gameData, activePlayerId);
-            invalidateForAllPlayers(gameData);
-            return;
-        } else {
-            java.util.Optional<com.github.laxika.magicalvibes.model.effect.StaticOrbEffect> untapRestriction =
-                    untapStepService.bindingUntapRestriction(gameData, activePlayerId);
-            if (untapRestriction.isPresent()) {
-                com.github.laxika.magicalvibes.model.effect.StaticOrbEffect effect = untapRestriction.get();
-                playerInputService.beginStaticOrbUntapChoice(gameData, activePlayerId,
-                        untapStepService.staticOrbUntapCandidates(gameData, activePlayerId, effect),
-                        effect.maxUntap(), effect.filter());
-                invalidateForAllPlayers(gameData);
-                return;
-            }
-            untapStepService.untapPermanents(gameData, activePlayerId);
-        }
-
-        if (!gameData.pendingMayAbilities.isEmpty()) {
-            playerInputService.processNextMayAbility(gameData);
-            return;
-        }
-        completeTurnAdvance(gameData);
+        untapAndBeginTurn(gameData, untapStepService.playersSkipUntapStepApplies(gameData)
+                || applyQueuedUntapStepSkip(gameData));
     }
 
     /**
@@ -555,16 +531,25 @@ public class TurnProgressionService {
         gameData.turnRecords.untapStepSkipped = skipUntapStep;
         gameData.captureTurnStartSnapshot();
 
+        untapAndBeginTurn(gameData, skipUntapStep || staticallySkipped);
+    }
+
+    /**
+     * The active player's untap step, up to the turn's first priority. A choice about it (Storage Matrix, Static Orb, a
+     * permanent that may stay tapped) pauses it; the choice's answer goes on from there.
+     */
+    private void untapAndBeginTurn(GameData gameData, boolean skipUntapStep) {
+        UUID activePlayerId = gameData.activePlayerId;
         // Savor the Moment (extra-turn flag) or Sands of Time (global static): skip the entire
         // untap step — no phasing, no Storage Matrix / Static Orb choice — but summoning sickness
         // still clears.
-        if (skipUntapStep || staticallySkipped) {
-            untapStepService.untapPermanents(gameData, nextActive, null, true);
+        if (skipUntapStep) {
+            untapStepService.untapPermanents(gameData, activePlayerId, null, true);
         } else {
             // Storage Matrix: pause the untap step so the active player chooses artifact/creature/land
             // before untapping. The choice handler resumes via resumeStorageMatrixUntap.
-            if (untapStepService.phaseThenCheckStorageMatrixRestriction(gameData, nextActive)) {
-                playerInputService.beginStorageMatrixUntapChoice(gameData, nextActive);
+            if (untapStepService.phaseThenCheckStorageMatrixRestriction(gameData, activePlayerId)) {
+                playerInputService.beginStorageMatrixUntapChoice(gameData, activePlayerId);
                 invalidateForAllPlayers(gameData);
                 return;
             }
@@ -573,17 +558,17 @@ public class TurnProgressionService {
             // cap of the matching permanents to untap. The choice handler resumes via
             // resumeStaticOrbUntap.
             java.util.Optional<com.github.laxika.magicalvibes.model.effect.StaticOrbEffect> untapRestriction =
-                    untapStepService.bindingUntapRestriction(gameData, nextActive);
+                    untapStepService.bindingUntapRestriction(gameData, activePlayerId);
             if (untapRestriction.isPresent()) {
                 com.github.laxika.magicalvibes.model.effect.StaticOrbEffect effect = untapRestriction.get();
-                playerInputService.beginStaticOrbUntapChoice(gameData, nextActive,
-                        untapStepService.staticOrbUntapCandidates(gameData, nextActive, effect),
+                playerInputService.beginStaticOrbUntapChoice(gameData, activePlayerId,
+                        untapStepService.staticOrbUntapCandidates(gameData, activePlayerId, effect),
                         effect.maxUntap(), effect.filter());
                 invalidateForAllPlayers(gameData);
                 return;
             }
 
-            untapStepService.untapPermanents(gameData, nextActive);
+            untapStepService.untapPermanents(gameData, activePlayerId);
         }
 
         // Process pending may-not-untap choices before continuing turn
@@ -820,25 +805,17 @@ public class TurnProgressionService {
         }
     }
 
-    /** Restarts the current turn from its untap step after a turn-start snapshot was restored. */
-    public void restartTurnFromBeginning(GameData gameData) {
+    /**
+     * Begins the current turn at its untap step: one that restarts, after its turn-start snapshot was restored, or the
+     * first turn of a restarted game, in which permanents are already on the battlefield (CR 728.4).
+     */
+    private void beginTurnAtUntapStep(GameData gameData) {
         gameData.currentStep = TurnStep.UNTAP;
         gameData.resetPriorityToActivePlayer();
         gameData.interaction.clearAwaitingInput();
         gameData.captureTurnStartSnapshot();
-
-        if (gameData.turnRecords.untapStepSkipped || untapStepService.playersSkipUntapStepApplies(gameData)) {
-            untapStepService.untapPermanents(gameData, gameData.activePlayerId, null, true);
-        } else {
-            untapStepService.untapPermanents(gameData, gameData.activePlayerId);
-        }
-
-        if (!gameData.pendingMayAbilities.isEmpty()) {
-            playerInputService.processNextMayAbility(gameData);
-            return;
-        }
-
-        completeTurnAdvance(gameData);
+        untapAndBeginTurn(gameData, gameData.turnRecords.untapStepSkipped
+                || untapStepService.playersSkipUntapStepApplies(gameData));
     }
 
     public void handleCombatResult(CombatResult result, GameData gameData) {
@@ -854,6 +831,11 @@ public class TurnProgressionService {
     public void resolveAutoPass(GameData gameData) {
         if (gameData.waitingForSubgame) return;
         if (finishParkedCombatDamage(gameData)) return;
+        if (gameData.turnRecords.untapStepPending && !gameData.interaction.isAwaitingInput()
+                && gameData.pendingMayAbilities.isEmpty()) {
+            gameData.turnRecords.untapStepPending = false;
+            beginTurnAtUntapStep(gameData);
+        }
         // Process pending may abilities before auto-passing (e.g. attack-triggered "you may" effects)
         // Only when the stack is empty — otherwise stack items (e.g. Time Stop) must resolve first
         if (gameData.stack.isEmpty() && !gameData.pendingMayAbilities.isEmpty()

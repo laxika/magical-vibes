@@ -106,35 +106,57 @@ import com.github.laxika.magicalvibes.model.filter.PermanentAttackedThisTurnPred
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
+import static com.github.laxika.magicalvibes.model.Survives.Restart.GAME;
+import static com.github.laxika.magicalvibes.model.Survives.Restart.TURN;
+
 @InCopies(InCopies.Treatment.COPIED)
 public class GameData {
 
+    @Survives(value = {TURN, GAME}, why = "The session and its other games go on.")
     @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "The copy is put into a session of its own.")
     public GameSession session = new GameSession(this);
+    @Survives(value = {TURN, GAME}, why = "The session and its other games go on.")
     public boolean subgameRequested;
+    @Survives(value = {TURN, GAME}, why = "The session and its other games go on.")
     public boolean waitingForSubgame;
+    @Survives(value = {TURN, GAME}, why = "The session and its other games go on.")
     public final List<PendingAncestorTransfer> pendingAncestorTransfers = new ArrayList<>();
     // Physical cards also remain in the subgame while an interaction temporarily holds them.
+    @Survives(value = {TURN, GAME}, why = "Which cards this subgame was given does not change.")
     public final Map<UUID, Card> subgameCards = new HashMap<>();
+    @Survives(value = TURN, why = "They belong to the game above the subgame that is being played.")
     public final List<StackEntry> suspendedZoneTriggers = new ArrayList<>();
 
+    @Survives(value = {TURN, GAME}, why = "The session goes on at the same table.")
     public final UUID id;
+    @Survives(value = {TURN, GAME}, why = "The session goes on at the same table.")
     public final String gameName;
+    @Survives(value = {TURN, GAME}, why = "The session goes on at the same table.")
     public final UUID createdByUserId;
+    @Survives(value = {TURN, GAME}, why = "The session goes on at the same table.")
     public final String createdByUsername;
+    @Survives(value = GAME, why = "The effect that restarts the game sets it.")
     public volatile GameStatus status;
     /** "All Random" game mode: every player is dealt a randomly generated deck. */
+    @Survives(value = GAME, why = "The same players play the new game with the same decks (CR 728.1, 728.2).")
     public volatile boolean allRandom;
+    @Survives(value = GAME, why = "The effect that restarts the game sets it.")
     public com.github.laxika.magicalvibes.model.planar.PlanechaseState planechase;
     /** For an {@link #allRandom} game: the set code the random decks draw from, or {@code null} for all sets. */
+    @Survives(value = GAME, why = "The same players play the new game with the same decks (CR 728.1, 728.2).")
     public volatile String randomSetCode;
+    @Survives(value = GAME, why = "The same players play the new game with the same decks (CR 728.1, 728.2).")
     public final Set<UUID> playerIds = ConcurrentHashMap.newKeySet();
     /** The players in turn order; {@link #reverseTurnOrder()} changes it during the game. See {@link #seatingOrder()}. */
+    @Survives(value = GAME, why = "The same players play the new game with the same decks (CR 728.1, 728.2).")
     public final List<UUID> orderedPlayerIds = Collections.synchronizedList(new ArrayList<>());
     /** Whether {@link #orderedPlayerIds} currently runs against the order the players were seated in. */
     public volatile boolean turnOrderReversed;
+    @Survives(value = GAME, why = "The same players play the new game with the same decks (CR 728.1, 728.2).")
     public final List<String> playerNames = Collections.synchronizedList(new ArrayList<>());
+    @Survives(value = GAME, why = "The same players play the new game with the same decks (CR 728.1, 728.2).")
     public final Map<UUID, String> playerIdToName = new ConcurrentHashMap<>();
+    @Survives(value = GAME, why = "The same players play the new game with the same decks (CR 728.1, 728.2).")
     public final Map<UUID, String> playerDeckChoices = new ConcurrentHashMap<>();
     /** Counters retained by a card-specific zone-change ability while the card is off the battlefield. */
     public final Map<UUID, Map<CounterType, Integer>> countersPreservedAcrossZoneChanges =
@@ -145,6 +167,8 @@ public class GameData {
      * Rules events the trigger pipeline hasn't taken yet, and what describing zone changes needs (see
      * {@link RulesEventLog}). The zone lists below report every card added to them here.
      */
+    @Survives(value = {TURN, GAME},
+            why = "The batch the restart is part of is still open. A restarted turn puts the log back itself.")
     public final RulesEventLog rulesEvents = new RulesEventLog(this::rulesEventBatchClosed,
             this::causingControllerId, this::turnStamp);
     /**
@@ -164,20 +188,25 @@ public class GameData {
      * Bumped by {@link #beginTurnRecords} as each turn's records begin; every rules event batch is stamped with it as
      * it closes, so a batch closed in an earlier turn is not drained into this turn's history.
      */
+    @Survives(value = GAME,
+            why = "It only ever counts up, so an event of the old game never counts as one of a turn of the new game.")
     private volatile long turnSerial;
     /**
      * Test-only watcher of rules events and of the triggered abilities put toward the stack (the rules event recorder);
      * {@code null} in real games and never copied into simulations.
      */
+    @Survives(value = {TURN, GAME}, why = "It is part of how the game is run.")
     @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "A test fixture that watches the real game only.")
     public RulesObserver rulesObserver;
     /** The engine's trigger pipeline, handed every rules event batch as it closes; set at game setup. */
+    @Survives(value = {TURN, GAME}, why = "It is part of how the game is run.")
     private transient volatile BiConsumer<GameData, RulesEventBatch> rulesEventListener;
     /**
      * The engine's stack door for a triggered ability held in {@link #pendingManaAbilityTriggers} with its mode and
      * targets unchosen ({@link StackEntry#isHeldUnchosen()}): it chooses them as the ability goes on the stack
      * (CR 603.3c, 603.3d). Set at game setup.
      */
+    @Survives(value = {TURN, GAME}, why = "It is part of how the game is run.")
     private transient volatile BiConsumer<GameData, StackEntry> heldTriggerDoor;
     /**
      * The record of a trigger event on its way to the triggered ability it belongs to: the entry the ability's
@@ -192,9 +221,11 @@ public class GameData {
     /** The record each queued interaction took from the hand, by the interaction's identity. */
     private final IdentityHashMap<PendingInteraction, StackEntry> queuedTriggerRecords = new IdentityHashMap<>();
     /** How many collectors are routing an ability right now ({@link #beginTriggerRouting}). */
+    @Survives(value = {TURN, GAME}, why = "The effect that restarts it is still resolving.")
     @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "Only set during one engine call, which takes no copy.")
     private int triggerRoutingDepth;
     /** Whether the collector now routing an ability has handed off its record. */
+    @Survives(value = {TURN, GAME}, why = "The effect that restarts it is still resolving.")
     @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "Only set during one engine call, which takes no copy.")
     private boolean triggerRecordHandedOff;
     /**
@@ -202,6 +233,7 @@ public class GameData {
      * routing an ability did so without having handed off the ability's record. {@code null} in real games; the test
      * fixtures set one that fails the test for such a collector.
      */
+    @Survives(value = {TURN, GAME}, why = "It is part of how the game is run.")
     @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "A test fixture that watches the real game only.")
     public transient BiConsumer<PendingInteraction, Boolean> interactionWithoutTriggerRecord;
     /**
@@ -209,6 +241,7 @@ public class GameData {
      * record of an ability removed for want of a legal choice (CR 603.3d), or of a route that reached the stack
      * before its record was in hand. {@code null} in real games; the test fixtures' audit sets one.
      */
+    @Survives(value = {TURN, GAME}, why = "It is part of how the game is run.")
     @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "A test fixture that watches the real game only.")
     public transient java.util.function.Consumer<StackEntry> triggerRecordLeftBehind;
     public final Map<UUID, List<Card>> playerDecks = new LibraryMap();
@@ -217,6 +250,7 @@ public class GameData {
     /** Physical card identities that began in each player's starting deck. */
     public final Map<UUID, Set<UUID>> startingDeckCardIds = new ConcurrentHashMap<>();
     /** Cards owned by each player that began outside the game, such as a sideboard. */
+    @Survives(value = GAME, why = "The same players play the new game with the same decks (CR 728.1, 728.2).")
     public final Map<UUID, List<Card>> playerSideboards = new ConcurrentHashMap<>();
     public final Map<UUID, List<Card>> playerHands = new CommanderHandMap();
     public final Map<UUID, Integer> mulliganCounts = new ConcurrentHashMap<>();
@@ -231,6 +265,7 @@ public class GameData {
     /** Stable identities for the currently open pregame decisions. */
     public final Map<UUID, UUID> playerMulliganDecisionIds = new ConcurrentHashMap<>();
     public final Map<UUID, UUID> playerBottomDecisionIds = new ConcurrentHashMap<>();
+    @Survives(value = {TURN, GAME}, why = "The log tells the whole match.")
     public final List<GameLogEntry> gameLog = Collections.synchronizedList(new ArrayList<>());
     public UUID startingPlayerId;
     public TurnStep currentStep;
@@ -259,6 +294,8 @@ public class GameData {
     public UUID lastNormalTurnPlayerId;
     /** Whether the draw step most recently entered was skipped, so it offers no priority window (rule 500.11). */
     public boolean drawStepSkippedThisStep;
+    @Survives(value = {TURN, GAME},
+            why = "It only ever counts up, so what an earlier number was given to is never confused with something later.")
     public long nextExtraTurnSequence = 1;
     /**
      * Number of turns each player has taken so far this game, including the turn currently in progress
@@ -269,8 +306,10 @@ public class GameData {
     public GameEventFact.GameResult gameResult;
     public UUID winnerPlayerId;
     /** Players who have lost a game in the current match. */
+    @Survives(value = {TURN, GAME}, why = "It is about the match.")
     public final Set<UUID> playersWhoLostGameThisMatch = ConcurrentHashMap.newKeySet();
     /** Creature types replaced for the rest of the match by revealed errata sources (Ruff, Underdog Champ). */
+    @Survives(value = {TURN, GAME}, why = "It is about the match.")
     public final Map<CardSubtype, CardSubtype> matchCreatureTypeErrata = new ConcurrentHashMap<>();
     public final Set<UUID> priorityPassedBy = ConcurrentHashMap.newKeySet();
     /**
@@ -529,18 +568,21 @@ public class GameData {
      *  not how long they stay out — that hold is a floating {@code PhasedOutHeldEffect} with its own duration. */
     public final Map<UUID, Set<UUID>> permanentsPhasedOutBySource = new ConcurrentHashMap<>();
     public final Map<UUID, ManaPool> playerManaPools = new ConcurrentHashMap<>();
+    @Survives(value = {TURN, GAME}, why = "It is a player's setting.")
     public final Map<UUID, Set<TurnStep>> playerAutoStopSteps = new ConcurrentHashMap<>();
     /**
      * Players who let the game put their simultaneous triggered abilities on the stack in the order
      * they triggered instead of being asked for an order (CR 603.3b leaves the order to the player), and
      * likewise the spell copies one effect puts on the stack at once under their control.
      */
+    @Survives(value = {TURN, GAME}, why = "It is a player's setting.")
     public final Set<UUID> playersAutoOrderingTriggers = ConcurrentHashMap.newKeySet();
     /**
      * Player ids controlled by an AI opponent. Auto-pass must always hand these players a
      * priority window whenever they can act (so the AI can respond at instant speed), whereas
      * human players are auto-passed through any step outside their configured auto-stop set.
      */
+    @Survives(value = {TURN, GAME}, why = "It is a player's setting.")
     public final Set<UUID> aiPlayerIds = ConcurrentHashMap.newKeySet();
     public final Map<UUID, Integer> playerLifeTotals = new ConcurrentHashMap<>();
     public final Map<UUID, Integer> playerPoisonCounters = new ConcurrentHashMap<>();
@@ -667,6 +709,8 @@ public class GameData {
             Collections.synchronizedList(new ArrayList<>());
     /** Number of times each card has entered a hand through {@link #addCardToHand}. A card that returns to hand is a new object (CR 400.7), so a delayed effect that refers to an earlier hand entry checks this version. */
     public final Map<UUID, Long> handEntryVersions = new ConcurrentHashMap<>();
+    @Survives(value = {TURN, GAME},
+            why = "It only ever counts up, so what an earlier number was given to is never confused with something later.")
     private long graveyardEntryVersion;
     /** Cards in each player's command zone (CR 903.6). Used by Eminence and similar command-zone abilities. */
     public final Map<UUID, List<Card>> playerCommandZones = new CommandZoneMap();
@@ -684,12 +728,16 @@ public class GameData {
     @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "A cache, rebuilt as it is read.")
     private final Map<UUID, Permanent> faceUpSchemeSourceViews = new ConcurrentHashMap<>();
     /** Cards currently designated as each player's commander, including commanders on the battlefield. */
+    @Survives(value = GAME,
+            why = "A commander stays its deck's commander, with the color chosen for it (CR 728.5a, 903.4b).")
     public final Map<UUID, List<Card>> playerCommanders = new ConcurrentHashMap<>();
     /**
      * The color chosen before the game began for each commander that {@linkplain Card#choosesColorAsCommander() has such
      * a choice}, by card identity (CR 903.4b). It belongs to that card, so a copy of it has no chosen color (CR 707.6);
      * read it through {@link #colorsOf} and {@link #colorIdentityOf}.
      */
+    @Survives(value = GAME,
+            why = "A commander stays its deck's commander, with the color chosen for it (CR 728.5a, 903.4b).")
     public final Map<UUID, CardColor> commanderColorChoices = new ConcurrentHashMap<>();
     /** Commander tax by card identity. */
     public final Map<UUID, Integer> commanderTaxByCardId = new ConcurrentHashMap<>();
@@ -890,6 +938,7 @@ public class GameData {
      * {@code null} between resolutions. A delayed triggered ability made while it resolves, by code that isn't
      * handed its stack entry, takes it as its source and controller (CR 603.7d).
      */
+    @Survives(value = {TURN, GAME}, why = "The effect that restarts it is still resolving.")
     public StackEntry resolvingEntry;
 
     /**
@@ -901,7 +950,9 @@ public class GameData {
         return resolvingEntry != null || pendingEffectResolutionEntry != null;
     }
 
+    @Survives(value = TURN, why = "The effect that restarts it is still resolving.")
     public StackEntry pendingEffectResolutionEntry;
+    @Survives(value = TURN, why = "The effect that restarts it is still resolving.")
     public int pendingEffectResolutionIndex;
     /**
      * How many stack objects have begun to resolve this game: the identity of the resolution in progress, or of the
@@ -909,6 +960,8 @@ public class GameData {
      * ({@code DelayedReferents#madeByResolution}), so the delayed triggered ability one resolution creates (CR 603.7a)
      * is told from the one another resolution of the same source creates.
      */
+    @Survives(value = {TURN, GAME},
+            why = "It only ever counts up, so what an earlier number was given to is never confused with something later.")
     public long resolutionOrdinal;
     /**
      * The resolutions parked while a nested one runs, innermost first: an optional action a resolving spell or
@@ -916,6 +969,7 @@ public class GameData {
      * on what. {@code entry} resumes at {@code index} once {@code nested} has finished, also when the nested
      * resolution stopped for an answer in between ({@code EffectResolutionService.resolveNestedInParkedResolution}).
      */
+    @Survives(value = TURN, why = "The effect that restarts it is still resolving.")
     public final Deque<ParkedResolution> parkedOuterResolutions = new ArrayDeque<>();
 
     /**
@@ -941,8 +995,10 @@ public class GameData {
     public final Map<UUID, Integer> additionalVotesTaken = new ConcurrentHashMap<>();
     public PendingReverseMiracleSearch pendingReverseMiracleSearch;
     /** CR 603.5 — set when a MayEffect is encountered during stack resolution, cleared after player responds. */
+    @Survives(value = TURN, why = "The effect that restarts it is still resolving.")
     public boolean resolvingMayEffectFromStack;
     /** CR 603.5 — stores the player's response to a resolution-time MayEffect (true=accepted, false=declined, null=no pending choice). */
+    @Survives(value = TURN, why = "The effect that restarts it is still resolving.")
     public Boolean resolvedMayAccepted;
     /**
      * The resolving entry that waits for a card its effect has its controller choose from a graveyard as it resolves
@@ -950,6 +1006,7 @@ public class GameData {
      * the choice's handler records the card on it and resumes it. Never a target: an ability's targets are chosen as
      * it is put on the stack (CR 603.3d).
      */
+    @Survives(value = TURN, why = "The effect that restarts it is still resolving.")
     public StackEntry resolvedMayTargetingEntry;
     public Integer chosenXValue;
     /**
@@ -999,6 +1056,7 @@ public class GameData {
      * Set by handlers that drive a multi-step, self-continuing flow through an interaction whose
      * completion is not itself an X-value choice (e.g. the each-player discard-then-draw of Flux).
      */
+    @Survives(value = TURN, why = "The effect that restarts it is still resolving.")
     public boolean rerunCurrentEffectAfterInteraction;
     /**
      * CR 704.3 / 104.3b — while a stack entry's effect list is being resolved (including across an
@@ -1009,6 +1067,7 @@ public class GameData {
      * if a later effect restores them. Cleared and checked once when the outermost effect resolution
      * finishes. Managed only by {@code EffectResolutionService}.
      */
+    @Survives(value = {TURN, GAME}, why = "The effect that restarts it is still resolving.")
     public boolean deferPlayerLossCheck;
     /**
      * Reentrancy depth of {@code EffectResolutionService.resolveEffectsFrom}. Some handlers resolve
@@ -1016,6 +1075,7 @@ public class GameData {
      * outermost frame (depth 0) finalizes {@link #deferPlayerLossCheck}, so a nested completion
      * does not prematurely re-enable the loss check for the enclosing resolution.
      */
+    @Survives(value = {TURN, GAME}, why = "The effect that restarts it is still resolving.")
     public int effectResolutionDepth;
     /** Progress state for Flux's "each player discards any number, then draws that many" flow. */
     public final EachPlayerRummageState eachPlayerRummage = new EachPlayerRummageState();
@@ -1104,8 +1164,10 @@ public class GameData {
     /** Cards whose ownership changed during this game (Tempest Efreet's ante exchange, a card cast
      *  from another player's sideboard), mapped to their current owner. A frozen {@link Card} keeps its stamped owner, so this record overrides
      *  it; read it through {@link #ownerOf(Card)}. */
+    @Survives(value = GAME, why = "Who owns a card does not change (CR 728.2).")
     public final Map<UUID, UUID> cardOwnerOverrides = new ConcurrentHashMap<>();
     /** Set while a resolving Do-Over spell is replacing the current turn state. */
+    @Survives(value = TURN, why = "The effect that restarts it is still resolving.")
     public boolean restartTurnRequested;
     /**
      * Unified queue of pending player interactions (decisions awaiting player input).
@@ -1218,6 +1280,7 @@ public class GameData {
         return currentStep == TurnStep.DECLARE_BLOCKERS || currentStep == TurnStep.COMBAT_DAMAGE
                 || currentStep == TurnStep.END_OF_COMBAT && combatRecords.declareBlockersStep;
     }
+    @Survives(value = GAME, why = "The same players play the new game with the same decks (CR 728.1, 728.2).")
     public UUID draftId;
     public final Deque<LibraryBottomReorderRequest> pendingLibraryBottomReorders = new ArrayDeque<>();
     /** The next permanent-auction pick, held while an as-enters choice or Aura host choice for the previous pick is answered. */
@@ -2032,31 +2095,38 @@ public class GameData {
      * them keeping the card) can be asked about before anything happens, and the effect resolved
      * again once its controller answers. The first removal attempt clears it.
      */
+    @Survives(value = TURN, why = "The effect that restarts it is still resolving.")
     public boolean deathReplacementsCanRerunEffect;
     /**
      * {@code true} while the resolving effect's handler has changed nothing since it began or since its last
      * coin-flip checkpoint, so a coin flip Krark's Thumb replaces can stop it while the flipping player chooses which
      * results to ignore. Each coin-flip call of the handler consumes it; a checkpoint reopens it.
      */
+    @Survives(value = TURN, why = "The effect that restarts it is still resolving.")
     public boolean coinFlipChoicesCanRerunEffect;
     /**
      * The coin flips the resolving effect made since it began or since its last coin-flip checkpoint, in order,
      * while a Krark's Thumb result may still stop it; the effect resolved again reads them back instead of flipping.
      */
+    @Survives(value = TURN, why = "The effect that restarts it is still resolving.")
     public final List<RecordedCoinFlip> recordedCoinFlips = new ArrayList<>();
     /**
      * The answer to Pokey, the Scallywagg's "you may instead roll a d20" question that stopped the resolving effect, kept
      * until the effect resolved again reads it for that same flip; {@code null} when no such answer is waiting.
      */
+    @Survives(value = TURN, why = "The effect that restarts it is still resolving.")
     public Boolean pokeyReplacementAnswer;
     /** How many of {@link #recordedCoinFlips} the current run of the resolving effect has read back so far. */
+    @Survives(value = TURN, why = "The effect that restarts it is still resolving.")
     public int replayedCoinFlips;
     /**
      * The resolving effect whose handler resumes at coin-flip checkpoints, or {@code null}. Only that effect's own
      * checkpoints reopen the Krark's Thumb choice window; an effect it dispatches sees a different value.
      */
+    @Survives(value = TURN, why = "The effect that restarts it is still resolving.")
     public CardEffect coinFlipCheckpointEffect;
     /** Where {@link #coinFlipCheckpointEffect} resumes when resolved again after a Krark's Thumb choice. */
+    @Survives(value = TURN, why = "The effect that restarts it is still resolving.")
     public int coinFlipResumePoint;
     /**
      * A player's answer whose completion flips a coin before changing anything else and was stopped by a Krark's Thumb
@@ -2064,6 +2134,7 @@ public class GameData {
      * chosen, the same answer is completed again and its flips read {@link #recordedCoinFlips} back. {@code null} when
      * no completion is waiting.
      */
+    @Survives(value = TURN, why = "The effect that restarts it is still resolving.")
     public CoinFlipChoiceReplay pendingCoinFlipChoiceReplay;
 
     /** A player's answer to complete again once the Krark's Thumb results its coin flips asked about are chosen. */
@@ -2074,11 +2145,13 @@ public class GameData {
      * pending departure batch, or {@code null}. Only that step's own departure may pause: a handler it dispatches
      * for a nested effect, or a second departure of the same step, sees a different value (CR 608.2c).
      */
+    @Survives(value = TURN, why = "The effect that restarts it is still resolving.")
     public CardEffect stepDepartureEffect;
     /**
      * Death replacements chosen before the resolving effect is resolved again, by dying permanent.
      * The rerun consumes them as its deaths happen; whatever is left is dropped when the rerun ends.
      */
+    @Survives(value = TURN, why = "The effect that restarts it is still resolving.")
     public final Map<UUID, MoveOutcome> chosenDeathReplacementsForRerun =
             new ConcurrentHashMap<>();
     /**
@@ -2087,6 +2160,7 @@ public class GameData {
      * every such answer is in, the same answer is completed again and its deaths consume
      * {@link #chosenDeathReplacementsForRerun}. {@code null} when no completion is waiting.
      */
+    @Survives(value = TURN, why = "The effect that restarts it is still resolving.")
     public DeathReplacementChoiceReplay pendingDeathReplacementChoiceReplay;
 
     /** A player's answer to complete again once the death replacements it asked about are chosen. */
@@ -2713,6 +2787,7 @@ public class GameData {
      * determine causation for effects like Sacred Ground that care whether a permanent left the
      * battlefield because of "a spell or ability an opponent controls".
      */
+    @Survives(value = {TURN, GAME}, why = "The effect that restarts it is still resolving.")
     public UUID currentlyResolvingControllerId;
 
     /**
@@ -2796,6 +2871,7 @@ public class GameData {
 
     /** When true, this GameData is an MCTS simulation copy — suppress all external side effects
      *  (broadcasting, session messages, registry mutations, logging). */
+    @Survives(value = {TURN, GAME}, why = "It is part of how the game is run.")
     @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "Says that the game is a copy.")
     public boolean simulation;
 
@@ -2806,14 +2882,21 @@ public class GameData {
      * AI seats are never registered as transport consumers, so marking them would silently suppress
      * every human projection (see {@code GameEventProjectionSubscriber}).
      */
+    @Survives(value = {TURN, GAME}, why = "It is part of how the game is run.")
     public boolean alwaysOfferPriorityWindows;
 
     /**
      * Monotonic metadata for transport-independent domain events. Both counters are advanced only
      * by the engine's outermost mutation coordinator while holding this GameData's monitor.
      */
+    @Survives(value = {TURN, GAME},
+            why = "It only ever counts up, so what an earlier number was given to is never confused with something later.")
     private long domainActionSequence;
+    @Survives(value = {TURN, GAME},
+            why = "It only ever counts up, so what an earlier number was given to is never confused with something later.")
     private long domainEventSequence;
+    @Survives(value = {TURN, GAME},
+            why = "It only ever counts up, so what an earlier number was given to is never confused with something later.")
     private long domainStateVersion;
 
     /**
@@ -2862,6 +2945,8 @@ public class GameData {
     /** Monotonic CR 613.7 timestamp source. Advanced via {@link #nextTimestamp()} whenever a
      *  permanent enters a battlefield, an Aura/Equipment becomes attached (CR 613.7e), or a
      *  resolving spell/ability creates a continuous effect. Never reset during a game. */
+    @Survives(value = {TURN, GAME},
+            why = "It only ever counts up, so what an earlier number was given to is never confused with something later.")
     public long timestampCounter;
 
     /** Timestamp boundary separating floating effects created before the current upkeep from
@@ -2988,18 +3073,40 @@ public class GameData {
             return false;
         }
         // Snapshots are shared read-only by simulations; restore from a fresh mutable copy.
-        restoreMutableStateFrom(snapshot.simulationFrameCopy());
-        turnStartSnapshot = null;
+        GameData fresh = snapshot.simulationFrameCopy();
+        restoreStateFrom(fresh, TURN);
+        restoreObjectState(rulesEvents, fresh.rulesEvents);
         return true;
     }
 
-    private void restoreMutableStateFrom(GameData snapshot) {
-        // Refilling the zone lists moves no card; the rules event log is restored from the snapshot afterwards.
+    /**
+     * Ends the game and makes this the state of a new one for the same players (CR 728.1): nothing is kept but what
+     * says it {@link Survives} a restarted game. The new game has no cards yet: the caller, which knows them all
+     * (CR 728.2), gives them back to the players.
+     *
+     * @param exempt the exiled cards that stay in exile through the restart (CR 728.5)
+     */
+    public void restartGame(Collection<Card> exempt) {
+        if (turnOrderReversed) {
+            // A new game's turn order is the default one again (CR 103.1).
+            reverseTurnOrder();
+        }
+        Set<UUID> exemptIds = exempt.stream().map(Card::getId).collect(Collectors.toSet());
+        GameData fresh = new GameData(id, gameName, createdByUserId, createdByUsername);
+        fresh.rulesEvents.suppress();
+        exiledCards.stream().filter(exiled -> exemptIds.contains(exiled.card().getId()))
+                .forEach(exiled -> fresh.exiledCards.add(
+                        new ExiledCardEntry(exiled.card(), exiled.ownerId(), null, false, fresh.turnNumber)));
+        restoreStateFrom(fresh, GAME);
+    }
+
+    private void restoreStateFrom(GameData snapshot, Survives.Restart restart) {
+        // Refilling the zone lists moves no card.
         rulesEvents.suppress();
         try {
             for (java.lang.reflect.Field field : GameData.class.getDeclaredFields()) {
                 if (java.lang.reflect.Modifier.isStatic(field.getModifiers())
-                        || preservedDuringTurnRestart(field.getName())) {
+                        || survives(field, restart)) {
                     continue;
                 }
                 field.setAccessible(true);
@@ -3012,34 +3119,15 @@ public class GameData {
                 }
             }
         } catch (IllegalAccessException e) {
-            throw new IllegalStateException("Could not restore the turn-start snapshot", e);
+            throw new IllegalStateException("Could not restart the " + restart, e);
         } finally {
             rulesEvents.resume();
         }
-        restoreObjectState(rulesEvents, snapshot.rulesEvents);
     }
 
-    private static boolean preservedDuringTurnRestart(String fieldName) {
-        return switch (fieldName) {
-            case "session", "subgameRequested", "waitingForSubgame", "pendingAncestorTransfers",
-                    "subgameCards", "suspendedZoneTriggers", "turnStartSnapshot", "gameLog", "playersWhoLostGameThisMatch", "matchCreatureTypeErrata", "timestampCounter",
-                    "nextExtraTurnSequence", "graveyardEntryVersion",
-                    "domainActionSequence", "domainEventSequence", "domainStateVersion",
-                    "currentlyResolvingControllerId", "pendingEffectResolutionEntry", "resolvingEntry",
-                    "pendingEffectResolutionIndex", "resolutionOrdinal", "parkedOuterResolutions",
-                    "resolvingMayEffectFromStack",
-                    "resolvedMayAccepted", "resolvedMayTargetingEntry",
-                    "rerunCurrentEffectAfterInteraction", "deathReplacementsCanRerunEffect", "stepDepartureEffect",
-                    "coinFlipChoicesCanRerunEffect", "recordedCoinFlips", "replayedCoinFlips", "pokeyReplacementAnswer",
-                    "coinFlipCheckpointEffect", "coinFlipResumePoint", "pendingCoinFlipChoiceReplay",
-                    "chosenDeathReplacementsForRerun", "pendingDeathReplacementChoiceReplay",
-                    "deferPlayerLossCheck",
-                    "effectResolutionDepth", "restartTurnRequested", "simulation",
-                    "triggerRoutingDepth", "triggerRecordHandedOff", "interactionWithoutTriggerRecord",
-                    "triggerRecordLeftBehind",
-                    "alwaysOfferPriorityWindows", "rulesEvents", "rulesObserver" -> true;
-            default -> false;
-        };
+    private static boolean survives(java.lang.reflect.Field field, Survives.Restart restart) {
+        Survives survives = field.getAnnotation(Survives.class);
+        return survives != null && List.of(survives.value()).contains(restart);
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
@@ -3061,9 +3149,9 @@ public class GameData {
         return value instanceof UUID || value instanceof String || value instanceof Number
                 || value instanceof Boolean || value instanceof Character || value.getClass().isEnum()
                 || value.getClass().getPackageName().startsWith("java.")
-                // A lambda or method reference holds no game state of its own; one bound to this game (the
+                // A lambda, method reference or proxy holds no game state of its own; one bound to this game (the
                 // interaction state's trigger record callbacks) stays bound to it.
-                || value.getClass().isHidden();
+                || value.getClass().isHidden() || java.lang.reflect.Proxy.isProxyClass(value.getClass());
     }
 
     private static void restoreObjectState(Object currentValue, Object snapshotValue) {
@@ -7288,12 +7376,6 @@ public class GameData {
     private record WaitingDepartureBatch(long batchId, Map<UUID, DepartureSnapshot> snapshots) {
     }
 
-    /** The game restarts: the held cards are in the new game's libraries, and what they left in is over. */
-    public void forgetHeldMoves() {
-        heldMoves.clear();
-        waitingDepartureBatches.clear();
-    }
-
     /** Matches the batches that waited for held permanents, now that every one has arrived. */
     public void matchArrivedDepartures() {
         List<WaitingDepartureBatch> waiting = List.copyOf(waitingDepartureBatches);
@@ -7679,7 +7761,9 @@ public class GameData {
     public CastSource castSourceOf(UUID playerId) {
         return playerId.equals(castSourcePlayerId) ? castSource : null;
     }
+    @Survives(value = GAME, why = "The same players play the new game with the same decks (CR 728.1, 728.2).")
     public DeckFormat format = DeckFormat.CASUAL;
+    @Survives(value = GAME, why = "The same players play the new game with the same decks (CR 728.1, 728.2).")
     public final Map<UUID, DeckDefinition> acceptedDecks = new ConcurrentHashMap<>();
     public final Map<UUID, Map<UUID, Integer>> commanderDamageReceived = new ConcurrentHashMap<>();
     public int startingLife() { return format.startingLife(); }
@@ -9541,22 +9625,6 @@ public class GameData {
                 exiledCards.set(positions.get(i), pile.get(i));
             }
         }
-    }
-
-    /** Removes source tracking from exile entries (sets sourcePermanentId to null). Used by Karn restart. */
-    public void clearAllSourceTracking() {
-        expireFloatingEffects(fe -> fe.effect() instanceof ExilePlayPermissionEffect
-                && Duration.WHILE_SOURCE_CONTROLLED.equals(fe.duration()));
-        List<ExiledCardEntry> updated = new ArrayList<>();
-        var it = exiledCards.iterator();
-        while (it.hasNext()) {
-            ExiledCardEntry e = it.next();
-            if (e.sourcePermanentId() != null) {
-                it.remove();
-                updated.add(e.withSource(null, null));
-            }
-        }
-        exiledCards.addAll(updated);
     }
 
     /**

@@ -1,9 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.CombatRecords;
 import com.github.laxika.magicalvibes.model.PendingKarnRestart;
-import com.github.laxika.magicalvibes.model.PendingKnowledgePoolCast;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -11,13 +8,13 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaPool;
-import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.KarnRestartGameEffect;
 import com.github.laxika.magicalvibes.model.event.GameEventAudience;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.PhysicalCards;
 import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,7 +25,9 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Slf4j
 @Component
@@ -60,7 +59,7 @@ public class KarnRestartGameEffectHandler implements NormalEffectHandlerBean {
                     ((com.github.laxika.magicalvibes.model.effect.BombardmentEffect) bombardment.effect()).originalCards());
         }
 
-        // Step 1: Collect non-Aura permanent cards exiled with Karn
+        // Non-Aura permanent cards exiled with Karn
         List<Card> karnExiledCards = new ArrayList<>();
         if (sourcePermanentId != null) {
             List<Card> pool = gameData.getCardsExiledWith(sourcePermanentId, entry.getCard());
@@ -79,182 +78,59 @@ public class KarnRestartGameEffectHandler implements NormalEffectHandlerBean {
         log.info("Game {} - {} restarts the game with Karn Liberated ({} cards saved)",
                 gameData.id, controllerName, karnExiledCards.size());
 
-        // Step 2: Gather all non-token cards from all zones for each player into their library.
-        // First, collect owned battlefield cards for each player (must happen before clearing
-        // battlefields so stolen creature lookup works across all controllers).
-        Map<UUID, List<Card>> ownedBattlefieldCards = new HashMap<>();
+        // All cards involved in the game are involved in the new one, in whichever zone, phased-out permanents
+        // included (CR 728.2). Those Karn exempts are not in their owners' decks (CR 728.5).
+        Map<UUID, Card> cards = PhysicalCards.collect(gameData);
+        Map<UUID, UUID> owners = new HashMap<>();
+        cards.values().forEach(card -> {
+            UUID owner = gameData.ownerOf(card);
+            owners.put(card.getId(), owner != null ? owner : PhysicalCards.ownerByZone(gameData, card));
+        });
+        Map<UUID, List<Card>> commandZones = new HashMap<>();
+        gameData.playerCommandZones.forEach((playerId, zone) -> commandZones.put(playerId, List.copyOf(zone)));
+
+        gameData.restartGame(karnExiledCards);
+
+        karnExiledCards.forEach(card -> cards.remove(card.getId()));
         for (UUID playerId : gameData.orderedPlayerIds) {
-            List<Card> owned = new ArrayList<>();
-            for (UUID ctrlId : gameData.orderedPlayerIds) {
-                List<Permanent> bf = gameData.playerBattlefields.get(ctrlId);
-                if (bf == null) continue;
-                for (Permanent perm : bf) {
-                    if (!perm.getCard().isToken()) {
-                        UUID ownerId = perm.getOriginalCard().getOwnerId();
-                        if (ownerId == null) {
-                            ownerId = gameData.stolenCreatures.getOrDefault(perm.getId(), ctrlId);
-                        }
-                        if (ownerId.equals(playerId)) {
-                            owned.add(perm.getOriginalCard());
-                        }
-                    }
+            List<Card> deck = new ArrayList<>(cards.values().stream()
+                    .filter(card -> playerId.equals(owners.get(card.getId()))).toList());
+            List<Card> commandZone = new ArrayList<>(commandZones.getOrDefault(playerId, List.of()));
+            for (Card commander : gameData.playerCommanders.getOrDefault(playerId, List.of())) {
+                gameData.commanderTaxByCardId.put(commander.getId(), 0);
+                // Each player puts their commander into the command zone before they shuffle (CR 903.6).
+                if (deck.removeIf(card -> card.getId().equals(commander.getId()))) {
+                    commandZone.add(commander);
                 }
             }
-            ownedBattlefieldCards.put(playerId, owned);
-        }
+            Set<UUID> startingDeck = ConcurrentHashMap.newKeySet();
+            deck.forEach(card -> startingDeck.add(card.getId()));
+            commandZone.forEach(card -> startingDeck.add(card.getId()));
+            gameData.startingDeckCardIds.put(playerId, startingDeck);
+            gameData.startingDeckSizes.put(playerId,
+                    deck.size() + (int) commandZone.stream().filter(card -> gameData.isCommander(card.getId())).count());
 
-        // Clear all battlefields now that ownership has been resolved
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            List<Permanent> bf = gameData.playerBattlefields.get(playerId);
-            if (bf != null) bf.clear();
-        }
-
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            List<Card> allCards = new ArrayList<>();
-
-            // From deck
-            List<Card> deck = gameData.playerDecks.get(playerId);
-            if (deck != null) {
-                allCards.addAll(deck);
-                deck.clear();
-            }
-
-            // From hand
-            List<Card> hand = gameData.playerHands.get(playerId);
-            if (hand != null) {
-                allCards.addAll(hand);
-                hand.clear();
-            }
-
-            // From graveyard
-            List<Card> graveyard = gameData.playerGraveyards.get(playerId);
-            if (graveyard != null) {
-                allCards.addAll(graveyard);
-                graveyard.clear();
-            }
-
-            // From exile
-            List<Card> exile = gameData.getPlayerExiledCards(playerId);
-            // Remove cards that Karn is keeping — they stay in exile
-            List<Card> exileToReturn = new ArrayList<>(exile);
-            exileToReturn.removeAll(karnExiledCards);
-            allCards.addAll(exileToReturn);
-            // Remove the non-Karn cards from the unified exile list
-            for (Card c : exileToReturn) {
-                gameData.removeFromExile(c.getId());
-            }
-
-            // Held outside every zone
-            gameData.heldMoves.stream().filter(held -> held.ownerId().equals(playerId))
-                    .forEach(held -> allCards.add(held.card()));
-
-            // From battlefield (already collected above)
-            allCards.addAll(ownedBattlefieldCards.get(playerId));
-
-            // Remove Karn's saved cards from the pool (they stay in exile)
-            allCards.removeAll(karnExiledCards);
-
-            // Shuffle into library
-            Collections.shuffle(allCards);
-            deck = gameData.playerDecks.get(playerId);
-            if (deck == null) {
-                deck = Collections.synchronizedList(new ArrayList<>());
-                gameData.playerDecks.put(playerId, deck);
-            }
-            deck.addAll(allCards);
-        }
-
-        // Step 3: Clear all game state. The turn's records ("this turn", "last turn", the turn history) are begun
-        // anew as the new game's first turn starts (GameData.beginGameRecords), after Karn's cards enter.
-        gameData.stack.clear();
-        gameData.forgetHeldMoves();
-        gameData.clearAllSourceTracking();
-        gameData.stolenCreatures.clear();
-        gameData.expireFloatingEffects(floating -> true);
-        gameData.scheduledFloatingEffects.clear();
-        gameData.exileReturnOnPermanentLeave.clear();
-        gameData.pendingMayAbilities.clear();
-        gameData.clearPendingInteractions(PermanentChoiceContext.AttackTriggerTarget.class);
-        gameData.clearPendingInteractions(PermanentChoiceContext.EntersTriggerTarget.class);
-        gameData.clearPendingInteractions(PermanentChoiceContext.TriggeredModalTrigger.class);
-        gameData.emblems.clear();
-        gameData.ringStates.clear();
-        gameData.extraTurns.clear();
-        gameData.currentExtraTurn = null;
-        gameData.lastNormalTurnPlayerId = null;
-        gameData.pendingLibraryBottomReorders.clear();
-        gameData.legacyChosenWordsByCardId.clear();
-        gameData.playersWhoCastFirstSpellInGame.clear();
-        gameData.activeAdditionalCountersForEnchantmentCreatureEntryBatch.clear();
-        gameData.resetPriorityToActivePlayer();
-        // The restarted game ended (CR 728.1): no delayed triggered ability of it lasts into the new one.
-        gameData.temporaryGlobalTriggeredAbilities.clear();
-        gameData.activatedAbilityUsesThisGame.clear();
-        gameData.zoneObjectAbilityUsesThisGame.clear();
-        gameData.nonPrintedAbilityUseKeys.clear();
-        gameData.permanentsThatHaveDealtDamage.clear();
-        gameData.permanentsThatHaveDealtCombatDamage.clear();
-        gameData.damageRecipientsBySource.clear();
-        gameData.combatRecords = new CombatRecords();
-        gameData.playersAttemptedDrawFromEmptyLibrary.clear();
-
-        gameData.pendingEffectResolutionEntry = null;
-        gameData.pendingEffectResolutionIndex = 0;
-        gameData.chosenXValue = null;
-        gameData.pendingDividedDamageTargetId = null;
-        gameData.pendingActivation = null;
-        gameData.clearPendingInteractions(PendingKnowledgePoolCast.class);
-        gameData.pendingAttackingCopyOpponents.clear();
-        gameData.pendingAttackingCopyChoices.clear();
-        gameData.discardCausedByOpponent = false;
-        gameData.pendingETBDamageAssignments = Map.of();
-
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            gameData.playerLifeTotals.put(playerId, 20);
-            gameData.playerPoisonCounters.put(playerId, 0);
+            Collections.shuffle(deck);
+            gameData.playerDecks.put(playerId, deck);
+            gameData.playerCommandZones.put(playerId, commandZone);
+            gameData.playerHands.put(playerId, new ArrayList<>());
+            gameData.playerGraveyards.put(playerId, new ArrayList<>());
+            gameData.playerBattlefields.put(playerId, gameData.newBattlefieldList());
             gameData.playerManaPools.put(playerId, new ManaPool());
-
-            if (gameData.playerBattlefields.get(playerId) == null) {
-                gameData.playerBattlefields.put(playerId, gameData.newBattlefieldList());
-            }
+            gameData.playerLifeTotals.put(playerId, gameData.startingLife());
+            drawOpeningHand(gameData, playerId);
         }
 
-        gameData.pendingRevealedPowerCostCards.clear();
-
-        gameData.interaction.clearAwaitingInput();
-        gameData.turnNumber = 1;
-        gameData.turnsTakenByPlayer.clear();
-
-        // Step 4: Each player draws 7 cards (CR 726 — pregame procedure)
-        gameData.playersAttemptedDrawFromEmptyLibrary.clear();
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            List<Card> deck = gameData.playerDecks.get(playerId);
-            int toDraw = Math.min(7, deck.size());
-            if (toDraw < 7) {
-                gameData.playersAttemptedDrawFromEmptyLibrary.add(playerId);
-            }
-            for (int i = 0; i < toDraw; i++) {
-                gameData.addCardToHand(playerId, deck.removeFirst());
-            }
-            String drawLog = gameData.playerIdToName.get(playerId) + " draws 7 cards.";
-            gameLogService.append(gameData, GameLog.text(drawLog));
-        }
-
-        // Step 5: Controller goes first (CR 726)
+        // CR 728.1a
         gameData.startingPlayerId = controllerId;
 
-        // Step 6: Enter mulligan phase. After mulligans complete, Karn's exiled cards
-        // will be put onto the battlefield (handled by MulliganService.startGame).
+        // Karn's cards enter once the pregame procedure is complete (CR 728.4): MulliganService.continueStartGame.
         gameData.queueInteraction(new PendingKarnRestart(karnExiledCards, controllerId));
 
         for (UUID playerId : gameData.orderedPlayerIds) {
             gameData.mulliganCounts.put(playerId, 0);
             gameData.playerMulliganDecisionIds.put(playerId, UUID.randomUUID());
         }
-        gameData.playerKeptHand.clear();
-        gameData.playerNeedsToBottom.clear();
-        gameData.playerBottomedBeforeKeeping.clear();
-        gameData.playerBottomDecisionIds.clear();
         if (gameData.planechase != null) planechaseService.restart(gameData);
         gameData.status = GameStatus.MULLIGAN;
 
@@ -277,5 +153,18 @@ public class KarnRestartGameEffectHandler implements NormalEffectHandlerBean {
                             GameEventFact.DecisionKind.MULLIGAN),
                     GameEventAudience.player(playerId));
         }
+    }
+
+    /** Draws {@code playerId}'s first seven cards; a player who has fewer loses in the first upkeep (CR 728.3). */
+    private void drawOpeningHand(GameData gameData, UUID playerId) {
+        List<Card> deck = gameData.playerDecks.get(playerId);
+        int toDraw = Math.min(7, deck.size());
+        if (toDraw < 7) {
+            gameData.playersAttemptedDrawFromEmptyLibrary.add(playerId);
+        }
+        for (int i = 0; i < toDraw; i++) {
+            gameData.addCardToHand(playerId, deck.removeFirst());
+        }
+        gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(playerId) + " draws 7 cards."));
     }
 }

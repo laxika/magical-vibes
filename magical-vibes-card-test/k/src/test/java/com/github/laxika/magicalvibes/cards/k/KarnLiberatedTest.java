@@ -6,10 +6,17 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.d.DiregrafGhoul;
+import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
+import com.github.laxika.magicalvibes.cards.s.SoulWarden;
+import com.github.laxika.magicalvibes.cards.s.SteamVents;
+import com.github.laxika.magicalvibes.cards.s.StigmaLasher;
 import com.github.laxika.magicalvibes.cards.b.Batterskull;
 import com.github.laxika.magicalvibes.cards.m.MutagenicGrowth;
 import com.github.laxika.magicalvibes.cards.n.NumbingDose;
 import com.github.laxika.magicalvibes.cards.p.PorcelainLegionnaire;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.rules.EntryHistory;
@@ -41,11 +48,16 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.DayNight;
+import com.github.laxika.magicalvibes.model.DeckFormat;
 import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 
 @CardUsed({KarnLiberated.class, GrizzlyBears.class, Forest.class})
@@ -343,6 +355,263 @@ class KarnLiberatedTest extends BaseCardTest {
             // The restarted game ended (CR 728.1); the new one has none of its delayed abilities.
             assertThat(gd.status).isEqualTo(GameStatus.MULLIGAN);
             assertThat(gd.temporaryGlobalTriggeredAbilities).isEmpty();
+        }
+
+        @Test
+        @DisplayName("A phased-out permanent's card is in its owner's deck in the new game")
+        void restartReturnsPhasedOutPermanents() {
+            Permanent karn = addReadyKarn(player1);
+            karn.setCounterCount(CounterType.LOYALTY, 14);
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            gd.playerBattlefields.get(player2.getId()).remove(bears);
+            gd.phasedOutPermanents.computeIfAbsent(player2.getId(), id -> new ArrayList<>()).add(bears);
+
+            harness.activateAbility(player1, 0, 2, null, null);
+            harness.passBothPriorities();
+
+            // Phased-out permanents are involved in the new game (CR 728.2).
+            assertThat(gd.phasedOutPermanents.values()).allMatch(List::isEmpty);
+            assertThat(handAndLibrary(player2)).contains(bears.getCard());
+        }
+
+        @Test
+        @DisplayName("A spell on the stack as the game restarts is in its owner's deck in the new game")
+        void restartReturnsSpellsOnTheStack() {
+            Permanent karn = addReadyKarn(player1);
+            karn.setCounterCount(CounterType.LOYALTY, 14);
+            GrizzlyBears bears = new GrizzlyBears();
+            bears.setOwnerId(player2.getId());
+            harness.activateAbility(player1, 0, 2, null, null);
+            gd.stack.addFirst(new StackEntry(bears, player2.getId()));
+
+            harness.passBothPriorities();
+
+            assertThat(gd.status).isEqualTo(GameStatus.MULLIGAN);
+            assertThat(gd.stack).isEmpty();
+            assertThat(handAndLibrary(player2)).contains(bears);
+        }
+
+        @Test
+        @DisplayName("Players keep no counters, designations or other effects of the restarted game")
+        void restartForgetsWhatPlayersHad() {
+            Permanent karn = addReadyKarn(player1);
+            karn.setCounterCount(CounterType.LOYALTY, 14);
+            gd.playerPoisonCounters.put(player2.getId(), 3);
+            gd.playerEnergyCounters.put(player2.getId(), 4);
+            gd.playerExperienceCounters.put(player2.getId(), 5);
+            gd.playerRadCounters.put(player2.getId(), 6);
+            gd.playersWithCityBlessing.add(player2.getId());
+            gd.monarchPlayerId = player2.getId();
+            gd.initiativePlayerId = player2.getId();
+            gd.dayNight = DayNight.NIGHT;
+
+            harness.activateAbility(player1, 0, 2, null, null);
+            harness.passBothPriorities();
+            harness.skipMulligan();
+
+            // "Players won't have any counters or emblems they had in the original game" (Karn Liberated's rulings).
+            assertThat(gd.playerPoisonCounters.getOrDefault(player2.getId(), 0)).isZero();
+            assertThat(gd.playerEnergyCounters.getOrDefault(player2.getId(), 0)).isZero();
+            assertThat(gd.playerExperienceCounters.getOrDefault(player2.getId(), 0)).isZero();
+            assertThat(gd.playerRadCounters.getOrDefault(player2.getId(), 0)).isZero();
+            assertThat(gd.playersWithCityBlessing).isEmpty();
+            assertThat(gd.monarchPlayerId).isNull();
+            assertThat(gd.initiativePlayerId).isNull();
+            assertThat(gd.dayNight).isNotEqualTo(DayNight.NIGHT);
+        }
+
+        @Test
+        @DisplayName("In a Commander game each commander starts in the command zone, without tax or damage dealt, at 40 life")
+        void restartedCommanderGame() {
+            gd.format = DeckFormat.COMMANDER;
+            Permanent karn = addReadyKarn(player1);
+            karn.setCounterCount(CounterType.LOYALTY, 14);
+            GrizzlyBears commander = new GrizzlyBears();
+            commander.setOwnerId(player2.getId());
+            gd.addCommander(player2.getId(), commander);
+            gd.commanderTaxByCardId.put(commander.getId(), 4);
+            gd.commanderDamageReceived.put(player1.getId(),
+                    new ConcurrentHashMap<>(Map.of(commander.getId(), 9)));
+            harness.addToBattlefield(player2, commander);
+
+            harness.activateAbility(player1, 0, 2, null, null);
+            harness.passBothPriorities();
+            harness.skipMulligan();
+
+            // CR 903.6, 903.7 and Karn Liberated's rulings.
+            assertThat(gd.playerCommandZones.get(player2.getId())).containsExactly(commander);
+            assertThat(handAndLibrary(player2)).doesNotContain(commander);
+            assertThat(gd.commanderTaxByCardId.get(commander.getId())).isZero();
+            assertThat(gd.commanderDamageReceived).isEmpty();
+            harness.assertLife(player1, 40);
+            harness.assertLife(player2, 40);
+        }
+
+        @Test
+        @DisplayName("A commander exiled with Karn enters the battlefield and stays its deck's commander")
+        void restartWithExiledCommander() {
+            gd.format = DeckFormat.COMMANDER;
+            Permanent karn = addReadyKarn(player1);
+            karn.setCounterCount(CounterType.LOYALTY, 14);
+            GrizzlyBears commander = new GrizzlyBears();
+            commander.setOwnerId(player2.getId());
+            gd.addCommander(player2.getId(), commander);
+            gd.addToExile(player2.getId(), commander, karn.getId());
+            harness.runStateBasedActions();
+            // Its owner leaves it in exile.
+            harness.handleMayAbilityChosen(player2, false);
+
+            harness.activateAbility(player1, 0, 2, null, null);
+            harness.passBothPriorities();
+            harness.skipMulligan();
+
+            // CR 728.5a: it doesn't begin the new game in the command zone.
+            harness.assertOnBattlefield(player1, "Grizzly Bears");
+            assertThat(gd.playerCommandZones.get(player2.getId())).doesNotContain(commander);
+            assertThat(gd.isCommander(commander.getId())).isTrue();
+        }
+
+        @Test
+        @DisplayName("The player who restarted the game takes the first turn, and the turn order is the default one again")
+        void restartingPlayerStartsInDefaultTurnOrder() {
+            List<UUID> seats = List.copyOf(gd.seatingOrder());
+            Permanent karn = addReadyKarn(player2);
+            karn.setCounterCount(CounterType.LOYALTY, 14);
+            gd.reverseTurnOrder();
+
+            harness.activateAbility(player2, 0, 2, null, null);
+            harness.passBothPriorities();
+            harness.skipMulligan();
+
+            // CR 728.1a, 103.1.
+            assertThat(gd.startingPlayerId).isEqualTo(player2.getId());
+            assertThat(gd.activePlayerId).isEqualTo(player2.getId());
+            assertThat(gd.turnOrderReversed).isFalse();
+            assertThat(gd.orderedPlayerIds).isEqualTo(seats);
+        }
+
+        @Test
+        @CardUsed({DiregrafGhoul.class})
+        @DisplayName("A permanent that entered tapped untaps in the first turn's untap step")
+        void karnsCardUntapsInTheFirstUntapStep() {
+            restartWithKarnsCard(new DiregrafGhoul());
+
+            assertThat(findPermanent(player1, "Diregraf Ghoul").isTapped()).isFalse();
+        }
+
+        @Test
+        @CardUsed({SteamVents.class})
+        @DisplayName("A choice made as a card enters comes before the first untap step")
+        void karnsLandAsksItsChoiceBeforeTheUntapStep() {
+            restartWithKarnsCard(new SteamVents());
+
+            harness.handleMayAbilityChosen(player1, false);
+
+            harness.assertLife(player1, 20);
+            assertThat(findPermanent(player1, "Steam Vents").isTapped()).isFalse();
+            assertThat(gd.currentStep).isNotEqualTo(TurnStep.UNTAP);
+        }
+
+        @Test
+        @CardUsed({SoulWarden.class})
+        @DisplayName("Cards left in exile enter at the same time and see each other enter")
+        void karnsCardsEnterTogether() {
+            restartWithKarnsCard(new SoulWarden(), new SoulWarden());
+            resolveAllTriggers();
+
+            harness.assertLife(player1, 22);
+        }
+
+        @Test
+        @CardUsed({JaceBeleren.class})
+        @DisplayName("A planeswalker left in exile enters with its loyalty")
+        void karnsPlaneswalkerEntersWithLoyalty() {
+            restartWithKarnsCard(new JaceBeleren());
+
+            assertThat(findPermanent(player1, "Jace Beleren").getCounterCount(CounterType.LOYALTY)).isEqualTo(3);
+        }
+
+        @Test
+        @CardUsed({LlanowarElves.class})
+        @DisplayName("Creatures left in exile can attack and use {T} abilities in the first turn")
+        void karnsCreaturesHaveNoSummoningSickness() {
+            restartWithKarnsCard(new LlanowarElves());
+            Permanent elves = findPermanent(player1, "Llanowar Elves");
+            int index = gd.playerBattlefields.get(player1.getId()).indexOf(elves);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.clearPriorityPassed();
+
+            harness.activateAbility(player1, index, null, null);
+            assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
+
+            elves.untap();
+            declareAttackers(List.of(index));
+            harness.assertLife(player2, 19);
+        }
+
+        @Test
+        @CardUsed({StigmaLasher.class})
+        @DisplayName("An effect for the rest of the game ends with the restarted game")
+        void restartEndsRestOfGameEffects() {
+            Permanent lasher = addCreatureReady(player2, new StigmaLasher());
+            declareAttackers(player2, List.of(gd.playerBattlefields.get(player2.getId()).indexOf(lasher)));
+            resolveAllTriggers();
+            int damaged = gd.getLife(player1.getId());
+            harness.inMutationScope(() -> harness.getLifeSupport().applyGainLife(gd, player1.getId(), 3));
+            harness.assertLife(player1, damaged);
+            LastTurnFixtures.endTurn(gd);
+            Permanent karn = addReadyKarn(player1);
+            karn.setCounterCount(CounterType.LOYALTY, 14);
+
+            harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(karn), 2, null, null);
+            harness.passBothPriorities();
+            harness.skipMulligan();
+
+            harness.inMutationScope(() -> harness.getLifeSupport().applyGainLife(gd, player1.getId(), 3));
+            harness.assertLife(player1, 23);
+        }
+
+        @Test
+        @DisplayName("A card brought in from outside the game is in the deck of the player who brought it")
+        void restartKeepsCardsBroughtIntoTheGame() {
+            Permanent karn = addReadyKarn(player1);
+            karn.setCounterCount(CounterType.LOYALTY, 14);
+            GrizzlyBears brought = new GrizzlyBears();
+            brought.setOwnerId(player1.getId());
+            gd.bringIntoGame(brought, player2.getId());
+            harness.addToBattlefield(player2, brought);
+
+            harness.activateAbility(player1, 0, 2, null, null);
+            harness.passBothPriorities();
+
+            // CR 728.2, 108.3.
+            assertThat(handAndLibrary(player2)).contains(brought);
+            assertThat(handAndLibrary(player1)).doesNotContain(brought);
+        }
+
+        /** Exiles {@code cards} with Karn's second ability, restarts the game and begins the new one. */
+        private void restartWithKarnsCard(Card... cards) {
+            Permanent karn = addReadyKarn(player1);
+            for (Card card : cards) {
+                karn.setCounterCount(CounterType.LOYALTY, 6);
+                Permanent exiled = harness.addToBattlefieldAndReturn(player2, card);
+                if (card.getLoyalty() != null) {
+                    exiled.setCounterCount(CounterType.LOYALTY, card.getLoyalty());
+                }
+                harness.activateAbility(player1, 0, 1, null, exiled.getId());
+                harness.passBothPriorities();
+                LastTurnFixtures.endTurn(gd);
+            }
+            karn.setCounterCount(CounterType.LOYALTY, 14);
+            harness.activateAbility(player1, 0, 2, null, null);
+            harness.passBothPriorities();
+            harness.skipMulligan();
+        }
+
+        private List<Card> handAndLibrary(Player player) {
+            List<Card> cards = new ArrayList<>(gd.playerHands.get(player.getId()));
+            cards.addAll(gd.playerDecks.get(player.getId()));
+            return cards;
         }
 
         @Test

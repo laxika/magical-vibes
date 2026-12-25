@@ -480,3 +480,14 @@ should be two.
 **Needs.** An amount "the number of players dealt damage by this event", recorded on the stack entry by
 `DamageDealtTriggers.put` from the match's hits, read by both effects. Test: Zombies deal two opponents combat damage at
 once; the controller draws two cards and discards two.
+
+## 35. A restarted game includes the players who had already left
+
+**Found:** 2026-12-25, restarted game (R90); read from the code, not run.
+
+A restarted game is played by the players who were in the game when it ended (CR 728.1), and a player who left takes the cards they own
+with them (CR 800.4a). `KarnRestartGameEffectHandler` rebuilds zones, draws a hand and asks for a mulligan for every one of
+`GameData.orderedPlayerIds`, a player who lost or conceded before the restart included.
+
+**Needs.** The players still in the game. Test: with three players, one concedes, another restarts the game with Karn Liberated; the new
+game has two players and none of the third's cards.

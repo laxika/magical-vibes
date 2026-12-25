@@ -108,6 +108,20 @@ final class SimulationCopyProbe {
         return problems;
     }
 
+    /** Gives {@code field} of {@code owner} a value no default has: one of two, by {@code variant}. */
+    static void fill(Field field, Object owner, int variant) throws ReflectiveOperationException {
+        field.setAccessible(true);
+        new SimulationCopyProbe(variant, new Exceptions(ignored -> false, ignored -> false)).populate(field, owner, 0);
+    }
+
+    /** Where {@code field} of {@code first} differs from that of {@code second}, or {@code null} if nowhere. */
+    static String fieldDifference(Field field, Object first, Object second, Exceptions exceptions)
+            throws IllegalAccessException {
+        field.setAccessible(true);
+        return new SimulationCopyProbe(0, exceptions)
+                .fieldDifference(field, first, second, field.getName(), new IdentityHashMap<>());
+    }
+
     /** Where {@code game} differs from {@code copy}, made of it earlier, or {@code null} if nowhere. */
     static String difference(Object game, Object copy, Exceptions exceptions) {
         return new SimulationCopyProbe(0, exceptions).difference(game, copy, game.getClass().getSimpleName(),
@@ -527,6 +541,9 @@ final class SimulationCopyProbe {
     private static Type argument(Type type, int index) {
         if (type instanceof ParameterizedType parameterized && index < parameterized.getActualTypeArguments().length) {
             return parameterized.getActualTypeArguments()[index];
+        }
+        if (type instanceof Class<?> plain && plain.getGenericSuperclass() instanceof ParameterizedType parent) {
+            return argument(parent, index);
         }
         throw new IllegalArgumentException("No type argument " + index + " on " + type);
     }

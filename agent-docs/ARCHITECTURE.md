@@ -126,6 +126,11 @@ Why: a field skips timestamp order (CR 613.7) and needs its own expiry at every 
 Owner: `StateCopier`, `InCopies`, `SimulationCopyCompletenessTest`.
 Why: AI simulations run on copies; shared mutable state leaks a simulated move into the real game.
 
+### New game state starts anew with a restarted turn or game
+`GameData.restoreTurnStartSnapshot` (a restarted turn) and `GameData.restartGame` (CR 728) reset every `GameData` field: to its value as the turn began, or to a new game's. A field that keeps its value through one of them says so with `@Survives` and `why`; never clear fields one by one. What a restarted game keeps is the players, who owns which card and which cards are commanders; the cards themselves are gathered with `PhysicalCards.collect` before the restart.
+Owner: `Survives`, `KarnRestartGameEffectHandler`, `RestartedStateTest`.
+Why: a list of fields to clear is forgotten by the next field, and the new game then inherits counters, designations or effects of the old one.
+
 ### Thread safety
 `GameData` uses `ConcurrentHashMap`. Every `GameService` command runs through its private `act` (or `actInCombat`), inside the mutation coordinator's action, which holds the `GameData` monitor; the command's guards (status, priority, whose decision it is) are checked there, so a validation check never runs outside the monitor. Queries take a plain `synchronized(gameData)` block. `GameMutationBoundaryRatchetTest` enforces it.
 Owner: `GameService`.

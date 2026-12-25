@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GameStatus;
@@ -25,6 +24,7 @@ import com.github.laxika.magicalvibes.model.effect.ChooseLegacyWordEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.event.GameEventAudience;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
+import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
 import lombok.RequiredArgsConstructor;
@@ -38,7 +38,6 @@ import java.util.List;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
-import com.github.laxika.magicalvibes.model.CounterType;
 
 /**
  * Runs the pregame mulligan process (CR 103.5).
@@ -69,6 +68,7 @@ public class MulliganService {
     private final GameLogService gameLogService;
     private final TurnProgressionService turnProgressionService;
     private final BattlefieldEntryService battlefieldEntryService;
+    private final BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
     private final PlayerInputService playerInputService;
     private final GameMutationCoordinator mutationCoordinator;
 
@@ -451,29 +451,20 @@ public class MulliganService {
         if (karnRestart != null && !karnRestart.cards().isEmpty()) {
             UUID controllerId = karnRestart.controllerId();
             String controllerName = gameData.playerIdToName.get(controllerId);
+            var enterTappedTypes = battlefieldEntryService.snapshotEnterTappedTypes(gameData);
+            List<Permanent> batch = new ArrayList<>();
             for (Card card : karnRestart.cards()) {
-                // The card changes zones: it must leave exile as it hits the battlefield,
-                // or it would exist in both zones at once
                 gameData.removeFromExile(card.getId());
-                Permanent perm = new Permanent(card);
-                perm.setSummoningSick(false);
-                battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, perm);
-
-                if (card.hasType(CardType.PLANESWALKER) && card.getLoyalty() != null) {
-                    perm.setCounterCount(CounterType.LOYALTY, card.getLoyalty());
-                }
-
-                boolean isCreature = card.hasType(CardType.CREATURE);
-                if (isCreature) {
-                    battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, controllerId, card, null, false);
-                } else {
-                    battlefieldEntryService.processCreatureETBEffects(gameData, controllerId, card, null, false);
-                }
-
+                Permanent permanent = new Permanent(card, Zone.EXILE);
+                battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, permanent,
+                        enterTappedTypes, batch);
+                batch.add(permanent);
                 gameLogService.append(gameData, GameLog.textCardText(controllerName + " puts " , card, " onto the battlefield (Karn Liberated)."));
                 log.info("Game {} - {} puts {} onto the battlefield from Karn's exile",
                         gameData.id, controllerName, card.getName());
             }
+            // Every one is on the battlefield before any enters ability looks at them (CR 603.6a).
+            battlefieldEntryBatchSupport.processEntries(gameData, batch);
         }
         gameData.clearPendingInteractions(PendingKarnRestart.class);
 
@@ -491,12 +482,17 @@ public class MulliganService {
         List<Card> handAtTurnStart = gameData.playerHands.get(gameData.activePlayerId);
         gameData.turnRecords.handSizeAtTurnStart.put(gameData.activePlayerId,
                 handAtTurnStart == null ? 0 : handAtTurnStart.size());
-        gameData.captureTurnStartSnapshot();
 
         String logEntry1 = "Mulligan phase complete!";
         String logEntry2 = "Turn 1 begins. " + gameData.playerIdToName.get(gameData.activePlayerId) + "'s turn.";
         gameLogService.append(gameData, GameLog.text(logEntry1));
-        gameLogService.append(gameData, GameLog.text(logEntry2));
+        if (karnRestart != null) {
+            // Its permanents untap in the first turn's untap step (CR 502.3), once the choices made as they enter are.
+            gameData.turnRecords.untapStepPending = true;
+        } else {
+            gameData.captureTurnStartSnapshot();
+            gameLogService.append(gameData, GameLog.text(logEntry2));
+        }
 
         invalidateForAllPlayers(gameData);
 

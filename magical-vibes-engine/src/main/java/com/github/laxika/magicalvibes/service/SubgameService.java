@@ -143,7 +143,7 @@ public class SubgameService {
             while (session.depth() > 0) session.pop();
             return;
         }
-        Map<UUID, Card> cards = collectCards(child);
+        Map<UUID, Card> cards = PhysicalCards.collect(child);
         Map<UUID, List<Card>> outside = new HashMap<>();
         List<Card> planar = new ArrayList<>();
         mutations.mutate(child, () -> {
@@ -164,7 +164,7 @@ public class SubgameService {
                     parent.playerCommandZones.computeIfAbsent(owner, ignored -> new ArrayList<>()).addAll(zone));
             for (Card card : cards.values()) {
                 UUID owner = card.getOwnerId();
-                if (owner == null) owner = findOwner(child, card);
+                if (owner == null) owner = PhysicalCards.ownerByZone(child, card);
                 parent.playerDecks.get(owner).add(card);
             }
             parent.playerDecks.values().forEach(Collections::shuffle);
@@ -205,52 +205,5 @@ public class SubgameService {
         mutations.emit(game, new GameEventFact.ActiveGameChanged(context.sessionId(), game.id,
                 context.activationEpoch(), game.session.depth()), GameEventAudience.allPlayers());
         mutations.invalidateAllPlayerViews(game);
-    }
-
-    /** Enumerates physical cards, including spells retained by asynchronous resolution. */
-    public Map<UUID, Card> collectCards(GameData game) {
-        Map<UUID, Card> cards = new LinkedHashMap<>();
-        java.util.function.Consumer<Card> add = card -> {
-            if (card != null && !card.isToken()) cards.putIfAbsent(card.getId(), card);
-        };
-        game.subgameCards.values().forEach(add);
-        game.playerDecks.values().forEach(zone -> zone.forEach(add));
-        game.playerHands.values().forEach(zone -> zone.forEach(add));
-        game.playerGraveyards.values().forEach(zone -> zone.forEach(add));
-        game.playerIds.forEach(owner -> game.getPlayerExiledCards(owner).forEach(add));
-        game.playerBattlefields.values().forEach(zone -> zone.forEach(permanent -> permanent.cardsLeavingBattlefield().forEach(add)));
-        game.phasedOutPermanents.values().forEach(zone -> zone.forEach(permanent -> permanent.cardsLeavingBattlefield().forEach(add)));
-        game.stack.forEach(entry -> addSpell(entry, add));
-        if (game.pendingEffectResolutionEntry != null) addSpell(game.pendingEffectResolutionEntry, add);
-        game.heldMoves.forEach(held -> add.accept(held.card()));
-        game.playerSideboards.values().forEach(zone -> zone.forEach(card -> cards.remove(card.getId())));
-        game.playerCommandZones.values().forEach(zone -> zone.forEach(card -> cards.remove(card.getId())));
-        return cards;
-    }
-
-    private void addSpell(StackEntry entry, java.util.function.Consumer<Card> add) {
-        if (!entry.isCopy() && !entry.isSpellMovedDuringResolution()
-                && entry.getEntryType() != StackEntryType.ACTIVATED_ABILITY
-                && entry.getEntryType() != StackEntryType.TRIGGERED_ABILITY) add.accept(entry.getPhysicalCard());
-    }
-
-    private UUID findOwner(GameData game, Card card) {
-        for (UUID player : game.orderedPlayerIds) {
-            if (game.playerDecks.getOrDefault(player, List.of()).contains(card)
-                    || game.playerHands.getOrDefault(player, List.of()).contains(card)
-                    || game.playerGraveyards.getOrDefault(player, List.of()).contains(card)
-                    || game.getPlayerExiledCards(player).contains(card)) return player;
-        }
-        for (var zone : java.util.stream.Stream.concat(game.playerBattlefields.entrySet().stream(),
-                game.phasedOutPermanents.entrySet().stream()).toList()) {
-            for (Permanent permanent : zone.getValue()) {
-                if (permanent.cardsLeavingBattlefield().contains(card)) return game.stolenCreatures.getOrDefault(permanent.getId(), zone.getKey());
-            }
-        }
-        for (HeldMove held : game.heldMoves) if (held.card() == card) return held.ownerId();
-        for (StackEntry entry : game.stack) if (entry.getPhysicalCard() == card) return entry.getOwnerId();
-        if (game.pendingEffectResolutionEntry != null && game.pendingEffectResolutionEntry.getPhysicalCard() == card)
-            return game.pendingEffectResolutionEntry.getOwnerId();
-        throw new IllegalStateException("Missing owner for returned subgame card");
     }
 }

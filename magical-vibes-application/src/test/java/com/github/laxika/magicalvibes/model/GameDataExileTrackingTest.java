@@ -78,24 +78,6 @@ class GameDataExileTrackingTest {
     }
 
     @Test
-    @DisplayName("clearAllSourceTracking drops the source link but keeps the face-down status")
-    void clearAllSourceTrackingPreservesFaceDown() {
-        Card hidden = card("Hidden");
-        Card shown = card("Shown");
-        gd.addToExile(ownerId, hidden, sourcePermanentId, true);
-        gd.addToExile(ownerId, shown, sourcePermanentId);
-
-        gd.clearAllSourceTracking();
-
-        ExiledCardEntry hiddenEntry = gd.findExiledCard(hidden.getId());
-        assertThat(hiddenEntry.sourcePermanentId()).isNull();
-        assertThat(hiddenEntry.faceDown()).isTrue();
-        ExiledCardEntry shownEntry = gd.findExiledCard(shown.getId());
-        assertThat(shownEntry.sourcePermanentId()).isNull();
-        assertThat(shownEntry.faceDown()).isFalse();
-    }
-
-    @Test
     @DisplayName("ExileService.exileCardFaceDown records a face-down entry; exileCard stays face up")
     void exileServiceFaceDownVariant() {
         ExileService exileService = new ExileService(mock(GameQueryService.class));
@@ -186,7 +168,7 @@ class GameDataExileTrackingTest {
     }
 
     @Test
-    @DisplayName("Linking, re-associating and clearing an exile keep its copy effect consistent with its source")
+    @DisplayName("Linking and re-associating an exile keep its copy effect consistent with its source")
     void scopeFollowsTheSource() {
         UUID scope = UUID.randomUUID();
         Permanent source = sourceOnBattlefield(scope);
@@ -199,10 +181,6 @@ class GameDataExileTrackingTest {
         gd.linkExiledCardToAbility(exiled.getId(), "imprint");
         gd.recordExiler(exiled.getId(), ownerId);
         assertThat(gd.findExiledCard(exiled.getId()).copyScopeId()).isEqualTo(scope);
-
-        gd.clearAllSourceTracking();
-        assertThat(gd.findExiledCard(exiled.getId()).copyScopeId()).isNull();
-        assertThat(gd.findExiledCard(exiled.getId()).abilityLink()).isEqualTo("imprint");
     }
 
     @Test

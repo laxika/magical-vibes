@@ -194,44 +194,6 @@ test classes by FQCN. Don't commit.
 
 ---
 
-## 90. Per-turn facts are still stored in fields beside the TurnHistory that records them
-
-**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (domain state)
-
-**Problem.** The TurnHistory refactor derived many "this turn" facts from events, but `GameData` still has about 30
-`*ThisTurn` fields and 13 `*LastTurn` / `SinceTheirLastTurn` fields. `Permanent` has about 18 per-turn or per-combat
-fields (`attackedThisTurn`, `attacksThisTurn`, `blockedThisTurn`, `creaturesThatCrewedThisTurn`,
-`timesRegeneratedThisTurn`, `loyaltyActivationsThisTurn`, `chosenModeLabelsThisTurn`,
-`permanentIdsThatDealtDamageThisTurn`, …). They are reset by hand in four places: `GameData.beginTurnRecords` (52 resets),
-`TurnCleanupService.resetEndOfTurnModifiers` (22), `TurnProgressionService` (41) and `KarnRestartGameEffectHandler` (54).
-19 fields that cleanup clears are not cleared by the Karn restart (`spellsGrantedHasteOnEntry`,
-`drawStepFirstDrawTaken`, `conspiredSpellCopyCounts`, …). The Runed Terror split of field state by active player
-(`EndOfTurnStateShare` 248 lines, `EndOfTurnStateField` 80, `Permanent.captureEndOfTurnState`) exists only because these
-are fields; `TurnHistory.endTurnHistoryOf()` already splits events.
-
-**Why it matters.** The same fact is stored twice, as a flag and as an event, and can drift. Every new per-turn fact needs
-a reset at every reset site (cleanup, turn start, Karn restart, sequential phases), against the invariant that lasting
-state isn't a field with a cleanup reset.
-
-**Proposed direction.** Per-turn and per-combat facts become queries over `turnHistory()`. "Last turn" facts read the
-previous turn's history, as `recordSpellCastsAsLastTurn` already does. Remove the fields, their reset lines and the
-`EndOfTurnStateShare` machinery, adding events to `model/rules/` where a fact has none yet. Estimated 1,000–1,500 lines
-removed.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 90: derive the remaining per-turn facts from the TurnHistory. Read AGENTS.md,
-agent-docs/ARCHITECTURE.md and agent-docs/architecture/game-state.md and DOMAIN_EVENTS.md. List every *ThisTurn,
-*LastTurn, per-combat field on GameData and Permanent, which rules event (if any) already records the same fact, and its
-reset sites (beginTurnRecords, TurnCleanupService, TurnProgressionService, KarnRestartGameEffectHandler); check whether the
-fields Karn's restart misses can survive into the new game and add a failing test if one does. Show me the table, then
-migrate fields in batches, adding events where none exists, and finally delete the EndOfTurnStateShare machinery. Run only
-the touched test classes by FQCN. Don't commit.
-```
-
----
-
 ## 94. "This turn" effect records are thin wrappers that float a static effect
 
 **Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (domain state)
@@ -432,13 +394,6 @@ too few samples to name the cause.
 
 **Likely direction:** profile a search with JFR first (a real server's configuration too), then compare with older commits to see
 whether one change did it.
-
----
-
-## 109. A restarted turn is restored field by field with a list of names
-`GameData.restoreMutableStateFrom` walks `GameData`'s fields by reflection and keeps about 45 of them by name (`preservedDuringTurnRestart`), a
-string list nothing checks: a renamed or new field that must survive a restarted turn is silently rolled back. The reason could stand on the field, as
-`@InCopies` does for copies, with a test that every named field exists.
 
 ---
 

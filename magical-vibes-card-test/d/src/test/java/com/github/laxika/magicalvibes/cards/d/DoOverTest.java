@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.s.StaticOrb;
+import java.util.UUID;
 import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
@@ -106,5 +108,29 @@ class DoOverTest extends BaseCardTest {
 
         assertThat(CombatHistory.attacked(gd.turnHistory(), bear.getId())).isFalse();
         assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), bear.getId())).isFalse();
+    }
+
+    @Test
+    @CardUsed({StaticOrb.class})
+    @DisplayName("The restarted turn's untap step asks what untaps under Static Orb")
+    void restartedUntapStepAsksForStaticOrbsChoice() {
+        harness.addToBattlefield(player1, new StaticOrb());
+        List<UUID> bears = List.of(
+                harness.addToBattlefieldAndReturn(player1, new GrizzlyBears()).getId(),
+                harness.addToBattlefieldAndReturn(player1, new GrizzlyBears()).getId(),
+                harness.addToBattlefieldAndReturn(player1, new GrizzlyBears()).getId());
+        bears.forEach(id -> gqs.findPermanentById(gd, id).tap());
+        harness.setHand(player1, List.of(new DoOver()));
+        gd.currentStep = TurnStep.UNTAP;
+        gd.captureTurnStartSnapshot();
+        gd.currentStep = TurnStep.PRECOMBAT_MAIN;
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castAndResolveInstant(player1, 0);
+        harness.handleMultiplePermanentsChosen(player1, bears.subList(0, 2));
+
+        assertThat(bears).extracting(id -> gqs.findPermanentById(gd, id).isTapped())
+                .containsExactly(false, false, true);
     }
 }

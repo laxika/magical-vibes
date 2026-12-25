@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.RestartTurnEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -22,7 +21,6 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class RestartTurnEffectHandler implements NormalEffectHandlerBean {
 
-    private final TurnProgressionService turnProgressionService;
     private final GameLogService gameLogService;
 
     @Override
@@ -56,7 +54,8 @@ public class RestartTurnEffectHandler implements NormalEffectHandlerBean {
                     gameData.exiledCards.add(exiled);
                 }
             }
-            turnProgressionService.restartTurnFromBeginning(gameData);
+            // The untap step may ask a choice, so it waits until this effect has resolved.
+            gameData.turnRecords.untapStepPending = true;
             log.info("Game {} - Restart the turn effect resolved", gameData.id);
         } else {
             log.warn("Game {} - Restart the turn effect resolved without a turn-start snapshot",

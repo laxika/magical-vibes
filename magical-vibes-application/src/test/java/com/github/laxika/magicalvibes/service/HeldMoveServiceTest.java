@@ -189,7 +189,7 @@ class HeldMoveServiceTest extends BaseCardTest {
     void heldCardsAreNotLost() {
         discardBothToMindRot();
         SubgameService subgames = GameTestEngineContext.get().getBean(SubgameService.class);
-        assertThat(subgames.collectCards(gd)).containsKeys(bears.getId(), angel.getId());
+        assertThat(PhysicalCards.collect(gd)).containsKeys(bears.getId(), angel.getId());
 
         var karn = TestStackDoor.triggered(new KarnLiberated(), player1.getId(), "Restart", List.of());
         harness.inMutationScope(() -> {

@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.service.GameService;
 import com.github.laxika.magicalvibes.service.MulliganService;
 import com.github.laxika.magicalvibes.service.StackResolutionService;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
+import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.combat.CombatService;
@@ -96,6 +97,7 @@ class GameLifecycleEventSequenceTest {
                 gameLogs,
                 turns,
                 mock(BattlefieldEntryService.class),
+                mock(BattlefieldEntryBatchSupport.class),
                 mock(PlayerInputService.class),
                 coordinator);
 
