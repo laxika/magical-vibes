@@ -1,11 +1,11 @@
 package com.github.laxika.magicalvibes.cards.g;
 
-import com.github.laxika.magicalvibes.model.effect.DamageCantBePreventedThisTurnEffect;
 import com.github.laxika.magicalvibes.cards.c.Char;
 import com.github.laxika.magicalvibes.cards.f.FieryConclusion;
 import com.github.laxika.magicalvibes.cards.p.Phytohydra;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.effect.DamageCantBePreventedEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -87,7 +87,7 @@ class GhostsOfTheInnocentTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Char()));
         harness.addMana(player2, ManaColor.RED, 3);
         harness.setLife(player1, 20);
-        gd.addShield(new DamageCantBePreventedThisTurnEffect());
+        gd.addShield(new DamageCantBePreventedEffect());
 
         harness.castInstant(player2, 0, player1.getId());
         harness.passBothPriorities();

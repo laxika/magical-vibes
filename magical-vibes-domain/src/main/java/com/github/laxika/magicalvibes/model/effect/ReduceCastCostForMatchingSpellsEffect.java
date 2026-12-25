@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.Zone;
 
 import java.util.Set;
+import java.util.function.UnaryOperator;
 
 /**
  * Reduces cast cost of matching spells by the evaluated amount of generic mana.
@@ -18,7 +19,10 @@ import java.util.Set;
  * {@code plotFromHandOnly} is true, the reduction applies only while plotting a card from hand.
  * When {@code faceDownOnly} is true, the reduction applies only to spells cast face down.
  * The {@code amount} is evaluated against the source permanent, so source-relative amounts
- * ({@code CountersOnSource}) express "for each counter on this creature" wordings.
+ * ({@code CountersOnSource}) express "for each counter on this creature" wordings. Floated on a player by a resolution
+ * ("spells you cast this turn cost {2} less", {@link GrantStaticEffectToPlayerEffect}),
+         the amount is fixed then and the
+ * scope is judged from that player.
  *
  * <p>Examples:
  * <ul>
@@ -35,7 +39,7 @@ public record ReduceCastCostForMatchingSpellsEffect(
         Set<Zone> sourceZones,
         boolean plotFromHandOnly,
         boolean faceDownOnly
-) implements CardEffect {
+) implements AmountsFixedWhenFloatedEffect {
 
     public ReduceCastCostForMatchingSpellsEffect(CardPredicate predicate, DynamicAmount amount,
                                                   CostModificationScope scope, Set<Zone> sourceZones,
@@ -76,5 +80,11 @@ public record ReduceCastCostForMatchingSpellsEffect(
     public ReduceCastCostForMatchingSpellsEffect(CardPredicate predicate, int amount,
                                                   CostModificationScope scope, Zone sourceZone) {
         this(predicate, new Fixed(amount), scope, Set.of(sourceZone), false, false);
+    }
+
+    @Override
+    public CardEffect withAmountsFixed(UnaryOperator<DynamicAmount> fix) {
+        return new ReduceCastCostForMatchingSpellsEffect(predicate, fix.apply(amount), scope, sourceZones,
+                plotFromHandOnly, faceDownOnly);
     }
 }

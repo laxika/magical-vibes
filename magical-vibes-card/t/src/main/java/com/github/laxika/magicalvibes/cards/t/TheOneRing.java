@@ -7,8 +7,9 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
 import com.github.laxika.magicalvibes.model.condition.WasCast;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantProtectionFromEverythingUntilNextTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.PlayerHasProtectionEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -25,7 +26,8 @@ public class TheOneRing extends Card {
     public TheOneRing() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(new WasCast(true)),
-                new GrantProtectionFromEverythingUntilNextTurnEffect());
+                GrantStaticEffectToPlayerEffect.untilYourNextTurn(
+                        new PlayerHasProtectionEffect(PlayerHasProtectionEffect.Quality.EVERYTHING)));
 
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
                 new LoseLifeEffect(new CountersOnSource(CounterType.BURDEN), Subjects.you()));

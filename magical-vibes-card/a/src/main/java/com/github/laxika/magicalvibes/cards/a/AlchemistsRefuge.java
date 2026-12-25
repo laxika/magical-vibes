@@ -5,7 +5,8 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.effect.GrantFlashToSpellsThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantFlashToCardTypeEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 
 import java.util.List;
 
@@ -23,7 +24,7 @@ public class AlchemistsRefuge extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{G}{U}",
-                List.of(new GrantFlashToSpellsThisTurnEffect()),
+                List.of(GrantStaticEffectToPlayerEffect.untilEndOfTurn(new GrantFlashToCardTypeEffect(null))),
                 "{G}{U}, {T}: You may cast spells this turn as though they had flash."
         ));
     }

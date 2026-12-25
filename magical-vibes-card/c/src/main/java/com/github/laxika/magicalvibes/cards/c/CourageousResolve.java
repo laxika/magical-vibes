@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantProtectionFromOpponentsUntilEndOfTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.PlayersCantLoseLifeThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.PlayersCantLoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
@@ -21,7 +21,7 @@ public class CourageousResolve extends Card {
                 .addSpellEffect(new GrantProtectionFromOpponentsUntilEndOfTurnEffect());
         addSpellEffect(new DrawCardEffect());
         addSpellEffect(new ConditionalEffect(new ControllerLifeAtMost(5),
-                new PlayersCantLoseLifeThisTurnEffect(Subjects.you())));
+                GrantStaticEffectToPlayerEffect.untilEndOfTurn(new PlayersCantLoseLifeEffect(Subjects.you()))));
         addSpellEffect(new ConditionalEffect(new ControllerLifeAtMost(5),
                 GrantStaticEffectToPlayerEffect.untilEndOfTurn(new CantLoseGameEffect())));
     }

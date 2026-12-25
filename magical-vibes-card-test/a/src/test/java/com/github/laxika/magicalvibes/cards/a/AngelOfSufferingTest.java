@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.a;
 
-import com.github.laxika.magicalvibes.model.effect.DamageCantBePreventedThisTurnEffect;
 import com.github.laxika.magicalvibes.cards.c.CabarettiInitiate;
 import com.github.laxika.magicalvibes.cards.c.CallInAProfessional;
 import com.github.laxika.magicalvibes.cards.e.Excruciator;
@@ -12,6 +11,7 @@ import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.effect.DamageCantBePreventedEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -80,7 +80,7 @@ class AngelOfSufferingTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.addToBattlefield(player1, new AngelOfSuffering());
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
-        gd.addShield(new DamageCantBePreventedThisTurnEffect());
+        gd.addShield(new DamageCantBePreventedEffect());
         castLightningBoltAtPlayer1();
 
         harness.assertLife(player1, 17);

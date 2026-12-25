@@ -6,10 +6,12 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
-import com.github.laxika.magicalvibes.model.effect.ControlledCreaturesEnterWithAdditionalCountersThisTurnEffect;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.ControlledCreaturesEnterWithAdditionalCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GrantFlashToCardTypeThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantFlashToCardTypeEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
 import java.util.Set;
@@ -24,10 +26,10 @@ public class ArlinnThePacksHope extends Card {
         addActivatedAbility(new ActivatedAbility(
                 +1,
                 List.of(
-                        new GrantFlashToCardTypeThisTurnEffect(CardType.CREATURE,
-                                Duration.UNTIL_YOUR_NEXT_TURN),
-                        new ControlledCreaturesEnterWithAdditionalCountersThisTurnEffect(
-                                1, Duration.UNTIL_YOUR_NEXT_TURN)
+                        GrantStaticEffectToPlayerEffect.untilYourNextTurn(
+                                new GrantFlashToCardTypeEffect(new CardTypePredicate(CardType.CREATURE))),
+                        GrantStaticEffectToPlayerEffect.untilYourNextTurn(
+                                ControlledCreaturesEnterWithAdditionalCountersEffect.forAllCreatures(new Fixed(1)))
                 ),
                 "+1: Until your next turn, you may cast creature spells as though they had flash, "
                         + "and each creature you control enters with an additional +1/+1 counter on it."

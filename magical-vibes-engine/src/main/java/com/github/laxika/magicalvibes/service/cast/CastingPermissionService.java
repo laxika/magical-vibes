@@ -10,8 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.effect.AllowPlayFaceUpCardsFromExileThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.IgnoreSourceAuraEffectsUntilEndOfTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantFlashToCardTypeThisTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantFlashToSpellsThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCreatureToHandAndOwnerCantCastSameNameUntilNextTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardGrantFreePlayUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.SenTripletsUpkeepEffect;
@@ -1434,16 +1432,25 @@ public class CastingPermissionService {
                 && (xValue == 0 || manaCost == null || !manaCost.hasX());
     }
 
+    /**
+     * Whether {@code grant}'s filter matches {@code card} as {@code playerId} would cast it. "You may cast Spirit
+     * spells as though they had flash" is about the spell, which its caster controls whoever owns the card (CR 112.2),
+     * so what reaches "creature spells you control" (Arcane Adaptation) is the caster's; "creature cards you own have
+     * flash" ({@link GrantFlashToCardTypeEffect#grantsKeyword}) is about the card, its owner's.
+     */
+    private boolean flashGrantCovers(GameData gameData, UUID playerId, Card card, GrantFlashToCardTypeEffect grant) {
+        return predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null, gameData,
+                grant.grantsKeyword() && card.getOwnerId() != null ? card.getOwnerId() : playerId);
+    }
+
     private boolean hasFlashGrantForCard(GameData gameData, UUID playerId, Card card) {
         return hasFlashGrantForCard(gameData, playerId, card, true, 0);
     }
 
     private boolean hasFlashGrantForCard(GameData gameData, UUID playerId, Card card,
                                           boolean includeAlternativeCostFlash, int xValue) {
-        if (gameData.hasFloatingEffectOnPlayer(playerId, GrantFlashToSpellsThisTurnEffect.class)) return true;
-        if (gameData.floatingEffectsOnPlayer(playerId, GrantFlashToCardTypeThisTurnEffect.class).stream()
-                .anyMatch(fe -> predicateEvaluationService.matchesCardPredicate(card,
-                        ((GrantFlashToCardTypeThisTurnEffect) fe.effect()).filter(), null, gameData, playerId))) {
+        if (gameData.floatingEffectsOnPlayer(playerId, GrantFlashToCardTypeEffect.class).stream()
+                .anyMatch(fe -> flashGrantCovers(gameData, playerId, card, (GrantFlashToCardTypeEffect) fe.effect()))) {
             return true;
         }
         // Quicken: an unconsumed grant for the next spell of a given type this turn.
@@ -1475,8 +1482,7 @@ public class CastingPermissionService {
                             && mayUseFreeCastOf(gameData, perm.getId(), card, xValue))
                             && !gameQueryService.hasLostAllAbilities(gameData, perm)
                             && (grant.appliesToAllPlayers() || ownerId.equals(playerId))
-                            && predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null,
-                            gameData, card.getOwnerId() != null ? card.getOwnerId() : playerId)) {
+                            && flashGrantCovers(gameData, playerId, card, grant)) {
                         return true;
                     }
                 }
@@ -1490,7 +1496,7 @@ public class CastingPermissionService {
                             && (!grant.alternativeCostOnly() || includeAlternativeCostFlash
                             && mayUseFreeCastOf(gameData, planar.getId(), card, xValue))
                             && (grant.appliesToAllPlayers() || Objects.equals(planarControllerId, playerId))
-                            && predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null, gameData)) {
+                            && flashGrantCovers(gameData, playerId, card, grant)) {
                         return true;
                     }
                 }

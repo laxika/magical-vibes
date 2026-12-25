@@ -7,7 +7,9 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.LifeGainedThisTurn;
-import com.github.laxika.magicalvibes.model.effect.ReduceCastCostForMatchingSpellsUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.CostModificationScope;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.ReduceCastCostForMatchingSpellsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 
@@ -24,8 +26,9 @@ public class WillScionOfPeace extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(new ReduceCastCostForMatchingSpellsUntilEndOfTurnEffect(
-                        whiteOrBlue, new LifeGainedThisTurn(CountScope.CONTROLLER))),
+                List.of(GrantStaticEffectToPlayerEffect.untilEndOfTurn(
+                        new ReduceCastCostForMatchingSpellsEffect(whiteOrBlue,
+                                new LifeGainedThisTurn(CountScope.CONTROLLER), CostModificationScope.SELF))),
                 "{T}: Spells you cast this turn that are white and/or blue cost {X} less to cast, "
                         + "where X is the amount of life you gained this turn. Activate only as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED

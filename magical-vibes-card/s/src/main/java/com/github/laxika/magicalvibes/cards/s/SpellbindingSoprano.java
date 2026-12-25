@@ -6,9 +6,11 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.effect.CostModificationScope;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopiesOfSourceAttackingOpponentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfFromGraveyardCost;
-import com.github.laxika.magicalvibes.model.effect.ReduceCastCostForMatchingSpellsUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.ReduceCastCostForMatchingSpellsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -20,11 +22,10 @@ import java.util.List;
 public class SpellbindingSoprano extends Card {
 
     public SpellbindingSoprano() {
-        addTrigger(Triggers.attacks(), new ReduceCastCostForMatchingSpellsUntilEndOfTurnEffect(
-                new CardAnyOfPredicate(List.of(
-                        new CardTypePredicate(CardType.INSTANT),
-                        new CardTypePredicate(CardType.SORCERY)
-                )), 1));
+        addTrigger(Triggers.attacks(), GrantStaticEffectToPlayerEffect.untilEndOfTurn(
+                new ReduceCastCostForMatchingSpellsEffect(new CardAnyOfPredicate(List.of(
+                        new CardTypePredicate(CardType.INSTANT), new CardTypePredicate(CardType.SORCERY))), 1,
+                        CostModificationScope.SELF)));
 
         addActivatedAbility(AbilityZones.GRAVEYARD, new ActivatedAbility(
                 false,

@@ -15,6 +15,9 @@ package com.github.laxika.magicalvibes.model.effect;
  *       that is granted it).</li>
  * </ul>
  *
+ * <p>The forms for every source are also floated by a resolution ("damage can't be prevented this turn", Skullcrack,
+ * {@link GrantStaticEffectToPlayerEffect}): then they are in force whosever effect it was.
+ *
  * @param sources    the permanents whose damage can't be prevented, {@code source()} or a set the holder's controller
  *                   controls ({@code controlledBy(you(), filter)}); {@code null} for damage from every source
  * @param combatOnly whether only combat damage can't be prevented

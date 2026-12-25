@@ -4,7 +4,9 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellEffect;
-import com.github.laxika.magicalvibes.model.effect.ReduceCastCostForMatchingSpellsUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.CostModificationScope;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.ReduceCastCostForMatchingSpellsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -23,6 +25,7 @@ public class IzzetSteamMaze extends Card {
         addTrigger(Triggers.playerCastsSpell().withFilter(instantOrSorcery),
                 new CopyTriggeringSpellEffect().copiedBy(Subjects.triggeringPlayer()));
         addTrigger(Triggers.chaosEnsues(),
-                new ReduceCastCostForMatchingSpellsUntilEndOfTurnEffect(instantOrSorcery, 3));
+                GrantStaticEffectToPlayerEffect.untilEndOfTurn(
+                        new ReduceCastCostForMatchingSpellsEffect(instantOrSorcery, 3, CostModificationScope.SELF)));
     }
 }

@@ -6,9 +6,8 @@ package com.github.laxika.magicalvibes.model.effect;
  * piggybacks on a companion player-or-planeswalker effect's {@code targetId}, the same way
  * {@code DiscardEffect} with {@code TARGET_PLAYER_OR_PERMANENT_CONTROLLER} does on Blightning.
  *
- * <p>Per-player counterpart of the global {@link PlayersCantGainLifeThisTurnEffect} (Skullcrack) and
- * turn-scoped counterpart of {@link PlayersCantGainLifeRestOfGameEffect} (Stigma Lasher).
- * Used by Flames of the Blood Hand.</p>
+ * <p>It replaces each life gain with nothing (Flames of the Blood Hand), unlike {@link PlayersCantGainLifeEffect}, with
+ * which there is no gain to replace (CR 119.7).</p>
  */
 public record TargetPlayerCantGainLifeThisTurnEffect() implements CardEffect {
 }

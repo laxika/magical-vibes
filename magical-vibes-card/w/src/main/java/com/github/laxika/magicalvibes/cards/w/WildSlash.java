@@ -4,8 +4,9 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.DamageCantBePreventedThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.DamageCantBePreventedEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPowerAtLeastPredicate;
@@ -23,7 +24,7 @@ public class WildSlash extends Card {
                         new PermanentIsCreaturePredicate(),
                         new PermanentPowerAtLeastPredicate(4)
                 ))),
-                new DamageCantBePreventedThisTurnEffect()
+                GrantStaticEffectToPlayerEffect.untilEndOfTurn(new DamageCantBePreventedEffect())
         ));
         addSpellEffect(DealDamageEffect.toAnyTarget(2));
     }

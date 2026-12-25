@@ -4,8 +4,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.PlayersCantGainLifeThisTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.PlayersCantLoseLifeThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.rules.TurnEvent;
@@ -18,6 +16,8 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.effect.PlayersCantGainLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.PlayersCantLoseLifeEffect;
 
 @CardUsed({TreeOfRedemption.class})
 class TreeOfRedemptionTest extends BaseCardTest {
@@ -201,7 +201,7 @@ class TreeOfRedemptionTest extends BaseCardTest {
     void exchangeDoesNotOccurWhenLifeLossIsProhibited() {
         Permanent tree = addReadyTree(player1);
         gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player1.getId(),
-                new PlayersCantLoseLifeThisTurnEffect(Subjects.you()), player1.getId(), Duration.UNTIL_END_OF_TURN));
+                new PlayersCantLoseLifeEffect(Subjects.you()), player1.getId(), Duration.UNTIL_END_OF_TURN));
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -244,7 +244,7 @@ class TreeOfRedemptionTest extends BaseCardTest {
         Permanent tree = addReadyTree(player1);
         harness.setLife(player1, 5);
         gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player1.getId(),
-                new PlayersCantGainLifeThisTurnEffect(), player1.getId(), Duration.UNTIL_END_OF_TURN));
+                new PlayersCantGainLifeEffect(Subjects.you()), player1.getId(), Duration.UNTIL_END_OF_TURN));
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();

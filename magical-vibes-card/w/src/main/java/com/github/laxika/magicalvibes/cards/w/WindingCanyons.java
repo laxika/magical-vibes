@@ -6,7 +6,9 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.effect.GrantFlashToCardTypeThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantFlashToCardTypeEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
 
@@ -21,7 +23,8 @@ public class WindingCanyons extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{2}",
-                List.of(new GrantFlashToCardTypeThisTurnEffect(CardType.CREATURE)),
+                List.of(GrantStaticEffectToPlayerEffect.untilEndOfTurn(
+                        new GrantFlashToCardTypeEffect(new CardTypePredicate(CardType.CREATURE)))),
                 "{2}, {T}: You may cast creature spells this turn as though they had flash."
         ));
     }

@@ -8,8 +8,11 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.PlayersCantGainLifeRestOfGameEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.PlayersCantGainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.SetLifeTotalEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 import java.util.List;
 import java.util.Set;
@@ -24,6 +27,7 @@ public class WelcomeTheDarkness extends Card {
                 "Demon", new XValue(), new XValue(), CardColor.BLACK,
                 List.of(CardSubtype.DEMON), Set.of(Keyword.FLYING), Set.of()));
         addSpellEffect(new SetLifeTotalEffect(new XValue()));
-        addSpellEffect(new PlayersCantGainLifeRestOfGameEffect());
+        addSpellEffect(new GrantStaticEffectToPlayerEffect(new PlayersCantGainLifeEffect(Subjects.you()),
+                Subjects.you(), Duration.PERMANENT));
     }
 }

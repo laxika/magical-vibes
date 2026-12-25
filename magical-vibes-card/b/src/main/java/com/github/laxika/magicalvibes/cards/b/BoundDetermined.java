@@ -5,9 +5,10 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.model.effect.ControllerSpellsCantBeCounteredEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSpellEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantControllerSpellsCantBeCounteredThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardsFromControllerGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -27,7 +28,8 @@ public class BoundDetermined extends Card {
                 new SacrificePermanentsEffect(1, new PermanentIsCreaturePredicate(), Subjects.you()),
                 new ReturnCardsFromControllerGraveyardToHandEffect(
                         new CardTruePredicate(), AmountThisWay.sacrificedColors()));
-        CardEffect determined = new GrantControllerSpellsCantBeCounteredThisTurnEffect();
+        CardEffect determined = GrantStaticEffectToPlayerEffect.untilEndOfTurn(
+                new ControllerSpellsCantBeCounteredEffect());
 
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(

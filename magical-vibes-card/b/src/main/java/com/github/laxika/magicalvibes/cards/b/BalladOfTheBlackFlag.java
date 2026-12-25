@@ -4,9 +4,11 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
+import com.github.laxika.magicalvibes.model.effect.CostModificationScope;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
-import com.github.laxika.magicalvibes.model.effect.ReduceCastCostForMatchingSpellsUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.ReduceCastCostForMatchingSpellsEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardIsHistoricPredicate;
@@ -37,7 +39,7 @@ public class BalladOfTheBlackFlag extends Card {
                                 "a historic card milled this way"),
                         new PutCardsIntoHandEffect(Subjects.cardsThisWay(StepKind.CHOOSE))));
         addTrigger(Triggers.chapter(4),
-                new ReduceCastCostForMatchingSpellsUntilEndOfTurnEffect(
-                        historic, 2));
+                GrantStaticEffectToPlayerEffect.untilEndOfTurn(
+                        new ReduceCastCostForMatchingSpellsEffect(historic, 2, CostModificationScope.SELF)));
     }
 }

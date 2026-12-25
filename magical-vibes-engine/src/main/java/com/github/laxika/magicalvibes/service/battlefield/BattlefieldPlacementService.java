@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.service.effect.GainableAbilities;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedUnlessEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileUncastEnteringCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleCreaturesEnteringFromExileEffect;
-import com.github.laxika.magicalvibes.model.effect.ControlledCreaturesEnterWithAdditionalCountersThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.rules.AttachmentEvent;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
@@ -404,7 +403,6 @@ public class BattlefieldPlacementService {
                 applyControlledCreaturesEnterWithAdditionalCounters(gameData, enteringControllerId, permanent,
                         simultaneouslyEntered, entryCounters);
             });
-            applyAdditionalEnterCountersThisTurn(gameData, controllerId, permanent, entryCounters);
             applyNextEnchantmentCreatureEntryCounters(gameData, controllerId, permanent, simultaneouslyEntered,
                     entryCounters);
             applyControlledCreaturesEnterWithSourcePowerCounters(gameData, controllerId, permanent, entryCounters);
@@ -2447,7 +2445,9 @@ public class BattlefieldPlacementService {
      * Replacement effect (MTG Rule 614.1c): checks the controller's battlefield for permanents with
      * {@link ControlledCreaturesEnterWithAdditionalCountersEffect} and adds +1/+1 counters to matching
      * creatures as they enter. "Other" is implicit — the entering permanent is not yet on the
-     * battlefield, and a source entering simultaneously does not apply its effect (CR 614.12).
+     * battlefield, and a source entering simultaneously does not apply its effect (CR 614.12). One a resolution floated
+     * on the player ("this turn, each creature you control enters with an additional +1/+1 counter on it", Zameck
+     * Guildmage) applies beside them.
      *
      * @param simultaneouslyEntered permanents to exclude from subtype lookahead (see CR 614.12)
      */
@@ -2456,12 +2456,16 @@ public class BattlefieldPlacementService {
                                                                      EntryCounters entryCounters) {
         if (gameQueryService.cantHaveCountersForController(gameData, permanent, controllerId)) return;
 
-        List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
-        if (battlefield == null || battlefield.isEmpty()) return;
-
         record SourcedCounters(Permanent source, CardSubtype subtype, DynamicAmount count,
                                boolean allCreatures, boolean creaturesOnly) {}
-        List<SourcedCounters> effects = gameQueryService.activeStaticEffects(gameData, controllerId,
+        List<SourcedCounters> effects = new ArrayList<>();
+        for (FloatingContinuousEffect floating : gameData.floatingEffectsOnPlayer(controllerId,
+                ControlledCreaturesEnterWithAdditionalCountersEffect.class)) {
+            var rule = (ControlledCreaturesEnterWithAdditionalCountersEffect) floating.effect();
+            effects.add(new SourcedCounters(null, rule.subtype(), rule.count(), rule.allCreatures(),
+                    rule.allCreatures() || rule.creaturesOfSubtypeOnly()));
+        }
+        gameQueryService.activeStaticEffects(gameData, controllerId,
                         ControlledCreaturesEnterWithAdditionalCountersEffect.class)
                 .stream()
                 .filter(active -> active.source() != permanent)
@@ -2474,13 +2478,13 @@ public class BattlefieldPlacementService {
                         active.effect().allCreatures(),
                         active.effect().allCreatures() || active.effect().creaturesOfSubtypeOnly()))
                 .filter(sourced -> sourced.allCreatures() || sourced.subtype() != null)
-                .toList();
+                .forEach(effects::add);
         // "Each other creature" and "each other [type] creature you control" count only a permanent that is a creature
         // as it would exist on the battlefield (CR 614.12), so a noncreature Kindred permanent of the type gets none;
         // "each other Vampire you control" counts it.
         if (effects.stream().anyMatch(SourcedCounters::creaturesOnly)
                 && !isCreatureAsEntering(gameData, controllerId, permanent)) {
-            effects = effects.stream().filter(sourced -> !sourced.creaturesOnly()).toList();
+            effects.removeIf(SourcedCounters::creaturesOnly);
         }
         if (effects.isEmpty()) return;
 
@@ -2584,30 +2588,6 @@ public class BattlefieldPlacementService {
             converted.setToughness(characteristics.baseToughness());
         }
         return converted;
-    }
-
-    /**
-     * Replacement effect (MTG Rule 614.1c) recorded on the game state for the rest of the turn
-     * (Zameck Guildmage): each creature entering under {@code controllerId}'s control gets the
-     * recorded number of additional +1/+1 counters. Unlike the battlefield-static variant this
-     * keeps working after the source leaves, and applies to every creature — not just "other" ones.
-     * Whether the permanent is a creature is judged as it would exist on the battlefield (CR 614.12),
-     * through {@link #isCreatureAsEntering}.
-     */
-    private void applyAdditionalEnterCountersThisTurn(GameData gameData, UUID controllerId, Permanent permanent,
-                                                      EntryCounters entryCounters) {
-        List<FloatingContinuousEffect> effects = gameData.floatingEffectsOnPlayer(controllerId,
-                ControlledCreaturesEnterWithAdditionalCountersThisTurnEffect.class);
-        if (effects.isEmpty()
-                || gameQueryService.cantHaveCountersForController(gameData, permanent, controllerId)
-                || !isCreatureAsEntering(gameData, controllerId, permanent)) {
-            return;
-        }
-
-        int additionalCounters = effects.stream()
-                .mapToInt(fe -> ((ControlledCreaturesEnterWithAdditionalCountersThisTurnEffect) fe.effect()).count())
-                .sum();
-        entryCounters.add(CounterType.PLUS_ONE_PLUS_ONE, additionalCounters);
     }
 
     private void applyNextEnchantmentCreatureEntryCounters(GameData gameData, UUID controllerId,

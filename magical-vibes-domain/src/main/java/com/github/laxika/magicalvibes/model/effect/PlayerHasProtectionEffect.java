@@ -20,6 +20,12 @@ public record PlayerHasProtectionEffect(Quality from) implements CardEffect {
     /** What the player has protection from. */
     public enum Quality {
         /**
+         * Everything (CR 702.16j; "you gain protection from everything until your next turn", Teferi's Protection). No
+         * permanent prints it,
+                 and only a floated copy is read ({@code GameQueryService.playerHasProtectionFromEverything}).
+         */
+        EVERYTHING,
+        /**
          * Each of the player's opponents: every object an opponent controls, and every object an opponent owns that
          * no other player controls (CR 702.16k).
          */

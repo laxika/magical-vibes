@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.effect.PhaseOutEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.ExileSpellEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantProtectionFromEverythingUntilNextTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.PlayerHasProtectionEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 
 @CardRegistration(set = "SLD", collectorNumber = "164")
@@ -21,7 +21,8 @@ public class TeferisProtection extends Card {
 
     public TeferisProtection() {
         addSpellEffect(GrantStaticEffectToPlayerEffect.untilYourNextTurn(new LifeTotalCantChangeEffect()));
-        addSpellEffect(new GrantProtectionFromEverythingUntilNextTurnEffect());
+        addSpellEffect(GrantStaticEffectToPlayerEffect.untilYourNextTurn(
+                new PlayerHasProtectionEffect(PlayerHasProtectionEffect.Quality.EVERYTHING)));
         addSpellEffect(new PhaseOutEffect(Subjects.controlledBy(Subjects.you(), new PermanentTruePredicate())));
         addSpellEffect(new ExileSpellEffect());
     }

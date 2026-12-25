@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.model.CombatRecords;
 import com.github.laxika.magicalvibes.model.effect.ControlPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipKind;
 import com.github.laxika.magicalvibes.model.effect.SkipNextEffect;
-import com.github.laxika.magicalvibes.model.effect.DamageCantBePreventedThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.DamageCantBePreventedEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.OnlyMatchingCreaturesCanAttackThisCombatEffect;
@@ -494,7 +494,7 @@ public class TurnProgressionService {
         }
         if (extraTurn != null && extraTurn.damageCantBePrevented()) {
             gameData.addFloatingEffect(FloatingContinuousEffect.onPlayer("", null, nextActive,
-                    new DamageCantBePreventedThisTurnEffect(), null, Duration.UNTIL_END_OF_TURN));
+                    new DamageCantBePreventedEffect(), null, Duration.UNTIL_END_OF_TURN));
         }
 
         gameData.previousTurnActivePlayerId = gameData.activePlayerId;

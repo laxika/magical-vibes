@@ -6,7 +6,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.effect.GrantFlashToCardTypeThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantFlashToCardTypeEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityToCastSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -26,7 +27,8 @@ public class CherishedHatchling extends Card {
 
     public CherishedHatchling() {
         addTrigger(Triggers.dies(ObjectRelation.THIS),
-                SequenceEffect.of(new GrantFlashToCardTypeThisTurnEffect(new CardSubtypePredicate(CardSubtype.DINOSAUR)),
+                SequenceEffect.of(GrantStaticEffectToPlayerEffect.untilEndOfTurn(
+                        new GrantFlashToCardTypeEffect(new CardSubtypePredicate(CardSubtype.DINOSAUR))),
                 RegisterDelayedControllerSpellCastTriggerEffect.thisTurn(
                         new CardSubtypePredicate(CardSubtype.DINOSAUR), List.of(new GrantTriggeredAbilityToCastSpellEffect(
                         new TriggeredAbility(Triggers.enters(ObjectRelation.THIS),

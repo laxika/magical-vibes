@@ -1,11 +1,15 @@
 package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.a.ArcaneAdaptation;
 import com.github.laxika.magicalvibes.cards.q.QuilledWolf;
 import com.github.laxika.magicalvibes.cards.s.SpectralShepherd;
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -17,7 +21,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Rattlechains.class, SpectralShepherd.class, QuilledWolf.class})
+@CardUsed({Rattlechains.class, SpectralShepherd.class, QuilledWolf.class, ArcaneAdaptation.class})
 class RattlechainsTest extends BaseCardTest {
 
     @Test
@@ -51,6 +55,45 @@ class RattlechainsTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("not playable");
+    }
+
+    @Test
+    @DisplayName("A creature card another player owns is a Spirit spell when the caster's creature spells are Spirits")
+    void judgesTheSpellByItsCasterNotItsOwner() {
+        harness.addToBattlefield(player1, new Rattlechains());
+        spiritsForCreatureSpellsOf(player1);
+        opponentsCardInHandOnTheirTurn();
+
+        harness.castCreature(player1, 0);
+
+        assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("A creature card whose owner's creature spells are Spirits is no Spirit spell for another caster")
+    void ownersCreatureTypeEffectDoesNotReachAnotherPlayersSpell() {
+        harness.addToBattlefield(player1, new Rattlechains());
+        spiritsForCreatureSpellsOf(player2);
+        opponentsCardInHandOnTheirTurn();
+
+        assertThatThrownBy(() -> harness.castCreature(player1, 0))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("not playable");
+    }
+
+    private void spiritsForCreatureSpellsOf(Player player) {
+        harness.addToBattlefieldAndReturn(player, new ArcaneAdaptation()).setChosenSubtype(CardSubtype.SPIRIT);
+    }
+
+    private void opponentsCardInHandOnTheirTurn() {
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        Card wolf = new QuilledWolf();
+        wolf.setOwnerId(player2.getId());
+        harness.setHand(player1, List.of(wolf));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.passPriority(player2);
     }
 
     @Test

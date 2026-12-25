@@ -6,8 +6,8 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.PlayersCantGainLifeThisTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.PlayersCantLoseLifeThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.PlayersCantGainLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.PlayersCantLoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.rules.TurnEvent;
@@ -204,7 +204,7 @@ class TreeOfPerditionTest extends BaseCardTest {
     void cannotExchangeWhenOpponentCannotLoseLife() {
         Permanent tree = addReadyTree(player1);
         gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player2.getId(),
-                new PlayersCantLoseLifeThisTurnEffect(Subjects.you()), player2.getId(), Duration.UNTIL_END_OF_TURN));
+                new PlayersCantLoseLifeEffect(Subjects.you()), player2.getId(), Duration.UNTIL_END_OF_TURN));
 
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
@@ -218,7 +218,7 @@ class TreeOfPerditionTest extends BaseCardTest {
         Permanent tree = addReadyTree(player1);
         harness.setLife(player2, 5);
         gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player2.getId(),
-                new PlayersCantGainLifeThisTurnEffect(), player2.getId(), Duration.UNTIL_END_OF_TURN));
+                new PlayersCantGainLifeEffect(Subjects.you()), player2.getId(), Duration.UNTIL_END_OF_TURN));
 
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();

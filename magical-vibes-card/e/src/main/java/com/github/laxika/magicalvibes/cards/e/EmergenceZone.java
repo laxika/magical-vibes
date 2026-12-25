@@ -5,7 +5,8 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.effect.GrantFlashToSpellsThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantFlashToCardTypeEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 
 import java.util.List;
@@ -21,7 +22,8 @@ public class EmergenceZone extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{1}",
-                List.of(new SacrificeSelfCost(), new GrantFlashToSpellsThisTurnEffect()),
+                List.of(new SacrificeSelfCost(), GrantStaticEffectToPlayerEffect.untilEndOfTurn(
+                        new GrantFlashToCardTypeEffect(null))),
                 "{1}, {T}, Sacrifice this land: You may cast spells this turn as though they had flash."
         ));
     }

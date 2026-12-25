@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.p;
 
-import com.github.laxika.magicalvibes.model.effect.DamageCantBePreventedThisTurnEffect;
 import com.github.laxika.magicalvibes.cards.m.MightOfOldKrosa;
 import com.github.laxika.magicalvibes.cards.m.Malignus;
 import com.github.laxika.magicalvibes.cards.s.SuddenShock;
@@ -8,6 +7,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.DamageCantBePreventedEffect;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -84,7 +84,7 @@ class PhantomWurmTest extends BaseCardTest {
     @DisplayName("Removes a counter even when damage cannot be prevented")
     void removesCounterWhenDamageCannotBePrevented() {
         Permanent wurm = harness.enterBattlefieldAndReturn(player2, new PhantomWurm());
-        gd.addShield(new DamageCantBePreventedThisTurnEffect());
+        gd.addShield(new DamageCantBePreventedEffect());
 
         castSuddenShock(wurm);
 

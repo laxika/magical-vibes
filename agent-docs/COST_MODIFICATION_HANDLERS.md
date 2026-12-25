@@ -260,7 +260,7 @@ another player's dash costs.
 
 ## Adding a new cost-modifier card
 
-Temporary reductions are represented by `ReduceCastCostForMatchingSpellsUntilEndOfTurnEffect`, whose normal-effect handler adds the existing `ReduceCastCostForMatchingSpellsEffect` as an until-end-of-turn floating effect. `CastingCostService` includes active floating cost modifiers in its snapshot so preview and payment use the same result.
+A temporary reduction is the static `ReduceCastCostForMatchingSpellsEffect` with scope `SELF`, floated by `GrantStaticEffectToPlayerEffect.untilEndOfTurn` with its amount fixed then (CR 608.2h). `CastingCostService` includes active floating cost modifiers in its snapshot so preview and payment use the same result.
 
 One-shot reductions use `ReduceCastCostForNextMatchingSpellEffect`; its floating effect remains visible to both cost previews and payment, then `SpellEvents.cast` removes it after the controller casts a matching spell (or during end-of-turn cleanup if unused).
 

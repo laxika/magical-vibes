@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.effect.GrantCardTypeEffect;
 
 
-import com.github.laxika.magicalvibes.model.effect.GrantControllerSpellsCantBeCounteredThisTurnEffect;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
 import com.github.laxika.magicalvibes.model.Card;
@@ -107,6 +106,8 @@ import com.github.laxika.magicalvibes.model.effect.AnimateNoncreatureArtifactsEf
 import com.github.laxika.magicalvibes.model.effect.CantLoseGameEffect;
 import com.github.laxika.magicalvibes.model.effect.CantWinGameEffect;
 import com.github.laxika.magicalvibes.model.effect.ControllerSpellsCantBeCounteredEffect;
+import com.github.laxika.magicalvibes.model.effect.PlayersCantLoseLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.DamageCantBePreventedEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPowerAtLeastPredicate;
 import com.github.laxika.magicalvibes.model.effect.GrantControllerKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.LifeTotalCantChangeEffect;
@@ -2780,7 +2781,7 @@ class GameQueryServiceTest {
         @DisplayName("turn-scoped controller protection applies only to that player's creature spells")
         void controllerCreatureSpellProtectionThisTurn() {
             gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player1Id,
-                GrantControllerSpellsCantBeCounteredThisTurnEffect.cast(new CardTypePredicate(CardType.CREATURE)),
+                new ControllerSpellsCantBeCounteredEffect(new CardTypePredicate(CardType.CREATURE), true),
                 player1Id, Duration.UNTIL_END_OF_TURN));
             Card creature = creatureOnStack("Grizzly Bears", 2, player1Id);
             Card opposingCreature = creatureOnStack("Hill Giant", 3, player2Id);
@@ -2799,7 +2800,7 @@ class GameQueryServiceTest {
         @DisplayName("turn-scoped protection for spells you cast protects a copy of a creature card that was cast but not a copy of a spell")
         void controllerCastSpellProtectionSkipsCopies() {
             gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player1Id,
-                GrantControllerSpellsCantBeCounteredThisTurnEffect.cast(new CardTypePredicate(CardType.CREATURE)),
+                new ControllerSpellsCantBeCounteredEffect(new CardTypePredicate(CardType.CREATURE), true),
                 player1Id, Duration.UNTIL_END_OF_TURN));
             Card copied = creatureOnStack("Grizzly Bears", 2, player1Id);
             gd.stack.getLast().setCopy(true);
@@ -2814,7 +2815,7 @@ class GameQueryServiceTest {
         @DisplayName("turn-scoped protection for spells you control protects every spell of that player, copies too")
         void controllerSpellProtectionThisTurn() {
             gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player1Id,
-                new GrantControllerSpellsCantBeCounteredThisTurnEffect(), player1Id, Duration.UNTIL_END_OF_TURN));
+                new ControllerSpellsCantBeCounteredEffect(), player1Id, Duration.UNTIL_END_OF_TURN));
             Card creature = creatureOnStack("Grizzly Bears", 2, player1Id);
             gd.stack.getLast().setCopy(true);
             Card sorcery = spellOnStack("Divination", "{2}{U}", player1Id, 0);
@@ -5206,5 +5207,92 @@ class GameQueryServiceTest {
         Card card = graveyardCard(CardType.PLANESWALKER);
         card.addStaticEffect(new BecomeCreatureOutsideBattlefieldEffect(1, 1, List.of(CardSubtype.INSECT)));
         return card;
+    }
+
+    @Nested
+    @DisplayName("rules a resolution floated on a player")
+    class RulesFloatedOnAPlayer {
+
+        @Test
+        @DisplayName("'can't gain life' names its players from the player it is on")
+        void cantGainLifeNamesPlayersFromItsHolder() {
+            floatOn(player1Id, new PlayersCantGainLifeEffect(Subjects.eachOpponent()));
+
+            assertThat(gqs.canPlayerGainLife(gd, player1Id)).isTrue();
+            assertThat(gqs.canPlayerGainLife(gd, player2Id)).isFalse();
+        }
+
+        @Test
+        @DisplayName("'you can't gain life' restricts only the player it is on")
+        void youCantGainLife() {
+            floatOn(player2Id, new PlayersCantGainLifeEffect(Subjects.you()));
+
+            assertThat(gqs.canPlayerGainLife(gd, player1Id)).isTrue();
+            assertThat(gqs.canPlayerGainLife(gd, player2Id)).isFalse();
+        }
+
+        @Test
+        @DisplayName("'players can't lose life' stops every player from losing and paying life")
+        void playersCantLoseLife() {
+            floatOn(player1Id, new PlayersCantLoseLifeEffect());
+
+            assertThat(gqs.canPlayerLoseLife(gd, player1Id)).isFalse();
+            assertThat(gqs.canPlayerLoseLife(gd, player2Id)).isFalse();
+            assertThat(gqs.canPayLifeForCosts(gd)).isFalse();
+        }
+
+        @Test
+        @DisplayName("'you can't lose life' stops only the player it is on")
+        void youCantLoseLife() {
+            floatOn(player1Id, new PlayersCantLoseLifeEffect(Subjects.you()));
+
+            assertThat(gqs.canPayLifeForCosts(gd, player1Id)).isFalse();
+            assertThat(gqs.canPlayerLoseLife(gd, player2Id)).isTrue();
+            assertThat(gqs.canPayLifeForCosts(gd, player2Id)).isTrue();
+        }
+
+        @Test
+        @DisplayName("a keyword is the player's it is on, and only that keyword")
+        void playerKeywords() {
+            floatOn(player1Id, new GrantControllerKeywordEffect(Keyword.SHROUD));
+            floatOn(player2Id, new GrantControllerKeywordEffect(Keyword.HEXPROOF));
+            floatOn(player2Id, new GrantControllerKeywordEffect(Keyword.FLYING));
+
+            assertThat(gqs.playerHasShroud(gd, player1Id)).isTrue();
+            assertThat(gqs.playerHasHexproof(gd, player1Id)).isFalse();
+            assertThat(gqs.playerHasFlying(gd, player1Id)).isFalse();
+            assertThat(gqs.playerHasShroud(gd, player2Id)).isFalse();
+            assertThat(gqs.playerHasHexproof(gd, player2Id)).isTrue();
+            assertThat(gqs.playerHasFlying(gd, player2Id)).isTrue();
+        }
+
+        @Test
+        @DisplayName("protection from everything covers the player's own sources too, and nobody else")
+        void protectionFromEverything() {
+            floatOn(player1Id, new PlayerHasProtectionEffect(PlayerHasProtectionEffect.Quality.EVERYTHING));
+            Permanent own = addPermanent(player1Id, createCreature("Grizzly Bears", 2, 2, CardColor.GREEN));
+            var source = new GameQueryService.ProtectionSource(own.getCard(), own, player1Id, Set.of());
+
+            assertThat(gqs.playerProtectionFrom(gd, player1Id, source)).isEqualTo("everything");
+            assertThat(gqs.playerProtectionFrom(gd, player2Id, source)).isNull();
+        }
+
+        @Test
+        @DisplayName("'damage can't be prevented' covers all damage, its combat form only combat damage")
+        void unpreventableDamage() {
+            floatOn(player1Id, DamageCantBePreventedEffect.combatDamage());
+
+            assertThat(gqs.isDamagePreventable(gd, true)).isFalse();
+            assertThat(gqs.isDamagePreventable(gd, false)).isTrue();
+
+            floatOn(player1Id, new DamageCantBePreventedEffect());
+
+            assertThat(gqs.isDamagePreventable(gd, false)).isFalse();
+        }
+
+        private void floatOn(UUID playerId, CardEffect rule) {
+            gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, playerId, rule, playerId,
+                    Duration.UNTIL_END_OF_TURN));
+        }
     }
 }

@@ -6,8 +6,9 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.AwardManaOfColorsEffect;
+import com.github.laxika.magicalvibes.model.effect.ControllerSpellsCantBeCounteredEffect;
 import com.github.laxika.magicalvibes.model.effect.FightTargetsEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantControllerSpellsCantBeCounteredThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -27,8 +28,9 @@ public class DomriAnarchOfBolas extends Card {
                 +1,
                 List.of(
                         new AwardManaOfColorsEffect(List.of(ManaColor.RED, ManaColor.GREEN)),
-                        GrantControllerSpellsCantBeCounteredThisTurnEffect.cast(
-                                new CardTypePredicate(CardType.CREATURE))),
+                        GrantStaticEffectToPlayerEffect.untilEndOfTurn(
+                                new ControllerSpellsCantBeCounteredEffect(new CardTypePredicate(CardType.CREATURE),
+                                        true))),
                 "+1: Add {R} or {G}. Creature spells you cast this turn can't be countered."
         ));
 

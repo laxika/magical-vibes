@@ -1,12 +1,12 @@
 package com.github.laxika.magicalvibes.cards.u;
 
-import com.github.laxika.magicalvibes.model.effect.DamageCantBePreventedThisTurnEffect;
 import com.github.laxika.magicalvibes.cards.c.ChandraAblaze;
 import com.github.laxika.magicalvibes.cards.g.GoblinGuide;
 import com.github.laxika.magicalvibes.cards.p.PunishingFire;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.DamageCantBePreventedEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.Prevention;
@@ -63,7 +63,7 @@ class UnstableFootingTest extends BaseCardTest {
     @Test
     @DisplayName("The damage prevention lock wears off at end of turn")
     void preventionLockClearedAtEndOfTurn() {
-        gd.addShield(new DamageCantBePreventedThisTurnEffect());
+        gd.addShield(new DamageCantBePreventedEffect());
 
         new com.github.laxika.magicalvibes.service.turn.TurnCleanupService(null, null)
                 .resetEndOfTurnModifiers(gd);

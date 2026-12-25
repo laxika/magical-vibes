@@ -4,7 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfCost;
-import com.github.laxika.magicalvibes.model.effect.GrantProtectionFromEverythingUntilNextTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.PlayerHasProtectionEffect;
 
 import java.util.List;
 
@@ -15,7 +16,8 @@ public class TheStasisCoffin extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{2}",
-                List.of(new ExileSelfCost(), new GrantProtectionFromEverythingUntilNextTurnEffect()),
+                List.of(new ExileSelfCost(), GrantStaticEffectToPlayerEffect.untilYourNextTurn(
+                        new PlayerHasProtectionEffect(PlayerHasProtectionEffect.Quality.EVERYTHING))),
                 "{2}, {T}, Exile The Stasis Coffin: You gain protection from everything until your next turn."
         ));
     }

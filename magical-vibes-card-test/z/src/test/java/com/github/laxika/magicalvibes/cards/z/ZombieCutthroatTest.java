@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.z;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.PlayersCantLoseLifeThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.PlayersCantLoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -102,7 +102,7 @@ class ZombieCutthroatTest extends BaseCardTest {
         Permanent cutthroat = castFaceDown();
         harness.setLife(player1, 10);
         gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player1.getId(),
-                new PlayersCantLoseLifeThisTurnEffect(Subjects.you()), player1.getId(), Duration.UNTIL_END_OF_TURN));
+                new PlayersCantLoseLifeEffect(Subjects.you()), player1.getId(), Duration.UNTIL_END_OF_TURN));
 
         assertThatThrownBy(() -> harness.turnFaceUp(
                 player1, gd.playerBattlefields.get(player1.getId()).indexOf(cutthroat)))

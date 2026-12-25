@@ -1,12 +1,12 @@
 package com.github.laxika.magicalvibes.cards.a;
 
-import com.github.laxika.magicalvibes.model.effect.GrantFlashToSpellsThisTurnEffect;
 import com.github.laxika.magicalvibes.cards.b.BumpInTheNight;
 import com.github.laxika.magicalvibes.cards.f.FavorableWinds;
 import com.github.laxika.magicalvibes.cards.w.WanderingWolf;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.GrantFlashToCardTypeEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -100,12 +100,12 @@ class AlchemistsRefugeTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
-        assertThat(gd.hasFloatingEffectOnPlayer(player1.getId(), GrantFlashToSpellsThisTurnEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPlayer(player1.getId(), GrantFlashToCardTypeEffect.class)).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.passUntil(player2, TurnStep.UPKEEP);
 
-        assertThat(gd.hasFloatingEffectOnPlayer(player1.getId(), GrantFlashToSpellsThisTurnEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPlayer(player1.getId(), GrantFlashToCardTypeEffect.class)).isFalse();
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);

@@ -1,8 +1,11 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.a.ArcaneAdaptation;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.r.RaptorHatchling;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -16,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({CherishedHatchling.class, GrizzlyBears.class, RaptorHatchling.class, Shock.class})
+@CardUsed({ArcaneAdaptation.class, CherishedHatchling.class, GrizzlyBears.class, RaptorHatchling.class, Shock.class})
 class CherishedHatchlingTest extends BaseCardTest {
 
     @Test
@@ -30,6 +33,22 @@ class CherishedHatchlingTest extends BaseCardTest {
         harness.castFromHand(player1, new RaptorHatchling(), "{1}{R}");
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Raptor Hatchling"));
+    }
+
+    @Test
+    @DisplayName("A creature card another player owns is a Dinosaur spell when its caster's are")
+    void judgesTheSpellByItsCasterNotItsOwner() {
+        destroyHatchlingAndResolveDeathTriggers();
+        harness.addToBattlefieldAndReturn(player1, new ArcaneAdaptation()).setChosenSubtype(CardSubtype.DINOSAUR);
+
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        Card bears = new GrizzlyBears();
+        bears.setOwnerId(player2.getId());
+        harness.castFromHand(player1, bears, "{1}{G}");
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == bears);
     }
 
     @Test

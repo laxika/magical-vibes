@@ -14,7 +14,8 @@ import java.util.Set;
  * {@code cardTypes}, {@code predicate}, and with {@code castOnly} a spell that was cast (a copy isn't). Read by
  * {@code GameQueryService.isUncounterable} through the permanent's active static abilities, so a face-down permanent
  * or one that lost its abilities protects nothing (CR 708.2, 613.1f); a face-down spell is judged by its face-down
- * characteristics.
+ * characteristics. Floated on a player by a resolution ({@link GrantStaticEffectToPlayerEffect}: "spells you control
+ * can't be countered this turn", Veil of Summer), {@code players} is judged from that player.
  */
 public record ControllerSpellsCantBeCounteredEffect(PlayerSubject players,
                                                     boolean noncreatureOnly,

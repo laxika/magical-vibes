@@ -11,10 +11,10 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.ExtraTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.GiftEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantProtectionFromEverythingUntilNextTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.LifeTotalCantChangeEffect;
 import com.github.laxika.magicalvibes.model.effect.PhaseOutEffect;
+import com.github.laxika.magicalvibes.model.effect.PlayerHasProtectionEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 
@@ -35,7 +35,8 @@ public class PerchProtection extends Card {
         addSpellEffect(new ConditionalEffect(new GiftPromised(),
                 GrantStaticEffectToPlayerEffect.untilYourNextTurn(new LifeTotalCantChangeEffect())));
         addSpellEffect(new ConditionalEffect(new GiftPromised(),
-                new GrantProtectionFromEverythingUntilNextTurnEffect()));
+                GrantStaticEffectToPlayerEffect.untilYourNextTurn(
+                        new PlayerHasProtectionEffect(PlayerHasProtectionEffect.Quality.EVERYTHING))));
         addSpellEffect(new ExileSpellEffect());
     }
 }

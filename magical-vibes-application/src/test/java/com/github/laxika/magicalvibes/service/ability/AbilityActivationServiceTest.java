@@ -1163,7 +1163,7 @@ class AbilityActivationServiceTest {
             gameData.currentStep = TurnStep.PRECOMBAT_MAIN;
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
-            when(gameQueryService.isPlaneswalkerLoyaltyAbilityLocked(gameData, perm)).thenReturn(true);
+            when(gameQueryService.isPlaneswalkerLoyaltyAbilityLocked(gameData, perm, player1Id)).thenReturn(true);
 
             assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)

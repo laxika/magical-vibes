@@ -2,8 +2,9 @@ package com.github.laxika.magicalvibes.cards.i;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.DamageCantBePreventedThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.DamageCantBePreventedEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredicate;
@@ -16,7 +17,7 @@ public class ImpracticalJoke extends Card {
 
     public ImpracticalJoke() {
         // Damage can't be prevented this turn.
-        addSpellEffect(new DamageCantBePreventedThisTurnEffect());
+        addSpellEffect(GrantStaticEffectToPlayerEffect.untilEndOfTurn(new DamageCantBePreventedEffect()));
 
         // Impractical Joke deals 3 damage to up to one target creature or planeswalker.
         target(new PermanentPredicateTargetFilter(

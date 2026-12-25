@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.effect.RedirectPlayerDamageToSelfEff
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardIdSetPredicate;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
@@ -103,7 +104,7 @@ public class GrantStaticEffectToPlayerEffectHandler implements NormalEffectHandl
                     : staticEffect;
             gameData.addFloatingEffect(new FloatingContinuousEffect(
                     UUID.randomUUID(),
-                    entry.getCard().getName(),
+                    FaceDownVisibility.ref(gameData, entry).renderPublic(),
                     sourcePermanentId,
                     entry.getControllerId(),
                     floated,

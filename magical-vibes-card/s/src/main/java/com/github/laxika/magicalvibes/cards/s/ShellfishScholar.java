@@ -7,7 +7,9 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
 import com.github.laxika.magicalvibes.model.effect.ConjureCardToGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.ReduceCastCostForMatchingSpellsUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.CostModificationScope;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.ReduceCastCostForMatchingSpellsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -28,8 +30,9 @@ public class ShellfishScholar extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(new ReduceCastCostForMatchingSpellsUntilEndOfTurnEffect(
-                        new CardTruePredicate(), 2, Set.of(Zone.GRAVEYARD))),
+                List.of(GrantStaticEffectToPlayerEffect.untilEndOfTurn(
+                        new ReduceCastCostForMatchingSpellsEffect(new CardTruePredicate(), 2,
+                                CostModificationScope.SELF, Set.of(Zone.GRAVEYARD)))),
                 "{T}: Spells you cast from your graveyard this turn cost {2} less to cast."
         ).withActivationCondition(
                 new GraveyardCardThreshold(7, null),

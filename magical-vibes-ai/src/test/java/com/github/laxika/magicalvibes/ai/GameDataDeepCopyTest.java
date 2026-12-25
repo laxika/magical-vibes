@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.cards.s.StealTheShow;
-import com.github.laxika.magicalvibes.model.effect.DamageCantBePreventedThisTurnEffect;
 import com.github.laxika.magicalvibes.model.replacement.MoveOutcome;
 import com.github.laxika.magicalvibes.model.rules.AttackEvent;
 import com.github.laxika.magicalvibes.model.rules.CombatHistory;
@@ -119,6 +118,7 @@ import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.UpcomingPhase;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.effect.DamageCantBePreventedEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.model.rules.RulesEventBatch;
@@ -363,16 +363,16 @@ class GameDataDeepCopyTest {
     void deepCopyKeepsShieldsInForce() {
         UUID playerId = UUID.randomUUID();
         Prevention.preventNext(gd, playerId, 3);
-        gd.addShield(new DamageCantBePreventedThisTurnEffect());
+        gd.addShield(new DamageCantBePreventedEffect());
 
         GameData copy = gd.simulationCopy();
         Prevention.useNext(copy, playerId, 2);
-        copy.endShields(DamageCantBePreventedThisTurnEffect.class, shield -> true);
+        copy.endShields(DamageCantBePreventedEffect.class, shield -> true);
 
         assertThat(Prevention.next(copy, playerId)).isEqualTo(1);
-        assertThat(copy.hasShields(DamageCantBePreventedThisTurnEffect.class)).isFalse();
+        assertThat(copy.hasShields(DamageCantBePreventedEffect.class)).isFalse();
         assertThat(Prevention.next(gd, playerId)).isEqualTo(3);
-        assertThat(gd.hasShields(DamageCantBePreventedThisTurnEffect.class)).isTrue();
+        assertThat(gd.hasShields(DamageCantBePreventedEffect.class)).isTrue();
         assertThat(Prevention.next(gd.simulationCopy(), playerId)).isEqualTo(3);
     }
 

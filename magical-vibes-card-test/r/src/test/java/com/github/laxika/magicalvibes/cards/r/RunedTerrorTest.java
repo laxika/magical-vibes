@@ -27,7 +27,6 @@ import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import com.github.laxika.magicalvibes.model.effect.DoubleControllerDamageToOpponentsAndTheirPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GrantFlashToSpellsThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.LimitControllerToOneMoreSpellThisTurnEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.testutil.Prevention;
@@ -85,7 +84,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingMysticReflection;
-import com.github.laxika.magicalvibes.model.effect.ControlledCreaturesEnterWithAdditionalCountersThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.NextControlledEnchantmentCreatureEntryWithAdditionalCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterPermanentsOfTypesTappedEffect;
 import com.github.laxika.magicalvibes.model.effect.RedirectDrawsEffect;
@@ -104,7 +102,6 @@ import com.github.laxika.magicalvibes.model.effect.MultiplyDamageFromSourcesEffe
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardMayPlayThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterNextDrawReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.PlayersCantGainLifeThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipKind;
 import com.github.laxika.magicalvibes.model.effect.SkipStepOrPhaseKind;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -123,6 +120,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import com.github.laxika.magicalvibes.model.effect.CantLoseGameEffect;
+import com.github.laxika.magicalvibes.model.effect.ControlledCreaturesEnterWithAdditionalCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.DamageLifeFloorEffect;
 
 import static org.assertj.core.api.Assertions.tuple;
@@ -131,6 +129,7 @@ import com.github.laxika.magicalvibes.model.effect.GrantedCardAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantFlashToNextMatchingSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantConvokeToNextSpellThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.EmpowerNextCreatureSpellThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantFlashToCardTypeEffect;
 import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 
 @CardUsed({RunedTerror.class, TitanicGrowth.class, TurnToFrog.class, AerialManeuver.class, AbandonThePost.class,
@@ -728,13 +727,13 @@ class RunedTerrorTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.RED, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         harness.castAndResolveInstant(player2, 0, player1.getId());
-        assertThat(gd.hasFloatingEffectOnPlayer(null, PlayersCantGainLifeThisTurnEffect.class)).isTrue();
+        assertThat(gqs.canPlayerGainLife(gd, player1.getId())).isFalse();
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
-        assertThat(gd.hasFloatingEffectOnPlayer(null, PlayersCantGainLifeThisTurnEffect.class)).isTrue();
+        assertThat(gqs.canPlayerGainLife(gd, player1.getId())).isFalse();
 
         harness.passUntil(player2, TurnStep.CLEANUP);
-        assertThat(gd.hasFloatingEffectOnPlayer(null, PlayersCantGainLifeThisTurnEffect.class)).isFalse();
+        assertThat(gqs.canPlayerGainLife(gd, player1.getId())).isTrue();
     }
 
     @Test
@@ -799,13 +798,13 @@ class RunedTerrorTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.BLUE, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         harness.castAndResolveInstant(player2, 0);
-        assertThat(gd.hasFloatingEffectOnPlayer(player2.getId(), GrantFlashToSpellsThisTurnEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPlayer(player2.getId(), GrantFlashToCardTypeEffect.class)).isTrue();
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
-        assertThat(gd.hasFloatingEffectOnPlayer(player2.getId(), GrantFlashToSpellsThisTurnEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPlayer(player2.getId(), GrantFlashToCardTypeEffect.class)).isTrue();
 
         harness.passUntil(player2, TurnStep.CLEANUP);
-        assertThat(gd.hasFloatingEffectOnPlayer(player2.getId(), GrantFlashToSpellsThisTurnEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPlayer(player2.getId(), GrantFlashToCardTypeEffect.class)).isFalse();
     }
 
     @Test
@@ -975,15 +974,15 @@ class RunedTerrorTest extends BaseCardTest {
         harness.activateAbility(player2, 0, 0, null, null);
         harness.passBothPriorities();
         assertThat(gd.floatingEffectsOnPlayer(player2.getId(),
-                ControlledCreaturesEnterWithAdditionalCountersThisTurnEffect.class)).hasSize(1);
+                ControlledCreaturesEnterWithAdditionalCountersEffect.class)).hasSize(1);
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
         assertThat(gd.floatingEffectsOnPlayer(player2.getId(),
-                ControlledCreaturesEnterWithAdditionalCountersThisTurnEffect.class)).hasSize(1);
+                ControlledCreaturesEnterWithAdditionalCountersEffect.class)).hasSize(1);
 
         harness.passUntil(player2, TurnStep.CLEANUP);
         assertThat(gd.floatingEffectsOfTypes(
-                ControlledCreaturesEnterWithAdditionalCountersThisTurnEffect.class)).isEmpty();
+                ControlledCreaturesEnterWithAdditionalCountersEffect.class)).isEmpty();
     }
 
     @Test

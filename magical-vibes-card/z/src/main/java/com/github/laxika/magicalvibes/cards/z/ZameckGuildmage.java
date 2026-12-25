@@ -4,8 +4,10 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.effect.ControlledCreaturesEnterWithAdditionalCountersThisTurnEffect;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.ControlledCreaturesEnterWithAdditionalCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromControlledCreatureCost;
 
 import java.util.List;
@@ -19,7 +21,8 @@ public class ZameckGuildmage extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{G}{U}",
-                List.of(new ControlledCreaturesEnterWithAdditionalCountersThisTurnEffect(1)),
+                List.of(GrantStaticEffectToPlayerEffect.untilEndOfTurn(
+                        ControlledCreaturesEnterWithAdditionalCountersEffect.forAllCreatures(new Fixed(1)))),
                 "{G}{U}: This turn, each creature you control enters with an additional +1/+1 counter on it."
         ));
 

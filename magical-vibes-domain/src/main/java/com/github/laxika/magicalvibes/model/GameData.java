@@ -5126,7 +5126,8 @@ public class GameData {
 
     /** Whether an effect makes "damage can't be prevented this turn" (CR 615.1, CR 611.2a). */
     public final boolean damageCantBePreventedThisTurn() {
-        return hasShields(com.github.laxika.magicalvibes.model.effect.DamageCantBePreventedThisTurnEffect.class);
+        return shields(com.github.laxika.magicalvibes.model.effect.DamageCantBePreventedEffect.class).stream()
+                .anyMatch(rule -> rule.sources() == null && !rule.combatOnly());
     }
 
     /** Remembers the card chosen as the damage source the shield stored as {@code sourceId} is waiting for. */

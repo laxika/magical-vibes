@@ -6,8 +6,9 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantControllerAndPermanentsHexproofFromColorsEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantControllerSpellsCantBeCounteredThisTurnEffect;
 import com.github.laxika.magicalvibes.model.condition.OpponentCastSpellThisTurn;
+import com.github.laxika.magicalvibes.model.effect.ControllerSpellsCantBeCounteredEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 
@@ -29,7 +30,7 @@ public class VeilOfSummer extends Card {
                         new CardColorPredicate(CardColor.BLACK)
                 ))),
                 new DrawCardEffect()));
-        addSpellEffect(new GrantControllerSpellsCantBeCounteredThisTurnEffect());
+        addSpellEffect(GrantStaticEffectToPlayerEffect.untilEndOfTurn(new ControllerSpellsCantBeCounteredEffect()));
         addSpellEffect(new GrantControllerAndPermanentsHexproofFromColorsEffect(colors));
     }
 }

@@ -27,7 +27,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.model.effect.DamageCantBePreventedThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.DamageCantBePreventedEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.Prevention;
@@ -321,7 +321,7 @@ class PermanentDamagePathTest extends BaseCardTest {
         @Test
         @DisplayName("An any-target ability's damage ignores protection while damage can't be prevented")
         void anyTargetAbilityIgnoresProtection() {
-            gd.addShield(new DamageCantBePreventedThisTurnEffect());
+            gd.addShield(new DamageCantBePreventedEffect());
             Permanent knight = addCreatureReady(player2, new SilverKnight());
 
             rodThenGhyrson(knight);
@@ -366,7 +366,7 @@ class PermanentDamagePathTest extends BaseCardTest {
             Permanent bears = addCreatureReady(player2, new GrizzlyBears());
             Permanent pyromancer = addCreatureReady(player1, new ProdigalPyromancer());
             castChant();
-            gd.addShield(new DamageCantBePreventedThisTurnEffect());
+            gd.addShield(new DamageCantBePreventedEffect());
 
             pyromancerPings(pyromancer, bears.getId());
 
@@ -381,7 +381,7 @@ class PermanentDamagePathTest extends BaseCardTest {
             Permanent bears = addCreatureReady(player2, new GrizzlyBears());
             Permanent paincaster = addCreatureReady(player1, new FerventPaincaster());
             castChant();
-            gd.addShield(new DamageCantBePreventedThisTurnEffect());
+            gd.addShield(new DamageCantBePreventedEffect());
 
             paincasterPings(paincaster, bears.getId());
 
@@ -393,7 +393,7 @@ class PermanentDamagePathTest extends BaseCardTest {
         @DisplayName("A life-gaining spell shield prevents nothing and gains no life")
         void lifeGainingSpellShield() {
             harness.setLife(player2, 20);
-            gd.addShield(new DamageCantBePreventedThisTurnEffect());
+            gd.addShield(new DamageCantBePreventedEffect());
             Permanent bears = addCreatureReady(player2, new GrizzlyBears());
             Card shock = new Shock();
             Prevention.addBySource(gd, PreventDamageEffect.toEveryone()
@@ -408,7 +408,7 @@ class PermanentDamagePathTest extends BaseCardTest {
         @Test
         @DisplayName("A prevention shield on the creature isn't reduced by damage that can't be prevented")
         void shieldNotReduced() {
-            gd.addShield(new DamageCantBePreventedThisTurnEffect());
+            gd.addShield(new DamageCantBePreventedEffect());
             Permanent bears = addCreatureReady(player2, new GrizzlyBears());
             Prevention.preventNext(gd, bears.getId(), 5);
 

@@ -15,6 +15,9 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
  * implicitly: the source is already on the battlefield while the affected creature is
  * still entering, and a creature entering simultaneously with the source does not see
  * the source's replacement effect (CR 614.12).
+ * Floated on a player by a resolution ({@link GrantStaticEffectToPlayerEffect}: "each creature you control enters
+ * with an additional +1/+1 counter on it" this turn, Zameck Guildmage), it applies to every creature that enters under that
+ * player's control, whatever becomes of the source.
  * <p>
  * Used by cards like Sage of Fables ("Each other Wizard creature you control enters
  * with an additional +1/+1 counter on it.") and Giada, Font of Hope (where the

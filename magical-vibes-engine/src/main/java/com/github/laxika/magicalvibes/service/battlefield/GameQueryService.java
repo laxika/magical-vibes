@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.effect.PlayerRestriction;
 import com.github.laxika.magicalvibes.model.effect.GainActivatedAbilitiesOfOwnCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.GatherSpecimensEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantControllerSpellsCantBeCounteredByColorsEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantControllerSpellsCantBeCounteredThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.SenTripletsUpkeepEffect;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.rules.ActivationHistory;
@@ -98,9 +97,6 @@ import com.github.laxika.magicalvibes.model.effect.BoostControllerDamageThisTurn
 import com.github.laxika.magicalvibes.model.effect.BoostCreaturesOfChosenColorEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.LethalDamageModifierEffect;
-import com.github.laxika.magicalvibes.model.effect.PlayersCantGainLifeRestOfGameEffect;
-import com.github.laxika.magicalvibes.model.effect.PlayersCantGainLifeThisTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.PlayersCantLoseLifeThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.RequireFlagbearerTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.PowerToughnessBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
@@ -150,7 +146,9 @@ import com.github.laxika.magicalvibes.model.effect.PlayersCantCycleCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayersCantCastSpellsFromZonesEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.CardsCantEnterBattlefieldFromZonesEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayersCantGainLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.PlayersCantLoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayersCantPayLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.JohanCombatEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentLockEffect;
@@ -322,9 +320,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 import com.github.laxika.magicalvibes.model.effect.GrantControllerAndPermanentsHexproofFromColorsEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantControllerKeywordUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantProtectionFromColorUntilEndOfTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantProtectionFromEverythingUntilNextTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantedCardAbilityEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import java.util.Comparator;
@@ -2566,7 +2562,8 @@ public class GameQueryService {
     /** Returns whether the player can lose life, including damage and life payments. */
     public boolean canPlayerLoseLife(GameData gameData, UUID playerId) {
         return canPlayerLifeChange(gameData, playerId)
-                && !gameData.hasFloatingEffectOnPlayer(playerId, PlayersCantLoseLifeThisTurnEffect.class);
+                && !floatedRuleNamesPlayer(gameData, playerId, PlayersCantLoseLifeEffect.class,
+                PlayersCantLoseLifeEffect::players);
     }
 
     /**
@@ -2575,10 +2572,26 @@ public class GameQueryService {
      */
     public boolean canPlayerGainLife(GameData gameData, UUID playerId) {
         if (!canPlayerLifeChange(gameData, playerId)) return false;
-        if (gameData.hasFloatingEffectOnPlayer(playerId, PlayersCantGainLifeRestOfGameEffect.class,
-                PlayersCantGainLifeThisTurnEffect.class)) return false;
-        return !staticEffectNamesPlayer(gameData, playerId, PlayersCantGainLifeEffect.class,
+        return !floatedRuleNamesPlayer(gameData, playerId, PlayersCantGainLifeEffect.class,
+                PlayersCantGainLifeEffect::players)
+                && !staticEffectNamesPlayer(gameData, playerId, PlayersCantGainLifeEffect.class,
                 PlayersCantGainLifeEffect::players);
+    }
+
+    /**
+     * Whether a rule of {@code type} that a resolution floated ({@link GrantStaticEffectToPlayerEffect}) names
+     * {@code playerId} with its players, judged from the player it is on ("your opponents can't gain life this turn").
+     */
+    private static <T extends CardEffect> boolean floatedRuleNamesPlayer(GameData gameData, UUID playerId,
+                                                                         Class<T> type,
+                                                                         Function<T, PlayerSubject> players) {
+        return gameData.shieldEffects(type).stream().anyMatch(floating -> SubjectResolutionService.namesPlayer(
+                null, holderOf(floating), playerId, players.apply(type.cast(floating.effect()))));
+    }
+
+    /** The player a floated rule's "you" is: the one it is on, or the effect's controller when it is on nobody. */
+    private static UUID holderOf(FloatingContinuousEffect floating) {
+        return floating.affectedPlayerId() != null ? floating.affectedPlayerId() : floating.controllerId();
     }
 
     /**
@@ -2639,7 +2652,8 @@ public class GameQueryService {
     }
 
     public boolean canPayLifeForCosts(GameData gameData, boolean manaAbility) {
-        return !gameData.hasFloatingEffectOnPlayer(null, PlayersCantLoseLifeThisTurnEffect.class)
+        return gameData.shields(PlayersCantLoseLifeEffect.class).stream()
+                .noneMatch(rule -> rule.players().equals(Subjects.eachPlayer()))
                 && costProhibitions(gameData).stream()
                 .noneMatch(prohibition -> !manaAbility || prohibition.includingManaAbilities());
     }
@@ -3744,7 +3758,9 @@ public class GameQueryService {
 
     /** Returns whether an active battlefield effect for every source makes combat damage unpreventable (Frenzied Baloth). */
     public boolean isCombatDamageCantBePrevented(GameData gameData) {
-        return activeStaticEffects(gameData, DamageCantBePreventedEffect.class).stream()
+        return gameData.shields(DamageCantBePreventedEffect.class).stream()
+                .anyMatch(rule -> rule.sources() == null && rule.combatOnly())
+                || activeStaticEffects(gameData, DamageCantBePreventedEffect.class).stream()
                 .anyMatch(active -> active.effect().sources() == null && active.effect().combatOnly());
     }
 
@@ -10162,8 +10178,8 @@ public class GameQueryService {
      */
     private boolean playerHasTemporaryKeyword(GameData gameData, UUID playerId, Keyword keyword) {
         for (CardEffect effect : gameData.floatingPlayerEffects(playerId,
-                GrantControllerKeywordUntilEndOfTurnEffect.class)) {
-            if (((GrantControllerKeywordUntilEndOfTurnEffect) effect).keyword() == keyword) {
+                GrantControllerKeywordEffect.class)) {
+            if (((GrantControllerKeywordEffect) effect).keyword() == keyword) {
                 return true;
             }
         }
@@ -10182,7 +10198,8 @@ public class GameQueryService {
 
     /** Returns whether the player currently has flying, including Sarah's Wings' temporary grant. */
     public boolean playerHasFlying(GameData gameData, UUID playerId) {
-        return playerHasTemporaryKeyword(gameData, playerId, Keyword.FLYING);
+        return playerHasTemporaryKeyword(gameData, playerId, Keyword.FLYING)
+                || playerBattlefieldGrantsControllerKeyword(gameData, playerId, Keyword.FLYING);
     }
 
     /** Returns whether an opposing permanent currently limits this player's dungeon ventures. */
@@ -10289,7 +10306,7 @@ public class GameQueryService {
      * {@link #playerProtectionFrom}, which the rules paths ask.
      */
     public boolean playerHasProtectionFromEverything(GameData gameData, UUID playerId) {
-        return gameData.hasFloatingEffectOnPlayer(playerId, GrantProtectionFromEverythingUntilNextTurnEffect.class);
+        return hasFloatedPlayerProtection(gameData, playerId, PlayerHasProtectionEffect.Quality.EVERYTHING);
     }
 
     /**
@@ -10576,14 +10593,18 @@ public class GameQueryService {
         return count;
     }
 
-    /** Returns whether a global static effect locks the given planeswalker's loyalty abilities. */
-    public boolean isPlaneswalkerLoyaltyAbilityLocked(GameData gameData, Permanent permanent) {
+    /**
+     * Whether a static ability or a resolved effect stops {@code playerId} from activating the given planeswalker's
+     * loyalty abilities.
+     */
+    public boolean isPlaneswalkerLoyaltyAbilityLocked(GameData gameData, Permanent permanent, UUID playerId) {
         if (!isPlaneswalker(gameData, permanent)) {
             return false;
         }
-        return gameData.anyPermanentMatches(source -> !hasLostPrintedAbilities(gameData, source)
-                && source.getCard().getStaticEffects().stream()
-                .anyMatch(PlaneswalkerLoyaltyAbilitiesCantBeActivatedEffect.class::isInstance));
+        return floatedRuleNamesPlayer(gameData, playerId, PlaneswalkerLoyaltyAbilitiesCantBeActivatedEffect.class,
+                PlaneswalkerLoyaltyAbilitiesCantBeActivatedEffect::players)
+                || staticEffectNamesPlayer(gameData, playerId, PlaneswalkerLoyaltyAbilitiesCantBeActivatedEffect.class,
+                PlaneswalkerLoyaltyAbilitiesCantBeActivatedEffect::players);
     }
 
     public boolean allowsInstantSpeedLoyaltyActivation(GameData gameData, Permanent permanent) {
@@ -10620,8 +10641,7 @@ public class GameQueryService {
      * Returns {@code true} if the given card cannot be countered, either because it has
      * its own "can't be countered" ability ({@link CantBeCounteredEffect}), because it was
      * individually made uncounterable while on the stack (e.g. Vexing Shusher), or because
-     * its controller has turn-scoped protection for its spells, or because
-     * a {@link ControllerSpellsCantBeCounteredEffect} on the battlefield protects it.
+     * a {@link ControllerSpellsCantBeCounteredEffect}, on the battlefield or floated by a resolution, protects it.
      */
     /** Whether abilities on the stack can't be countered (Spider-Punk's "Spells and abilities can't be countered"). */
     public boolean areAbilitiesUncounterable(GameData gameData) {
@@ -10650,56 +10670,34 @@ public class GameQueryService {
                         && isSpellStackEntry(entry.getEntryType()))
                 .findFirst()
                 .orElse(null);
-        if (stackEntry != null && grantedThisTurnProtects(gameData, card, stackEntry)) {
-            return true;
-        }
         return spellsCantBeCounteredProtects(gameData, card, stackEntry != null ? stackEntry : spell);
     }
 
     /**
-     * Whether a resolved {@link GrantControllerSpellsCantBeCounteredThisTurnEffect} on the spell's controller protects
-     * it: the spell matches its filter and, for "spells you cast", was cast.
-     */
-    private boolean grantedThisTurnProtects(GameData gameData, Card card, StackEntry stackEntry) {
-        UUID controllerId = stackEntry.getControllerId();
-        for (FloatingContinuousEffect floating : gameData.floatingEffectsOnPlayer(controllerId,
-                GrantControllerSpellsCantBeCounteredThisTurnEffect.class)) {
-            var grant = (GrantControllerSpellsCantBeCounteredThisTurnEffect) floating.effect();
-            if ((!grant.castOnly() || !stackEntry.isUncastCopy())
-                    && (grant.filter() == null || predicateEvaluationService.matchesCardPredicate(
-                            card, grant.filter(), null, gameData, controllerId))) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
-     * Whether an active {@link ControllerSpellsCantBeCounteredEffect} protects {@code card}: its players name the
-     * spell's controller (its owner when it is on no stack entry) and the spell matches its restrictions. Only active
-     * static abilities count, so a face-down permanent or one that lost its abilities protects nothing (CR 708.2,
-     * 613.1f).
+     * Whether a {@link ControllerSpellsCantBeCounteredEffect} protects {@code card}: its players name the spell's
+     * controller (its owner when it is on no stack entry) and the spell matches its restrictions. One a resolution
+     * floated on a player ("spells you control can't be countered this turn") counts, and an active static ability, so
+     * a face-down permanent or one that lost its abilities protects nothing (CR 708.2, 613.1f).
      */
     private boolean spellsCantBeCounteredProtects(GameData gameData, Card card, StackEntry stackEntry) {
         UUID controllerId = stackEntry != null ? stackEntry.getControllerId() : card.getOwnerId();
         boolean creatureSpell = cardHasType(card, CardType.CREATURE, gameData, controllerId);
         int manaValue = stackEntry != null ? gameData.spellManaValueOf(stackEntry) : gameData.spellManaValueOf(card, 0);
-        for (ActiveStaticEffect<ControllerSpellsCantBeCounteredEffect> active
-                : activeStaticEffects(gameData, ControllerSpellsCantBeCounteredEffect.class)) {
-            ControllerSpellsCantBeCounteredEffect effect = active.effect();
-            if (SubjectResolutionService.namesPlayer(active.source(), active.controllerId(), controllerId,
-                    effect.players())
-                    && (!effect.castOnly() || stackEntry != null && !stackEntry.isUncastCopy())
-                    && (!effect.noncreatureOnly() || !creatureSpell)
-                    && (effect.cardTypes().isEmpty() || effect.cardTypes().stream()
-                            .anyMatch(type -> cardHasType(card, type, gameData, controllerId)))
-                    && (effect.predicate() == null || predicateEvaluationService.matchesCardPredicate(
-                            card, effect.predicate(), null, gameData, controllerId))
-                    && (effect.minimumManaValue() == null || manaValue >= effect.minimumManaValue())) {
-                return true;
-            }
-        }
-        return false;
+        Predicate<ControllerSpellsCantBeCounteredEffect> matches = effect ->
+                (!effect.castOnly() || stackEntry != null && !stackEntry.isUncastCopy())
+                        && (!effect.noncreatureOnly() || !creatureSpell)
+                        && (effect.cardTypes().isEmpty() || effect.cardTypes().stream()
+                                .anyMatch(type -> cardHasType(card, type, gameData, controllerId)))
+                        && (effect.predicate() == null || predicateEvaluationService.matchesCardPredicate(
+                                card, effect.predicate(), null, gameData, controllerId))
+                        && (effect.minimumManaValue() == null || manaValue >= effect.minimumManaValue());
+        return gameData.shieldEffects(ControllerSpellsCantBeCounteredEffect.class).stream().anyMatch(floating -> {
+            var effect = (ControllerSpellsCantBeCounteredEffect) floating.effect();
+            return SubjectResolutionService.namesPlayer(null, holderOf(floating), controllerId, effect.players())
+                    && matches.test(effect);
+        }) || activeStaticEffects(gameData, ControllerSpellsCantBeCounteredEffect.class).stream()
+                .anyMatch(active -> SubjectResolutionService.namesPlayer(active.source(), active.controllerId(),
+                        controllerId, active.effect().players()) && matches.test(active.effect()));
     }
 
     private boolean isSpellStackEntry(StackEntryType entryType) {

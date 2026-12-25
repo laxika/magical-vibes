@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.ActivatedAbilitiesOfMatchingP
 import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentAbilityLockEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantExtraLoyaltyActivationToPlaneswalkersEffect;
 import com.github.laxika.magicalvibes.model.effect.MayTapLandsYouDontControlForSpellsUntilEndOfTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.OpponentsCantActivatePlaneswalkerLoyaltyAbilitiesThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.SenTripletsUpkeepEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.UntapMultiplePermanentsCost;
@@ -665,7 +664,7 @@ public class ActivationLegality {
                     return refusal;
                 }
             } else {
-                if (gameQueryService.isPlaneswalkerLoyaltyAbilityLocked(gameData, permanent)) {
+                if (gameQueryService.isPlaneswalkerLoyaltyAbilityLocked(gameData, permanent, playerId)) {
                     return Optional.of(GameText.plain("Loyalty abilities of planeswalkers can't be activated"));
                 }
                 Optional<GameText> refusal = checkLoyaltyCost(gameData, playerId, permanent, ability, xValue);
@@ -741,10 +740,6 @@ public class ActivationLegality {
     private Optional<GameText> checkLoyaltyCost(GameData gameData, UUID playerId, Permanent permanent,
                                                 ActivatedAbility ability,
                                             int xValue) {
-        if (gameData.hasFloatingEffectOnPlayer(playerId,
-                OpponentsCantActivatePlaneswalkerLoyaltyAbilitiesThisTurnEffect.class)) {
-            return Optional.of(GameText.plain("You can't activate planeswalkers' loyalty abilities this turn"));
-        }
         if (!gameQueryService.allowsInstantSpeedLoyaltyActivation(gameData, permanent)) {
             if (!playerId.equals(gameData.activePlayerId)) {
                 return Optional.of(GameText.plain("Loyalty abilities can only be activated on your turn"));

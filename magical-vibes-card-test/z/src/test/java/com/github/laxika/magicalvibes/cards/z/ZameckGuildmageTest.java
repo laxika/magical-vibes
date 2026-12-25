@@ -3,13 +3,13 @@ package com.github.laxika.magicalvibes.cards.z;
 import com.github.laxika.magicalvibes.cards.m.MoonsilverKey;
 import com.github.laxika.magicalvibes.cards.m.MarchOfTheMachines;
 import com.github.laxika.magicalvibes.model.rules.TurnEvent;
-import com.github.laxika.magicalvibes.model.effect.ControlledCreaturesEnterWithAdditionalCountersThisTurnEffect;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.ControlledCreaturesEnterWithAdditionalCountersEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -99,12 +99,12 @@ class ZameckGuildmageTest extends BaseCardTest {
         activateCounterAbility();
 
         assertThat(gd.floatingEffectsOnPlayer(player1.getId(),
-                ControlledCreaturesEnterWithAdditionalCountersThisTurnEffect.class)).hasSize(1);
+                ControlledCreaturesEnterWithAdditionalCountersEffect.class)).hasSize(1);
 
         gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
 
         assertThat(gd.floatingEffectsOnPlayer(player1.getId(),
-                ControlledCreaturesEnterWithAdditionalCountersThisTurnEffect.class)).isEmpty();
+                ControlledCreaturesEnterWithAdditionalCountersEffect.class)).isEmpty();
     }
 
     @Test

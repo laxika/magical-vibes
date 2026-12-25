@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.f;
 
-import com.github.laxika.magicalvibes.model.effect.OpponentsCantActivatePlaneswalkerLoyaltyAbilitiesThisTurnEffect;
 import com.github.laxika.magicalvibes.cards.c.ChandraNalaar;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GrinningIgnus;
@@ -13,6 +12,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -52,6 +52,7 @@ class FlamescrollCelebrantTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Revel in Silence stops opponents from casting spells and activating loyalty abilities, not other abilities")
     void revelInSilenceStopsOpponentsCastingAndActivatingLoyaltyAbilities() {
         Permanent chandra = harness.addToBattlefieldAndReturn(player2, new ChandraNalaar());
         chandra.setCounterCount(CounterType.LOYALTY, 6);
@@ -64,9 +65,8 @@ class FlamescrollCelebrantTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(silencedPlayers()).contains(player2.getId());
-        assertThat(playersAffectedBy(OpponentsCantActivatePlaneswalkerLoyaltyAbilitiesThisTurnEffect.class))
-                .contains(player2.getId())
-                .doesNotContain(player1.getId());
+        assertThat(gqs.isPlaneswalkerLoyaltyAbilityLocked(gd, chandra, player2.getId())).isTrue();
+        assertThat(gqs.isPlaneswalkerLoyaltyAbilityLocked(gd, chandra, player1.getId())).isFalse();
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .extracting(Card::getName)
                 .contains("Flamescroll Celebrant");

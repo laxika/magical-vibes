@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.DamageCantBePreventedThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
@@ -25,6 +24,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.SourceKeyedRedirectShield;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.DamageCantBePreventedEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -334,7 +334,7 @@ class DamagePreventionSpecTest extends BaseCardTest {
         @DisplayName("It prevents nothing while damage can't be prevented")
         void preventsNothingWhileDamageCantBePrevented() {
             addEnchantment(PreventDamageEffect.toYou());
-            gd.addShield(new DamageCantBePreventedThisTurnEffect());
+            gd.addShield(new DamageCantBePreventedEffect());
             harness.setLife(player2, 20);
 
             shockPlayer2();
@@ -367,7 +367,7 @@ class DamagePreventionSpecTest extends BaseCardTest {
         @Test
         @DisplayName("The turn flag bypasses shields without consuming them")
         void bypassesShieldsWithoutConsuming() {
-            gd.addShield(new DamageCantBePreventedThisTurnEffect());
+            gd.addShield(new DamageCantBePreventedEffect());
             Prevention.preventNext(gd, player2.getId(), 3);
             harness.setLife(player2, 20);
 

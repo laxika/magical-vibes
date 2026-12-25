@@ -5,11 +5,12 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GrantFlashToCardTypeThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantFlashToCardTypeEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.OpponentsCantCastOrActivateDuringYourTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -31,7 +32,8 @@ public class TeferiTimeRaveler extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 +1,
-                List.of(new GrantFlashToCardTypeThisTurnEffect(CardType.SORCERY, Duration.UNTIL_YOUR_NEXT_TURN)),
+                List.of(GrantStaticEffectToPlayerEffect.untilYourNextTurn(
+                        new GrantFlashToCardTypeEffect(new CardTypePredicate(CardType.SORCERY)))),
                 "+1: Until your next turn, you may cast sorcery spells as though they had flash."
         ));
 
