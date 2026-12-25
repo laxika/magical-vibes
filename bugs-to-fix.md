@@ -216,3 +216,15 @@ best done with the refactor below, which gives the attack search this requiremen
 
 `Determinizer` pools the opponent's hand and library, but their face-down exiled cards (foretold) keep their real identity in every
 determinization, so the search plays around a card its player can't see. **Fix.** Pool the face-down exiled cards the AI may not look at.
+
+---
+
+## 699. A player can't promise a gift, and a cast begun step by step offers the targets of one nobody promised
+
+**Found:** 2026-12-25, step-by-step casts from hand (R103); seen on Sazacap's Brew (BLB 151).
+
+Promising a gift is an additional cost chosen as the spell is cast (CR 702.174a, 601.2b). The cast session has no step for it and
+`CastAnnouncer` reads no gift, so neither a player at the client nor the AI can promise one; only a request that names it up front can (tests).
+The target step still asks for the target group that exists only "if the gift was promised" (`targetWhenGiftPromised`): choosing a target there
+makes the cast fail ("Must target between 1 and 1 targets"), choosing none works. About 50 cards name a gift. **Fix.** A gift step (which
+opponent, or none) before the targets, and the group left out when none was promised.

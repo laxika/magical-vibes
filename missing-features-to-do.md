@@ -461,6 +461,18 @@ mana that would go unused this turn, valued by the card's own value less a turn'
 
 ---
 
+## 131. A cast begun step by step never asks for conspire, splice or a casualty another permanent grants
+
+**Found:** 2026-12-25, step-by-step casts from hand (R103); read from the code.
+
+`CastCosts` lists the parts of conspire, of splice and of a casualty cost another permanent grants, but the costs step never offers them. Only a
+request that names them up front (tests) can pay them, so neither a player at the client nor the AI can.
+
+**Direction.** Ask for each in the cast session like the other optional costs: conspire's two creatures and the granted casualty's sacrifice in
+the costs step, the cards to splice as they are announced (CR 601.2b).
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 
