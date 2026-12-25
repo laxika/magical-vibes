@@ -154,7 +154,7 @@ public class EsixTokenReplacementSupport {
     /** The replacement is offered once each turn, whatever the answer: its source is marked used this turn. */
     private static PendingTokenCreationReplacement markUsed(GameData gameData, Permanent source,
                                                             PendingTokenCreationReplacement replacement) {
-        gameData.tokenCreationReplacementUsedThisTurn.add(source.getId());
+        gameData.turnRecords.tokenCreationReplacementsUsed.add(source.getId());
         return replacement;
     }
 
@@ -165,7 +165,7 @@ public class EsixTokenReplacementSupport {
         for (var active : gameQueryService.activeStaticEffects(gameData, controllerId,
                 FirstTokenCreationCopiesAttachedPermanentEffect.class)) {
             Permanent source = active.source();
-            if (!gameData.tokenCreationReplacementUsedThisTurn.contains(source.getId())
+            if (!gameData.turnRecords.tokenCreationReplacementsUsed.contains(source.getId())
                     && source.getAttachedTo() != null
                     && gameQueryService.findPermanentById(gameData, source.getAttachedTo()) != null) {
                 return source;
@@ -184,7 +184,7 @@ public class EsixTokenReplacementSupport {
             return null;
         }
         for (Permanent permanent : battlefield) {
-            if (gameData.tokenCreationReplacementUsedThisTurn.contains(permanent.getId())
+            if (gameData.turnRecords.tokenCreationReplacementsUsed.contains(permanent.getId())
                     || gameData.losesAllAbilitiesByEffect(permanent)
                     || gameData.removesOwnStaticAbility(permanent.getId(), EsixFractalBloomEffect.class)
                     || permanent.getCard().getStaticEffects().stream()

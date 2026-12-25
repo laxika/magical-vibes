@@ -233,7 +233,7 @@ class AutoPassServiceTest {
         @DisplayName("A player with a stop gets priority in a cleanup step in which something happened (CR 514.3a)")
         void stopsInACleanupStepThatGivesPriority() {
             gd.currentStep = TurnStep.CLEANUP;
-            gd.cleanupStepGivesPriority = true;
+            gd.turnRecords.cleanupStepGivesPriority = true;
             gd.playerAutoStopSteps.put(player1Id, java.util.Set.of(TurnStep.CLEANUP));
             when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player1Id);
 

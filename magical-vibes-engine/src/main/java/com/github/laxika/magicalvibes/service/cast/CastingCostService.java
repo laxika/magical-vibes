@@ -1690,7 +1690,8 @@ public class CastingCostService {
             case POWER_UP -> ActivationHistory.activatedBy(gameData.turnHistory(), playerId,
                     ActivationHistory.ability(ActivatedAbility::isPowerUpAbility));
             case CYCLING -> LibraryHistory.countCycled(gameData.turnHistory(), playerId) > 0;
-            case UNEARTH -> gameData.playersWhoUsedMaxSpeedFreeUnearthThisTurn.contains(playerId);
+            case UNEARTH -> ActivationHistory.activatedBy(gameData.turnHistory(), playerId,
+                    ActivationHistory.ability(ActivatedAbility::isUnearthAbility));
             default -> throw new IllegalArgumentException("No per-turn activation record for " + kind + " abilities");
         };
     }
@@ -1765,7 +1766,7 @@ public class CastingCostService {
                                                         UUID targetId, List<UUID> targetIds) {
         if (activatingPlayerId.equals(gameData.activePlayerId)
                 && targetsControlledCreature(gameData, activatingPlayerId, targetId, targetIds)) {
-            gameData.keyedOncePerTurnTriggersFiredThisTurn
+            gameData.turnRecords.keyedTriggersFired
                     .computeIfAbsent(activatingPlayerId, ignored -> java.util.concurrent.ConcurrentHashMap.newKeySet())
                     .add(ReduceFirstActivatedAbilityCostForControlledCreatureEffect.USAGE_KEY);
         }
@@ -1799,7 +1800,7 @@ public class CastingCostService {
                     || first.isUsedThisTurn(gameData, reducingPermanent.getId())
                     || (first.requiresControlledCreatureTarget()
                     && (!targetsControlledCreature(gameData, activatingPlayerId, targetId, targetIds)
-                    || gameData.keyedOncePerTurnTriggersFiredThisTurn
+                    || gameData.turnRecords.keyedTriggersFired
                     .getOrDefault(activatingPlayerId, Set.of()).contains(first.usageKey())))) {
                 return false;
             }
@@ -2119,7 +2120,7 @@ public class CastingCostService {
                     .forEach(gameData::endFloatingEffect);
         } else if (source.effect() != null && source.effect().oncePerTurn()
                 && source.permanent() != null) {
-            gameData.freeCastPermanentUsedThisTurn.add(source.permanent().getId());
+            gameData.turnRecords.freeCastPermissionsUsed.add(source.permanent().getId());
         }
         return true;
     }
@@ -2213,7 +2214,7 @@ public class CastingCostService {
             if (!altCost.appliesToSpellItself()
                     && (altCost.appliesToAllPlayers() || active.controllerId().equals(playerId))
                     && isApplicableZeroAlternative(gameData, playerId, card, sourceZone, altCost, perm)
-                    && !(altCost.oncePerTurn() && gameData.freeCastPermanentUsedThisTurn.contains(perm.getId()))) {
+                    && !(altCost.oncePerTurn() && gameData.turnRecords.freeCastPermissionsUsed.contains(perm.getId()))) {
                 sources.add(new FreeCastSource(perm, altCost, null));
             }
         }
@@ -2533,7 +2534,7 @@ public class CastingCostService {
         if ((sourceZone != Zone.HAND && altCost.fromHandOnly())
                 || (altCost.allowedZones() != null && !altCost.allowedZones().contains(sourceZone))
                 || (altCost.controllerTurnOnly() && !playerId.equals(gameData.activePlayerId))
-                || (altCost.oncePerTurn() && gameData.freeCastPermanentUsedThisTurn.contains(perm.getId()))
+                || (altCost.oncePerTurn() && gameData.turnRecords.freeCastPermissionsUsed.contains(perm.getId()))
                 || !manaValueCapSatisfied(gameData, playerId, perm, card, altCost)
                 || !matchesAlternativeCostPredicate(gameData, playerId, card, altCost.filter())) {
             return null;
@@ -2673,7 +2674,7 @@ public class CastingCostService {
     /** Records use of a once-per-turn non-free alternative cost after its payment succeeds. */
     public void consumeAlternativeCost(AlternativeCostSelection selection, GameData gameData) {
         if (selection != null && selection.oncePerTurn() && selection.sourcePermanentId() != null) {
-            gameData.freeCastPermanentUsedThisTurn.add(selection.sourcePermanentId());
+            gameData.turnRecords.freeCastPermissionsUsed.add(selection.sourcePermanentId());
         }
     }
 

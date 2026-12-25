@@ -236,7 +236,7 @@ public class StateBasedActionService {
             // shield, because a control change moves the permanent between battlefield lists.
             anyPerformed |= creatureControlService.applyPendingRegenerationControlChanges(gameData);
             if (anyPerformed && gameData.currentStep == TurnStep.CLEANUP) {
-                gameData.cleanupStepGivesPriority = true;
+                gameData.turnRecords.cleanupStepGivesPriority = true;
             }
         } while (anyPerformed && ++passes < MAX_SBA_PASSES);
 

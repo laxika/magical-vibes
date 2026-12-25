@@ -479,10 +479,10 @@ public class CombatAttackService {
      * combat stays recorded after it becomes unable to attack later.
      */
     private void recordCreaturesAbleToAttackThisTurn(GameData gameData, UUID playerId, Set<UUID> creatureIds) {
-        Set<UUID> merged = new HashSet<>(gameData.creaturesAbleToAttackAtDeclareAttackersThisTurn
+        Set<UUID> merged = new HashSet<>(gameData.turnRecords.creaturesAbleToAttackAtDeclareAttackers
                 .getOrDefault(playerId, Set.of()));
         merged.addAll(creatureIds);
-        gameData.creaturesAbleToAttackAtDeclareAttackersThisTurn.put(playerId, merged);
+        gameData.turnRecords.creaturesAbleToAttackAtDeclareAttackers.put(playerId, merged);
     }
 
     /**
@@ -605,7 +605,7 @@ public class CombatAttackService {
 
         UUID playerId = gameData.activePlayerId;
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        gameData.declarationCostsMana = attackCostsMana(gameData, playerId, battlefield, attackerIndices, attackTargets);
+        gameData.combatRecords.declarationCostsMana = attackCostsMana(gameData, playerId, battlefield, attackerIndices, attackTargets);
         List<Integer> attackable = getAttackableCreatureIndices(gameData, playerId);
 
         // CR 508.1c: a lone creature with "can't attack alone" is removed from the attackable set, so its

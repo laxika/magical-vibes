@@ -899,7 +899,7 @@ public class ActivatedAbilityExecutionService {
      */
     private List<CardEffect> snapshotActivationCountConditions(GameData gameData, Permanent permanent,
                                                                 List<CardEffect> effects) {
-        Map<Integer, Integer> activationCounts = gameData.activatedAbilityUsesThisTurn
+        Map<Integer, Integer> activationCounts = gameData.turnRecords.activatedAbilityUses
                 .getOrDefault(permanent.getId(), Map.of());
         List<CardEffect> result = new ArrayList<>();
         for (CardEffect effect : effects) {

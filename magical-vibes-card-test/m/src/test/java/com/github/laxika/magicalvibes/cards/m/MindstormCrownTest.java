@@ -19,7 +19,7 @@ class MindstormCrownTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MindstormCrown());
         harness.setHand(player1, List.of(new YotianSoldier()));
         harness.setLibrary(player1, List.of(new YotianSoldier()));
-        gd.handSizeAtTurnStart.put(player1.getId(), 0);
+        gd.turnRecords.handSizeAtTurnStart.put(player1.getId(), 0);
         int lifeBefore = gd.getLife(player1.getId());
 
         advanceToUpkeep(player1);
@@ -48,7 +48,7 @@ class MindstormCrownTest extends BaseCardTest {
     void doesNotTriggerDuringOpponentsUpkeep() {
         harness.addToBattlefield(player1, new MindstormCrown());
         harness.setHand(player1, List.of());
-        gd.handSizeAtTurnStart.put(player1.getId(), 1);
+        gd.turnRecords.handSizeAtTurnStart.put(player1.getId(), 1);
         int player1LifeBefore = gd.getLife(player1.getId());
         int player2LifeBefore = gd.getLife(player2.getId());
 
@@ -66,7 +66,7 @@ class MindstormCrownTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MindstormCrown());
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new YotianSoldier()));
-        gd.handSizeAtTurnStart.put(player1.getId(), 0);
+        gd.turnRecords.handSizeAtTurnStart.put(player1.getId(), 0);
         int lifeBefore = gd.getLife(player1.getId());
 
         advanceToUpkeep(player1);
@@ -84,7 +84,7 @@ class MindstormCrownTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MindstormCrown());
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new YotianSoldier(), new YotianSoldier()));
-        gd.handSizeAtTurnStart.put(player1.getId(), 0);
+        gd.turnRecords.handSizeAtTurnStart.put(player1.getId(), 0);
         int lifeBefore = gd.getLife(player1.getId());
 
         advanceToUpkeep(player1);
@@ -100,7 +100,7 @@ class MindstormCrownTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MindstormCrown());
         harness.setHand(player1, List.of(new YotianSoldier()));
         harness.setLibrary(player1, List.of(new YotianSoldier()));
-        gd.handSizeAtTurnStart.put(player1.getId(), 1);
+        gd.turnRecords.handSizeAtTurnStart.put(player1.getId(), 1);
         int lifeBefore = gd.getLife(player1.getId());
 
         advanceToUpkeep(player1);
@@ -117,8 +117,8 @@ class MindstormCrownTest extends BaseCardTest {
         harness.addToBattlefield(player2, new MindstormCrown());
         harness.setHand(player2, List.of());
         harness.setLibrary(player2, List.of(new YotianSoldier()));
-        gd.handSizeAtTurnStart.put(player1.getId(), 1);
-        gd.handSizeAtTurnStart.put(player2.getId(), 0);
+        gd.turnRecords.handSizeAtTurnStart.put(player1.getId(), 1);
+        gd.turnRecords.handSizeAtTurnStart.put(player2.getId(), 0);
         int player1LifeBefore = gd.getLife(player1.getId());
         int player2LifeBefore = gd.getLife(player2.getId());
 

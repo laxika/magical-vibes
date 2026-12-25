@@ -20,13 +20,13 @@ Owner: `TurnProgressionService.handleCombatResult`, `AutoPassService.resolveAuto
 Why: advancing at once ignored a player's stop on the step.
 
 ### Added steps and phases are one ordered list of the rest of the turn (CR 500.8, 500.9, 500.10)
-An effect that adds a phase inserts it directly after the current phase in `GameData.upcomingPhases`, so the most recently created one comes first whatever kind it is; an additional upkeep step after a phase is a beginning phase with only an upkeep step. When a phase ends or is skipped, the next one is taken from that list; a turn without added phases follows `TurnStep`. An added step goes in the same place, directly after the step it is added in; when the added steps are over the phase goes on after its own step they followed, and leaving the phase early drops them. `UpcomingPhases.inAddedStep` tells an added upkeep from the turn's own. Adding a combat phase renumbers what waits for a later combat phase of the turn, and skipping one drops what waits for it and renumbers the rest (`GameData.skipNextCombatPhase`).
+An effect that adds a phase inserts it directly after the current phase in `TurnRecords.upcomingPhases`, so the most recently created one comes first whatever kind it is; an additional upkeep step after a phase is a beginning phase with only an upkeep step. When a phase ends or is skipped, the next one is taken from that list; a turn without added phases follows `TurnStep`. An added step goes in the same place, directly after the step it is added in; when the added steps are over the phase goes on after its own step they followed, and leaving the phase early drops them. `UpcomingPhases.inAddedStep` tells an added upkeep from the turn's own. Adding a combat phase renumbers what waits for a later combat phase of the turn, and skipping one drops what waits for it and renumbers the rest (`GameData.skipNextCombatPhase`).
 Owner: `GameData.addPhasesAfterThisPhase` / `addPhasesAfterSecondMainPhase`; `UpcomingPhases` (`addAfterThisStep`, `enterNextStep`); `TurnProgressionService.advanceStep`, `skipStepsAndPhases`. Tests use `PhaseFixtures`.
 Why: a counter per kind of added phase let one combat use up two of them, or lost the main phase between them.
 
 ### Another cleanup step follows one in which players get priority (CR 514.3a)
 A cleanup step in which a state-based action is performed or an ability is put on the stack gives players priority; when they have passed, another cleanup step begins, with its own hand-size discard and end of "until end of turn" effects. In any other cleanup step no player gets priority, not even with a stop there (CR 514.3); tests still stop in it with `harness.passUntil(TurnStep.CLEANUP)`.
-Owner: `GameData.cleanupStepGivesPriority`, set by `StateBasedActionService` and `AutoPassService`, read by `TurnProgressionService.advanceStep`.
+Owner: `TurnRecords.cleanupStepGivesPriority`, set by `StateBasedActionService` and `AutoPassService`, read by `TurnProgressionService.advanceStep`.
 Why: an "until end of turn" effect made in a cleanup step would otherwise last through the next turn.
 
 ### Each "doesn't untap during its next untap step" is its own effect; an exert-style one belongs to the player who chose it (CR 701.43a, 701.43b)
@@ -44,7 +44,7 @@ A fact about what happened this turn is a query over `GameData.turnHistory()` (t
 Owner: `TurnHistory`, `GameData.beginTurnRecords`; one query class per area in `model/rules`: `SacrificeHistory`, `DepartureHistory`, `ZoneMoveHistory`, `EntryHistory`, `CastHistory`, `StackHistory`, `ActivationHistory`, `AttackHistory`, `BlockHistory`, `DamageHistory` (over `DamageRecord`), `LibraryHistory`, `LifeHistory`, `CounterHistory`, `CrewHistory`, `TargetHistory`, `KeywordActionHistory`, `PermanentStatusHistory`, `AbilityResolutionHistory`, `CombatHistory` ("this combat": since the latest combat phase began, nothing once it ended), `StepHistory` (which steps and phases have begun: a skipped one never did, CR 500.11); `PastTurns` for the turns that ended. Tests seed earlier occurrences with the `*HistoryFixtures` in the engine test fixtures (or `GameData.recordEarlierThisTurn`), an ended turn with `LastTurnFixtures`, never by writing state.
 A card outside the battlefield or a spell can have more types than its card prints (Grist, Encroaching Mycosynth): ask `GameQueryService.cardHasType`/`getCardTypes`/`cardTypesAmong`, never `card.hasType`, except for land, instant and sorcery, which no effect grants.
 An earlier cast is judged as it was cast (`SpellEvent.AsCast` types, subtypes, colors): `PredicateEvaluationService.matchesCast` over `GameData.getCastsThisTurn`, or `SpellEvent.Cast.wasOfType`.
-Why: a field per question missed occurrences its writers never saw, and per-site clears let a restarted game inherit the old turn's records. Per-turn state that is not a game occurrence (once-per-turn guards, permission slots used) stays a `GameData` field cleared by `beginTurnRecords`; what belongs to one combat phase (damage divisions, which damage steps are done, once-each-combat guards) is a field of `GameData.combatRecords`, which each combat phase replaces whole.
+Why: a field per question missed occurrences its writers never saw, and per-site clears let a restarted game inherit the old turn's records. Per-turn state that is not a game occurrence (once-per-turn guards, permission slots used, what was true as the turn began) is a field of `GameData.turnRecords`, which each turn replaces whole, a limit keyed by the permanent so that one that left and came back starts fresh (CR 400.7); what belongs to one combat phase (damage divisions, which damage steps are done, once-each-combat guards) is a field of `GameData.combatRecords`, which each combat phase replaces whole.
 
 ## Dungeons
 
@@ -82,7 +82,7 @@ Why: a color set on the card itself would be copied by every copy of it.
 
 ### The owner of a permanent that left is remembered
 A permanent's owner is recorded under its permanent id as it leaves and kept for the turn, like its last controller; "its owner" of a departed permanent never comes from its card, which a token lacks and a copy may not name.
-Owner: `GameData.departedPermanentOwnerIds`; `PermanentRemovalService`, `SubjectResolutionService.ownerOf`.
+Owner: `TurnRecords.departedPermanentOwnerIds`; `PermanentRemovalService`, `SubjectResolutionService.ownerOf`.
 Why: the owner of a stolen token that had left was read as its last controller.
 
 ### +1/+1 counter placements are remembered per placing player

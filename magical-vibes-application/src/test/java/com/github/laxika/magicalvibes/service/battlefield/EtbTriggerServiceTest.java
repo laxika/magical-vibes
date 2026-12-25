@@ -129,7 +129,7 @@ class EtbTriggerServiceTest {
         assertThat(gameData.stack).singleElement()
                 .extracting(entry -> entry.getEffectsToResolve().getFirst())
                 .isEqualTo(surveil);
-        assertThat(gameData.keyedOncePerTurnTriggersFiredThisTurn.get(permanent.getId()))
+        assertThat(gameData.turnRecords.keyedTriggersFired.get(permanent.getId()))
                 .containsExactly(creature.getOwnEntryAbilities().getFirst().limitKey());
 
         gameData.stack.clear();

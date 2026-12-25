@@ -39,7 +39,7 @@ class LeoninArbiterTest extends BaseCardTest {
 
         harness.paySearchTax(player2);
 
-        assertThat(gd.paidSearchTaxPermanentIds.get(player2.getId())).hasSize(1);
+        assertThat(gd.turnRecords.paidSearchTaxPermanentIds.get(player2.getId())).hasSize(1);
         assertThat(gd.playerManaPools.get(player2.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 
@@ -55,7 +55,7 @@ class LeoninArbiterTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.paySearchTax(player2))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough mana");
-        assertThat(gd.paidSearchTaxPermanentIds.get(player2.getId())).isNullOrEmpty();
+        assertThat(gd.turnRecords.paidSearchTaxPermanentIds.get(player2.getId())).isNullOrEmpty();
     }
 
     @Test
@@ -260,7 +260,7 @@ class LeoninArbiterTest extends BaseCardTest {
         harness.handleCardChosen(player2, 0);
 
         // Verify paid status is recorded
-        assertThat(gd.paidSearchTaxPermanentIds.get(player2.getId())).isNotEmpty();
+        assertThat(gd.turnRecords.paidSearchTaxPermanentIds.get(player2.getId())).isNotEmpty();
 
         // Advance through an actual turn boundary so the engine must expire the payment.
         harness.setHand(player1, List.of());
@@ -417,7 +417,7 @@ class LeoninArbiterTest extends BaseCardTest {
         harness.paySearchTax(player1);
 
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
-        assertThat(gd.paidSearchTaxPermanentIds.get(player1.getId())).hasSize(1);
+        assertThat(gd.turnRecords.paidSearchTaxPermanentIds.get(player1.getId())).hasSize(1);
     }
 
     @Test

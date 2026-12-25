@@ -93,7 +93,7 @@ public abstract class DrawCandidateSource implements ReplacementCandidateSource<
     /** Whether the next card {@code playerId} draws is the first one they draw in their draw step this turn. */
     public static boolean isFirstOfDrawStep(GameData gameData, UUID playerId) {
         return playerId.equals(gameData.activePlayerId) && gameData.currentStep == TurnStep.DRAW
-                && !gameData.drawStepFirstDrawTaken.contains(playerId);
+                && !gameData.turnRecords.drawStepFirstDrawTaken.contains(playerId);
     }
 
     private List<DrawReplacement> replacements(GameData gameData, DrawEvent draw) {

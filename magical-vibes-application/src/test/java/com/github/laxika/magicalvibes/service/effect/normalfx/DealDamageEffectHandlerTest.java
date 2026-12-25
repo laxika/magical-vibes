@@ -849,7 +849,7 @@ class DealDamageEffectHandlerTest extends AbstractDamageHandlerTest {
             Permanent host = addPermanent(player2Id, createCreature("Grizzly Bears", 2, 2));
             Permanent equipment = new Permanent(createCard("Skullclamp"));
             equipment.setAttachedTo(host.getId());
-            gd.departedPermanentSnapshots.put(equipment.getCard().getId(), equipment);
+            gd.turnRecords.departedPermanentSnapshots.put(equipment.getCard().getId(), equipment);
             StackEntry entry = createEntry(unforgeCard, player1Id, equipment.getId());
 
             stubDamagePreventable();

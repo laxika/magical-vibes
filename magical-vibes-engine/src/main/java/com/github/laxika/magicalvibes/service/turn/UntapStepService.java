@@ -84,7 +84,7 @@ public class UntapStepService {
                 .filter(permanent -> !permanent.isTapped())
                 .filter(permanent -> gameQueryService.isLand(gameData, permanent))
                 .count();
-        gameData.untappedLandsAtTurnStart.put(activePlayerId, count);
+        gameData.turnRecords.untappedLandsAtTurnStart.put(activePlayerId, count);
     }
 
     /**
@@ -153,7 +153,7 @@ public class UntapStepService {
 
     private void untapPermanents(GameData gameData, UUID activePlayerId, PermanentPredicate restrictPredicate,
                                  boolean skipUntapStep, Set<UUID> chosenUntapIds, PermanentPredicate staticOrbFilter) {
-        if (!gameData.additionalBeginningPhaseUntapInProgress) {
+        if (!gameData.turnRecords.additionalBeginningPhaseUntapInProgress) {
             snapshotUntappedLandsAtTurnStart(gameData, activePlayerId);
         }
         String activePlayerName = gameData.playerIdToName.get(activePlayerId);
@@ -170,7 +170,7 @@ public class UntapStepService {
             if (ownBattlefield != null) {
                 ownBattlefield.forEach(p -> {
                     // A wholly skipped step does not consume a restriction on the next untap step.
-                    if (!gameData.additionalBeginningPhaseUntapInProgress) {
+                    if (!gameData.turnRecords.additionalBeginningPhaseUntapInProgress) {
                         p.setSummoningSick(false);
                     }
                 });
@@ -286,7 +286,7 @@ public class UntapStepService {
                     }
                 }
                 // An additional beginning phase is not a new turn, so it does not end summoning sickness.
-                if (!gameData.additionalBeginningPhaseUntapInProgress) {
+                if (!gameData.turnRecords.additionalBeginningPhaseUntapInProgress) {
                     p.setSummoningSick(false);
                 }
             });

@@ -121,7 +121,7 @@ class AdditionalCombatPhaseEffectHandlerTest {
             resolve(AdditionalCombatPhaseEffect.followedByMainPhase(1).afterTheSecondMainPhase());
 
             assertThat(PhaseFixtures.addedCombatMainPhasePairs(gd)).isEqualTo(1);
-            assertThat(gd.upcomingPhases.phases()).extracting(UpcomingPhase::firstStep, UpcomingPhase::added)
+            assertThat(gd.turnRecords.upcomingPhases.phases()).extracting(UpcomingPhase::firstStep, UpcomingPhase::added)
                     .containsExactly(Tuple.tuple(TurnStep.BEGINNING_OF_COMBAT, false),
                             Tuple.tuple(TurnStep.POSTCOMBAT_MAIN, false),
                             Tuple.tuple(TurnStep.BEGINNING_OF_COMBAT, true),
@@ -135,8 +135,8 @@ class AdditionalCombatPhaseEffectHandlerTest {
         void afterSecondMainPhaseDoesNothingLater() {
             gd.currentStep = TurnStep.POSTCOMBAT_MAIN;
             PhaseFixtures.addCombatMainPhasePairs(gd, 1);
-            gd.upcomingPhases.enterNext(TurnStep.POSTCOMBAT_MAIN);
-            gd.upcomingPhases.enterNext(TurnStep.END_OF_COMBAT);
+            gd.turnRecords.upcomingPhases.enterNext(TurnStep.POSTCOMBAT_MAIN);
+            gd.turnRecords.upcomingPhases.enterNext(TurnStep.END_OF_COMBAT);
 
             resolve(AdditionalCombatPhaseEffect.followedByMainPhase(1).afterTheSecondMainPhase());
 
@@ -155,7 +155,7 @@ class AdditionalCombatPhaseEffectHandlerTest {
             resolve(AdditionalCombatPhaseEffect.followedByMainPhase(1));
             resolve(AdditionalCombatPhaseEffect.followedByMainPhase(1));
 
-            assertThat(gd.upcomingPhases.phases()).extracting(UpcomingPhase::firstStep, UpcomingPhase::added)
+            assertThat(gd.turnRecords.upcomingPhases.phases()).extracting(UpcomingPhase::firstStep, UpcomingPhase::added)
                     .startsWith(Tuple.tuple(TurnStep.BEGINNING_OF_COMBAT, true),
                             Tuple.tuple(TurnStep.POSTCOMBAT_MAIN, true),
                             Tuple.tuple(TurnStep.BEGINNING_OF_COMBAT, true),

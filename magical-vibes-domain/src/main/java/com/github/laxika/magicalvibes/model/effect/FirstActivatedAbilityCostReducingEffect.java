@@ -11,13 +11,13 @@ public interface FirstActivatedAbilityCostReducingEffect extends ActivatedAbilit
     String usageKey();
 
     default boolean isUsedThisTurn(GameData gameData, UUID reducingPermanentId) {
-        return gameData.keyedOncePerTurnTriggersFiredThisTurn
+        return gameData.turnRecords.keyedTriggersFired
                 .getOrDefault(reducingPermanentId, Set.of())
                 .contains(usageKey());
     }
 
     default void markUsedThisTurn(GameData gameData, UUID reducingPermanentId) {
-        gameData.keyedOncePerTurnTriggersFiredThisTurn
+        gameData.turnRecords.keyedTriggersFired
                 .computeIfAbsent(reducingPermanentId, ignored -> java.util.concurrent.ConcurrentHashMap.newKeySet())
                 .add(usageKey());
     }

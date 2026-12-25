@@ -2397,7 +2397,7 @@ public class PredicateEvaluationService {
                 UUID triggeringPermanentId = filterContext.triggeringPermanentId();
                 Permanent trackedPermanent = liveTriggeringPermanent(filterContext);
                 if (trackedPermanent == null && triggeringPermanentId != null) {
-                    trackedPermanent = gameData.departedPermanentSnapshots.values().stream()
+                    trackedPermanent = gameData.turnRecords.departedPermanentSnapshots.values().stream()
                             .filter(snapshot -> snapshot.getId().equals(triggeringPermanentId))
                             .findFirst().orElse(null);
                 }
@@ -3894,7 +3894,7 @@ public class PredicateEvaluationService {
             return null;
         }
         UUID triggeringPermanentId = filterContext.triggeringPermanentId();
-        return filterContext.gameData().departedPermanentSnapshots.values().stream()
+        return filterContext.gameData().turnRecords.departedPermanentSnapshots.values().stream()
                 .filter(snapshot -> snapshot.getId().equals(triggeringPermanentId))
                 .findFirst().orElse(null);
     }
@@ -6006,10 +6006,10 @@ public class PredicateEvaluationService {
      */
     private static UUID lastKnownController(GameData gameData, Permanent permanent) {
         UUID cardId = permanent.getCard().getId();
-        Permanent departed = gameData.departedPermanentSnapshots.get(cardId);
+        Permanent departed = gameData.turnRecords.departedPermanentSnapshots.get(cardId);
         return departed == null || !departed.getId().equals(permanent.getId())
                 || gameData.findControllerOf(permanent) != null
-                ? null : gameData.departedPermanentControllerIds.get(cardId);
+                ? null : gameData.turnRecords.departedPermanentControllerIds.get(cardId);
     }
 
     private boolean matchesSingleFilter(TargetFilter filter, Permanent target, FilterContext filterContext) {

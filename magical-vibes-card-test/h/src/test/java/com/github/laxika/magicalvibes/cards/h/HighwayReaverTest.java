@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class HighwayReaverTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Entering grants unearth only to a creature card without it")
     void etbPerpetuallyGrantsUnearthOnlyToCreatureWithoutUnearth() {
         GrizzlyBears bears = new GrizzlyBears();
         Fatestitcher fatestitcher = new Fatestitcher();
@@ -39,6 +41,7 @@ class HighwayReaverTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("At max speed the first unearth of the turn costs nothing")
     void maxSpeedMakesFirstGrantedUnearthFree() {
         GrizzlyBears bears = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(bears));
@@ -54,7 +57,25 @@ class HighwayReaverTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(bears);
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getName().equals("Grizzly Bears"));
-        assertThat(gd.playersWhoUsedMaxSpeedFreeUnearthThisTurn).contains(player1.getId());
+    }
+
+    @Test
+    @DisplayName("Only the first unearth each turn is free, and the next turn has a first one again")
+    void onlyTheFirstUnearthEachTurnIsFree() {
+        harness.addToBattlefield(player1, new HighwayReaver());
+        harness.setGraveyard(player1, List.of(new Fatestitcher(), new Fatestitcher()));
+        gd.playerSpeeds.put(player1.getId(), 4);
+        harness.activateGraveyardAbility(player1, 0);
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player1, "Fatestitcher");
+
+        assertThatThrownBy(() -> harness.activateGraveyardAbility(player1, 0))
+                .isInstanceOf(IllegalStateException.class);
+
+        gd.beginTurnRecords();
+        harness.activateGraveyardAbility(player1, 0);
+        harness.passBothPriorities();
+        assertThat(findPermanents(player1, "Fatestitcher")).hasSize(2);
     }
 
     @Test

@@ -1399,7 +1399,7 @@ class PredicateEvaluationServiceTest {
             Permanent creature = addPermanent(player2Id, createCreature("Creature", 2, 2, CardColor.GREEN));
             Permanent enchantment = addPermanent(player2Id, createEnchantment("Enchantment"));
             Permanent departedCreature = new Permanent(createCreature("Departed", 1, 1, CardColor.GREEN));
-            gd.departedPermanentSnapshots.put(departedCreature.getCard().getId(), departedCreature);
+            gd.turnRecords.departedPermanentSnapshots.put(departedCreature.getCard().getId(), departedCreature);
             var predicate = new PermanentSharesCardTypeWithTriggeringPermanentPredicate();
             FilterContext context = FilterContext.of(gd).withTriggeringPermanentId(departedCreature.getId());
 
@@ -2999,8 +2999,8 @@ class PredicateEvaluationServiceTest {
         void controlledFilterUsesLastControllerOfDepartedPermanent() {
             Permanent creature = addPermanent(player1Id, createCreatureWithSubtypes("Bear", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
             gd.playerBattlefields.get(player1Id).remove(creature);
-            gd.departedPermanentSnapshots.put(creature.getCard().getId(), creature);
-            gd.departedPermanentControllerIds.put(creature.getCard().getId(), player1Id);
+            gd.turnRecords.departedPermanentSnapshots.put(creature.getCard().getId(), creature);
+            gd.turnRecords.departedPermanentControllerIds.put(creature.getCard().getId(), player1Id);
             var filter = new ControlledPermanentPredicateTargetFilter(
                     new PermanentTruePredicate(), "Must be a permanent you control");
 

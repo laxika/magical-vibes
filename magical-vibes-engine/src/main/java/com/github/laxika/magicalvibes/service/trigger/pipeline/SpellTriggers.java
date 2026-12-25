@@ -953,7 +953,7 @@ public class SpellTriggers {
                                                               UUID castingPlayerId, SpellEvent ctx) {
         for (UUID sourceId : List.copyOf(gameData.spellCastManaSourceIds.getOrDefault(spellCard.getId(), Set.of()))) {
             if (gameQueryService.findPermanentById(gameData, sourceId) != null) continue;
-            Permanent departed = gameData.departedPermanentSnapshots.values().stream()
+            Permanent departed = gameData.turnRecords.departedPermanentSnapshots.values().stream()
                     .filter(snapshot -> snapshot.getId().equals(sourceId)).findFirst().orElse(null);
             if (departed == null) continue;
             for (TriggeredAbility ability : TextChangeTransformer.readTriggeredAbilities(gameData, departed,
@@ -1450,7 +1450,7 @@ public class SpellTriggers {
             // once it has left the battlefield ("less than or equal to Loki's power", CR 113.7a).
             UUID sourceId = match.delayed().sourcePermanentId();
             Permanent live = gameQueryService.findPermanentById(match.gameData(), sourceId);
-            Permanent departed = live != null ? null : match.gameData().departedPermanentSnapshots.values().stream()
+            Permanent departed = live != null ? null : match.gameData().turnRecords.departedPermanentSnapshots.values().stream()
                     .filter(snapshot -> snapshot.getId().equals(sourceId)).findFirst().orElse(null);
             return targetLegalityService.matchesStackEntryPredicate(match.gameData(), spellEntry, predicate,
                     match.controllerId(), live != null ? live : departed, null,

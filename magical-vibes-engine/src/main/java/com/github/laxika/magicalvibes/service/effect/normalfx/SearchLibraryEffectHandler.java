@@ -325,7 +325,7 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
                 return snapshot;
             }
         }
-        return gameData.departedPermanentSnapshots.values().stream()
+        return gameData.turnRecords.departedPermanentSnapshots.values().stream()
                 .filter(departed -> permanentId.equals(departed.getId()))
                 .findFirst().orElse(null);
     }

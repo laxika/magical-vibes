@@ -488,11 +488,9 @@ public class MulliganService {
         gameData.turnsTakenByPlayer.clear();
         gameData.turnsTakenByPlayer.put(gameData.activePlayerId, 1);
         gameData.currentStep = TurnStep.first();
-        gameData.handSizeAtTurnStart.clear();
         List<Card> handAtTurnStart = gameData.playerHands.get(gameData.activePlayerId);
-        gameData.handSizeAtTurnStart.put(gameData.activePlayerId,
+        gameData.turnRecords.handSizeAtTurnStart.put(gameData.activePlayerId,
                 handAtTurnStart == null ? 0 : handAtTurnStart.size());
-        gameData.turnUntapStepSkipped = false;
         gameData.captureTurnStartSnapshot();
 
         String logEntry1 = "Mulligan phase complete!";

@@ -1387,10 +1387,10 @@ public class PermanentRemovalService {
         departureSnapshot.setLastKnownToken(isToken(gameData, target.getOriginalCard()));
         emitDeparture(gameData, target, controllerId, destination,
                 grantedZoneChangeAbilities, deathTriggersSuppressed);
-        gameData.departedPermanentSnapshots.put(target.getCard().getId(), departureSnapshot);
-        gameData.departedPermanentSnapshots.put(target.getOriginalCard().getId(), departureSnapshot);
-        gameData.departedPermanentControllerIds.put(target.getCard().getId(), controllerId);
-        gameData.departedPermanentControllerIds.put(target.getOriginalCard().getId(), controllerId);
+        gameData.turnRecords.departedPermanentSnapshots.put(target.getCard().getId(), departureSnapshot);
+        gameData.turnRecords.departedPermanentSnapshots.put(target.getOriginalCard().getId(), departureSnapshot);
+        gameData.turnRecords.departedPermanentControllerIds.put(target.getCard().getId(), controllerId);
+        gameData.turnRecords.departedPermanentControllerIds.put(target.getOriginalCard().getId(), controllerId);
         for (StackEntry entry : gameData.stackEntriesAndTriggerRecords()) {
             if (target.getId().equals(entry.getTriggeringPermanentId())) {
                 // "That creature's controller" is the creature's last known controller (CR 608.2h), whatever the effects.
@@ -1409,7 +1409,7 @@ public class PermanentRemovalService {
                         effect, null, null, new PermanentIsArtifactPredicate(),
                         Duration.UNTIL_END_OF_TURN, target.getTimestamp())));
         UUID ownerId = resolvePermanentOwner(gameData, target, controllerId);
-        gameData.departedPermanentOwnerIds.put(target.getId(), ownerId);
+        gameData.turnRecords.departedPermanentOwnerIds.put(target.getId(), ownerId);
         gameData.stolenCreatures.remove(target.getId());
         // Its "for as long as" effects end as it leaves (CR 611.2b); a departing Aura's copy reverts with them.
         List<FloatingContinuousEffect> endedBySourceLeaving = durationClock.sourceLeft(gameData, target.getId());

@@ -89,7 +89,7 @@ public class CreateTokenCopyOfTargetedSpellPermanentEffectHandler implements Nor
 
     /** The permanent {@code permanentId} as it last existed on the battlefield, or {@code null} when none was kept. */
     private static Permanent departedPermanent(GameData gameData, UUID permanentId) {
-        return gameData.departedPermanentSnapshots.values().stream()
+        return gameData.turnRecords.departedPermanentSnapshots.values().stream()
                 .filter(snapshot -> snapshot.getId().equals(permanentId))
                 .findFirst()
                 .orElse(null);

@@ -109,7 +109,7 @@ public class TriggeredModalChoiceContinuation implements ListChoiceContinuation<
                 if (ctx.consumeModes()) {
                     chosenModes.forEach(mode -> source.getChosenModeLabels().add(mode.label()));
                 } else {
-                    chosenModes.forEach(mode -> source.getChosenModeLabelsThisTurn().add(mode.label()));
+                    chosenModes.forEach(mode -> gameData.turnRecords.modeChosen(source.getId(), mode.label()));
                 }
             }
         }

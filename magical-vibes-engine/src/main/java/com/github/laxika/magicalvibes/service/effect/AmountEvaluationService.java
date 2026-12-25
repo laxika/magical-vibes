@@ -1002,7 +1002,7 @@ public class AmountEvaluationService {
                     damageDealtByTargetPlayerSorceryThisTurn(gameData, ctx);
             case UntappedLandsAtTurnStart ignored ->
                     ctx.targetPermanentId() == null ? 0
-                            : gameData.untappedLandsAtTurnStart.getOrDefault(ctx.targetPermanentId(), 0);
+                            : gameData.turnRecords.untappedLandsAtTurnStart.getOrDefault(ctx.targetPermanentId(), 0);
             case CardsDiscardedByTargetPlayerThisTurn ignored ->
                     ctx.targetPermanentId() == null ? 0
                             : LibraryHistory.countDiscarded(gameData.turnHistory(), ctx.targetPermanentId());
@@ -1830,7 +1830,7 @@ public class AmountEvaluationService {
         if (triggeringId == null) {
             return 0;
         }
-        for (Permanent departed : gameData.departedPermanentSnapshots.values()) {
+        for (Permanent departed : gameData.turnRecords.departedPermanentSnapshots.values()) {
             if (departed.getId().equals(triggeringId) && departed.getLastKnownToughness() != null) {
                 return floor(departed.getLastKnownToughness(), allowNegative);
             }
@@ -1866,7 +1866,7 @@ public class AmountEvaluationService {
             return gameQueryService.isCreature(gameData, chosen)
                     ? Math.max(0, gameQueryService.getEffectivePower(gameData, chosen)) : 0;
         }
-        for (Permanent departed : gameData.departedPermanentSnapshots.values()) {
+        for (Permanent departed : gameData.turnRecords.departedPermanentSnapshots.values()) {
             if (departed.getId().equals(chosenId) && departed.getLastKnownPower() != null) {
                 return Math.max(0, departed.getLastKnownPower());
             }
@@ -1891,7 +1891,7 @@ public class AmountEvaluationService {
         if (triggeringId == null) {
             return 0;
         }
-        for (Permanent departed : gameData.departedPermanentSnapshots.values()) {
+        for (Permanent departed : gameData.turnRecords.departedPermanentSnapshots.values()) {
             if (departed.getId().equals(triggeringId) && departed.getLastKnownPower() != null) {
                 return floor(departed.getLastKnownPower(), allowNegative);
             }
@@ -1949,7 +1949,7 @@ public class AmountEvaluationService {
         }
         // Last known information: a permanent that has left the battlefield still has the power it
         // had as it last existed there.
-        Permanent departed = gameData.departedPermanentSnapshots.values().stream()
+        Permanent departed = gameData.turnRecords.departedPermanentSnapshots.values().stream()
                 .filter(snapshot -> ctx.targetPermanentId().equals(snapshot.getId()))
                 .findFirst().orElse(null);
         if (departed != null && departed.getLastKnownPower() != null) {
@@ -1977,7 +1977,7 @@ public class AmountEvaluationService {
         if (target != null) return gameQueryService.getPermanentManaValue(gameData, target);
         // A target an earlier step removed has the mana value it had as it last existed on the battlefield
         // (CR 608.2h): face down 0, a transformed permanent its front face's.
-        Permanent departed = gameData.departedPermanentSnapshots.values().stream()
+        Permanent departed = gameData.turnRecords.departedPermanentSnapshots.values().stream()
                 .filter(snapshot -> ctx.targetPermanentId().equals(snapshot.getId()))
                 .findFirst().orElse(null);
         if (departed != null) return gameQueryService.getPermanentManaValue(gameData, departed);
@@ -2021,7 +2021,7 @@ public class AmountEvaluationService {
                 enchantedId = entry.getAttachedPermanentSnapshot().getId();
             } else if (entry.getSourcePermanentId() != null) {
                 UUID auraId = entry.getSourcePermanentId();
-                Permanent departedAura = gameData.departedPermanentSnapshots.values().stream()
+                Permanent departedAura = gameData.turnRecords.departedPermanentSnapshots.values().stream()
                         .filter(snapshot -> auraId.equals(snapshot.getId()))
                         .findFirst().orElse(null);
                 enchantedId = departedAura == null ? null : departedAura.getAttachedTo();
@@ -2035,7 +2035,7 @@ public class AmountEvaluationService {
             }
             // Last known information (CR 608.2h): the enchanted creature's power just before it left.
             UUID departedId = enchantedId;
-            Permanent departed = gameData.departedPermanentSnapshots.values().stream()
+            Permanent departed = gameData.turnRecords.departedPermanentSnapshots.values().stream()
                     .filter(snapshot -> departedId.equals(snapshot.getId()))
                     .findFirst().orElse(null);
             if (departed != null && departed.getLastKnownPower() != null) {
@@ -2068,7 +2068,7 @@ public class AmountEvaluationService {
         if (triggering != null) {
             return gameQueryService.getPermanentManaValue(gameData, triggering);
         }
-        for (Permanent departed : gameData.departedPermanentSnapshots.values()) {
+        for (Permanent departed : gameData.turnRecords.departedPermanentSnapshots.values()) {
             if (departed.getId().equals(triggeringId)) {
                 return gameQueryService.getPermanentManaValue(gameData, departed);
             }
@@ -2859,7 +2859,7 @@ public class AmountEvaluationService {
         if (permanent != null) {
             return gameQueryService.namesOf(gameData, permanent);
         }
-        permanent = gameData.departedPermanentSnapshots.values().stream()
+        permanent = gameData.turnRecords.departedPermanentSnapshots.values().stream()
                 .filter(departed -> departed.getId().equals(triggeringId)).findFirst().orElse(null);
         if (permanent == null && entry.getTriggeringPermanentSnapshot() != null
                 && entry.getTriggeringPermanentSnapshot().getId().equals(triggeringId)) {
@@ -3518,7 +3518,7 @@ public class AmountEvaluationService {
             Permanent permanent = gameQueryService.findPermanentById(gameData, targetId);
             FilterContext targetContext = filterContext;
             if (permanent == null) {
-                permanent = gameData.departedPermanentSnapshots.values().stream()
+                permanent = gameData.turnRecords.departedPermanentSnapshots.values().stream()
                         .filter(departed -> targetId.equals(departed.getId()))
                         .findFirst()
                         .orElse(null);
@@ -3528,7 +3528,7 @@ public class AmountEvaluationService {
                 // Its controller as it last existed on the battlefield.
                 targetContext = filterContext.withTriggeringPermanentId(targetId)
                         .withTriggeringPermanentControllerId(
-                                gameData.departedPermanentControllerIds.get(permanent.getCard().getId()));
+                                gameData.turnRecords.departedPermanentControllerIds.get(permanent.getCard().getId()));
             }
             if (predicateEvaluationService.matchesPermanentPredicate(permanent, amount.filter(), targetContext)) {
                 count++;

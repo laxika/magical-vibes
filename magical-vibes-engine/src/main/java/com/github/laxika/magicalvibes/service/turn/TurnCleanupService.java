@@ -203,7 +203,6 @@ public class TurnCleanupService {
                         && gameData.activePlayerId.equals(watcher.expirationPlayerId() != null
                         ? watcher.expirationPlayerId() : watcher.controllerId())
                         && gameData.turnNumber != watcher.registrationTurnNumber()));
-        gameData.drawStepFirstDrawTaken.clear();
         gameData.activeMysticReflectionsForEntryBatch.clear();
 
         // Defensive reset of graveyard-leave batching state (always balanced via try/finally,
@@ -211,7 +210,6 @@ public class TurnCleanupService {
         gameData.graveyardLeaveNotificationDepth = 0;
         gameData.graveyardExileChoiceLeaveBatchOpen = false;
         gameData.closeExileBatch();
-        gameData.clearCleanupStepRecords();
         if (phaseSequence) {
             // Each player's "this turn" records last until their own cleanup step (Runed Terror ruling).
             gameData.endTurnHistoryOf(gameData.activePlayerId);

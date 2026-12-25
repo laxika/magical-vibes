@@ -104,9 +104,9 @@ public class TurnSupport {
         turnCleanupService.drainManaPools(gameData);
         gameData.revertableManaActivations.clear();
         gameData.currentStep = TurnStep.CLEANUP;
-        gameData.cleanupStepGivesPriority = false;
-        gameData.upcomingPhases.skipThroughEndingPhase(
-                gameData.upcomingPhases.currentPlayerId(gameData.activePlayerId));
+        gameData.turnRecords.cleanupStepGivesPriority = false;
+        gameData.turnRecords.upcomingPhases.skipThroughEndingPhase(
+                gameData.turnRecords.upcomingPhases.currentPlayerId(gameData.activePlayerId));
         creatureControlService.reconcileControl(gameData);
         gameData.endControlLossDelayedAbilitiesOfThisTurn();
         gameData.resetPriorityToActivePlayer();
@@ -120,7 +120,7 @@ public class TurnSupport {
         int maxHandSize = Math.max(turnCleanupService.getMaxHandSize(gameData, activePlayerId), 0);
         if (hand != null && hand.size() > maxHandSize
                 && !turnCleanupService.hasNoMaximumHandSize(gameData, activePlayerId)) {
-            gameData.cleanupDiscardPending = true;
+            gameData.turnRecords.cleanupDiscardPending = true;
             gameData.discardCausedByOpponent = false;
             playerInputService.beginDiscardChoice(gameData, activePlayerId, hand.size() - maxHandSize);
         } else {

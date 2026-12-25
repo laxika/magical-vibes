@@ -578,7 +578,7 @@ class CastingPermissionServiceTest {
             assertThat(svc.findTopLibraryCastPermissionSource(gd, player1Id, creature)).contains(other.getId());
             svc.markTopLibraryCastPermissionUsed(gd, svc.findTopLibraryCastPermission(gd, player1Id, creature, null));
 
-            assertThat(gd.oncePerTurnLibraryCastPermissionsUsedThisTurn)
+            assertThat(gd.turnRecords.libraryCastPermissionsUsed)
                     .contains(other.getId()).doesNotContain(used.getId());
         }
 
@@ -630,7 +630,7 @@ class CastingPermissionServiceTest {
             svc.markTopLibraryCastPermissionUsed(gd, svc.findTopLibraryCastPermission(gd, player1Id, goblin, null));
 
             assertThat(svc.canCastFromTopOfLibrary(gd, player1Id, goblin)).isFalse();
-            assertThat(gd.oncePerTurnLibraryCastPermissionsUsedThisTurn).contains(source.getId());
+            assertThat(gd.turnRecords.libraryCastPermissionsUsed).contains(source.getId());
         }
 
         @Test
@@ -703,7 +703,7 @@ class CastingPermissionServiceTest {
             svc.markTopLibraryCastPermissionUsed(gd, svc.findTopLibraryCastPermission(gd, player1Id, instant, null));
             assertThat(svc.canCastFromTopOfLibraryNormally(gd, player1Id, instant)).isFalse();
 
-            gd.oncePerTurnLibraryCastPermissionsUsedThisTurn.clear();
+            gd.turnRecords.libraryCastPermissionsUsed.clear();
             assertThat(svc.canCastFromTopOfLibraryNormally(gd, player1Id, instant)).isTrue();
         }
     }

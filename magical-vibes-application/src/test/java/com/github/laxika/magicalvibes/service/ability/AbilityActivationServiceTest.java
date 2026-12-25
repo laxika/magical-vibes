@@ -1738,7 +1738,7 @@ class AbilityActivationServiceTest {
             Permanent perm = addReadyPermanent(player1Id, card);
 
             // Simulate one activation already recorded this turn
-            gameData.activatedAbilityUsesThisTurn
+            gameData.turnRecords.activatedAbilityUses
                     .computeIfAbsent(perm.getId(), k -> new java.util.concurrent.ConcurrentHashMap<>())
                     .put(0, 1);
 

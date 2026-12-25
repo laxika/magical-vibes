@@ -448,7 +448,7 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
                 && gameData.currentStep == TurnStep.END_STEP
                 && StepHistory.count(gameData.turnHistory(), StepTrigger.Moment.END_STEP,
                         gameData.activePlayerId) == 1) {
-            gameData.upcomingPhases.addAfterThisStep(TurnStep.END_STEP);
+            gameData.turnRecords.upcomingPhases.addAfterThisStep(TurnStep.END_STEP);
             gameLogService.append(gameData, GameLog.text("There is an additional end step after this step."));
         }
     }

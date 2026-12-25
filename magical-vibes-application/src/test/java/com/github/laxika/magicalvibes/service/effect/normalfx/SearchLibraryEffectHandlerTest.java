@@ -355,7 +355,7 @@ class SearchLibraryEffectHandlerTest {
         gd.playerDecks.get(player1Id).add(plains);
 
         // Simulate paying the Arbiter tax
-        gd.paidSearchTaxPermanentIds
+        gd.turnRecords.paidSearchTaxPermanentIds
                 .computeIfAbsent(player1Id, k -> new HashSet<>())
                 .add(arbiter.getId());
 

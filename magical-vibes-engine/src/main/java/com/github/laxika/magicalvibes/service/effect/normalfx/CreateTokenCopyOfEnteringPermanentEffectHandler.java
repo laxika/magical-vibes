@@ -69,7 +69,7 @@ public class CreateTokenCopyOfEnteringPermanentEffectHandler implements NormalEf
 
     private static com.github.laxika.magicalvibes.model.Permanent departedSnapshot(GameData gameData, StackEntry entry,
                                                                                  UUID permanentId) {
-        for (var snapshot : gameData.departedPermanentSnapshots.values()) {
+        for (var snapshot : gameData.turnRecords.departedPermanentSnapshots.values()) {
             if (snapshot.getId().equals(permanentId)) {
                 return snapshot;
             }

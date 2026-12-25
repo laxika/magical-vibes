@@ -262,7 +262,7 @@ public class DamageSourceChoiceSupport {
      * the resolving entry), matched by the permanent's id as a stack reference holds it.
      */
     private static Card findDepartedPermanentCard(GameData gameData, UUID permanentId) {
-        return gameData.departedPermanentSnapshots.values().stream()
+        return gameData.turnRecords.departedPermanentSnapshots.values().stream()
                 .filter(snapshot -> snapshot.getId().equals(permanentId))
                 .map(Permanent::getCard)
                 .findFirst()

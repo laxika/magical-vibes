@@ -269,16 +269,16 @@ class GameDataDeepCopyTest {
     void deepCopyKeepsZoneObjectAbilityUses() {
         var key = new com.github.laxika.magicalvibes.model.ActivationUseKey(
                 UUID.randomUUID(), com.github.laxika.magicalvibes.model.Zone.GRAVEYARD, 3L);
-        gd.zoneObjectAbilityUsesThisTurn.put(key, new java.util.concurrent.ConcurrentHashMap<>(Map.of(1, 1)));
+        gd.turnRecords.zoneObjectAbilityUses.put(key, new java.util.concurrent.ConcurrentHashMap<>(Map.of(1, 1)));
         gd.zoneObjectAbilityUsesThisGame.put(key, new java.util.concurrent.ConcurrentHashMap<>(Map.of(0, 2)));
 
         GameData copy = gd.simulationCopy();
-        copy.zoneObjectAbilityUsesThisTurn.get(key).merge(1, 1, Integer::sum);
+        copy.turnRecords.zoneObjectAbilityUses.get(key).merge(1, 1, Integer::sum);
         copy.zoneObjectAbilityUsesThisGame.get(key).merge(0, 1, Integer::sum);
 
-        assertThat(copy.zoneObjectAbilityUsesThisTurn.get(key)).containsEntry(1, 2);
+        assertThat(copy.turnRecords.zoneObjectAbilityUses.get(key)).containsEntry(1, 2);
         assertThat(copy.zoneObjectAbilityUsesThisGame.get(key)).containsEntry(0, 3);
-        assertThat(gd.zoneObjectAbilityUsesThisTurn.get(key)).containsEntry(1, 1);
+        assertThat(gd.turnRecords.zoneObjectAbilityUses.get(key)).containsEntry(1, 1);
         assertThat(gd.zoneObjectAbilityUsesThisGame.get(key)).containsEntry(0, 2);
     }
 
@@ -452,13 +452,13 @@ class GameDataDeepCopyTest {
         Permanent departed = new Permanent(card);
         Card lastKnown = card.createRuntimeCopy();
         departed.setLastKnownCard(lastKnown);
-        gd.departedPermanentSnapshots.put(card.getId(), departed);
+        gd.turnRecords.departedPermanentSnapshots.put(card.getId(), departed);
 
         GameData copy = gd.simulationCopy();
-        copy.departedPermanentSnapshots.get(card.getId()).setLastKnownCard(null);
+        copy.turnRecords.departedPermanentSnapshots.get(card.getId()).setLastKnownCard(null);
 
-        assertThat(gd.departedPermanentSnapshots.get(card.getId()).getLastKnownCard()).isSameAs(lastKnown);
-        assertThat(gd.simulationCopy().departedPermanentSnapshots.get(card.getId()).getLastKnownCard())
+        assertThat(gd.turnRecords.departedPermanentSnapshots.get(card.getId()).getLastKnownCard()).isSameAs(lastKnown);
+        assertThat(gd.simulationCopy().turnRecords.departedPermanentSnapshots.get(card.getId()).getLastKnownCard())
                 .isSameAs(lastKnown);
     }
 
@@ -2076,7 +2076,7 @@ class GameDataDeepCopyTest {
         LifeHistoryFixtures.lostLife(gd, p1, 6);
         FloatingCombatRules.skipNext(gd, p1, SkipKind.COMBAT_PHASE, 2);
         gd.lastClashWonByController.put(p1, true);
-        gd.permanentTypesCastFromGraveyardThisTurn.put(p1, new HashSet<>(Set.of(CardType.CREATURE)));
+        gd.turnRecords.permanentTypesCastFromGraveyard.put(p1, new HashSet<>(Set.of(CardType.CREATURE)));
         gd.payLandDrop(p1);
 
         GameData copy = gd.simulationCopy();
@@ -2085,16 +2085,16 @@ class GameDataDeepCopyTest {
         assertThat(LifeHistory.lifeLost(copy.turnHistory(), p1)).isEqualTo(6);
         assertThat(copy.skipNextCount(p1, SkipKind.COMBAT_PHASE)).isEqualTo(2);
         assertThat(copy.lastClashWonByController).containsEntry(p1, true);
-        assertThat(copy.permanentTypesCastFromGraveyardThisTurn.get(p1)).containsExactly(CardType.CREATURE);
+        assertThat(copy.turnRecords.permanentTypesCastFromGraveyard.get(p1)).containsExactly(CardType.CREATURE);
         assertThat(copy.landDropsUsedThisTurn(p1)).isEqualTo(1);
 
         // Independent — simulating a turn must not write back into the real game.
         LifeHistoryFixtures.lostLife(copy, p1, 99);
-        copy.permanentTypesCastFromGraveyardThisTurn.get(p1).add(CardType.LAND);
+        copy.turnRecords.permanentTypesCastFromGraveyard.get(p1).add(CardType.LAND);
         copy.payLandDrop(p1);
         assertThat(LifeHistory.lifeLost(gd.turnHistory(), p1)).isEqualTo(6);
         assertThat(gd.landDropsUsedThisTurn(p1)).isEqualTo(1);
-        assertThat(gd.permanentTypesCastFromGraveyardThisTurn.get(p1)).containsExactly(CardType.CREATURE);
+        assertThat(gd.turnRecords.permanentTypesCastFromGraveyard.get(p1)).containsExactly(CardType.CREATURE);
     }
 
     @Test
@@ -2536,13 +2536,13 @@ class GameDataDeepCopyTest {
     @DisplayName("Deep copy keeps the replacements applied to the draws made in an independent map")
     void deepCopyKeepsReplacementsAppliedToDrawsIndependent() {
         UUID cardId = UUID.randomUUID();
-        gd.replacementsAppliedToDraw.put(cardId, java.util.Set.of());
+        gd.turnRecords.replacementsAppliedToDraw.put(cardId, java.util.Set.of());
 
         GameData copy = gd.simulationCopy();
-        copy.replacementsAppliedToDraw.clear();
+        copy.turnRecords.replacementsAppliedToDraw.clear();
 
-        assertThat(gd.replacementsAppliedToDraw).containsOnlyKeys(cardId);
-        assertThat(gd.simulationCopy().replacementsAppliedToDraw).containsOnlyKeys(cardId);
+        assertThat(gd.turnRecords.replacementsAppliedToDraw).containsOnlyKeys(cardId);
+        assertThat(gd.simulationCopy().turnRecords.replacementsAppliedToDraw).containsOnlyKeys(cardId);
     }
 
     @Test
@@ -2639,7 +2639,7 @@ class GameDataDeepCopyTest {
         gd.combatRecords.declareBlockersStep = true;
 
         GameData copy = gd.simulationCopy();
-        assertThat(copy.furthestCombatStepThisTurn).containsValue(TurnStep.DECLARE_BLOCKERS);
+        assertThat(copy.turnRecords.furthestCombatSteps).containsValue(TurnStep.DECLARE_BLOCKERS);
         assertThat(copy.combatRecords.declareBlockersStep).isTrue();
     }
 
@@ -2665,15 +2665,15 @@ class GameDataDeepCopyTest {
     @DisplayName("Deep copy keeps the creatures tapped for mana during the current declaration independently")
     void deepCopyKeepsDeclarationMana() {
         UUID creatureId = UUID.randomUUID();
-        gd.tappedForManaDuringDeclaration.add(creatureId);
-        gd.declarationCostsMana = true;
+        gd.combatRecords.tappedForManaDuringDeclaration.add(creatureId);
+        gd.combatRecords.declarationCostsMana = true;
 
         GameData copy = gd.simulationCopy();
-        assertThat(copy.tappedForManaDuringDeclaration).containsExactly(creatureId);
-        assertThat(copy.declarationCostsMana).isTrue();
+        assertThat(copy.combatRecords.tappedForManaDuringDeclaration).containsExactly(creatureId);
+        assertThat(copy.combatRecords.declarationCostsMana).isTrue();
         copy.clearDeclarationMana();
 
-        assertThat(gd.tappedForManaDuringDeclaration).containsExactly(creatureId);
+        assertThat(gd.combatRecords.tappedForManaDuringDeclaration).containsExactly(creatureId);
     }
 
     @Test
@@ -2687,17 +2687,17 @@ class GameDataDeepCopyTest {
 
         GameData copy = gd.simulationCopy();
 
-        assertThat(copy.upcomingPhases.isSequential()).isTrue();
-        assertThat(copy.upcomingPhases.phases()).extracting(UpcomingPhase::playerId)
+        assertThat(copy.turnRecords.upcomingPhases.isSequential()).isTrue();
+        assertThat(copy.turnRecords.upcomingPhases.phases()).extracting(UpcomingPhase::playerId)
                 .containsExactly(otherId, gd.activePlayerId, otherId);
     }
 
     @Test
     @DisplayName("Deep copy keeps that players get priority in the current cleanup step")
     void deepCopyKeepsThatTheCleanupStepGivesPriority() {
-        gd.cleanupStepGivesPriority = true;
+        gd.turnRecords.cleanupStepGivesPriority = true;
 
-        assertThat(gd.simulationCopy().cleanupStepGivesPriority).isTrue();
+        assertThat(gd.simulationCopy().turnRecords.cleanupStepGivesPriority).isTrue();
     }
 
     @Test
@@ -2709,10 +2709,10 @@ class GameDataDeepCopyTest {
         GameData copy = gd.simulationCopy();
         assertThat(PhaseFixtures.upcomingPhases(copy))
                 .containsExactly(TurnStep.BEGINNING_OF_COMBAT, TurnStep.END_STEP);
-        copy.upcomingPhases.enterNext(TurnStep.POSTCOMBAT_MAIN);
+        copy.turnRecords.upcomingPhases.enterNext(TurnStep.POSTCOMBAT_MAIN);
 
         assertThat(PhaseFixtures.upcomingPhases(gd)).hasSize(2);
-        assertThat(gd.upcomingPhases.current()).isNull();
+        assertThat(gd.turnRecords.upcomingPhases.current()).isNull();
     }
 
     @Test
@@ -2750,12 +2750,12 @@ class GameDataDeepCopyTest {
     @DisplayName("The owners of permanents that left the battlefield are copied")
     void deepCopyCopiesDepartedPermanentOwners() {
         UUID departedId = UUID.randomUUID();
-        gd.departedPermanentOwnerIds.put(departedId, player1.getId());
+        gd.turnRecords.departedPermanentOwnerIds.put(departedId, player1.getId());
 
         GameData copy = gd.simulationCopy();
-        copy.departedPermanentOwnerIds.clear();
+        copy.turnRecords.departedPermanentOwnerIds.clear();
 
-        assertThat(gd.departedPermanentOwnerIds).containsEntry(departedId, player1.getId());
-        assertThat(gd.simulationCopy().departedPermanentOwnerIds).containsEntry(departedId, player1.getId());
+        assertThat(gd.turnRecords.departedPermanentOwnerIds).containsEntry(departedId, player1.getId());
+        assertThat(gd.simulationCopy().turnRecords.departedPermanentOwnerIds).containsEntry(departedId, player1.getId());
     }
 }

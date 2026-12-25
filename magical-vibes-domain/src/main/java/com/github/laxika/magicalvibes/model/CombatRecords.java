@@ -63,6 +63,14 @@ public class CombatRecords {
     public final Set<UUID> creaturesInFirstStrikeStep = ConcurrentHashMap.newKeySet();
     public boolean firstStrikeStepComplete;
     public boolean regularStepComplete;
+    /**
+     * Permanents tapped by mana abilities their controller activated while declaring attackers or blockers. A player
+     * makes the mana for what a declaration costs only after choosing the creatures (CR 508.1i, 509.1e), but the mana is
+     * made here before the declaration is submitted, so these creatures were still untapped as they were chosen.
+     */
+    public final Set<UUID> tappedForManaDuringDeclaration = ConcurrentHashMap.newKeySet();
+    /** Whether the declaration being judged costs mana: only then did its player get to activate mana abilities. */
+    public boolean declarationCostsMana;
     /** While combat damage is being assigned: each attacker's battlefield index with those of the creatures blocking it. */
     public Map<Integer, List<Integer>> blockerMap;
 }

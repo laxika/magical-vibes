@@ -6165,7 +6165,7 @@ public class TargetLegalityService {
                 }
                 Permanent source = gameQueryService.findPermanentById(gameData, sourcePermanentId);
                 if (source == null) {
-                    source = gameData.departedPermanentSnapshots.values().stream()
+                    source = gameData.turnRecords.departedPermanentSnapshots.values().stream()
                             .filter(snapshot -> snapshot.getId().equals(sourcePermanentId))
                             .findFirst().orElse(null);
                 }

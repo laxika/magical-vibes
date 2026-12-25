@@ -29,7 +29,7 @@ public class DrawCardIfControllerLifeTotalAtLeastNotedEffectHandler implements N
         // The noted life total is read from last known information when the source has left the battlefield.
         Permanent source = livePermanent != null ? livePermanent : entry.getSourcePermanentSnapshot();
         if (source == null) {
-            Permanent departed = gameData.departedPermanentSnapshots.get(entry.getCard().getId());
+            Permanent departed = gameData.turnRecords.departedPermanentSnapshots.get(entry.getCard().getId());
             if (departed != null && departed.getId().equals(entry.getSourcePermanentId())) {
                 source = departed;
             }

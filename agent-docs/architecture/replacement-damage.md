@@ -51,7 +51,7 @@ Why: applying whichever is found first decides for the player (Shared Fate befor
 Why: a draw can stop for an answer at any point, and then no call stack remembers what applied. Permanent ids, not card ids: token copies can share a card.
 
 ### A replaced draw's cards are drawn, but none is "that card" (CR 614.6)
-The cards a draw's modified event draws count as drawn by the instruction (its DRAW step, `CardsDrawnThisResolution`); a "that card" reader also requires that the effects applied to the card's draw (`GameData.replacementsAppliedToDraw`) are exactly those of the drawing instruction's own event: none for a spell's or ability's, `drawReplacementsApplied` for a draw replacement payload's. So a payload's "they draw a card and reveal it" (Breathstealer's Crypt) reveals its own card, and the instruction whose draw it replaced has no "that card" (CR 121.6c).
+The cards a draw's modified event draws count as drawn by the instruction (its DRAW step, `CardsDrawnThisResolution`); a "that card" reader also requires that the effects applied to the card's draw (`TurnRecords.replacementsAppliedToDraw`) are exactly those of the drawing instruction's own event: none for a spell's or ability's, `drawReplacementsApplied` for a draw replacement payload's. So a payload's "they draw a card and reveal it" (Breathstealer's Crypt) reveals its own card, and the instruction whose draw it replaced has no "that card" (CR 121.6c).
 Owner: `DrawService.completeDrawCard`, `DrawCardEffectHandler`.
 Why: The Royal Scions' and Ancient Excavation's rulings count replaced draws; Pact Weapon's ruling has no "that card".
 

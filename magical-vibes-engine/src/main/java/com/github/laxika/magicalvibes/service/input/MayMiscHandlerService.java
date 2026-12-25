@@ -202,7 +202,7 @@ public class MayMiscHandlerService {
 
         if (gameData.pendingMayAbilities.isEmpty() && !gameData.interaction.isAwaitingInput()) {
             // All may-not-untap choices resolved — resume the current untap sequence.
-            if (gameData.additionalBeginningPhaseUntapInProgress) {
+            if (gameData.turnRecords.additionalBeginningPhaseUntapInProgress) {
                 turnProgressionService.completeAdditionalBeginningPhaseUntap(gameData);
             } else {
                 turnProgressionService.completeTurnAdvance(gameData);

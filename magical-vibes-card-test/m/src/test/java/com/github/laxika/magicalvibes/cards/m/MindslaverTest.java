@@ -577,7 +577,7 @@ class MindslaverTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("Another player is making your decisions");
 
-        assertThat(gd.paidSearchTaxPermanentIds.get(player2.getId())).isNullOrEmpty();
+        assertThat(gd.turnRecords.paidSearchTaxPermanentIds.get(player2.getId())).isNullOrEmpty();
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isEqualTo(2);
     }
 
@@ -592,8 +592,8 @@ class MindslaverTest extends BaseCardTest {
 
         gs.paySearchTax(gd, player1);
 
-        assertThat(gd.paidSearchTaxPermanentIds.get(player2.getId())).hasSize(1);
-        assertThat(gd.paidSearchTaxPermanentIds.get(player1.getId())).isNullOrEmpty();
+        assertThat(gd.turnRecords.paidSearchTaxPermanentIds.get(player2.getId())).hasSize(1);
+        assertThat(gd.turnRecords.paidSearchTaxPermanentIds.get(player1.getId())).isNullOrEmpty();
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(2);
     }

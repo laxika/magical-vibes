@@ -234,12 +234,12 @@ class AsForetoldTest extends BaseCardTest {
         gs.castForAlternativeCost(gd, HandAlternativeCost.freeCastId(larger.getId()),
                 () -> harness.castInstant(player1, 0));
 
-        assertThat(gd.freeCastPermanentUsedThisTurn).containsExactly(larger.getId());
+        assertThat(gd.turnRecords.freeCastPermissionsUsed).containsExactly(larger.getId());
         // The smaller copy doesn't admit Haze of Pollen, so naming it is refused.
         assertThatThrownBy(() -> gs.castForAlternativeCost(gd, HandAlternativeCost.freeCastId(smaller.getId()),
                 () -> harness.castInstant(player1, 0))).isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.freeCastPermanentUsedThisTurn).containsExactly(larger.getId());
+        assertThat(gd.turnRecords.freeCastPermissionsUsed).containsExactly(larger.getId());
     }
 
     @Test
@@ -461,7 +461,7 @@ class AsForetoldTest extends BaseCardTest {
 
         assertThat(gd.stack.getLast().getCard()).isInstanceOf(MagmaticChasm.class);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(2);
-        assertThat(gd.freeCastPermanentUsedThisTurn).contains(asForetold.getId());
+        assertThat(gd.turnRecords.freeCastPermissionsUsed).contains(asForetold.getId());
     }
 
     @Test
@@ -474,7 +474,7 @@ class AsForetoldTest extends BaseCardTest {
 
         assertThat(gd.stack.getLast().getCard()).isInstanceOf(MagmaticChasm.class);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
-        assertThat(gd.freeCastPermanentUsedThisTurn).doesNotContain(asForetold.getId());
+        assertThat(gd.turnRecords.freeCastPermissionsUsed).doesNotContain(asForetold.getId());
     }
 
     @Test
@@ -501,7 +501,7 @@ class AsForetoldTest extends BaseCardTest {
 
         assertThat(gd.stack.getLast().getCard().getId()).isEqualTo(bears.getId());
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
-        assertThat(gd.freeCastPermanentUsedThisTurn).doesNotContain(asForetold.getId());
+        assertThat(gd.turnRecords.freeCastPermissionsUsed).doesNotContain(asForetold.getId());
     }
 
     /**

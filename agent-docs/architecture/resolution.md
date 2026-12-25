@@ -158,7 +158,7 @@ Owner: `DurationClock`, `GameData`, `TurnCleanupService`.
 Why: a "this turn" record that doesn't know its active player ends at another player's cleanup step.
 
 ### Each player's phase is an entry of its own (CR 500.8, 500.11)
-When a phase ends or is skipped while Runed Terror's effect is active, `GameData.upcomingPhases` is given one entry per player for that phase and each later one of the turn, and the player of the entry taken next becomes the active player. An added phase carries its player and stays directly after that player's own phase; "after the second main phase" means that player's. When the effect ends, the other players' entries are dropped. Combat phases are renumbered both times (`GameData.changeUpcomingPhases`).
+When a phase ends or is skipped while Runed Terror's effect is active, `TurnRecords.upcomingPhases` is given one entry per player for that phase and each later one of the turn, and the player of the entry taken next becomes the active player. An added phase carries its player and stays directly after that player's own phase; "after the second main phase" means that player's. When the effect ends, the other players' entries are dropped. Combat phases are renumbered both times (`GameData.changeUpcomingPhases`).
 Owner: `TurnProgressionService.enterNextPhase`, `GameData.takePhasesSequentially` / `stopTakingPhasesSequentially`, `UpcomingPhases`.
 Why: a fixed order beside the list ignored skipped phases and gave added ones to the wrong player.
 

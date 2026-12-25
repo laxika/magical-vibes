@@ -1196,7 +1196,7 @@ public class GraveyardService {
 
     public void notifyCardsLeftGraveyard(GameData gameData, UUID ownerId, Card leavingCard) {
         if (leavingCard != null) {
-            gameData.keyedOncePerTurnTriggersFiredThisTurn.remove(leavingCard.getId());
+            gameData.turnRecords.keyedTriggersFired.remove(leavingCard.getId());
         }
         notifyCardsLeftGraveyard(gameData, ownerId, 1,
                 leavingCard == null ? List.of() : List.of(leavingCard));
@@ -1206,7 +1206,7 @@ public class GraveyardService {
         if (leavingCards == null || leavingCards.isEmpty()) {
             return;
         }
-        leavingCards.forEach(card -> gameData.keyedOncePerTurnTriggersFiredThisTurn.remove(card.getId()));
+        leavingCards.forEach(card -> gameData.turnRecords.keyedTriggersFired.remove(card.getId()));
         notifyCardsLeftGraveyard(gameData, ownerId, leavingCards.size(), leavingCards);
     }
 

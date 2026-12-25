@@ -500,7 +500,7 @@ public class CombatBlockService {
         List<Permanent> defenderBattlefield = gameData.playerBattlefields.get(defenderId);
         List<Permanent> attackerBattlefield = gameData.playerBattlefields.get(activeId);
         // Asked before the blocks are validated, so an index that isn't legal costs nothing.
-        gameData.declarationCostsMana = blockManaCost(gameData, attackerBattlefield, defenderBattlefield,
+        gameData.combatRecords.declarationCostsMana = blockManaCost(gameData, attackerBattlefield, defenderBattlefield,
                 blockerAssignments.stream()
                         .filter(assignment -> assignment.blockerIndex() >= 0 && assignment.attackerIndex() >= 0
                                 && assignment.blockerIndex() < defenderBattlefield.size()

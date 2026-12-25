@@ -546,7 +546,7 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
         if (recorded == null && effect.subject() instanceof PermanentSubject.Target) {
             return null;
         }
-        Permanent departed = gameData.departedPermanentSnapshots.values().stream()
+        Permanent departed = gameData.turnRecords.departedPermanentSnapshots.values().stream()
                 .filter(snapshot -> permanentId.equals(snapshot.getId()))
                 .findFirst()
                 .orElse(null);

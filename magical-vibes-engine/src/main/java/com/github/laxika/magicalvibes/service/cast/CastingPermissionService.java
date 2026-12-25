@@ -1585,12 +1585,12 @@ public class CastingPermissionService {
                 }
                 if (permission.oncePerControllerTurn()
                         && (!playerId.equals(gameData.activePlayerId)
-                        || gameData.oncePerTurnGraveyardCastPermissionsUsedThisTurn.contains(perm.getId()))) {
+                        || gameData.turnRecords.graveyardCastPermissionsUsed.contains(perm.getId()))) {
                     continue;
                 }
                 if (permission.oncePerControllerTurnForLand()
                         && (!playerId.equals(gameData.activePlayerId)
-                        || gameData.oncePerTurnGraveyardLandPermissionsUsedThisTurn.contains(perm.getId()))) {
+                        || gameData.turnRecords.graveyardLandPermissionsUsed.contains(perm.getId()))) {
                     continue;
                 }
                 if (permission.onlyDuringControllerTurn()
@@ -1644,7 +1644,7 @@ public class CastingPermissionService {
             if (grant.effect() instanceof PlayLandsFromTopOfLibraryEffect
                     && coversLibraryOf(gameData, playerId, grant, playerId)
                     || grant.effect() instanceof PlayLandOrCastSpellFromTopOfLibraryOncePerTurnEffect
-                    && !gameData.oncePerTurnLibraryPlayPermissionsUsedThisTurn.contains(grant.sourceId())) {
+                    && !gameData.turnRecords.libraryPlayPermissionsUsed.contains(grant.sourceId())) {
                 return true;
             }
         }
@@ -1828,7 +1828,7 @@ public class CastingPermissionService {
     private static boolean isOncePerTurnCastPermissionUsed(GameData gameData, LibraryTopGrant grant,
                                                            AllowCastFromTopOfLibraryEffect allow) {
         return allow.oncePerTurn() && grant.source() != null
-                && gameData.oncePerTurnLibraryCastPermissionsUsedThisTurn.contains(grant.sourceId());
+                && gameData.turnRecords.libraryCastPermissionsUsed.contains(grant.sourceId());
     }
 
     /** Returns whether an unused shared top-library play/cast permission matches this land. */
@@ -1853,7 +1853,7 @@ public class CastingPermissionService {
         if (battlefield == null) return Optional.empty();
         for (Permanent perm : battlefield) {
             if (perm.isFaceDown() || gameQueryService.hasLostPrintedAbilities(gameData, perm)) continue;
-            if (gameData.oncePerTurnLibraryPlayPermissionsUsedThisTurn.contains(perm.getId())) continue;
+            if (gameData.turnRecords.libraryPlayPermissionsUsed.contains(perm.getId())) continue;
             for (CardEffect effect : gameQueryService.asTextChanged(
                     gameData, perm, perm.getCard().getStaticEffects())) {
                 CardEffect resolved = staticEffectConditionResolver.resolve(gameData, perm, playerId, effect);
@@ -1870,7 +1870,7 @@ public class CastingPermissionService {
     /** Marks a shared top-library land-play permission after the land play succeeds. */
     public void markOncePerTurnTopLibraryLandPermissionUsed(GameData gameData, UUID playerId, Card card) {
         findOncePerTurnTopLibraryPermissionSource(gameData, playerId, card)
-                .ifPresent(gameData.oncePerTurnLibraryPlayPermissionsUsedThisTurn::add);
+                .ifPresent(gameData.turnRecords.libraryPlayPermissionsUsed::add);
     }
 
     /**
@@ -1993,10 +1993,10 @@ public class CastingPermissionService {
                 || playerId.equals(gameData.activePlayerId))
                 && (!permission.oncePerControllerTurn()
                 || (playerId.equals(gameData.activePlayerId)
-                && !gameData.oncePerTurnGraveyardCastPermissionsUsedThisTurn.contains(sourceId)))
+                && !gameData.turnRecords.graveyardCastPermissionsUsed.contains(sourceId)))
                 && (!permission.oncePerControllerTurnForSpell()
                 || (playerId.equals(gameData.activePlayerId)
-                && !gameData.oncePerTurnGraveyardSpellPermissionsUsedThisTurn.contains(sourceId)));
+                && !gameData.turnRecords.graveyardSpellPermissionsUsed.contains(sourceId)));
     }
 
     private boolean matchesGraveyardPermission(GameData gameData, UUID playerId, Card card,
@@ -2078,13 +2078,13 @@ public class CastingPermissionService {
     private void markGraveyardPermissionsUsed(GameData gameData, UUID sourceId, boolean land,
                                              List<GraveyardPlayPermission> permissions) {
         if (permissions.stream().anyMatch(GraveyardPlayPermission::oncePerControllerTurn)) {
-            gameData.oncePerTurnGraveyardCastPermissionsUsedThisTurn.add(sourceId);
+            gameData.turnRecords.graveyardCastPermissionsUsed.add(sourceId);
         }
         if (land && permissions.stream().anyMatch(GraveyardPlayPermission::oncePerControllerTurnForLand)) {
-            gameData.oncePerTurnGraveyardLandPermissionsUsedThisTurn.add(sourceId);
+            gameData.turnRecords.graveyardLandPermissionsUsed.add(sourceId);
         }
         if (!land && permissions.stream().anyMatch(GraveyardPlayPermission::oncePerControllerTurnForSpell)) {
-            gameData.oncePerTurnGraveyardSpellPermissionsUsedThisTurn.add(sourceId);
+            gameData.turnRecords.graveyardSpellPermissionsUsed.add(sourceId);
         }
     }
 
@@ -2120,7 +2120,7 @@ public class CastingPermissionService {
             for (CardEffect effect : perm.getCard().getStaticEffects()) {
                 if (effect instanceof CastPermanentSpellsFromGraveyardEffect
                         && hasUnusedPermanentTypeSlot(gameData, card,
-                        gameData.permanentTypesCastFromGraveyardThisTurn.getOrDefault(perm.getId(), Set.of()))) {
+                        gameData.turnRecords.permanentTypesCastFromGraveyard.getOrDefault(perm.getId(), Set.of()))) {
                     return Optional.of(perm.getId());
                 }
             }
@@ -2942,9 +2942,9 @@ public class CastingPermissionService {
     public void markTopLibraryCastPermissionUsed(GameData gameData, TopLibraryCastPermission source) {
         if (source != null && source.oncePerTurn()) {
             if (source.sharedLandAndCast()) {
-                gameData.oncePerTurnLibraryPlayPermissionsUsedThisTurn.add(source.permanentId());
+                gameData.turnRecords.libraryPlayPermissionsUsed.add(source.permanentId());
             } else {
-                gameData.oncePerTurnLibraryCastPermissionsUsedThisTurn.add(source.permanentId());
+                gameData.turnRecords.libraryCastPermissionsUsed.add(source.permanentId());
             }
         }
     }
@@ -2976,7 +2976,7 @@ public class CastingPermissionService {
         for (LibraryTopGrant grant : libraryTopCastGrants(gameData, playerId, null)) {
             if (grant.effect() instanceof PlayLandOrCastSpellFromTopOfLibraryOncePerTurnEffect permission
                     && onOwnLibrary
-                    && !gameData.oncePerTurnLibraryPlayPermissionsUsedThisTurn.contains(grant.sourceId())
+                    && !gameData.turnRecords.libraryPlayPermissionsUsed.contains(grant.sourceId())
                     && predicateEvaluationService.matchesCardPredicate(
                     card, permission.filter(), grant.sourceCardId(), gameData, playerId)) {
                 permissions.add(new TopLibraryCastPermission(grant.id(), grant.sourceId(), grant.sourceName(), true, 0,
@@ -3793,7 +3793,7 @@ public class CastingPermissionService {
                         && canAccessExiledEntry(gameData, source, sourceControllerId,
                         permission, entry, playerId)
                         && applies(permission, gameData, playerId, source, entry)))) {
-                    gameData.oncePerTurnExileCastPermissionsUsedThisTurn.add(source.getId());
+                    gameData.turnRecords.exileCastPermissionsUsed.add(source.getId());
                 }
                 boolean hasOneShotPermission = permissions.stream()
                         .filter(AllowCastFromCardsExiledWithSourceEffect::oneShot)
@@ -3824,11 +3824,11 @@ public class CastingPermissionService {
                 if (!permission.collectionCounterOnly()
                         || !admitsFace(gameData, permission, entry.card())
                         || (permission.oncePerTurn()
-                        && gameData.freeCastPermanentUsedThisTurn.contains(source.getId()))) {
+                        && gameData.turnRecords.freeCastPermissionsUsed.contains(source.getId()))) {
                     continue;
                 }
                 if (permission.oncePerTurn()) {
-                    gameData.freeCastPermanentUsedThisTurn.add(source.getId());
+                    gameData.turnRecords.freeCastPermissionsUsed.add(source.getId());
                 }
                 return true;
             }
@@ -3879,7 +3879,7 @@ public class CastingPermissionService {
                             || !applies(permission, gameData, playerId, perm, entry)) continue;
                     if (consume) {
                         if (permission.oncePerTurn()) {
-                            gameData.freeCastPermanentUsedThisTurn.add(perm.getId());
+                            gameData.turnRecords.freeCastPermissionsUsed.add(perm.getId());
                         }
                         if (permission.oneShot()) {
                             gameData.oneShotExileCastPermissionsUsed.add(perm.getId());
@@ -3990,8 +3990,8 @@ public class CastingPermissionService {
         if (permission.thisTurnOnly() && entry.exiledTurnNumber() != gameData.turnNumber) return false;
         if (permission.oncePerTurn()
                 && (!entry.card().hasType(CardType.LAND) || permission.countsLandPlayForOncePerTurn())
-                && (gameData.freeCastPermanentUsedThisTurn.contains(source.getId())
-                || gameData.oncePerTurnExileCastPermissionsUsedThisTurn.contains(source.getId()))) return false;
+                && (gameData.turnRecords.freeCastPermissionsUsed.contains(source.getId())
+                || gameData.turnRecords.exileCastPermissionsUsed.contains(source.getId()))) return false;
         if (permission.oneShot()
                 && (gameData.oneShotExileCastPermissionsUsed.contains(source.getId())
                 || source.getControlChangeSequence() > 0)) return false;
@@ -4174,7 +4174,7 @@ public class CastingPermissionService {
         return battlefield.stream().flatMap(source -> activeExileCastPermissions(gameData, source, playerId)
                 .filter(effect -> effect.collectionCounterOnly()
                         && (!effect.oncePerTurn()
-                        || !gameData.freeCastPermanentUsedThisTurn.contains(source.getId()))
+                        || !gameData.turnRecords.freeCastPermissionsUsed.contains(source.getId()))
                         && admitsFace(gameData, effect, entry.card())))
                 .toList().stream();
     }

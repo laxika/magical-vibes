@@ -91,11 +91,11 @@ public final class PhaseFixtures {
 
     /** The first step of each phase still to come, soonest first; empty when no effect has added a phase. */
     public static List<TurnStep> upcomingPhases(GameData gameData) {
-        return gameData.upcomingPhases.phases().stream().map(UpcomingPhase::firstStep).toList();
+        return gameData.turnRecords.upcomingPhases.phases().stream().map(UpcomingPhase::firstStep).toList();
     }
 
     private static int countAddedCombats(GameData gameData, boolean followedByMain) {
-        List<UpcomingPhase> phases = gameData.upcomingPhases.phases();
+        List<UpcomingPhase> phases = gameData.turnRecords.upcomingPhases.phases();
         int count = 0;
         for (int i = 0; i < phases.size(); i++) {
             if (!phases.get(i).added() || phases.get(i).firstStep() != TurnStep.BEGINNING_OF_COMBAT) {

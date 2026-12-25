@@ -1179,8 +1179,8 @@ public class CardChoiceHandlerService {
         }
 
         // After cleanup discard, apply end-of-turn resets (CR 514.2)
-        if (gameData.cleanupDiscardPending) {
-            gameData.cleanupDiscardPending = false;
+        if (gameData.turnRecords.cleanupDiscardPending) {
+            gameData.turnRecords.cleanupDiscardPending = false;
             turnProgressionService.applyCleanupResets(gameData);
         }
 

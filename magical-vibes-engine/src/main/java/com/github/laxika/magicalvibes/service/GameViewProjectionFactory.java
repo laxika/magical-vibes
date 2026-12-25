@@ -63,7 +63,6 @@ import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.spell.SplitCards;
 import java.util.*;
 import java.util.function.BiFunction;
-import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
@@ -1448,7 +1447,7 @@ public class GameViewProjectionFactory {
 
     int getSearchTaxCost(GameData gameData, UUID playerId) {
         int unpaidCount = 0;
-        Set<UUID> paidSet = gameData.paidSearchTaxPermanentIds.get(playerId);
+        Set<UUID> paidSet = gameData.turnRecords.paidSearchTaxPermanentIds.get(playerId);
         for (UUID pid : gameData.orderedPlayerIds) {
             List<Permanent> bf = gameData.playerBattlefields.get(pid);
             if (bf == null) continue;

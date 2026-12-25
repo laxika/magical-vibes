@@ -201,8 +201,6 @@ public class Permanent {
      * permanent's enter abilities are processed.
      */
     @Setter private RecordedCoinFlip entryCoinFlipAwaitingChoice;
-    /** Labels of modes chosen this turn for a turn-scoped modal trigger. */
-    private final Set<String> chosenModeLabelsThisTurn = new HashSet<>();
     /** Room doors unlocked on this permanent, in door order. This state survives turn resets. */
     @Getter(AccessLevel.NONE)
     private final Set<Integer> unlockedRoomDoors = new HashSet<>();

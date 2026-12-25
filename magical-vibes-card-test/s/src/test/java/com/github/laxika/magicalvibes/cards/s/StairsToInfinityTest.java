@@ -104,7 +104,7 @@ class StairsToInfinityTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        assertThat(gd.cleanupDiscardPending).isFalse();
+        assertThat(gd.turnRecords.cleanupDiscardPending).isFalse();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class)).isNull();
         assertThat(gd.playerHands.get(player2.getId())).hasSize(8);
     }
@@ -171,7 +171,7 @@ class StairsToInfinityTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        assertThat(gd.cleanupDiscardPending).isFalse();
+        assertThat(gd.turnRecords.cleanupDiscardPending).isFalse();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(8);
     }
 
@@ -186,7 +186,7 @@ class StairsToInfinityTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        assertThat(gd.cleanupDiscardPending).isTrue();
+        assertThat(gd.turnRecords.cleanupDiscardPending).isTrue();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class)).isNotNull();
     }
 }

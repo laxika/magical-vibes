@@ -8,8 +8,8 @@ import java.util.UUID;
  * another zone is a new object with no memory of its earlier activations (CR 400.7).
  *
  * <p>A permanent is {@code (permanentId, BATTLEFIELD, 0)}: a permanent id already names one object, and its uses stay in
- * {@link GameData#activatedAbilityUsesThisTurn} and {@link GameData#activatedAbilityUsesThisGame}. A card in another
- * zone is {@code (cardId, zone, entry version)}, its uses in {@link GameData#zoneObjectAbilityUsesThisTurn} and
+ * {@link TurnRecords#activatedAbilityUses} and {@link GameData#activatedAbilityUsesThisGame}. A card in another
+ * zone is {@code (cardId, zone, entry version)}, its uses in {@link TurnRecords#zoneObjectAbilityUses} and
  * {@link GameData#zoneObjectAbilityUsesThisGame}; the entry version tells its stays in that zone apart. Only the
  * graveyard, exile and hand keep entry versions; a card in the stack, library or command zone is version 0, so a card
  * that left one of those zones and came back is still counted as the same object. A hand stay is told apart only when

@@ -5,7 +5,8 @@ package com.github.laxika.magicalvibes.model.effect;
  * Static ability on the permanent — while on the battlefield it raises only its controller's
  * per-turn land-play allowance by {@code amount} (counted in {@code GameData.getMaxLandsThisTurn}),
  * unlike the symmetric {@link EachPlayerPlaysAdditionalLandEffect}. Added as a
- * static ability. Used by The Gitrog Monster (1) and Azusa, Lost but Seeking (2).
+ * static ability, used by The Gitrog Monster (1) and Azusa, Lost but Seeking (2).
+ * {@link PlayAdditionalLandsEffect} floats it on a player for one turn.
  *
  * @param amount how many extra land plays the controller gains each of their turns
  */

@@ -395,10 +395,10 @@ public class DrawService {
     private void completeDrawCard(GameData gameData, DrawEvent draw, Card fromLibrary) {
         UUID playerId = draw.playerId();
         Card drawn = gameData.restoreBombardmentCardForZoneChange(fromLibrary);
-        gameData.replacementsAppliedToDraw.put(drawn.getId(), draw.appliedKeys());
+        gameData.turnRecords.replacementsAppliedToDraw.put(drawn.getId(), draw.appliedKeys());
         boolean firstOfDrawStep = DrawCandidateSource.isFirstOfDrawStep(gameData, playerId);
         if (firstOfDrawStep) {
-            gameData.drawStepFirstDrawTaken.add(playerId);
+            gameData.turnRecords.drawStepFirstDrawTaken.add(playerId);
         }
         gameData.addCardToHand(playerId, drawn);
 

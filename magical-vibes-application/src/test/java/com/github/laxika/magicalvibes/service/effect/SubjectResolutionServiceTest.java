@@ -1847,7 +1847,7 @@ class SubjectResolutionServiceTest extends BaseCardTest {
             Permanent hillGiant = addCreatureReady(player1, new HillGiant());
             StackEntry entry = entry(player1, bears.getId(), null);
             leaveBattlefield(bears);
-            gd.departedPermanentSnapshots.values().stream()
+            gd.turnRecords.departedPermanentSnapshots.values().stream()
                     .filter(snapshot -> snapshot.getId().equals(bears.getId()))
                     .forEach(snapshot -> snapshot.setLastKnownColors(Set.of(CardColor.RED)));
 

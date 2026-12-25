@@ -269,7 +269,7 @@ class TapTriggersTest {
         void departedLandIsRecordedAsItLastExisted() {
             Permanent manaWeb = createPermanent("Mana Web");
             Permanent mine = createLandPermanent("Gemstone Mine", ManaColor.COLORLESS);
-            gd.departedPermanentSnapshots.put(mine.getCard().getId(), mine);
+            gd.turnRecords.departedPermanentSnapshots.put(mine.getCard().getId(), mine);
             var effect = new GainLifeEffect(1);
 
             assertThat(tapLand(manaWeb, player1Id, effect, player2Id, mine.getId())).isTrue();

@@ -51,7 +51,7 @@ public final class LibrarySearchRestrictions {
                 }
             } else if (effect instanceof CantSearchLibrariesEffect restriction && SubjectResolutionService.namesPlayer(
                     active.source(), restrictionControllerId, searcherId, restriction.players())) {
-                Set<UUID> paid = gameData.paidSearchTaxPermanentIds.get(searcherId);
+                Set<UUID> paid = gameData.turnRecords.paidSearchTaxPermanentIds.get(searcherId);
                 if (!restriction.payableToIgnore() || paid == null || !paid.contains(active.source().getId())) {
                     return new Restriction(active.source());
                 }

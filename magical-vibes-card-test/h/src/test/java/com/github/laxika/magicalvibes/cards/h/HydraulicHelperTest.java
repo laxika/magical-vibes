@@ -164,7 +164,7 @@ class HydraulicHelperTest extends BaseCardTest {
 
         harness.paySearchTax(player1);
 
-        assertThat(gd.paidSearchTaxPermanentIds.get(player1.getId())).hasSize(1);
+        assertThat(gd.turnRecords.paidSearchTaxPermanentIds.get(player1.getId())).hasSize(1);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 

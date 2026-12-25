@@ -63,7 +63,7 @@ class MoreCardsDrawReplacements extends DrawCandidateSource {
             addFirst(gameData, draw, "FirstDraw",
                     gameQueryService.activeStaticEffects(gameData, playerId,
                                     FirstNonDrawStepDrawReplacementEffect.class).stream()
-                            .filter(source -> !gameData.firstNonDrawStepDrawReplacementsUsedThisTurn
+                            .filter(source -> !gameData.turnRecords.firstNonDrawStepDrawReplacementsUsed
                                     .contains(source.source().getId()))
                             .toList(),
                     into, (source, replaced) -> replaceFirstDraw(gameData, replaced, source.source(),
@@ -87,7 +87,7 @@ class MoreCardsDrawReplacements extends DrawCandidateSource {
 
     /** "The first time you would draw a card each turn, except the first card you draw in your draw step": once a turn. */
     private void replaceFirstDraw(GameData gameData, DrawEvent draw, Permanent source, int drawCount) {
-        gameData.firstNonDrawStepDrawReplacementsUsedThisTurn.add(source.getId());
+        gameData.turnRecords.firstNonDrawStepDrawReplacementsUsed.add(source.getId());
         gameLogService.append(gameData, GameLog.builder()
                 .text(gameData.playerIdToName.get(draw.playerId()) + " draws " + drawCount + " cards instead with ")
                 .ref(FaceDownVisibility.ref(gameData, source)).text(".").build());

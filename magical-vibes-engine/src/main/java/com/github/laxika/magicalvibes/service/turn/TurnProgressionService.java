@@ -125,7 +125,7 @@ public class TurnProgressionService {
         }
 
         // CR 514.3a: once the players who got priority in a cleanup step have passed, another cleanup step begins.
-        if (gameData.currentStep == TurnStep.CLEANUP && gameData.cleanupStepGivesPriority) {
+        if (gameData.currentStep == TurnStep.CLEANUP && gameData.turnRecords.cleanupStepGivesPriority) {
             turnCleanupService.drainManaPools(gameData);
             gameLogService.append(gameData, GameLog.text("Step: " + TurnStep.CLEANUP.getDisplayName()));
             log.info("Game {} - Another cleanup step begins", gameData.id);
@@ -149,7 +149,7 @@ public class TurnProgressionService {
         }
 
         next = skipStepsAndPhases(gameData, next);
-        UpcomingPhase phase = gameData.upcomingPhases.current();
+        UpcomingPhase phase = gameData.turnRecords.upcomingPhases.current();
         boolean additionalCombatPhase = next == TurnStep.BEGINNING_OF_COMBAT && phase != null && phase.added();
         if (additionalCombatPhase && phase.aggressive()) {
             // Aggressive: "only creatures with aggressive may attack during it", until that combat ends (CR 511.3).
@@ -164,7 +164,7 @@ public class TurnProgressionService {
         if (additionalCombatPhase) {
             UUID combatPlayerId = onlySourceCanAttackController(gameData, gameData.combatPhasesThisTurn() + 1);
             if (combatPlayerId != null && !combatPlayerId.equals(gameData.activePlayerId)) {
-                gameData.additionalCombatReturnActivePlayerId = gameData.activePlayerId;
+                gameData.turnRecords.additionalCombatReturnActivePlayerId = gameData.activePlayerId;
                 gameData.activePlayerId = combatPlayerId;
             }
         }
@@ -193,7 +193,7 @@ public class TurnProgressionService {
             if (gameData.status == GameStatus.FINISHED) return;
 
             if (next == TurnStep.DRAW) {
-                gameData.drawStepFirstDrawTaken.clear();
+                gameData.turnRecords.drawStepFirstDrawTaken.clear();
             }
             if (next == TurnStep.UNTAP) {
                 if (phase.added()) {
@@ -243,13 +243,13 @@ public class TurnProgressionService {
      * chosen the rest waits.
      */
     private void beginCleanupStep(GameData gameData) {
-        gameData.cleanupStepGivesPriority = false;
+        gameData.turnRecords.cleanupStepGivesPriority = false;
         UUID activePlayerId = gameData.activePlayerId;
         List<Card> hand = gameData.playerHands.get(activePlayerId);
         int maxHandSize = Math.max(turnCleanupService.getMaxHandSize(gameData, activePlayerId), 0);
         if (hand != null && hand.size() > maxHandSize
                 && !turnCleanupService.hasNoMaximumHandSize(gameData, activePlayerId)) {
-            gameData.cleanupDiscardPending = true;
+            gameData.turnRecords.cleanupDiscardPending = true;
             gameData.discardCausedByOpponent = false;
             playerInputService.beginDiscardChoice(gameData, activePlayerId, hand.size() - maxHandSize);
             return;
@@ -275,7 +275,7 @@ public class TurnProgressionService {
      * @return the next step, or {@code null} when the turn is over
      */
     private TurnStep enterNextStep(GameData gameData, TurnStep endedStep) {
-        TurnStep next = gameData.upcomingPhases.enterNextStep(endedStep);
+        TurnStep next = gameData.turnRecords.upcomingPhases.enterNextStep(endedStep);
         return next != null ? next : enterNextPhase(gameData, endedStep);
     }
 
@@ -286,17 +286,17 @@ public class TurnProgressionService {
      * @return the first step of the next phase, or {@code null} when the turn is over
      */
     private TurnStep enterNextPhase(GameData gameData, TurnStep endedStep) {
-        if (gameData.additionalCombatReturnActivePlayerId != null && endedStep == TurnStep.END_OF_COMBAT) {
-            gameData.activePlayerId = gameData.additionalCombatReturnActivePlayerId;
-            gameData.additionalCombatReturnActivePlayerId = null;
+        if (gameData.turnRecords.additionalCombatReturnActivePlayerId != null && endedStep == TurnStep.END_OF_COMBAT) {
+            gameData.activePlayerId = gameData.turnRecords.additionalCombatReturnActivePlayerId;
+            gameData.turnRecords.additionalCombatReturnActivePlayerId = null;
         }
         if (hasRunedTerror(gameData)) {
             gameData.runedTerrorPhaseSequenceActive = true;
             gameData.takePhasesSequentially(endedStep);
         }
-        TurnStep next = gameData.upcomingPhases.enterNext(endedStep);
-        if (next != null && gameData.upcomingPhases.isSequential()) {
-            UUID nextPlayerId = gameData.upcomingPhases.currentPlayerId(gameData.activePlayerId);
+        TurnStep next = gameData.turnRecords.upcomingPhases.enterNext(endedStep);
+        if (next != null && gameData.turnRecords.upcomingPhases.isSequential()) {
+            UUID nextPlayerId = gameData.turnRecords.upcomingPhases.currentPlayerId(gameData.activePlayerId);
             if (!nextPlayerId.equals(gameData.activePlayerId)) {
                 gameData.activePlayerId = nextPlayerId;
                 gameData.resetPriorityToActivePlayer();
@@ -488,7 +488,7 @@ public class TurnProgressionService {
                     new SkipNextEffect(SkipKind.TURN), controllerId, Duration.PERMANENT));
             advanceTurn(gameData, false, false);
         } else {
-            gameData.timeVaultsDeclinedThisTurnStart.add(sourcePermanentId);
+            gameData.turnRecords.timeVaultsDeclined.add(sourcePermanentId);
             advanceTurn(gameData, false, true);
         }
     }
@@ -536,10 +536,9 @@ public class TurnProgressionService {
         gameData.currentStep = TurnStep.first();
         gameData.interaction.clearAwaitingInput();
         gameData.resetPriorityToActivePlayer();
-        gameData.handSizeAtTurnStart.clear();
-        List<Card> handAtTurnStart = gameData.playerHands.get(nextActive);
-        gameData.handSizeAtTurnStart.put(nextActive, handAtTurnStart == null ? 0 : handAtTurnStart.size());
         gameData.beginTurnRecords();
+        List<Card> handAtTurnStart = gameData.playerHands.get(nextActive);
+        gameData.turnRecords.handSizeAtTurnStart.put(nextActive, handAtTurnStart == null ? 0 : handAtTurnStart.size());
 
         turnCleanupService.drainManaPools(gameData);
 
@@ -553,7 +552,7 @@ public class TurnProgressionService {
         if (!skipUntapStep && !staticallySkipped) {
             skipUntapStep = applyQueuedUntapStepSkip(gameData);
         }
-        gameData.turnUntapStepSkipped = skipUntapStep;
+        gameData.turnRecords.untapStepSkipped = skipUntapStep;
         gameData.captureTurnStartSnapshot();
 
         // Savor the Moment (extra-turn flag) or Sands of Time (global static): skip the entire
@@ -610,12 +609,12 @@ public class TurnProgressionService {
             ExtraTurnGrant extraTurn = gameData.extraTurns.peekFirst();
             UUID playerId = extraTurn != null ? extraTurn.playerId() : nextPlayerInTurnOrder(gameData);
             Permanent timeVault = offers
-                    ? findTappedTimeVault(gameData, playerId, gameData.timeVaultsDeclinedThisTurnStart) : null;
+                    ? findTappedTimeVault(gameData, playerId, gameData.turnRecords.timeVaultsDeclined) : null;
             if (timeVault != null) {
                 queueTimeVaultChoice(gameData, playerId, timeVault);
                 return false;
             }
-            gameData.timeVaultsDeclinedThisTurnStart.clear();
+            gameData.turnRecords.timeVaultsDeclined.clear();
             // Of several effects that would skip the turn one does; that player is taken to choose a waiting skip,
             // just made by a Time Vault or not, over one that would leave it for their next turn (CR 616.1, 614.10a).
             boolean waitingSkip = gameData.applySkipNext(playerId, SkipKind.TURN);
@@ -683,7 +682,7 @@ public class TurnProgressionService {
             return;
         }
 
-        if (gameData.additionalBeginningPhaseUntapInProgress) {
+        if (gameData.turnRecords.additionalBeginningPhaseUntapInProgress) {
             completeAdditionalBeginningPhaseUntap(gameData);
         } else {
             completeTurnAdvance(gameData);
@@ -731,7 +730,7 @@ public class TurnProgressionService {
             return;
         }
 
-        if (gameData.additionalBeginningPhaseUntapInProgress) {
+        if (gameData.turnRecords.additionalBeginningPhaseUntapInProgress) {
             completeAdditionalBeginningPhaseUntap(gameData);
         } else {
             completeTurnAdvance(gameData);
@@ -739,7 +738,7 @@ public class TurnProgressionService {
     }
 
     private void beginAdditionalBeginningPhase(GameData gameData) {
-        gameData.additionalBeginningPhaseUntapInProgress = true;
+        gameData.turnRecords.additionalBeginningPhaseUntapInProgress = true;
         UUID activePlayerId = gameData.activePlayerId;
         // Savor the Moment's extra turn skips this additional untap step too (see ExtraTurnGrant); a queued Yosei
         // skip then waits for a later untap step.
@@ -776,7 +775,7 @@ public class TurnProgressionService {
     public void completeAdditionalBeginningPhaseUntap(GameData gameData) {
         untapStepService.finishUntapStep(gameData, gameData.activePlayerId);
         advanceStep(gameData);
-        gameData.additionalBeginningPhaseUntapInProgress = false;
+        gameData.turnRecords.additionalBeginningPhaseUntapInProgress = false;
     }
 
     private Permanent findPermanent(GameData gameData, UUID permanentId) {
@@ -806,7 +805,7 @@ public class TurnProgressionService {
             return;
         }
         if (gameData.currentStep == TurnStep.UNTAP
-                && gameData.upcomingPhases.inAddedBeginningPhase()) {
+                && gameData.turnRecords.upcomingPhases.inAddedBeginningPhase()) {
             invalidateForAllPlayers(gameData);
             advanceStep(gameData);
             return;
@@ -828,7 +827,7 @@ public class TurnProgressionService {
         gameData.interaction.clearAwaitingInput();
         gameData.captureTurnStartSnapshot();
 
-        if (gameData.turnUntapStepSkipped || untapStepService.playersSkipUntapStepApplies(gameData)) {
+        if (gameData.turnRecords.untapStepSkipped || untapStepService.playersSkipUntapStepApplies(gameData)) {
             untapStepService.untapPermanents(gameData, gameData.activePlayerId, null, true);
         } else {
             untapStepService.untapPermanents(gameData, gameData.activePlayerId);

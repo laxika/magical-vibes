@@ -59,7 +59,7 @@ public class EnteringCreaturePowerBranchEffectHandler implements NormalEffectHan
             if (recorded != null) {
                 return recorded;
             }
-            for (Permanent departed : gameData.departedPermanentSnapshots.values()) {
+            for (Permanent departed : gameData.turnRecords.departedPermanentSnapshots.values()) {
                 if (departed.getId().equals(enteringId) && departed.getLastKnownPower() != null) {
                     return departed.getLastKnownPower();
                 }

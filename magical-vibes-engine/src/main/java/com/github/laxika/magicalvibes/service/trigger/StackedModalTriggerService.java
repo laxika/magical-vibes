@@ -408,7 +408,7 @@ public class StackedModalTriggerService {
         return switch (modal.modeRestriction()) {
             case NONE -> Set.of();
             case NOT_YET_CHOSEN -> Set.copyOf(source.getChosenModeLabels());
-            case NOT_YET_CHOSEN_THIS_TURN -> Set.copyOf(source.getChosenModeLabelsThisTurn());
+            case NOT_YET_CHOSEN_THIS_TURN -> Set.copyOf(gameData.turnRecords.modesChosenFor(source.getId()));
             case NOT_CHOSEN_DURING_LAST_COMBAT -> source.getChosenMode() == null ? Set.of()
                     : Set.of(source.getChosenMode());
         };
@@ -428,7 +428,7 @@ public class StackedModalTriggerService {
         switch (modal.modeRestriction()) {
             case NONE -> { }
             case NOT_YET_CHOSEN -> source.getChosenModeLabels().add(mode.label());
-            case NOT_YET_CHOSEN_THIS_TURN -> source.getChosenModeLabelsThisTurn().add(mode.label());
+            case NOT_YET_CHOSEN_THIS_TURN -> gameData.turnRecords.modeChosen(source.getId(), mode.label());
             case NOT_CHOSEN_DURING_LAST_COMBAT -> source.setChosenMode(mode.label());
         }
     }

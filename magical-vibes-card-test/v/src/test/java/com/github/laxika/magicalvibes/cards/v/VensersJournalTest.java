@@ -194,7 +194,7 @@ class VensersJournalTest extends BaseCardTest {
 
         gs.advanceStep(gd);
 
-        assertThat(gd.cleanupDiscardPending).isTrue();
+        assertThat(gd.turnRecords.cleanupDiscardPending).isTrue();
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
     }
 
@@ -210,7 +210,7 @@ class VensersJournalTest extends BaseCardTest {
 
         gs.advanceStep(gd);
 
-        assertThat(gd.cleanupDiscardPending).isFalse();
+        assertThat(gd.turnRecords.cleanupDiscardPending).isFalse();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(8);
     }

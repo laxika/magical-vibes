@@ -240,7 +240,7 @@ public class AutoPassService {
             // When stack is non-empty, never auto-pass — players must explicitly pass
             if (!gameData.stack.isEmpty()) {
                 if (gameData.currentStep == TurnStep.CLEANUP) {
-                    gameData.cleanupStepGivesPriority = true;
+                    gameData.turnRecords.cleanupStepGivesPriority = true;
                 }
                 invalidateForAllPlayers(gameData);
                 return;
@@ -256,7 +256,7 @@ public class AutoPassService {
 
             // No player receives priority in a cleanup step unless a state-based action was performed or an ability
             // triggered in it (CR 514.3, 514.3a).
-            if (gameData.currentStep == TurnStep.CLEANUP && !gameData.cleanupStepGivesPriority) {
+            if (gameData.currentStep == TurnStep.CLEANUP && !gameData.turnRecords.cleanupStepGivesPriority) {
                 advanceStep.accept(gameData);
                 checkAfterStepAdvance = true;
                 continue;

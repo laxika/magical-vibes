@@ -68,7 +68,7 @@ public class EnteringCreatureSourcePowerBranchEffectHandler implements NormalEff
 
     private int lastKnownPower(GameData gameData, UUID permanentId, Integer recorded, Permanent snapshot) {
         if (permanentId != null) {
-            for (Permanent departed : gameData.departedPermanentSnapshots.values()) {
+            for (Permanent departed : gameData.turnRecords.departedPermanentSnapshots.values()) {
                 if (departed.getId().equals(permanentId) && departed.getLastKnownPower() != null) {
                     return departed.getLastKnownPower();
                 }

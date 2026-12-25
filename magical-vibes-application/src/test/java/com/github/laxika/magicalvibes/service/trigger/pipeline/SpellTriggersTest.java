@@ -395,7 +395,7 @@ class SpellTriggersTest {
         everySpellMatches();
         Permanent loki = createPermanent("Loki Laufeyson");
         loki.setLastKnownPower(3);
-        gd.departedPermanentSnapshots.put(loki.getCard().getId(), loki);
+        gd.turnRecords.departedPermanentSnapshots.put(loki.getCard().getId(), loki);
         TemporaryGlobalTriggeredAbility next = gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.nextThisTurn(player1Id, loki.getCard(),
                 RegisterDelayedControllerSpellCastTriggerEffect.nextThisTurn(null, List.of(new CopyTriggeringSpellEffect()))
                         .withStackEntryFilter(new StackEntryManaValueAtMostSourcePowerPredicate()).delayedAbility(),

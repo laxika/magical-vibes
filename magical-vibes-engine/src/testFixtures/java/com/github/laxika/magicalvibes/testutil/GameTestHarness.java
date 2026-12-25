@@ -23,6 +23,9 @@ import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.GraveyardCastPermission;
 import com.github.laxika.magicalvibes.model.Takes;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.PlaysAdditionalLandEachTurnEffect;
+import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.effect.replacement.damage.DamageMatcher;
 import com.github.laxika.magicalvibes.service.effect.replacement.damage.DamagePreventions;
@@ -577,7 +580,8 @@ public class GameTestHarness {
      * that plays a land again within one turn grants the extra land play instead of forgetting the first.
      */
     public void allowAnotherLandPlay(Player player) {
-        gameData.additionalLandsThisTurn.merge(player.getId(), 1, Integer::sum);
+        gameData.addFloatingEffect(FloatingContinuousEffect.onPlayer("Another land play", null, player.getId(),
+                new PlaysAdditionalLandEachTurnEffect(1), player.getId(), Duration.UNTIL_END_OF_TURN));
     }
 
     public void playLandFromGraveyard(Player player, int cardIndex) {

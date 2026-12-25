@@ -57,7 +57,7 @@ public class EachOtherPermanentMatchingPredicateBecomesCopyOfTargetPermanentUnti
         } else {
             // The target already left the battlefield (Niko exiles it first): copy it as it last existed
             // there, so a face-down creature is copied as a face-down 2/2 (CR 707.2).
-            Permanent departed = gameData.departedPermanentSnapshots.values().stream()
+            Permanent departed = gameData.turnRecords.departedPermanentSnapshots.values().stream()
                     .filter(snapshot -> snapshot.getId().equals(targetId))
                     .findFirst().orElse(null);
             targetCard = departed != null

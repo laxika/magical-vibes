@@ -629,7 +629,7 @@ class MuldrothaTheGravetideTest extends BaseCardTest {
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).castFaceDown(true).build());
         harness.passBothPriorities();
 
-        assertThat(gd.permanentTypesCastFromGraveyardThisTurn.get(muldrotha.getId()))
+        assertThat(gd.turnRecords.permanentTypesCastFromGraveyard.get(muldrotha.getId()))
                 .containsExactly(CardType.CREATURE);
         assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0)).isInstanceOf(IllegalStateException.class);
     }

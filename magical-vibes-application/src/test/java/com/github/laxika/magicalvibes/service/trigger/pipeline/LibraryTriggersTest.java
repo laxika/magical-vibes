@@ -355,7 +355,7 @@ class LibraryTriggersTest {
             draw(player2Id, null);
 
             assertThat(gd.stack).hasSize(1);
-            assertThat(gd.keyedOncePerTurnTriggersFiredThisTurn.get(source.getId()))
+            assertThat(gd.turnRecords.keyedTriggersFired.get(source.getId()))
                     .containsExactly(card.getTriggeredAbilities().getFirst().limitKey());
         }
 

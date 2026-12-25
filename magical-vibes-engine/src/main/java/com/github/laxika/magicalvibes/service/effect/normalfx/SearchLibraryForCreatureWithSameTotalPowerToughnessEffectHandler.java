@@ -65,7 +65,7 @@ public class SearchLibraryForCreatureWithSameTotalPowerToughnessEffectHandler
             return gameQueryService.getEffectivePower(gameData, triggering)
                     + gameQueryService.getEffectiveToughness(gameData, triggering);
         }
-        for (Permanent departed : gameData.departedPermanentSnapshots.values()) {
+        for (Permanent departed : gameData.turnRecords.departedPermanentSnapshots.values()) {
             if (departed.getId().equals(triggeringId) && departed.getLastKnownPower() != null
                     && departed.getLastKnownToughness() != null) {
                 return departed.getLastKnownPower() + departed.getLastKnownToughness();

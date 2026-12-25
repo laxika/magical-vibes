@@ -504,13 +504,13 @@ class TurnProgressionServiceTest {
         @DisplayName("Returns to END_STEP before cleanup when an additional end step is pending")
         void returnsToEndStepWhenAdditionalEndStepIsPending() {
             gd.currentStep = TurnStep.END_STEP;
-            gd.upcomingPhases.addAfterThisStep(TurnStep.END_STEP);
+            gd.turnRecords.upcomingPhases.addAfterThisStep(TurnStep.END_STEP);
 
             turnProgressionService.advanceStep(gd);
 
             assertThat(gd.currentStep).isEqualTo(TurnStep.END_STEP);
             verify(stepTriggerService).handleEndStepTriggers(gd);
-            assertThat(gd.upcomingPhases.addedSteps()).isEmpty();
+            assertThat(gd.turnRecords.upcomingPhases.addedSteps()).isEmpty();
 
             turnProgressionService.advanceStep(gd);
 
@@ -526,8 +526,8 @@ class TurnProgressionServiceTest {
         @DisplayName("Steps added after the upkeep come before the draw step")
         void addedUpkeepsComeBeforeTheDrawStep() {
             gd.currentStep = TurnStep.UPKEEP;
-            gd.upcomingPhases.addAfterThisStep(TurnStep.UPKEEP);
-            gd.upcomingPhases.addAfterThisStep(TurnStep.UPKEEP);
+            gd.turnRecords.upcomingPhases.addAfterThisStep(TurnStep.UPKEEP);
+            gd.turnRecords.upcomingPhases.addAfterThisStep(TurnStep.UPKEEP);
 
             for (int i = 0; i < 2; i++) {
                 turnProgressionService.advanceStep(gd);
@@ -541,7 +541,7 @@ class TurnProgressionServiceTest {
         @DisplayName("An upkeep step added after the draw step is followed by the main phase, not another draw step")
         void upkeepAddedAfterTheDrawStep() {
             gd.currentStep = TurnStep.DRAW;
-            gd.upcomingPhases.addAfterThisStep(TurnStep.UPKEEP);
+            gd.turnRecords.upcomingPhases.addAfterThisStep(TurnStep.UPKEEP);
 
             turnProgressionService.advanceStep(gd);
             assertThat(gd.currentStep).isEqualTo(TurnStep.UPKEEP);
@@ -555,7 +555,7 @@ class TurnProgressionServiceTest {
             gd.currentStep = TurnStep.END_OF_COMBAT;
             PhaseFixtures.addUpkeepSteps(gd, 1);
             turnProgressionService.advanceStep(gd);
-            gd.upcomingPhases.addAfterThisStep(TurnStep.UPKEEP);
+            gd.turnRecords.upcomingPhases.addAfterThisStep(TurnStep.UPKEEP);
 
             turnProgressionService.advanceStep(gd);
             assertThat(gd.currentStep).isEqualTo(TurnStep.UPKEEP);
@@ -567,11 +567,11 @@ class TurnProgressionServiceTest {
         @DisplayName("Ending the turn drops the steps added after the current one")
         void endingTheTurnDropsAddedSteps() {
             gd.currentStep = TurnStep.END_STEP;
-            gd.upcomingPhases.addAfterThisStep(TurnStep.END_STEP);
+            gd.turnRecords.upcomingPhases.addAfterThisStep(TurnStep.END_STEP);
 
-            gd.upcomingPhases.skipThroughEndingPhase(player1Id);
+            gd.turnRecords.upcomingPhases.skipThroughEndingPhase(player1Id);
 
-            assertThat(gd.upcomingPhases.addedSteps()).isEmpty();
+            assertThat(gd.turnRecords.upcomingPhases.addedSteps()).isEmpty();
         }
     }
 
@@ -587,14 +587,14 @@ class TurnProgressionServiceTest {
         @DisplayName("Another cleanup step follows one in which players got priority, and then the turn ends (CR 514.3a)")
         void anotherCleanupStepFollowsOneThatGavePriority() {
             gd.currentStep = TurnStep.CLEANUP;
-            gd.cleanupStepGivesPriority = true;
+            gd.turnRecords.cleanupStepGivesPriority = true;
             when(turnCleanupService.getMaxHandSize(gd, player1Id)).thenReturn(7);
 
             turnProgressionService.advanceStep(gd);
 
             assertThat(gd.currentStep).isEqualTo(TurnStep.CLEANUP);
             assertThat(gd.activePlayerId).isEqualTo(player1Id);
-            assertThat(gd.cleanupStepGivesPriority).isFalse();
+            assertThat(gd.turnRecords.cleanupStepGivesPriority).isFalse();
             verify(turnCleanupService).applyCleanupResets(gd);
 
             turnProgressionService.advanceStep(gd);
@@ -614,7 +614,7 @@ class TurnProgressionServiceTest {
             turnProgressionService.advanceStep(gd);
 
             assertThat(gd.currentStep).isEqualTo(TurnStep.CLEANUP);
-            assertThat(gd.cleanupDiscardPending).isTrue();
+            assertThat(gd.turnRecords.cleanupDiscardPending).isTrue();
             assertThat(gd.discardCausedByOpponent).isFalse();
             verify(playerInputService).beginDiscardChoice(eq(gd), eq(player1Id), anyInt());
         }
@@ -629,7 +629,7 @@ class TurnProgressionServiceTest {
 
             turnProgressionService.advanceStep(gd);
 
-            assertThat(gd.cleanupDiscardPending).isFalse();
+            assertThat(gd.turnRecords.cleanupDiscardPending).isFalse();
             verify(playerInputService, never()).beginDiscardChoice(any(), any(), anyInt());
             verify(turnCleanupService).applyCleanupResets(gd);
         }
@@ -644,7 +644,7 @@ class TurnProgressionServiceTest {
 
             turnProgressionService.advanceStep(gd);
 
-            assertThat(gd.cleanupDiscardPending).isFalse();
+            assertThat(gd.turnRecords.cleanupDiscardPending).isFalse();
             verify(playerInputService, never()).beginDiscardChoice(any(), any(), anyInt());
             verify(turnCleanupService).applyCleanupResets(gd);
         }
@@ -673,7 +673,7 @@ class TurnProgressionServiceTest {
             turnProgressionService.advanceStep(gd);
 
             // With 1 card and max 0, discard count = 1
-            assertThat(gd.cleanupDiscardPending).isTrue();
+            assertThat(gd.turnRecords.cleanupDiscardPending).isTrue();
             verify(playerInputService).beginDiscardChoice(eq(gd), eq(player1Id), anyInt());
         }
     }
@@ -707,7 +707,7 @@ class TurnProgressionServiceTest {
 
             assertThat(gd.skipNextCount(player2Id, com.github.laxika.magicalvibes.model.effect.SkipKind.UNTAP_STEP))
                     .isZero();
-            assertThat(gd.turnUntapStepSkipped).isTrue();
+            assertThat(gd.turnRecords.untapStepSkipped).isTrue();
         }
 
         /**
@@ -924,7 +924,7 @@ class TurnProgressionServiceTest {
             assertThat(gd.activePlayerId).isEqualTo(player2Id);
             assertThat(gd.extraTurns).isEmpty();
             assertThat(gd.isExtraTurn()).isFalse();
-            assertThat(gd.turnUntapStepSkipped).isFalse();
+            assertThat(gd.turnRecords.untapStepSkipped).isFalse();
             assertThat(gd.damageCantBePreventedThisTurn()).isFalse();
             assertThat(gd.powerUpAbilitiesCantBeActivatedThisTurn()).isFalse();
         }
@@ -985,28 +985,28 @@ class TurnProgressionServiceTest {
             castEarlierThisTurn(gd, player1Id, newNamedCard());
             castEarlierThisTurn(gd, player1Id, newNamedCard());
             CombatHistoryFixtures.attacked(gd, player1Id);
-            gd.activatedAbilityUsesThisTurn.put(player1Id, new HashMap<>());
+            gd.turnRecords.activatedAbilityUses.put(player1Id, new HashMap<>());
             TurnHistoryFixtures.creaturesDied(gd, player1Id, 2);
             LibraryHistoryFixtures.drew(gd, player1Id, 3);
             LifeHistoryFixtures.gainedLife(gd, player1Id, 4);
             DamageHistoryFixtures.damageBySource(gd, UUID.randomUUID(), 3);
             DamageHistoryFixtures.damageToPlayer(gd, player1Id, 1);
             DamageHistoryFixtures.damageToPermanent(gd, UUID.randomUUID());
-            gd.paidSearchTaxPermanentIds.put(player1Id, new HashSet<>());
+            gd.turnRecords.paidSearchTaxPermanentIds.put(player1Id, new HashSet<>());
 
             turnProgressionService.advanceTurn(gd);
 
             assertThat(gd.landDropsUsedThisTurn(player1Id)).isZero();
             assertThat(gd.isSpellsCastThisTurnEmpty()).isTrue();
             assertThat(AttackHistory.declarations(gd.turnHistory())).isEmpty();
-            assertThat(gd.activatedAbilityUsesThisTurn).isEmpty();
+            assertThat(gd.turnRecords.activatedAbilityUses).isEmpty();
             assertThat(DepartureHistory.creatureDeaths(gd.turnHistory())).isEmpty();
             assertThat(gd.turnHistory().events(LibraryEvent.Drew.class)).isEmpty();
             assertThat(gd.turnHistory().events(LifeEvent.Gained.class)).isEmpty();
             assertThat(DamageHistory.records(gd.turnHistory())).isEmpty();
             assertThat(DamageHistory.playersDealtDamage(gd.turnHistory(), damage -> true)).isEmpty();
             assertThat(DamageHistory.permanentsDealtDamage(DamageHistory.records(gd.turnHistory()))).isEmpty();
-            assertThat(gd.paidSearchTaxPermanentIds).isEmpty();
+            assertThat(gd.turnRecords.paidSearchTaxPermanentIds).isEmpty();
         }
 
         @Test
@@ -1071,11 +1071,11 @@ class TurnProgressionServiceTest {
         @Test
         @DisplayName("Resets cleanupDiscardPending to false")
         void resetsCleanupDiscardPending() {
-            gd.cleanupDiscardPending = true;
+            gd.turnRecords.cleanupDiscardPending = true;
 
             turnProgressionService.advanceTurn(gd);
 
-            assertThat(gd.cleanupDiscardPending).isFalse();
+            assertThat(gd.turnRecords.cleanupDiscardPending).isFalse();
         }
 
         @Test

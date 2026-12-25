@@ -560,7 +560,7 @@ public class ActionTriggers {
                 : gameQueryService.findPermanentById(gameData, sourcePermanentId);
         Permanent source = live;
         if (source == null && sourcePermanentId != null) {
-            source = gameData.departedPermanentSnapshots.values().stream()
+            source = gameData.turnRecords.departedPermanentSnapshots.values().stream()
                     .filter(snapshot -> snapshot.getId().equals(sourcePermanentId)).findFirst().orElse(null);
         }
         StackEntry originalEntry = gameData.pendingEffectResolutionEntry;

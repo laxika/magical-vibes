@@ -2401,7 +2401,7 @@ public class GameQueryService {
             if ((grant.allowedZones() != null && !grant.allowedZones().contains(sourceZone))
                     || (sourceZone != Zone.HAND && grant.fromHandOnly())
                     || (grant.controllerTurnOnly() && !playerId.equals(gameData.activePlayerId))
-                    || (grant.oncePerTurn() && gameData.freeCastPermanentUsedThisTurn.contains(source.getId()))
+                    || (grant.oncePerTurn() && gameData.turnRecords.freeCastPermissionsUsed.contains(source.getId()))
                     || !permanentAlternativeCostCapAllows(gameData, playerId, source, card, grant)
                     || !predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null, gameData,
                             playerId)) {
@@ -6717,9 +6717,9 @@ public class GameQueryService {
                 !activeStaticEffects(gameData, playerId, MeliraPoisonReplacementEffect.class).isEmpty();
         if (!hasMeliraReplacement) {
             // The "can't get additional poison counters this turn" restriction outlives its source.
-            return gameData.playersAffectedByMeliraPoisonReplacementThisTurn.contains(playerId) ? 0 : amount;
+            return gameData.turnRecords.playersAffectedByMeliraPoisonReplacement.contains(playerId) ? 0 : amount;
         }
-        return gameData.playersAffectedByMeliraPoisonReplacementThisTurn.add(playerId) ? 1 : 0;
+        return gameData.turnRecords.playersAffectedByMeliraPoisonReplacement.add(playerId) ? 1 : 0;
     }
 
     /**

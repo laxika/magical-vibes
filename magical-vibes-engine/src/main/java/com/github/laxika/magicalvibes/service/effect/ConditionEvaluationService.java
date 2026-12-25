@@ -1209,7 +1209,7 @@ public class ConditionEvaluationService {
                     controllerOwnsCardInExile(gameData, ctx.controllerId());
             case ControllerHadNoCardsInHandAtTurnStart ignored ->
                     ctx.controllerId() != null
-                            && gameData.handSizeAtTurnStart.getOrDefault(ctx.controllerId(), -1) == 0;
+                            && gameData.turnRecords.handSizeAtTurnStart.getOrDefault(ctx.controllerId(), -1) == 0;
             case TargetPlayerHandEmpty ignored ->
                     ctx.targetId() != null && countCardsInHand(gameData, ctx.targetId()) == 0;
             case TargetPlayerHasMoreCardsInHandThanController ignored ->
@@ -2134,7 +2134,7 @@ public class ConditionEvaluationService {
                         ? null : gameQueryService.findPermanentById(gameData, ctx.triggeringPermanentId());
                 if (triggeringPermanent == null && ctx.triggeringPermanentId() != null) {
                     // The permanent left the battlefield: use its last known information (CR 608.2h).
-                    triggeringPermanent = gameData.departedPermanentSnapshots.values().stream()
+                    triggeringPermanent = gameData.turnRecords.departedPermanentSnapshots.values().stream()
                             .filter(snapshot -> snapshot.getId().equals(ctx.triggeringPermanentId()))
                             .findFirst().orElse(null);
                 }
@@ -2151,7 +2151,7 @@ public class ConditionEvaluationService {
                         ? null : gameQueryService.findPermanentById(gameData, ctx.triggeringPermanentId());
                 if (triggeringPermanent == null && ctx.triggeringPermanentId() != null) {
                     // The permanent left the battlefield: use its last known information (CR 608.2h).
-                    Permanent lastKnown = gameData.departedPermanentSnapshots.values().stream()
+                    Permanent lastKnown = gameData.turnRecords.departedPermanentSnapshots.values().stream()
                             .filter(snapshot -> snapshot.getId().equals(ctx.triggeringPermanentId()))
                             .findFirst().orElse(null);
                     if (lastKnown != null) {
@@ -2227,7 +2227,7 @@ public class ConditionEvaluationService {
             }
             case SourceAddedManaThisTurn ignored ->
                     ctx.sourcePermanentId() != null
-                            && gameData.permanentsThatAddedManaWithAbilityThisTurn.contains(ctx.sourcePermanentId());
+                            && gameData.turnRecords.permanentsThatAddedManaWithAbility.contains(ctx.sourcePermanentId());
             case SourceExertedThisTurn ignored ->
                     ctx.sourcePermanentId() != null
                             && KeywordActionHistory.exerted(gameData.turnHistory(), ctx.sourcePermanentId());
@@ -2317,7 +2317,7 @@ public class ConditionEvaluationService {
                 yield source != null && source.isTapped() && source.getUntapSequence() == c.untapSequence();
             }
             case SourceLibraryPlayPermissionUsedThisTurn ignored -> ctx.sourcePermanentId() != null
-                    && gameData.oncePerTurnLibraryPlayPermissionsUsedThisTurn.contains(ctx.sourcePermanentId());
+                    && gameData.turnRecords.libraryPlayPermissionsUsed.contains(ctx.sourcePermanentId());
             case SourceIsAttached ignored -> {
                 Permanent source = sourcePermanent(gameData, ctx);
                 yield source != null && source.isAttached();
@@ -2558,7 +2558,7 @@ public class ConditionEvaluationService {
 
     private boolean wayBehind(GameData gameData, UUID controllerId) {
         if (controllerId == null) return false;
-        if (gameData.playersWhoWereWayBehindThisTurn.contains(controllerId)) return true;
+        if (gameData.turnRecords.playersWhoWereWayBehind.contains(controllerId)) return true;
 
         int yourLife = gameData.getLife(controllerId);
         int yourHandSize = countCardsInHand(gameData, controllerId);
@@ -3098,7 +3098,7 @@ public class ConditionEvaluationService {
                     gameQueryService.getEffectiveToughness(gameData, live)}
                     : null;
         }
-        Permanent lastKnown = permanentId == null ? null : gameData.departedPermanentSnapshots.values().stream()
+        Permanent lastKnown = permanentId == null ? null : gameData.turnRecords.departedPermanentSnapshots.values().stream()
                 .filter(snapshot -> snapshot.getId().equals(permanentId))
                 .findFirst().orElse(fallback);
         if (lastKnown == null) {
@@ -3148,7 +3148,7 @@ public class ConditionEvaluationService {
         }
         if (ctx.sourcePermanent() == null && ctx.sourcePermanentId() != null) {
             // The source left the battlefield: use its last known information (CR 608.2h).
-            return gameData.departedPermanentSnapshots.values().stream()
+            return gameData.turnRecords.departedPermanentSnapshots.values().stream()
                     .filter(snapshot -> snapshot.getId().equals(ctx.sourcePermanentId()))
                     .findFirst().orElse(null);
         }
@@ -4282,7 +4282,7 @@ public class ConditionEvaluationService {
      * it is.
      */
     public static Permanent lastKnownPermanent(GameData gameData, UUID permanentId) {
-        Permanent departed = gameData.departedPermanentSnapshots.values().stream()
+        Permanent departed = gameData.turnRecords.departedPermanentSnapshots.values().stream()
                 .filter(snapshot -> permanentId.equals(snapshot.getId()))
                 .findFirst().orElse(null);
         if (departed == null || departed.getLastKnownCard() == null) {
@@ -5008,7 +5008,7 @@ public class ConditionEvaluationService {
 
     private int activationCountThisTurn(GameData gameData, ConditionContext ctx, int abilityIndex) {
         if (ctx.sourcePermanentId() == null) return 0;
-        var perAbilityCounts = gameData.activatedAbilityUsesThisTurn.get(ctx.sourcePermanentId());
+        var perAbilityCounts = gameData.turnRecords.activatedAbilityUses.get(ctx.sourcePermanentId());
         if (perAbilityCounts == null) return 0;
         return perAbilityCounts.getOrDefault(abilityIndex, 0);
     }

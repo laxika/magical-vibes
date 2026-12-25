@@ -131,14 +131,14 @@ public class BecomeCopyOfSubjectEffectHandler implements NormalEffectHandlerBean
         }
         // The copy's activated abilities are new instances: "activate only once each turn" counts again (Lazav, the
         // Multifarious's ruling).
-        gameData.activatedAbilityUsesThisTurn.remove(copier.getId());
+        gameData.turnRecords.activatedAbilityUses.remove(copier.getId());
         if (!lasting) {
             // The copied abilities are new abilities, so "choose one that hasn't been chosen" starts over.
             copier.getChosenModeLabels().clear();
         }
         if (lasting) {
             // The copy has a new set of abilities, so a once-each-turn ability it now has has not triggered yet.
-            gameData.keyedOncePerTurnTriggersFiredThisTurn.remove(copier.getId());
+            gameData.turnRecords.keyedTriggersFired.remove(copier.getId());
         }
         if (recorded) {
             PermanentCopierService.beginCopy(gameData, entry.getCard().getName(), entry.getSourcePermanentId(),

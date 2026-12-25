@@ -4,7 +4,10 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.PlayAdditionalLandsEffect;
+import com.github.laxika.magicalvibes.model.effect.PlaysAdditionalLandEachTurnEffect;
+import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -31,7 +34,9 @@ public class PlayAdditionalLandsEffectHandler implements NormalEffectHandlerBean
         var e = (PlayAdditionalLandsEffect) effect;
         UUID controllerId = entry.getControllerId();
         int count = amountEvaluationService.evaluate(gameData, e.count(), AmountContext.forStackEntry(entry, null));
-        gameData.additionalLandsThisTurn.merge(controllerId, count, Integer::sum);
+        gameData.addFloatingEffect(FloatingContinuousEffect.onPlayer(entry.getCard().getName(),
+                entry.getSourcePermanentId(), controllerId, new PlaysAdditionalLandEachTurnEffect(count), controllerId,
+                Duration.UNTIL_END_OF_TURN));
 
         String controllerName = gameData.playerIdToName.get(controllerId);
         String logEntry = controllerName + " may play up to " + count + " additional land"

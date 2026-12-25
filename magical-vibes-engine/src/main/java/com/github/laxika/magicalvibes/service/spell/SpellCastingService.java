@@ -232,7 +232,6 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -11305,7 +11304,7 @@ public class SpellCastingService {
      */
     private CardType permanentTypeSlot(GameData gameData, CastSource.Graveyard source, Card card,
                                               CardType chosen) {
-        Set<CardType> used = gameData.permanentTypesCastFromGraveyardThisTurn
+        Set<CardType> used = gameData.turnRecords.permanentTypesCastFromGraveyard
                 .getOrDefault(source.grantSourceId(), Set.of());
         if (chosen != null) {
             if (!gameQueryService.cardHasType(card, chosen, gameData) || !chosen.isPermanentType()
@@ -11480,7 +11479,7 @@ public class SpellCastingService {
             case FILTERED_PERMISSION -> stampFilteredPermissionUse(gameData, playerId, spell, use);
             case PERMANENT_CAST -> {
                 if (use.source().grantSourceId() != null && use.slotType() != null) {
-                    gameData.permanentTypesCastFromGraveyardThisTurn
+                    gameData.turnRecords.permanentTypesCastFromGraveyard
                             .computeIfAbsent(use.source().grantSourceId(), ignored -> ConcurrentHashMap.newKeySet())
                             .add(use.slotType());
                 }

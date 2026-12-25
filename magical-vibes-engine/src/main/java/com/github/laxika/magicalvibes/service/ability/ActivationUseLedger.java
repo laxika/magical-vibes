@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.ability;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationUseKey;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.TurnRecords;
 import com.github.laxika.magicalvibes.model.effect.IgnoreSourceAuraEffectsUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -27,9 +28,9 @@ import java.util.function.Supplier;
  * object, each ability is counted under its own use index ({@link #useIndex}), and an acquired ability with a
  * restriction is counted as acquired from that object (CR 602.5c).
  *
- * <p>A permanent's counts stay in {@link GameData#activatedAbilityUsesThisTurn} and
+ * <p>A permanent's counts stay in {@link TurnRecords#activatedAbilityUses} and
  * {@link GameData#activatedAbilityUsesThisGame} by permanent id, which other services read ("activated an ability this
- * turn", activation counts); a card's in another zone are in {@link GameData#zoneObjectAbilityUsesThisTurn} and
+ * turn", activation counts); a card's in another zone are in {@link TurnRecords#zoneObjectAbilityUses} and
  * {@link GameData#zoneObjectAbilityUsesThisGame}.</p>
  */
 @Service
@@ -157,9 +158,9 @@ public class ActivationUseLedger {
     public void record(GameData gameData, ActivationUseKey key, UUID copyScopeId, ActivatedAbility ability,
                        int useIndex) {
         Map<Integer, Integer> turnCounts = key.isPermanent()
-                ? gameData.activatedAbilityUsesThisTurn.computeIfAbsent(key.objectId(),
+                ? gameData.turnRecords.activatedAbilityUses.computeIfAbsent(key.objectId(),
                         ignored -> new ConcurrentHashMap<>())
-                : gameData.zoneObjectAbilityUsesThisTurn.computeIfAbsent(key, ignored -> new ConcurrentHashMap<>());
+                : gameData.turnRecords.zoneObjectAbilityUses.computeIfAbsent(key, ignored -> new ConcurrentHashMap<>());
         turnCounts.merge(useIndex, 1, Integer::sum);
 
         ActivationUseKey gameKey = wholeGameKey(key, copyScopeId, ability, useIndex);
@@ -209,8 +210,8 @@ public class ActivationUseLedger {
 
     private static Map<Integer, Integer> turnUses(GameData gameData, ActivationUseKey key) {
         return key.isPermanent()
-                ? gameData.activatedAbilityUsesThisTurn.get(key.objectId())
-                : gameData.zoneObjectAbilityUsesThisTurn.get(key);
+                ? gameData.turnRecords.activatedAbilityUses.get(key.objectId())
+                : gameData.turnRecords.zoneObjectAbilityUses.get(key);
     }
 
     /**

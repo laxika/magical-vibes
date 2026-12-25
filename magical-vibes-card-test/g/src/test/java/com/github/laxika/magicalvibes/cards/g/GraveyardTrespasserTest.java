@@ -217,7 +217,7 @@ class GraveyardTrespasserTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GraveyardTrespasser());
         LastTurnFixtures.noSpellsCast(gd);
         harness.forceStep(TurnStep.UPKEEP);
-        gd.upcomingPhases.addAfterThisStep(TurnStep.UPKEEP);
+        gd.turnRecords.upcomingPhases.addAfterThisStep(TurnStep.UPKEEP);
 
         gs.advanceStep(gd);
 

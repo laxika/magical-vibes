@@ -815,7 +815,7 @@ public class SubjectResolutionService {
         if (entry.getResolutionResults().departureOf(permanentId).isPresent()) {
             return null;
         }
-        Permanent departed = gameData.departedPermanentSnapshots.values().stream()
+        Permanent departed = gameData.turnRecords.departedPermanentSnapshots.values().stream()
                 .filter(snapshot -> permanentId.equals(snapshot.getId()))
                 .findFirst().orElse(null);
         if (departed != null) {
@@ -876,7 +876,7 @@ public class SubjectResolutionService {
                 if (card == null && permanent == null) {
                     // A permanent a batch step removed without the entry noting its card ("each artifact destroyed
                     // this way"), as the game's departure snapshot of it last showed it.
-                    card = gameData.departedPermanentSnapshots.values().stream()
+                    card = gameData.turnRecords.departedPermanentSnapshots.values().stream()
                             .filter(departed -> id.equals(departed.getId()))
                             .findFirst()
                             .map(PermanentCopierService::cardToCopy)
@@ -3303,7 +3303,7 @@ public class SubjectResolutionService {
 
     /** The permanent {@code permanentId} as it last existed on the battlefield: the game's departure snapshot of it. */
     private Permanent lastKnownAttachment(Context ctx, UUID permanentId) {
-        Permanent departed = ctx.gameData().departedPermanentSnapshots.values().stream()
+        Permanent departed = ctx.gameData().turnRecords.departedPermanentSnapshots.values().stream()
                 .filter(snapshot -> permanentId.equals(snapshot.getId()))
                 .findFirst().orElse(null);
         if (departed != null || ctx.entry() == null) {
@@ -3631,10 +3631,10 @@ public class SubjectResolutionService {
         }
         if (lastKnown == null) {
             // A permanent that left before this entry resolved: the controller it had as it left (CR 608.2h).
-            lastKnown = ctx.gameData().departedPermanentSnapshots.values().stream()
+            lastKnown = ctx.gameData().turnRecords.departedPermanentSnapshots.values().stream()
                     .filter(departed -> permanentId.equals(departed.getId()))
                     .findFirst()
-                    .map(departed -> ctx.gameData().departedPermanentControllerIds.get(departed.getCard().getId()))
+                    .map(departed -> ctx.gameData().turnRecords.departedPermanentControllerIds.get(departed.getCard().getId()))
                     .orElse(null);
         }
         if (lastKnown == null && permanentId.equals(ctx.entry().getSourcePermanentId())) {
@@ -3677,7 +3677,7 @@ public class SubjectResolutionService {
         if (live != null) {
             return ownerOfLive(gameData, live);
         }
-        UUID ownerAsItLeft = gameData.departedPermanentOwnerIds.get(permanentId);
+        UUID ownerAsItLeft = gameData.turnRecords.departedPermanentOwnerIds.get(permanentId);
         if (ownerAsItLeft != null) {
             return ownerAsItLeft;
         }

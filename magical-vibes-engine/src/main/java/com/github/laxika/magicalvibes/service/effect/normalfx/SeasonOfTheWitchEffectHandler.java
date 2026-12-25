@@ -42,7 +42,7 @@ public class SeasonOfTheWitchEffectHandler implements NormalEffectHandlerBean, A
             return;
         }
 
-        Set<UUID> ableToAttack = gameData.creaturesAbleToAttackAtDeclareAttackersThisTurn.get(activePlayerId);
+        Set<UUID> ableToAttack = gameData.turnRecords.creaturesAbleToAttackAtDeclareAttackers.get(activePlayerId);
         if (ableToAttack == null) {
             ableToAttack = combatAttackService.getAttackableCreatureIndices(gameData, activePlayerId).stream()
                     .map(battlefield::get)

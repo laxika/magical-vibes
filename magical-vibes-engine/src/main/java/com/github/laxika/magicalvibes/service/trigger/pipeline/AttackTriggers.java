@@ -521,7 +521,7 @@ public class AttackTriggers {
                     });
             if (put(gameData, sourceAttacked ? request.causedBySourceAttacking() : request.causedByAttack(),
                     watcher.card(), "'s attack ability triggers.") && firstTimeForPlayer) {
-                gameData.keyedOncePerTurnTriggersFiredThisTurn
+                gameData.turnRecords.keyedTriggersFired
                         .computeIfAbsent(playerId, ignored -> ConcurrentHashMap.newKeySet())
                         .add(FIRST_QUALIFYING_ATTACK_KEY + gameData.combatPhasesThisTurn());
             }
@@ -534,7 +534,7 @@ public class AttackTriggers {
      */
     private static boolean firstQualifyingAttackThisTurn(GameData gameData, UUID playerId) {
         String current = FIRST_QUALIFYING_ATTACK_KEY + gameData.combatPhasesThisTurn();
-        return gameData.keyedOncePerTurnTriggersFiredThisTurn.getOrDefault(playerId, Set.of()).stream()
+        return gameData.turnRecords.keyedTriggersFired.getOrDefault(playerId, Set.of()).stream()
                 .filter(key -> key.startsWith(FIRST_QUALIFYING_ATTACK_KEY))
                 .allMatch(current::equals);
     }

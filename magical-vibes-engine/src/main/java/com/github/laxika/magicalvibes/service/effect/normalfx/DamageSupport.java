@@ -944,7 +944,7 @@ public class DamageSupport {
         Permanent live = permanentId == null ? null : gameQueryService.findPermanentById(gameData, permanentId);
         Permanent dealer = live;
         if (dealer == null && permanentId != null) {
-            dealer = gameData.departedPermanentSnapshots.values().stream()
+            dealer = gameData.turnRecords.departedPermanentSnapshots.values().stream()
                     .filter(departed -> departed.getId().equals(permanentId))
                     .findFirst().orElse(null);
         }
@@ -1013,13 +1013,13 @@ public class DamageSupport {
             controllerId = entry.getTriggeringPermanentControllerId();
         }
         if (controllerId == null && ConditionEvaluationService.lastKnownPermanent(gameData, dealerId) != null) {
-            controllerId = gameData.departedPermanentControllerIds.get(dealer.getCard().getId());
+            controllerId = gameData.turnRecords.departedPermanentControllerIds.get(dealer.getCard().getId());
         }
         if (controllerId == null && dealerId.equals(entry.getSourcePermanentId())) {
             controllerId = entry.getSourcePermanentControllerId();
         }
         if (controllerId == null) {
-            controllerId = gameData.departedPermanentControllerIds.get(dealer.getCard().getId());
+            controllerId = gameData.turnRecords.departedPermanentControllerIds.get(dealer.getCard().getId());
         }
         if (controllerId == null && dealer.isAttacking()) {
             controllerId = gameData.activePlayerId;

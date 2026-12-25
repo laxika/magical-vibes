@@ -1876,7 +1876,7 @@ class RunedTerrorTest extends BaseCardTest {
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         PermanentHistoryFixtures.regenerated(gd, regenerated);
         gd.recordEarlierThisTurn(new ActionEvent.Foretold(player2.getId(), new GrizzlyBears()));
-        gd.playersWhoseSpeedAbilityTriggeredThisTurn.add(player2.getId());
+        gd.turnRecords.playersWhoseSpeedAbilityTriggered.add(player2.getId());
         gd.recordEarlierThisTurn(new SpellEvent.Cast(new GrizzlyBears(), player2.getId(), Zone.EXILE, null));
         exileFromGraveyard(player2, new GrizzlyBears());
         exileFromGraveyard(player2, new Card());
@@ -1891,7 +1891,7 @@ class RunedTerrorTest extends BaseCardTest {
         assertThat(PermanentStatusHistory.timesRegenerated(gd.turnHistory(), regenerated.getId())).isEqualTo(1);
         assertThat(KeywordActionHistory.foretold(gd.turnHistory(), player1.getId())).isFalse();
         assertThat(KeywordActionHistory.foretold(gd.turnHistory(), player2.getId())).isTrue();
-        assertThat(gd.playersWhoseSpeedAbilityTriggeredThisTurn).containsExactly(player2.getId());
+        assertThat(gd.turnRecords.playersWhoseSpeedAbilityTriggered).containsExactly(player2.getId());
         assertThat(CastHistory.playedCardFromExile(gd.turnHistory(), player2.getId())).isTrue();
         assertThat(CastHistory.playedOrCastFromOutsideHand(gd.turnHistory(), player2.getId())).isTrue();
         assertThat(ZoneMoveHistory.departures(gd.turnHistory(), null, Zone.GRAVEYARD))
@@ -1908,7 +1908,7 @@ class RunedTerrorTest extends BaseCardTest {
         assertThat(PermanentStatusHistory.timesRegenerated(gd.turnHistory(), regenerated.getId())).isZero();
         assertThat(KeywordActionHistory.foretold(gd.turnHistory(), player2.getId())).isFalse();
         // "Once each turn" (CR 702.179d) lasts until the next turn begins, not until the cleanup step.
-        assertThat(gd.playersWhoseSpeedAbilityTriggeredThisTurn).containsExactly(player2.getId());
+        assertThat(gd.turnRecords.playersWhoseSpeedAbilityTriggered).containsExactly(player2.getId());
         assertThat(CastHistory.playedCardFromExile(gd.turnHistory(), player2.getId())).isFalse();
         assertThat(CastHistory.playedOrCastFromOutsideHand(gd.turnHistory(), player2.getId())).isFalse();
         assertThat(ZoneMoveHistory.departures(gd.turnHistory(), null, Zone.GRAVEYARD)).isEmpty();

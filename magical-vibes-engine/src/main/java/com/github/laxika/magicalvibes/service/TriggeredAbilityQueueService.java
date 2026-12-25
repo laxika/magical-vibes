@@ -527,7 +527,7 @@ public class TriggeredAbilityQueueService {
                 Permanent source = gameQueryService.findPermanentById(gameData, pending.sourcePermanentId());
                 Set<String> alreadyChosen = source == null ? Set.of()
                         : pending.consumeModes() ? source.getChosenModeLabels()
-                        : pending.modesResetEachTurn() ? source.getChosenModeLabelsThisTurn()
+                        : pending.modesResetEachTurn() ? gameData.turnRecords.modesChosenFor(source.getId())
                         : source.getChosenMode() == null ? Set.of() : Set.of(source.getChosenMode());
                 List<ChooseOneEffect.ChooseOneOption> remaining = effect.options().stream()
                         .filter(option -> !alreadyChosen.contains(option.label()))

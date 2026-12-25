@@ -36,17 +36,6 @@ public final class UpcomingPhases {
     /** During an added step, the phase's own step the added ones follow; otherwise {@code null}. */
     private TurnStep stepBeforeAdded;
 
-    /** Forgets everything as a new turn begins. */
-    public void clear() {
-        phases.clear();
-        secondMainReachedBy.clear();
-        planned = false;
-        sequential = false;
-        inSecondMain = false;
-        current = null;
-        dropAddedSteps();
-    }
-
     /** The phases to come, soonest first; empty while no effect has added a phase this turn. */
     public List<UpcomingPhase> phases() {
         return List.copyOf(phases);

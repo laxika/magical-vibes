@@ -130,14 +130,14 @@ public class LifeTriggers {
                 return false;
             }
             firstLossKey = ability.limitKey() + ":" + losingPlayerId;
-            Set<String> fired = gameData.keyedOncePerTurnTriggersFiredThisTurn.get(watcher.id());
+            Set<String> fired = gameData.turnRecords.keyedTriggersFired.get(watcher.id());
             if (fired != null && fired.contains(firstLossKey)) {
                 return false;
             }
         }
         boolean triggered = putLifeAbility(gameData, watcher, ability, losingPlayerId, lifeLostAmount);
         if (triggered && firstLossKey != null) {
-            gameData.keyedOncePerTurnTriggersFiredThisTurn.computeIfAbsent(watcher.id(),
+            gameData.turnRecords.keyedTriggersFired.computeIfAbsent(watcher.id(),
                     ignored -> ConcurrentHashMap.newKeySet()).add(firstLossKey);
         }
         return triggered;

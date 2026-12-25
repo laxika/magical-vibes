@@ -128,7 +128,7 @@ class SundialOfTheInfiniteTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        assertThat(gd.cleanupDiscardPending).isTrue();
+        assertThat(gd.turnRecords.cleanupDiscardPending).isTrue();
         harness.assertOnBattlefield(player1, "Jin-Gitaxias, Core Augur");
         harness.handleCardChosen(player1, 0);
 
@@ -149,7 +149,7 @@ class SundialOfTheInfiniteTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        assertThat(gd.cleanupDiscardPending).isTrue();
+        assertThat(gd.turnRecords.cleanupDiscardPending).isTrue();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         harness.handleCardChosen(player1, 0);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(7);

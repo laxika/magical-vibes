@@ -101,7 +101,7 @@ public class PermanentCopierService {
         Permanent lastKnown = java.util.stream.Stream.concat(
                         java.util.stream.Stream.of(entry.getTriggeringPermanentSnapshot(),
                                 entry.getSourcePermanentSnapshot(), entry.getSacrificedPermanentSnapshot()),
-                        gameData.departedPermanentSnapshots.values().stream())
+                        gameData.turnRecords.departedPermanentSnapshots.values().stream())
                 .filter(java.util.Objects::nonNull)
                 .filter(snapshot -> permanentId.equals(snapshot.getId()))
                 .findFirst()
@@ -119,7 +119,7 @@ public class PermanentCopierService {
      */
     public Card lastKnownCopiableCard(GameData gameData, StackEntry entry, UUID permanentId) {
         Permanent lastKnown = java.util.stream.Stream.of(
-                        gameData.departedPermanentSnapshots.values().stream(),
+                        gameData.turnRecords.departedPermanentSnapshots.values().stream(),
                         java.util.stream.Stream.of(entry.getTriggeringPermanentSnapshot(),
                                 entry.getSourcePermanentSnapshot(), entry.getSacrificedPermanentSnapshot(),
                                 entry.getAttachedPermanentSnapshot()),

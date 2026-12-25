@@ -371,7 +371,7 @@ class DrawServiceTest {
         sut.resolveDrawCard(gd, player1Id);
 
         assertThat(gd.playerHands.get(player1Id)).containsExactlyElementsOf(library.subList(0, 4));
-        assertThat(gd.replacementsAppliedToDraw.values()).isNotEmpty().noneMatch(Set::isEmpty);
+        assertThat(gd.turnRecords.replacementsAppliedToDraw.values()).isNotEmpty().noneMatch(Set::isEmpty);
     }
 
     @Test
@@ -440,7 +440,7 @@ class DrawServiceTest {
 
         assertThat(gd.playerHands.get(player1Id)).containsExactly(firstCard, secondCard, thirdCard);
         assertThat(gd.playerDecks.get(player1Id)).isEmpty();
-        assertThat(gd.replacementsAppliedToDraw.values()).isNotEmpty().noneMatch(Set::isEmpty);
+        assertThat(gd.turnRecords.replacementsAppliedToDraw.values()).isNotEmpty().noneMatch(Set::isEmpty);
     }
 
     @Test
@@ -935,7 +935,7 @@ class DrawServiceTest {
 
             verify(effectResolutionService, never()).resolveNestedInCurrentResolution(any(), any());
             assertThat(gd.playerHands.get(player1Id)).containsExactly(top);
-            assertThat(gd.replacementsAppliedToDraw).containsEntry(top.getId(), Set.of(keyOf(first)));
+            assertThat(gd.turnRecords.replacementsAppliedToDraw).containsEntry(top.getId(), Set.of(keyOf(first)));
         }
 
         @Test

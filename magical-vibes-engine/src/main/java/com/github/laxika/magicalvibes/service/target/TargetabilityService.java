@@ -134,7 +134,7 @@ public class TargetabilityService {
             return live;
         }
         Permanent departed = snapshot != null || cardId == null
-                ? snapshot : gameData.departedPermanentSnapshots.get(cardId);
+                ? snapshot : gameData.turnRecords.departedPermanentSnapshots.get(cardId);
         return departed != null && departed.getId().equals(sourcePermanentId) ? departed : null;
     }
 

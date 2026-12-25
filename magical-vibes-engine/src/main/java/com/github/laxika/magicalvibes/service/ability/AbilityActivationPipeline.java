@@ -279,9 +279,6 @@ public class AbilityActivationPipeline {
         activationCosts.payWithMana(costContext, costs, request.x());
         payMana(gameData, playerId, source.card(), paysMana ? (manaCost != null ? manaCost : "{0}") : null,
                 request.x(), costChange, request.phyrexianLifeCount());
-        if (ability.isUnearthAbility()) {
-            gameData.playersWhoUsedMaxSpeedFreeUnearthThisTurn.add(playerId);
-        }
         int xValue = activationCosts.pay(costContext, ability, costs, request.x(), costObjects).xValue();
         UUID attackTargetId = attacker != null ? returnNinjutsuAttacker(gameData, source, attacker) : null;
         int stackBeforeSourceCost = gameData.stack.size();

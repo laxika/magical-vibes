@@ -174,7 +174,7 @@ class LoxodonSurveyorTest extends BaseCardTest {
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        gd.playersWhoseSpeedAbilityTriggeredThisTurn.clear();
+        gd.turnRecords.playersWhoseSpeedAbilityTriggered.clear();
         harness.inMutationScope(() -> harness.getLifeSupport().applyLifeLoss(gd, player2.getId(), 1, (String) null));
         assertThat(gd.playerSpeeds.get(player1.getId())).isEqualTo(2);
         assertThat(gd.stack).isEmpty();

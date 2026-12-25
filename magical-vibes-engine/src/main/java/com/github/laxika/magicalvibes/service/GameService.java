@@ -575,7 +575,7 @@ public class GameService {
         gameData.forEachPermanent((playerId, permanent) -> {
             for (CardEffect effect : permanent.getCard().getStaticEffects()) {
                 if (effect instanceof CantSearchLibrariesEffect restriction && restriction.payableToIgnore()) {
-                    Set<UUID> paidSet = gameData.paidSearchTaxPermanentIds.get(player.getId());
+                    Set<UUID> paidSet = gameData.turnRecords.paidSearchTaxPermanentIds.get(player.getId());
                     if (paidSet == null || !paidSet.contains(permanent.getId())) {
                         unpaidArbiterIds.add(permanent.getId());
                     }
@@ -608,7 +608,7 @@ public class GameService {
         int totalCost = payableCount * 2;
         new ManaCost("{" + totalCost + "}").payForSpecialAction(pool, context);
 
-        Set<UUID> paidSet = gameData.paidSearchTaxPermanentIds
+        Set<UUID> paidSet = gameData.turnRecords.paidSearchTaxPermanentIds
                 .computeIfAbsent(player.getId(), k -> ConcurrentHashMap.newKeySet());
         paidSet.addAll(unpaidArbiterIds.subList(0, payableCount));
 
@@ -1591,7 +1591,7 @@ public class GameService {
             gameData.interaction.closeNestedPromptWindow();
         }
         untapped.stream().filter(Permanent::isTapped).map(Permanent::getId)
-                .forEach(gameData.tappedForManaDuringDeclaration::add);
+                .forEach(gameData.combatRecords.tappedForManaDuringDeclaration::add);
     }
 
     /**

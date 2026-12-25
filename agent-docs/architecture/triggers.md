@@ -61,7 +61,7 @@ or wording you are changing and read that section.
   taken); `ONCE`; `ONCE_EACH_TURN_FOR_EACH_CREATURE` (Stensia, Stalwart Successor: by the creature the event names, the
   request's `withLimitCreature`); `FIRST_TIME_EACH_TURN` (Glyph Keeper, Axgard Artisan; counted even for events
   before the source arrived or while it had no abilities). All are kept under `TriggeredAbility.limitKey()` for the source
-  (`GameData.keyedOncePerTurnTriggersFiredThisTurn` / `keyedOnceOnlyTriggersFired`); "do this only once" is marked from
+  (`TurnRecords.keyedTriggersFired` / `keyedOnceOnlyTriggersFired`); "do this only once" is marked from
   `StackEntry.onceEachTurnActionKey` (`TriggeredAbilityStackService.markActionTaken`). One key covers all conditions of
   an ability (MACH-1's "when this enters and whenever you gain life"). Never add a per-permanent limit set or flag.
 - **Multiplicity** (`TriggerMultiplicity`): `EACH` (per matching occurrence, CR 603.2c), `ONE_OR_MORE` (once per batch;

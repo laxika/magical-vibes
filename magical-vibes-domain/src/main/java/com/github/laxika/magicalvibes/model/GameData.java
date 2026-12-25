@@ -252,15 +252,11 @@ public class GameData {
     public UUID untapPhasingAppliedPlayerId;
     public int turnNumber;
 
-    /** Greatest number of distinct spell or ability sources simultaneously on the stack this turn. */
-    private int greatestStackSourceCountThisTurn;
     /** The extra turn in progress, {@code null} during a normal turn. */
     public ExtraTurnGrant currentExtraTurn;
 
     /** Most recent normal turn, used to resume turn order after extra turns. */
     public UUID lastNormalTurnPlayerId;
-    /** Whether the current turn's untap step was skipped by an extra-turn or similar effect. */
-    public boolean turnUntapStepSkipped;
     /** Whether the draw step most recently entered was skipped, so it offers no priority window (rule 500.11). */
     public boolean drawStepSkippedThisStep;
     public long nextExtraTurnSequence = 1;
@@ -285,16 +281,6 @@ public class GameData {
      * priority at the beginning of a step and after a spell or ability resolves (CR 117.3a, 117.3b).
      */
     public volatile UUID priorityHolderId;
-    /** Players who met Knight of Lost Causes' "way behind" condition at any point this turn. */
-    public final Set<UUID> playersWhoWereWayBehindThisTurn = ConcurrentHashMap.newKeySet();
-    /**
-     * The land drops each player gave up this turn without playing a land, by paying {D} ({@code LandDropCost}): a
-     * land play the player may no longer make, which no rules event records. Lands played are read from the turn
-     * history ({@link #landsPlayedThisTurn}).
-     */
-    public final Map<UUID, Integer> landDropsPaidThisTurn = new ConcurrentHashMap<>();
-    /** Extra land plays granted this turn (e.g. Summer Bloom), on top of the normal one-per-turn. */
-    public final Map<UUID, Integer> additionalLandsThisTurn = new ConcurrentHashMap<>();
     /**
      * The open event in which several token creations put their tokens onto the battlefield together, or
      * {@code null} ({@link #beginSimultaneousTokenEntry}). It stays open across an answer one of its creations waits
@@ -381,15 +367,6 @@ public class GameData {
     public final Map<UUID, Set<Keyword>> spellCastSplicedKeywords = new ConcurrentHashMap<>();
     /** Per-color mana removed specifically to pay X (not the rest of the cost). Cleared on resolution. */
     public final Map<UUID, java.util.EnumMap<ManaColor, Integer>> spellCastManaSpentOnX = new ConcurrentHashMap<>();
-    /** Tracks which permanent types each player has cast from graveyard this turn via Muldrotha-style effects. */
-    public final Map<UUID, Set<CardType>> permanentTypesCastFromGraveyardThisTurn = new ConcurrentHashMap<>();
-    /** Permanents whose once-per-your-turn graveyard play or cast permission has been used this
-     * turn, keyed by the granting permanent's id. */
-    public final Set<UUID> oncePerTurnGraveyardCastPermissionsUsedThisTurn = ConcurrentHashMap.newKeySet();
-    /** Permanents whose once-per-your-turn land-from-graveyard permission has been used this turn. */
-    public final Set<UUID> oncePerTurnGraveyardLandPermissionsUsedThisTurn = ConcurrentHashMap.newKeySet();
-    /** Permanents whose once-per-your-turn spell-from-graveyard permission has been used this turn. */
-    public final Set<UUID> oncePerTurnGraveyardSpellPermissionsUsedThisTurn = ConcurrentHashMap.newKeySet();
     /** The game's current day/night designation. */
     public DayNight dayNight = DayNight.NEITHER;
     /** The player who currently is the monarch, or {@code null} when no player is monarch. */
@@ -569,8 +546,6 @@ public class GameData {
     public final Map<UUID, Integer> playerPoisonCounters = new ConcurrentHashMap<>();
     /** Rad counters are held by players and resolve during their precombat main phase. */
     public final Map<UUID, Integer> playerRadCounters = new ConcurrentHashMap<>();
-    /** Players for whom Melira's poison replacement effect has already applied this turn. */
-    public final Set<UUID> playersAffectedByMeliraPoisonReplacementThisTurn = ConcurrentHashMap.newKeySet();
     public final Map<UUID, Integer> playerEnergyCounters = new ConcurrentHashMap<>();
     /** Spark counters are held by players and pay for spark abilities. */
     public final Map<UUID, Integer> playerSparkCounters = new ConcurrentHashMap<>();
@@ -579,10 +554,6 @@ public class GameData {
     public final Map<UUID, Integer> playerCoolness = new ConcurrentHashMap<>();
     /** Persistent speed values; absent means the player has not started their engines. */
     public final Map<UUID, Integer> playerSpeeds = new ConcurrentHashMap<>();
-    /** Players whose speed ability, which triggers only once each turn (CR 702.179d), has triggered this turn. */
-    public final Set<UUID> playersWhoseSpeedAbilityTriggeredThisTurn = ConcurrentHashMap.newKeySet();
-    /** Players who activated an unearth ability this turn (any unearth, paid or not; CR 702.84a). */
-    public final Set<UUID> playersWhoUsedMaxSpeedFreeUnearthThisTurn = ConcurrentHashMap.newKeySet();
     public final InteractionState interaction = new InteractionState(this::takeTriggerRecordInHand,
             this::reportInteractionWithoutTriggerRecord);
     public final List<StackEntry> stack = Collections.synchronizedList(new TriggerAwareStackList(this));
@@ -797,8 +768,6 @@ public class GameData {
     public Card castSourceHandCard;
     public UUID castSourceHandOwnerId;
     public int castSourceHandIndex;
-    /** Greatest mana value noted by each permanent that observes cards entering exile this turn. */
-    public final Map<UUID, Integer> greatestManaValueNotedForPermanentThisTurn = new ConcurrentHashMap<>();
     /** Exiled haunting card UUID -> the permanent UUID it haunts. */
     public final Map<UUID, UUID> hauntingCardToPermanentId = new ConcurrentHashMap<>();
     /** Exiled Cosima card UUID → controller of the ability that exiled it. */
@@ -811,9 +780,6 @@ public class GameData {
     public final Map<UUID, Map<UUID, Integer>> foretoldCardTurnsTaken = new ConcurrentHashMap<>();
     /** Card IDs currently represented as cards in the ante zone. Ante is modelled through exile. */
     public final Set<UUID> antedCardIds = ConcurrentHashMap.newKeySet();
-    /** Tapped Time Vaults whose controller declined the turn-start skip choice since the last turn began.
-     *  A declined Vault is not offered again before the turn starts. */
-    public final Set<UUID> timeVaultsDeclinedThisTurnStart = ConcurrentHashMap.newKeySet();
     /**
      * The counters on cards in exile (CR 122.1), by card id and kind: "exile it with an ice counter on it", "with three
      * egg counters on it", "a card you own in exile with a silver counter on it", suspend's time counters. One store for
@@ -1115,13 +1081,6 @@ public class GameData {
      * null} when none is.
      */
     public PendingActivation pendingActivation;
-    /** Player IDs that have already taken their first draw of their own draw step this turn. Used by
-     *  Notion Thief-style replacements that exempt "the first card they draw in each of their draw
-     *  steps". Cleared at end-of-turn cleanup. */
-    public final Set<UUID> drawStepFirstDrawTaken = ConcurrentHashMap.newKeySet();
-    /** Source permanents whose first eligible non-draw-step draw replacement has been used this turn. */
-    public final Set<UUID> firstNonDrawStepDrawReplacementsUsedThisTurn = ConcurrentHashMap.newKeySet();
-    public final Map<UUID, Map<Integer, Integer>> activatedAbilityUsesThisTurn = new ConcurrentHashMap<>();
     /** Per-permanent, per-ability-index count of activations for the whole game, backing "Activate
      *  only once" ({@code ActivatedAbility.maxActivationsPerGame}, e.g. Goblin Ski Patrol). Keyed by
      *  permanent id, so a permanent that leaves and re-enters the battlefield is a new object and may
@@ -1129,16 +1088,11 @@ public class GameData {
     public final Map<UUID, Map<Integer, Integer>> activatedAbilityUsesThisGame = new ConcurrentHashMap<>();
     /** Per-permanent activation-count keys of abilities its card doesn't print (granted, temporary, ...):
      *  each such ability's identity (its acquisition, or granting object and wording, CR 602.5c) maps to
-     *  the key its uses are counted under in {@link #activatedAbilityUsesThisTurn} and
+     *  the key its uses are counted under in {@link TurnRecords#activatedAbilityUses} and
      *  {@link #activatedAbilityUsesThisGame}. Kept for the whole game so a key never moves to another
      *  ability when an earlier granted ability goes away. */
     public final Map<UUID, Map<String, Integer>> nonPrintedAbilityUseKeys = new ConcurrentHashMap<>();
-    /** Per card in a zone other than the battlefield (a graveyard, exile, a hand, the stack, a library, the command
-     *  zone), per ability key, the activations this turn, backing "Activate only once each turn" for abilities that
-     *  work from that zone (CR 602.5b). Keyed by the card's {@link ActivationUseKey}, so a card that moved to
-     *  another zone and back is a new object (CR 400.7). Cleared at turn cleanup. */
-    public final Map<ActivationUseKey, Map<Integer, Integer>> zoneObjectAbilityUsesThisTurn = new ConcurrentHashMap<>();
-    /** As {@link #zoneObjectAbilityUsesThisTurn}, for the whole game: "Activate only once". Cleared only by Karn's
+    /** As {@link TurnRecords#zoneObjectAbilityUses}, for the whole game: "Activate only once". Cleared only by Karn's
      *  game restart. */
     public final Map<ActivationUseKey, Map<Integer, Integer>> zoneObjectAbilityUsesThisGame = new ConcurrentHashMap<>();
     /** Maps a permanent that is not controlled by its owner to that owner (recorded on the first
@@ -1200,39 +1154,22 @@ public class GameData {
                 damageCantBePrevented, powerUpAbilitiesDisabled));
     }
 
-    /** The steps added to the current phase, and the rest of the turn's phases once an effect changed them. */
-    public final UpcomingPhases upcomingPhases = new UpcomingPhases();
-    /** Original active player while an additional combat is being conducted for another controller. */
-    public UUID additionalCombatReturnActivePlayerId;
-    /**
-     * The furthest step each player's own combat phases have reached this turn, a skipped one counting as passed; no
-     * entry before a player's first combat phase. Read by {@link #isBeforeFirstCombats}.
-     */
-    public final Map<UUID, TurnStep> furthestCombatStepThisTurn = new ConcurrentHashMap<>();
-    /**
-     * Permanents tapped by mana abilities their controller activated while declaring attackers or blockers. A player
-     * makes the mana for what a declaration costs only after choosing the creatures (CR 508.1i, 509.1e), but the mana is
-     * made here before the declaration is submitted, so these creatures were still untapped as they were chosen.
-     */
-    public final Set<UUID> tappedForManaDuringDeclaration = ConcurrentHashMap.newKeySet();
-    /** Whether the declaration being judged costs mana: only then did its player get to activate mana abilities. */
-    public boolean declarationCostsMana;
 
     /** Whether {@code creature} is tapped as the attackers or blockers of the current declaration are chosen. */
     public boolean isTappedAsDeclared(Permanent creature) {
         return creature.isTapped()
-                && !(declarationCostsMana && tappedForManaDuringDeclaration.contains(creature.getId()));
+                && !(combatRecords.declarationCostsMana && combatRecords.tappedForManaDuringDeclaration.contains(creature.getId()));
     }
 
     /** Forgets the mana abilities of the last attacker or blocker declaration. */
     public void clearDeclarationMana() {
-        tappedForManaDuringDeclaration.clear();
-        declarationCostsMana = false;
+        combatRecords.tappedForManaDuringDeclaration.clear();
+        combatRecords.declarationCostsMana = false;
     }
 
     /** Records that the turn has reached combat step {@code step} or, when that combat phase is skipped, passed it. */
     public void reachCombatStep(TurnStep step) {
-        furthestCombatStepThisTurn.merge(phasePlayerId(), step,
+        turnRecords.furthestCombatSteps.merge(phasePlayerId(), step,
                 (reached, next) -> reached.ordinal() < next.ordinal() ? next : reached);
     }
 
@@ -1241,7 +1178,7 @@ public class GameData {
      * turn, so the turn's "first" or "second" phase of a kind is counted among that player's phases alone.
      */
     private UUID phasePlayerId() {
-        return upcomingPhases.currentPlayerId(activePlayerId);
+        return turnRecords.upcomingPhases.currentPlayerId(activePlayerId);
     }
 
     /**
@@ -1267,7 +1204,7 @@ public class GameData {
      * or the combat phase was skipped, nor in a step that comes later in the turn, whatever its kind (CR 506.8e).
      */
     public boolean isBeforeFirstCombats(TurnStep step) {
-        TurnStep reached = furthestCombatStepThisTurn.get(phasePlayerId());
+        TurnStep reached = turnRecords.furthestCombatSteps.get(phasePlayerId());
         return currentStep.ordinal() < step.ordinal()
                 && ownCombatPhases() <= 1
                 && (reached == null || reached.ordinal() < step.ordinal());
@@ -1286,12 +1223,6 @@ public class GameData {
     /** The next permanent-auction pick, held while an as-enters choice or Aura host choice for the previous pick is answered. */
     public PendingInteraction.PermanentAuctionChoice pendingAuctionNext;
     public final WarpWorldOperationState warpWorldOperation = new WarpWorldOperationState();
-    public boolean cleanupDiscardPending;
-    /**
-     * Whether players get priority in the current cleanup step, because a state-based action was performed or an
-     * ability triggered in it; another cleanup step then begins after it (CR 514.3a).
-     */
-    public boolean cleanupStepGivesPriority;
     /** Tracks exile-until-source-leaves connections (O-ring style).
      *  Maps source permanent UUID to the exiled cards + owner info.
      *  When the source permanent leaves the battlefield, the exiled cards return.
@@ -1769,8 +1700,6 @@ public class GameData {
         return exiled == null ? Zone.EXILE : exiled.castZone();
     }
 
-    /** Spells whose mana was paid using a pending any-type mana permission. */
-    public final Set<UUID> spellsPaidUsingPendingAnyManaTypeThisTurn = ConcurrentHashMap.newKeySet();
 
     /** Spell names a player has already resolved while controlling (for Paradigm's "first time" check). */
     public final Map<UUID, Set<String>> paradigmResolvedSpellNames = new ConcurrentHashMap<>();
@@ -2539,15 +2468,6 @@ public class GameData {
      *  gain permission to play that card for as long as it remains exiled (e.g. Fiend of the Shadows). Null when
      *  the exiling effect does not grant play permission to a controller. */
 
-    /**
-     * The replacement effects that had already applied to the event each card's latest draw was part of, by card id. A
-     * replaced draw never happens (CR 614.6), so a card drawn by its modified event is not "that card" of the
-     * instruction (Pact Weapon's ruling), though it was drawn (CR 121.6c): a card is "that card" only of an instruction
-     * whose own event the same effects had applied to, none for a spell's or ability's, {@code
-     * StackEntry.drawReplacementsApplied} for a draw replacement's payload. Written by {@code DrawService}; cleared each
-     * turn.
-     */
-    public final Map<UUID, Set<String>> replacementsAppliedToDraw = new ConcurrentHashMap<>();
 
     /** Whether life payments are currently being summed into {@link #activationLifePaid}: set when an
      *  activated ability's activation begins and cleared once its activation triggers are collected. */
@@ -2601,8 +2521,6 @@ public class GameData {
 
     public final TargetOpponentsDiscardThenDrawState targetOpponentsDiscardThenDraw =
             new TargetOpponentsDiscardThenDrawState();
-    /** Whether the engine is processing an inserted beginning phase's untap step. */
-    public boolean additionalBeginningPhaseUntapInProgress;
 
     /** Tracks source objects that have dealt damage at least once. */
     public final Set<UUID> permanentsThatHaveDealtDamage = ConcurrentHashMap.newKeySet();
@@ -2633,55 +2551,21 @@ public class GameData {
                 .add(playerId);
     }
 
-    /** Snapshot of how many untapped lands each player controlled at the beginning of their most recent
-     *  turn (recorded before that turn's untap action). Locked so responses that tap lands
-     *  don't change it. Read via {@code UntappedLandsAtTurnStart} for Power Surge. */
-    public final Map<UUID, Integer> untappedLandsAtTurnStart = new ConcurrentHashMap<>();
-    /** Snapshot of each active player's hand size when their current turn began. */
-    public final Map<UUID, Integer> handSizeAtTurnStart = new ConcurrentHashMap<>();
 
-    /** Tracks which permanents (by UUID) have already provided their once-each-turn "you may pay {0}"
-     *  alternative cast cost this turn (As Foretold). Cleared at start of new turn. */
-    public final Set<UUID> freeCastPermanentUsedThisTurn = ConcurrentHashMap.newKeySet();
 
-    /** Tracks which source permanents' once-per-turn permissions to cast cards from exile have been
-     *  used this turn. Cleared at start of new turn. */
-    public final Set<UUID> oncePerTurnExileCastPermissionsUsedThisTurn = ConcurrentHashMap.newKeySet();
 
     /** Tracks which source permanents' one-shot permissions to cast cards from exile have been used. */
     public final Set<UUID> oneShotExileCastPermissionsUsed = ConcurrentHashMap.newKeySet();
 
-    /** Tracks which permanents' once-each-turn library-cast permissions have been used this turn. */
-    public final Set<UUID> oncePerTurnLibraryCastPermissionsUsedThisTurn = ConcurrentHashMap.newKeySet();
 
-    /** Tracks which permanents' shared once-each-turn library-top play permissions have been used. */
-    public final Set<UUID> oncePerTurnLibraryPlayPermissionsUsedThisTurn = ConcurrentHashMap.newKeySet();
 
-    /**
-     * The once-each-turn limits used this turn, by source permanent or graveyard card and then by the limited
-     * ability's key ({@code TriggeredAbility.limitKey()}): "triggers only once each turn" as the ability triggers, "do
-     * this only once each turn" (CR 603.2h) as its action is taken, and the first-time marks derived from an ability's
-     * key. Cleared at the start of a new turn; a graveyard card's entries go when it leaves the graveyard.
-     */
-    public final Map<UUID, Set<String>> keyedOncePerTurnTriggersFiredThisTurn = new ConcurrentHashMap<>();
     /**
      * The "triggers only once" abilities that have triggered, by source object id: the trigger pipeline keys each
      * ability of an object separately, for abilities with {@code TriggerLimit.ONCE}.
      */
     public final Map<UUID, Set<String>> keyedOnceOnlyTriggersFired = new ConcurrentHashMap<>();
 
-    /** Tracks source permanent IDs to creature IDs whose first counter-placement trigger has fired
-     *  this turn. Cleared at start of new turn. */
-    public final Map<UUID, Set<UUID>> oncePerCreatureTriggersFiredThisTurn = new ConcurrentHashMap<>();
 
-    /** Tracks permanents that have added mana with a source ability this turn. */
-    public final Set<UUID> permanentsThatAddedManaWithAbilityThisTurn = ConcurrentHashMap.newKeySet();
-    /** Tracks keyed triggered-ability resolutions that have already happened for each permanent
-     *  this turn. Cleared at start of new turn. */
-    public final Map<UUID, Set<String>> firstResolutionTriggerKeysThisTurn = new ConcurrentHashMap<>();
-
-    /** Permanent IDs that have replaced a token creation event this turn. */
-    public final Set<UUID> tokenCreationReplacementUsedThisTurn = ConcurrentHashMap.newKeySet();
     /** Token creation event paused for a once-per-turn replacement choice. */
     public PendingTokenCreationReplacement pendingTokenCreationReplacement;
     /**
@@ -2747,17 +2631,9 @@ public class GameData {
      * Recomputed on every departure from the battlefield.
      */
     public final Set<UUID> lostPrintedAbilityWatcherIdsBeforeLeave = ConcurrentHashMap.newKeySet();
-    /** Last departure snapshots by card identity, retained for sacrifice-event collection this turn. */
-    public final Map<UUID, Permanent> departedPermanentSnapshots = new ConcurrentHashMap<>();
-    /** Controller each departed permanent had immediately before it left the battlefield, keyed by card identity. */
-    public final Map<UUID, UUID> departedPermanentControllerIds = new ConcurrentHashMap<>();
-    /** Owner of each permanent that left the battlefield this turn, a token's included (CR 111.2), by permanent id. */
-    public final Map<UUID, UUID> departedPermanentOwnerIds = new ConcurrentHashMap<>();
 
 
 
-    /** Tracks which Leonin Arbiter permanent IDs each player has paid {2} for this turn. */
-    public final Map<UUID, Set<UUID>> paidSearchTaxPermanentIds = new ConcurrentHashMap<>();
 
     /** Word of Command's short-lived player-control window and its parked resolution. */
     public UUID wordOfCommandControllerPlayerId;
@@ -2830,8 +2706,6 @@ public class GameData {
                 .anyMatch(effect -> ((SkipDrawStepEffect) effect).kind() == kind);
     }
 
-    /** Creatures that were able to attack as each player reached their declare-attackers step this turn. */
-    public final Map<UUID, Set<UUID>> creaturesAbleToAttackAtDeclareAttackersThisTurn = new ConcurrentHashMap<>();
 
     /**
      * Controller of the spell or ability currently resolving off the stack, or {@code null} when no
@@ -2895,6 +2769,8 @@ public class GameData {
      */
     public Map<UUID, Integer> pendingETBDamageAssignments = Map.of();
 
+    /** What is kept for the current turn besides its history, replaced whole as each turn begins. */
+    public TurnRecords turnRecords = new TurnRecords();
     /** The progress and guards of the combat phase in progress, new for each one. */
     public CombatRecords combatRecords = new CombatRecords();
     /** Combat damage assignment waiting on the stack, when a static effect enables that rule. */
@@ -3512,7 +3388,7 @@ public class GameData {
                 .flatMap(List::stream)
                 .filter(permanent -> permanent.getCard().getStaticEffects().stream()
                         .anyMatch(CardEffect::notesManaValueOfExiledCards))
-                .forEach(permanent -> greatestManaValueNotedForPermanentThisTurn.merge(
+                .forEach(permanent -> turnRecords.greatestManaValuesNoted.merge(
                         permanent.getId(), manaValue, Math::max));
     }
 
@@ -3650,7 +3526,7 @@ public class GameData {
      * @return which combat phases of this turn the added ones are, counted as {@link #combatPhasesThisTurn} counts them
      */
     public List<Integer> addPhasesAfterThisPhase(List<UpcomingPhase> phases) {
-        return changeUpcomingPhases(currentStep, player -> upcomingPhases.addFirst(phases, player));
+        return changeUpcomingPhases(currentStep, player -> turnRecords.upcomingPhases.addFirst(phases, player));
     }
 
     /**
@@ -3661,10 +3537,10 @@ public class GameData {
      */
     public List<Integer> addPhasesAfterSecondMainPhase(List<UpcomingPhase> phases) {
         return changeUpcomingPhases(currentStep, player -> {
-            if (upcomingPhases.inSecondMain()) {
-                upcomingPhases.addFirst(phases, player);
-            } else if (!upcomingPhases.secondMainReachedBy(player)) {
-                upcomingPhases.addWaitingForSecondMain(phases, player);
+            if (turnRecords.upcomingPhases.inSecondMain()) {
+                turnRecords.upcomingPhases.addFirst(phases, player);
+            } else if (!turnRecords.upcomingPhases.secondMainReachedBy(player)) {
+                turnRecords.upcomingPhases.addWaitingForSecondMain(phases, player);
             }
         });
     }
@@ -3674,18 +3550,18 @@ public class GameData {
      * order from the active player (Runed Terror).
      */
     public void takePhasesSequentially(TurnStep endedStep) {
-        if (upcomingPhases.isSequential()) {
+        if (turnRecords.upcomingPhases.isSequential()) {
             return;
         }
         List<UUID> players = new ArrayList<>(orderedPlayerIds);
         Collections.rotate(players, -Math.max(players.indexOf(activePlayerId), 0));
-        changeUpcomingPhases(endedStep, player -> upcomingPhases.takeSequentially(players));
+        changeUpcomingPhases(endedStep, player -> turnRecords.upcomingPhases.takeSequentially(players));
     }
 
     /** The player whose phase it is goes on with their turn as normal, without the other players' phases. */
     public void stopTakingPhasesSequentially() {
-        if (upcomingPhases.isSequential()) {
-            changeUpcomingPhases(currentStep, upcomingPhases::endSequence);
+        if (turnRecords.upcomingPhases.isSequential()) {
+            changeUpcomingPhases(currentStep, turnRecords.upcomingPhases::endSequence);
         }
     }
 
@@ -3695,11 +3571,11 @@ public class GameData {
      * is dropped.
      */
     private List<Integer> changeUpcomingPhases(TurnStep step, java.util.function.Consumer<UUID> change) {
-        UUID player = upcomingPhases.currentPlayerId(activePlayerId);
-        upcomingPhases.plan(step, player);
-        List<UpcomingPhase> before = upcomingPhases.combats();
+        UUID player = turnRecords.upcomingPhases.currentPlayerId(activePlayerId);
+        turnRecords.upcomingPhases.plan(step, player);
+        List<UpcomingPhase> before = turnRecords.upcomingPhases.combats();
         change.accept(player);
-        List<UpcomingPhase> after = upcomingPhases.combats();
+        List<UpcomingPhase> after = turnRecords.upcomingPhases.combats();
         int begun = combatPhasesThisTurn();
         for (int i = 0; i < before.size(); i++) {
             if (!after.contains(before.get(i))) {
@@ -5878,11 +5754,7 @@ public class GameData {
     }
 
     public int getGreatestStackSourceCountThisTurn() {
-        return greatestStackSourceCountThisTurn;
-    }
-
-    public void clearGreatestStackSourceCountThisTurn() {
-        greatestStackSourceCountThisTurn = 0;
+        return turnRecords.greatestStackSourceCount;
     }
 
     private void recordCurrentStackSourceCount() {
@@ -5902,7 +5774,7 @@ public class GameData {
                 }
             }
         }
-        greatestStackSourceCountThisTurn = Math.max(greatestStackSourceCountThisTurn,
+        turnRecords.greatestStackSourceCount = Math.max(turnRecords.greatestStackSourceCount,
                 spellSourceIds.size() + abilitySourceIds.size());
     }
 
@@ -6361,19 +6233,19 @@ public class GameData {
 
     /**
      * How many of the lands {@code playerId} may play this turn are used up (CR 305.2): the lands they played and the
-     * land drops they gave up by paying {D} ({@link #landDropsPaidThisTurn}). Compared against
+     * land drops they gave up by paying {D} ({@link TurnRecords#landDropsPaid}). Compared against
      * {@link #getMaxLandsThisTurn}.
      */
     public int landDropsUsedThisTurn(UUID playerId) {
         if (playerId == null) {
             return 0;
         }
-        return landsPlayedThisTurn(playerId) + landDropsPaidThisTurn.getOrDefault(playerId, 0);
+        return landsPlayedThisTurn(playerId) + turnRecords.landDropsPaid.getOrDefault(playerId, 0);
     }
 
     /** {@code playerId} gives up one of their land plays this turn without playing a land, paying {D}. */
     public void payLandDrop(UUID playerId) {
-        landDropsPaidThisTurn.merge(playerId, 1, Integer::sum);
+        turnRecords.landDropsPaid.merge(playerId, 1, Integer::sum);
     }
 
     /**
@@ -6475,7 +6347,7 @@ public class GameData {
 
     public void markSpellPaidUsingPendingAnyManaType(UUID cardId) {
         if (cardId != null) {
-            spellsPaidUsingPendingAnyManaTypeThisTurn.add(cardId);
+            turnRecords.spellsPaidUsingPendingAnyManaType.add(cardId);
         }
     }
 
@@ -6504,7 +6376,7 @@ public class GameData {
      * the permission ends with that cast.
      */
     private void consumePendingAnyManaTypePermission(UUID playerId, Card card) {
-        if (!spellsPaidUsingPendingAnyManaTypeThisTurn.remove(card.getId())) {
+        if (!turnRecords.spellsPaidUsingPendingAnyManaType.remove(card.getId())) {
             return;
         }
         floatingEffectsOnPlayer(playerId, SpendAnyManaTypeForNextSpellThisTurnEffect.class).stream()
@@ -6768,7 +6640,7 @@ public class GameData {
         spellCastSplicedNames.remove(spellCardId);
         spellCastSplicedKeywords.remove(spellCardId);
         spellCastManaSpentOnX.remove(spellCardId);
-        spellsPaidUsingPendingAnyManaTypeThisTurn.remove(spellCardId);
+        turnRecords.spellsPaidUsingPendingAnyManaType.remove(spellCardId);
         playerManaPools.values().forEach(pool -> pool.forgetSpentSpellRiderMana(spellCardId));
     }
 
@@ -7098,9 +6970,9 @@ public class GameData {
     }
 
     /**
-     * Total lands the given player may play this turn: the normal one, plus any additional grants
-     * ({@code additionalLandsThisTurn}), plus one for each {@link EachPlayerPlaysAdditionalLandEffect}
-     * static permanent on any battlefield (Storm Cauldron — symmetric, benefits every player), plus
+     * Total lands the given player may play this turn: the normal one, plus any granted for the turn
+     * ({@link PlaysAdditionalLandEachTurnEffect} floated on the player), plus one for each
+     * {@link EachPlayerPlaysAdditionalLandEffect} static permanent on any battlefield (Storm Cauldron — symmetric, benefits every player), plus
      * the {@code amount} of each {@link PlaysAdditionalLandEachTurnEffect} static permanent the player
      * themselves controls (The Gitrog Monster / Azusa, Lost but Seeking — controller-only). Face-up
      * planar cards are command-zone sources, so their land-play static effects are included as well.
@@ -7137,7 +7009,9 @@ public class GameData {
                 }
             }
         }
-        long total = 1L + additionalLandsThisTurn.getOrDefault(playerId, 0) + extraFromStatics;
+        long granted = floatingPlayerEffects(playerId, PlaysAdditionalLandEachTurnEffect.class).stream()
+                .mapToLong(effect -> ((PlaysAdditionalLandEachTurnEffect) effect).amount()).sum();
+        long total = 1L + granted + extraFromStatics;
         return (int) Math.min(Integer.MAX_VALUE, total);
     }
 
@@ -7230,55 +7104,15 @@ public class GameData {
     }
 
     /**
-     * Starts a new turn's records: clears every "this turn" store that the turn's start resets, the per-turn status of
-     * each permanent, and the turn history ({@link #turnHistory()}), whose serial it bumps so that a rules event batch
-     * closed before now is not drained into the new turn. The caller keeps the turn that ended ({@link #recordTurnEnded})
-     * before this runs; the stores the cleanup step clears are not touched ({@link #clearCleanupStepRecords}).
+     * Starts a new turn's records: new {@link #turnRecords} and an empty turn history ({@link #turnHistory()}), whose
+     * serial it bumps so that a rules event batch closed before now is not drained into the new turn. The caller keeps
+     * the turn that ended ({@link #recordTurnEnded}) before this runs.
      *
      * <p>Called as each turn begins and as a game's first turn begins, a game Karn Liberated restarted included
      * (CR 728.1: the restarted game is a new game, see {@link #beginGameRecords}).
      */
     public void beginTurnRecords() {
-        creaturesAbleToAttackAtDeclareAttackersThisTurn.clear();
-        playersWhoWereWayBehindThisTurn.clear();
-        additionalLandsThisTurn.clear();
-        landDropsPaidThisTurn.clear();
-        permanentTypesCastFromGraveyardThisTurn.clear();
-        oncePerTurnGraveyardCastPermissionsUsedThisTurn.clear();
-        oncePerTurnGraveyardLandPermissionsUsedThisTurn.clear();
-        oncePerTurnGraveyardSpellPermissionsUsedThisTurn.clear();
-        activatedAbilityUsesThisTurn.clear();
-        zoneObjectAbilityUsesThisTurn.clear();
-        playersWhoUsedMaxSpeedFreeUnearthThisTurn.clear();
-        replacementsAppliedToDraw.clear();
-        untappedLandsAtTurnStart.clear();
-        freeCastPermanentUsedThisTurn.clear();
-        oncePerTurnExileCastPermissionsUsedThisTurn.clear();
-        oncePerTurnLibraryCastPermissionsUsedThisTurn.clear();
-        oncePerTurnLibraryPlayPermissionsUsedThisTurn.clear();
-        departedPermanentSnapshots.clear();
-        departedPermanentControllerIds.clear();
-        departedPermanentOwnerIds.clear();
-        firstNonDrawStepDrawReplacementsUsedThisTurn.clear();
-        playersWhoseSpeedAbilityTriggeredThisTurn.clear();
-        keyedOncePerTurnTriggersFiredThisTurn.clear();
-        oncePerCreatureTriggersFiredThisTurn.clear();
-        permanentsThatAddedManaWithAbilityThisTurn.clear();
-        firstResolutionTriggerKeysThisTurn.clear();
-        tokenCreationReplacementUsedThisTurn.clear();
-        playersAffectedByMeliraPoisonReplacementThisTurn.clear();
-        upcomingPhases.clear();
-        additionalCombatReturnActivePlayerId = null;
-        additionalBeginningPhaseUntapInProgress = false;
-        furthestCombatStepThisTurn.clear();
-        clearDeclarationMana();
-        cleanupDiscardPending = false;
-        cleanupStepGivesPriority = false;
-        paidSearchTaxPermanentIds.clear();
-        greatestManaValueNotedForPermanentThisTurn.clear();
-        clearGreatestStackSourceCountThisTurn();
-        forEachPermanent((playerId, p) -> beginTurnRecords(p));
-        phasedOutPermanents.values().forEach(battlefield -> battlefield.forEach(GameData::beginTurnRecords));
+        turnRecords = new TurnRecords();
         turnSerial++;
         turnHistory = TurnHistory.EMPTY;
         wholeTurnHistoryAtPartEnd = null;
@@ -7286,31 +7120,12 @@ public class GameData {
     }
 
     /**
-     * Clears what {@code permanent} did this turn. A phased-out permanent keeps its history (CR 702.26d), but what it
-     * did on an earlier turn isn't "this turn" for it either.
-     */
-    private static void beginTurnRecords(Permanent permanent) {
-        permanent.getChosenModeLabelsThisTurn().clear();
-    }
-
-    /**
-     * Clears the "this turn" stores the cleanup step clears (CR 514.2). What limits an ability or replacement to once
-     * each turn is not one of them: a cleanup step in which players get priority is still part of the turn (CR
-     * 514.3a), so {@link #beginTurnRecords} clears those.
-     */
-    public void clearCleanupStepRecords() {
-        spellsPaidUsingPendingAnyManaTypeThisTurn.clear();
-    }
-
-    /**
      * Starts the records of a new game's first turn: nothing of an earlier game is "this turn" or "last turn"
-     * (CR 728.1: a game Karn Liberated restarts ends, and a new game starts). Forgets the turns that ended and
-     * clears the cleanup step's stores, then {@link #beginTurnRecords}.
+     * (CR 728.1: a game Karn Liberated restarts ends, and a new game starts). Forgets the turns that ended,
+     * then {@link #beginTurnRecords}.
      */
     public void beginGameRecords() {
         pastTurns = PastTurns.NONE;
-        timeVaultsDeclinedThisTurnStart.clear();
-        clearCleanupStepRecords();
         beginTurnRecords();
     }
 
@@ -7409,7 +7224,7 @@ public class GameData {
 
     /** Returns the greatest mana value noted for the given permanent during this turn. */
     public int getGreatestManaValueNotedForPermanentThisTurn(UUID permanentId) {
-        return greatestManaValueNotedForPermanentThisTurn.getOrDefault(permanentId, 0);
+        return turnRecords.greatestManaValuesNoted.getOrDefault(permanentId, 0);
     }
 
     /** Cards outside every zone until a player has chosen where each goes, in the order they left (CR 616.1). */
@@ -7939,7 +7754,7 @@ public class GameData {
                 if (getLife(opponentId) - controllerLife >= 10
                         || playerHands.getOrDefault(opponentId, List.of()).size() - controllerHandSize >= 3
                         || countCreaturePermanents(opponentId) - controllerCreatureCount >= 3) {
-                    playersWhoWereWayBehindThisTurn.add(controllerId);
+                    turnRecords.playersWhoWereWayBehind.add(controllerId);
                     break;
                 }
             }

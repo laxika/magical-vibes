@@ -161,7 +161,7 @@ class KruphixGodOfHorizonsTest extends BaseCardTest {
 
         gs.advanceStep(gd);
 
-        assertThat(gd.cleanupDiscardPending).isTrue();
+        assertThat(gd.turnRecords.cleanupDiscardPending).isTrue();
     }
 
     @Test
@@ -182,7 +182,7 @@ class KruphixGodOfHorizonsTest extends BaseCardTest {
 
         gs.advanceStep(gd);
 
-        assertThat(gd.cleanupDiscardPending).isTrue();
+        assertThat(gd.turnRecords.cleanupDiscardPending).isTrue();
     }
     private Permanent addKruphix() {
         return harness.addToBattlefieldAndReturn(player1, new KruphixGodOfHorizons());

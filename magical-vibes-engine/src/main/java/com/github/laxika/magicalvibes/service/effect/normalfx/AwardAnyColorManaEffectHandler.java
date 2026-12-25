@@ -51,7 +51,7 @@ public class AwardAnyColorManaEffectHandler implements NormalEffectHandlerBean {
         int amount = amountEvaluationService.evaluate(gameData, e.amount(),
                 AmountContext.forStackEntry(entry, source));
         if (e.markSourceAsHavingAddedManaThisTurn() && amount > 0 && entry.getSourcePermanentId() != null) {
-            gameData.permanentsThatAddedManaWithAbilityThisTurn.add(entry.getSourcePermanentId());
+            gameData.turnRecords.permanentsThatAddedManaWithAbility.add(entry.getSourcePermanentId());
         }
         UUID colorChoicePlayerId = e.manaColorChosenByRecipient() && e.manaRecipientIsTargetPlayer()
                 && entry.getTargetId() != null ? entry.getTargetId() : entry.getControllerId();

@@ -549,7 +549,7 @@ public class TapTriggers {
         if (tapped != null) {
             return tapped;
         }
-        return gameData.departedPermanentSnapshots.values().stream()
+        return gameData.turnRecords.departedPermanentSnapshots.values().stream()
                 .filter(snapshot -> snapshot.getId().equals(tappedPermanentId))
                 .findFirst().orElse(null);
     }

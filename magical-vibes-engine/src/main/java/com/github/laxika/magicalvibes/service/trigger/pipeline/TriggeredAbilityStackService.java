@@ -1854,7 +1854,7 @@ public class TriggeredAbilityStackService extends StackDoor {
     public static boolean limitReached(GameData gameData, TriggerLimit limit, UUID sourceId, String key) {
         return switch (limit) {
             case NONE -> false;
-            case ONCE_EACH_TURN -> gameData.keyedOncePerTurnTriggersFiredThisTurn
+            case ONCE_EACH_TURN -> gameData.turnRecords.keyedTriggersFired
                     .getOrDefault(sourceId, Set.of()).contains(key);
             // Taking the action (accepting it) marks the ability.
             case DO_ONLY_ONCE_EACH_TURN -> actionTaken(gameData, sourceId, key);
@@ -1872,7 +1872,7 @@ public class TriggeredAbilityStackService extends StackDoor {
      */
     public static void markLimit(GameData gameData, TriggerLimit limit, UUID sourceId, String key) {
         switch (limit) {
-            case ONCE_EACH_TURN -> gameData.keyedOncePerTurnTriggersFiredThisTurn
+            case ONCE_EACH_TURN -> gameData.turnRecords.keyedTriggersFired
                     .computeIfAbsent(sourceId, ignored -> ConcurrentHashMap.newKeySet()).add(key);
             case ONCE -> gameData.keyedOnceOnlyTriggersFired
                     .computeIfAbsent(sourceId, ignored -> ConcurrentHashMap.newKeySet()).add(key);
@@ -1895,7 +1895,7 @@ public class TriggeredAbilityStackService extends StackDoor {
      */
     public static boolean actionTaken(GameData gameData, UUID sourceId, String key) {
         return key != null && sourceId != null
-                && gameData.keyedOncePerTurnTriggersFiredThisTurn.getOrDefault(sourceId, Set.of()).contains(key);
+                && gameData.turnRecords.keyedTriggersFired.getOrDefault(sourceId, Set.of()).contains(key);
     }
 
     /**
@@ -1907,7 +1907,7 @@ public class TriggeredAbilityStackService extends StackDoor {
         if (key == null || sourceId == null) {
             return;
         }
-        gameData.keyedOncePerTurnTriggersFiredThisTurn
+        gameData.turnRecords.keyedTriggersFired
                 .computeIfAbsent(sourceId, ignored -> ConcurrentHashMap.newKeySet()).add(key);
     }
 
@@ -1930,7 +1930,7 @@ public class TriggeredAbilityStackService extends StackDoor {
     public static boolean limitReached(GameData gameData, TriggerLimit limit, UUID sourceId, String key,
                                        UUID creatureId) {
         if (limit == TriggerLimit.ONCE_EACH_TURN_FOR_EACH_CREATURE && creatureId != null) {
-            return gameData.oncePerCreatureTriggersFiredThisTurn.getOrDefault(sourceId, Set.of()).contains(creatureId);
+            return gameData.turnRecords.oncePerCreatureTriggersFired.getOrDefault(sourceId, Set.of()).contains(creatureId);
         }
         return limitReached(gameData, limit, sourceId, key);
     }
@@ -1942,7 +1942,7 @@ public class TriggeredAbilityStackService extends StackDoor {
      */
     public static void markLimit(GameData gameData, TriggerLimit limit, UUID sourceId, String key, UUID creatureId) {
         if (limit == TriggerLimit.ONCE_EACH_TURN_FOR_EACH_CREATURE && creatureId != null) {
-            gameData.oncePerCreatureTriggersFiredThisTurn
+            gameData.turnRecords.oncePerCreatureTriggersFired
                     .computeIfAbsent(sourceId, ignored -> ConcurrentHashMap.newKeySet()).add(creatureId);
             return;
         }

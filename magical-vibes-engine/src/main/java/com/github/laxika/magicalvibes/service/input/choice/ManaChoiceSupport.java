@@ -54,7 +54,7 @@ public class ManaChoiceSupport {
         Permanent source = gameQueryService.findPermanentById(gameData, parkedActivation.permanentId());
         // The source may have left the battlefield as its mana ability resolved (Gemstone Mine's final use): it was
         // still tapped for mana, so land-tap watchers see it as it last existed.
-        Permanent asLastExisted = source != null ? source : gameData.departedPermanentSnapshots.values().stream()
+        Permanent asLastExisted = source != null ? source : gameData.turnRecords.departedPermanentSnapshots.values().stream()
                 .filter(snapshot -> snapshot.getId().equals(parkedActivation.permanentId()))
                 .findFirst().orElse(null);
         boolean land = source != null ? gameQueryService.isLand(gameData, source)
