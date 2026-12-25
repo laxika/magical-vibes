@@ -9,6 +9,8 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.StranglingSoot;
 import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -123,5 +125,40 @@ class HardAiZoneCastTest extends ZoneCastAiTestSupport {
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(giant);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(inGraveyard);
+    }
+
+    @Test
+    @DisplayName("Casts removal with flashback in the opponent's combat, not in its own main phase")
+    void timesAnInstantFromTheGraveyard() {
+        lands(6, Mountain::new);
+        StranglingSoot soot = new StranglingSoot();
+        harness.setGraveyard(player1, List.of(soot));
+        Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+        act();
+        assertThat(gd.stack).isEmpty();
+
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
+        harness.clearPriorityPassed();
+        gd.priorityPassedBy.add(player2.getId());
+        act();
+
+        assertThat(cardsOnStack()).containsExactly(soot.getId());
+        assertThat(gd.stack.getFirst().getTargetId()).isEqualTo(giant.getId());
+    }
+
+    @Test
+    @DisplayName("Casts an instant in its last main phase when the permission ends this turn, whatever its timing")
+    void castsAnInstantBeforeItsPermissionEnds() {
+        lands(1, Mountain::new);
+        Shock shock = new Shock();
+        mayPlayFromExile(shock, Duration.PERMANENT);
+        act();
+        assertThat(gd.stack).isEmpty();
+
+        turnTo(TurnStep.POSTCOMBAT_MAIN);
+        gd.grantExilePlayPermission(shock.getId(), player1.getId(), Duration.UNTIL_END_OF_TURN);
+        act();
+        assertThat(cardsOnStack()).containsExactly(shock.getId());
     }
 }

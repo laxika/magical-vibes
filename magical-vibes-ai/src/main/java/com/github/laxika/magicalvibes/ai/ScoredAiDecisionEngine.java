@@ -163,12 +163,6 @@ public abstract class ScoredAiDecisionEngine extends AiDecisionEngine {
         return casts;
     }
 
-    /** Whether this is the AI's last main phase before the permission {@code cast} is made through ends. */
-    private boolean isLastWindow(GameData gameData, ZoneCast cast) {
-        return aiPlayer.getId().equals(gameData.activePlayerId) && gameData.currentStep == TurnStep.POSTCOMBAT_MAIN
-                && endsThisTurn(gameData, cast);
-    }
-
     /**
      * {@link #executeSpellCast} for an instant, logging a silent failure in one short line
      * ({@code "<logLabel>: Instant cast failed silently"}) that the fuzz log watcher doesn't treat as a legality

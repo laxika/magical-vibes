@@ -1452,10 +1452,15 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
 
     // ===== Instant Casting with Timing Evaluation =====
 
+    /** The least timing-adjusted value an instant or flash card is cast for. */
+    private static final double MIN_TIMED_VALUE = 5.0;
+
     /**
-     * Tries to cast the best instant-speed card (instants and flash creatures) using
-     * category-based timing with value multipliers.
-     * Only casts if the timing-adjusted value exceeds a minimum threshold.
+     * Tries to cast the best instant-speed card (instants and flash creatures) of its hand or, as the engine lists them
+     * ({@link #castableZoneCasts}), of another zone, using category-based timing with value multipliers
+     * ({@link #timedValue}). Only casts if the timing-adjusted value, less what a cast from another zone takes beside
+     * mana, reaches {@link #MIN_TIMED_VALUE}. A spell from another zone whose permission ends this turn is cast in the
+     * AI's last main phase whatever its timing. Among equals the order is that of the sorcery-speed casts.
      */
     private boolean tryCastInstantWithTimingEvaluation(GameData gameData, DecisionContext decisionContext) {
         List<Card> hand = gameData.playerHands.get(aiPlayer.getId());
@@ -1463,70 +1468,81 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
 
         ManaPool virtualPool = decisionContext.virtualManaPool();
 
-        Set<UUID> legalCastIds = legalHandCastIds(gameData, virtualPool);
-        boolean isOpponentsTurn = !aiPlayer.getId().equals(gameData.activePlayerId);
-        TurnStep step = gameData.currentStep;
-
-        record TimedCandidate(int index, double adjustedValue) {}
+        record TimedCandidate(int index, ZoneCast zoneCast, double adjustedValue) {}
         List<TimedCandidate> candidates = new ArrayList<>();
+        List<TimedCandidate> afterHand = new ArrayList<>();
 
+        for (ZoneCast cast : instantSpeedZoneCasts(gameData, virtualPool)) {
+            double spellValue = isLastWindow(gameData, cast)
+                    ? spellEvaluator.estimateSpellValue(gameData, cast.spell(), aiPlayer.getId())
+                    : timedValue(gameData, cast.spell());
+            (goesBeforeHand(gameData, cast) ? candidates : afterHand).add(new TimedCandidate(-1, cast,
+                    spellValue <= 0 ? 0 : zoneCastValue(gameData, cast, spellValue)));
+        }
+
+        Set<UUID> legalCastIds = legalHandCastIds(gameData, virtualPool);
         for (int i = 0; i < hand.size(); i++) {
             Card card = hand.get(i);
             if (!isInstantSpeedCard(card)) continue;
             if (gameData.baseManaCostOf(card) == null) continue;
             if (!isSpellCastable(gameData, card, virtualPool, legalCastIds)) continue;
+            candidates.add(new TimedCandidate(i, null, timedValue(gameData, card)));
+        }
+        candidates.addAll(afterHand);
+        // A permission that ends is worth using for less than an instant that can wait.
+        candidates.removeIf(candidate -> candidate.adjustedValue() <= 0
+                || candidate.adjustedValue() < MIN_TIMED_VALUE
+                && (candidate.zoneCast() == null || !isLastWindow(gameData, candidate.zoneCast())));
+        // Stable, so equal values keep the order above.
+        candidates.sort(Comparator.comparingDouble(TimedCandidate::adjustedValue).reversed());
 
-            InstantCategory category = card.hasType(CardType.INSTANT)
-                    ? InstantCategoryClassifier.classify(card)
-                    : InstantCategoryClassifier.classifyFlashCreature(card);
-            if (!isGoodTimingForHard(gameData, category, step, isOpponentsTurn)) continue;
-
-            // Counterspells need a valid target on the stack
-            if (category == InstantCategory.COUNTERSPELL) {
-                UUID spellTargetId = targetSelector.chooseSpellTarget(gameData, card, aiPlayer.getId());
-                if (spellTargetId == null) continue;
-                double baseValue = evaluateCounterspellValue(gameData, card, spellTargetId);
-                if (baseValue <= 0) continue;
-                double timingMultiplier = getTimingMultiplier(category, step);
-                double adjustedValue = baseValue * timingMultiplier;
-                if (adjustedValue >= 5.0) {
-                    candidates.add(new TimedCandidate(i, adjustedValue));
-                }
-                continue;
+        for (TimedCandidate best : candidates) {
+            if (best.zoneCast() == null) {
+                return castInstantAtIndex(gameData, best.index(), best.adjustedValue());
             }
-
-            // Combat tricks during combat get context-aware evaluation
-            if (category == InstantCategory.COMBAT_TRICK
-                    && AiUtils.combatDamageStillToCome(gameData)) {
-                double combatValue = evaluateCombatTrickInCombat(gameData, card, isOpponentsTurn);
-                if (combatValue > 0) {
-                    double timingMultiplier = getTimingMultiplier(category, step);
-                    double adjustedValue = combatValue * timingMultiplier;
-                    if (adjustedValue >= 5.0) {
-                        candidates.add(new TimedCandidate(i, adjustedValue));
-                    }
-                    continue;
-                }
-                // Fall through to flat evaluation if no combat context
-            }
-
-            double baseValue = spellEvaluator.estimateSpellValue(gameData, card, aiPlayer.getId());
-            if (baseValue <= 0) continue;
-
-            double timingMultiplier = getTimingMultiplier(category, step);
-            double adjustedValue = baseValue * timingMultiplier;
-
-            // Only cast if the timing-adjusted value meets a minimum threshold
-            if (adjustedValue >= 5.0) {
-                candidates.add(new TimedCandidate(i, adjustedValue));
+            log.info("AI (Hard): Casting {} from {} at instant speed (value={}) in game {}",
+                    best.zoneCast().spell().getName(), best.zoneCast().option().zone(),
+                    String.format("%.1f", best.adjustedValue()), gameId);
+            if (beginZoneCast(gameData, best.zoneCast(), List.of())) {
+                return true;
             }
         }
+        return false;
+    }
 
-        if (candidates.isEmpty()) return false;
+    /** The casts from other zones than its hand the AI could make now of an instant or a card with flash. */
+    private List<ZoneCast> instantSpeedZoneCasts(GameData gameData, ManaPool pool) {
+        List<ZoneCast> casts = new ArrayList<>(castableZoneCasts(gameData, pool, true));
+        castableZoneCasts(gameData, pool, false).stream().filter(cast -> isInstantSpeedCard(cast.spell()))
+                .forEach(casts::add);
+        return casts;
+    }
 
-        candidates.sort(Comparator.comparingDouble(TimedCandidate::adjustedValue).reversed());
-        TimedCandidate best = candidates.getFirst();
-        return castInstantAtIndex(gameData, best.index, best.adjustedValue);
+    /**
+     * What casting the instant-speed {@code card} is worth now: its value times how well the current step suits its
+     * category, 0 when it had better wait or has nothing to counter.
+     */
+    private double timedValue(GameData gameData, Card card) {
+        boolean isOpponentsTurn = !aiPlayer.getId().equals(gameData.activePlayerId);
+        TurnStep step = gameData.currentStep;
+        InstantCategory category = card.hasType(CardType.INSTANT)
+                ? InstantCategoryClassifier.classify(card)
+                : InstantCategoryClassifier.classifyFlashCreature(card);
+        if (!isGoodTimingForHard(gameData, category, step, isOpponentsTurn)) return 0;
+
+        double timingMultiplier = getTimingMultiplier(category, step);
+        // Counterspells need a valid target on the stack
+        if (category == InstantCategory.COUNTERSPELL) {
+            UUID spellTargetId = targetSelector.chooseSpellTarget(gameData, card, aiPlayer.getId());
+            return spellTargetId == null ? 0
+                    : Math.max(0, evaluateCounterspellValue(gameData, card, spellTargetId)) * timingMultiplier;
+        }
+        // Combat tricks during combat get context-aware evaluation, and the flat one without a combat context
+        if (category == InstantCategory.COMBAT_TRICK && AiUtils.combatDamageStillToCome(gameData)) {
+            double combatValue = evaluateCombatTrickInCombat(gameData, card, isOpponentsTurn);
+            if (combatValue > 0) return combatValue * timingMultiplier;
+        }
+        return Math.max(0, spellEvaluator.estimateSpellValue(gameData, card, aiPlayer.getId())) * timingMultiplier;
     }
 
     /**

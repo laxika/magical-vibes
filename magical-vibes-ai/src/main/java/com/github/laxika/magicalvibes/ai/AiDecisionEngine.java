@@ -1094,6 +1094,12 @@ public abstract class AiDecisionEngine {
         return zoneCastValuation.endsThisTurn(gameData, cast.option());
     }
 
+    /** Whether this is the AI's last main phase before the permission {@code cast} is made through ends. */
+    protected boolean isLastWindow(GameData gameData, ZoneCast cast) {
+        return aiPlayer.getId().equals(gameData.activePlayerId) && gameData.currentStep == TurnStep.POSTCOMBAT_MAIN
+                && endsThisTurn(gameData, cast);
+    }
+
     /**
      * What {@code cast} is worth, given that its spell is worth {@code spellValue}: less what its permission takes
      * beside mana ({@link ZoneCastValuation#value}).
