@@ -35,9 +35,9 @@ class PsychicIntrusionTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, player2.getId());
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.ExileNonlandCardFromTargetHandOrGraveyardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(land.getId())))
-                .hasMessageContaining("valid nonland card");
+                .hasMessageContaining("Invalid selection");
 
         harness.handleMultipleCardsChosen(player1, List.of(graveyardCard.getId()));
 
@@ -94,10 +94,10 @@ class PsychicIntrusionTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, player2.getId());
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
-                .hasMessageContaining("exactly one");
+                .hasMessageContaining("Must select exactly 1 card");
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1,
                 List.of(chosenCard.getId(), graveyardCard.getId())))
-                .hasMessageContaining("exactly one");
+                .hasMessageContaining("Too many cards selected: 2 > 1");
         harness.handleMultipleCardsChosen(player1, List.of(chosenCard.getId()));
 
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();

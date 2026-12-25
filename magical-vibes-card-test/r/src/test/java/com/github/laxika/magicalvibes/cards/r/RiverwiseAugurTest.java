@@ -33,7 +33,7 @@ class RiverwiseAugurTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(first, second, third);
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
 
         harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
 

@@ -53,10 +53,10 @@ class ChimneyImpTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOfSatisfying(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class, choice -> {
+                .isInstanceOfSatisfying(PendingInteraction.CardPick.class, choice -> {
                     assertThat(choice.playerId()).isEqualTo(player2.getId());
-                    assertThat(choice.minCount()).isEqualTo(1);
-                    assertThat(choice.maxCount()).isEqualTo(1);
+                    assertThat(choice.count().min()).isEqualTo(1);
+                    assertThat(choice.count().max()).isEqualTo(1);
                 });
 
         harness.handleMultipleCardsChosen(player2, List.of(hand.getFirst().getId()));

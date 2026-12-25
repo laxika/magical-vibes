@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.MovedCard;
-import com.github.laxika.magicalvibes.model.PendingInteraction.MultiZoneExileChoice.SearchedZones;
+import com.github.laxika.magicalvibes.model.CardChoiceContext.ExileFoundCards.SearchedZones;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;

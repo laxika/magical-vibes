@@ -61,7 +61,7 @@ class HarmonizedTrioBrainstormTest extends BaseCardTest {
         assertThat(trio.isPrepared()).isFalse();
         assertThat(trio.getPreparedSpellCardId()).isNull();
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
     }
 
     private Permanent addReady(Card card) {

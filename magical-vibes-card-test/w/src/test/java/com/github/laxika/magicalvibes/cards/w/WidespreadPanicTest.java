@@ -35,11 +35,11 @@ class WidespreadPanicTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOfSatisfying(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class,
+                .isInstanceOfSatisfying(PendingInteraction.CardPick.class,
                         choice -> {
                             assertThat(choice.playerId()).isEqualTo(player2.getId());
-                            assertThat(choice.minCount()).isEqualTo(1);
-                            assertThat(choice.maxCount()).isEqualTo(1);
+                            assertThat(choice.count().min()).isEqualTo(1);
+                            assertThat(choice.count().max()).isEqualTo(1);
                         });
 
         harness.handleMultipleCardsChosen(player2, List.of(handCard.getId()));
@@ -61,7 +61,7 @@ class WidespreadPanicTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(handCard.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -114,7 +114,7 @@ class WidespreadPanicTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player2, List.of(handCard.getId()));
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(handCard);
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();

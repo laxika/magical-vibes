@@ -1,10 +1,8 @@
 package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.replacement.DrawEvent;
-import com.github.laxika.magicalvibes.model.effect.BeholdEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileArtifactThenSeekArtifactAndPerpetuallyBecomeCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.LibrarySelectionFollowUp;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.text.ChoiceOption;
@@ -40,15 +38,10 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.LibraryReorder,
         PendingInteraction.MayAbilityChoice,
         PendingInteraction.PlarggAndNassariOpponentChoice,
-        PendingInteraction.CommandZoneCardChoice, PendingInteraction.CommanderReturnChoice,
+        PendingInteraction.CommanderReturnChoice,
          PendingInteraction.ExileInstantOrSorcerySpellCostChoice,
          PendingInteraction.PutCardExiledWithSourceIntoGraveyardCostChoice,
          PendingInteraction.PutOpponentOwnedExiledCardIntoGraveyardCostChoice,
-         PendingInteraction.BrilliantUltimatumPileSeparationChoice,
-        PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice,
-        PendingInteraction.PutCardFromHandOrGraveyardChoice,
-        PendingInteraction.WerewhatOnEnterChoice,
-        PendingInteraction.EachPlayerMayPutCardFromHandChoice,
         PendingInteraction.RevealAnyNumberOfCardsFromHandChoice,
         PendingInteraction.DoomsdayChoice,
         PendingInteraction.SearchLibraryAndOrGraveyardChoice,
@@ -59,14 +52,8 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.TurtlesForeverOpponentChoice,
         PendingInteraction.VerdantMasterySearchChoice,
         PendingInteraction.VerdantMasteryLandChoice,
-        PendingInteraction.PermanentAuctionChoice,
         PendingInteraction.LifeBidChoice,
-        PendingInteraction.ExileNonlandCardFromTargetHandOrGraveyardChoice,
         PendingInteraction.RemoveTimeCounterCostChoice,
-        PendingInteraction.MultiZoneExileChoice,
-        PendingInteraction.ArtifactPermanentOrGraveyardCardChoice,
-        PendingInteraction.BeholdChoice, PendingInteraction.PerpetualCreatureCardOrPermanentChoice,
-        PendingInteraction.AttachAurasChoice, PendingInteraction.ReturnAurasFromGraveyardChoice,
         PendingInteraction.MultiPermanentChoice, PendingInteraction.MultiGraveyardChoice,
         PendingInteraction.ColorChoice, PendingInteraction.RevealedHandChoice,
         PendingInteraction.RevealCardsDiscardChoice,
@@ -78,21 +65,15 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.HandCardChoice,
         PendingInteraction.TargetedHandCardChoice,
         PendingInteraction.RippleFreeCastGroup,
-        PendingInteraction.PutCardsFromHandOnLibraryCardChoice,
         PendingInteraction.LibrarySearchDestinationChoice,
-        PendingInteraction.SylvanLibraryChoice,
         PendingInteraction.DiscardChoice, PendingInteraction.ExileFromHandChoice,
         PendingInteraction.ImprintFromHandChoice,
         PendingInteraction.DiscardCostChoice,
         PendingInteraction.HandCardPick,
         PendingInteraction.CardPick,
-        PendingInteraction.PerpetualHandOrGraveyardCardChoice,
         PendingInteraction.LibraryRevealChoice,
         PendingInteraction.LibrarySearch,
         PendingInteraction.MaySearchLibraryChoice,
-        PendingInteraction.ExchangeOutsideGameCardChoice,
-        PendingInteraction.OpponentOwnedExiledCardToGraveyardChoice,
-        PendingInteraction.TwoOpponentOwnedExiledCardsToGraveyardChoice,
         PendingInteraction.PermanentChoice,
         PendingInteraction.YesNoPick,
         PendingInteraction.CombatDamageAssignment,
@@ -622,104 +603,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         }
     }
 
-    /**
-     * Brilliant Ultimatum: the opponent separates the exiled cards into two piles by choosing
-     * which cards belong to pile 1. Unselected cards form pile 2. Only stable card identities are
-     * retained; presentation is reconstructed by the interaction projection registry.
-     */
-    record BrilliantUltimatumPileSeparationChoice(
-            UUID playerId, java.util.List<UUID> validCardIds) implements PendingInteraction {
 
-        public BrilliantUltimatumPileSeparationChoice {
-            validCardIds = java.util.List.copyOf(validCardIds);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds, 0, validCardIds.size());
-        }
-    }
-
-
-
-    /** Chooses up to a bounded number of matching cards from the configured zones to enter together. */
-    record PutUpToCardsFromHandOntoBattlefieldChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                                      int maxCount, String cardName,
-                                                      boolean includeGraveyard, boolean enterTapped)
-            implements PendingInteraction {
-
-                public PutUpToCardsFromHandOntoBattlefieldChoice {
-            validCardIds = java.util.List.copyOf(validCardIds);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds, 0, Math.min(maxCount, validCardIds.size()));
-        }
-    }
-
-    /**
-     * One player may put one matching card from their hand onto the battlefield. In the normal
-     * mode, selected cards are held in {@code chosenCardIds} until every player has chosen, then
-     * enter simultaneously. The repeating mode puts the selected card in immediately and carries
-     * the controller-first round state through the interaction.
-     */
-    record EachPlayerMayPutCardFromHandChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                              java.util.List<UUID> remainingPlayerIds,
-                                              java.util.List<UUID> chosenCardIds,
-                                              com.github.laxika.magicalvibes.model.filter.CardPredicate predicate,
-                                              String label, String cardName,
-                                              boolean repeatUntilNoOne, UUID startingPlayerId,
-                                              boolean cardPutThisRound, boolean anyNumber)
-            implements PendingInteraction {
-
-        public EachPlayerMayPutCardFromHandChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                                  java.util.List<UUID> remainingPlayerIds,
-                                                  java.util.List<UUID> chosenCardIds,
-                                                  com.github.laxika.magicalvibes.model.filter.CardPredicate predicate,
-                                                  String label, String cardName) {
-            this(playerId, validCardIds, remainingPlayerIds, chosenCardIds, predicate, label, cardName,
-                    false, null, false, false);
-        }
-
-        public EachPlayerMayPutCardFromHandChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                                  java.util.List<UUID> remainingPlayerIds,
-                                                  java.util.List<UUID> chosenCardIds,
-                                                  com.github.laxika.magicalvibes.model.filter.CardPredicate predicate,
-                                                  String label, String cardName,
-                                                  boolean repeatUntilNoOne, UUID startingPlayerId,
-                                                  boolean cardPutThisRound) {
-            this(playerId, validCardIds, remainingPlayerIds, chosenCardIds, predicate, label, cardName,
-                    repeatUntilNoOne, startingPlayerId, cardPutThisRound, false);
-        }
-
-        public EachPlayerMayPutCardFromHandChoice {
-            validCardIds = java.util.List.copyOf(validCardIds);
-            remainingPlayerIds = java.util.List.copyOf(remainingPlayerIds);
-            chosenCardIds = java.util.List.copyOf(chosenCardIds);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds, 0,
-                    anyNumber && !repeatUntilNoOne ? validCardIds.size() : 1);
-        }
-    }
 
     /**
      * Marks a hand reveal as an activated ability's cost: the activation waiting in {@code GameData.pendingActivation}
@@ -1219,39 +1103,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     }
 
     /**
-     * A shared auction over exiled cards (e.g. Thieves' Auction). {@code choosingPlayerId}
-     * is the player currently picking one of {@code validCardIds}, the cards of {@code pool} they can put onto the
-     * battlefield, to put there tapped under their control; {@code playerOrder} is the fixed turn-order rotation
-     * (controller first) used to advance to the next chooser. Each answered pick begins a fresh record with the
-     * reduced pool and next chooser.
-     */
-    record PermanentAuctionChoice(UUID choosingPlayerId, java.util.List<Card> pool,
-                                  java.util.List<UUID> validCardIds, java.util.List<UUID> playerOrder)
-            implements PendingInteraction {
-
-        public PermanentAuctionChoice {
-            pool = java.util.List.copyOf(pool);
-            validCardIds = java.util.List.copyOf(validCardIds);
-            playerOrder = java.util.List.copyOf(playerOrder);
-        }
-
-        /** The cards of {@code pool} the choosing player may pick, in pool order. */
-        public java.util.List<Card> offeredCards() {
-            return pool.stream().filter(card -> validCardIds.contains(card.getId())).toList();
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return choosingPlayerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds(), 1, 1);
-        }
-    }
-
-    /**
      * One bid of the life-bid step ({@code BidLifeEffect}): {@code playerId} is asked to top the {@code highBid} held by
      * {@code highBidderId}, or, when {@code openingBid}, to choose the opening bid ("a bid of any number"). A value greater
      * than {@code highBid} (up to {@code maxBid}) tops it and any other value passes; an opening bid is any value. A bid is
@@ -1281,200 +1132,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         public InteractionOptions legalOptions() {
             // A value not above highBid is a pass, so 0 through maxBid are all legal.
             return new InteractionOptions.NumberPick(0, maxBid);
-        }
-    }
-
-    /**
-     * "Exile up to {@code maxCount} cards named X" from {@code targetPlayerId}'s hand, graveyard,
-     * and library (e.g. Memoricide-style effects). {@code validCardIds} keeps the begin-time
-     * hand → graveyard → library scan order; views are re-derived by the same scan at prompt
-     * time. {@code controllerId} is the effect's controller (same as the deciding player).
-     * {@code searchedZones} is what of those zones is searched: the prompt shows the searcher every card
-     * there, and no card of another zone (CR 701.23a); with none, only the selectable cards.
-     * {@code shufflesLibrary} is whether that player shuffles afterwards, which doesn't depend on what was
-     * searched (a library that couldn't be searched is still shuffled). {@code recordsExileStep}
-     * adds what is exiled to the resolving step's exile.
-     */
-    record MultiZoneExileChoice(UUID playerId, java.util.List<UUID> validCardIds, int maxCount,
-                                UUID targetPlayerId, UUID controllerId, String cardName,
-                                UUID sourcePermanentId,
-                                CardEffect followUpEffect,
-                                boolean exileAllMatchingGraveyardCards,
-                                SearchedZones searchedZones,
-                                boolean shufflesLibrary,
-                                boolean recordsExileStep)
-            implements PendingInteraction {
-
-        /**
-         * What a search looks at (CR 701.23a).
-         *
-         * @param zones           the zones searched, among the hand, the graveyard and the library
-         * @param libraryTopCards how many cards from the top of a searched library are searched: fewer than all
-         *                        when "that player searches the top four cards of that library instead"
-         */
-        public record SearchedZones(java.util.Set<Zone> zones, int libraryTopCards) {
-
-            /** Nothing is shown but the cards that can be chosen. */
-            public static final SearchedZones NONE = new SearchedZones(java.util.Set.of(), 0);
-
-            public SearchedZones {
-                zones = java.util.Set.copyOf(zones);
-            }
-        }
-
-        /** A choice among the cards offered, after which that player shuffles. */
-        public MultiZoneExileChoice(UUID playerId, java.util.List<UUID> validCardIds, int maxCount,
-                                    UUID targetPlayerId, UUID controllerId, String cardName) {
-            this(playerId, validCardIds, maxCount, targetPlayerId, controllerId, cardName,
-                    null, null, false, SearchedZones.NONE, true, false);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds, 0, maxCount);
-        }
-    }
-
-    /**
-     * Choose one nonland card from a target player's hand or graveyard to exile; with {@code grantPlayPermission} the
-     * chooser may cast it, spending mana of any type (as though any color with {@code manaAsThoughAnyColor}).
-     */
-    record ExileNonlandCardFromTargetHandOrGraveyardChoice(
-            UUID playerId, UUID targetPlayerId, java.util.List<UUID> validCardIds,
-            boolean grantPlayPermission, boolean manaAsThoughAnyColor)
-            implements PendingInteraction {
-
-        public ExileNonlandCardFromTargetHandOrGraveyardChoice(
-                UUID playerId, UUID targetPlayerId, java.util.List<UUID> validCardIds) {
-            this(playerId, targetPlayerId, validCardIds, true, false);
-        }
-
-        public ExileNonlandCardFromTargetHandOrGraveyardChoice(
-                UUID playerId, UUID targetPlayerId, java.util.List<UUID> validCardIds, boolean grantPlayPermission) {
-            this(playerId, targetPlayerId, validCardIds, grantPlayPermission, false);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds, 1, 1);
-        }
-    }
-
-    /** Resolution-time choice of an artifact permanent you control or an artifact card in your graveyard. */
-    record ArtifactPermanentOrGraveyardCardChoice(
-            UUID playerId, java.util.List<UUID> validCardIds, String prompt,
-            ExileArtifactThenSeekArtifactAndPerpetuallyBecomeCreatureEffect effect)
-            implements PendingInteraction {
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds, 1, 1);
-        }
-    }
-
-    /** Resolution-time choice of a matching permanent you control or card in your hand to behold. */
-    record BeholdChoice(UUID playerId, java.util.List<UUID> validCardIds, String prompt,
-                        BeholdEffect effect) implements PendingInteraction {
-
-        public BeholdChoice {
-            validCardIds = java.util.List.copyOf(validCardIds);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds, 1, 1);
-        }
-    }
-
-    /** Chooses a creature card in hand or a creature permanent the player controls. */
-    record PerpetualCreatureCardOrPermanentChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                                   String prompt, int powerBoost, int toughnessBoost)
-            implements PendingInteraction {
-
-        public PerpetualCreatureCardOrPermanentChoice {
-            validCardIds = java.util.List.copyOf(validCardIds);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds, 1, 1);
-        }
-    }
-
-    /**
-     * "Attach to this creature any number of Auras on the battlefield and put onto the battlefield
-     * attached to it any number of Aura cards from your graveyard and/or hand" (Bruna, Light of
-     * Alabaster). The same interaction also supports Danitha's single Aura-or-Equipment choice.
-     * {@code validCardIds} are <em>card</em> ids in begin-time zone order, so a battlefield
-     * attachment is identified by {@code permanent.getCard().getId()} and the answer handler
-     * re-scans the zones to map an id back to the object to move. Every offered attachment could
-     * already legally attach to {@code hostPermanentId} at begin time; the selection is optional.
-     */
-    record AttachAurasChoice(UUID playerId, java.util.List<UUID> validCardIds, UUID hostPermanentId,
-                             String sourceName, int maxCount, boolean includeEquipment)
-            implements PendingInteraction {
-
-        public AttachAurasChoice {
-            validCardIds = java.util.List.copyOf(validCardIds);
-            maxCount = Math.min(maxCount, validCardIds.size());
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds, 0, maxCount);
-        }
-    }
-
-    /** Select any number of Aura cards that can be returned attached to creatures you control. */
-    record ReturnAurasFromGraveyardChoice(UUID playerId, java.util.List<Card> cards)
-            implements PendingInteraction {
-
-        public ReturnAurasFromGraveyardChoice {
-            cards = java.util.List.copyOf(cards);
-        }
-
-        public java.util.List<UUID> validCardIds() {
-            return cards.stream().map(Card::getId).toList();
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds(), 0, validCardIds().size());
         }
     }
 
@@ -1615,33 +1272,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     record CommanderReturnChoice(UUID playerId, Card card, Zone fromZone) implements PendingInteraction {
         @Override public UUID decidingPlayerId() { return playerId; }
         @Override public InteractionOptions legalOptions() { return new InteractionOptions.AcceptDecline(); }
-    }
-
-    /**
-     * Chooses one of the controller's commanders: to put into their hand, or, when
-     * {@code tokenCopySourceCard} is set, to create a token copy of for that source.
-     */
-    record CommandZoneCardChoice(UUID playerId, java.util.List<UUID> validCardIds, String prompt,
-                                 Card tokenCopySourceCard)
-            implements PendingInteraction {
-
-        public CommandZoneCardChoice(UUID playerId, java.util.List<UUID> validCardIds, String prompt) {
-            this(playerId, validCardIds, prompt, null);
-        }
-
-        public CommandZoneCardChoice {
-            validCardIds = java.util.List.copyOf(validCardIds);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds, 1, 1);
-        }
     }
 
     /** Chooses a permanent or suspended card from which to remove a time counter as a cost. */
@@ -2547,30 +2177,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         }
     }
 
-    /** Chooses a matching card from hand or graveyard for a perpetual incorporation. */
-    record PerpetualHandOrGraveyardCardChoice(UUID playerId, java.util.List<Card> cards, String prompt,
-                                              String perpetualManaCostIncrease, CardEffect selfCastAbility)
-            implements PendingInteraction {
-
-        public PerpetualHandOrGraveyardCardChoice {
-            cards = java.util.List.copyOf(cards);
-        }
-
-        public java.util.List<UUID> validCardIds() {
-            return cards.stream().map(Card::getId).toList();
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds(), 1, 1);
-        }
-    }
-
     /**
      * Put a card from hand onto the battlefield; normally declinable (CARD_CHOICE), but cloaked
      * card choices are mandatory.
@@ -2848,68 +2454,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         }
     }
 
-    /**
-     * Choose between {@code minCount} and {@code maxCount} cards from your own hand to put back on
-     * your library. {@code validCardIds}/{@code cards} are the current hand snapshot; with
-     * {@link HandToLibraryPlacement#PLAYER_CHOICE} the top/bottom destination is picked in the
-     * follow-up {@link ChoiceContext.HandCardsLibraryEndChoice} (Dream Cache), while
-     * {@code TOP} (Brainstorm) and {@code BOTTOM} (Amass the Components) place the chosen cards
-     * immediately. The {@link #putRequiredCardOnLibrary} factory models a mandatory single-card
-     * choice.
-     *
-     * <p>When {@code swapWithLibraryTop} is {@code true} the chosen cards are set aside instead,
-     * that many cards are moved from the top of the library into the hand, and the set-aside cards
-     * then go back on top through a {@link LibraryReorder} "in any order" prompt (Scroll Rack).
-     * {@code placement} is unused on that path too.
-     */
-    record PutCardsFromHandOnLibraryCardChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                               java.util.List<Card> cards, int minCount, int maxCount,
-                                               HandToLibraryPlacement placement,
-                                               boolean swapWithLibraryTop)
-            implements PendingInteraction {
-
-        public PutCardsFromHandOnLibraryCardChoice {
-            validCardIds = java.util.List.copyOf(validCardIds);
-            cards = java.util.List.copyOf(cards);
-        }
-
-        /** "Put up to {@code maxCount} cards from your hand on your library" (Dream Cache, Brainstorm). */
-        public static PutCardsFromHandOnLibraryCardChoice putOnLibrary(UUID playerId,
-                java.util.List<UUID> validCardIds, java.util.List<Card> cards, int maxCount,
-                HandToLibraryPlacement placement) {
-            return new PutCardsFromHandOnLibraryCardChoice(playerId, validCardIds, cards, 0, maxCount, placement,
-                    false);
-        }
-
-        public static PutCardsFromHandOnLibraryCardChoice putExactlyOnLibrary(UUID playerId,
-                java.util.List<UUID> validCardIds, java.util.List<Card> cards, int count,
-                HandToLibraryPlacement placement) {
-            return new PutCardsFromHandOnLibraryCardChoice(playerId, validCardIds, cards, count, count, placement,
-                    false);
-        }
-
-        /**
-         * "Exile any number of cards from your hand face down. Put that many cards from the top of
-         * your library into your hand. Then look at the exiled cards and put them on top of your
-         * library in any order." (Scroll Rack)
-         */
-        public static PutCardsFromHandOnLibraryCardChoice swapWithLibraryTop(UUID playerId,
-                java.util.List<UUID> validCardIds, java.util.List<Card> cards) {
-            return new PutCardsFromHandOnLibraryCardChoice(playerId, validCardIds, cards, 0, cards.size(),
-                    HandToLibraryPlacement.TOP, true);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds, minCount, maxCount);
-        }
-    }
-
     /** Choose the destination of a revealed single-card library search. */
     record LibrarySearchDestinationChoice(UUID playerId, Card card,
                                           boolean allowBattlefieldTapped) implements PendingInteraction {
@@ -2934,35 +2478,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         @Override
         public InteractionOptions legalOptions() {
             return new InteractionOptions.ListPick(options());
-        }
-    }
-
-    /**
-     * Sylvan Library's "choose two cards drawn this turn; for each pay 4 life or put it on top of
-     * your library" decision, collapsed into a single multi-select. {@code drawnThisTurnCardIds}
-     * are the cards still in the player's hand that were drawn this turn (card views re-derived
-     * from the hand at prompt time); {@code resolveCount} is how many of them must be resolved
-     * ({@code min(2, drawnThisTurnCardIds.size())}). The player selects {@code minimumToTop} to {@code resolveCount}
-     * of those cards to put on top of their library, and pays 4 life for each of the remaining resolved cards;
-     * {@code minimumToTop} is how many cards their life can't pay for, as an impossible payment can't be chosen
-     * (CR 119.4, 119.8, 608.2d).
-     */
-    record SylvanLibraryChoice(UUID playerId, java.util.List<UUID> drawnThisTurnCardIds, int minimumToTop,
-                               int resolveCount)
-            implements PendingInteraction {
-
-        public SylvanLibraryChoice {
-            drawnThisTurnCardIds = java.util.List.copyOf(drawnThisTurnCardIds);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(drawnThisTurnCardIds, minimumToTop, resolveCount);
         }
     }
 
@@ -3737,29 +3252,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         }
     }
 
-    /** Chooses at most one matching card from the controller's outside-game pool for an exchange. */
-    record ExchangeOutsideGameCardChoice(UUID playerId, java.util.List<Card> cards,
-                                         CardPredicate filter) implements PendingInteraction {
-
-        public ExchangeOutsideGameCardChoice {
-            cards = java.util.List.copyOf(cards);
-        }
-
-        public java.util.List<UUID> validCardIds() {
-            return cards.stream().map(Card::getId).toList();
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds(), 0, 1);
-        }
-    }
-
     /**
      * "Choose a permanent" / "choose any target" — the single-pick battlefield/player
      * targeting prompt serving the ~45 {@link PermanentChoiceContext} operations (trigger-slot
@@ -3968,92 +3460,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         @Override
         public InteractionOptions legalOptions() {
             return InteractionOptions.UNENUMERATED;
-        }
-    }
-
-    /** Chooses up to one card from the player's hand or graveyard to put onto the battlefield. */
-    record PutCardFromHandOrGraveyardChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                               String label, String cardName,
-                                               CounterType enterWithCounter, int enterWithCounterCount,
-                                               boolean grantHaste,
-                                               boolean returnToHandAtEndStep,
-                                               boolean handleCreatureEtbAndLegendRule)
-            implements PendingInteraction {
-        public PutCardFromHandOrGraveyardChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                                 String label, String cardName) {
-            this(playerId, validCardIds, label, cardName, null, 0, false, false, false);
-        }
-
-        public PutCardFromHandOrGraveyardChoice {
-            validCardIds = java.util.List.copyOf(validCardIds);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds, 0, 1);
-        }
-    }
-
-    record WerewhatOnEnterChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                 UUID enteringPermanentId, UUID controllerId, Card card,
-                                 UUID targetId, boolean wasCastFromHand, int etbMode, int xValue,
-                                 boolean kicked, java.util.List<UUID> targetIds)
-            implements PendingInteraction {
-        public WerewhatOnEnterChoice {
-            validCardIds = java.util.List.copyOf(validCardIds);
-            targetIds = java.util.List.copyOf(targetIds);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds, 0, 1);
-        }
-    }
-
-    record OpponentOwnedExiledCardToGraveyardChoice(UUID playerId,
-                                                     java.util.List<UUID> validCardIds)
-            implements PendingInteraction {
-
-        public OpponentOwnedExiledCardToGraveyardChoice {
-            validCardIds = java.util.List.copyOf(validCardIds);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds, 0, 1);
-        }
-    }
-
-    record TwoOpponentOwnedExiledCardsToGraveyardChoice(
-            UUID playerId, java.util.List<UUID> validCardIds) implements PendingInteraction {
-
-        public TwoOpponentOwnedExiledCardsToGraveyardChoice {
-            validCardIds = java.util.List.copyOf(validCardIds);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds, 0, 2);
         }
     }
 

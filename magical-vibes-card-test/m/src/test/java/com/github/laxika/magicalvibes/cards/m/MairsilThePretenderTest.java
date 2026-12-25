@@ -31,7 +31,7 @@ class MairsilThePretenderTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         resolveAllTriggers();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiZoneExileChoice.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)).isNotNull();
 
         harness.handleMultipleCardsChosen(player1, List.of(rodOfRuin.getId()));
 

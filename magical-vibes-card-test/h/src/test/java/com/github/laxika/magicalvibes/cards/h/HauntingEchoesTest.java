@@ -71,7 +71,7 @@ class HauntingEchoesTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, player2.getId());
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiZoneExileChoice.class).validCardIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).validCardIds())
                 .isEmpty();
         assertThat(harness.getConn1().getMessagesContaining("MULTI_CARD_PICK")).isNotEmpty()
                 .allSatisfy(prompt -> assertThat(prompt).contains("Plains"));

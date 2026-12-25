@@ -76,10 +76,10 @@ class UginTheSpiritDragonTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
 
-        PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.maxCount()).isEqualTo(7);
+        assertThat(choice.count().max()).isEqualTo(7);
         assertThat(choice.validCardIds()).doesNotContain(shock.getId());
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore + 7);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(16);

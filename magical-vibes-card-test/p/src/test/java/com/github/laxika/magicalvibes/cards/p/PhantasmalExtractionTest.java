@@ -29,11 +29,11 @@ class PhantasmalExtractionTest extends BaseCardTest {
         castAsNonStartingPlayer();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.ExileNonlandCardFromTargetHandOrGraveyardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player2, List.of(land.getId())))
-                .hasMessageContaining("valid nonland card");
+                .hasMessageContaining("Invalid selection");
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player2, List.of(tooExpensiveCard.getId())))
-                .hasMessageContaining("valid nonland card");
+                .hasMessageContaining("Invalid selection");
 
         harness.handleMultipleCardsChosen(player2, List.of(eligibleCard.getId()));
 

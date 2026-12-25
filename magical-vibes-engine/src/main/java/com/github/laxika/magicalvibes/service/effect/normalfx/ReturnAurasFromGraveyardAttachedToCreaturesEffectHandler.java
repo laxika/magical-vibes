@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -12,6 +14,7 @@ import com.github.laxika.magicalvibes.model.action.DelayedPermanentAction;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnAurasFromGraveyardAttachedToCreaturesEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
@@ -22,20 +25,20 @@ import com.github.laxika.magicalvibes.service.battlefield.DelayedPermanentAction
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
+import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
+import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class ReturnAurasFromGraveyardAttachedToCreaturesEffectHandler implements NormalEffectHandlerBean {
+public class ReturnAurasFromGraveyardAttachedToCreaturesEffectHandler implements ChosenCardsEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
     private final AuraAttachmentService auraAttachmentService;
@@ -45,6 +48,7 @@ public class ReturnAurasFromGraveyardAttachedToCreaturesEffectHandler implements
     private final PermanentRemovalService permanentRemovalService;
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
+    private final InteractionHandlerRegistry interactionHandlerRegistry;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -63,17 +67,16 @@ public class ReturnAurasFromGraveyardAttachedToCreaturesEffectHandler implements
             return;
         }
 
-        playerInputService.beginReturnAurasFromGraveyardChoice(gameData,
-                new PendingInteraction.ReturnAurasFromGraveyardChoice(controllerId, eligible));
+        interactionHandlerRegistry.begin(gameData, PendingInteraction.CardPick.upTo(eligible.size(), controllerId,
+                eligible, GameText.plain("Choose any number of Auras to return attached to creatures you control."),
+                new CardChoiceContext.ForEffect(effect)));
     }
 
-    public void completeCardChoice(GameData gameData, List<UUID> chosenCardIds,
-                                   PendingInteraction.ReturnAurasFromGraveyardChoice interaction) {
-        Set<UUID> chosen = new HashSet<>(chosenCardIds);
-        List<UUID> selected = interaction.validCardIds().stream()
-                .filter(chosen::contains)
-                .toList();
-        continueWithNextAura(gameData, interaction.playerId(), selected, List.of(), List.of());
+    @Override
+    public Epilogue completeCards(GameData gameData, StackEntry entry, Player player, CardEffect effect,
+                                  List<Card> cards) {
+        continueWithNextAura(gameData, player.getId(), cards.stream().map(Card::getId).toList(), List.of(), List.of());
+        return Epilogue.FINISH;
     }
 
     /**

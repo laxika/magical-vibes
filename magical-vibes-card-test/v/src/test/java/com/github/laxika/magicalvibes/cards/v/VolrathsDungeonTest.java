@@ -62,7 +62,7 @@ class VolrathsDungeonTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player2, List.of(chosenCard.getId()));
 
         harness.assertInGraveyard(player1, "Raging Goblin");

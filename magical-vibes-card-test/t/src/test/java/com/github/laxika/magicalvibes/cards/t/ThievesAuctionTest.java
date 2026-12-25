@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -41,7 +42,7 @@ class ThievesAuctionTest extends BaseCardTest {
     }
 
     private UUID poolCardId(String name) {
-        return activeAuction().pool().stream()
+        return pool(activeAuction()).stream()
                 .filter(c -> c.getName().equals(name))
                 .map(Card::getId)
                 .findFirst()
@@ -49,15 +50,19 @@ class ThievesAuctionTest extends BaseCardTest {
     }
 
     private List<String> offeredNames() {
-        PendingInteraction.PermanentAuctionChoice auction = activeAuction();
-        return auction.pool().stream()
+        PendingInteraction.CardPick auction = activeAuction();
+        return pool(auction).stream()
                 .filter(card -> auction.validCardIds().contains(card.getId()))
                 .map(Card::getName)
                 .toList();
     }
 
-    private PendingInteraction.PermanentAuctionChoice activeAuction() {
-        return gd.interaction.activeInteraction(PendingInteraction.PermanentAuctionChoice.class);
+    private static List<Card> pool(PendingInteraction.CardPick auction) {
+        return ((CardChoiceContext.AuctionPick) auction.context()).pool();
+    }
+
+    private PendingInteraction.CardPick activeAuction() {
+        return gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
     }
 
     @Test
@@ -91,10 +96,10 @@ class ThievesAuctionTest extends BaseCardTest {
 
         cast(player1);
 
-        PendingInteraction.PermanentAuctionChoice auction = activeAuction();
+        PendingInteraction.CardPick auction = activeAuction();
         assertThat(auction).isNotNull();
-        assertThat(auction.choosingPlayerId()).isEqualTo(player1.getId());
-        assertThat(auction.pool()).extracting(Card::getName)
+        assertThat(auction.playerId()).isEqualTo(player1.getId());
+        assertThat(pool(auction)).extracting(Card::getName)
                 .containsExactlyInAnyOrder("Raging Goblin", "Plains", "Rod of Ruin");
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
@@ -126,7 +131,7 @@ class ThievesAuctionTest extends BaseCardTest {
 
         cast(player1);
 
-        assertThat(activeAuction().pool()).extracting(Card::getName)
+        assertThat(pool(activeAuction())).extracting(Card::getName)
                 .containsExactly("Graf Rats", "Midnight Scavengers");
     }
 
@@ -143,13 +148,13 @@ class ThievesAuctionTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(poolCardId("Raging Goblin")));
 
         // Then the other player.
-        assertThat(activeAuction().choosingPlayerId()).isEqualTo(player2.getId());
-        assertThat(activeAuction().pool()).hasSize(2);
+        assertThat(activeAuction().playerId()).isEqualTo(player2.getId());
+        assertThat(pool(activeAuction())).hasSize(2);
         harness.handleMultipleCardsChosen(player2, List.of(poolCardId("Rod of Ruin")));
 
         // Back to the controller for the last card.
-        assertThat(activeAuction().choosingPlayerId()).isEqualTo(player1.getId());
-        assertThat(activeAuction().pool()).hasSize(1);
+        assertThat(activeAuction().playerId()).isEqualTo(player1.getId());
+        assertThat(pool(activeAuction())).hasSize(1);
         harness.handleMultipleCardsChosen(player1, List.of(poolCardId("Plains")));
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -192,7 +197,7 @@ class ThievesAuctionTest extends BaseCardTest {
 
         cast(player1);
 
-        assertThat(activeAuction().pool()).extracting(Card::getName).containsExactly("Raging Goblin");
+        assertThat(pool(activeAuction())).extracting(Card::getName).containsExactly("Raging Goblin");
         // Token stayed put during the auction.
         assertThat(gd.playerBattlefields.get(player1.getId())).extracting(p -> p.getCard().getName())
                 .containsExactly("Goblin Token");
@@ -212,7 +217,7 @@ class ThievesAuctionTest extends BaseCardTest {
 
         cast(player1);
 
-        PendingInteraction.PermanentAuctionChoice asked = activeAuction();
+        PendingInteraction.CardPick asked = activeAuction();
         UUID decisionId = gd.interaction.activeDecisionId();
 
         for (List<UUID> refused : List.of(List.<UUID>of(), List.of(UUID.randomUUID()),
@@ -226,7 +231,7 @@ class ThievesAuctionTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(poolCardId("Raging Goblin")));
 
         assertThat(findPermanent(player1, "Raging Goblin").isTapped()).isTrue();
-        assertThat(activeAuction().choosingPlayerId()).isEqualTo(player2.getId());
+        assertThat(activeAuction().playerId()).isEqualTo(player2.getId());
     }
 
     private Card tokenCreature() {
@@ -265,7 +270,7 @@ class ThievesAuctionTest extends BaseCardTest {
         assertThat(findPermanent(player1, "Jeweled Torque").getChosenColor())
                 .isEqualTo(CardColor.GREEN);
 
-        assertThat(activeAuction().choosingPlayerId()).isEqualTo(player2.getId());
+        assertThat(activeAuction().playerId()).isEqualTo(player2.getId());
         harness.handleMultipleCardsChosen(player2, List.of(poolCardId("Jeweled Torque")));
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class))
                 .isNotNull();
@@ -317,7 +322,7 @@ class ThievesAuctionTest extends BaseCardTest {
 
         harness.handleMultipleCardsChosen(player1, List.of(creature.getCard().getId()));
 
-        assertThat(activeAuction().choosingPlayerId()).isEqualTo(player2.getId());
+        assertThat(activeAuction().playerId()).isEqualTo(player2.getId());
         assertThat(offeredNames()).containsExactly("Pacifism");
     }
 
@@ -333,7 +338,7 @@ class ThievesAuctionTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(creature.getCard().getId()));
 
         assertThat(activeAuction()).isNotNull();
-        assertThat(activeAuction().choosingPlayerId()).isEqualTo(player1.getId());
+        assertThat(activeAuction().playerId()).isEqualTo(player1.getId());
         assertThat(offeredNames()).containsExactly("Mantle of the Ancients");
         harness.handleMultipleCardsChosen(player1, List.of(aura.getCard().getId()));
 
@@ -412,7 +417,7 @@ class ThievesAuctionTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(poolCardId("Intruder Alarm")));
         harness.handleMultipleCardsChosen(player2, List.of(poolCardId("Raging Goblin")));
         assertThat(findPermanent(player2, "Raging Goblin").isTapped()).isTrue();
-        assertThat(activeAuction().pool()).extracting(Card::getName).containsExactly("Plains");
+        assertThat(pool(activeAuction())).extracting(Card::getName).containsExactly("Plains");
         harness.handleMultipleCardsChosen(player1, List.of(poolCardId("Plains")));
         resolveAllTriggers();
 

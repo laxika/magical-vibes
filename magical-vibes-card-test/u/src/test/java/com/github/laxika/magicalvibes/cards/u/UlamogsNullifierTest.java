@@ -24,7 +24,7 @@ class UlamogsNullifierTest extends BaseCardTest {
         castNullifierInResponseTo(wurm);
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.TwoOpponentOwnedExiledCardsToGraveyardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
         harness.passBothPriorities();
 
@@ -115,7 +115,7 @@ class UlamogsNullifierTest extends BaseCardTest {
         castNullifierInResponseTo(wurm);
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.TwoOpponentOwnedExiledCardsToGraveyardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         assertThat(harness.getConn1().getMessagesContaining("Clutch of Currents")).isEmpty();
     }
 
@@ -128,7 +128,7 @@ class UlamogsNullifierTest extends BaseCardTest {
         castNullifierInResponseTo(new BroodhunterWurm());
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOfSatisfying(PendingInteraction.TwoOpponentOwnedExiledCardsToGraveyardChoice.class,
+                .isInstanceOfSatisfying(PendingInteraction.CardPick.class,
                         choice -> assertThat(choice.validCardIds()).hasSize(2));
     }
 
@@ -140,7 +140,7 @@ class UlamogsNullifierTest extends BaseCardTest {
         BroodhunterWurm wurm = new BroodhunterWurm();
         castNullifierInResponseTo(wurm);
 
-        var choice = (PendingInteraction.TwoOpponentOwnedExiledCardsToGraveyardChoice) gd.interaction.activeInteraction();
+        var choice = (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         harness.handleMultipleCardsChosen(player1, choice.validCardIds());
         harness.passBothPriorities();
 

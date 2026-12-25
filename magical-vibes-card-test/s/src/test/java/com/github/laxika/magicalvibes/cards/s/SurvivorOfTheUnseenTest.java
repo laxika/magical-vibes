@@ -43,7 +43,7 @@ class SurvivorOfTheUnseenTest extends BaseCardTest {
 
         assertThat(survivor.isTapped()).isTrue();
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
 
         harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
 

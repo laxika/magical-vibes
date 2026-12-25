@@ -1,47 +1,23 @@
 package com.github.laxika.magicalvibes.service.input;
 
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.StepOutcome;
-import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.ShuffleLibraryEffect;
-import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.input.choice.ChoiceContinuationRegistry;
-import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
-import java.util.stream.Stream;
 
 /**
  * Takes a player's answer to a list choice ({@link PendingInteraction.ColorChoice}), which its context's choice
- * continuation carries out through {@link ChoiceContinuationRegistry}, and the cards chosen in a multi-zone exile
- * choice.
+ * continuation carries out through {@link ChoiceContinuationRegistry}.
  */
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ChoiceHandlerService {
 
-    @Autowired @Lazy
-    private PermanentRemovalService permanentRemovalService;
-    private final GameLogService gameLogService;
-    private final InputCompletionService inputCompletionService;
     private final ChoiceContinuationRegistry choiceContinuationRegistry;
 
     /**
@@ -77,141 +53,5 @@ public class ChoiceHandlerService {
         StackEntry resolving = gameData.pendingEffectResolutionEntry;
         return resolving != null && permanent.getId().equals(resolving.getSourcePermanentId())
                 ? resolving.getGainLink() : null;
-    }
-
-    public void handleMultiZoneExileCardsChosen(GameData gameData, Player player, List<UUID> cardIds) {
-        if (gameData.interaction.activeInteraction(PendingInteraction.MultiZoneExileChoice.class) == null) {
-            throw new IllegalStateException("Not awaiting multi-zone exile choice");
-        }
-        PendingInteraction.MultiZoneExileChoice ctx =
-                gameData.interaction.activeInteraction(PendingInteraction.MultiZoneExileChoice.class);
-        if (ctx == null || !player.getId().equals(ctx.playerId())) {
-            throw new IllegalStateException("Not your turn to choose");
-        }
-
-        // Validate selected card IDs against valid set
-        List<UUID> validIds = ctx.validCardIds();
-        if (cardIds.size() > ctx.maxCount()) {
-            throw new IllegalStateException("Choose at most " + ctx.maxCount() + " cards");
-        }
-        if (cardIds.stream().distinct().count() != cardIds.size()) {
-            throw new IllegalStateException("A card cannot be chosen more than once");
-        }
-        for (UUID id : cardIds) {
-            if (!validIds.contains(id)) {
-                throw new IllegalStateException("Invalid card ID: " + id);
-            }
-        }
-        if (cardIds.size() > ctx.maxCount()) {
-            throw new IllegalStateException("Too many cards selected");
-        }
-        if (new java.util.HashSet<>(cardIds).size() != cardIds.size()) {
-            throw new IllegalStateException("A card cannot be selected more than once");
-        }
-
-        gameData.interaction.clearAwaitingInput();
-
-        UUID targetPlayerId = ctx.targetPlayerId();
-        UUID controllerId = ctx.controllerId();
-        String cardName = ctx.cardName();
-        String controllerName = gameData.playerIdToName.get(controllerId);
-        String targetName = gameData.playerIdToName.get(targetPlayerId);
-
-        Set<UUID> selectedIds = new java.util.HashSet<>(cardIds);
-        if (ctx.exileAllMatchingGraveyardCards()) {
-            gameData.playerGraveyards.getOrDefault(targetPlayerId, List.of()).stream()
-                    .filter(card -> validIds.contains(card.getId()))
-                    .map(Card::getId).forEach(selectedIds::add);
-        }
-        List<Card> hand = gameData.playerHands.getOrDefault(targetPlayerId, List.of());
-        List<Card> graveyard = gameData.playerGraveyards.getOrDefault(targetPlayerId, List.of());
-        List<Card> library = gameData.playerDecks.get(targetPlayerId);
-        List<Card> fromHand = hand.stream().filter(c -> selectedIds.contains(c.getId())).toList();
-        List<Card> fromGraveyard = graveyard.stream().filter(c -> selectedIds.contains(c.getId())).toList();
-        List<Card> fromLibrary = library == null ? List.of()
-                : library.stream().filter(c -> selectedIds.contains(c.getId())).toList();
-        List<Card> toExile = Stream.of(fromHand, fromGraveyard, fromLibrary).flatMap(List::stream).toList();
-        // The cards leave their zones and are exiled as one event (CR 603.2c).
-        gameData.runAsSingleCardExileBatch(() -> {
-            if (!fromHand.isEmpty()) {
-                hand.removeAll(fromHand);
-            }
-            permanentRemovalService.removeCardsFromGraveyardForExile(gameData, targetPlayerId, fromGraveyard);
-            if (!fromLibrary.isEmpty()) {
-                library.removeAll(fromLibrary);
-            }
-            for (Card card : toExile) {
-                addSelectedMultiZoneExileCard(gameData, ctx, targetPlayerId, card);
-            }
-        });
-        int exiledCount = toExile.size();
-        int handExiledCount = fromHand.size();
-        List<UUID> exiledIds = toExile.stream().map(Card::getId).toList();
-
-        // Shuffle the target player's library, unless the resolving spell shuffles it itself afterwards
-        // (Reap Intellect), so that player shuffles only once.
-        boolean shuffledLaterByEffect = isTargetPlayerShuffleStillPending(gameData);
-        boolean shuffles = ctx.shufflesLibrary() && !shuffledLaterByEffect;
-        if (library != null && shuffles) {
-            LibraryShuffleHelper.shuffleLibrary(gameData, targetPlayerId);
-        }
-        if (ctx.recordsExileStep() && exiledCount > 0 && gameData.pendingEffectResolutionEntry != null) {
-            gameData.pendingEffectResolutionEntry.addToStep(StepKind.EXILE, StepOutcome
-                    .ofObjects(exiledIds, List.of(targetPlayerId))
-                    .withFromHand(handExiledCount));
-        }
-
-        String exileLog = controllerName + " exiles " + exiledCount + " card" + (exiledCount != 1 ? "s" : "")
-                + " named \"" + cardName + "\" from " + targetName + "'s " + multiZoneExileSourceText(ctx) + "."
-                + (shuffles ? " " + targetName + " shuffles their library." : "");
-        gameLogService.append(gameData, GameLog.text(exileLog));
-        log.info("Game {} - {} exiled {} card(s) named \"{}\" from {}'s zones",
-                gameData.id, controllerName, exiledCount, cardName, targetName);
-
-        if (ctx.followUpEffect() != null && gameData.pendingEffectResolutionEntry != null) {
-            gameData.pendingEffectResolutionEntry.setEventValue(handExiledCount);
-            gameData.pendingEffectResolutionEntry.insertEffectsToResolve(
-                    gameData.pendingEffectResolutionIndex, List.of(ctx.followUpEffect()));
-        }
-
-        inputCompletionService.finish(gameData);
-    }
-
-    private boolean isTargetPlayerShuffleStillPending(GameData gameData) {
-        StackEntry pending = gameData.pendingEffectResolutionEntry;
-        if (pending == null) {
-            return false;
-        }
-        List<CardEffect> effects = pending.getEffectsToResolve();
-        return effects.subList(Math.min(gameData.pendingEffectResolutionIndex, effects.size()), effects.size())
-                .stream().anyMatch(effect -> effect instanceof ShuffleLibraryEffect shuffle && shuffle.targetPlayer());
-    }
-
-    /** The zones the cards of a multi-zone exile choice could come from, as its log names them. */
-    private static String multiZoneExileSourceText(PendingInteraction.MultiZoneExileChoice ctx) {
-        Set<Zone> zones = ctx.searchedZones().zones();
-        if (zones.isEmpty()) {
-            // No search to show: only a choice that shuffles the library could have found a card there.
-            return ctx.shufflesLibrary() ? "hand, graveyard, and library" : "hand and graveyard";
-        }
-        List<String> names = java.util.stream.Stream.of(Zone.HAND, Zone.GRAVEYARD, Zone.LIBRARY)
-                .filter(zones::contains)
-                .map(zone -> zone.name().toLowerCase(java.util.Locale.ROOT))
-                .toList();
-        return switch (names.size()) {
-            case 1 -> names.getFirst();
-            case 2 -> names.getFirst() + " and " + names.getLast();
-            default -> names.get(0) + ", " + names.get(1) + ", and " + names.get(2);
-        };
-    }
-
-    private void addSelectedMultiZoneExileCard(GameData gameData,
-                                                PendingInteraction.MultiZoneExileChoice ctx,
-                                                UUID ownerId, Card card) {
-        if (ctx.sourcePermanentId() == null) {
-            gameData.addToExile(ownerId, card);
-        } else {
-            gameData.addToExile(ownerId, card, ctx.sourcePermanentId());
-        }
     }
 }

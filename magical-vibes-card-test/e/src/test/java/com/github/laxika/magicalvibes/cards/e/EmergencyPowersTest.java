@@ -60,9 +60,9 @@ class EmergencyPowersTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice.class);
-        assertThat(choice.maxCount()).isEqualTo(1);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+        assertThat(choice.count().max()).isEqualTo(1);
         assertThat(choice.validCardIds()).contains(beast.getId()).doesNotContain(otherSpell.getId());
         harness.handleMultipleCardsChosen(player1, List.of(beast.getId()));
 
@@ -140,8 +140,8 @@ class EmergencyPowersTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).contains(seven.getId(), land.getId()).doesNotContain(eight.getId());
         harness.handleMultipleCardsChosen(player1, List.of(land.getId()));
 

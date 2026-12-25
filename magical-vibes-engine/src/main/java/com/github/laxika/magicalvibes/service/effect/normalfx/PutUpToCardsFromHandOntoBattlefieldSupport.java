@@ -1,6 +1,11 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -15,16 +20,14 @@ import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class PutUpToCardsFromHandOntoBattlefieldSupport {
@@ -37,33 +40,25 @@ public class PutUpToCardsFromHandOntoBattlefieldSupport {
     private final AuraAttachmentService auraAttachmentService;
     private final GameQueryService gameQueryService;
 
-    public void beginChoice(GameData gameData, UUID playerId, CardPredicate predicate, String label,
-                            int maxCount, UUID sourceCardId, String sourceCardName) {
-        beginChoice(gameData, playerId, predicate, label, maxCount, sourceCardId, sourceCardName,
-                false, false);
-    }
-
-    public void beginChoice(GameData gameData, UUID playerId, CardPredicate predicate, String label,
-                            int maxCount, UUID sourceCardId, String sourceCardName,
-                            boolean includeGraveyard) {
-        beginChoice(gameData, playerId, predicate, label, maxCount, sourceCardId, sourceCardName,
-                includeGraveyard, false);
-    }
-
-    public void beginChoice(GameData gameData, UUID playerId, CardPredicate predicate, String label,
-                            int maxCount, UUID sourceCardId, String sourceCardName,
-                            boolean includeGraveyard, boolean enterTapped) {
+    /**
+     * Asks {@code entry}'s controller which of the matching cards of their hand, and graveyard when
+     * {@code includeGraveyard}, {@code effect} puts onto the battlefield.
+     */
+    public void beginChoice(GameData gameData, StackEntry entry, CardEffect effect, CardPredicate predicate,
+                            int maxCount, boolean includeGraveyard, boolean enterTapped) {
         if (maxCount <= 0) {
             return;
         }
+        UUID playerId = entry.getControllerId();
+        UUID sourceCardId = entry.getCard().getId();
         List<Card> hand = gameData.playerHands.get(playerId);
-        List<UUID> validCardIds = new ArrayList<>();
+        List<Card> choices = new ArrayList<>();
         if (hand != null) {
             for (Card card : hand) {
                 if (predicateEvaluationService.matchesCardPredicate(card, predicate, sourceCardId,
                         gameData, playerId)
                         && !gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, Zone.HAND)) {
-                    validCardIds.add(card.getId());
+                    choices.add(card);
                 }
             }
         }
@@ -74,39 +69,34 @@ public class PutUpToCardsFromHandOntoBattlefieldSupport {
                     if (predicateEvaluationService.matchesCardPredicate(card, predicate, sourceCardId,
                             gameData, playerId)
                             && !gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, Zone.GRAVEYARD)) {
-                        validCardIds.add(card.getId());
+                        choices.add(card);
                     }
                 }
             }
         }
 
-        if (validCardIds.isEmpty()) {
+        if (choices.isEmpty()) {
             return;
         }
 
-        interactionHandlerRegistry.begin(gameData,
-                new PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice(
-                        playerId, validCardIds, Math.min(maxCount, validCardIds.size()), sourceCardName,
-                        includeGraveyard, enterTapped));
-        log.info("Game {} - Awaiting {} to put up to {} {} cards {} onto the battlefield",
-                gameData.id, gameData.playerIdToName.get(playerId),
-                Math.min(maxCount, validCardIds.size()), label,
-                includeGraveyard ? "from hand and/or graveyard" : "from hand");
+        int most = Math.min(maxCount, choices.size());
+        interactionHandlerRegistry.begin(gameData, PendingInteraction.CardPick.upTo(most, playerId, choices,
+                GameText.plain("Choose up to " + most + " permanent cards from your hand"
+                        + (includeGraveyard ? " and/or graveyard" : "") + " to put onto the battlefield"
+                        + (enterTapped ? " tapped" : "") + "."),
+                new CardChoiceContext.ForEffect(effect)));
     }
 
-    public void applyPutChoice(GameData gameData, UUID playerId, List<UUID> chosenCardIds, String sourceCardName) {
-        applyPutChoice(gameData, playerId, chosenCardIds, sourceCardName, false, false);
-    }
-
-    public void applyPutChoice(GameData gameData, UUID playerId, List<UUID> chosenCardIds, String sourceCardName,
+    /** Puts the chosen cards onto the battlefield together, each from the zone it is in. */
+    public void applyPutChoice(GameData gameData, StackEntry entry, UUID playerId, List<Card> chosen,
                                boolean includeGraveyard, boolean enterTapped) {
         List<Card> hand = gameData.playerHands.get(playerId);
         List<Card> graveyard = includeGraveyard ? gameData.playerGraveyards.get(playerId) : null;
-        if ((hand == null && graveyard == null) || chosenCardIds.isEmpty()) {
+        if ((hand == null && graveyard == null) || chosen.isEmpty()) {
             return;
         }
 
-        Set<UUID> chosenIds = new HashSet<>(chosenCardIds);
+        Set<UUID> chosenIds = chosen.stream().map(Card::getId).collect(Collectors.toSet());
         boolean hasChosenGraveyardCard = graveyard != null && graveyard.stream()
                 .anyMatch(card -> chosenIds.contains(card.getId()));
         List<Card> chosenCards = new ArrayList<>();
@@ -166,6 +156,6 @@ public class PutUpToCardsFromHandOntoBattlefieldSupport {
         gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(playerId) + " puts "
                 + chosenCards.size() + (chosenCards.size() == 1 ? " card" : " cards")
                 + (includeGraveyard ? " from their hand and/or graveyard" : " from their hand")
-                + " onto the battlefield (" + sourceCardName + ")."));
+                + " onto the battlefield (" + FaceDownVisibility.ref(gameData, entry).renderPublic() + ")."));
     }
 }

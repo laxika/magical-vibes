@@ -3,14 +3,12 @@ package com.github.laxika.magicalvibes.service.input;
 import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
-import com.github.laxika.magicalvibes.service.interaction.TwoOpponentOwnedExiledCardsToGraveyardChoiceInteractionHandler;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
+import com.github.laxika.magicalvibes.service.effect.normalfx.OpponentsExiledCardsSupport;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.LastKnownCardStats;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -103,6 +101,7 @@ public class GraveyardChoiceHandlerService {
     private final CloneService cloneService;
     private final LegendRuleService legendRuleService;
     private final GameLogService gameLogService;
+    private final OpponentsExiledCardsSupport opponentsExiledCardsSupport;
     private final PermanentRemovalService permanentRemovalService;
     private final TargetTriggers targetTriggers;
     private final PlayerInputService playerInputService;
@@ -786,37 +785,10 @@ public class GraveyardChoiceHandlerService {
             if (!cardIds.isEmpty() && cardIds.size() != 2) {
                 throw new IllegalStateException("Choose exactly two cards, or decline");
             }
-            List<ExiledCardEntry> selected = new ArrayList<>();
-            synchronized (gameData.exiledCards) {
-                for (UUID cardId : cardIds) {
-                    ExiledCardEntry exiled = gameData.exiledCards.stream()
-                            .filter(candidate -> cardId.equals(candidate.card().getId())
-                                    && gameData.playerIds.contains(candidate.ownerId())
-                                    && !multiGraveyardChoice.playerId().equals(candidate.ownerId()))
-                            .findFirst().orElse(null);
-                    if (exiled == null) {
-                        throw new IllegalStateException("Selected card is no longer available in exile");
-                    }
-                    selected.add(exiled);
-                }
-                selected = TwoOpponentOwnedExiledCardsToGraveyardChoiceInteractionHandler
-                        .withFaceDownPicksAtRandom(gameData, selected);
-            }
-
             gameData.graveyardTargetOperation.asEntersOpponentExileToGraveyard = null;
             gameData.interaction.clearAwaitingInput();
-            List<ExiledCardEntry> moving = selected;
-            gameData.rulesEvents.together(() -> {
-                for (ExiledCardEntry exiled : moving) {
-                    if (!gameData.removeFromExile(exiled.card().getId())) {
-                        throw new IllegalStateException("Selected card is no longer available in exile");
-                    }
-                    graveyardService.addCardToGraveyard(gameData, exiled.ownerId(), exiled.card(), Zone.EXILE);
-                    gameLogService.append(gameData, GameLog.textCardText(
-                            player.getUsername() + " puts ", exiled.card(), " from exile into its owner's graveyard."));
-                }
-            });
-            preEntryChoiceSupport.completeOpponentExile(gameData, opponentExileContext, !selected.isEmpty());
+            opponentsExiledCardsSupport.putIntoGraveyards(gameData, player, cardIds);
+            preEntryChoiceSupport.completeOpponentExile(gameData, opponentExileContext, !cardIds.isEmpty());
             return;
         }
 

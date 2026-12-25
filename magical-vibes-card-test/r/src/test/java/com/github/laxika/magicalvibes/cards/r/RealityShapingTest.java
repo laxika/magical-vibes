@@ -48,8 +48,8 @@ class RealityShapingTest extends BaseCardTest {
         harness.inMutationScope(() -> planar.reveal(gd, true));
         harness.passBothPriorities();
 
-        PendingInteraction.EachPlayerMayPutCardFromHandChoice firstChoice =
-                gd.interaction.activeInteraction(PendingInteraction.EachPlayerMayPutCardFromHandChoice.class);
+        PendingInteraction.CardPick firstChoice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(firstChoice.playerId()).isEqualTo(player1.getId());
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -79,8 +79,8 @@ class RealityShapingTest extends BaseCardTest {
         harness.inMutationScope(() -> planar.reveal(gd, true));
         harness.passBothPriorities();
 
-        PendingInteraction.EachPlayerMayPutCardFromHandChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.EachPlayerMayPutCardFromHandChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         assertThat(choice.validCardIds()).containsExactly(forest.getId());
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(bolt);

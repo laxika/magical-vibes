@@ -35,8 +35,8 @@ class TemptingWurmTest extends BaseCardTest {
 
         castWurm();
 
-        PendingInteraction.EachPlayerMayPutCardFromHandChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.EachPlayerMayPutCardFromHandChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         assertThat(choice.validCardIds()).containsExactly(
                 opponentLand.getId(), opponentCreature.getId(), opponentArtifact.getId());
@@ -62,8 +62,8 @@ class TemptingWurmTest extends BaseCardTest {
 
         castWurm();
 
-        PendingInteraction.EachPlayerMayPutCardFromHandChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.EachPlayerMayPutCardFromHandChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).containsExactly(opponentEnchantment.getId());
         harness.handleMultipleCardsChosen(player2, List.of(opponentEnchantment.getId()));
 

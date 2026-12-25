@@ -40,7 +40,7 @@ class AquaticSubtletyTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId()))
                 .containsExactly(firstBottom, secondBottom, remainingNonblue, firstBlue, secondBlue);
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
 
         harness.handleMultipleCardsChosen(player1, List.of(firstBottom.getId(), secondBottom.getId()));
 

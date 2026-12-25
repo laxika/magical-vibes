@@ -252,9 +252,7 @@ public class InputCompletionService {
         var putContinuation = gameData.pendingEachPlayerPutContinuation;
         if (putContinuation != null) {
             gameData.pendingEachPlayerPutContinuation = null;
-            eachPlayerMayPutSupport.beginNextChoice(gameData, putContinuation.remainingPlayerIds(),
-                    putContinuation.chosenCardIds(), putContinuation.effect(), putContinuation.cardName(),
-                    putContinuation.cardPutThisRound(), putContinuation.startingPlayerId());
+            eachPlayerMayPutSupport.beginNextChoice(gameData, putContinuation);
             if (gameData.interaction.isAwaitingInput()) return;
         }
         var exileTopRepeat = gameData.pendingExileTopCardRepeat;

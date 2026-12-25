@@ -43,7 +43,7 @@ class GrizzledHuntmasterTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.RevealedHandChoice.class)).isNotNull();
         harness.handleCardChosen(player1, gd.playerHands.get(player1.getId()).indexOf(chosenFromHand));
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiZoneExileChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(additionalHandCopy.getId(), libraryCopy.getId()));
 
         PendingInteraction.MultiGraveyardChoice outsideChoice =

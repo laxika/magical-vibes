@@ -44,13 +44,13 @@ class WorldsWithinWorldsTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.EachPlayerMayPutCardFromHandChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
 
         harness.handleMultipleCardsChosen(player1, List.of(ownHandCreature.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.EachPlayerMayPutCardFromHandChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
 
         harness.handleMultipleCardsChosen(player2, List.of(opponentHandCreature.getId()));
 

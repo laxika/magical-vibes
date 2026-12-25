@@ -32,7 +32,7 @@ class AgonizingRemorseTest extends BaseCardTest {
         castAgonizingRemorse();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.ExileNonlandCardFromTargetHandOrGraveyardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(handCard.getId()));
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(handCard);
@@ -118,7 +118,7 @@ class AgonizingRemorseTest extends BaseCardTest {
         castAgonizingRemorse();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.ExileNonlandCardFromTargetHandOrGraveyardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(graveyardLand.getId()));
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(graveyardLand);

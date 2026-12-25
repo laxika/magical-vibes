@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input;
 
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardNameOnEnterEffect;
 import com.github.laxika.magicalvibes.cards.CardCatalog;
 import com.github.laxika.magicalvibes.cards.CardPrinting;
@@ -9,7 +10,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.PendingInteraction.MultiZoneExileChoice.SearchedZones;
+import com.github.laxika.magicalvibes.model.CardChoiceContext.ExileFoundCards.SearchedZones;
 import com.github.laxika.magicalvibes.model.PowerToughnessForm;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
@@ -199,17 +200,6 @@ public class PlayerInputService {
     public void beginCardChoice(GameData gameData, UUID playerId, List<Integer> validIndices, String prompt, boolean enterTapped) {
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.HandCardChoice(
                 playerId, new ArrayList<>(validIndices), prompt, enterTapped));
-    }
-
-    public void beginCommandZoneCardChoice(GameData gameData, UUID playerId, List<Card> cards, String prompt) {
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.CommandZoneCardChoice(
-                playerId, cards.stream().map(Card::getId).toList(), prompt));
-    }
-
-    public void beginCommandZoneCardChoice(GameData gameData, UUID playerId, List<Card> cards, String prompt,
-                                           Card tokenCopySourceCard) {
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.CommandZoneCardChoice(
-                playerId, cards.stream().map(Card::getId).toList(), prompt, tokenCopySourceCard));
     }
 
     public void beginCardChoice(GameData gameData, UUID playerId, List<Integer> validIndices, String prompt,
@@ -2489,16 +2479,16 @@ public class PlayerInputService {
     }
 
     /**
-     * "You may exile a card from your hand or graveyard": nothing is shuffled, and the cards exiled are added to the
-     * resolving entry's {@code StepKind.EXILE} step, which the caller begins, before {@code followUpEffect} reads them.
+     * "You may exile a card from your hand or graveyard": the card, described by {@code description} with its article,
+     * is added to the resolving entry's {@code StepKind.EXILE} step, which the caller begins, before {@code followUp}
+     * reads it.
      */
     public void beginHandOrGraveyardExileChoice(GameData gameData, UUID choosingPlayerId, List<Card> matchingCards,
-                                                int maxCount, UUID targetPlayerId, String cardName,
-                                                CardEffect followUpEffect) {
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.MultiZoneExileChoice(
-                choosingPlayerId, matchingCards.stream().map(Card::getId).toList(),
-                Math.min(maxCount, matchingCards.size()), targetPlayerId, choosingPlayerId, cardName,
-                null, followUpEffect, false, SearchedZones.NONE, false, true));
+                                                String description, CardEffect followUp) {
+        interactionHandlerRegistry.begin(gameData, PendingInteraction.CardPick.upTo(1, choosingPlayerId, matchingCards,
+                GameText.plain("You may exile " + description + " from your hand or graveyard."),
+                new CardChoiceContext.ExileFoundCards(choosingPlayerId, null, null, followUp, List.of(),
+                        SearchedZones.NONE, false)));
     }
 
     /**
@@ -2511,29 +2501,13 @@ public class PlayerInputService {
                                          int maxCount, UUID searchedPlayerId, String cardNames, UUID sourcePermanentId,
                                          SearchedZones searchedZones, boolean shufflesLibrary,
                                          boolean allInGraveyard) {
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.MultiZoneExileChoice(
-                choosingPlayerId, matchingCards.stream().map(Card::getId).toList(),
-                Math.min(maxCount, matchingCards.size()), searchedPlayerId, choosingPlayerId, cardNames,
-                sourcePermanentId, null,
-                allInGraveyard, searchedZones, shufflesLibrary, true));
-    }
-
-    public void beginArtifactPermanentOrGraveyardChoice(GameData gameData,
-            PendingInteraction.ArtifactPermanentOrGraveyardCardChoice interaction) {
-        interactionHandlerRegistry.begin(gameData, interaction);
-    }
-
-    /**
-     * Begin the mixed battlefield + graveyard + hand Aura selection of Bruna, Light of Alabaster.
-     * The candidate list is built by the effect handler, so the interaction arrives whole.
-     */
-    public void beginAttachAurasChoice(GameData gameData, PendingInteraction.AttachAurasChoice interaction) {
-        interactionHandlerRegistry.begin(gameData, interaction);
-    }
-
-    public void beginReturnAurasFromGraveyardChoice(
-            GameData gameData, PendingInteraction.ReturnAurasFromGraveyardChoice interaction) {
-        interactionHandlerRegistry.begin(gameData, interaction);
+        List<Card> graveyard = gameData.playerGraveyards.getOrDefault(searchedPlayerId, List.of());
+        List<UUID> alwaysFoundIds = !allInGraveyard ? List.of()
+                : matchingCards.stream().filter(graveyard::contains).map(Card::getId).toList();
+        interactionHandlerRegistry.begin(gameData, PendingInteraction.CardPick.upTo(maxCount, choosingPlayerId,
+                matchingCards, GameText.plain("Choose any number of cards named \"" + cardNames + "\" to exile."),
+                new CardChoiceContext.ExileFoundCards(searchedPlayerId, cardNames, sourcePermanentId, null,
+                        alwaysFoundIds, searchedZones, shufflesLibrary)));
     }
 
     public void beginImprintFromHandChoice(GameData gameData, UUID playerId, List<Integer> validIndices, String prompt, UUID sourcePermanentId) {

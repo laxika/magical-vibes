@@ -1,16 +1,20 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCreatureCardInHandOrCreatureYouControlAndApplyPerpetualPowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
+import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -22,7 +26,7 @@ import java.util.UUID;
 @Component
 @RequiredArgsConstructor
 public class ChooseCreatureCardInHandOrCreatureYouControlAndApplyPerpetualPowerToughnessEffectHandler
-        implements NormalEffectHandlerBean {
+        implements ChosenCardsEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
     private final PredicateEvaluationService predicateEvaluationService;
@@ -37,28 +41,30 @@ public class ChooseCreatureCardInHandOrCreatureYouControlAndApplyPerpetualPowerT
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var boost = (ChooseCreatureCardInHandOrCreatureYouControlAndApplyPerpetualPowerToughnessEffect) effect;
         UUID playerId = entry.getControllerId();
-        List<UUID> validCardIds = matchingObjectIds(gameData, playerId);
-        if (validCardIds.isEmpty()) {
+        List<Card> choices = matchingObjects(gameData, playerId);
+        if (choices.isEmpty()) {
             return;
         }
 
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.PerpetualCreatureCardOrPermanentChoice(
-                playerId, validCardIds,
-                "Choose a creature card in your hand or a creature you control. It perpetually gets +"
-                        + boost.powerBoost() + "/+" + boost.toughnessBoost() + ".",
-                boost.powerBoost(), boost.toughnessBoost()));
+        interactionHandlerRegistry.begin(gameData, PendingInteraction.CardPick.one(playerId, choices,
+                GameText.plain("Choose a creature card in your hand or a creature you control. It perpetually gets +"
+                        + boost.powerBoost() + "/+" + boost.toughnessBoost() + "."),
+                new CardChoiceContext.ForEffect(boost)));
     }
 
-    public void completeChoice(GameData gameData, UUID chosenCardId,
-                               PendingInteraction.PerpetualCreatureCardOrPermanentChoice interaction) {
-        UUID playerId = interaction.playerId();
+    @Override
+    public Epilogue completeCards(GameData gameData, StackEntry entry, Player player, CardEffect effect,
+                                  List<Card> cards) {
+        var boost = (ChooseCreatureCardInHandOrCreatureYouControlAndApplyPerpetualPowerToughnessEffect) effect;
+        UUID playerId = player.getId();
+        UUID chosenCardId = cards.getFirst().getId();
         for (Permanent permanent : gameData.playerBattlefields.getOrDefault(playerId, List.of())) {
             if (permanent.getCard().getId().equals(chosenCardId)
                     && gameQueryService.isCreature(gameData, permanent)
                     && !gameQueryService.cantBeChosen(gameData, permanent)) {
                 PerpetualCardPowerToughnessSupport.remember(
-                        gameData, permanent.getOriginalCard(), interaction.powerBoost(), interaction.toughnessBoost());
-                return;
+                        gameData, permanent.getOriginalCard(), boost.powerBoost(), boost.toughnessBoost());
+                return Epilogue.FINISH;
             }
         }
 
@@ -68,17 +74,18 @@ public class ChooseCreatureCardInHandOrCreatureYouControlAndApplyPerpetualPowerT
                     && predicateEvaluationService.matchesCardPredicate(
                     card, creature, card.getId(), gameData, playerId)) {
                 PerpetualCardPowerToughnessSupport.remember(
-                        gameData, card, interaction.powerBoost(), interaction.toughnessBoost());
-                return;
+                        gameData, card, boost.powerBoost(), boost.toughnessBoost());
+                return Epilogue.FINISH;
             }
         }
+        return Epilogue.FINISH;
     }
 
-    private List<UUID> matchingObjectIds(GameData gameData, UUID playerId) {
-        List<UUID> ids = new ArrayList<>();
+    private List<Card> matchingObjects(GameData gameData, UUID playerId) {
+        List<Card> objects = new ArrayList<>();
         for (Permanent permanent : gameData.playerBattlefields.getOrDefault(playerId, List.of())) {
             if (gameQueryService.isCreature(gameData, permanent) && !gameQueryService.cantBeChosen(gameData, permanent)) {
-                ids.add(permanent.getCard().getId());
+                objects.add(permanent.getCard());
             }
         }
 
@@ -86,9 +93,9 @@ public class ChooseCreatureCardInHandOrCreatureYouControlAndApplyPerpetualPowerT
         for (Card card : gameData.playerHands.getOrDefault(playerId, List.of())) {
             if (predicateEvaluationService.matchesCardPredicate(
                     card, creature, card.getId(), gameData, playerId)) {
-                ids.add(card.getId());
+                objects.add(card);
             }
         }
-        return ids;
+        return objects;
     }
 }

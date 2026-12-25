@@ -38,8 +38,8 @@ class SeekNewKnowledgeTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId()))
                 .containsExactlyInAnyOrder(forest, island);
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOfSatisfying(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class,
-                        choice -> assertThat(choice.maxCount()).isEqualTo(1));
+                .isInstanceOfSatisfying(PendingInteraction.CardPick.class,
+                        choice -> assertThat(choice.count().max()).isEqualTo(1));
 
         harness.handleMultipleCardsChosen(player1, List.of(cardToBottom.getId()));
 

@@ -25,7 +25,7 @@ class ErrandRiderOfGondorTest extends BaseCardTest {
         castErrandRider();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(
-                PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class);
+                PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(drawnCard.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();

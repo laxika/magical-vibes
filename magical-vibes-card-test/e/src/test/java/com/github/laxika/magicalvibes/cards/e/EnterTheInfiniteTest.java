@@ -50,10 +50,10 @@ class EnterTheInfiniteTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactlyElementsOf(library);
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOfSatisfying(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class,
+                .isInstanceOfSatisfying(PendingInteraction.CardPick.class,
                         choice -> {
                             assertThat(choice.playerId()).isEqualTo(player1.getId());
-                            assertThat(choice.maxCount()).isEqualTo(1);
+                            assertThat(choice.count().max()).isEqualTo(1);
                         });
 
         harness.handleMultipleCardsChosen(player1, List.of(library.get(1).getId()));
@@ -175,7 +175,7 @@ class EnterTheInfiniteTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactlyElementsOf(library);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
 
         harness.handleMultipleCardsChosen(player1, List.of(library.getFirst().getId()));
 

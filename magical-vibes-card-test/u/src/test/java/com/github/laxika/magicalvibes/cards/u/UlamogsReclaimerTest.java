@@ -29,7 +29,7 @@ class UlamogsReclaimerTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(instant.getId()));
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.OpponentOwnedExiledCardToGraveyardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
 
         harness.handleMultipleCardsChosen(player1, List.of(exiledCard.getId()));
 
@@ -145,7 +145,7 @@ class UlamogsReclaimerTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(instant.getId()));
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.OpponentOwnedExiledCardToGraveyardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(exiledCard.getId()));
 
         harness.assertInHand(player1, "Anticipate");

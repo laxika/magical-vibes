@@ -76,7 +76,7 @@ class ThoughtHemorrhageTest extends BaseCardTest {
         assertThat(exiled).isEqualTo(2);
         harness.assertNotInHand(player2, "Blitz Hellion");
         harness.assertInHand(player2, "Terminate");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiZoneExileChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)).isNull();
     }
 
     @Test
@@ -279,7 +279,7 @@ class ThoughtHemorrhageTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, player2.getId());
         harness.handleListChoice(player1, "Blitz Hellion");
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiZoneExileChoice.class).validCardIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).validCardIds())
                 .containsExactly(handCopy.getId());
         harness.handleMultipleCardsChosen(player1, List.of(handCopy.getId()));
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(libraryCopy);

@@ -2074,7 +2074,7 @@ public sealed interface ChoiceContext {
      * Which face of the double-faced card {@code selectedCardId} becomes the back face of the permanent entering under
      * {@code origin}, the choice this one resumes.
      */
-    record EnteringBackFaceChoice(PendingInteraction.WerewhatOnEnterChoice origin, UUID selectedCardId)
+    record EnteringBackFaceChoice(CardChoiceContext.ExileAsBackFace origin, UUID selectedCardId)
             implements ChoiceContext {
     }
 }

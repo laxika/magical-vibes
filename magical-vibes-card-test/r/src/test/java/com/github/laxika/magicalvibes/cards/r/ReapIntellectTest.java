@@ -53,8 +53,8 @@ class ReapIntellectTest extends BaseCardTest {
 
         castReapIntellect(1);
         harness.handleCardChosen(player1, 0);
-        PendingInteraction.MultiZoneExileChoice copies =
-                gd.interaction.activeInteraction(PendingInteraction.MultiZoneExileChoice.class);
+        PendingInteraction.CardPick copies =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(copies).isNotNull();
         assertThat(copies.validCardIds()).hasSize(3);
         harness.handleMultipleCardsChosen(player1, copies.validCardIds());
@@ -88,8 +88,8 @@ class ReapIntellectTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.RevealedHandChoice.class);
         assertThat(second.validIndices()).containsExactly(0);
         harness.handleCardChosen(player1, 0);
-        PendingInteraction.MultiZoneExileChoice copies =
-                gd.interaction.activeInteraction(PendingInteraction.MultiZoneExileChoice.class);
+        PendingInteraction.CardPick copies =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(copies).isNotNull();
         harness.handleMultipleCardsChosen(player1, copies.validCardIds());
 

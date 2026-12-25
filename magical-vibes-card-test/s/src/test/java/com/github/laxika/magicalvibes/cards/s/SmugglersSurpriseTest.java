@@ -48,7 +48,7 @@ class SmugglersSurpriseTest extends BaseCardTest {
         cast(spell, 1, 6);
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(angel.getId(), bears.getId()));
 
         harness.assertOnBattlefield(player1, "Serra Angel");
@@ -90,7 +90,7 @@ class SmugglersSurpriseTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(forest, milledInstant);
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(angel.getId(), bears.getId()));
 
         Permanent deployedAngel = findPermanent(player1, "Serra Angel");

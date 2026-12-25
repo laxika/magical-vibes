@@ -53,7 +53,7 @@ public class ExileArtifactOrCreatureCardFromHandOrGraveyardWithCageCounterEffect
         }
 
         playerInputService.beginHandOrGraveyardExileChoice(
-                gameData, entry.getControllerId(), matchingCards, 1, entry.getControllerId(),
+                gameData, entry.getControllerId(), matchingCards,
                 "an artifact or creature card",
                 PutCounterOnExiledCardsEffect.onCardsExiledThisWay(CounterType.CAGE));
     }

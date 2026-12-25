@@ -44,7 +44,7 @@ class ScrollRackTest extends BaseCardTest {
 
         activateScrollRack();
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
 
         harness.handleMultipleCardsChosen(player1, List.of(handPegasus.getId(), handGiant.getId()));
 

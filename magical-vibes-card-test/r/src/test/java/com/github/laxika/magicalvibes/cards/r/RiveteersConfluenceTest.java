@@ -75,8 +75,8 @@ class RiveteersConfluenceTest extends BaseCardTest {
         cast(new int[]{2, 2, 2});
         harness.passBothPriorities();
 
-        PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).contains(handLand.getId(), graveyardLand.getId());
 
@@ -104,8 +104,8 @@ class RiveteersConfluenceTest extends BaseCardTest {
         assertThat(gd.getLife(player1.getId())).isEqualTo(19);
         assertThat(gd.getLife(player2.getId())).isEqualTo(20);
         assertThat(opposingCreature.getMarkedDamage()).isEqualTo(1);
-        PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactly(drawnLand.getId());
 
@@ -131,8 +131,8 @@ class RiveteersConfluenceTest extends BaseCardTest {
         cast(new int[]{2, 2, 2});
         harness.passBothPriorities();
 
-        PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactly(land.getId());
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -140,7 +140,7 @@ class RiveteersConfluenceTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).contains(land);
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction(
-                PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice.class)).isNotNull();
+                PendingInteraction.CardPick.class)).isNotNull();
 
         harness.handleMultipleCardsChosen(player1, List.of());
         harness.handleMultipleCardsChosen(player1, List.of(land.getId()));
@@ -160,7 +160,7 @@ class RiveteersConfluenceTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(
-                PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice.class)).isNull();
+                PendingInteraction.CardPick.class)).isNull();
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         harness.assertInGraveyard(player1, "Riveteers Confluence");
     }

@@ -132,7 +132,8 @@ public class DanceWithCalamityEffectHandler
         }
 
         interactionHandlerRegistry.begin(gameData,
-                PendingInteraction.CardPick.upTo(castable.size(), controllerId, castable, CardChoiceContext.CastWithoutPaying.PROMPT,
+                PendingInteraction.CardPick.upTo(castable.size(), controllerId, castable,
+                        CardChoiceContext.CastWithoutPaying.PROMPT,
                         new CardChoiceContext.CastWithoutPaying()));
         log.info("Game {} - {} awaiting Dance with Calamity cast choices for {} exiled spells",
                 gameData.id, sourceCard.getName(), castable.size());

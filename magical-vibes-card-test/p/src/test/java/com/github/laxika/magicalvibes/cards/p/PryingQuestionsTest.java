@@ -33,9 +33,9 @@ class PryingQuestionsTest extends BaseCardTest {
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(17);
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOfSatisfying(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class, choice -> {
+                .isInstanceOfSatisfying(PendingInteraction.CardPick.class, choice -> {
                     assertThat(choice.playerId()).isEqualTo(player2.getId());
-                    assertThat(choice.maxCount()).isEqualTo(1);
+                    assertThat(choice.count().max()).isEqualTo(1);
                 });
 
         harness.handleMultipleCardsChosen(player2, List.of(chosenCard.getId()));

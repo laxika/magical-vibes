@@ -27,7 +27,7 @@ class MurkStriderTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.OpponentOwnedExiledCardToGraveyardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
 
         harness.handleMultipleCardsChosen(player1, List.of(exiledCard.getId()));
 
@@ -111,7 +111,7 @@ class MurkStriderTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.OpponentOwnedExiledCardToGraveyardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(exiledCard.getId()));
 
         harness.assertInGraveyard(player2, "Murk Strider");

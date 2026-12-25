@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -36,8 +37,9 @@ public class EachPlayerMayPutCardFromHandToBattlefieldEffectHandler implements N
         if (typedEffect.opponentsOnly()) {
             players.removeIf(playerId -> playerId.equals(entry.getControllerId()));
         }
-        support.beginNextChoice(gameData, players, List.of(), typedEffect, FaceDownVisibility.ref(gameData, entry).renderPublic(), false,
-                typedEffect.startsWithController() ? entry.getControllerId() : null);
+        support.beginNextChoice(gameData, new CardChoiceContext.EachPlayerMayPut(players, List.of(), typedEffect,
+                FaceDownVisibility.ref(gameData, entry).renderPublic(), false,
+                typedEffect.startsWithController() ? entry.getControllerId() : null));
     }
 
     private List<UUID> apnapOrder(GameData gameData) {

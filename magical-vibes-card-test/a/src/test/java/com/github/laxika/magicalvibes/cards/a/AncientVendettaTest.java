@@ -49,11 +49,11 @@ class AncientVendettaTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, player2.getId());
         harness.handleListChoice(player1, "Swamp");
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiZoneExileChoice.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)).isNotNull();
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1,
                 List.of(swamp1.getId(), swamp2.getId(), swamp3.getId(), swamp4.getId(), swamp5.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Choose at most 4 cards");
+                .hasMessageContaining("Too many cards selected: 5 > 4");
 
         harness.handleMultipleCardsChosen(player1,
                 List.of(swamp1.getId(), swamp2.getId(), swamp3.getId(), swamp4.getId()));
@@ -190,7 +190,7 @@ class AncientVendettaTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, player2.getId());
         harness.handleListChoice(player1, "Swamp");
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiZoneExileChoice.class).validCardIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).validCardIds())
                 .containsExactlyInAnyOrder(inHand.getId(), fourth.getId());
         harness.handleMultipleCardsChosen(player1, List.of(inHand.getId(), fourth.getId()));
 

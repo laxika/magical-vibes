@@ -98,7 +98,7 @@ class DispossessTest extends BaseCardTest {
 
         harness.handleListChoice(player1, "Ornithopter");
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiZoneExileChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
     }
 
     @Test
@@ -143,7 +143,7 @@ class DispossessTest extends BaseCardTest {
 
         harness.handleListChoice(player1, "Ornithopter");
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiZoneExileChoice.class).validCardIds()).isEmpty();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).validCardIds()).isEmpty();
         harness.handleMultipleCardsChosen(player1, List.of());
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(deckSizeBefore);
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains("shuffles their library"));

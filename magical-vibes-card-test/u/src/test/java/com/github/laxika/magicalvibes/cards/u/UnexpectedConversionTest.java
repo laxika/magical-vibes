@@ -36,7 +36,7 @@ class UnexpectedConversionTest extends BaseCardTest {
         assertThat(handChoice).isNotNull();
         harness.handleCardChosen(player1, gd.playerHands.get(player1.getId()).indexOf(chosenCard));
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiZoneExileChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(handCopy.getId(), libraryCopy.getId()));
 
         assertThat(gd.getPlayerExiledCards(player1.getId()))

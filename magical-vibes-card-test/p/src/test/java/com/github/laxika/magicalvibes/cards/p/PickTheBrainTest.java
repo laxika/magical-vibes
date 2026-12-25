@@ -69,7 +69,7 @@ class PickTheBrainTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.RevealedHandChoice.class);
         chooseFromRevealedHand("Reduce to Ashes");
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiZoneExileChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(graveyardCopy.getId()));
 
         assertThat(gd.getPlayerExiledCards(player2.getId()))

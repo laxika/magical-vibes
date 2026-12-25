@@ -73,7 +73,7 @@ class MemoricideTest extends BaseCardTest {
 
         harness.handleListChoice(player1, "Moriok Reaver");
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiZoneExileChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
     }
 
     @Test
@@ -198,7 +198,7 @@ class MemoricideTest extends BaseCardTest {
         harness.handleListChoice(player1, "Moriok Reaver");
 
         // The searched zones are still shown, with nothing to exile
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiZoneExileChoice.class).validCardIds()).isEmpty();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).validCardIds()).isEmpty();
         harness.handleMultipleCardsChosen(player1, List.of());
 
         // No cards exiled (no Moriok Reaver in any zone)
@@ -457,7 +457,7 @@ class MemoricideTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, player2.getId());
         harness.handleListChoice(player1, "Moriok Reaver");
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiZoneExileChoice.class).validCardIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).validCardIds())
                 .containsExactly(handCopy.getId());
         harness.handleMultipleCardsChosen(player1, List.of(handCopy.getId()));
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(libraryCopy);

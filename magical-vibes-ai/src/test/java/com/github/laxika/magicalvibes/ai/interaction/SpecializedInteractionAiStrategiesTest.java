@@ -87,55 +87,6 @@ class SpecializedInteractionAiStrategiesTest {
     }
 
     @Test
-    void commandZoneChoiceSelectsOneOfferedCommander() throws Exception {
-        UUID first = UUID.randomUUID();
-        var interaction = new PendingInteraction.CommandZoneCardChoice(
-                aiPlayerId, List.of(first, UUID.randomUUID()), "Choose a commander");
-
-        AiInteractionStrategies.forInteraction(interaction).answer(interaction, context);
-
-        assertThat(capturedAnswer()).isEqualTo(new InteractionAnswer.CardsChosen(List.of(first)));
-    }
-
-    @Test
-    void outsideGameExchangeSelectsOneOfferedCard() throws Exception {
-        Card card = new Card();
-        var interaction = new PendingInteraction.ExchangeOutsideGameCardChoice(
-                aiPlayerId, List.of(card), null);
-
-        AiInteractionStrategies.forInteraction(interaction).answer(interaction, context);
-
-        assertThat(capturedAnswer()).isEqualTo(new InteractionAnswer.CardsChosen(List.of(card.getId())));
-    }
-
-    @Test
-    void exileProcessingChoosesTwoCards() throws Exception {
-        UUID first = UUID.randomUUID();
-        UUID second = UUID.randomUUID();
-        var interaction = new PendingInteraction.TwoOpponentOwnedExiledCardsToGraveyardChoice(
-                aiPlayerId, List.of(first, second, UUID.randomUUID()));
-        AiInteractionStrategies.forInteraction(interaction).answer(interaction, context);
-        assertThat(capturedAnswer()).isEqualTo(new InteractionAnswer.CardsChosen(List.of(first, second)));
-    }
-
-    @Test
-    void exileProcessingDeclinesWhenOnlyOneCardIsAvailable() throws Exception {
-        var interaction = new PendingInteraction.TwoOpponentOwnedExiledCardsToGraveyardChoice(
-                aiPlayerId, List.of(UUID.randomUUID()));
-        AiInteractionStrategies.forInteraction(interaction).answer(interaction, context);
-        assertThat(capturedAnswer()).isEqualTo(new InteractionAnswer.CardsChosen(List.of()));
-    }
-
-    @Test
-    void singleExileProcessingChoosesOneCard() throws Exception {
-        UUID first = UUID.randomUUID();
-        var interaction = new PendingInteraction.OpponentOwnedExiledCardToGraveyardChoice(
-                aiPlayerId, List.of(first, UUID.randomUUID()));
-        AiInteractionStrategies.forInteraction(interaction).answer(interaction, context);
-        assertThat(capturedAnswer()).isEqualTo(new InteractionAnswer.CardsChosen(List.of(first)));
-    }
-
-    @Test
     void exileProcessingCostChoosesOneCard() throws Exception {
         UUID first = UUID.randomUUID();
         var interaction = new PendingInteraction.PutOpponentOwnedExiledCardIntoGraveyardCostChoice(
@@ -203,22 +154,6 @@ class SpecializedInteractionAiStrategiesTest {
     }
 
     @Test
-    void sylvanLibraryPutsBackEligibleCardsInsteadOfPayingLife() throws Exception {
-        Card first = card("First", "{1}");
-        Card second = card("Second", "{2}");
-        gameData.playerHands.get(aiPlayerId).addAll(List.of(first, second));
-
-        new SylvanLibraryChoiceAiStrategy().answer(
-                new PendingInteraction.SylvanLibraryChoice(
-                        aiPlayerId, List.of(first.getId(), second.getId()), 0, 2),
-                context);
-
-        assertThat(capturedAnswer())
-                .isEqualTo(new InteractionAnswer.CardsChosen(
-                        List.of(first.getId(), second.getId())));
-    }
-
-    @Test
     void libraryRevealRespectsZeroMaximum() throws Exception {
         UUID validCardId = UUID.randomUUID();
 
@@ -279,37 +214,6 @@ class SpecializedInteractionAiStrategiesTest {
 
         assertThat(capturedAnswer())
                 .isEqualTo(new InteractionAnswer.CardsChosen(List.of(firstTwoPower.getId(), threePower.getId())));
-    }
-
-    @Test
-    void multiZoneExileRespectsMaximum() throws Exception {
-        UUID first = UUID.randomUUID();
-        UUID second = UUID.randomUUID();
-        UUID third = UUID.randomUUID();
-
-        new MultiZoneExileChoiceAiStrategy().answer(
-                new PendingInteraction.MultiZoneExileChoice(
-                        aiPlayerId, List.of(first, second, third), 2,
-                        UUID.randomUUID(), aiPlayerId, "Plains"),
-                context);
-
-        assertThat(capturedAnswer())
-                .isEqualTo(new InteractionAnswer.CardsChosen(List.of(first, second)));
-    }
-
-    @Test
-    void brilliantUltimatumPileStrategiesProduceLegalAnswers() throws Exception {
-        UUID first = UUID.randomUUID();
-        UUID second = UUID.randomUUID();
-        UUID third = UUID.randomUUID();
-
-        new BrilliantUltimatumPileSeparationChoiceAiStrategy().answer(
-                new PendingInteraction.BrilliantUltimatumPileSeparationChoice(
-                        aiPlayerId, List.of(first, second, third)),
-                context);
-
-        assertThat(capturedAnswer())
-                .isEqualTo(new InteractionAnswer.CardsChosen(List.of(first)));
     }
 
     @Test
@@ -497,23 +401,6 @@ class SpecializedInteractionAiStrategiesTest {
     }
 
     @Test
-    void exileFromOpponentHandOrGraveyardChoosesHighestManaValue() throws Exception {
-        UUID opponentId = UUID.randomUUID();
-        Card handCard = card("Hand card", "{2}");
-        Card graveyardCard = card("Graveyard card", "{5}");
-        gameData.playerHands.put(opponentId, new ArrayList<>(List.of(handCard)));
-        gameData.playerGraveyards.put(opponentId, new ArrayList<>(List.of(graveyardCard)));
-
-        new ExileNonlandCardFromTargetHandOrGraveyardChoiceAiStrategy().answer(
-                new PendingInteraction.ExileNonlandCardFromTargetHandOrGraveyardChoice(
-                        aiPlayerId, opponentId, List.of(handCard.getId(), graveyardCard.getId())),
-                context);
-
-        assertThat(capturedAnswer())
-                .isEqualTo(new InteractionAnswer.CardsChosen(List.of(graveyardCard.getId())));
-    }
-
-    @Test
     void libraryOrGraveyardSearchChoosesHighestValueCard() throws Exception {
         Card land = card("Land", "");
         land.setType(CardType.LAND);
@@ -542,34 +429,14 @@ class SpecializedInteractionAiStrategiesTest {
     }
 
     @Test
-    void handOrGraveyardChoiceChoosesTheHighestManaValueCard() throws Exception {
-        Card handCard = card("Hand card", "{2}");
-        Card graveyardCard = card("Graveyard card", "{5}");
-        gameData.playerHands.get(aiPlayerId).add(handCard);
-        gameData.playerGraveyards.get(aiPlayerId).add(graveyardCard);
-
-        new PutCardFromHandOrGraveyardChoiceAiStrategy().answer(
-                new PendingInteraction.PutCardFromHandOrGraveyardChoice(
-                        aiPlayerId, List.of(handCard.getId(), graveyardCard.getId()), "card", "Source"),
-                context);
-
-        assertThat(capturedAnswer())
-                .isEqualTo(new InteractionAnswer.CardsChosen(List.of(graveyardCard.getId())));
-    }
-
-    @Test
     void allNewSpecializedTypesAreRegistered() {
         assertThat(AiInteractionStrategies.registeredTypes()).contains(
-                PendingInteraction.BrilliantUltimatumPileSeparationChoice.class,
-                PendingInteraction.SylvanLibraryChoice.class,
                 PendingInteraction.YesNoPick.class,
                 PendingInteraction.MaySearchLibraryChoice.class,
                 PendingInteraction.AndOrSearchZonesChoice.class,
                 PendingInteraction.ActivatedAbilityGraveyardExileCostChoice.class,
-                PendingInteraction.ExileNonlandCardFromTargetHandOrGraveyardChoice.class,
                 PendingInteraction.CardPick.class,
-                PendingInteraction.LifeBidChoice.class,
-                PendingInteraction.PutCardFromHandOrGraveyardChoice.class);
+                PendingInteraction.LifeBidChoice.class);
     }
 
     private PendingInteraction.LibraryRevealChoice revealChoice(List<Card> cards, int minCount, int maxCount,

@@ -1,16 +1,21 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerMayPutCardFromHandToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
+import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import java.util.ArrayList;
 import java.util.List;
@@ -40,60 +45,68 @@ public class EachPlayerMayPutCardFromHandToBattlefieldSupport {
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
 
-    /** Begins the next eligible player's optional choice, or places the accumulated choices. */
-    public boolean beginNextChoice(GameData gameData, List<UUID> orderedPlayerIds,
-                                   List<UUID> chosenCardIds,
-                                   EachPlayerMayPutCardFromHandToBattlefieldEffect effect,
-                                   String cardName) {
-        return beginNextChoice(gameData, orderedPlayerIds, chosenCardIds, effect, cardName, false, null);
-    }
-
-    /** Begins a choice round, restarting it when the repeating mode put at least one card. */
-    public boolean beginNextChoice(GameData gameData, List<UUID> orderedPlayerIds,
-                                   List<UUID> chosenCardIds,
-                                   EachPlayerMayPutCardFromHandToBattlefieldEffect effect,
-                                   String cardName, boolean cardPutThisRound) {
-        return beginNextChoice(gameData, orderedPlayerIds, chosenCardIds, effect, cardName,
-                cardPutThisRound, null);
-    }
-
-    /** Begins a choice round while retaining the controller-first starting player for repeats. */
-    public boolean beginNextChoice(GameData gameData, List<UUID> orderedPlayerIds,
-                                   List<UUID> chosenCardIds,
-                                   EachPlayerMayPutCardFromHandToBattlefieldEffect effect,
-                                   String cardName, boolean cardPutThisRound,
-                                   UUID startingPlayerId) {
-        for (int i = 0; i < orderedPlayerIds.size(); i++) {
-            UUID playerId = orderedPlayerIds.get(i);
-            List<UUID> validCardIds = validCardIds(gameData, playerId, effect);
-            if (validCardIds.isEmpty()) {
+    /**
+     * Asks the next player of {@code process} who has a card to put, starting the next round when the last one of a
+     * repeating effect put a card; when nobody is left to ask, puts the cards chosen so far onto the battlefield.
+     *
+     * @return whether a player was asked
+     */
+    public boolean beginNextChoice(GameData gameData, CardChoiceContext.EachPlayerMayPut process) {
+        var effect = process.effect();
+        List<UUID> players = process.remainingPlayerIds();
+        for (int i = 0; i < players.size(); i++) {
+            UUID playerId = players.get(i);
+            List<Card> choices = matchingCards(gameData, playerId, effect);
+            if (choices.isEmpty()) {
                 continue;
             }
-
-            List<UUID> remainingPlayerIds = new ArrayList<>(orderedPlayerIds.subList(i + 1, orderedPlayerIds.size()));
-            interactionHandlerRegistry.begin(gameData, new PendingInteraction.EachPlayerMayPutCardFromHandChoice(
-                    playerId, validCardIds, remainingPlayerIds, chosenCardIds, effect.predicate(),
-                    effect.label(), cardName, effect.repeatUntilNoOne(), startingPlayerId, cardPutThisRound,
-                    effect.anyNumber()));
-            log.info("Game {} - Awaiting {} to choose an {} to put onto the battlefield ({})",
-                    gameData.id, gameData.playerIdToName.get(playerId), effect.label(), cardName);
+            boolean anyNumber = effect.anyNumber() && !effect.repeatUntilNoOne();
+            interactionHandlerRegistry.begin(gameData, PendingInteraction.CardPick.upTo(
+                    anyNumber ? choices.size() : 1, playerId, choices,
+                    GameText.plain(anyNumber
+                            ? "You may put any number of " + effect.label()
+                                    + " cards from your hand onto the battlefield."
+                            : "You may put " + ResolutionCostPaymentService.withArticle(effect.label())
+                                    + " card from your hand onto the battlefield."),
+                    new CardChoiceContext.EachPlayerMayPut(players.subList(i + 1, players.size()),
+                            process.chosenCardIds(), effect, process.cardName(), process.cardPutThisRound(),
+                            process.startingPlayerId())));
             return true;
         }
-
         if (effect.repeatUntilNoOne()) {
-            if (!cardPutThisRound) {
-                return false;
-            }
-            return beginNextChoice(gameData, roundOrder(gameData, effect, startingPlayerId), List.of(),
-                    effect, cardName, false, startingPlayerId);
+            return process.cardPutThisRound() && beginNextChoice(gameData, new CardChoiceContext.EachPlayerMayPut(
+                    roundOrder(gameData, effect, process.startingPlayerId()), List.of(), effect, process.cardName(),
+                    false, process.startingPlayerId()));
         }
-
-        putChosenCardsOntoBattlefield(gameData, chosenCardIds, effect, cardName);
+        putChosenCardsOntoBattlefield(gameData, process.chosenCardIds(), effect, process.cardName());
         return false;
     }
 
+    /** Puts or notes the cards {@code player} chose in {@code process} and goes on with the next player. */
+    public Epilogue continueWith(GameData gameData, Player player, CardChoiceContext.EachPlayerMayPut process,
+                                 List<Card> cards) {
+        boolean cardPutThisRound = process.cardPutThisRound();
+        List<UUID> chosenCardIds = new ArrayList<>(process.chosenCardIds());
+        for (Card card : cards) {
+            if (process.putsAtOnce()) {
+                cardPutThisRound |= putCardOntoBattlefield(gameData, player.getId(), card.getId(), process.cardName());
+            } else {
+                chosenCardIds.add(card.getId());
+            }
+        }
+        var next = new CardChoiceContext.EachPlayerMayPut(process.remainingPlayerIds(), chosenCardIds,
+                process.effect(), process.cardName(), cardPutThisRound, process.startingPlayerId());
+        if (gameData.interaction.isAwaitingInput()) {
+            // The card just put opened a prompt of its own (an as-enters choice or an Aura's host);
+            // the next choice waits until it has been answered.
+            gameData.pendingEachPlayerPutContinuation = next;
+            return Epilogue.NEXT_PROMPT;
+        }
+        return beginNextChoice(gameData, next) ? Epilogue.NEXT_PROMPT : Epilogue.FINISH;
+    }
+
     /** Moves one selected hand card immediately, as required by Hypergenesis's sequential flow. */
-    public boolean putCardOntoBattlefield(GameData gameData, UUID playerId, UUID cardId,
+    private boolean putCardOntoBattlefield(GameData gameData, UUID playerId, UUID cardId,
                                           String cardName) {
         List<Card> hand = gameData.playerHands.get(playerId);
         if (hand == null) {
@@ -164,7 +177,7 @@ public class EachPlayerMayPutCardFromHandToBattlefieldSupport {
         return hosts;
     }
 
-    private List<UUID> validCardIds(GameData gameData, UUID playerId,
+    private List<Card> matchingCards(GameData gameData, UUID playerId,
                                     EachPlayerMayPutCardFromHandToBattlefieldEffect effect) {
         List<Card> hand = gameData.playerHands.get(playerId);
         if (hand == null) {
@@ -174,7 +187,6 @@ public class EachPlayerMayPutCardFromHandToBattlefieldSupport {
                 .filter(card -> predicateEvaluationService.matchesCardPredicate(
                         card, effect.predicate(), card.getId(), gameData, playerId)
                         && !gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, Zone.HAND))
-                .map(Card::getId)
                 .toList();
     }
 

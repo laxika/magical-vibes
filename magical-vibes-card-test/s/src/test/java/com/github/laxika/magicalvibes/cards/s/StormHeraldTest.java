@@ -36,8 +36,8 @@ class StormHeraldTest extends BaseCardTest {
 
         castStormHerald(List.of(holyStrength, pacifism));
 
-        PendingInteraction.ReturnAurasFromGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.ReturnAurasFromGraveyardChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactly(holyStrength.getId(), pacifism.getId());
 
@@ -62,8 +62,8 @@ class StormHeraldTest extends BaseCardTest {
 
         castStormHerald(List.of(abundantGrowth, holyStrength));
 
-        PendingInteraction.ReturnAurasFromGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.ReturnAurasFromGraveyardChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).containsExactly(holyStrength.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -256,7 +256,7 @@ class StormHeraldTest extends BaseCardTest {
 
         castStormHerald(List.of(new HolyStrength()));
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ReturnAurasFromGraveyardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)).isNull();
         harness.assertInGraveyard(player1, "Holy Strength");
     }
 }

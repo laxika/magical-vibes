@@ -37,10 +37,10 @@ class TheStoneBrainTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, "Grizzly Bears");
 
-        PendingInteraction.MultiZoneExileChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiZoneExileChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.maxCount()).isEqualTo(4);
+        assertThat(choice.count().max()).isEqualTo(4);
 
         harness.handleMultipleCardsChosen(player1, List.of(
                 hand.get(0).getId(), hand.get(1).getId(), graveyard.get(0).getId(), graveyard.get(1).getId()));

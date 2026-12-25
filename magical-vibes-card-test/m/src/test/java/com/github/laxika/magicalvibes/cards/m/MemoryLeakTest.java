@@ -29,9 +29,9 @@ class MemoryLeakTest extends BaseCardTest {
         castMemoryLeak();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.ExileNonlandCardFromTargetHandOrGraveyardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(land.getId())))
-                .hasMessageContaining("valid nonland card");
+                .hasMessageContaining("Invalid selection");
 
         harness.handleMultipleCardsChosen(player1, List.of(graveyardCard.getId()));
 
@@ -137,10 +137,10 @@ class MemoryLeakTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player2, List.of(handCard.getId())))
                 .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
-                .hasMessageContaining("exactly one");
+                .hasMessageContaining("Must select exactly 1 card");
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1,
                 List.of(handCard.getId(), graveyardCard.getId())))
-                .hasMessageContaining("exactly one");
+                .hasMessageContaining("Too many cards selected: 2 > 1");
 
         harness.handleMultipleCardsChosen(player1, List.of(handCard.getId()));
 

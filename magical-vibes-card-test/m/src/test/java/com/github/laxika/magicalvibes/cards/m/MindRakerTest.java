@@ -23,7 +23,7 @@ class MindRakerTest extends BaseCardTest {
         castMindRaker();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.OpponentOwnedExiledCardToGraveyardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(exiledCard.getId()));
 
         assertThat(gd.interaction.activeInteraction())
@@ -82,7 +82,7 @@ class MindRakerTest extends BaseCardTest {
         castMindRaker();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.OpponentOwnedExiledCardToGraveyardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(exiledCard.getId()));
         harness.handleCardChosen(player2, 0);
 

@@ -62,9 +62,9 @@ class KotoseTheSilentSpiderTest extends BaseCardTest {
         harness.getConn1().clearMessages();
         harness.passBothPriorities();
 
-        var choice = gd.interaction.activeInteraction(PendingInteraction.MultiZoneExileChoice.class);
+        var choice = gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).containsExactly(handCopy.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
+        assertThat(choice.count().max()).isEqualTo(1);
         assertThat(harness.getConn1().getMessagesContaining("MULTI_CARD_PICK")).isNotEmpty()
                 .allSatisfy(prompt -> assertThat(prompt)
                         .contains(handCopy.getId().toString(), "Plains", "Passage", "\"maxCount\":1")
@@ -211,7 +211,7 @@ class KotoseTheSilentSpiderTest extends BaseCardTest {
         found.addAll(libraryCopies);
         if (found.isEmpty()) {
             // The searched hand and library are still looked at, with nothing to find.
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiZoneExileChoice.class).validCardIds()).isEmpty();
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).validCardIds()).isEmpty();
             harness.handleMultipleCardsChosen(player1, List.of());
         } else {
             harness.handleMultipleCardsChosen(player1, found.stream().map(Card::getId).toList());

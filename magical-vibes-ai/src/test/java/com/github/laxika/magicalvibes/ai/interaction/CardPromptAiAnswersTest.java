@@ -4,13 +4,28 @@ import com.github.laxika.magicalvibes.ai.AiGameActions;
 import com.github.laxika.magicalvibes.model.AnyManaSpending;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardChoiceContext;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.HandToLibraryPlacement;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.SelectionCount;
+import com.github.laxika.magicalvibes.model.effect.AttachAurasToSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.BeholdEffect;
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftCardFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.EachPlayerMayPutCardFromHandToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.ExchangeCardFromOutsideGameWithHandEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileNonlandCardFromTargetHandOrGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardFromHandOrGraveyardOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutOpponentOwnedExiledCardIntoGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutTwoOpponentOwnedExiledCardsIntoGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutUpToCardsFromHandOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnAurasFromGraveyardAttachedToCreaturesEffect;
+import com.github.laxika.magicalvibes.model.effect.ScrollRackEffect;
+import com.github.laxika.magicalvibes.model.effect.SylvanLibraryDrawEffect;
+import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
@@ -24,7 +39,6 @@ import org.mockito.ArgumentCaptor;
 
 import java.util.List;
 import java.util.UUID;
-import java.util.function.Function;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -79,67 +93,61 @@ class CardPromptAiAnswersTest {
                         upTo(1, new CardChoiceContext.CastOneWithoutPaying())),
                 prompt("a card the others are cast without",
                         new CardChoiceContext.SetAsideThenCastOthers(OPPONENT, IDS, 2)),
-                prompt("an artifact to exile", 1,
-                        new PendingInteraction.ArtifactPermanentOrGraveyardCardChoice(AI, IDS, "Choose", null)),
-                prompt("an object to behold", 1, new PendingInteraction.BeholdChoice(AI, IDS, "Choose", null)),
-                prompt("a commander to copy", 1, new PendingInteraction.CommandZoneCardChoice(AI, IDS, "Choose")),
-                prompt("cards in hand to put onto the battlefield together", 2,
-                        new PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice(
-                                AI, IDS, 2, "Source", false, false)),
+                prompt("a card the step that asked goes on with", forEffect(new BeholdEffect(CardSubtype.DRAGON))),
+                prompt("cards in hand to put onto the battlefield together", 2, upTo(2, forEffect(
+                        new PutUpToCardsFromHandOntoBattlefieldEffect(new CardTruePredicate(), "permanent", 2)))),
                 prompt("cards in hand each player may put onto the battlefield together", 3,
-                        new PendingInteraction.EachPlayerMayPutCardFromHandChoice(AI, IDS, List.of(), List.of(), null,
-                                "permanent", "Source", false, null, false, true)),
+                        upTo(3, eachPlayerMayPut())),
                 prompt("Auras to return attached to creatures", 3,
-                        new PendingInteraction.ReturnAurasFromGraveyardChoice(AI, CARDS)),
+                        upTo(3, forEffect(new ReturnAurasFromGraveyardAttachedToCreaturesEffect()))),
                 prompt("cards drawn this turn to put back or pay life for", 2,
-                        new PendingInteraction.SylvanLibraryChoice(AI, IDS, 0, 2)),
+                        upTo(2, forEffect(new SylvanLibraryDrawEffect()))),
                 prompt("a card an opponent owns to put into their graveyard", 1,
-                        new PendingInteraction.OpponentOwnedExiledCardToGraveyardChoice(AI, IDS)),
-                prompt("two cards opponents own to put into their graveyards", 2,
-                        new PendingInteraction.TwoOpponentOwnedExiledCardsToGraveyardChoice(AI, IDS)),
+                        upTo(1, forEffect(new PutOpponentOwnedExiledCardIntoGraveyardEffect()))),
+                prompt("two cards opponents own to put into their graveyards", 2, new PendingInteraction.CardPick(
+                        AI, CARDS, SelectionCount.exactlyOrNone(2), TEXT,
+                        forEffect(new PutTwoOpponentOwnedExiledCardsIntoGraveyardEffect()))),
                 prompt("a creature card for an entering permanent's back face", 1,
-                        new PendingInteraction.WerewhatOnEnterChoice(
-                                AI, IDS, SOURCE, AI, null, null, true, 0, 0, false, List.of())),
+                        upTo(1, new CardChoiceContext.ExileAsBackFace(
+                                SOURCE, AI, null, null, true, 0, 0, false, List.of()))),
                 prompt("a card outside the game to exchange", 1,
-                        new PendingInteraction.ExchangeOutsideGameCardChoice(AI, CARDS, null)),
-                prompt("cards with a chosen name to exile", 2,
-                        new PendingInteraction.MultiZoneExileChoice(AI, IDS, 2, OPPONENT, AI, "Plains")),
-                prompt("a creature card or permanent to change perpetually", 1,
-                        new PendingInteraction.PerpetualCreatureCardOrPermanentChoice(AI, IDS, "Choose", 1, 1)),
-                prompt("a card to give a cost and an ability perpetually", 1,
-                        new PendingInteraction.PerpetualHandOrGraveyardCardChoice(AI, CARDS, "Choose", "{1}", null)),
+                        upTo(1, forEffect(new ExchangeCardFromOutsideGameWithHandEffect(null)))),
+                prompt("cards with a chosen name to exile", 2, upTo(2, new CardChoiceContext.ExileFoundCards(
+                        OPPONENT, "Plains", null, null, List.of(),
+                        CardChoiceContext.ExileFoundCards.SearchedZones.NONE, true))),
                 prompt("exiled cards to separate into two piles", 1,
-                        new PendingInteraction.BrilliantUltimatumPileSeparationChoice(AI, IDS)));
+                        upTo(3, new CardChoiceContext.SeparateIntoPiles())));
     }
 
     static Stream<Arguments> mostExpensivePrompts() {
         return Stream.of(
-                expensive("a card of an opponent's hand or graveyard to exile", offered ->
-                        new PendingInteraction.ExileNonlandCardFromTargetHandOrGraveyardChoice(
-                                AI, OPPONENT, ids(offered)), 1),
-                expensive("a card in hand or graveyard to put onto the battlefield", offered ->
-                        new PendingInteraction.PutCardFromHandOrGraveyardChoice(
-                                AI, ids(offered), "creature", "Source"), 1),
-                expensive("a card in hand each player may put onto the battlefield", offered ->
-                        new PendingInteraction.EachPlayerMayPutCardFromHandChoice(AI, ids(offered), List.of(),
-                                List.of(), null, "permanent", "Source"), 1),
-                expensive("an auctioned card", offered ->
-                        new PendingInteraction.PermanentAuctionChoice(AI, offered, ids(offered), List.of(AI)), 1),
-                expensive("cards in hand to put on the library", offered ->
-                        PendingInteraction.PutCardsFromHandOnLibraryCardChoice.putExactlyOnLibrary(
-                                AI, ids(offered), offered, 2, HandToLibraryPlacement.TOP), 2),
-                expensive("cards in hand to swap for the top of the library", offered ->
-                        PendingInteraction.PutCardsFromHandOnLibraryCardChoice.swapWithLibraryTop(
-                                AI, ids(offered), offered), 1));
+                expensive("a card of an opponent's hand or graveyard to exile", SelectionCount.exactly(1),
+                        forEffect(new ExileNonlandCardFromTargetHandOrGraveyardEffect(true)), 1),
+                expensive("a card in hand or graveyard to put onto the battlefield", SelectionCount.upTo(1),
+                        forEffect(new PutCardFromHandOrGraveyardOntoBattlefieldEffect(
+                                new CardTruePredicate(), "creature")), 1),
+                expensive("a card in hand each player may put onto the battlefield", SelectionCount.upTo(1),
+                        eachPlayerMayPut(), 1),
+                expensive("an auctioned card", SelectionCount.exactly(1),
+                        new CardChoiceContext.AuctionPick(AI, List.of(), List.of(AI)), 1),
+                expensive("cards in hand to put on the library", SelectionCount.exactly(2),
+                        new CardChoiceContext.PutOnLibrary(HandToLibraryPlacement.TOP), 2),
+                expensive("cards in hand to swap for the top of the library", SelectionCount.upTo(3),
+                        forEffect(new ScrollRackEffect()), 1));
     }
 
-    private static Arguments expensive(String description, Function<List<Card>, PendingInteraction> prompt,
+    private static CardChoiceContext forEffect(CardEffect effect) {
+        return new CardChoiceContext.ForEffect(effect);
+    }
+
+    private static CardChoiceContext eachPlayerMayPut() {
+        return new CardChoiceContext.EachPlayerMayPut(List.of(), List.of(),
+                EachPlayerMayPutCardFromHandToBattlefieldEffect.showAndTell(), "Source", false, null);
+    }
+
+    private static Arguments expensive(String description, SelectionCount count, CardChoiceContext context,
                                        int chosen) {
-        return Arguments.of(Named.of(description, prompt), chosen);
-    }
-
-    private static List<UUID> ids(List<Card> cards) {
-        return cards.stream().map(Card::getId).toList();
+        return Arguments.of(Named.of(description, context), count, chosen);
     }
 
     private static PendingInteraction upTo(int max, CardChoiceContext context) {
@@ -160,7 +168,6 @@ class CardPromptAiAnswersTest {
     void answers(PendingInteraction interaction, int chosen) throws Exception {
         AiGameActions gameActions = mock(AiGameActions.class);
         GameData gameData = new GameData(UUID.randomUUID(), "test", AI, "AI");
-        gameData.playerHands.put(AI, CARDS);
 
         AiInteractionStrategies.forInteraction(interaction).answer(interaction,
                 new AiInteractionContext(gameData, gameData.id, AI, mock(GameQueryService.class), gameActions));
@@ -173,7 +180,7 @@ class CardPromptAiAnswersTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("mostExpensivePrompts")
     @DisplayName("The AI answers prompts for a valuable card with the cards of the highest mana value")
-    void answersWithTheMostExpensive(Function<List<Card>, PendingInteraction> prompt, int chosen) throws Exception {
+    void answersWithTheMostExpensive(CardChoiceContext context, SelectionCount count, int chosen) throws Exception {
         AiGameActions gameActions = mock(AiGameActions.class);
         GameData gameData = new GameData(UUID.randomUUID(), "test", AI, "AI");
         List<Card> cards = Stream.of("{1}", "{5}", "{3}").map(cost -> {
@@ -181,9 +188,7 @@ class CardPromptAiAnswersTest {
             card.setManaCost(cost);
             return card;
         }).toList();
-        gameData.playerHands.put(AI, cards);
-        gameData.playerHands.put(OPPONENT, cards);
-        PendingInteraction interaction = prompt.apply(cards);
+        PendingInteraction interaction = new PendingInteraction.CardPick(AI, cards, count, TEXT, context);
 
         AiInteractionStrategies.forInteraction(interaction).answer(interaction,
                 new AiInteractionContext(gameData, gameData.id, AI, mock(GameQueryService.class), gameActions));
@@ -199,13 +204,41 @@ class CardPromptAiAnswersTest {
         GameData gameData = new GameData(UUID.randomUUID(), "test", AI, "AI");
         gameData.playerGraveyards.put(AI, List.of(CARDS.get(1)));
         gameData.playerHands.put(AI, List.of(CARDS.get(2)));
-        PendingInteraction interaction = new PendingInteraction.AttachAurasChoice(
-                AI, IDS, SOURCE, "Source", Integer.MAX_VALUE, false);
+        PendingInteraction interaction = upTo(3, forEffect(new AttachAurasToSourceEffect()));
 
         AiInteractionStrategies.forInteraction(interaction).answer(interaction,
                 new AiInteractionContext(gameData, gameData.id, AI, mock(GameQueryService.class), gameActions));
 
         verify(gameActions).answerInteraction(new InteractionAnswer.CardsChosen(IDS.subList(1, 3)));
+    }
+
+    @Test
+    @DisplayName("The AI attaches no more of its own cards than it may choose")
+    void attachesNoMoreThanAllowed() throws Exception {
+        AiGameActions gameActions = mock(AiGameActions.class);
+        GameData gameData = new GameData(UUID.randomUUID(), "test", AI, "AI");
+        gameData.playerHands.put(AI, CARDS);
+        PendingInteraction interaction = upTo(1, forEffect(new AttachAurasToSourceEffect(false, 1)));
+
+        AiInteractionStrategies.forInteraction(interaction).answer(interaction,
+                new AiInteractionContext(gameData, gameData.id, AI, mock(GameQueryService.class), gameActions));
+
+        verify(gameActions).answerInteraction(new InteractionAnswer.CardsChosen(IDS.subList(0, 1)));
+    }
+
+    @Test
+    @DisplayName("The AI declines a choice of exactly two cards or none when only one is offered")
+    void declinesWhenTooFewAreOffered() throws Exception {
+        AiGameActions gameActions = mock(AiGameActions.class);
+        GameData gameData = new GameData(UUID.randomUUID(), "test", AI, "AI");
+        PendingInteraction interaction = new PendingInteraction.CardPick(AI, CARDS.subList(0, 1),
+                SelectionCount.exactlyOrNone(2), TEXT,
+                forEffect(new PutTwoOpponentOwnedExiledCardsIntoGraveyardEffect()));
+
+        AiInteractionStrategies.forInteraction(interaction).answer(interaction,
+                new AiInteractionContext(gameData, gameData.id, AI, mock(GameQueryService.class), gameActions));
+
+        verify(gameActions).answerInteraction(new InteractionAnswer.CardsChosen(List.of()));
     }
 
     @Test

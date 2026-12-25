@@ -44,7 +44,7 @@ class DreamCacheTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId()))
                 .containsExactly(library.get(0), library.get(1), library.get(2));
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
     }
 
     @Test
@@ -54,9 +54,9 @@ class DreamCacheTest extends BaseCardTest {
         castDreamCache(library);
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOfSatisfying(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class, choice -> {
-                    assertThat(choice.minCount()).isEqualTo(2);
-                    assertThat(choice.maxCount()).isEqualTo(2);
+                .isInstanceOfSatisfying(PendingInteraction.CardPick.class, choice -> {
+                    assertThat(choice.count().min()).isEqualTo(2);
+                    assertThat(choice.count().max()).isEqualTo(2);
                 });
     }
 
@@ -165,7 +165,7 @@ class DreamCacheTest extends BaseCardTest {
                 List.of(library.get(0).getId(), library.get(0).getId())))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         assertThat(gd.playerHands.get(player1.getId()))
                 .containsExactly(library.get(0), library.get(1), library.get(2));
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(library.get(3), library.get(4));

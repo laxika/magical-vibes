@@ -1,15 +1,19 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.AttachAurasToSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
@@ -17,15 +21,14 @@ import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryServic
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
-import com.github.laxika.magicalvibes.service.input.PlayerInputService;
+import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
+import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -39,11 +42,11 @@ import java.util.UUID;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class AttachAurasToSourceEffectHandler implements NormalEffectHandlerBean {
+public class AttachAurasToSourceEffectHandler implements ChosenCardsEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
-    private final PlayerInputService playerInputService;
+    private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final AuraAttachmentService auraAttachmentService;
     private final BattlefieldEntryService battlefieldEntryService;
     private final BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
@@ -67,9 +70,9 @@ public class AttachAurasToSourceEffectHandler implements NormalEffectHandlerBean
         }
 
         UUID controllerId = entry.getControllerId();
-        List<UUID> choosableIds = choosableAttachmentCardIds(gameData, host, controllerId,
+        List<Card> choosable = choosableAttachments(gameData, host, controllerId,
                 auraEffect.includeBattlefield(), auraEffect.includeEquipment());
-        if (choosableIds.isEmpty()) {
+        if (choosable.isEmpty()) {
             gameLogService.append(gameData,
                     GameLog.cardThen(entry.getCard(), " has no "
                             + (auraEffect.includeEquipment() ? "Auras or Equipment" : "Auras")
@@ -77,9 +80,18 @@ public class AttachAurasToSourceEffectHandler implements NormalEffectHandlerBean
             return;
         }
 
-        playerInputService.beginAttachAurasChoice(gameData, new PendingInteraction.AttachAurasChoice(
-                controllerId, choosableIds, hostId, entry.getCard().getName(),
-                auraEffect.maxCount(), auraEffect.includeEquipment()));
+        interactionHandlerRegistry.begin(gameData, PendingInteraction.CardPick.upTo(auraEffect.maxCount(), controllerId,
+                choosable, prompt(gameData, entry, auraEffect, choosable.size()),
+                new CardChoiceContext.ForEffect(new AttachAurasToSourceEffect(auraEffect.includeBattlefield(),
+                        auraEffect.maxCount(), auraEffect.includeEquipment(), hostId))));
+    }
+
+    private static GameText prompt(GameData gameData, StackEntry entry, AttachAurasToSourceEffect effect, int offered) {
+        String what = Math.min(effect.maxCount(), offered) == 1
+                ? "Choose " + (effect.includeEquipment() ? "an Aura or Equipment" : "an Aura")
+                : "Choose any number of " + (effect.includeEquipment() ? "Auras or Equipment" : "Auras");
+        return GameText.builder().text(what + " to attach to ").ref(FaceDownVisibility.ref(gameData, entry))
+                .text(".").build();
     }
 
     /**
@@ -88,21 +100,20 @@ public class AttachAurasToSourceEffectHandler implements NormalEffectHandlerBean
      * instruction (CR 608.2f), so each is judged before any moves: protection one of them grants the
      * host doesn't stop another.
      */
-    public void completeChoice(GameData gameData, List<UUID> chosenCardIds,
-            PendingInteraction.AttachAurasChoice interaction) {
-        Permanent host = gameQueryService.findPermanentById(gameData, interaction.hostPermanentId());
-        if (host == null && !interaction.includeEquipment()) {
-            return;
+    @Override
+    public Epilogue completeCards(GameData gameData, StackEntry entry, Player player, CardEffect effect,
+                                  List<Card> cards) {
+        AttachAurasToSourceEffect auraEffect = (AttachAurasToSourceEffect) effect;
+        Permanent host = gameQueryService.findPermanentById(gameData, auraEffect.hostPermanentId());
+        if (host == null && !auraEffect.includeEquipment()) {
+            return Epilogue.FINISH;
         }
 
-        Set<UUID> chosen = new LinkedHashSet<>(chosenCardIds);
-        UUID controllerId = interaction.playerId();
+        UUID controllerId = player.getId();
         List<EquipSupport.Attachment> reattached = new ArrayList<>();
         List<UUID> enteringIds = new ArrayList<>();
-        for (UUID cardId : interaction.validCardIds()) {
-            if (!chosen.contains(cardId)) {
-                continue;
-            }
+        for (Card card : cards) {
+            UUID cardId = card.getId();
             Permanent attachment = findAttachmentPermanent(gameData, cardId);
             if (attachment == null) {
                 if (canEnterAttached(gameData, host, controllerId, cardId)) {
@@ -136,12 +147,13 @@ public class AttachAurasToSourceEffectHandler implements NormalEffectHandlerBean
             creatureControlService.recomputeControl(gameData, host);
         }
         battlefieldEntryBatchSupport.processEntries(gameData, entered);
+        return Epilogue.FINISH;
     }
 
-    /** Card ids that could attach to the host, in battlefield, graveyard and hand order. */
-    private List<UUID> choosableAttachmentCardIds(GameData gameData, Permanent host, UUID controllerId,
+    /** The cards that could attach to the host, in battlefield, graveyard and hand order. */
+    private List<Card> choosableAttachments(GameData gameData, Permanent host, UUID controllerId,
             boolean includeBattlefield, boolean includeEquipment) {
-        List<UUID> ids = new ArrayList<>();
+        List<Card> choosable = new ArrayList<>();
         if (includeBattlefield && host != null) {
             gameData.forEachPermanent((playerId, permanent) -> {
                 if ((!permanent.getCard().isAura()
@@ -151,19 +163,20 @@ public class AttachAurasToSourceEffectHandler implements NormalEffectHandlerBean
                 }
                 UUID attachmentControllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
                 if (canAttach(gameData, permanent, attachmentControllerId, host)) {
-                    ids.add(permanent.getCard().getId());
+                    choosable.add(permanent.getCard());
                 }
             });
         }
         addEnchantableCards(gameData, host, controllerId,
-                gameData.playerGraveyards.getOrDefault(controllerId, List.of()), Zone.GRAVEYARD, ids, includeEquipment);
+                gameData.playerGraveyards.getOrDefault(controllerId, List.of()), Zone.GRAVEYARD, choosable,
+                includeEquipment);
         addEnchantableCards(gameData, host, controllerId,
-                gameData.playerHands.getOrDefault(controllerId, List.of()), Zone.HAND, ids, includeEquipment);
-        return ids;
+                gameData.playerHands.getOrDefault(controllerId, List.of()), Zone.HAND, choosable, includeEquipment);
+        return choosable;
     }
 
     private void addEnchantableCards(GameData gameData, Permanent host, UUID controllerId,
-            List<Card> cards, Zone origin, List<UUID> ids, boolean includeEquipment) {
+            List<Card> cards, Zone origin, List<Card> choosable, boolean includeEquipment) {
         for (Card card : cards) {
             if (gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, origin)) {
                 continue;
@@ -171,7 +184,7 @@ public class AttachAurasToSourceEffectHandler implements NormalEffectHandlerBean
             if ((host != null && card.isAura() && auraAttachmentService.canEnchant(gameData, card, controllerId, host))
                     || (includeEquipment && isEquipment(card)
                     && (host == null || equipSupport.canAttachEquipment(gameData, new Permanent(card), host)))) {
-                ids.add(card.getId());
+                choosable.add(card);
             }
         }
     }

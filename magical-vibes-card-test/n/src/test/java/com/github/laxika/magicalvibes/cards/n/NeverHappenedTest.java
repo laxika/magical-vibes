@@ -33,7 +33,7 @@ class NeverHappenedTest extends BaseCardTest {
         castNeverHappened();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.ExileNonlandCardFromTargetHandOrGraveyardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(graveyardCard.getId()));
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(graveyardCard);

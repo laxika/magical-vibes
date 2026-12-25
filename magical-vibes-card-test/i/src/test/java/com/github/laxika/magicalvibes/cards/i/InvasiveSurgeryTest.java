@@ -70,7 +70,7 @@ class InvasiveSurgeryTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, target.getId());
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.MultiZoneExileChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         List<UUID> matchingIds = Stream.of(
                         gd.playerGraveyards.get(player1.getId()),
                         gd.playerHands.get(player1.getId()),
@@ -130,7 +130,7 @@ class InvasiveSurgeryTest extends BaseCardTest {
 
         GameData gd = harness.getGameData();
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.MultiZoneExileChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player2, List.of());
 
         assertThat(gd.stack).isEmpty();

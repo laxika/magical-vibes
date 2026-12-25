@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.event;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -16,7 +17,6 @@ import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.LookDestination;
-import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.rules.CastHistory;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.networking.message.AttackTarget;
@@ -101,10 +101,6 @@ public class InteractionPromptProjectionRegistry {
                 this::projectPutCardExiledWithSourceIntoGraveyardCostChoice);
         register(PendingInteraction.PutOpponentOwnedExiledCardIntoGraveyardCostChoice.class,
                 this::projectPutOpponentOwnedExiledCardIntoGraveyardCostChoice);
-        register(PendingInteraction.BrilliantUltimatumPileSeparationChoice.class,
-                this::projectBrilliantUltimatumPileSeparationChoice);
-        register(PendingInteraction.EachPlayerMayPutCardFromHandChoice.class,
-                this::projectEachPlayerMayPutCardFromHandChoice);
         registerForRecipient(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class,
                 this::projectRevealAnyNumberOfCardsFromHandChoice);
         register(PendingInteraction.DoomsdayChoice.class, this::projectDoomsdayChoice);
@@ -122,30 +118,11 @@ public class InteractionPromptProjectionRegistry {
                 this::projectVerdantMasterySearchChoice);
         register(PendingInteraction.VerdantMasteryLandChoice.class,
                 this::projectVerdantMasteryLandChoice);
-        register(PendingInteraction.PermanentAuctionChoice.class, this::projectPermanentAuctionChoice);
         registerForRecipient(PendingInteraction.LifeBidChoice.class, this::projectLifeBidChoice);
-        register(PendingInteraction.ExileNonlandCardFromTargetHandOrGraveyardChoice.class,
-                this::projectExileNonlandCardFromTargetHandOrGraveyardChoice);
-        register(PendingInteraction.MultiZoneExileChoice.class, this::projectMultiZoneExileChoice);
-        register(PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice.class,
-                this::projectPutUpToCardsFromHandOntoBattlefieldChoice);
-        register(PendingInteraction.PutCardFromHandOrGraveyardChoice.class,
-                this::projectPutCardFromHandOrGraveyardChoice);
-        register(PendingInteraction.WerewhatOnEnterChoice.class,
-                this::projectWerewhatOnEnterChoice);
-        register(PendingInteraction.ArtifactPermanentOrGraveyardCardChoice.class,
-                this::projectArtifactPermanentOrGraveyardCardChoice);
-        register(PendingInteraction.BeholdChoice.class, this::projectBeholdChoice);
-        register(PendingInteraction.PerpetualCreatureCardOrPermanentChoice.class,
-                this::projectPerpetualCreatureCardOrPermanentChoice);
-        register(PendingInteraction.AttachAurasChoice.class, this::projectAttachAurasChoice);
-        register(PendingInteraction.ReturnAurasFromGraveyardChoice.class,
-                this::projectReturnAurasFromGraveyardChoice);
         registerForRecipient(PendingInteraction.MultiPermanentChoice.class, this::projectMultiPermanentChoice);
         registerForRecipient(PendingInteraction.MultiGraveyardChoice.class, this::projectMultiGraveyardChoice);
         register(PendingInteraction.CommanderReturnChoice.class, (game, choice) -> InteractionPromptMessage.acceptDecline(
                 "Return " + choice.card().getName() + " from " + choice.fromZone().name().toLowerCase() + " to the command zone?", true, null));
-        register(PendingInteraction.CommandZoneCardChoice.class, this::projectCommandZoneCardChoice);
         register(PendingInteraction.RemoveTimeCounterCostChoice.class,
                 this::projectRemoveTimeCounterCostChoice);
         registerForRecipient(PendingInteraction.ColorChoice.class, this::projectColorChoice);
@@ -164,8 +141,6 @@ public class InteractionPromptProjectionRegistry {
                 this::projectActivatedAbilityGraveyardLibraryCostChoice);
         register(PendingInteraction.HandCardChoice.class,
                 (gameData, interaction) -> projectHandChoice(interaction, interaction.prompt(), true));
-        register(PendingInteraction.PerpetualHandOrGraveyardCardChoice.class,
-                this::projectPerpetualHandOrGraveyardCardChoice);
         registerForRecipient(PendingInteraction.HandCardPick.class, this::projectHandCardPick);
         registerForRecipient(PendingInteraction.CardPick.class, this::projectCardPick);
         registerForRecipient(PendingInteraction.TargetedHandCardChoice.class,
@@ -180,19 +155,10 @@ public class InteractionPromptProjectionRegistry {
                 (gameData, interaction) -> projectHandChoice(interaction, interaction.prompt(), false));
         register(PendingInteraction.DiscardCostChoice.class,
                 (gameData, interaction) -> projectHandChoice(interaction, interaction.prompt(), false));
-        register(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class,
-                this::projectPutCardsFromHandOnLibraryCardChoice);
         register(PendingInteraction.LibrarySearchDestinationChoice.class,
                 this::projectLibrarySearchDestinationChoice);
-        register(PendingInteraction.SylvanLibraryChoice.class, this::projectSylvanLibraryChoice);
         register(PendingInteraction.LibraryRevealChoice.class, this::projectLibraryRevealChoice);
         registerForRecipient(PendingInteraction.LibrarySearch.class, this::projectLibrarySearch);
-        register(PendingInteraction.ExchangeOutsideGameCardChoice.class,
-                this::projectExchangeOutsideGameCardChoice);
-        register(PendingInteraction.OpponentOwnedExiledCardToGraveyardChoice.class,
-                this::projectOpponentOwnedExiledCardToGraveyardChoice);
-        register(PendingInteraction.TwoOpponentOwnedExiledCardsToGraveyardChoice.class,
-                this::projectTwoOpponentOwnedExiledCardsToGraveyardChoice);
         registerForRecipient(PendingInteraction.PermanentChoice.class, this::projectPermanentChoice);
         register(PendingInteraction.MaySearchLibraryChoice.class, this::projectMaySearchLibraryChoice);
         register(PendingInteraction.AttackerDeclaration.class, this::projectAttackerDeclaration);
@@ -430,35 +396,6 @@ public class InteractionPromptProjectionRegistry {
                 "Choose a card an opponent owns from exile to put into that player's graveyard as an activation cost.");
     }
 
-    private InteractionPromptMessage projectBrilliantUltimatumPileSeparationChoice(
-            GameData gameData,
-            PendingInteraction.BrilliantUltimatumPileSeparationChoice interaction) {
-        return InteractionPromptMessage.multiCardPick(
-                interaction.validCardIds(),
-                exiledCardViews(gameData, interaction.decidingPlayerId(), interaction.validCardIds()),
-                interaction.validCardIds().size(),
-                "Separate the exiled cards into two piles. Select cards for Pile 1 "
-                        + "(unselected form Pile 2).");
-    }
-
-    private InteractionPromptMessage projectEachPlayerMayPutCardFromHandChoice(
-            GameData gameData, PendingInteraction.EachPlayerMayPutCardFromHandChoice interaction) {
-        List<Card> hand = gameData.playerHands.get(interaction.playerId());
-        List<CardView> cardViews = hand == null ? List.of() : hand.stream()
-                .filter(card -> interaction.validCardIds().contains(card.getId()))
-                .map(card -> cardView(gameData, card))
-                .toList();
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()), cardViews,
-                interaction.anyNumber() && !interaction.repeatUntilNoOne()
-                        ? interaction.validCardIds().size() : 1,
-                interaction.anyNumber() && !interaction.repeatUntilNoOne()
-                        ? "You may put any number of " + interaction.label()
-                                + " cards from your hand onto the battlefield."
-                        : "You may put an " + interaction.label()
-                                + " card from your hand onto the battlefield.");
-    }
-
     /**
      * The reveal as {@code recipientId} reads it: the permanent or card it is for is named only to a recipient who may
      * look at it (CR 708.5, 708.6).
@@ -629,16 +566,6 @@ public class InteractionPromptProjectionRegistry {
                 "Choose two basic land cards to put onto the battlefield tapped under your control.");
     }
 
-    private InteractionPromptMessage projectPermanentAuctionChoice(
-            GameData gameData, PendingInteraction.PermanentAuctionChoice interaction) {
-        return InteractionPromptMessage.multiCardPick(
-                interaction.validCardIds(),
-                cardViews(gameData, interaction.offeredCards()),
-                1,
-                "Choose one of the auctioned cards to put onto the battlefield tapped under "
-                        + "your control.");
-    }
-
     /**
      * A life bid, naming the prize as the recipient may see it: the creature (a face-down one by its description) or
      * the spell (a face-down one unnamed) the bidding is for, else the card.
@@ -685,186 +612,6 @@ public class InteractionPromptProjectionRegistry {
                 cardName);
     }
 
-    private InteractionPromptMessage projectMultiZoneExileChoice(
-            GameData gameData, PendingInteraction.MultiZoneExileChoice interaction) {
-        UUID targetPlayerId = interaction.targetPlayerId();
-        String prompt = "Choose any number of cards named \"" + interaction.cardName() + "\" to exile.";
-        var searched = interaction.searchedZones();
-        if (!searched.zones().isEmpty()) {
-            // A search looks at every card in the searched zones, and at no other (CR 701.23a). Each card view is
-            // paired with its id when it can be chosen and with null when it is only shown.
-            List<CardView> searchedViews = new ArrayList<>();
-            List<UUID> pickableIds = new ArrayList<>();
-            List<List<Card>> shown = new ArrayList<>();
-            if (searched.zones().contains(Zone.HAND)) {
-                shown.add(gameData.playerHands.getOrDefault(targetPlayerId, List.of()));
-            }
-            if (searched.zones().contains(Zone.GRAVEYARD)) {
-                shown.add(gameData.playerGraveyards.getOrDefault(targetPlayerId, List.of()));
-            }
-            if (searched.zones().contains(Zone.LIBRARY)) {
-                List<Card> library = gameData.playerDecks.getOrDefault(targetPlayerId, List.of());
-                shown.add(library.subList(0, Math.min(searched.libraryTopCards(), library.size())));
-            }
-            for (List<Card> zone : shown) {
-                for (Card card : zone) {
-                    searchedViews.add(cardView(gameData, card));
-                    pickableIds.add(interaction.validCardIds().contains(card.getId()) ? card.getId() : null);
-                }
-            }
-            return InteractionPromptMessage.multiCardPick(pickableIds, searchedViews, interaction.maxCount(), prompt);
-        }
-        List<CardView> cardViews = new ArrayList<>();
-        addMatchingCardViews(
-                gameData, cardViews,
-                gameData.playerHands.getOrDefault(targetPlayerId, List.of()),
-                interaction.validCardIds());
-        addMatchingCardViews(
-                gameData, cardViews,
-                gameData.playerGraveyards.getOrDefault(targetPlayerId, List.of()),
-                interaction.validCardIds());
-        addMatchingCardViews(
-                gameData, cardViews,
-                gameData.playerDecks.getOrDefault(targetPlayerId, List.of()),
-                interaction.validCardIds());
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()), cardViews, interaction.maxCount(), prompt);
-    }
-
-    private InteractionPromptMessage projectPutUpToCardsFromHandOntoBattlefieldChoice(
-            GameData gameData, PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice interaction) {
-        List<Card> hand = gameData.playerHands.get(interaction.playerId());
-        List<CardView> cardViews = hand == null ? List.of() : hand.stream()
-                .filter(card -> interaction.validCardIds().contains(card.getId()))
-                .map(card -> cardView(gameData, card))
-                .toList();
-        if (interaction.includeGraveyard()) {
-            cardViews = new ArrayList<>(cardViews);
-            addMatchingCardViews(gameData, cardViews,
-                    gameData.playerGraveyards.getOrDefault(interaction.playerId(), List.of()),
-                    interaction.validCardIds());
-        }
-        String zoneDescription = interaction.includeGraveyard()
-                ? "from your hand and/or graveyard" : "from your hand";
-        String tappedDescription = interaction.enterTapped() ? " tapped" : "";
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()), cardViews, interaction.maxCount(),
-                "Choose up to " + interaction.maxCount()
-                        + " permanent cards " + zoneDescription + " to put onto the battlefield"
-                        + tappedDescription + ".");
-    }
-
-    private InteractionPromptMessage projectPutCardFromHandOrGraveyardChoice(
-            GameData gameData, PendingInteraction.PutCardFromHandOrGraveyardChoice interaction) {
-        List<CardView> cardViews = new ArrayList<>();
-        addMatchingCardViews(gameData, cardViews,
-                gameData.playerHands.getOrDefault(interaction.playerId(), List.of()),
-                interaction.validCardIds());
-        addMatchingCardViews(gameData, cardViews,
-                gameData.playerGraveyards.getOrDefault(interaction.playerId(), List.of()),
-                interaction.validCardIds());
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()), cardViews, 1,
-                "Choose up to one " + interaction.label()
-                        + " card from your hand or graveyard to put onto the battlefield.");
-    }
-
-    private InteractionPromptMessage projectWerewhatOnEnterChoice(
-            GameData gameData, PendingInteraction.WerewhatOnEnterChoice interaction) {
-        List<CardView> cardViews = new ArrayList<>();
-        addMatchingCardViews(gameData, cardViews,
-                gameData.playerHands.getOrDefault(interaction.playerId(), List.of()),
-                interaction.validCardIds());
-        addMatchingCardViews(gameData, cardViews,
-                gameData.playerGraveyards.getOrDefault(interaction.playerId(), List.of()),
-                interaction.validCardIds());
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()), cardViews, 1,
-                "Choose up to one creature card from your hand or graveyard to exile.");
-    }
-
-    private InteractionPromptMessage projectExileNonlandCardFromTargetHandOrGraveyardChoice(
-            GameData gameData, PendingInteraction.ExileNonlandCardFromTargetHandOrGraveyardChoice interaction) {
-        UUID targetPlayerId = interaction.targetPlayerId();
-        List<CardView> cardViews = new ArrayList<>();
-        addMatchingCardViews(gameData, cardViews,
-                gameData.playerHands.getOrDefault(targetPlayerId, List.of()), interaction.validCardIds());
-        addMatchingCardViews(gameData, cardViews,
-                gameData.playerGraveyards.getOrDefault(targetPlayerId, List.of()), interaction.validCardIds());
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()), cardViews, 1,
-                "Choose a card from that player's hand or graveyard to exile.");
-    }
-
-    private InteractionPromptMessage projectArtifactPermanentOrGraveyardCardChoice(
-            GameData gameData, PendingInteraction.ArtifactPermanentOrGraveyardCardChoice interaction) {
-        UUID playerId = interaction.playerId();
-        List<CardView> cardViews = new ArrayList<>();
-        addMatchingCardViews(gameData, cardViews,
-                gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                        .map(Permanent::getCard).toList(), interaction.validCardIds());
-        addMatchingCardViews(gameData, cardViews,
-                gameData.playerGraveyards.getOrDefault(playerId, List.of()), interaction.validCardIds());
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()), cardViews, 1, interaction.prompt());
-    }
-
-    private InteractionPromptMessage projectBeholdChoice(
-            GameData gameData, PendingInteraction.BeholdChoice interaction) {
-        UUID playerId = interaction.playerId();
-        List<CardView> cardViews = new ArrayList<>();
-        addMatchingCardViews(gameData, cardViews,
-                gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                        .map(Permanent::getCard).toList(), interaction.validCardIds());
-        addMatchingCardViews(gameData, cardViews,
-                gameData.playerHands.getOrDefault(playerId, List.of()), interaction.validCardIds());
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()), cardViews, 1, interaction.prompt());
-    }
-
-    private InteractionPromptMessage projectPerpetualCreatureCardOrPermanentChoice(
-            GameData gameData, PendingInteraction.PerpetualCreatureCardOrPermanentChoice interaction) {
-        UUID playerId = interaction.playerId();
-        List<CardView> cardViews = new ArrayList<>();
-        addMatchingCardViews(gameData, cardViews,
-                gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                        .map(Permanent::getCard).toList(), interaction.validCardIds());
-        addMatchingCardViews(gameData, cardViews,
-                gameData.playerHands.getOrDefault(playerId, List.of()), interaction.validCardIds());
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()), cardViews, 1, 1, interaction.prompt());
-    }
-
-    private InteractionPromptMessage projectAttachAurasChoice(
-            GameData gameData, PendingInteraction.AttachAurasChoice interaction) {
-        UUID playerId = interaction.playerId();
-        List<CardView> cardViews = new ArrayList<>();
-        List<Card> battlefieldCards = new ArrayList<>();
-        gameData.forEachPermanent((owner, permanent) -> battlefieldCards.add(permanent.getCard()));
-        addMatchingCardViews(gameData, cardViews, battlefieldCards, interaction.validCardIds());
-        addMatchingCardViews(gameData, cardViews,
-                gameData.playerGraveyards.getOrDefault(playerId, List.of()), interaction.validCardIds());
-        addMatchingCardViews(gameData, cardViews,
-                gameData.playerHands.getOrDefault(playerId, List.of()), interaction.validCardIds());
-        addMatchingCardViews(gameData, cardViews,
-                gameData.playerDecks.getOrDefault(playerId, List.of()), interaction.validCardIds());
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()), cardViews, interaction.maxCount(),
-                interaction.maxCount() == 1
-                        ? "Choose " + (interaction.includeEquipment() ? "an Aura or Equipment" : "an Aura")
-                        + " to attach to " + interaction.sourceName() + "."
-                        : "Choose any number of "
-                        + (interaction.includeEquipment() ? "Auras or Equipment" : "Auras")
-                        + " to attach to " + interaction.sourceName() + ".");
-    }
-
-    private InteractionPromptMessage projectReturnAurasFromGraveyardChoice(
-            GameData gameData, PendingInteraction.ReturnAurasFromGraveyardChoice interaction) {
-        return InteractionPromptMessage.multiCardPick(
-                interaction.validCardIds(), cardViews(gameData, interaction.cards()), interaction.validCardIds().size(),
-                "Choose any number of Auras to return attached to creatures you control.");
-    }
-
     /**
      * The selection as {@code recipientId} reads it: its prompt rendered for that player, so a face-down object it
      * names is named only to a recipient who may look at it (CR 708.5, 708.6).
@@ -887,17 +634,6 @@ public class InteractionPromptProjectionRegistry {
                         .map(card -> exiledCardView(gameData, interaction.decidingPlayerId(), card)).toList(),
                 interaction.maxCount(),
                 renderFor(interaction.prompt(), recipientId));
-    }
-
-    private InteractionPromptMessage projectCommandZoneCardChoice(
-            GameData gameData, PendingInteraction.CommandZoneCardChoice interaction) {
-        List<Card> commandZone = gameData.playerCommandZones
-                .getOrDefault(interaction.playerId(), List.of())
-                .stream()
-                .filter(card -> interaction.validCardIds().contains(card.getId()))
-                .toList();
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()), cardViews(gameData, commandZone), 1, interaction.prompt());
     }
 
     private InteractionPromptMessage projectRemoveTimeCounterCostChoice(
@@ -1070,35 +806,6 @@ public class InteractionPromptProjectionRegistry {
                 interaction.validIndices(), prompt, declinable);
     }
 
-    private InteractionPromptMessage projectPerpetualHandOrGraveyardCardChoice(
-            GameData gameData, PendingInteraction.PerpetualHandOrGraveyardCardChoice interaction) {
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()), cardViews(gameData, interaction.cards()), 1, 1,
-                interaction.prompt());
-    }
-
-    private InteractionPromptMessage projectPutCardsFromHandOnLibraryCardChoice(
-            GameData gameData,
-            PendingInteraction.PutCardsFromHandOnLibraryCardChoice interaction) {
-        String destination = switch (interaction.placement()) {
-            case TOP -> "top of";
-            case BOTTOM -> "the bottom of";
-            case PLAYER_CHOICE -> "top or bottom of";
-        };
-        String prompt;
-        if (interaction.swapWithLibraryTop()) {
-            prompt = "Choose any number of cards to exile face down and swap for the top of your library.";
-        } else {
-            prompt = "Choose " + interaction.maxCount() + " card(s) to put on " + destination
-                    + " your library.";
-        }
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()),
-                cardViews(gameData, interaction.cards()),
-                interaction.maxCount(),
-                prompt);
-    }
-
     private InteractionPromptMessage projectLibrarySearchDestinationChoice(
             GameData gameData,
             PendingInteraction.LibrarySearchDestinationChoice interaction) {
@@ -1108,29 +815,6 @@ public class InteractionPromptProjectionRegistry {
                         ? "Put " + interaction.card().getName() + " into your hand or onto the battlefield tapped?"
                         : "Put " + interaction.card().getName() + " into your hand or graveyard?",
                 false);
-    }
-
-    private InteractionPromptMessage projectSylvanLibraryChoice(
-            GameData gameData, PendingInteraction.SylvanLibraryChoice interaction) {
-        List<Card> hand = gameData.playerHands.getOrDefault(interaction.playerId(), List.of());
-        Map<UUID, Card> handById = hand.stream()
-                .collect(Collectors.toMap(Card::getId, Function.identity(), (left, right) -> left));
-        List<UUID> validIds = interaction.drawnThisTurnCardIds().stream()
-                .filter(handById::containsKey)
-                .toList();
-        List<CardView> cardViews = validIds.stream()
-                .map(handById::get)
-                .map(card -> cardView(gameData, card))
-                .toList();
-        return InteractionPromptMessage.multiCardPick(
-                validIds,
-                cardViews,
-                interaction.resolveCount(),
-                "Choose " + (interaction.minimumToTop() == 0 ? "up to "
-                                : interaction.minimumToTop() == interaction.resolveCount() ? ""
-                                : interaction.minimumToTop() + " to ")
-                        + interaction.resolveCount() + " card(s) drawn this turn to put on top of your library. You pay 4 life "
-                        + "for each of the " + interaction.resolveCount() + " you don't put back.");
     }
 
     private InteractionPromptMessage projectLibraryRevealChoice(
@@ -1162,36 +846,6 @@ public class InteractionPromptProjectionRegistry {
                 cardViews(gameData, shown), offered.size(),
                 renderFor(interaction.messagePrompt(), recipientId),
                 interaction.messageCanFailToFind());
-    }
-
-    private InteractionPromptMessage projectExchangeOutsideGameCardChoice(
-            GameData gameData, PendingInteraction.ExchangeOutsideGameCardChoice interaction) {
-        String cardDescription = CardPredicateUtils.describeFilter(interaction.filter());
-        if (!cardDescription.endsWith("card")) {
-            cardDescription += " card";
-        }
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()), cardViews(gameData, interaction.cards()), 1,
-                "You may reveal a " + cardDescription
-                        + " you own from outside the game to exchange with a card in your hand.");
-    }
-
-    private InteractionPromptMessage projectOpponentOwnedExiledCardToGraveyardChoice(
-            GameData gameData, PendingInteraction.OpponentOwnedExiledCardToGraveyardChoice interaction) {
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()),
-                exiledCardViews(gameData, interaction.decidingPlayerId(), interaction.validCardIds()),
-                1,
-                "You may put a card an opponent owns from exile into that player's graveyard.");
-    }
-
-    private InteractionPromptMessage projectTwoOpponentOwnedExiledCardsToGraveyardChoice(
-            GameData gameData, PendingInteraction.TwoOpponentOwnedExiledCardsToGraveyardChoice interaction) {
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()),
-                exiledCardViews(gameData, interaction.decidingPlayerId(), interaction.validCardIds()),
-                2,
-                "You may put two cards your opponents own from exile into their owners' graveyards.");
     }
 
     /**
@@ -1331,9 +985,38 @@ public class InteractionPromptProjectionRegistry {
 
     private InteractionPromptMessage projectCardPick(
             GameData gameData, PendingInteraction.CardPick interaction, UUID recipientId) {
+        if (interaction.context() instanceof CardChoiceContext.ExileFoundCards search
+                && !search.searchedZones().zones().isEmpty()) {
+            return projectSearch(gameData, interaction, search, recipientId);
+        }
         return InteractionPromptMessage.multiCardPick(new ArrayList<>(interaction.validCardIds()),
                 interaction.cards().stream()
                         .map(card -> exiledCardView(gameData, interaction.decidingPlayerId(), card)).toList(),
+                interaction.count().max(), interaction.prompt().renderFor(recipientId));
+    }
+
+    /**
+     * A search looks at every card in the searched zones, and at no other (CR 701.23a): each card view is paired with
+     * its id when it can be chosen and with null when it is only shown.
+     */
+    private InteractionPromptMessage projectSearch(GameData gameData, PendingInteraction.CardPick interaction,
+                                                   CardChoiceContext.ExileFoundCards search, UUID recipientId) {
+        Set<Zone> zones = search.searchedZones().zones();
+        List<Card> shown = new ArrayList<>();
+        if (zones.contains(Zone.HAND)) {
+            shown.addAll(gameData.playerHands.getOrDefault(search.ownerId(), List.of()));
+        }
+        if (zones.contains(Zone.GRAVEYARD)) {
+            shown.addAll(gameData.playerGraveyards.getOrDefault(search.ownerId(), List.of()));
+        }
+        if (zones.contains(Zone.LIBRARY)) {
+            List<Card> library = gameData.playerDecks.getOrDefault(search.ownerId(), List.of());
+            shown.addAll(library.subList(0, Math.min(search.searchedZones().libraryTopCards(), library.size())));
+        }
+        List<UUID> offered = interaction.validCardIds();
+        List<UUID> pickableIds = new ArrayList<>();
+        shown.forEach(card -> pickableIds.add(offered.contains(card.getId()) ? card.getId() : null));
+        return InteractionPromptMessage.multiCardPick(pickableIds, cardViews(gameData, shown),
                 interaction.count().max(), interaction.prompt().renderFor(recipientId));
     }
 

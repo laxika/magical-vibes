@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CardPileDisposition;
 import com.github.laxika.magicalvibes.model.ChosenOpponentFollowUp;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -10,6 +11,7 @@ import com.github.laxika.magicalvibes.model.PendingPileSeparation;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.BrilliantUltimatumEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import java.util.ArrayList;
@@ -96,7 +98,9 @@ public class BrilliantUltimatumEffectHandler implements NormalEffectHandlerBean,
 
         interactionHandlerRegistry.begin(
                 gameData,
-                new PendingInteraction.BrilliantUltimatumPileSeparationChoice(
-                        opponentId, piles.exiledCards().stream().map(Card::getId).toList()));
+                PendingInteraction.CardPick.upTo(piles.exiledCards().size(), opponentId, piles.exiledCards(),
+                        GameText.plain("Separate the exiled cards into two piles. Select cards for Pile 1 "
+                                + "(unselected form Pile 2)."),
+                        new CardChoiceContext.SeparateIntoPiles()));
     }
 }

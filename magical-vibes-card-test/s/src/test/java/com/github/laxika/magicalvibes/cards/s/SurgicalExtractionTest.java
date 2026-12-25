@@ -159,7 +159,7 @@ class SurgicalExtractionTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, bears1.getId());
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiZoneExileChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
     }
 
     @Test

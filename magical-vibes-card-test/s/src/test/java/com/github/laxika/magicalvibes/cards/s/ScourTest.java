@@ -37,7 +37,7 @@ class ScourTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(com.github.laxika.magicalvibes.model.PendingInteraction.MultiZoneExileChoice.class);
+                .isInstanceOf(com.github.laxika.magicalvibes.model.PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.getPlayerExiledCards(player2.getId()))

@@ -46,7 +46,7 @@ class ShimianSpecterTest extends BaseCardTest {
         resolveCombatAndTrigger();
         chooseFromRevealedHand("Augur of Skulls");
         // CR 701.23b: hidden-zone copies are found by choice, so the controller picks every remaining copy.
-        var remainingCopies = gd.interaction.activeInteraction(PendingInteraction.MultiZoneExileChoice.class);
+        var remainingCopies = gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(remainingCopies).isNotNull();
         harness.handleMultipleCardsChosen(player1, remainingCopies.validCardIds());
 

@@ -74,7 +74,7 @@ class UnmooredEgoTest extends BaseCardTest {
                 graveyardHawk2.getId(), graveyardHawk3.getId());
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, fiveCards))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Choose at most 4 cards");
+                .hasMessageContaining("Too many cards selected: 5 > 4");
 
         harness.handleMultipleCardsChosen(player1, List.of(
                 handHawk1.getId(), handHawk2.getId(), graveyardHawk1.getId(), graveyardHawk2.getId()));

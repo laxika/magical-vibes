@@ -46,11 +46,11 @@ class StormkeldCuratorTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        PendingInteraction.AttachAurasChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.AttachAurasChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(handAura.getId(), graveyardAura.getId());
-        assertThat(choice.maxCount()).isEqualTo(2);
+        assertThat(choice.count().max()).isEqualTo(2);
 
         harness.handleMultipleCardsChosen(player1, List.of(handAura.getId(), graveyardAura.getId()));
 
@@ -117,8 +117,8 @@ class StormkeldCuratorTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
-        PendingInteraction.AttachAurasChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.AttachAurasChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(handAura.getId(), graveyardAura.getId());
         harness.handleMultipleCardsChosen(player1, List.of(graveyardAura.getId()));
 

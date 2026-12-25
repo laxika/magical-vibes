@@ -36,7 +36,7 @@ class CrumbleToDustTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, target.getId());
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiZoneExileChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(handCopy.getId(), graveyardCopy.getId()));
 
         assertThat(gd.getPlayerExiledCards(player2.getId()))

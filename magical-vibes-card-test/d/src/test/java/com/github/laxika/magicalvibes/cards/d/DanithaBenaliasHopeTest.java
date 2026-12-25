@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -25,8 +26,8 @@ class DanithaBenaliasHopeTest extends BaseCardTest {
         HolyStrength aura = new HolyStrength();
         castDanitha(List.of(aura), List.of());
 
-        PendingInteraction.AttachAurasChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.AttachAurasChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactly(aura.getId());
 
@@ -43,8 +44,8 @@ class DanithaBenaliasHopeTest extends BaseCardTest {
         LeoninScimitar equipment = new LeoninScimitar();
         castDanitha(List.of(), List.of(equipment));
 
-        PendingInteraction.AttachAurasChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.AttachAurasChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactly(equipment.getId());
 
@@ -123,8 +124,8 @@ class DanithaBenaliasHopeTest extends BaseCardTest {
         returnDanithaToHand();
         resolveAllTriggers();
 
-        PendingInteraction.AttachAurasChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.AttachAurasChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).contains(equipment.getId());
         harness.handleMultipleCardsChosen(player1, List.of(equipment.getId()));
@@ -168,5 +169,16 @@ class DanithaBenaliasHopeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("The opponent is not told which card in hand could be attached")
+    void offeredCardInHandStaysHidden() {
+        HolyStrength aura = new HolyStrength();
+        castDanitha(List.of(aura), List.of());
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).validCardIds())
+                .containsExactly(aura.getId());
+        assertHiddenFrom(player2, aura);
     }
 }

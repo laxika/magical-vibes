@@ -1283,7 +1283,7 @@ public class GameData {
     public UUID draftId;
     public final Deque<LibraryBottomReorderRequest> pendingLibraryBottomReorders = new ArrayDeque<>();
     /** The next permanent-auction pick, held while an as-enters choice or Aura host choice for the previous pick is answered. */
-    public PendingInteraction.PermanentAuctionChoice pendingAuctionNext;
+    public CardChoiceContext.AuctionPick pendingAuctionNext;
     public final WarpWorldOperationState warpWorldOperation = new WarpWorldOperationState();
     /** Tracks exile-until-source-leaves connections (O-ring style).
      *  Maps source permanent UUID to the exiled cards + owner info.
@@ -1479,7 +1479,7 @@ public class GameData {
     /** Each player's draw count before the simultaneous optional draw of the current "each player may draw up to N" effect began, retained across replacement choices; null until every player has chosen. */
     public Map<UUID, Integer> pendingEachPlayerDrawUpToInitialCounts;
     /** Hypergenesis-style put-from-hand process paused behind the prompt opened by the card just put. */
-    public PendingEachPlayerPutContinuation pendingEachPlayerPutContinuation;
+    public CardChoiceContext.EachPlayerMayPut pendingEachPlayerPutContinuation;
     /** Primal Surge-style repeat step paused behind the prompt opened by the permanent just put onto the battlefield. */
     public PendingExileTopCardRepeat pendingExileTopCardRepeat;
     /**

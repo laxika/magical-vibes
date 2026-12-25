@@ -31,7 +31,7 @@ class CirdanTheShipwrightTest extends BaseCardTest {
         voteFor(player1, player1);
         voteFor(player2, player1);
 
-        PendingInteraction.EachPlayerMayPutCardFromHandChoice handChoice = handChoice();
+        PendingInteraction.CardPick handChoice = handChoice();
         assertThat(handChoice.playerId()).isEqualTo(player2.getId());
         assertThat(handChoice.validCardIds()).containsExactly(freePermanent.getId());
 
@@ -141,9 +141,9 @@ class CirdanTheShipwrightTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player2, List.of());
     }
 
-    private PendingInteraction.EachPlayerMayPutCardFromHandChoice handChoice() {
-        PendingInteraction.EachPlayerMayPutCardFromHandChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.EachPlayerMayPutCardFromHandChoice.class);
+    private PendingInteraction.CardPick handChoice() {
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         return choice;
     }

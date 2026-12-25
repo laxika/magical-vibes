@@ -43,9 +43,9 @@ class AmassTheComponentsTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId()))
                 .containsExactly(library.get(0), library.get(1), library.get(2));
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOfSatisfying(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class, choice -> {
+                .isInstanceOfSatisfying(PendingInteraction.CardPick.class, choice -> {
                     assertThat(choice.playerId()).isEqualTo(player1.getId());
-                    assertThat(choice.maxCount()).isEqualTo(1);
+                    assertThat(choice.count().max()).isEqualTo(1);
                 });
     }
 
@@ -130,7 +130,7 @@ class AmassTheComponentsTest extends BaseCardTest {
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(library.get(0), library.get(1));
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
 
         harness.handleMultipleCardsChosen(player1, List.of(library.get(0).getId()));
 
@@ -170,7 +170,7 @@ class AmassTheComponentsTest extends BaseCardTest {
         }
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(library.get(1).getId()));
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -193,7 +193,7 @@ class AmassTheComponentsTest extends BaseCardTest {
         }
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(library.get(1).getId()));
 
         assertThat(gd.interaction.activeInteraction()).isNull();

@@ -27,8 +27,8 @@ class WizenedArbiterTest extends BaseCardTest {
 
         castWizenedArbiter(handCard);
 
-        PendingInteraction.ExchangeOutsideGameCardChoice outsideChoice =
-                gd.interaction.activeInteraction(PendingInteraction.ExchangeOutsideGameCardChoice.class);
+        PendingInteraction.CardPick outsideChoice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(outsideChoice.cards()).containsExactly(outsideCard);
 
         gs.handleInteractionAnswer(gd, player1,
@@ -84,8 +84,8 @@ class WizenedArbiterTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         resolveAllTriggers();
 
-        PendingInteraction.ExchangeOutsideGameCardChoice outsideChoice =
-                gd.interaction.activeInteraction(PendingInteraction.ExchangeOutsideGameCardChoice.class);
+        PendingInteraction.CardPick outsideChoice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(outsideChoice).isNotNull();
         assertThat(outsideChoice.cards()).containsExactly(outsideCard);
 

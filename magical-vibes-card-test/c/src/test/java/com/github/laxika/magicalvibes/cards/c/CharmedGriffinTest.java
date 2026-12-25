@@ -34,8 +34,8 @@ class CharmedGriffinTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         resolveAllTriggers();
 
-        PendingInteraction.EachPlayerMayPutCardFromHandChoice choice =
-                (PendingInteraction.EachPlayerMayPutCardFromHandChoice) gd.interaction.activeInteraction();
+        PendingInteraction.CardPick choice =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         assertThat(choice.validCardIds()).containsExactly(opponentArtifact.getId(), opponentEnchantment.getId());
         assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getName)

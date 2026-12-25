@@ -41,7 +41,7 @@ class AminatouTheFateshifterTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(handCard.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(libraryCard);

@@ -97,9 +97,10 @@ class InGameCardViewTest extends BaseCardTest {
         gd.playerHands.get(player2.getId()).clear();
         gd.playerGraveyards.get(player2.getId()).add(card);
 
-        assertChanged(prompted(new PendingInteraction.MultiZoneExileChoice(player1.getId(), List.of(card.getId()), 1,
-                player2.getId(), player1.getId(), "Changed", null, null, false,
-                new PendingInteraction.MultiZoneExileChoice.SearchedZones(Set.of(Zone.HAND, Zone.GRAVEYARD), 0), false, false))
+        assertChanged(prompted(PendingInteraction.CardPick.upTo(1, player1.getId(), List.of(card),
+                GameText.plain("Choose."), new CardChoiceContext.ExileFoundCards(player2.getId(), "Changed", null, null,
+                        List.of(), new CardChoiceContext.ExileFoundCards.SearchedZones(
+                                Set.of(Zone.HAND, Zone.GRAVEYARD), 0), false)))
                 .getFirst());
     }
 

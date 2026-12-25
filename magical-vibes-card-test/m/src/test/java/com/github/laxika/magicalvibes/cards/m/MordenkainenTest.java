@@ -37,7 +37,7 @@ class MordenkainenTest extends BaseCardTest {
 
         assertThat(mordenkainen.getCounterCount(CounterType.LOYALTY)).isEqualTo(7);
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
 
         harness.handleMultipleCardsChosen(player1, List.of(firstDraw.getId()));
 

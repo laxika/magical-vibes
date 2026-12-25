@@ -1,11 +1,13 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
@@ -13,8 +15,10 @@ import com.github.laxika.magicalvibes.model.effect.BeholdEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
+import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -29,7 +33,7 @@ import java.util.UUID;
  */
 @Component
 @RequiredArgsConstructor
-public class BeholdEffectHandler implements NormalEffectHandlerBean {
+public class BeholdEffectHandler implements ChosenCardsEffectHandlerBean {
 
     private final GameLogService gameLogService;
     private final PredicateEvaluationService predicateEvaluationService;
@@ -44,63 +48,56 @@ public class BeholdEffectHandler implements NormalEffectHandlerBean {
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         BeholdEffect behold = (BeholdEffect) effect;
         entry.recordStep(StepKind.BEHOLD, StepOutcome.NONE);
-        List<UUID> validCardIds = matchingObjectIds(gameData, entry.getControllerId(), behold.subtype());
-        if (validCardIds.isEmpty()) {
+        List<Card> choices = matchingObjects(gameData, entry.getControllerId(), behold.subtype());
+        if (choices.isEmpty()) {
             return;
         }
 
         String subtypeName = behold.subtype().getDisplayName();
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.BeholdChoice(
-                entry.getControllerId(), validCardIds,
-                "Choose a " + subtypeName + " you control or reveal a " + subtypeName
-                        + " card from your hand to behold it.", behold));
+        interactionHandlerRegistry.begin(gameData, PendingInteraction.CardPick.one(
+                entry.getControllerId(), choices,
+                GameText.plain("Choose a " + subtypeName + " you control or reveal a " + subtypeName
+                        + " card from your hand to behold it."), new CardChoiceContext.ForEffect(behold)));
     }
 
-    public void completeChoice(GameData gameData, UUID chosenCardId,
-                               PendingInteraction.BeholdChoice interaction) {
-        Permanent chosenPermanent = findMatchingPermanent(
-                gameData, interaction.playerId(), chosenCardId, interaction.effect().subtype());
+    @Override
+    public Epilogue completeCards(GameData gameData, StackEntry entry, Player player, CardEffect effect,
+                                  List<Card> cards) {
+        UUID playerId = player.getId();
+        UUID chosenCardId = cards.getFirst().getId();
+        CardSubtype subtype = ((BeholdEffect) effect).subtype();
+        Permanent chosenPermanent = findMatchingPermanent(gameData, playerId, chosenCardId, subtype);
         Card chosenHandCard = chosenPermanent == null
-                ? findMatchingHandCard(gameData, interaction.playerId(), chosenCardId,
-                        interaction.effect().subtype())
-                : null;
+                ? findMatchingHandCard(gameData, playerId, chosenCardId, subtype) : null;
         if (chosenPermanent == null && chosenHandCard == null) {
-            return;
+            return Epilogue.FINISH;
         }
 
-        String playerName = gameData.playerIdToName.get(interaction.playerId());
-        if (chosenPermanent != null) {
-            gameLogService.append(gameData, GameLog.textCardText(
-                    playerName + " chooses ", chosenPermanent.getCard(), " to behold it."));
-        } else {
-            gameLogService.append(gameData, GameLog.textCardText(
-                    playerName + " reveals ", chosenHandCard, " from their hand to behold it."));
-        }
-
+        String playerName = gameData.playerIdToName.get(playerId);
+        gameLogService.append(gameData, chosenPermanent != null
+                ? GameLog.textCardText(playerName + " chooses ", chosenPermanent.getCard(), " to behold it.")
+                : GameLog.textCardText(playerName + " reveals ", chosenHandCard, " from their hand to behold it."));
         // Beheld as it was chosen, whatever happens to it later (CR 701.4b).
-        StackEntry pendingEntry = gameData.pendingEffectResolutionEntry;
-        if (pendingEntry != null) {
-            pendingEntry.recordStep(StepKind.BEHOLD,
-                    new StepOutcome(1, List.of(chosenCardId), List.of(interaction.playerId())));
-        }
+        entry.recordStep(StepKind.BEHOLD, new StepOutcome(1, List.of(chosenCardId), List.of(playerId)));
+        return Epilogue.FINISH;
     }
 
-    private List<UUID> matchingObjectIds(GameData gameData, UUID playerId, CardSubtype subtype) {
-        List<UUID> ids = new ArrayList<>();
+    private List<Card> matchingObjects(GameData gameData, UUID playerId, CardSubtype subtype) {
+        List<Card> objects = new ArrayList<>();
         PermanentHasSubtypePredicate permanentPredicate = new PermanentHasSubtypePredicate(subtype);
         for (Permanent permanent : gameData.playerBattlefields.getOrDefault(playerId, List.of())) {
             if (predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, permanentPredicate)) {
-                ids.add(permanent.getCard().getId());
+                objects.add(permanent.getCard());
             }
         }
         CardSubtypePredicate cardPredicate = new CardSubtypePredicate(subtype);
         for (Card card : gameData.playerHands.getOrDefault(playerId, List.of())) {
             if (predicateEvaluationService.matchesCardPredicate(
                     card, cardPredicate, card.getId(), gameData, playerId)) {
-                ids.add(card.getId());
+                objects.add(card);
             }
         }
-        return ids;
+        return objects;
     }
 
     private Permanent findMatchingPermanent(GameData gameData, UUID playerId, UUID cardId,

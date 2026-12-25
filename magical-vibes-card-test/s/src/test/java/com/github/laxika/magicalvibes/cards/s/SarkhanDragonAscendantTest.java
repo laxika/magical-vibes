@@ -138,4 +138,21 @@ class SarkhanDragonAscendantTest extends BaseCardTest {
         assertThat(sarkhan.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gqs.hasKeyword(gd, sarkhan, Keyword.FLYING)).isTrue();
     }
+
+    @Test
+    @DisplayName("The opponent is not told which Dragon cards in hand could be beheld")
+    void offeredCardsInHandStayHidden() {
+        ShivanDragon dragon = new ShivanDragon();
+        harness.setHand(player1, List.of(new SarkhanDragonAscendant(), dragon));
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertHiddenFrom(player2, dragon);
+        harness.handleMultipleCardsChosen(player1, List.of(dragon.getId()));
+        assertThat(findPermanents(player1, "Treasure")).hasSize(1);
+    }
 }

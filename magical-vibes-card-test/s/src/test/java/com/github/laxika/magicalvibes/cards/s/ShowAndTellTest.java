@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -30,14 +31,14 @@ class ShowAndTellTest extends BaseCardTest {
         harness.setHand(player2, List.of(land));
         castShowAndTell();
 
-        PendingInteraction.EachPlayerMayPutCardFromHandChoice firstChoice =
-                gd.interaction.activeInteraction(PendingInteraction.EachPlayerMayPutCardFromHandChoice.class);
+        PendingInteraction.CardPick firstChoice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(firstChoice.playerId()).isEqualTo(player1.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
-        PendingInteraction.EachPlayerMayPutCardFromHandChoice secondChoice =
-                gd.interaction.activeInteraction(PendingInteraction.EachPlayerMayPutCardFromHandChoice.class);
+        PendingInteraction.CardPick secondChoice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(secondChoice.playerId()).isEqualTo(player2.getId());
 
         harness.handleMultipleCardsChosen(player2, List.of(land.getId()));
@@ -86,8 +87,8 @@ class ShowAndTellTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         castShowAndTell();
 
-        PendingInteraction.EachPlayerMayPutCardFromHandChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.EachPlayerMayPutCardFromHandChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).containsExactly(
                 artifact.getId(), creature.getId(), enchantment.getId(), land.getId());
 
@@ -210,5 +211,25 @@ class ShowAndTellTest extends BaseCardTest {
         assertThat(findPermanent(player1, "Phyrexian Processor").getChosenNumber()).isEqualTo(5);
         harness.assertOnBattlefield(player2, "Forest");
         assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("The cards a player could put in, and the one chosen, stay hidden while the other player chooses")
+    void choicesStayHiddenUntilTheCardsEnter() {
+        CoralMerfolk creature = new CoralMerfolk();
+        WornPowerstone artifact = new WornPowerstone();
+        Forest land = new Forest();
+        harness.setHand(player1, List.of(new ShowAndTell(), creature, artifact));
+        harness.setHand(player2, List.of(land));
+        castShowAndTell();
+
+        assertHiddenFrom(player2, creature, artifact);
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
+        assertHiddenFrom(player2, creature, artifact);
+        assertHiddenFrom(player1, land);
+
+        harness.handleMultipleCardsChosen(player2, List.of(land.getId()));
+        harness.assertOnBattlefield(player1, "Coral Merfolk");
+        harness.assertOnBattlefield(player2, "Forest");
     }
 }

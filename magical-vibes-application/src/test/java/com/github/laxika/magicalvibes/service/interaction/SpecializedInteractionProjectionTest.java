@@ -107,22 +107,6 @@ class SpecializedInteractionProjectionTest {
     }
 
     @Test
-    @DisplayName("Separating exiled cards into piles is a card pick that says what the picked cards become")
-    void pileSeparationIsACardPick() {
-        Card first = card("First");
-        Card second = card("Second");
-        gameData.addToExile(controllerId, first);
-        gameData.addToExile(controllerId, second);
-
-        InteractionPromptMessage separation = prompt(
-                new PendingInteraction.BrilliantUltimatumPileSeparationChoice(
-                        opponentId, List.of(first.getId(), second.getId())));
-
-        assertThat(separation.shape()).isEqualTo(InteractionShape.MULTI_CARD_PICK);
-        assertThat(separation.prompt()).contains("Pile 1", "Pile 2");
-    }
-
-    @Test
     @DisplayName("A searched hand is shown whole, and a library that wasn't searched not at all")
     void sameNameSearchShowsExactlyTheSearchedZones() {
         Card match = card("Match");
@@ -131,10 +115,9 @@ class SpecializedInteractionProjectionTest {
         gameData.playerHands.put(opponentId, new ArrayList<>(List.of(match, otherInHand)));
         gameData.playerDecks.put(opponentId, new ArrayList<>(List.of(inLibrary)));
 
-        InteractionPromptMessage search = prompt(new PendingInteraction.MultiZoneExileChoice(
-                controllerId, List.of(match.getId()), 1, opponentId, controllerId, "Match", null,
-                null, false,
-                new PendingInteraction.MultiZoneExileChoice.SearchedZones(Set.of(Zone.HAND), 0), false, true));
+        InteractionPromptMessage search = prompt(PendingInteraction.CardPick.upTo(1, controllerId, List.of(match),
+                GameText.plain("Choose"), new CardChoiceContext.ExileFoundCards(opponentId, "Match", null, null, List.of(),
+                        new CardChoiceContext.ExileFoundCards.SearchedZones(Set.of(Zone.HAND), 0), false)));
 
         assertThat(search.cardIds()).containsExactly(match.getId(), null);
         assertThat(search.cards()).hasSize(2);
@@ -142,14 +125,11 @@ class SpecializedInteractionProjectionTest {
     }
 
     @Test
-    void auctionPromptsAreDerivedFromInteractionFactsAndCurrentIdentities() {
+    void lifeBidPromptIsDerivedFromInteractionFactsAndCurrentIdentities() {
         Card targetCard = card("Auction Target");
         Permanent target = new Permanent(targetCard);
         gameData.playerBattlefields.put(controllerId, new ArrayList<>(List.of(target)));
 
-        InteractionPromptMessage permanentAuction = prompt(
-                new PendingInteraction.PermanentAuctionChoice(
-                        controllerId, List.of(), List.of(), List.of(controllerId)));
         InteractionPromptMessage illicitAuction = prompt(
                 new PendingInteraction.LifeBidChoice(
                         opponentId,
@@ -161,9 +141,6 @@ class SpecializedInteractionProjectionTest {
                         BidLifeEffect.Prize.CONTROL_OF_TARGET,
                         target.getId()));
 
-        assertThat(permanentAuction.prompt())
-                .isEqualTo("Choose one of the auctioned cards to put onto the battlefield tapped "
-                        + "under your control.");
         assertThat(illicitAuction.shape()).isEqualTo(InteractionShape.NUMBER_PICK);
         assertThat(illicitAuction.prompt())
                 .contains("Auction Target", "current high bid: 4 by Alice");
@@ -318,7 +295,8 @@ class SpecializedInteractionProjectionTest {
                 new PendingInteraction.PutCardExiledWithSourceIntoGraveyardCostChoice(controllerId, ids),
                 PendingInteraction.CardPick.one(controllerId, List.of(hidden), GameText.plain("Choose"),
                         new CardChoiceContext.RemoveTimeCounters(1)),
-                new PendingInteraction.BrilliantUltimatumPileSeparationChoice(controllerId, ids));
+                PendingInteraction.CardPick.upTo(1, controllerId, List.of(hidden), GameText.plain("Choose"),
+                        new CardChoiceContext.SeparateIntoPiles()));
 
         for (PendingInteraction choice : choices) {
             assertThat(prompt(choice).cards()).as(choice.getClass().getSimpleName())

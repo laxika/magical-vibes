@@ -32,7 +32,7 @@ class WerewhatTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.WerewhatOnEnterChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
 
         Permanent werewhat = gd.playerBattlefields.get(player1.getId()).getFirst();
@@ -183,5 +183,22 @@ class WerewhatTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Elvish Visionary");
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
+    }
+
+    @Test
+    @DisplayName("The opponent is not told which creature cards in hand could be exiled")
+    void offeredCardInHandStaysHidden() {
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setHand(player1, List.of(new Werewhat(), bears));
+        harness.addMana(player1, ManaColor.GREEN, 4);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).validCardIds())
+                .containsExactly(bears.getId());
+        assertHiddenFrom(player2, bears);
+        harness.handleMultipleCardsChosen(player1, List.of());
+        assertHiddenFrom(player2, bears);
     }
 }

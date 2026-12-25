@@ -44,8 +44,8 @@ import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
+import com.github.laxika.magicalvibes.service.effect.normalfx.OpponentsExiledCardsSupport;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
-import com.github.laxika.magicalvibes.service.effect.normalfx.PutTwoOpponentOwnedExiledCardsIntoGraveyardEffectHandler;
 import com.github.laxika.magicalvibes.model.DepartureResult;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -726,10 +726,8 @@ public class PreEntryChoiceSupport {
             return false;
         }
         Set<UUID> enteringTogether = cardIdsEnteringTogether(gameData);
-        List<Card> offered = PutTwoOpponentOwnedExiledCardsIntoGraveyardEffectHandler
-                .twoCardOffer(gameData, controllerId).stream()
-                .filter(cardId -> !enteringTogether.contains(cardId))
-                .map(cardId -> gameData.findExiledCard(cardId).card())
+        List<Card> offered = OpponentsExiledCardsSupport.offer(gameData, controllerId, 2).stream()
+                .filter(card -> !enteringTogether.contains(card.getId()))
                 .toList();
         if (offered.size() < 2) {
             entering.answerEntryChoice(AsEntersOpponentExileToGraveyardEffect.class);

@@ -33,8 +33,8 @@ class SwiftWarkiteTest extends BaseCardTest {
         harness.setHand(player1, List.of(warkite, bear, hillGiant));
         castWarkite();
 
-        PendingInteraction.PutCardFromHandOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PutCardFromHandOrGraveyardChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).containsExactly(bear.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(bear.getId()));
@@ -65,8 +65,8 @@ class SwiftWarkiteTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(bear));
         castWarkite();
 
-        PendingInteraction.PutCardFromHandOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PutCardFromHandOrGraveyardChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).containsExactly(bear.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(bear.getId()));
@@ -103,8 +103,8 @@ class SwiftWarkiteTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(opposingCreature));
         castWarkite();
 
-        PendingInteraction.PutCardFromHandOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PutCardFromHandOrGraveyardChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).containsExactly(brawler.getId());
         harness.handleMultipleCardsChosen(player1, List.of(brawler.getId()));
 
@@ -187,7 +187,7 @@ class SwiftWarkiteTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new KolaghanAspirant()));
         castWarkite();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PutCardFromHandOrGraveyardChoice.class)
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)
                 .validCardIds()).containsExactly(inHand.getId());
     }
 }

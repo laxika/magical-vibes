@@ -23,10 +23,7 @@ public final class AiInteractionStrategies {
         register(new LookedAtCardsDistributionAiStrategy());
         register(new VerdantMasterySearchChoiceAiStrategy());
         register(new VerdantMasteryLandChoiceAiStrategy());
-        register(new PutCardsFromHandOnLibraryCardChoiceAiStrategy());
         register(new LibraryReorderAiStrategy());
-        register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.PerpetualHandOrGraveyardCardChoice.class, 1));
-        register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.PerpetualCreatureCardOrPermanentChoice.class, 1));
         register(new MayAbilityChoiceAiStrategy());
         register(new PlarggAndNassariOpponentChoiceAiStrategy());
         register(new HandCardPickAiStrategy());
@@ -34,11 +31,6 @@ public final class AiInteractionStrategies {
         register(new CommanderReturnChoiceAiStrategy());
         register(new ExileInstantOrSorcerySpellCostChoiceAiStrategy());
         register(new PutCardExiledWithSourceIntoGraveyardCostChoiceAiStrategy());
-        register(new BrilliantUltimatumPileSeparationChoiceAiStrategy());
-        register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.WerewhatOnEnterChoice.class, 0));
-        register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.ArtifactPermanentOrGraveyardCardChoice.class, 1));
-        register(new PutUpToCardsFromHandOntoBattlefieldChoiceAiStrategy());
-        register(new EachPlayerMayPutCardFromHandChoiceAiStrategy());
         register(new RevealAnyNumberOfCardsFromHandChoiceAiStrategy());
         register(new DoomsdayChoiceAiStrategy());
         register(new SearchLibraryAndOrGraveyardChoiceAiStrategy());
@@ -47,13 +39,7 @@ public final class AiInteractionStrategies {
         register(new IntuitionSearchChoiceAiStrategy());
         register(new TurtlesForeverSearchChoiceAiStrategy());
         register(new TurtlesForeverOpponentChoiceAiStrategy());
-        register(new PermanentAuctionChoiceAiStrategy());
         register(new LifeBidChoiceAiStrategy());
-        register(new ExileNonlandCardFromTargetHandOrGraveyardChoiceAiStrategy());
-        register(new MultiZoneExileChoiceAiStrategy());
-        register(new BeholdChoiceAiStrategy());
-        register(new AttachAurasChoiceAiStrategy());
-        register(new ReturnAurasFromGraveyardChoiceAiStrategy());
         register(new MultiPermanentChoiceAiStrategy());
         register(new MultiGraveyardChoiceAiStrategy());
         register(new ColorChoiceAiStrategy());
@@ -70,16 +56,10 @@ public final class AiInteractionStrategies {
         register(new LibrarySearchAiStrategy());
         register(new LibrarySearchDestinationChoiceAiStrategy());
         register(new PermanentChoiceAiStrategy());
-        register(new SylvanLibraryChoiceAiStrategy());
         register(new YesNoPickAiStrategy());
         register(new MaySearchLibraryChoiceAiStrategy());
         register(new CombatDamageAssignmentAiStrategy());
-        register(new PutCardFromHandOrGraveyardChoiceAiStrategy());
-        register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.OpponentOwnedExiledCardToGraveyardChoice.class, 1));
-        register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.TwoOpponentOwnedExiledCardsToGraveyardChoice.class, 2));
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.PutOpponentOwnedExiledCardIntoGraveyardCostChoice.class, 1));
-        register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.CommandZoneCardChoice.class, 1));
-        register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.ExchangeOutsideGameCardChoice.class, 0));
     }
 
     private AiInteractionStrategies() {

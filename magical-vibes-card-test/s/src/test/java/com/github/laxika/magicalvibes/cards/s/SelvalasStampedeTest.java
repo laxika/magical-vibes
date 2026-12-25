@@ -49,10 +49,10 @@ class SelvalasStampedeTest extends BaseCardTest {
         vote(SelvalasStampede.FREE,
                 SelvalasStampede.FREE);
 
-        PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.maxCount()).isEqualTo(2);
+        assertThat(choice.count().max()).isEqualTo(2);
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(bears.getId(), forest.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), forest.getId()));
@@ -75,10 +75,10 @@ class SelvalasStampedeTest extends BaseCardTest {
         vote(SelvalasStampede.WILD,
                 SelvalasStampede.FREE);
 
-        PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.maxCount()).isEqualTo(1);
+        assertThat(choice.count().max()).isEqualTo(1);
         harness.handleMultipleCardsChosen(player1, List.of(forest.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).extracting(Permanent::getCard)
@@ -130,7 +130,7 @@ class SelvalasStampedeTest extends BaseCardTest {
                 SelvalasStampede.FREE);
 
         assertThat(gd.interaction.activeInteraction(
-                PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice.class).validCardIds())
+                PendingInteraction.CardPick.class).validCardIds())
                 .containsExactly(bears.getId());
         harness.handleMultipleCardsChosen(player1, List.of());
 

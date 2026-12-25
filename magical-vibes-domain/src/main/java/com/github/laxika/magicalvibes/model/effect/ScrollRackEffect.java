@@ -9,9 +9,6 @@ package com.github.laxika.magicalvibes.model.effect;
  * are carried by the interaction chain rather than parked in the exile zone. Moving library cards to
  * hand here is <em>not</em> drawing — the card says "put", not "draw" — so draw triggers and draw
  * replacements do not apply; a short library simply moves fewer cards.
- *
- * <p>Begins a {@code PutCardsFromHandOnLibraryCardChoice} in its {@code swapWithLibraryTop} mode,
- * which finishes with a {@code LibraryReorder} for the "in any order" step.
  */
 public record ScrollRackEffect() implements CardEffect {
 }

@@ -199,7 +199,7 @@ class BrilliantUltimatumTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, player3.getId());
 
         assertThat(gd.interaction.activeInteraction(
-                PendingInteraction.BrilliantUltimatumPileSeparationChoice.class).playerId())
+                PendingInteraction.CardPick.class).playerId())
                 .isEqualTo(player3.getId());
         assertThat(gd.peekPendingInteraction(PendingPileSeparation.class).targetPlayerId())
                 .isEqualTo(player3.getId());
@@ -226,9 +226,9 @@ class BrilliantUltimatumTest extends BaseCardTest {
 
         // Opponent (player2) is prompted to separate them into piles
         assertThat(gd.hasPendingInteraction(PendingPileSeparation.class)).isTrue();
-        PendingInteraction.BrilliantUltimatumPileSeparationChoice choice =
+        PendingInteraction.CardPick choice =
                 gd.interaction.activeInteraction(
-                        PendingInteraction.BrilliantUltimatumPileSeparationChoice.class);
+                        PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         assertThat(choice.validCardIds()).hasSize(5);
@@ -362,7 +362,7 @@ class BrilliantUltimatumTest extends BaseCardTest {
         assertThat(gd.findExiledCard(forest.getId())).isNotNull();
         assertThat(gd.findExiledCard(bears.getId())).isNotNull();
         assertThat(gd.interaction.activeInteraction(
-                PendingInteraction.BrilliantUltimatumPileSeparationChoice.class).validCardIds())
+                PendingInteraction.CardPick.class).validCardIds())
                 .containsExactlyInAnyOrder(forest.getId(), bears.getId());
     }
 

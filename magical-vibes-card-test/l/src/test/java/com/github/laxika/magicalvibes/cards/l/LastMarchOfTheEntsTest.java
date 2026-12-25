@@ -36,10 +36,10 @@ class LastMarchOfTheEntsTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, List.of());
 
-        PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.maxCount()).isEqualTo(2);
+        assertThat(choice.count().max()).isEqualTo(2);
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(bears.getId(), handAngel.getId())
                 .doesNotContain(forest.getId());
 
@@ -141,5 +141,21 @@ class LastMarchOfTheEntsTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("The opponent is not told which creature cards in hand could be put onto the battlefield")
+    void offeredCardsStayHidden() {
+        harness.addToBattlefield(player1, new SerraAngel());
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setHand(player1, List.of(new LastMarchOfTheEnts(), bears));
+        harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest()));
+        harness.addMana(player1, ManaColor.GREEN, 8);
+
+        harness.castAndResolveSorcery(player1, 0, List.of());
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).validCardIds())
+                .containsExactly(bears.getId());
+        assertHiddenFrom(player2, bears);
     }
 }

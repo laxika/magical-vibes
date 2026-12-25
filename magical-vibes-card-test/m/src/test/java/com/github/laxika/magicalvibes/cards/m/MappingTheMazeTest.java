@@ -32,8 +32,8 @@ class MappingTheMazeTest extends BaseCardTest {
         harness.castInstant(player1, 0);
         harness.passBothPriorities();
 
-        PendingInteraction.PerpetualHandOrGraveyardCardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PerpetualHandOrGraveyardCardChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).containsExactly(chosen.getId(), returned.getId());
         harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
 

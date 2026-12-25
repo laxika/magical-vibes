@@ -35,10 +35,10 @@ class WorldsoulsRageTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(17);
-        PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.maxCount()).isEqualTo(3);
+        assertThat(choice.count().max()).isEqualTo(3);
         assertThat(choice.validCardIds()).contains(forest.getId(), mountain.getId(), island.getId())
                 .doesNotContain(bears.getId());
 
@@ -194,10 +194,10 @@ class WorldsoulsRageTest extends BaseCardTest {
         harness.castSorcery(player1, 0, 1, player2.getId());
         harness.passBothPriorities();
 
-        PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.maxCount()).isEqualTo(1);
+        assertThat(choice.count().max()).isEqualTo(1);
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(forest.getId(), island.getId());
         harness.handleMultipleCardsChosen(player1, List.of(forest.getId()));
 

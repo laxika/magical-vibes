@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.cost;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
@@ -89,6 +90,7 @@ import com.github.laxika.magicalvibes.model.effect.LandDropCost;
 import com.github.laxika.magicalvibes.model.effect.PutCardFromHandOnTopOfLibraryCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreaturesWithTotalPowerCost;
+import com.github.laxika.magicalvibes.service.input.choice.PutOnLibraryContinuation;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.CounterCause;
@@ -921,10 +923,9 @@ public class ResolutionCostPaymentService {
                 if (hand == null || hand.isEmpty()) {
                     yield Outcome.NOT_PAID;
                 }
-                List<Card> snapshot = List.copyOf(hand);
-                interactionHandlerRegistry.begin(gameData, PendingInteraction.PutCardsFromHandOnLibraryCardChoice
-                        .putOnLibrary(payerId, snapshot.stream().map(Card::getId).toList(), snapshot, 1,
-                                HandToLibraryPlacement.TOP));
+                interactionHandlerRegistry.begin(gameData, PendingInteraction.CardPick.upTo(1, payerId, hand,
+                        PutOnLibraryContinuation.prompt(1, HandToLibraryPlacement.TOP),
+                        new CardChoiceContext.PutOnLibrary(HandToLibraryPlacement.TOP)));
                 yield Outcome.ASKING;
             }
             case LandDropCost landDrop -> payThroughHandler(gameData, payer, landDrop, payment)
@@ -1766,7 +1767,7 @@ public class ResolutionCostPaymentService {
                 + " to sacrifice.";
     }
 
-    private static String withArticle(String noun) {
+    public static String withArticle(String noun) {
         if (noun.startsWith("another ") || noun.startsWith("a ") || noun.startsWith("an ") || noun.startsWith("that ")) {
             return noun;
         }

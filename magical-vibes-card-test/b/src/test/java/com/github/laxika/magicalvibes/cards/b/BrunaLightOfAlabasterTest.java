@@ -35,8 +35,8 @@ class BrunaLightOfAlabasterTest extends BaseCardTest {
         harness.passBothPriorities();
     }
 
-    private PendingInteraction.AttachAurasChoice activeChoice() {
-        return gd.interaction.activeInteraction(PendingInteraction.AttachAurasChoice.class);
+    private PendingInteraction.CardPick activeChoice() {
+        return gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
     }
 
     private boolean attachedToBruna(Permanent bruna, String auraName) {

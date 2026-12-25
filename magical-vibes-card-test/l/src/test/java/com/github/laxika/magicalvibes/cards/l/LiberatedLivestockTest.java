@@ -52,7 +52,7 @@ class LiberatedLivestockTest extends BaseCardTest {
 
         assertTokenProfiles();
         for (int token = 0; token < 3; token++) {
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.AttachAurasChoice.class)).isNotNull();
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)).isNotNull();
             harness.handleMultipleCardsChosen(player1, List.of());
         }
 
@@ -87,8 +87,8 @@ class LiberatedLivestockTest extends BaseCardTest {
     }
 
     private void chooseAura(Card aura) {
-        PendingInteraction.AttachAurasChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.AttachAurasChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactly(aura.getId());
         harness.handleMultipleCardsChosen(player1, List.of(aura.getId()));

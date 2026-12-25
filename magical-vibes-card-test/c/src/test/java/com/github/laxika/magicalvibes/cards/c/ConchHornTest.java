@@ -34,7 +34,7 @@ class ConchHornTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Conch Horn");
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(handCard, firstDraw, secondDraw);
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
 
         harness.handleMultipleCardsChosen(player1, List.of(handCard.getId()));
 
@@ -95,7 +95,7 @@ class ConchHornTest extends BaseCardTest {
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
 
         harness.handleMultipleCardsChosen(player1, List.of(drawn.getId()));
 

@@ -45,7 +45,7 @@ class ScourTheSceneTest extends BaseCardTest {
         sacrificeGrimBauble();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PerpetualCreatureCardOrPermanentChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
         resolveAllTriggers();
 
@@ -70,7 +70,7 @@ class ScourTheSceneTest extends BaseCardTest {
         sacrificeGrimBauble();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PerpetualCreatureCardOrPermanentChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(bears.getCard().getId()));
 
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(3);
@@ -88,8 +88,8 @@ class ScourTheSceneTest extends BaseCardTest {
 
         sacrificeGrimBauble();
 
-        PendingInteraction.PerpetualCreatureCardOrPermanentChoice choice = gd.interaction
-                .activeInteraction(PendingInteraction.PerpetualCreatureCardOrPermanentChoice.class);
+        PendingInteraction.CardPick choice = gd.interaction
+                .activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).contains(bears.getCard().getId())
                 .doesNotContain(glimpse.getCard().getId());
     }

@@ -34,7 +34,7 @@ class SowingSaltTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0, targetId);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiZoneExileChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(handCopy.getId(), libraryCopy.getId()));
 
         harness.assertNotOnBattlefield(player2, "Tendo Ice Bridge");
@@ -105,7 +105,7 @@ class SowingSaltTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, targetId);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiZoneExileChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of());
 
         harness.assertNotOnBattlefield(player2, "Tendo Ice Bridge");

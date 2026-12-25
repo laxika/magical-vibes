@@ -201,7 +201,7 @@ class SlaughterGamesTest extends BaseCardTest {
         harness.castSorcery(player1, 0, player2.getId());
         harness.passBothPriorities();
         harness.handleListChoice(player1, "Cancel");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiZoneExileChoice.class).validCardIds()).isEmpty();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).validCardIds()).isEmpty();
         harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();

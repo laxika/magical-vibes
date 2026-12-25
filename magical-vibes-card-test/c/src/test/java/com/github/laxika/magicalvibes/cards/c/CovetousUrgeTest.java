@@ -35,9 +35,9 @@ class CovetousUrgeTest extends BaseCardTest {
         castCovetousUrge();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.ExileNonlandCardFromTargetHandOrGraveyardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(land.getId())))
-                .hasMessageContaining("valid nonland card");
+                .hasMessageContaining("Invalid selection");
 
         harness.handleMultipleCardsChosen(player1, List.of(graveyardCard.getId()));
 
@@ -86,7 +86,7 @@ class CovetousUrgeTest extends BaseCardTest {
         castCovetousUrge();
 
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
-                .hasMessageContaining("exactly one");
+                .hasMessageContaining("Must select exactly 1 card");
         harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(land);
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(chosen);

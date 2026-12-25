@@ -83,8 +83,8 @@ class SylvanLibraryTest extends BaseCardTest {
         // Normal draw (bears) + two additional (elves, thirdCard) are all in hand.
         assertThat(hand()).extracting(Card::getId)
                 .containsExactlyInAnyOrder(bears.getId(), elves.getId(), thirdCard.getId());
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.SylvanLibraryChoice.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SylvanLibraryChoice.class).resolveCount())
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).count().max())
                 .isEqualTo(2);
     }
 
@@ -229,7 +229,7 @@ class SylvanLibraryTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description().renderPublic())
                 .contains("Abundance");
         harness.handleMayAbilityChosen(player1, false);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.SylvanLibraryChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of());
         assertThat(hand()).hasSize(3);
         harness.assertLife(player1, 12);
@@ -336,7 +336,7 @@ class SylvanLibraryTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), bears.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.SylvanLibraryChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
         harness.assertLife(player1, 20);
     }
 
@@ -348,7 +348,7 @@ class SylvanLibraryTest extends BaseCardTest {
         advanceToDrawAndTrigger();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.SylvanLibraryChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), elves.getId()));
 
         assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
@@ -403,5 +403,18 @@ class SylvanLibraryTest extends BaseCardTest {
         // Only the normal turn-based draw happened; no extra draws and no resolve choice.
         assertThat(hand()).extracting(Card::getId).containsExactly(bears.getId());
         harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("The opponent sees neither the cards offered nor those put back")
+    void drawnCardsStayHidden() {
+        setup();
+        advanceToDrawAndTrigger();
+        harness.handleMayAbilityChosen(player1, true);
+        assertHiddenFrom(player2, bears, elves, thirdCard);
+
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), elves.getId()));
+        assertThat(library()).extracting(Card::getId).startsWith(bears.getId(), elves.getId());
+        assertHiddenFrom(player2, bears, elves, thirdCard);
     }
 }

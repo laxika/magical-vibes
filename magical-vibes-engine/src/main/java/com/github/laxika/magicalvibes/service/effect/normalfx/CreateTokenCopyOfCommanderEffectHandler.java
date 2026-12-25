@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentCopierService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -10,23 +14,23 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfCommanderEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.input.PlayerInputService;
+import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
+import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 
 /** Resolves I Am Never Alone's commander-wide token-copy effect. */
 @Component
 @RequiredArgsConstructor
-public class CreateTokenCopyOfCommanderEffectHandler implements NormalEffectHandlerBean {
+public class CreateTokenCopyOfCommanderEffectHandler implements ChosenCardsEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
     private final TokenCopySupport tokenCopySupport;
-    private final PlayerInputService playerInputService;
+    private final InteractionHandlerRegistry interactionHandlerRegistry;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -41,26 +45,20 @@ public class CreateTokenCopyOfCommanderEffectHandler implements NormalEffectHand
         }
 
         if (commanders.size() > 1) {
-            playerInputService.beginCommandZoneCardChoice(
-                    gameData, entry.getControllerId(), commanders,
-                    "Choose a commander to create a token copy of.", entry.getCard());
+            interactionHandlerRegistry.begin(gameData, PendingInteraction.CardPick.one(
+                    entry.getControllerId(), commanders,
+                    GameText.plain("Choose a commander to create a token copy of."),
+                    new CardChoiceContext.ForEffect(effect)));
             return;
         }
         createTokenCopyOfCommander(gameData, entry, commanders.getFirst());
     }
 
-    /** Completes the commander choice made when the controller has several commanders. */
-    public void completeChoice(GameData gameData, UUID playerId, UUID commanderId, Card sourceCard) {
-        Card commander = gameData.playerCommanders.getOrDefault(playerId, List.of()).stream()
-                .filter(card -> card.getId().equals(commanderId))
-                .findFirst()
-                .orElse(null);
-        if (commander == null) {
-            return;
-        }
-        StackEntry entry = StackEntry.carrier(sourceCard, playerId,
-                sourceCard == null ? "" : sourceCard.getName(), List.of());
-        createTokenCopyOfCommander(gameData, entry, commander);
+    @Override
+    public Epilogue completeCards(GameData gameData, StackEntry entry, Player player, CardEffect effect,
+                                  List<Card> cards) {
+        createTokenCopyOfCommander(gameData, entry, cards.getFirst());
+        return Epilogue.FINISH;
     }
 
     private void createTokenCopyOfCommander(GameData gameData, StackEntry entry, Card commander) {

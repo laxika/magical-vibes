@@ -22,7 +22,7 @@ class RuinProcessorTest extends BaseCardTest {
         castRuinProcessor();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.OpponentOwnedExiledCardToGraveyardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(exiledCard.getId()));
 
         harness.assertNotOnBattlefield(player1, "Ruin Processor");
@@ -133,7 +133,7 @@ class RuinProcessorTest extends BaseCardTest {
         castRuinProcessor();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.OpponentOwnedExiledCardToGraveyardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         assertThat(harness.getConn1().getMessagesContaining("Coralhelm Guide")).isEmpty();
     }
 
@@ -148,7 +148,7 @@ class RuinProcessorTest extends BaseCardTest {
         });
         castRuinProcessor();
 
-        var choice = (PendingInteraction.OpponentOwnedExiledCardToGraveyardChoice) gd.interaction.activeInteraction();
+        var choice = (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(choice.validCardIds()).containsExactly(first.getId());
         harness.handleMultipleCardsChosen(player1, List.of(first.getId()));
 

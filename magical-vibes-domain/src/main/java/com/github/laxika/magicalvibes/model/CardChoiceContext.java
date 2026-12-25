@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftCardFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.EachPlayerMayPutCardFromHandToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 
 import java.util.Collections;
@@ -11,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -222,6 +224,109 @@ public sealed interface CardChoiceContext {
 
         public SetAsideThenCastOthers {
             cardIds = List.copyOf(cardIds);
+        }
+    }
+
+    /**
+     * The step that asked goes on with the chosen cards, as the handler of {@code effect} does. {@code effect} is what
+     * the resolving spell or ability instructs, with whatever the step has already determined filled in.
+     */
+    record ForEffect(CardEffect effect) implements CardChoiceContext {
+    }
+
+    /** The chosen cards form the first pile of the exiled cards being separated, and the others the second. */
+    record SeparateIntoPiles() implements CardChoiceContext {
+    }
+
+    /** The chosen cards of the deciding player's hand go on their library where {@code placement} says. */
+    record PutOnLibrary(HandToLibraryPlacement placement) implements CardChoiceContext {
+    }
+
+    /**
+     * Players in turn may each put cards from their hands onto the battlefield, as {@code effect} says: together once
+     * every player has chosen, or each as it is chosen when {@code effect} repeats or starts with its controller.
+     *
+     * @param remainingPlayerIds players still to be asked after the deciding player, in order
+     * @param chosenCardIds      cards chosen so far that wait to be put together
+     * @param cardName           name of the source card, for the log
+     * @param cardPutThisRound   whether a card was put during the current round of a repeating effect
+     * @param startingPlayerId   the player each round starts with, or {@code null} for the active player
+     */
+    record EachPlayerMayPut(List<UUID> remainingPlayerIds, List<UUID> chosenCardIds,
+                            EachPlayerMayPutCardFromHandToBattlefieldEffect effect, String cardName,
+                            boolean cardPutThisRound, UUID startingPlayerId) implements CardChoiceContext {
+
+        public EachPlayerMayPut {
+            remainingPlayerIds = List.copyOf(remainingPlayerIds);
+            chosenCardIds = List.copyOf(chosenCardIds);
+        }
+
+        /** Whether each card is put onto the battlefield as it is chosen. */
+        public boolean putsAtOnce() {
+            return effect.repeatUntilNoOne() || startingPlayerId != null;
+        }
+    }
+
+    /**
+     * {@code chooserId} puts the chosen card of {@code pool}, exiled cards players take turns to choose from, onto the
+     * battlefield tapped under their control; the next player in {@code playerOrder} chooses after them.
+     */
+    record AuctionPick(UUID chooserId, List<Card> pool, List<UUID> playerOrder) implements CardChoiceContext {
+
+        public AuctionPick {
+            pool = List.copyOf(pool);
+            playerOrder = List.copyOf(playerOrder);
+        }
+    }
+
+    /**
+     * The chosen creature card is exiled and becomes the back face of {@code enteringPermanentId}, which
+     * {@code controllerId} controls and which then goes on entering with the other values.
+     */
+    record ExileAsBackFace(UUID enteringPermanentId, UUID controllerId, Card card, UUID targetId,
+                           boolean wasCastFromHand, int etbMode, int xValue, boolean kicked, List<UUID> targetIds)
+            implements CardChoiceContext {
+
+        public ExileAsBackFace {
+            targetIds = List.copyOf(targetIds);
+        }
+    }
+
+    /**
+     * The chosen cards of {@code ownerId}'s hand, graveyard and library are exiled together and added to the resolving
+     * step's exile.
+     *
+     * @param cardNames         the names that were searched for, for the log; {@code null} when the choice is no search
+     *                          for names
+     * @param sourcePermanentId the permanent the cards are exiled with, or {@code null}
+     * @param followUp          what resolves next, or {@code null}
+     * @param alwaysFoundIds    offered cards that are exiled whether chosen or not (CR 701.23b)
+     * @param searchedZones     what is searched: the searcher is shown every card there and no other (CR 701.23a)
+     * @param shufflesLibrary   whether {@code ownerId} shuffles afterwards, which doesn't depend on what was searched
+     */
+    record ExileFoundCards(UUID ownerId, String cardNames, UUID sourcePermanentId, CardEffect followUp,
+                           List<UUID> alwaysFoundIds, SearchedZones searchedZones, boolean shufflesLibrary)
+            implements CardChoiceContext {
+
+        public ExileFoundCards {
+            alwaysFoundIds = List.copyOf(alwaysFoundIds);
+        }
+
+        /**
+         * What a search looks at (CR 701.23a).
+         *
+         * @param zones           the zones searched, among the hand, the graveyard and the library
+         * @param libraryTopCards how many cards from the top of a searched library are searched: fewer than all
+         *                        when "that player searches the top four cards of that library instead"
+         */
+        public record SearchedZones(Set<Zone> zones, int libraryTopCards) {
+
+            /** Nothing is shown but the cards that can be chosen. */
+            public static final SearchedZones NONE = new SearchedZones(Set.of(), 0);
+
+            public SearchedZones {
+                zones = Set.copyOf(zones);
+            }
         }
     }
 }

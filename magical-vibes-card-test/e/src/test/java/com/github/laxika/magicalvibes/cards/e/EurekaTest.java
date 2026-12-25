@@ -35,8 +35,8 @@ class EurekaTest extends BaseCardTest {
 
         castEureka();
 
-        PendingInteraction.EachPlayerMayPutCardFromHandChoice firstChoice =
-                gd.interaction.activeInteraction(PendingInteraction.EachPlayerMayPutCardFromHandChoice.class);
+        PendingInteraction.CardPick firstChoice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(firstChoice.playerId()).isEqualTo(player1.getId());
         assertThat(firstChoice.validCardIds()).containsExactly(boars.getId(), firstGuildhouse.getId());
 
@@ -45,11 +45,11 @@ class EurekaTest extends BaseCardTest {
                 .extracting(permanent -> permanent.getCard().getId())
                 .containsExactly(boars.getId());
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.EachPlayerMayPutCardFromHandChoice.class)
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)
                 .playerId()).isEqualTo(player2.getId());
         harness.handleMultipleCardsChosen(player2, List.of(secondGuildhouse.getId()));
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.EachPlayerMayPutCardFromHandChoice.class)
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)
                 .playerId()).isEqualTo(player1.getId());
         harness.handleMultipleCardsChosen(player1, List.of(firstGuildhouse.getId()));
 
@@ -76,12 +76,12 @@ class EurekaTest extends BaseCardTest {
         castEureka();
 
         harness.handleMultipleCardsChosen(player1, List.of());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.EachPlayerMayPutCardFromHandChoice.class)
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)
                 .playerId()).isEqualTo(player2.getId());
 
         harness.handleMultipleCardsChosen(player2, List.of(guildhouse.getId()));
-        PendingInteraction.EachPlayerMayPutCardFromHandChoice repeatedChoice =
-                gd.interaction.activeInteraction(PendingInteraction.EachPlayerMayPutCardFromHandChoice.class);
+        PendingInteraction.CardPick repeatedChoice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(repeatedChoice.playerId()).isEqualTo(player1.getId());
         assertThat(repeatedChoice.validCardIds()).containsExactly(boars.getId());
 
@@ -216,7 +216,7 @@ class EurekaTest extends BaseCardTest {
 
         castEureka();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.EachPlayerMayPutCardFromHandChoice.class)
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)
                 .validCardIds()).containsExactly(boars.getId());
         harness.handleMultipleCardsChosen(player1, List.of(boars.getId()));
 

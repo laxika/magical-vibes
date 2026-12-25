@@ -36,7 +36,7 @@ class ProcessingPlantTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.OpponentOwnedExiledCardToGraveyardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(exiledCard.getId()));
 
         Permanent plant = findPermanent(player1, "Processing Plant");

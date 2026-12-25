@@ -65,7 +65,7 @@ class SawtoothLoonTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
 
         harness.assertInHand(player1, "Aurora Griffin");

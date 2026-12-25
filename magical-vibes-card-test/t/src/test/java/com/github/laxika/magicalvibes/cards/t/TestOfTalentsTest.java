@@ -44,7 +44,7 @@ class TestOfTalentsTest extends BaseCardTest {
 
         GameData gd = harness.getGameData();
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.MultiZoneExileChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
 
         harness.handleMultipleCardsChosen(player2, List.of(handCopy.getId()));
 

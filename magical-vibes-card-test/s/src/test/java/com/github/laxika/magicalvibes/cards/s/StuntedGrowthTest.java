@@ -42,10 +42,10 @@ class StuntedGrowthTest extends BaseCardTest {
         castStuntedGrowth();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOfSatisfying(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class, choice -> {
+                .isInstanceOfSatisfying(PendingInteraction.CardPick.class, choice -> {
                     assertThat(choice.playerId()).isEqualTo(player2.getId());
-                    assertThat(choice.minCount()).isEqualTo(3);
-                    assertThat(choice.maxCount()).isEqualTo(3);
+                    assertThat(choice.count().min()).isEqualTo(3);
+                    assertThat(choice.count().max()).isEqualTo(3);
                 });
     }
 
@@ -63,10 +63,10 @@ class StuntedGrowthTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, player1.getId());
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOfSatisfying(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class, choice -> {
+                .isInstanceOfSatisfying(PendingInteraction.CardPick.class, choice -> {
                     assertThat(choice.playerId()).isEqualTo(player1.getId());
-                    assertThat(choice.minCount()).isEqualTo(3);
-                    assertThat(choice.maxCount()).isEqualTo(3);
+                    assertThat(choice.count().min()).isEqualTo(3);
+                    assertThat(choice.count().max()).isEqualTo(3);
                 });
 
         harness.handleMultipleCardsChosen(player1, hand.stream().map(Card::getId).toList());
@@ -102,10 +102,10 @@ class StuntedGrowthTest extends BaseCardTest {
         castStuntedGrowth();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOfSatisfying(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class,
+                .isInstanceOfSatisfying(PendingInteraction.CardPick.class,
                         choice -> {
-                            assertThat(choice.minCount()).isEqualTo(2);
-                            assertThat(choice.maxCount()).isEqualTo(2);
+                            assertThat(choice.count().min()).isEqualTo(2);
+                            assertThat(choice.count().max()).isEqualTo(2);
                         });
 
         harness.handleMultipleCardsChosen(player2, List.of(hand.get(0).getId(), hand.get(1).getId()));

@@ -17,7 +17,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.PendingInteraction.MultiZoneExileChoice.SearchedZones;
+import com.github.laxika.magicalvibes.model.CardChoiceContext.ExileFoundCards.SearchedZones;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -31,13 +31,14 @@ import com.github.laxika.magicalvibes.networking.message.InteractionPromptMessag
 import com.github.laxika.magicalvibes.networking.model.CardView;
 import com.github.laxika.magicalvibes.networking.service.CardViewFactory;
 import com.github.laxika.magicalvibes.service.event.InteractionPromptProjectionRegistry;
+import com.github.laxika.magicalvibes.service.input.choice.ChoiceContinuationRegistry;
+import com.github.laxika.magicalvibes.service.interaction.CardPickInteractionHandler;
 import com.github.laxika.magicalvibes.service.interaction.ColorChoiceInteractionHandler;
 import com.github.laxika.magicalvibes.service.interaction.HandCardChoiceInteractionHandlers;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.interaction.MayAbilityChoiceInteractionHandler;
 import com.github.laxika.magicalvibes.service.interaction.MultiGraveyardChoiceInteractionHandler;
 import com.github.laxika.magicalvibes.service.interaction.MultiPermanentChoiceInteractionHandler;
-import com.github.laxika.magicalvibes.service.interaction.MultiZoneExileChoiceInteractionHandler;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -111,8 +112,8 @@ class PlayerInputServiceTest {
                 com.github.laxika.magicalvibes.service.event.GameMutationCoordinator.class));
         registry.register(new MayAbilityChoiceInteractionHandler(
                 mock(MayAbilityHandlerService.class)));
-        registry.register(new MultiZoneExileChoiceInteractionHandler(
-                mock(ChoiceHandlerService.class)));
+        registry.register(new CardPickInteractionHandler(
+                mock(ChoiceContinuationRegistry.class)));
         registry.register(new MultiPermanentChoiceInteractionHandler(
                 mock(MultiPermanentChoiceHandlerService.class)));
         registry.register(new MultiGraveyardChoiceInteractionHandler(
@@ -1383,7 +1384,7 @@ class PlayerInputServiceTest {
             svc.beginSameNameExileChoice(gd, PLAYER1_ID, List.of(card), Integer.MAX_VALUE, PLAYER2_ID, "Bear", null,
                     SearchedZones.NONE, true, false);
 
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiZoneExileChoice.class);
+            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
         }
 
         @Test

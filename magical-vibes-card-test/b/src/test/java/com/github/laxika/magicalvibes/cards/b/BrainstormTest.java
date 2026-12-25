@@ -43,7 +43,7 @@ class BrainstormTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId()))
                 .containsExactly(library.get(0), library.get(1), library.get(2));
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
     }
 
     @Test
@@ -52,9 +52,9 @@ class BrainstormTest extends BaseCardTest {
         castBrainstorm(fiveCards());
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOfSatisfying(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class, choice -> {
-                    assertThat(choice.minCount()).isEqualTo(2);
-                    assertThat(choice.maxCount()).isEqualTo(2);
+                .isInstanceOfSatisfying(PendingInteraction.CardPick.class, choice -> {
+                    assertThat(choice.count().min()).isEqualTo(2);
+                    assertThat(choice.count().max()).isEqualTo(2);
                 });
     }
 
@@ -107,7 +107,7 @@ class BrainstormTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0);
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
 
         harness.handleMultipleCardsChosen(player1, List.of(alreadyInHand.getId(), libraryCard.getId()));
@@ -127,9 +127,9 @@ class BrainstormTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOfSatisfying(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class, choice -> {
-                    assertThat(choice.minCount()).isEqualTo(1);
-                    assertThat(choice.maxCount()).isEqualTo(1);
+                .isInstanceOfSatisfying(PendingInteraction.CardPick.class, choice -> {
+                    assertThat(choice.count().min()).isEqualTo(1);
+                    assertThat(choice.count().max()).isEqualTo(1);
                 });
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
 
@@ -197,7 +197,7 @@ class BrainstormTest extends BaseCardTest {
                 .containsExactly(library.get(0), library.get(1), library.get(2));
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(library.get(3), library.get(4));
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(library.get(0).getId(), library.get(1).getId()));
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(library.get(2));
     }
@@ -221,9 +221,9 @@ class BrainstormTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId()))
                 .containsExactly(alreadyInHand, library.get(0), library.get(1), library.get(2));
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOfSatisfying(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class, choice -> {
-                    assertThat(choice.minCount()).isEqualTo(2);
-                    assertThat(choice.maxCount()).isEqualTo(2);
+                .isInstanceOfSatisfying(PendingInteraction.CardPick.class, choice -> {
+                    assertThat(choice.count().min()).isEqualTo(2);
+                    assertThat(choice.count().max()).isEqualTo(2);
                 });
         harness.handleMultipleCardsChosen(player1, List.of(alreadyInHand.getId(), library.get(2).getId()));
 
@@ -231,5 +231,16 @@ class BrainstormTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId()))
                 .containsExactly(alreadyInHand, library.get(2), library.get(3), library.get(4));
         assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("The opponent sees neither the cards offered nor those put back")
+    void cardsPutBackStayHidden() {
+        List<Card> library = fiveCards();
+        castBrainstorm(library);
+        assertHiddenFrom(player2, library.getFirst());
+
+        harness.handleMultipleCardsChosen(player1, List.of(library.get(0).getId(), library.get(1).getId()));
+        assertHiddenFrom(player2, library.getFirst());
     }
 }

@@ -1,16 +1,25 @@
 package com.github.laxika.magicalvibes.ai.interaction;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
+import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.effect.AttachAurasToSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileNonlandCardFromTargetHandOrGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardFromHandOrGraveyardOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.ScrollRackEffect;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
 /**
- * Chooses the first cards offered, as many as may be chosen, leaving out each one whose mana value the total mana value
- * its context allows has no room for.
+ * Chooses the first cards offered, or the most expensive ones where that card is the one the AI wants to play, to deny or
+ * to be rid of, as many as may be chosen. It leaves out each card whose mana value the total mana value its context
+ * allows has no room for.
  */
 class CardPickAiStrategy implements AiInteractionStrategy<PendingInteraction.CardPick> {
 
@@ -24,17 +33,60 @@ class CardPickAiStrategy implements AiInteractionStrategy<PendingInteraction.Car
         if (!ctx.aiPlayerId().equals(interaction.decidingPlayerId())) {
             return;
         }
-        Integer maxTotalManaValue = interaction.context().maxTotalManaValue();
+        CardChoiceContext context = interaction.context();
+        Integer maxTotalManaValue = context.maxTotalManaValue();
+        List<Card> wanted = wanted(ctx.gameData(), interaction);
         int total = 0;
         List<UUID> chosen = new ArrayList<>();
-        for (Card card : interaction.cards().subList(
-                0, Math.min(interaction.count().max(), interaction.cards().size()))) {
+        for (Card card : wanted.subList(0, Math.min(wantedCount(interaction), wanted.size()))) {
             int manaValue = maxTotalManaValue == null ? 0 : ctx.gameData().manaValueOf(card);
             if (maxTotalManaValue == null || total + manaValue <= maxTotalManaValue) {
                 chosen.add(card.getId());
                 total += manaValue;
             }
         }
-        ctx.gameActions().answerInteraction(new InteractionAnswer.CardsChosen(chosen));
+        ctx.gameActions().answerInteraction(new InteractionAnswer.CardsChosen(
+                interaction.count().allows(chosen.size()) ? chosen : List.of()));
+    }
+
+    /** The cards the AI would choose, best first. */
+    private static List<Card> wanted(GameData gameData, PendingInteraction.CardPick interaction) {
+        List<Card> cards = interaction.cards();
+        if (effect(interaction) instanceof AttachAurasToSourceEffect) {
+            // Moving an Aura already on the battlefield is as likely to strip the AI's own board or import an
+            // opponent's Pacifism as it is to gain anything.
+            UUID playerId = interaction.playerId();
+            return cards.stream().filter(card -> gameData.playerHands.getOrDefault(playerId, List.of()).contains(card)
+                    || gameData.playerGraveyards.getOrDefault(playerId, List.of()).contains(card)).toList();
+        }
+        return prefersExpensive(interaction)
+                ? cards.stream()
+                        .sorted(Comparator.comparingInt((Card card) -> gameData.manaValueOf(card)).reversed())
+                        .toList()
+                : cards;
+    }
+
+    private static boolean prefersExpensive(PendingInteraction.CardPick interaction) {
+        return switch (interaction.context()) {
+            case CardChoiceContext.PutOnLibrary ignored -> true;
+            case CardChoiceContext.AuctionPick ignored -> true;
+            case CardChoiceContext.EachPlayerMayPut ignored -> interaction.count().max() == 1;
+            case CardChoiceContext.ForEffect step -> step.effect() instanceof ScrollRackEffect
+                    || step.effect() instanceof ExileNonlandCardFromTargetHandOrGraveyardEffect
+                    || step.effect() instanceof PutCardFromHandOrGraveyardOntoBattlefieldEffect;
+            default -> false;
+        };
+    }
+
+    private static int wantedCount(PendingInteraction.CardPick interaction) {
+        if (interaction.context() instanceof CardChoiceContext.SeparateIntoPiles) {
+            return interaction.cards().size() / 2;
+        }
+        // Swapping the whole hand would reshuffle everything blind; one card keeps it a targeted upgrade.
+        return effect(interaction) instanceof ScrollRackEffect ? 1 : interaction.count().max();
+    }
+
+    private static CardEffect effect(PendingInteraction.CardPick interaction) {
+        return interaction.context() instanceof CardChoiceContext.ForEffect step ? step.effect() : null;
     }
 }

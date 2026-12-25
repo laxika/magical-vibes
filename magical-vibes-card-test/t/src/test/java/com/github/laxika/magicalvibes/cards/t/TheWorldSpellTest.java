@@ -97,9 +97,9 @@ class TheWorldSpellTest extends BaseCardTest {
         triggerNextChapter();
         harness.passBothPriorities();
 
-        PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice.class);
-        assertThat(choice.maxCount()).isEqualTo(2);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+        assertThat(choice.count().max()).isEqualTo(2);
         assertThat(choice.validCardIds()).containsExactly(firstCreature.getId(), secondCreature.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(firstCreature.getId(), secondCreature.getId()));
@@ -147,7 +147,7 @@ class TheWorldSpellTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(selected.getId()));
         harness.assertOnBattlefield(player1, "Forest");
         harness.assertInGraveyard(player1, "The World Spell");

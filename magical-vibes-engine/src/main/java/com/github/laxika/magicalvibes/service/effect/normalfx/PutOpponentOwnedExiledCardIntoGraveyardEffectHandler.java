@@ -1,26 +1,33 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.ExiledCardEntry;
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.SelectionCount;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutOpponentOwnedExiledCardIntoGraveyardEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
 public class PutOpponentOwnedExiledCardIntoGraveyardEffectHandler
-        implements NormalEffectHandlerBean {
+        implements ChosenCardsEffectHandlerBean {
 
     private final InteractionHandlerRegistry interactionHandlerRegistry;
+    private final OpponentsExiledCardsSupport opponentsExiledCardsSupport;
+    private final GameLogService gameLogService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -31,40 +38,25 @@ public class PutOpponentOwnedExiledCardIntoGraveyardEffectHandler
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         UUID controllerId = entry.getControllerId();
         entry.setEventValue(0);
-        List<UUID> validCardIds = new ArrayList<>();
-        synchronized (gameData.exiledCards) {
-            List<ExiledCardEntry> pileRepresentatives = new ArrayList<>();
-            for (ExiledCardEntry exiled : gameData.exiledCards) {
-                if (!gameData.playerIds.contains(exiled.ownerId()) || controllerId.equals(exiled.ownerId())) {
-                    continue;
-                }
-                if (!exiled.faceDown()) {
-                    validCardIds.add(exiled.card().getId());
-                } else if (pileRepresentatives.stream().noneMatch(rep -> sameFaceDownPile(rep, exiled))) {
-                    // Face-down cards are chosen as a pile, not individually; the pile is represented by
-                    // its first card and a random card of that pile is the one that moves.
-                    pileRepresentatives.add(exiled);
-                    validCardIds.add(exiled.card().getId());
-                }
-            }
-        }
-
-        if (!validCardIds.isEmpty()) {
-            interactionHandlerRegistry.begin(gameData,
-                    new PendingInteraction.OpponentOwnedExiledCardToGraveyardChoice(controllerId, validCardIds));
+        List<Card> offered = OpponentsExiledCardsSupport.offer(gameData, controllerId, 1);
+        if (!offered.isEmpty()) {
+            interactionHandlerRegistry.begin(gameData, new PendingInteraction.CardPick(controllerId, offered,
+                    SelectionCount.upTo(1),
+                    GameText.plain("You may put a card an opponent owns from exile into that player's graveyard."),
+                    new CardChoiceContext.ForEffect(effect)));
         }
     }
 
-    /**
-     * Face-down exiled cards are grouped by what exiled them and when (2015-08-25 ruling); cards of
-     * one group are indistinguishable to the chooser.
-     */
-    public static boolean sameFaceDownPile(ExiledCardEntry a, ExiledCardEntry b) {
-        return a.faceDown() && b.faceDown()
-                && Objects.equals(a.ownerId(), b.ownerId())
-                && Objects.equals(a.sourcePermanentId(), b.sourcePermanentId())
-                && Objects.equals(a.exilerId(), b.exilerId())
-                && a.exiledTurnNumber() == b.exiledTurnNumber()
-                && Objects.equals(a.abilityLink(), b.abilityLink());
+    @Override
+    public Epilogue completeCards(GameData gameData, StackEntry entry, Player player, CardEffect effect,
+                                  List<Card> cards) {
+        entry.setEventValue(cards.size());
+        if (cards.isEmpty()) {
+            gameLogService.append(gameData, GameLog.text(player.getUsername()
+                    + " chooses not to put an opponent-owned exiled card into its owner's graveyard."));
+        } else {
+            opponentsExiledCardsSupport.putIntoGraveyards(gameData, player, cards.stream().map(Card::getId).toList());
+        }
+        return Epilogue.FINISH;
     }
 }

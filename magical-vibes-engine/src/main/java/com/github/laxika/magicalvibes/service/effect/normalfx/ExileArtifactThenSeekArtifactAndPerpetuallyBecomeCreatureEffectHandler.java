@@ -1,19 +1,24 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileArtifactThenSeekArtifactAndPerpetuallyBecomeCreatureEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import com.github.laxika.magicalvibes.service.input.PlayerInputService;
+import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
+import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -27,7 +32,7 @@ import java.util.concurrent.ThreadLocalRandom;
 @Component
 @RequiredArgsConstructor
 public class ExileArtifactThenSeekArtifactAndPerpetuallyBecomeCreatureEffectHandler
-        implements NormalEffectHandlerBean {
+        implements ChosenCardsEffectHandlerBean {
 
     private static final CardTypePredicate ARTIFACT = new CardTypePredicate(CardType.ARTIFACT);
 
@@ -35,7 +40,7 @@ public class ExileArtifactThenSeekArtifactAndPerpetuallyBecomeCreatureEffectHand
     private final PermanentRemovalService permanentRemovalService;
     private final ExileService exileService;
     private final PredicateEvaluationService predicateEvaluationService;
-    private final PlayerInputService playerInputService;
+    private final InteractionHandlerRegistry interactionHandlerRegistry;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -54,24 +59,22 @@ public class ExileArtifactThenSeekArtifactAndPerpetuallyBecomeCreatureEffectHand
             return;
         }
 
-        playerInputService.beginArtifactPermanentOrGraveyardChoice(gameData,
-                new PendingInteraction.ArtifactPermanentOrGraveyardCardChoice(
-                        entry.getControllerId(),
-                        candidates.stream().map(Candidate::cardId).toList(),
-                        entry.getCard().getName() + " — choose another artifact to exile.",
-                        exileThenSeek));
+        interactionHandlerRegistry.begin(gameData, PendingInteraction.CardPick.one(
+                entry.getControllerId(), candidates.stream().map(Candidate::card).toList(),
+                GameText.builder().ref(FaceDownVisibility.ref(gameData, entry))
+                        .text(" — choose another artifact to exile.").build(),
+                new CardChoiceContext.ForEffect(exileThenSeek)));
     }
 
-    public void completeChoice(GameData gameData, StackEntry entry,
-                               PendingInteraction.ArtifactPermanentOrGraveyardCardChoice interaction,
-                               UUID chosenCardId) {
-        Candidate chosen = matchingCandidates(gameData, entry).stream()
-                .filter(candidate -> candidate.cardId().equals(chosenCardId))
+    @Override
+    public Epilogue completeCards(GameData gameData, StackEntry entry, Player player, CardEffect effect,
+                                  List<Card> cards) {
+        matchingCandidates(gameData, entry).stream()
+                .filter(candidate -> candidate.cardId().equals(cards.getFirst().getId()))
                 .findFirst()
-                .orElse(null);
-        if (chosen != null) {
-            exileAndSeek(gameData, entry, interaction.effect(), chosen);
-        }
+                .ifPresent(chosen -> exileAndSeek(gameData, entry,
+                        (ExileArtifactThenSeekArtifactAndPerpetuallyBecomeCreatureEffect) effect, chosen));
+        return Epilogue.FINISH;
     }
 
     private List<Candidate> matchingCandidates(GameData gameData, StackEntry entry) {

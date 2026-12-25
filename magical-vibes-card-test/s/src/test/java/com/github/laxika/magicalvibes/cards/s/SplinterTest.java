@@ -36,7 +36,7 @@ class SplinterTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0, targetId);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiZoneExileChoice.class).validCardIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).validCardIds())
                 .containsExactly(handCopy.getId());
         harness.handleMultipleCardsChosen(player1, List.of(handCopy.getId()));
         assertThat(gd.playerHands.get(player2.getId())).doesNotContain(handCopy);
@@ -104,7 +104,7 @@ class SplinterTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0, targetId);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiZoneExileChoice.class).validCardIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).validCardIds())
                 .containsExactly(topCopy.getId());
         assertThat(harness.getConn1().getMessagesContaining("MULTI_CARD_PICK")).isNotEmpty()
                 .allSatisfy(prompt -> assertThat(prompt)

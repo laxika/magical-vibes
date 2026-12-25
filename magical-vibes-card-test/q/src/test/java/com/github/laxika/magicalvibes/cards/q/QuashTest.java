@@ -145,7 +145,7 @@ class QuashTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, castCopy.getId());
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.MultiZoneExileChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player2, List.of());
 
         assertThat(gd.getPlayerExiledCards(player1.getId()))

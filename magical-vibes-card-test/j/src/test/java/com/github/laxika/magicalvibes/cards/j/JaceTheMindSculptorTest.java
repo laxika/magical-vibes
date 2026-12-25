@@ -72,7 +72,7 @@ class JaceTheMindSculptorTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
 
         assertThat(jace.getCounterCount(CounterType.LOYALTY)).isEqualTo(3);

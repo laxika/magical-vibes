@@ -120,7 +120,7 @@ class CogworkProgenitorTest extends BaseCardTest {
         beginEndStepMayChoice();
         harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.ArtifactPermanentOrGraveyardCardChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(graveyardArtifact.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(battlefieldArtifact);

@@ -102,8 +102,8 @@ class DakkonShadowSlayerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
 
-        PendingInteraction.PutCardFromHandOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PutCardFromHandOrGraveyardChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).containsExactly(solRing.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(solRing.getId()));
@@ -137,8 +137,8 @@ class DakkonShadowSlayerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
-        PendingInteraction.PutCardFromHandOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PutCardFromHandOrGraveyardChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(artifact.getId(), otherArtifact.getId());
         harness.handleMultipleCardsChosen(player1, List.of(artifact.getId()));
 
