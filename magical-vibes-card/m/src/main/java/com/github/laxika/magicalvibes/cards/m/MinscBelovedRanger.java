@@ -10,7 +10,8 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessToAmountEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -34,7 +35,8 @@ public class MinscBelovedRanger extends Card {
                 "{X}",
                 List.of(
                         new SetBasePowerToughnessToAmountEffect(new XValue(), new XValue(), Subjects.target()),
-                        new GrantSubtypeUntilEndOfTurnEffect(CardSubtype.GIANT, Subjects.target())),
+                        GrantStaticEffectToPermanentsEffect.untilEndOfTurn(GrantSubtypeEffect.adds(CardSubtype.GIANT),
+                                Subjects.target())),
                 "{X}: Until end of turn, target creature you control has base power and toughness X/X and becomes a Giant in addition to its other types. Activate only as a sorcery.",
                 TargetFilters.creatureYouControl(),
                 null,

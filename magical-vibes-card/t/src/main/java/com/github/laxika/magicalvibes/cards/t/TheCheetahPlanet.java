@@ -6,9 +6,9 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.MustBlockSourceEffect;
@@ -41,12 +41,12 @@ public class TheCheetahPlanet extends Card {
                 nonCatCreature, "Target must be a non-Cat creature you control"))
                 .addTrigger(Triggers.planeswalkToThis(), SequenceEffect.of(
                         new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 2),
-                        new GrantSubtypeUntilEndOfTurnEffect(CardSubtype.CAT, Subjects.target(),
-                                null, Duration.PERMANENT)))
+                        new GrantStaticEffectToPermanentsEffect(GrantSubtypeEffect.adds(CardSubtype.CAT),
+                                Subjects.target())))
                 .addTrigger(Triggers.upkeep(ActivePlayer.YOU), SequenceEffect.of(
                         new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 2),
-                        new GrantSubtypeUntilEndOfTurnEffect(CardSubtype.CAT, Subjects.target(),
-                                null, Duration.PERMANENT)));
+                        new GrantStaticEffectToPermanentsEffect(GrantSubtypeEffect.adds(CardSubtype.CAT),
+                                Subjects.target())));
 
         addTrigger(Triggers.chaosEnsues(),
                 GrantEffectToTargetEffect.untilEndOfTurn(StaticAbility.of(

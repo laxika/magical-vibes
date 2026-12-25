@@ -16,7 +16,7 @@ import com.github.laxika.magicalvibes.model.effect.ClassLevelUpEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToTargetEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
 import com.github.laxika.magicalvibes.model.effect.PlaysAdditionalLandEachTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -56,8 +56,9 @@ public class DruidClass extends Card {
                                 new PermanentAllOfPredicate(List.of(
                                         new PermanentIsLandPredicate(),
                                         new PermanentControlledBySourceControllerPredicate()))),
-                        new GrantStaticEffectToTargetEffect(
-                                new SetPowerToughnessToAmountEffect(landsYouControl, landsYouControl))
+                        new GrantStaticEffectToPermanentsEffect(
+                                new SetPowerToughnessToAmountEffect(landsYouControl, landsYouControl),
+                                Subjects.target())
                 ))),
                 "Gain the next level as a sorcery.", ActivationTimingRestriction.SORCERY_SPEED
         ).withActivationCondition(new AllOf(List.of(

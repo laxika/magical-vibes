@@ -5,7 +5,8 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 import java.util.List;
@@ -19,8 +20,10 @@ public class UrsineChampion extends Card {
                 "{5}{G}",
                 List.of(
                         BoostEffect.self(3, 3),
-                        GrantSubtypeUntilEndOfTurnEffect.becomes(
-                                List.of(CardSubtype.BEAR, CardSubtype.BERSERKER), Subjects.source())
+                        GrantStaticEffectToPermanentsEffect.untilEndOfTurn(GrantSubtypeEffect.becomes(CardSubtype.BEAR),
+                                Subjects.source()),
+                        GrantStaticEffectToPermanentsEffect.untilEndOfTurn(
+                                GrantSubtypeEffect.adds(CardSubtype.BERSERKER), Subjects.source())
                 ),
                 "{5}{G}: This creature gets +3/+3 and becomes a Bear Berserker until end of turn. Activate only once each turn.",
                 1

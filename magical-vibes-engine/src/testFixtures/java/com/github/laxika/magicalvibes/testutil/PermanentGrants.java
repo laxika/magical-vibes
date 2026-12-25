@@ -19,7 +19,9 @@ import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSupertypeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.LoseSupertypeEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromCardTypesEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
@@ -27,7 +29,6 @@ import com.github.laxika.magicalvibes.model.effect.ProtectionFromPlayersEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
-import com.github.laxika.magicalvibes.model.effect.SetTargetPermanentSupertypeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.trigger.Trigger;
@@ -102,7 +103,8 @@ public final class PermanentGrants {
     /** Makes {@code permanent} {@code supertype} ({@code gained}) or no longer {@code supertype}. */
     public static FloatingContinuousEffect supertype(GameData gd, Permanent permanent, CardSupertype supertype,
                                                      boolean gained) {
-        return grant(gd, permanent, new SetTargetPermanentSupertypeEffect(supertype, gained));
+        return grant(gd, permanent, gained
+                ? GrantSupertypeEffect.adds(supertype) : new LoseSupertypeEffect(supertype));
     }
 
     /** Gives {@code permanent} +{@code power}/+{@code toughness} until end of turn (layer 7c). */

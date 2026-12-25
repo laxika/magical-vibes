@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.LifeCastingCost;
 import com.github.laxika.magicalvibes.model.effect.AlternativeSpellCost;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
+import com.github.laxika.magicalvibes.model.effect.LoseSupertypeEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeEqualToSpellManaValueCost;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.model.effect.RemoveKeywordEffect;
@@ -193,7 +194,6 @@ import com.github.laxika.magicalvibes.model.effect.GrantControllerFlagbearerEffe
 import com.github.laxika.magicalvibes.model.effect.GrantControllerKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantDeathtouchToControllerSpellsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.SetTargetPermanentSupertypeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantLifelinkToControllerSpellsByColorEffect;
 import com.github.laxika.magicalvibes.model.effect.DoubleDamageToOpponentsAndTheirPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
@@ -207,6 +207,7 @@ import com.github.laxika.magicalvibes.model.effect.GraveyardAbilityGrantingEffec
 import com.github.laxika.magicalvibes.model.effect.GraveyardCardsCantBeTargetedEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardCardsLoseAllAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardStaticEffect;
+import com.github.laxika.magicalvibes.model.effect.TypeChangingEffect;
 import com.github.laxika.magicalvibes.model.effect.WrappedStackStaticEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardSubtypeGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.HandAbilityGrantingEffect;
@@ -794,7 +795,7 @@ public class GameQueryService {
     /**
      * Returns {@code true} if the permanent currently has the given supertype. On the battlefield the layered pass
      * decides: it applies every supertype change in layer 4 in timestamp order (CR 613.1d, 613.7), printed and granted
-     * supertypes, the floating {@code SetTargetPermanentSupertypeEffect}s (Arcum's Weathervane) and the static
+     * supertypes, the floating changes a resolution made (Arcum's Weathervane) and the static
      * removals ({@link LoseAllLandTypesEffect#supertype}, Melting's "All lands are no longer snow"). Every supertype
      * check that such an effect can touch must route through this instead of reading the printed supertypes. A
      * permanent off the layered board (one departing) is judged by its own newest change, then its printed or granted
@@ -820,7 +821,7 @@ public class GameQueryService {
         FloatingContinuousEffect change = gameData == null ? null
                 : newestSupertypeChange(gameData, permanent.getId(), supertype);
         if (change != null) {
-            return ((SetTargetPermanentSupertypeEffect) change.effect()).gained()
+            return change.effect() instanceof GrantSupertypeEffect
                     && latestMatchingSupertypeRemovalTimestamp(gameData, permanent, supertype) <= change.timestamp();
         }
         boolean ownSupertype = permanent.getCard().getSupertypes().contains(supertype)
@@ -897,10 +898,13 @@ public class GameQueryService {
     private static FloatingContinuousEffect newestSupertypeChange(GameData gameData, UUID permanentId,
                                                                   CardSupertype supertype) {
         FloatingContinuousEffect newest = null;
-        for (FloatingContinuousEffect fe : gameData.floatingEffectsOnPermanent(permanentId,
-                SetTargetPermanentSupertypeEffect.class)) {
-            if (((SetTargetPermanentSupertypeEffect) fe.effect()).supertype() == supertype
-                    && (newest == null || fe.timestamp() > newest.timestamp())) {
+        for (FloatingContinuousEffect fe : gameData.floatingEffectsOnPermanent(permanentId, TypeChangingEffect.class)) {
+            CardSupertype changed = switch (fe.effect()) {
+                case GrantSupertypeEffect grant -> grant.supertype();
+                case LoseSupertypeEffect lose -> lose.supertype();
+                default -> null;
+            };
+            if (changed == supertype && (newest == null || fe.timestamp() > newest.timestamp())) {
                 newest = fe;
             }
         }
@@ -8126,7 +8130,9 @@ public class GameQueryService {
         synchronized (gameData.floatingEffects) {
             for (FloatingContinuousEffect floating : departedEffects == null ? gameData.floatingEffects
                     : concat(gameData.floatingEffects, departedEffects)) {
-                if (board.isManagedL4(floating.effect())) {
+                // One payload may float on several permanents: each replays its own.
+                if (board.isManagedL4(floating.effect()) && (!(floating.effect() instanceof TypeChangingEffect change)
+                        || !change.changesItsPermanent() || target.getId().equals(floating.affectedPermanentId()))) {
                     board.replayL4Contribution(floating.effect(), target.getId(), accumulator);
                 }
                 if (floating.effect() instanceof PowerToughnessBoostEffect buff

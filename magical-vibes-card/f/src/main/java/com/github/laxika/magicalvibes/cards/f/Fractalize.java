@@ -9,7 +9,8 @@ import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessToAmountEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -23,7 +24,8 @@ public class Fractalize extends Card {
         target(TargetFilters.creature())
                 .addSpellEffect(BecomeColorsEffect.of(CardColor.GREEN, Subjects.target(), Duration.UNTIL_END_OF_TURN))
                 .addSpellEffect(BecomeColorsEffect.inAddition(CardColor.BLUE, Subjects.target(), Duration.UNTIL_END_OF_TURN))
-                .addSpellEffect(GrantSubtypeUntilEndOfTurnEffect.becomes(CardSubtype.FRACTAL, Subjects.target()))
+                .addSpellEffect(GrantStaticEffectToPermanentsEffect.untilEndOfTurn(
+                        GrantSubtypeEffect.becomes(CardSubtype.FRACTAL), Subjects.target()))
                 .addSpellEffect(new SetBasePowerToughnessToAmountEffect(
                         new Sum(new Fixed(1), new XValue()), new Sum(new Fixed(1), new XValue()),
                         Subjects.target()));

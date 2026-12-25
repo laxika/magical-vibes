@@ -9,7 +9,8 @@ import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -22,7 +23,8 @@ public class PhantasmalForm extends Card {
                 .addSpellEffect(new SetBasePowerToughnessEffect(3, 3))
                 .addSpellEffect(new GrantKeywordEffect(Keyword.FLYING, Subjects.target()))
                 .addSpellEffect(BecomeColorsEffect.inAddition(CardColor.BLUE, Subjects.allTargets(), Duration.UNTIL_END_OF_TURN))
-                .addSpellEffect(new GrantSubtypeUntilEndOfTurnEffect(CardSubtype.ILLUSION, Subjects.target()));
+                .addSpellEffect(GrantStaticEffectToPermanentsEffect.untilEndOfTurn(
+                        GrantSubtypeEffect.adds(CardSubtype.ILLUSION), Subjects.target()));
         addSpellEffect(new DrawCardEffect());
     }
 }

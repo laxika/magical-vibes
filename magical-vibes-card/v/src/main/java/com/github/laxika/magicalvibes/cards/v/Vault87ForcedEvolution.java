@@ -8,7 +8,8 @@ import com.github.laxika.magicalvibes.model.amount.GreatestPowerAmongControlled;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -37,8 +38,8 @@ public class Vault87ForcedEvolution extends Card {
 
         addTrigger(Triggers.chapter(2),
                 new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1),
-                new GrantSubtypeUntilEndOfTurnEffect(CardSubtype.MUTANT, Subjects.target(),
-                        null, Duration.PERMANENT));
+                new GrantStaticEffectToPermanentsEffect(GrantSubtypeEffect.adds(CardSubtype.MUTANT),
+                        Subjects.target()));
         setSagaChapterTargetFilter(2, Set.of(TargetFilters.creatureYouControl()));
 
         addTrigger(Triggers.chapter(3), new DrawCardEffect(new GreatestPowerAmongControlled(

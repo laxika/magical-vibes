@@ -14,12 +14,13 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.FightTargetsEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSupertypeEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.SetCardTypesEffect;
 import com.github.laxika.magicalvibes.model.effect.SetNameEffect;
-import com.github.laxika.magicalvibes.model.effect.SetTargetPermanentSupertypeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -63,7 +64,8 @@ public class TheCurseOfFenric extends Card {
                 new SetNameEffect("Fenric", Subjects.target()),
                 new SetCardTypesEffect(Set.of(CardType.CREATURE), Subjects.target()),
                 new GrantSubtypeEffect(CardSubtype.HORROR, Subjects.target(), true),
-                new SetTargetPermanentSupertypeEffect(CardSupertype.LEGENDARY, true),
+                new GrantStaticEffectToPermanentsEffect(GrantSupertypeEffect.adds(CardSupertype.LEGENDARY),
+                        Subjects.target()),
                 new LosesAllAbilitiesEffect(Subjects.target(), Duration.PERMANENT),
                 new SetBasePowerToughnessEffect(6, 6, Subjects.target(), Duration.PERMANENT));
         setSagaChapterTargetGroups(2,

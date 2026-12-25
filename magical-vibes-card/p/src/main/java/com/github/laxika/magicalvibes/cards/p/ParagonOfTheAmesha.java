@@ -8,7 +8,8 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import java.util.List;
 
@@ -17,7 +18,8 @@ public class ParagonOfTheAmesha extends Card {
 
     public ParagonOfTheAmesha() {
         addActivatedAbility(new ActivatedAbility(false, "{W}{U}{B}{R}{G}", List.of(
-                GrantSubtypeUntilEndOfTurnEffect.becomes(CardSubtype.ANGEL, Subjects.source()),
+                GrantStaticEffectToPermanentsEffect.untilEndOfTurn(GrantSubtypeEffect.becomes(CardSubtype.ANGEL),
+                        Subjects.source()),
                 BoostEffect.self(3, 3),
                 new GrantKeywordEffect(Keyword.FLYING, Subjects.source()),
                 new GrantKeywordEffect(Keyword.LIFELINK, Subjects.source())),

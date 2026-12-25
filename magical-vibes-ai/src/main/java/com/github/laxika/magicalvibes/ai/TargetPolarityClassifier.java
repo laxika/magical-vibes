@@ -2,7 +2,9 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.StaticAbility;
@@ -44,11 +46,10 @@ import com.github.laxika.magicalvibes.model.effect.ExploreEffect;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantCardCharacteristicsEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.KeywordGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.TypeChangingEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.PhaseOutEffect;
 import com.github.laxika.magicalvibes.model.effect.DoubleSelfPowerToughnessEffect;
@@ -295,7 +296,17 @@ public class TargetPolarityClassifier {
         if (effect instanceof DeclareTargetEffect declare) {
             return declare.targetSpec().harmful() ? TargetPolarity.HARMFUL : TargetPolarity.NEUTRAL;
         }
-        if (effect instanceof GrantStaticEffectToTargetEffect grant) {
+        if (effect instanceof GrantStaticEffectToPermanentsEffect grant) {
+            if (!grant.subject().declaresTarget() && !grant.subject().declaresPlayerTarget()) {
+                return null;
+            }
+            // A type or supertype has no direction of its own ("becomes a Frog", "becomes legendary"): the card's other
+            // effects decide. One that sets a noncreature subtype ("becomes a Treasure artifact") turns the creature
+            // into something else, so it is aimed at the opponent's.
+            if (grant.staticEffect() instanceof TypeChangingEffect) {
+                return grant.staticEffect() instanceof GrantSubtypeEffect subtype && subtype.overriding()
+                        && !subtype.subtype().isCreatureType() ? TargetPolarity.HARMFUL : TargetPolarity.NEUTRAL;
+            }
             return classify(gameData, grant.staticEffect(), aiPlayerId);
         }
         if (effect instanceof ApplyRuleToPermanentEffect apply) {
@@ -641,16 +652,6 @@ public class TargetPolarityClassifier {
         if (effect instanceof BecomeColorsEffect becomes) {
             return becomes.targetSpec().declaredTarget() != null ? TargetPolarity.NEUTRAL : null;
         }
-        // A subtype grant has no direction of its own ("becomes a Frog", "a Vampire in addition to its other types"):
-        // the card's other effects decide. One that sets a noncreature subtype ("becomes a Treasure artifact") turns
-        // the creature into something else, so it is aimed at the opponent's. To this permanent: no polarity.
-        if (effect instanceof GrantSubtypeUntilEndOfTurnEffect grant) {
-            if (grant.subject() instanceof PermanentSubject.Source) {
-                return null;
-            }
-            return grant.overriding() && !grant.subtype().isCreatureType()
-                    ? TargetPolarity.HARMFUL : TargetPolarity.NEUTRAL;
-        }
         // "Target creature perpetually becomes a Goat" (The Grand Goatnapper): no direction; the rest of the card decides.
         if (effect instanceof PerpetuallyGrantCardCharacteristicsEffect perpetual) {
             return perpetual.targetSpec().declaredTarget() != null ? TargetPolarity.NEUTRAL : null;
@@ -932,7 +933,6 @@ public class TargetPolarityClassifier {
             entry("ConjureCardsEffect", TargetPolarity.NEUTRAL),
             entry("GrantAllCreatureTypesToOwnCreaturesEffect", TargetPolarity.NEUTRAL),
             entry("SetNameEffect", TargetPolarity.NEUTRAL),
-            entry("SetTargetPermanentSupertypeEffect", TargetPolarity.NEUTRAL),
             entry("SetCardTypesEffect", TargetPolarity.HARMFUL),
             entry("SwitchPowerToughnessEffect", TargetPolarity.NEUTRAL)
     );

@@ -11,8 +11,10 @@ import com.github.laxika.magicalvibes.model.effect.BecomeCreatureTypeWithBasePow
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.GrantSupertypeEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.SetNameEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
@@ -20,7 +22,6 @@ import com.github.laxika.magicalvibes.model.effect.SetSelfKeywordIndefinitelyEff
 
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import java.util.List;
-import com.github.laxika.magicalvibes.model.effect.SetTargetPermanentSupertypeEffect;
 
 @CardRegistration(set = "MKM", collectorNumber = "34")
 @CardRegistration(set = "MKM", collectorNumber = "391")
@@ -47,7 +48,8 @@ public class TenthDistrictHero extends Card {
                                 new SourceHasSubtype(CardSubtype.DETECTIVE),
                                 SequenceEffect.of(
                                         new SetBasePowerToughnessEffect(5, 5, Subjects.source(), Duration.PERMANENT),
-                                        new SetTargetPermanentSupertypeEffect(CardSupertype.LEGENDARY, true, Subjects.source()),
+                                        new GrantStaticEffectToPermanentsEffect(
+                                                GrantSupertypeEffect.adds(CardSupertype.LEGENDARY), Subjects.source()),
                                         new SetNameEffect("Mileva, the Stalwart", Subjects.source()),
                                         new GrantStaticEffectToSourceEffect(
                                                 new GrantKeywordEffect(Keyword.INDESTRUCTIBLE, Subjects.otherCreaturesYouControl()))

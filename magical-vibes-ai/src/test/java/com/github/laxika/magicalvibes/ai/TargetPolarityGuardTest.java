@@ -2,7 +2,9 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.model.effect.CantAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantAdditionalBlockEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBeRegeneratedEffect;
 import com.github.laxika.magicalvibes.model.effect.CanBeBlockedOnlyByFilterEffect;
@@ -49,7 +51,6 @@ import com.github.laxika.magicalvibes.model.effect.FightEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentMayPlayWithOpponentTaxEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentUntilOpponentBecomesMonarchEffect;
 import com.github.laxika.magicalvibes.model.effect.FlipCoinWinEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantCardCharacteristicsEffect;
 import com.github.laxika.magicalvibes.model.effect.MakeTargetAttackingCreatureBlockedEffect;
 import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfSubjectEffect;
@@ -295,21 +296,23 @@ class TargetPolarityGuardTest {
                 new ReturnTargetCardOnDeathThisTurnEffect(), aiPlayerId))
                 .isEqualTo(TargetPolarity.BENEFICIAL);
         assertThat(classifier.classify(gd,
-                GrantSubtypeUntilEndOfTurnEffect.becomes(CardSubtype.TREASURE, Subjects.target())
-                        .lasting(Duration.PERMANENT), aiPlayerId))
+                new GrantStaticEffectToPermanentsEffect(GrantSubtypeEffect.becomes(CardSubtype.TREASURE),
+                        Subjects.target()), aiPlayerId))
                 .isEqualTo(TargetPolarity.HARMFUL);
         assertThat(classifier.classify(gd,
-                GrantSubtypeUntilEndOfTurnEffect.becomes(CardSubtype.FROG, Subjects.target()), aiPlayerId))
+                GrantStaticEffectToPermanentsEffect.untilEndOfTurn(GrantSubtypeEffect.becomes(CardSubtype.FROG),
+                        Subjects.target()), aiPlayerId))
                 .isEqualTo(TargetPolarity.NEUTRAL);
         assertThat(classifier.classify(gd,
-                new GrantSubtypeUntilEndOfTurnEffect(CardSubtype.GOD, Subjects.target(), null, Duration.PERMANENT),
+                new GrantStaticEffectToPermanentsEffect(GrantSubtypeEffect.adds(CardSubtype.GOD), Subjects.target()),
                 aiPlayerId))
                 .isEqualTo(TargetPolarity.NEUTRAL);
         assertThat(classifier.classify(gd,
-                GrantSubtypeUntilEndOfTurnEffect.becomes(CardSubtype.DRAGON, Subjects.source()), aiPlayerId))
+                GrantStaticEffectToPermanentsEffect.untilEndOfTurn(GrantSubtypeEffect.becomes(CardSubtype.DRAGON),
+                        Subjects.source()), aiPlayerId))
                 .isNull();
         assertThat(classifier.classifyGroup(gd, List.of(
-                new GrantSubtypeUntilEndOfTurnEffect(CardSubtype.GOD, Subjects.target(), null, Duration.PERMANENT),
+                new GrantStaticEffectToPermanentsEffect(GrantSubtypeEffect.adds(CardSubtype.GOD), Subjects.target()),
                 new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE)), aiPlayerId))
                 .isEqualTo(TargetPolarity.BENEFICIAL);
         assertThat(classifier.classify(gd,
@@ -375,9 +378,11 @@ class TargetPolarityGuardTest {
                 .isEqualTo(TargetPolarity.BENEFICIAL);
         assertThat(classifier.classify(gd, new ChooseOneForTargetPermanentEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption("Frog",
-                        GrantSubtypeUntilEndOfTurnEffect.becomes(CardSubtype.FROG, Subjects.target())),
+                        GrantStaticEffectToPermanentsEffect.untilEndOfTurn(GrantSubtypeEffect.becomes(CardSubtype.FROG),
+                                Subjects.target())),
                 new ChooseOneEffect.ChooseOneOption("Octopus",
-                        GrantSubtypeUntilEndOfTurnEffect.becomes(CardSubtype.OCTOPUS, Subjects.target())))),
+                        GrantStaticEffectToPermanentsEffect.untilEndOfTurn(
+                                GrantSubtypeEffect.becomes(CardSubtype.OCTOPUS), Subjects.target())))),
                 aiPlayerId))
                 .isEqualTo(TargetPolarity.NEUTRAL);
     }

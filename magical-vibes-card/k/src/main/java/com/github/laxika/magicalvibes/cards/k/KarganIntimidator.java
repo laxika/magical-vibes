@@ -7,7 +7,8 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.MatchingCreaturesCantBlockMatchingCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -30,7 +31,8 @@ public class KarganIntimidator extends Card {
                 "This creature gets +1/+1 until end of turn. Activate only once each turn.", 1));
 
         addActivatedAbility(new ActivatedAbility(
-                false, "{1}", List.of(GrantSubtypeUntilEndOfTurnEffect.becomes(CardSubtype.COWARD, Subjects.target())),
+                false, "{1}", List.of(GrantStaticEffectToPermanentsEffect.untilEndOfTurn(
+                        GrantSubtypeEffect.becomes(CardSubtype.COWARD), Subjects.target())),
                 "Target creature becomes a Coward until end of turn. Activate only once each turn.",
                 TargetFilters.creature()).withMaxActivationsPerTurn(1));
 

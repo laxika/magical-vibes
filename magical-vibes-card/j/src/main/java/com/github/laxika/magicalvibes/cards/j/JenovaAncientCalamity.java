@@ -8,8 +8,8 @@ import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -41,8 +41,8 @@ public class JenovaAncientCalamity extends Card {
                 .addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
                         new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE,
                                 new SourcePower()),
-                        new GrantSubtypeUntilEndOfTurnEffect(CardSubtype.MUTANT, Subjects.target(),
-                                null, Duration.PERMANENT));
+                        new GrantStaticEffectToPermanentsEffect(GrantSubtypeEffect.adds(CardSubtype.MUTANT),
+                                Subjects.target()));
 
         // "Whenever a Mutant you control dies during your turn" — Jenova herself counts while she is a Mutant.
         CardEffect drawForDyingMutant = new DrawCardEffect(new EventValue());

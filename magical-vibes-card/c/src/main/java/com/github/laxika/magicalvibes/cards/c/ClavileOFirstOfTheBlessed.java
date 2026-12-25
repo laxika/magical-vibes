@@ -10,7 +10,8 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -53,7 +54,7 @@ public class ClavileOFirstOfTheBlessed extends Card {
                         SequenceEffect.of(
                                 new GrantEffectToTargetEffect(new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), DEATH_TRIGGER),
                                         Duration.PERMANENT, false),
-                                new GrantSubtypeUntilEndOfTurnEffect(CardSubtype.DEMON, Subjects.target(),
-                                        null, Duration.PERMANENT)));
+                                new GrantStaticEffectToPermanentsEffect(GrantSubtypeEffect.adds(CardSubtype.DEMON),
+                                        Subjects.target())));
     }
 }

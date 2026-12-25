@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.model.effect;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
+import java.util.Objects;
+
 /**
  * Static effect that grants a card type to permanents matching the given subject.
  * For equipment: "equipped creature is an artifact in addition to its other types" adds the type.
@@ -19,7 +21,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * @param cards      the cards outside the battlefield and spells that also have the type; {@code null} for none
  */
 public record GrantCardTypeEffect(CardType cardType, PermanentSubject subject, PermanentPredicate filter,
-                                  CardSubject cards) implements CardEffect {
+                                  CardSubject cards) implements TypeChangingEffect {
 
     public GrantCardTypeEffect(CardType cardType, PermanentSubject subject, PermanentPredicate filter) {
         this(cardType, subject, filter, null);
@@ -27,5 +29,15 @@ public record GrantCardTypeEffect(CardType cardType, PermanentSubject subject, P
 
     public GrantCardTypeEffect(CardType cardType, PermanentSubject subject) {
         this(cardType, subject, null);
+    }
+
+    /** "Becomes a[n] [card type] in addition to its other types", for the permanent a resolution floats it on. */
+    public static GrantCardTypeEffect adds(CardType cardType) {
+        return new GrantCardTypeEffect(Objects.requireNonNull(cardType, "cardType"), Subjects.target());
+    }
+
+    @Override
+    public boolean changesItsPermanent() {
+        return subject.equals(Subjects.target()) && filter == null && cards == null;
     }
 }

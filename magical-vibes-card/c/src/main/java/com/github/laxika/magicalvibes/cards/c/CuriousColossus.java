@@ -4,7 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -26,8 +27,8 @@ public class CuriousColossus extends Card {
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
                         new LosesAllAbilitiesEffect(Subjects.creaturesTargetPlayerControls(),
                                 Duration.PERMANENT),
-                        new GrantSubtypeUntilEndOfTurnEffect(CardSubtype.COWARD,
-                                Subjects.creaturesTargetPlayerControls(), null, Duration.PERMANENT),
+                        new GrantStaticEffectToPermanentsEffect(GrantSubtypeEffect.adds(CardSubtype.COWARD),
+                                Subjects.creaturesTargetPlayerControls()),
                         new SetBasePowerToughnessEffect(1, 1, Subjects.creaturesTargetPlayerControls(),
                                 Duration.PERMANENT));
     }

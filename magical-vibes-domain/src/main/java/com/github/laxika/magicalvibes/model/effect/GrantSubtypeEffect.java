@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.model.effect;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
+import java.util.Objects;
 
 /**
  * Static effect that grants a subtype to permanents matching the given subject.
@@ -27,7 +28,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  */
 public record GrantSubtypeEffect(CardSubtype subtype, PermanentSubject subject, boolean overriding,
                                   PermanentPredicate filter, ChosenSubtype chosen, CardSubject cards)
-        implements CardEffect {
+        implements TypeChangingEffect {
 
     /** Where a {@link GrantSubtypeEffect}'s subtype comes from. */
     public enum ChosenSubtype {
@@ -67,6 +68,21 @@ public record GrantSubtypeEffect(CardSubtype subtype, PermanentSubject subject, 
 
     public GrantSubtypeEffect(CardSubtype subtype, PermanentSubject subject, boolean overriding) {
         this(subtype, subject, overriding, null);
+    }
+
+    /** "Becomes a [subtype]" of the permanent a resolution floats it on, replacing its subtypes of that kind (CR 205.1a). */
+    public static GrantSubtypeEffect becomes(CardSubtype subtype) {
+        return new GrantSubtypeEffect(Objects.requireNonNull(subtype, "subtype"), Subjects.target(), true);
+    }
+
+    /** "Becomes a [subtype] in addition to its other types" of the permanent a resolution floats it on (CR 205.1b). */
+    public static GrantSubtypeEffect adds(CardSubtype subtype) {
+        return new GrantSubtypeEffect(Objects.requireNonNull(subtype, "subtype"), Subjects.target());
+    }
+
+    @Override
+    public boolean changesItsPermanent() {
+        return subject.equals(Subjects.target()) && filter == null && chosen == ChosenSubtype.FIXED && cards == null;
     }
 
     /** "[Permanents] [are] the chosen type": the subtype the source chose as it entered. */

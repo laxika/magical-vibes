@@ -10,7 +10,8 @@ import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.BushidoEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -40,8 +41,8 @@ public class SenseiGoldenTail extends Card {
                                 new BushidoEffect(1)),
                                 Duration.PERMANENT,
                                 false),
-                        new GrantSubtypeUntilEndOfTurnEffect(CardSubtype.SAMURAI, Subjects.target(),
-                                null, Duration.PERMANENT)
+                        new GrantStaticEffectToPermanentsEffect(GrantSubtypeEffect.adds(CardSubtype.SAMURAI),
+                                Subjects.target())
                 ),
                 "{1}{W}, {T}: Put a training counter on target creature. That creature gains bushido 1 and becomes a Samurai in addition to its other creature types. Activate only as a sorcery.",
                 TargetFilters.creature(),

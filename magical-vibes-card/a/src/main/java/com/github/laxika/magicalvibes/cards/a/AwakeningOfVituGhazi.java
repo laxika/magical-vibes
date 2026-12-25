@@ -8,9 +8,10 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSupertypeEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SetNameEffect;
-import com.github.laxika.magicalvibes.model.effect.SetTargetPermanentSupertypeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
@@ -27,7 +28,8 @@ public class AwakeningOfVituGhazi extends Card {
                         0, 0,
                         List.of(CardSubtype.ELEMENTAL), Set.of(Keyword.HASTE),
                         null, Set.of(), Subjects.target(), Duration.PERMANENT))
-                .addSpellEffect(new SetTargetPermanentSupertypeEffect(CardSupertype.LEGENDARY, true))
+                .addSpellEffect(new GrantStaticEffectToPermanentsEffect(
+                        GrantSupertypeEffect.adds(CardSupertype.LEGENDARY), Subjects.target()))
                 .addSpellEffect(new SetNameEffect("Vitu-Ghazi", Subjects.target()));
     }
 }

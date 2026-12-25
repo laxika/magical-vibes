@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToTargetEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -36,9 +36,10 @@ public class Bant extends Card {
                 "Target must be a green, white, or blue creature"));
         addTrigger(Triggers.chaosEnsues(), SequenceEffect.of(
                 new PutCountersEffect(CounterType.DIVINITY),
-                new GrantStaticEffectToTargetEffect(new GrantKeywordEffect(
+                GrantStaticEffectToPermanentsEffect.whileCounterRemains(new GrantKeywordEffect(
                         Keyword.INDESTRUCTIBLE,
                         Subjects.source(),
-                        new PermanentHasCountersPredicate(CounterType.DIVINITY)), CounterType.DIVINITY)));
+                        new PermanentHasCountersPredicate(CounterType.DIVINITY)),
+                                Subjects.target(), CounterType.DIVINITY)));
     }
 }

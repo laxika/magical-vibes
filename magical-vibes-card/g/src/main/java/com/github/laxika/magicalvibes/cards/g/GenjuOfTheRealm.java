@@ -8,7 +8,8 @@ import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GrantSupertypeUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSupertypeEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -28,8 +29,8 @@ public class GenjuOfTheRealm extends Card {
                 new AnimatePermanentsEffect(8, 12, List.of(CardSubtype.SPIRIT),
                         Set.of(Keyword.TRAMPLE), null, Set.of(), Subjects.attached(),
                         Duration.UNTIL_END_OF_TURN),
-                new GrantSupertypeUntilEndOfTurnEffect(
-                        CardSupertype.LEGENDARY, Subjects.attached())
+                GrantStaticEffectToPermanentsEffect.untilEndOfTurn(GrantSupertypeEffect.adds(CardSupertype.LEGENDARY),
+                        Subjects.attached())
         ), "Enchanted land becomes a legendary 8/12 Spirit creature with trample until end of turn. It's still a land."));
         addTrigger(Triggers.dies(ObjectRelation.ENCHANTED), new MayEffect(
                 new PutCardsIntoHandEffect(Subjects.sourceCard()),

@@ -10,7 +10,8 @@ import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.condition.WasCast;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantSupertypeUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSupertypeEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -51,6 +52,7 @@ public class CacophonyUnleashed extends Card {
                 new AnimatePermanentsEffect(6, 6,
                         List.of(CardSubtype.NIGHTMARE, CardSubtype.GOD),
                         Set.of(Keyword.MENACE, Keyword.DEATHTOUCH)),
-                new GrantSupertypeUntilEndOfTurnEffect(CardSupertype.LEGENDARY, Subjects.source()));
+                GrantStaticEffectToPermanentsEffect.untilEndOfTurn(GrantSupertypeEffect.adds(CardSupertype.LEGENDARY),
+                        Subjects.source()));
     }
 }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.effect.LoseSupertypeEffect;
 import com.github.laxika.magicalvibes.model.effect.SelfOutsideBattlefieldCreatureEffect;
 import com.github.laxika.magicalvibes.model.LinkedScope;
 import com.github.laxika.magicalvibes.model.Ability;
@@ -59,7 +60,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.GrantNonAbilityEffectEffect;
 import com.github.laxika.magicalvibes.model.effect.ErrataCreatureTypeForMatchEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantSupertypeUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseAllCreatureTypesEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseAllLandTypesEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
@@ -75,7 +75,6 @@ import com.github.laxika.magicalvibes.model.effect.RemoveCardTypeFromTargetPerma
 import com.github.laxika.magicalvibes.model.effect.RemoveCardTypeFromAttachedPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.SameAbilityPart;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
-import com.github.laxika.magicalvibes.model.effect.SetTargetPermanentSupertypeEffect;
 import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessToAmountEffect;
 import com.github.laxika.magicalvibes.model.effect.SetNameEffect;
@@ -289,7 +288,8 @@ public class LayerSystemService {
             this(grantedSubtypes, subtypeOverriding, landSubtypeOverriding, null, null, false);
         }
 
-        public void replay(StaticBonusAccumulator accumulator) {
+        /** @param keepsSupertype whether no later effect took the granted supertype away again (CR 613.7) */
+        void replay(StaticBonusAccumulator accumulator, boolean keepsSupertype) {
             for (CardSubtype grantedSubtype : grantedSubtypes) {
                 accumulator.addGrantedSubtype(grantedSubtype);
             }
@@ -302,7 +302,7 @@ public class LayerSystemService {
             if (grantedCardType != null) {
                 accumulator.addGrantedCardType(grantedCardType);
             }
-            if (grantedSupertype != null) {
+            if (grantedSupertype != null && keepsSupertype) {
                 accumulator.addGrantedSupertype(grantedSupertype);
             }
             if (cardTypeOverriding) {
@@ -419,7 +419,9 @@ public class LayerSystemService {
             if (perTarget == null) return;
             L4Contribution contribution = perTarget.get(targetId);
             if (contribution != null) {
-                contribution.replay(accumulator);
+                CharacteristicState state = states.get(targetId);
+                contribution.replay(accumulator, state == null || contribution.grantedSupertype() == null
+                        || state.hasSupertype(contribution.grantedSupertype()));
             }
         }
     }
@@ -2385,24 +2387,9 @@ public class LayerSystemService {
                             null, false, false, null, grant.supertype()));
                 }
             }
-            case SetTargetPermanentSupertypeEffect change -> {
-                if (instance.floating() == null) return;
+            case LoseSupertypeEffect lose -> {
                 for (PermanentSlot target : floatingTargets(gameData, instance, slots, slotsById, board)) {
-                    if (change.gained()) {
-                        states.get(target.permanent().getId()).addSupertype(change.supertype());
-                    } else {
-                        states.get(target.permanent().getId()).removeSupertype(change.supertype());
-                    }
-                }
-            }
-            case GrantSupertypeUntilEndOfTurnEffect grant -> {
-                if (instance.floating() == null) return;
-                for (PermanentSlot target : floatingTargets(gameData, instance, slots, slotsById, board)) {
-                    if (grant.gained()) {
-                        states.get(target.permanent().getId()).addSupertype(grant.supertype());
-                    } else {
-                        states.get(target.permanent().getId()).removeSupertype(grant.supertype());
-                    }
+                    states.get(target.permanent().getId()).removeSupertype(lose.supertype());
                 }
             }
             case GrantChosenSubtypeToOwnCreaturesEffect grant -> {

@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.model.effect;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
+import java.util.Objects;
+
 /**
  * Static effect: the permanents {@code subject} names that match {@code filter} have a supertype, as
  * {@link GrantCardTypeEffect} gives a card type ("all nonland permanents are legendary", Leyline of Singularity;
@@ -12,7 +14,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * Purifier); {@code null} for none.
  */
 public record GrantSupertypeEffect(CardSupertype supertype, PermanentSubject subject, PermanentPredicate filter,
-                                   CardSubject cards) implements CardEffect {
+                                   CardSubject cards) implements TypeChangingEffect {
 
     public GrantSupertypeEffect(CardSupertype supertype, PermanentSubject subject, PermanentPredicate filter) {
         this(supertype, subject, filter, null);
@@ -21,5 +23,15 @@ public record GrantSupertypeEffect(CardSupertype supertype, PermanentSubject sub
     /** Every permanent {@code subject} names has {@code supertype}. */
     public GrantSupertypeEffect(CardSupertype supertype, PermanentSubject subject) {
         this(supertype, subject, null);
+    }
+
+    /** "Becomes [supertype]", of the permanent a resolution floats it on; {@link LoseSupertypeEffect} undoes it. */
+    public static GrantSupertypeEffect adds(CardSupertype supertype) {
+        return new GrantSupertypeEffect(Objects.requireNonNull(supertype, "supertype"), Subjects.target());
+    }
+
+    @Override
+    public boolean changesItsPermanent() {
+        return subject.equals(Subjects.target()) && filter == null && cards == null;
     }
 }

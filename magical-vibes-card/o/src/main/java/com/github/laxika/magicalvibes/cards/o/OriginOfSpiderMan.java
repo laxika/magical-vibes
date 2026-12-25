@@ -8,11 +8,11 @@ import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSupertypeEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.SetTargetPermanentSupertypeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -35,11 +35,10 @@ public class OriginOfSpiderMan extends Card {
 
         addTrigger(Triggers.chapter(2),
                 new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1),
-                new SetTargetPermanentSupertypeEffect(CardSupertype.LEGENDARY, true),
-                new GrantSubtypeUntilEndOfTurnEffect(CardSubtype.SPIDER, Subjects.target(),
-                        null, Duration.PERMANENT),
-                new GrantSubtypeUntilEndOfTurnEffect(CardSubtype.HERO, Subjects.target(),
-                        null, Duration.PERMANENT));
+                new GrantStaticEffectToPermanentsEffect(GrantSupertypeEffect.adds(CardSupertype.LEGENDARY),
+                        Subjects.target()),
+                new GrantStaticEffectToPermanentsEffect(GrantSubtypeEffect.adds(CardSubtype.SPIDER), Subjects.target()),
+                new GrantStaticEffectToPermanentsEffect(GrantSubtypeEffect.adds(CardSubtype.HERO), Subjects.target()));
         setSagaChapterTargetFilter(2, Set.of(TargetFilters.creatureYouControl()));
         setSagaChapterTargetRequired(2);
 

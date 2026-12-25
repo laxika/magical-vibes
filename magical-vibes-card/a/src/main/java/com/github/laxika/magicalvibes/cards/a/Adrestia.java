@@ -8,7 +8,8 @@ import com.github.laxika.magicalvibes.model.condition.SourceWasCrewedBySubtypeTh
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CrewCost;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
@@ -24,7 +25,8 @@ public class Adrestia extends Card {
                 TriggerOptions.DEFAULT.withInterveningIf(new SourceWasCrewedBySubtypeThisTurn(CardSubtype.ASSASSIN)),
                 SequenceEffect.of(
                         new DrawCardEffect(1),
-                        new GrantSubtypeUntilEndOfTurnEffect(CardSubtype.ASSASSIN, Subjects.source())));
+                        GrantStaticEffectToPermanentsEffect.untilEndOfTurn(
+                                GrantSubtypeEffect.adds(CardSubtype.ASSASSIN), Subjects.source())));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

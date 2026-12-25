@@ -6,8 +6,8 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
-import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -31,7 +31,7 @@ public class BreachTheMultiverse extends Card {
                 "a creature or planeswalker card").fromEachOwner());
         addSpellEffect(new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE))
                 .underControlOf(Subjects.you()));
-        addSpellEffect(new GrantSubtypeUntilEndOfTurnEffect(CardSubtype.PHYREXIAN,
-                Subjects.creaturesYouControl(), null, Duration.PERMANENT));
+        addSpellEffect(new GrantStaticEffectToPermanentsEffect(GrantSubtypeEffect.adds(CardSubtype.PHYREXIAN),
+                Subjects.creaturesYouControl()));
     }
 }

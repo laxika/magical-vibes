@@ -7,7 +7,8 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CostModificationScope;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceCastCostForMatchingSpellsEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -35,7 +36,8 @@ public class NogiDracoZealot extends Card {
                 TriggerOptions.DEFAULT.withInterveningIf(
                         new ControlsPermanentCount(3, new PermanentHasSubtypePredicate(CardSubtype.DRAGON))),
                 SequenceEffect.of(
-                        GrantSubtypeUntilEndOfTurnEffect.becomes(CardSubtype.DRAGON, Subjects.source()),
+                        GrantStaticEffectToPermanentsEffect.untilEndOfTurn(
+                                GrantSubtypeEffect.becomes(CardSubtype.DRAGON), Subjects.source()),
                         new AnimatePermanentsEffect(5, 5, List.of(), Set.of(Keyword.FLYING))));
     }
 }

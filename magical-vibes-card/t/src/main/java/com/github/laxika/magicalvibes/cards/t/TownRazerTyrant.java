@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
@@ -7,7 +8,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -38,12 +38,12 @@ public class TownRazerTyrant extends Card {
                 "Target must be a nonbasic land you don't control"
         ))
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
-                        new GrantStaticEffectToTargetEffect(
-                        LosesAllAbilitiesEffect.exceptManaAbilities(Subjects.source())),
-                        new GrantStaticEffectToTargetEffect(new GrantTriggeredAbilityEffect(
+                        new GrantStaticEffectToPermanentsEffect(
+                                LosesAllAbilitiesEffect.exceptManaAbilities(Subjects.source()), Subjects.target()),
+                        new GrantStaticEffectToPermanentsEffect(new GrantTriggeredAbilityEffect(
                                 new TriggeredAbility(Triggers.upkeep(ActivePlayer.YOU),
                                 UnlessPaysEffect.unlessYouPay(new SacrificeSelfCost(), DealDamageEffect.to(Subjects.you(),
                                         2))),
-                                Subjects.source())));
+                                Subjects.source()), Subjects.target()));
     }
 }

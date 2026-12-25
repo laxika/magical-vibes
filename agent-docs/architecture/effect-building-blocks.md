@@ -1031,8 +1031,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   entry 54), `LosesAllAbilitiesEffect.exceptManaAbilities`, `AnimateNoncreatureArtifactsEffect`
   (CR 613.6; a count threshold is a `ConditionalEffect(ControlsPermanentCount(...), ...)` around it, judged in layer 4), `SetBasePowerToughnessEffect` / `SetBasePowerToughnessToAmountEffect` (keep negative toughness: `SourceToughness(true)`,
   CR 107.1b), `BecomeColorsEffect` (every resolving "becomes [colors]": fixed, chosen, colorless, in addition, spells),
-  `GrantColorEffect.chosenColor`, `SetNameEffect`, `GrantSubtypeUntilEndOfTurnEffect` (every resolving subtype grant: additive, or
-  `becomes(...)` setting the type, CR 205.1a; any duration via `.lasting(...)`; "perpetually becomes" is
+  `GrantColorEffect.chosenColor`, `SetNameEffect`, `GrantStaticEffectToPermanentsEffect` (every resolving change of card types,
+  subtypes and supertypes: `GrantSubtypeEffect.adds` / `.becomes`, CR 205.1a; the set is fixed, CR 611.2c; "perpetually becomes" is
   `PerpetuallyGrantCardCharacteristicsEffect.to(cardsOf(target()))`).
 - Protection and hexproof: `ProtectionFromColorsEffect.ColorSet` + `GameQueryService.protectionColors`, `ProtectionFromManaValueEffect`,
   `ProtectionFromMulticoloredEffect`, `ProtectionFromPermanentsMatchingEffect` (a quality of only types also covers spells and cards

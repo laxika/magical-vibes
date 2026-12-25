@@ -12,8 +12,9 @@ import com.github.laxika.magicalvibes.model.condition.GainedLifeThisTurn;
 import com.github.laxika.magicalvibes.model.effect.CantLoseGameEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfCost;
-import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToTargetEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -39,7 +40,7 @@ public class TheBookOfExaltedDeeds extends Card {
                 List.of(
                         new ExileSelfCost(),
                         PutCountersEffect.withTargetRestriction(CounterType.ENLIGHTENED, 1, angel),
-                        new GrantStaticEffectToTargetEffect(new CantLoseGameEffect())
+                        new GrantStaticEffectToPermanentsEffect(new CantLoseGameEffect(), Subjects.target())
                 ),
                 "{W}{W}{W}, {T}, Exile The Book of Exalted Deeds: Put an enlightened counter on target Angel. "
                         + "It gains \"You can't lose the game and your opponents can't win the game.\" "

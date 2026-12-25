@@ -10,8 +10,9 @@ import com.github.laxika.magicalvibes.model.OracleData;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
-import com.github.laxika.magicalvibes.model.effect.SetTargetPermanentSupertypeEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSupertypeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
@@ -44,7 +45,8 @@ public class CoronationOfTheWilds extends Card {
 
     public CoronationOfTheWilds() {
         target(TargetFilters.creatureYouControl())
-                .addSpellEffect(new SetTargetPermanentSupertypeEffect(CardSupertype.LEGENDARY, true))
+                .addSpellEffect(new GrantStaticEffectToPermanentsEffect(
+                        GrantSupertypeEffect.adds(CardSupertype.LEGENDARY), Subjects.target()))
                 .addSpellEffect(new GrantSubtypeEffect(CardSubtype.NOBLE, Subjects.target()))
                 .addSpellEffect(new GrantActivatedAbilityEffect(
                         ManaAbilities.tapForAnyColor(), Subjects.target(), null, Duration.PERMANENT))

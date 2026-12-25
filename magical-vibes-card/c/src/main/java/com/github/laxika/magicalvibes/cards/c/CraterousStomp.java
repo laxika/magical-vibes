@@ -8,7 +8,8 @@ import com.github.laxika.magicalvibes.model.effect.CanBlockOnlyIfAttackerMatches
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -33,8 +34,8 @@ public class CraterousStomp extends Card {
                         new PermanentNotPredicate(new PermanentIsTargetCardPredicate()))));
         target(TargetFilters.creatureAnOpponentControls())
                 .addSpellEffect(DealDamageEffect.toTargetCreature(3, creatureAnOpponentControls))
-                .addSpellEffect(new GrantSubtypeUntilEndOfTurnEffect(
-                        CardSubtype.COWARD, otherCreaturesThatPlayerControls, null, Duration.PERMANENT))
+                .addSpellEffect(new GrantStaticEffectToPermanentsEffect(
+                        GrantSubtypeEffect.adds(CardSubtype.COWARD), otherCreaturesThatPlayerControls))
                 .addSpellEffect(new GrantEffectToTargetEffect(
                         StaticAbility.of(new CanBlockOnlyIfAttackerMatchesPredicateEffect(
                                 new PermanentNotPredicate(new PermanentHasAnySubtypePredicate(

@@ -4,7 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -20,7 +21,8 @@ public class Omnibian extends Card {
                 true,
                 null,
                 List.of(
-                        GrantSubtypeUntilEndOfTurnEffect.becomes(CardSubtype.FROG, Subjects.target()),
+                        GrantStaticEffectToPermanentsEffect.untilEndOfTurn(GrantSubtypeEffect.becomes(CardSubtype.FROG),
+                                Subjects.target()),
                         new SetBasePowerToughnessEffect(3, 3)),
                 "{T}: Target creature becomes a Frog with base power and toughness 3/3 until end of turn.",
                 TargetFilters.creature()));
