@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.g.GutShot;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -17,7 +18,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Mindcrank.class, GrizzlyBears.class, Shock.class, GutShot.class})
+@CardUsed({Mindcrank.class, GrizzlyBears.class, Shock.class, GutShot.class, Mountain.class})
 class MindcrankTest extends BaseCardTest {
 
     @Test
@@ -56,12 +57,48 @@ class MindcrankTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();
-        harness.passBothPriorities();
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of());
         harness.passBothPriorities();
 
         // Player2 took 2 combat damage → mills 2 cards
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(deckSizeBefore - 2);
+    }
+
+    @Test
+    @DisplayName("The player dealt combat damage can respond to Mindcrank's trigger with an untapped land and an instant")
+    void damagedPlayerCanRespondToCombatDamageTrigger() {
+        dealCombatDamageWithShockFor(player2);
+
+        assertThat(gd.currentStep).isEqualTo(TurnStep.COMBAT_DAMAGE);
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
+    }
+
+    @Test
+    @DisplayName("Mindcrank's controller can respond to its trigger with an untapped land and an instant")
+    void controllerCanRespondToCombatDamageTrigger() {
+        dealCombatDamageWithShockFor(player1);
+
+        assertThat(gd.currentStep).isEqualTo(TurnStep.COMBAT_DAMAGE);
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
+    }
+
+    private void dealCombatDamageWithShockFor(Player responder) {
+        harness.addToBattlefield(player1, new Mindcrank());
+        harness.setLife(player2, 20);
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of());
+        harness.setHand(responder, List.of(new Shock()));
+        harness.addToBattlefield(responder, new Mountain());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        attacker.setAttacking(true);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
     }
 
     @Test

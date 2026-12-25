@@ -754,6 +754,19 @@ class AutoPassServiceTest {
         }
 
         @Test
+        @DisplayName("Stops when the priority holder could cast a card with the mana their untapped lands add")
+        void stopsWhenPriorityHolderCouldCastWithPotentialMana() {
+            gd.stack.add(TestStackDoor.triggered(new Card(), player1Id, "Test trigger", List.of()));
+            when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player2Id);
+            when(actionAvailabilityService.hasPotentialCast(gd, player2Id)).thenReturn(true);
+
+            sut.resolveAutoPassCombatTriggers(gd);
+
+            verifyStateInvalidated();
+            verify(stackResolutionService, never()).resolveTopOfStack(any());
+        }
+
+        @Test
         @DisplayName("Stops when priority holder has instant-speed activated ability")
         void stopsWhenPriorityHolderHasActivatedAbility() {
             gd.stack.add(TestStackDoor.triggered(new Card(),

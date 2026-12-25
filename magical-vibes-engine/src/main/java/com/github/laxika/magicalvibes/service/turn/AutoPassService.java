@@ -352,9 +352,10 @@ public class AutoPassService {
 
     /**
      * Auto-passes priority specifically for combat-triggered abilities on the
-     * stack.  If neither player can respond (no playable cards or instant-speed
-     * abilities), resolves each trigger in sequence.  Stops when the stack
-     * empties, a player can respond, or user input is required.
+     * stack.  If neither player can respond (no instant-speed ability and no card
+     * castable with the mana they have or could add), resolves each trigger in
+     * sequence.  Stops when the stack empties, a player can respond, or user input
+     * is required.
      *
      * @param gameData the current game state to modify
      */
@@ -386,12 +387,8 @@ public class AutoPassService {
                 return;
             }
 
-            boolean canRespond = gameQueryService.withQueryScope(gameData, () -> {
-                List<Integer> playable =
-                        actionAvailabilityService.getPlayableCardIndices(gameData, stackPriorityHolder);
-                boolean hasActivatable = hasInstantSpeedActivatedAbility(gameData, stackPriorityHolder);
-                return !playable.isEmpty() || hasActivatable || !actionAvailabilityService.getPlayableCommanders(gameData, stackPriorityHolder).isEmpty();
-            });
+            boolean canRespond = gameQueryService.withQueryScope(gameData,
+                    () -> canRespondToCombatTrigger(gameData, stackPriorityHolder));
 
             if (canRespond) {
                 // Player can respond to the triggered ability — stop and let them
@@ -402,6 +399,18 @@ public class AutoPassService {
             // Auto-pass for this player
             gameData.priorityPassedBy.add(stackPriorityHolder);
         }
+    }
+
+    /**
+     * Whether {@code priorityHolder} could answer the ability on top of the stack, which must not resolve before
+     * they had the chance (CR 117.3b, 117.4). Mana their untapped sources could add counts, since a player taps for
+     * it only as they cast; a headless simulation reads the mana pool alone, as its other priority windows do.
+     */
+    private boolean canRespondToCombatTrigger(GameData gameData, UUID priorityHolder) {
+        return !actionAvailabilityService.getPlayableCardIndices(gameData, priorityHolder).isEmpty()
+                || hasInstantSpeedActivatedAbility(gameData, priorityHolder)
+                || !actionAvailabilityService.getPlayableCommanders(gameData, priorityHolder).isEmpty()
+                || (!gameData.simulation && actionAvailabilityService.hasPotentialCast(gameData, priorityHolder));
     }
 
     /**

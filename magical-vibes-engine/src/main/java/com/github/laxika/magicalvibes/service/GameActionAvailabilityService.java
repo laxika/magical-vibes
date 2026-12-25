@@ -287,6 +287,15 @@ public class GameActionAvailabilityService {
                         gameData, playerId, strictIndices));
     }
 
+    /**
+     * Whether {@code playerId}, who has priority, could cast a card from any zone with the mana in their pool and the
+     * mana their untapped sources could add.
+     */
+    public boolean hasPotentialCast(GameData gameData, UUID playerId) {
+        return gameQueryService.withQueryScope(gameData, () -> !castLegality.legalCasts(gameData, playerId,
+                potentialManaService.buildVirtualManaPool(gameData, playerId)).isEmpty());
+    }
+
     private List<Integer> getPotentialPlayableCardIndicesWithinQueryScope(
             GameData gameData, UUID playerId, List<Integer> strictIndices) {
         return potentialIndices(gameData, playerId, currentHandSide(gameData, playerId), strictIndices);
