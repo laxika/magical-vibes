@@ -70,6 +70,8 @@ import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.p.PlanarOutburst;
 import com.github.laxika.magicalvibes.cards.s.SazacapsBrew;
 import com.github.laxika.magicalvibes.cards.v.ValleyRally;
+import com.github.laxika.magicalvibes.cards.g.GoblinRuinblaster;
+import com.github.laxika.magicalvibes.cards.v.VituGhaziInspector;
 import com.github.laxika.magicalvibes.cards.w.WearDown;
 import com.github.laxika.magicalvibes.cards.s.SetessanTactics;
 import com.github.laxika.magicalvibes.cards.s.Skulduggery;
@@ -298,6 +300,15 @@ class AiTargetSelectorTest {
         UUID target = targetSelector.chooseTarget(gd, new Nekrataal(), aiPlayer.getId());
 
         assertThat(target).isEqualTo(ownElves.getId());
+    }
+
+    @Test
+    @DisplayName("A creature isn't held back for the target of an ability only an unpaid optional cost would trigger")
+    void castsWithoutTargetForUnpaidOptionalCost() {
+        assertThat(targetSelector.hasWorthwhileEtbTargets(gd, new VituGhaziInspector(), aiPlayer.getId())).isTrue();
+        assertThat(targetSelector.hasWorthwhileEtbTargets(gd, new GoblinRuinblaster(), aiPlayer.getId())).isTrue();
+
+        assertThat(targetSelector.hasWorthwhileEtbTargets(gd, new Nekrataal(), aiPlayer.getId())).isFalse();
     }
 
     // ===== chooseTarget: damage spells =====

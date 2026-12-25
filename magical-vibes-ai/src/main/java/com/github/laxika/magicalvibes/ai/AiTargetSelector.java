@@ -29,6 +29,7 @@ import com.github.laxika.magicalvibes.model.effect.CreatureBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.DamageDealingEffect;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.EffectRegistration;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongTargetsEffect;
 import com.github.laxika.magicalvibes.model.effect.DivisionMode;
@@ -54,6 +55,10 @@ import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyar
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
 import com.github.laxika.magicalvibes.model.TargetType;
+import com.github.laxika.magicalvibes.model.TriggeredAbility;
+import com.github.laxika.magicalvibes.model.condition.CollectEvidenceCostPaid;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Kicked;
 import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -536,7 +541,7 @@ class AiTargetSelector {
      * AI still holds back a creature whose targeted ETB would have nothing worth targeting.
      */
     boolean hasWorthwhileEtbTargets(GameData gameData, Card card, UUID aiPlayerId) {
-        if (!EffectResolution.targetsOnlyWithEtbAbilities(card)) {
+        if (!EffectResolution.targetsOnlyWithEtbAbilities(card) || targetsOnlyForUnpaidCosts(card)) {
             return true;
         }
         if (selectsTargetsGroupByGroup(card)) {
@@ -547,6 +552,26 @@ class AiTargetSelector {
             return chooseTarget(gameData, card, aiPlayerId) != null;
         }
         return true;
+    }
+
+    /**
+     * Whether the card's ETB abilities that need a target trigger only if an optional cost was paid that the AI never
+     * pays: "when this enters, if it was kicked, destroy target artifact" won't trigger, so there is no target to wait
+     * for.
+     */
+    private static boolean targetsOnlyForUnpaidCosts(Card card) {
+        boolean waitsForUnpaidCost = false;
+        for (TriggeredAbility ability : card.getOwnEntryAbilities()) {
+            Condition interveningIf = ability.options().interveningIf();
+            if (interveningIf instanceof Kicked || interveningIf instanceof CollectEvidenceCostPaid
+                    || interveningIf instanceof GiftPromised) {
+                waitsForUnpaidCost = true;
+            } else if (EffectResolution.needsTarget(List.of(),
+                    ability.ownEntryEffects().stream().map(EffectRegistration::effect).toList(), false, false)) {
+                return false;
+            }
+        }
+        return waitsForUnpaidCost;
     }
 
     private boolean selectsTargetsGroupByGroup(Card card) {
