@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.a;
 
-import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.e.EverlastingTorment;
@@ -10,6 +9,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -35,8 +35,8 @@ class AggravateTest extends BaseCardTest {
 
         assertThat(enemyBear.getMarkedDamage()).isEqualTo(1);
         assertThat(otherEnemyBear.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.hasFloatingEffectOnPermanent(enemyBear.getId(), MustAttackIfAbleEffect.class)).isTrue();
-        assertThat(gd.hasFloatingEffectOnPermanent(otherEnemyBear.getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(enemyBear.getId(), MustAttackEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(otherEnemyBear.getId(), MustAttackEffect.class)).isTrue();
     }
 
     @Test
@@ -49,7 +49,7 @@ class AggravateTest extends BaseCardTest {
         castAggravate(player2.getId());
 
         assertThat(ownBear.getMarkedDamage()).isZero();
-        assertThat(gd.hasFloatingEffectOnPermanent(ownBear.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(ownBear.getId(), MustAttackEffect.class)).isFalse();
         assertThat(enemyArtifact.getMarkedDamage()).isZero();
     }
 
@@ -62,10 +62,10 @@ class AggravateTest extends BaseCardTest {
         castAggravate(player2.getId());
 
         assertThat(gargoyles.getMarkedDamage()).isZero();
-        assertThat(gd.hasFloatingEffectOnPermanent(gargoyles.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(gargoyles.getId(), MustAttackEffect.class)).isFalse();
         // The unprotected creature is still damaged and forced.
         assertThat(enemyBear.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.hasFloatingEffectOnPermanent(enemyBear.getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(enemyBear.getId(), MustAttackEffect.class)).isTrue();
     }
 
     @Test
@@ -76,7 +76,7 @@ class AggravateTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         castAggravate(player2.getId());
-        assertThat(gd.hasFloatingEffectOnPermanent(enemyBear.getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(enemyBear.getId(), MustAttackEffect.class)).isTrue();
 
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
@@ -99,7 +99,7 @@ class AggravateTest extends BaseCardTest {
         castAggravate(player1.getId());
 
         assertThat(ownBear.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.hasFloatingEffectOnPermanent(ownBear.getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(ownBear.getId(), MustAttackEffect.class)).isTrue();
     }
 
     @Test
@@ -112,7 +112,7 @@ class AggravateTest extends BaseCardTest {
 
         assertThat(enemyBear.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(1);
         assertThat(enemyBear.getMarkedDamage()).isZero();
-        assertThat(gd.hasFloatingEffectOnPermanent(enemyBear.getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(enemyBear.getId(), MustAttackEffect.class)).isTrue();
     }
 
     @Test
@@ -140,7 +140,7 @@ class AggravateTest extends BaseCardTest {
         Permanent laterBear = addCreatureReady(player2, new GrizzlyBears());
 
         assertThat(laterBear.getMarkedDamage()).isZero();
-        assertThat(gd.hasFloatingEffectOnPermanent(laterBear.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(laterBear.getId(), MustAttackEffect.class)).isFalse();
     }
 
     @Test
@@ -151,7 +151,7 @@ class AggravateTest extends BaseCardTest {
         castAggravate(player2.getId());
 
         assertThat(revenant.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.hasFloatingEffectOnPermanent(revenant.getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(revenant.getId(), MustAttackEffect.class)).isTrue();
     }
 
     @Test
@@ -159,12 +159,12 @@ class AggravateTest extends BaseCardTest {
     void attackRequirementEndsWithTheTurn() {
         Permanent enemyBear = addCreatureReady(player2, new GrizzlyBears());
         castAggravate(player2.getId());
-        assertThat(gd.hasFloatingEffectOnPermanent(enemyBear.getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(enemyBear.getId(), MustAttackEffect.class)).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.passUntil(player2, TurnStep.UPKEEP);
 
-        assertThat(gd.hasFloatingEffectOnPermanent(enemyBear.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(enemyBear.getId(), MustAttackEffect.class)).isFalse();
     }
 
     private void castAggravate(UUID targetPlayerId) {

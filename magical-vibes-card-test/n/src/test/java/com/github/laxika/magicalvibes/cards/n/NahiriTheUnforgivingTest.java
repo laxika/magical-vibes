@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -289,5 +290,18 @@ class NahiriTheUnforgivingTest extends BaseCardTest {
 
         gs.declareAttackers(gd, player2, List.of(creatureIndex),
                 Map.of(creatureIndex, player3.getId()));
+    }
+
+    @Test
+    @DisplayName("The +1 target must still attack a player after losing all abilities, since the requirement is no ability of it")
+    void plusOneRequirementSurvivesLosingAllAbilities() {
+        addReadyNahiri(3);
+        Permanent creature = addCreatureReady(player2, new MandibleJusticiar());
+        harness.activateAbilityWithMultiTargets(player1, 0, 0, List.of(creature.getId()));
+        harness.passBothPriorities();
+
+        PermanentGrants.loseAllAbilitiesUntilEndOfTurn(gd, creature);
+
+        assertThat(als.getMustAttackRequirementCount(gd, creature, player1.getId())).isEqualTo(1);
     }
 }

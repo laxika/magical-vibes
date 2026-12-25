@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.g;
 
-import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
 
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -10,6 +9,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.cards.s.SolemnSimulacrum;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -52,8 +52,8 @@ class GogoMysteriousMimeTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, gogo, Keyword.HASTE)).isTrue();
         assertThat(gqs.hasKeyword(gd, target, Keyword.HASTE)).isTrue();
-        assertThat(gd.hasFloatingEffectOnPermanent(gogo.getId(), MustAttackIfAbleEffect.class)).isTrue();
-        assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(gogo.getId(), MustAttackEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), MustAttackEffect.class)).isTrue();
     }
 
     @Test
@@ -70,8 +70,8 @@ class GogoMysteriousMimeTest extends BaseCardTest {
         assertThat(gogo.getCard().getName()).isEqualTo("Gogo, Mysterious Mime");
         assertThat(gqs.hasKeyword(gd, gogo, Keyword.HASTE)).isFalse();
         assertThat(gqs.hasKeyword(gd, target, Keyword.HASTE)).isFalse();
-        assertThat(gd.hasFloatingEffectOnPermanent(gogo.getId(), MustAttackIfAbleEffect.class)).isFalse();
-        assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(gogo.getId(), MustAttackEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), MustAttackEffect.class)).isFalse();
     }
 
     @Test
@@ -82,7 +82,7 @@ class GogoMysteriousMimeTest extends BaseCardTest {
 
         resolveChoice(target);
         assertThat(gogo.getCard().getName()).isEqualTo("Gogo, Mysterious Mime");
-        assertThat(gd.hasFloatingEffectOnPermanent(gogo.getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(gogo.getId(), MustAttackEffect.class)).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.ensurePriority(player1);
@@ -92,9 +92,9 @@ class GogoMysteriousMimeTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, gogo, Keyword.HASTE)).isFalse();
         assertThat(gqs.getEffectivePower(gd, gogo)).isEqualTo(2);
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(2);
-        assertThat(gd.hasFloatingEffectOnPermanent(gogo.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(gogo.getId(), MustAttackEffect.class)).isFalse();
         assertThat(gqs.hasKeyword(gd, target, Keyword.HASTE)).isFalse();
-        assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), MustAttackEffect.class)).isFalse();
     }
 
     @Test
@@ -120,7 +120,7 @@ class GogoMysteriousMimeTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gqs.hasKeyword(gd, gogo, Keyword.HASTE)).isFalse();
-        assertThat(gd.hasFloatingEffectOnPermanent(gogo.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(gogo.getId(), MustAttackEffect.class)).isFalse();
     }
 
     @Test
@@ -155,7 +155,7 @@ class GogoMysteriousMimeTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, gogo)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, gogo, Keyword.HASTE)).isFalse();
-        assertThat(gd.hasFloatingEffectOnPermanent(gogo.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(gogo.getId(), MustAttackEffect.class)).isFalse();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
@@ -177,7 +177,7 @@ class GogoMysteriousMimeTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, target, Keyword.HASTE)).isFalse();
-        assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), MustAttackEffect.class)).isFalse();
     }
 
     @Test

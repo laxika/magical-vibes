@@ -3,13 +3,15 @@ package com.github.laxika.magicalvibes.cards.h;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.CombatRequirement;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.SetCombatRequirementThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
+import com.github.laxika.magicalvibes.model.effect.MustBlockEachCombatEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TurnOwnCreatureFaceUpEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -29,7 +31,10 @@ public class HustleBustle extends Card {
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Hustle - Target creature attacks or blocks this turn if able",
-                        new SetCombatRequirementThisTurnEffect(CombatRequirement.MUST_ATTACK_OR_BLOCK),
+                        SequenceEffect.of(
+                                ApplyRuleToPermanentEffect.untilEndOfTurn(new MustAttackEffect(), Subjects.target()),
+                                ApplyRuleToPermanentEffect.untilEndOfTurn(new MustBlockEachCombatEffect(),
+                                        Subjects.target())),
                         TargetFilters.creature()
                 ).withManaCost("{U/R}"),
                 new ChooseOneEffect.ChooseOneOption(

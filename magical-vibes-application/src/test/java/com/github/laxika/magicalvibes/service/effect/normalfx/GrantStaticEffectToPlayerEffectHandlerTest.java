@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
+import com.github.laxika.magicalvibes.service.effect.FloatedRuleFixingService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import org.junit.jupiter.api.BeforeEach;
@@ -63,7 +64,8 @@ class GrantStaticEffectToPlayerEffectHandlerTest {
         gd.orderedPlayerIds.addAll(List.of(playerId, opponentId));
         gd.playerIds.addAll(List.of(playerId, opponentId));
         handler = new GrantStaticEffectToPlayerEffectHandler(subjectResolutionService, gameQueryService,
-                amountEvaluationService, predicateEvaluationService, gameLogService);
+                new FloatedRuleFixingService(subjectResolutionService, gameQueryService, amountEvaluationService),
+                predicateEvaluationService, gameLogService);
     }
 
     @Test

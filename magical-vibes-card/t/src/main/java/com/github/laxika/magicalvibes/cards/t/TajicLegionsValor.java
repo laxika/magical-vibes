@@ -5,10 +5,11 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureRandomCardFromSpellbookWithManaValueToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.MakeCreatedPermanentsMustAttackThisCombatEffect;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -33,6 +34,7 @@ public class TajicLegionsValor extends Card {
                 new ConjureRandomCardFromSpellbookWithManaValueToBattlefieldEffect(
                         SPELLBOOK, new CountersOnSource(CounterType.PLUS_ONE_PLUS_ONE)),
                 new GrantKeywordEffect(Keyword.HASTE, Subjects.createdThisResolution()),
-                new MakeCreatedPermanentsMustAttackThisCombatEffect()));
+                ApplyRuleToPermanentEffect.untilEndOfCombat(
+                        new MustAttackEffect(), Subjects.createdThisResolution())));
     }
 }

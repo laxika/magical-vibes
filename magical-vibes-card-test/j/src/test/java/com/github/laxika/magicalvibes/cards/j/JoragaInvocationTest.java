@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.cards.j;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
-import com.github.laxika.magicalvibes.model.effect.MustBeBlockedIfAbleEffect;
 
 import com.github.laxika.magicalvibes.cards.c.Cobblebrute;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -31,7 +30,7 @@ class JoragaInvocationTest extends BaseCardTest {
         for (Permanent bears : gd.playerBattlefields.get(player1.getId())) {
             assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(8);
             assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(5);
-            assertThat(gd.hasFloatingEffectOnPermanent(bears.getId(), MustBeBlockedIfAbleEffect.class)).isTrue();
+            assertThat(gqs.mustBeBlockedIfAble(gd, bears)).isTrue();
         }
     }
 
@@ -44,7 +43,7 @@ class JoragaInvocationTest extends BaseCardTest {
 
         Permanent theirs = gd.playerBattlefields.get(player2.getId()).getFirst();
         assertThat(gqs.getEffectivePower(gd, theirs)).isEqualTo(5);
-        assertThat(gd.hasFloatingEffectOnPermanent(theirs.getId(), MustBeBlockedIfAbleEffect.class)).isFalse();
+        assertThat(gqs.mustBeBlockedIfAble(gd, theirs)).isFalse();
     }
 
     @Test
@@ -82,7 +81,7 @@ class JoragaInvocationTest extends BaseCardTest {
         Permanent bears = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(PermanentGrants.powerBoostOf(gd, bears)).isEqualTo(0);
         assertThat(PermanentGrants.toughnessBoostOf(gd, bears)).isEqualTo(0);
-        assertThat(gd.hasFloatingEffectOnPermanent(bears.getId(), MustBeBlockedIfAbleEffect.class)).isFalse();
+        assertThat(gqs.mustBeBlockedIfAble(gd, bears)).isFalse();
     }
 
     @Test
@@ -146,6 +145,36 @@ class JoragaInvocationTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, later)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, later)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A creature entering after resolution must be blocked too, though it gets no boost")
+    void laterCreatureMustBeBlocked() {
+        castInvocation();
+        Permanent later = harness.enterBattlefieldAndReturn(player1, new Cobblebrute());
+        later.setSummoningSick(false);
+        later.setAttacking(true);
+        Permanent blocker = harness.addToBattlefieldAndReturn(player2, new Cobblebrute());
+        prepareDeclareBlockers();
+
+        assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("must be blocked if able");
+
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+        assertThat(blocker.isBlocking()).isTrue();
+    }
+
+    @Test
+    @DisplayName("A creature the opponent gains control of needn't be blocked, though it keeps the boost")
+    void creatureTheOpponentGainsNeedNotBeBlocked() {
+        Permanent traitor = harness.addToBattlefieldAndReturn(player1, new Cobblebrute());
+        castInvocation();
+        gd.playerBattlefields.get(player1.getId()).remove(traitor);
+        gd.playerBattlefields.get(player2.getId()).add(traitor);
+
+        assertThat(gqs.getEffectivePower(gd, traitor)).isEqualTo(8);
+        assertThat(gqs.mustBeBlockedRequirements(gd, traitor)).isEmpty();
     }
 
     @Test

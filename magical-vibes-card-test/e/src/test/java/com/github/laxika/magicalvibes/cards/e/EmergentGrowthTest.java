@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 
-import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.MustBeBlockedByAllCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.MustBeBlockedIfAbleEffect;
 import com.github.laxika.magicalvibes.model.effect.MustBlockEachCombatEffect;
@@ -49,7 +49,7 @@ class EmergentGrowthTest extends BaseCardTest {
         // "must be blocked if able" is satisfied by one blocker — it must not become the Lure-style
         // "all creatures able to block it do so".
         assertThat(gd.hasFloatingEffectOnPermanent(bears.getId(), MustBeBlockedByAllCreaturesEffect.class)).isFalse();
-        assertThat(gd.hasFloatingEffectOnPermanent(bears.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(bears.getId(), MustAttackEffect.class)).isFalse();
         assertThat(gd.hasFloatingEffectOnPermanent(bears.getId(), MustBlockEachCombatEffect.class)).isFalse();
     }
 

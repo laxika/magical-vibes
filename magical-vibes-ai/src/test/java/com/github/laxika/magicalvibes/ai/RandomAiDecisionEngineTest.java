@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.ai;
 import com.github.laxika.magicalvibes.cards.g.GraftedGrowth;
 import com.github.laxika.magicalvibes.cards.d.DrownInDreams;
 import com.github.laxika.magicalvibes.cards.d.DoomsdayConfluence;
-import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
 
 import com.github.laxika.magicalvibes.cards.a.ArmoredPegasus;
 import com.github.laxika.magicalvibes.cards.a.AwesomePresence;
@@ -138,6 +137,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.ReplaceLandManaWithColorEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -2154,7 +2154,7 @@ class RandomAiDecisionEngineTest {
         Permanent conscripts = harness.addToBattlefieldAndReturn(aiPlayer, new OrcishConscripts());
         conscripts.setSummoningSick(false);
         gameData.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, null,
-                new MustAttackIfAbleEffect(), conscripts.getId(), Duration.UNTIL_END_OF_TURN));
+                new MustAttackEffect(), conscripts.getId(), Duration.UNTIL_END_OF_TURN));
         harness.forceActivePlayer(aiPlayer);
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();

@@ -1,12 +1,12 @@
 package com.github.laxika.magicalvibes.cards.s;
 
-import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
 
 import com.github.laxika.magicalvibes.cards.g.GoblinOutlander;
 import com.github.laxika.magicalvibes.cards.t.TukatongueThallid;
 import com.github.laxika.magicalvibes.cards.v.VillageMessenger;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -32,7 +32,7 @@ class SuicidalChargeTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, enemyBear)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, enemyBear)).isEqualTo(1);
-        assertThat(gd.hasFloatingEffectOnPermanent(enemyBear.getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(enemyBear.getId(), MustAttackEffect.class)).isTrue();
         // The enchantment was sacrificed as the cost.
         harness.assertInGraveyard(player1, "Suicidal Charge");
     }
@@ -48,7 +48,7 @@ class SuicidalChargeTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, ownBear)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, ownBear)).isEqualTo(2);
-        assertThat(gd.hasFloatingEffectOnPermanent(ownBear.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(ownBear.getId(), MustAttackEffect.class)).isFalse();
     }
 
     @Test
@@ -66,7 +66,7 @@ class SuicidalChargeTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, enemyBear)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, enemyBear)).isEqualTo(2);
-        assertThat(gd.hasFloatingEffectOnPermanent(enemyBear.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(enemyBear.getId(), MustAttackEffect.class)).isFalse();
     }
 
     @Test
@@ -80,12 +80,12 @@ class SuicidalChargeTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Suicidal Charge");
         assertThat(gd.stack).hasSize(1);
         assertThat(gqs.getEffectiveToughness(gd, enemy)).isEqualTo(2);
-        assertThat(gd.hasFloatingEffectOnPermanent(enemy.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(enemy.getId(), MustAttackEffect.class)).isFalse();
 
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectiveToughness(gd, enemy)).isEqualTo(1);
-        assertThat(gd.hasFloatingEffectOnPermanent(enemy.getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(enemy.getId(), MustAttackEffect.class)).isTrue();
     }
 
     @Test
@@ -98,9 +98,9 @@ class SuicidalChargeTest extends BaseCardTest {
         Permanent afterResolution = addCreatureReady(player2, new GoblinOutlander());
 
         assertThat(gqs.getEffectiveToughness(gd, beforeResolution)).isEqualTo(1);
-        assertThat(gd.hasFloatingEffectOnPermanent(beforeResolution.getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(beforeResolution.getId(), MustAttackEffect.class)).isTrue();
         assertThat(gqs.getEffectiveToughness(gd, afterResolution)).isEqualTo(2);
-        assertThat(gd.hasFloatingEffectOnPermanent(afterResolution.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(afterResolution.getId(), MustAttackEffect.class)).isFalse();
     }
 
     @Test
@@ -116,7 +116,7 @@ class SuicidalChargeTest extends BaseCardTest {
         Permanent token = findPermanent(player2, "Saproling");
         assertThat(gqs.getEffectivePower(gd, token)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, token)).isEqualTo(1);
-        assertThat(gd.hasFloatingEffectOnPermanent(token.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(token.getId(), MustAttackEffect.class)).isFalse();
     }
 
     @Test

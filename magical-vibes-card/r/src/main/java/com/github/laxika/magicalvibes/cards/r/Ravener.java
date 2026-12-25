@@ -5,9 +5,10 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.condition.SpellXAtLeast;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.SetCombatRequirementThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
@@ -31,6 +32,7 @@ public class Ravener extends Card {
                         new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                         "Target must be an opponent"))
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
-                        SetCombatRequirementThisTurnEffect.mustAttack(Subjects.target(0), Subjects.targetPlayer(1)));
+                        ApplyRuleToPermanentEffect.untilEndOfTurn(
+                        new MustAttackEffect().attacking(Subjects.targetPlayer(1)), Subjects.target(0)));
     }
 }

@@ -5,11 +5,11 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.condition.Overloaded;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
-import com.github.laxika.magicalvibes.model.effect.CombatRequirement;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.MatchingCreaturesMustAttackThisTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.SetCombatRequirementThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -36,8 +36,9 @@ public class ChemistersTrick extends Card {
                 BoostEffect.allCreatures(-2, 0, opponentCreatures)));
         addSpellEffect(new ConditionalReplacementEffect(
                 new Overloaded(),
-                new SetCombatRequirementThisTurnEffect(CombatRequirement.MUST_ATTACK),
-                new MatchingCreaturesMustAttackThisTurnEffect(opponentCreatures, true)));
+                ApplyRuleToPermanentEffect.untilEndOfTurn(new MustAttackEffect(), Subjects.target()),
+                ApplyRuleToPermanentEffect.lockedInUntilEndOfTurn(
+                                new MustAttackEffect(), Subjects.creaturesYourOpponentsControl())));
         target(TargetFilters.creatureAnOpponentControls());
     }
 }

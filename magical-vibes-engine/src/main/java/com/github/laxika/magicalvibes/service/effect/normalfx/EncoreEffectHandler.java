@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 
 import com.github.laxika.magicalvibes.model.GameData;
@@ -11,6 +10,7 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.EncoreEffect;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -55,7 +55,7 @@ public class EncoreEffectHandler implements NormalEffectHandlerBean {
                 entry.getControllerId(), copyEffect, opponentIds,
                 token -> gameData.addEffectOnPermanent(entry, new GrantKeywordEffect(Keyword.HASTE, Subjects.target()),
                         token.getId(), Duration.PERMANENT),
-                (opponentId, token) -> gameData.addEffectOnPermanent(entry, new MustAttackIfAbleEffect(opponentId),
+                (opponentId, token) -> gameData.addEffectOnPermanent(entry, MustAttackEffect.target(opponentId),
                         token.getId(), Duration.UNTIL_END_OF_TURN));
     }
 }

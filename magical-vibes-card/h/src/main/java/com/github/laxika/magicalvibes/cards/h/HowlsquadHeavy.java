@@ -10,10 +10,11 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.condition.MaxSpeed;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.MakeCreatedPermanentsMustAttackThisCombatEffect;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -41,7 +42,8 @@ public class HowlsquadHeavy extends Card {
                 List.of(CardSubtype.GOBLIN),
                 Set.of(),
                 Set.of()),
-                new MakeCreatedPermanentsMustAttackThisCombatEffect());
+                ApplyRuleToPermanentEffect.untilEndOfCombat(
+                        new MustAttackEffect(), Subjects.createdThisResolution()));
 
         addActivatedAbility(new ActivatedAbility(
                 true,

@@ -2,9 +2,9 @@ package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.CombatRequirement;
-import com.github.laxika.magicalvibes.model.effect.SetCombatRequirementThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.MustBlockEachCombatEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -22,7 +22,8 @@ public class MarkForDeath extends Card {
         // Target creature an opponent controls blocks this turn if able. Untap that creature.
         // Other creatures that player controls can't block this turn.
         target(TargetFilters.creatureAnOpponentControls())
-                .addSpellEffect(new SetCombatRequirementThisTurnEffect(CombatRequirement.MUST_BLOCK))
+                .addSpellEffect(ApplyRuleToPermanentEffect.untilEndOfTurn(new MustBlockEachCombatEffect(),
+                        Subjects.target()))
                 .addSpellEffect(new UntapPermanentsEffect(Subjects.target()))
                 .addSpellEffect(new CantBlockThisTurnEffect(Subjects.controlledBy(
                         Subjects.controllerOf(Subjects.target()),

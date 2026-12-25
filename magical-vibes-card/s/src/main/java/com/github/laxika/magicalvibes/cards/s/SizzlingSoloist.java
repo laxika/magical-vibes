@@ -3,11 +3,13 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.condition.NthAbilityResolutionThisTurn;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.TargetCreatureMustAttackNextCombatEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -22,6 +24,8 @@ public class SizzlingSoloist extends Card {
                                 new CantBlockThisTurnEffect(Subjects.target()),
                                 new ConditionalEffect(
                                         new NthAbilityResolutionThisTurn(2),
-                                        new TargetCreatureMustAttackNextCombatEffect())));
+                                        new ApplyRuleToPermanentEffect(
+                                                new MustAttackEffect(), Subjects.target(),
+                                                Duration.DURING_AFFECTED_CONTROLLERS_NEXT_COMBAT).asHarmful())));
     }
 }

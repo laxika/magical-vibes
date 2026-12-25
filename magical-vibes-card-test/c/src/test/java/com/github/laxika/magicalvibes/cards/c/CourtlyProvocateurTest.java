@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
-import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.MustBeBlockedByAllCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.MustBeBlockedIfAbleEffect;
 import com.github.laxika.magicalvibes.model.effect.MustBlockEachCombatEffect;
@@ -38,7 +38,7 @@ class CourtlyProvocateurTest extends BaseCardTest {
         harness.activateAbility(player1, 0, ABILITY_MUST_ATTACK, null, target.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), MustAttackEffect.class)).isTrue();
         assertThat(gd.mustAttackDefender(target.getId())).isNull();
     }
 
@@ -51,7 +51,7 @@ class CourtlyProvocateurTest extends BaseCardTest {
         harness.activateAbility(player1, 0, ABILITY_MUST_ATTACK, null, target.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), MustAttackEffect.class)).isTrue();
     }
 
     @Test
@@ -62,11 +62,11 @@ class CourtlyProvocateurTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, ABILITY_MUST_ATTACK, null, target.getId());
         harness.passBothPriorities();
-        assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), MustAttackEffect.class)).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.passUntil(player1, TurnStep.CLEANUP);
-        assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), MustAttackEffect.class)).isFalse();
     }
 
     @Test
@@ -117,13 +117,13 @@ class CourtlyProvocateurTest extends BaseCardTest {
         harness.activateAbility(player1, 1, ABILITY_MUST_BLOCK, null, blockTarget.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.hasFloatingEffectOnPermanent(attackTarget.getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(attackTarget.getId(), MustAttackEffect.class)).isTrue();
         assertThat(gd.hasFloatingEffectOnPermanent(attackTarget.getId(), MustBlockEachCombatEffect.class)).isFalse();
         assertThat(gd.hasFloatingEffectOnPermanent(attackTarget.getId(), MustBeBlockedIfAbleEffect.class)).isFalse();
         assertThat(gd.hasFloatingEffectOnPermanent(attackTarget.getId(), MustBeBlockedByAllCreaturesEffect.class)).isFalse();
 
         assertThat(gd.hasFloatingEffectOnPermanent(blockTarget.getId(), MustBlockEachCombatEffect.class)).isTrue();
-        assertThat(gd.hasFloatingEffectOnPermanent(blockTarget.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(blockTarget.getId(), MustAttackEffect.class)).isFalse();
         assertThat(gd.mustAttackDefender(blockTarget.getId())).isNull();
         assertThat(gd.hasFloatingEffectOnPermanent(blockTarget.getId(), MustBeBlockedIfAbleEffect.class)).isFalse();
         assertThat(gd.hasFloatingEffectOnPermanent(blockTarget.getId(), MustBeBlockedByAllCreaturesEffect.class)).isFalse();

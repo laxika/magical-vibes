@@ -1,8 +1,8 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 
-import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
 
 import com.github.laxika.magicalvibes.cards.g.GhostlyPrison;
 import com.github.laxika.magicalvibes.cards.t.TeferiTimeRaveler;
@@ -31,7 +31,7 @@ class RuhanOfTheFomoriTest extends BaseCardTest {
         advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
-        assertThat(gd.hasFloatingEffectOnPermanent(ruhan.getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(ruhan.getId(), MustAttackEffect.class)).isTrue();
         assertThat(gd.mustAttackDefender(ruhan.getId())).isEqualTo(player2.getId());
 
         beginDeclareAttackers(player1);
@@ -47,11 +47,11 @@ class RuhanOfTheFomoriTest extends BaseCardTest {
 
         advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
-        assertThat(gd.hasFloatingEffectOnPermanent(ruhan.getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(ruhan.getId(), MustAttackEffect.class)).isTrue();
 
         gd.rulesEvents.occur(new TurnEvent.StepEnded(TurnStep.END_OF_COMBAT, gd.activePlayerId));
 
-        assertThat(gd.hasFloatingEffectOnPermanent(ruhan.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(ruhan.getId(), MustAttackEffect.class)).isFalse();
     }
 
     @Test
@@ -62,7 +62,7 @@ class RuhanOfTheFomoriTest extends BaseCardTest {
         advanceToBeginningOfCombat(player2);
         harness.passBothPriorities();
 
-        assertThat(gd.hasFloatingEffectOnPermanent(ruhan.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(ruhan.getId(), MustAttackEffect.class)).isFalse();
     }
 
     @Test
@@ -70,13 +70,13 @@ class RuhanOfTheFomoriTest extends BaseCardTest {
         Permanent ruhan = addReadyRuhan(player1);
         advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
-        assertThat(gd.hasFloatingEffectOnPermanent(ruhan.getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(ruhan.getId(), MustAttackEffect.class)).isTrue();
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
                 () -> gs.declareAttackers(gd, player1, List.of(0)));
         harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
 
-        assertThat(gd.hasFloatingEffectOnPermanent(ruhan.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(ruhan.getId(), MustAttackEffect.class)).isFalse();
     }
 
     @Test

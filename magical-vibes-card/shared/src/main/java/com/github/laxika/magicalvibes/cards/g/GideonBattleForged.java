@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -9,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.SetCombatRequirementThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
@@ -33,8 +34,8 @@ public class GideonBattleForged extends Card {
         // its controller's next turn if able.
         addActivatedAbility(new ActivatedAbility(
                 false, null,
-                List.of(SetCombatRequirementThisTurnEffect.mustAttack(Subjects.target(), Subjects.source())
-                        .lasting(Duration.DURING_AFFECTED_PLAYERS_NEXT_TURN)),
+                List.of(new ApplyRuleToPermanentEffect(new MustAttackEffect().attacking(Subjects.source()),
+                        Subjects.target(), Duration.DURING_AFFECTED_PLAYERS_NEXT_TURN)),
                 "+2: Up to one target creature an opponent controls attacks Gideon, Battle-Forged "
                         + "during its controller's next turn if able.",
                 null, +2, null, null,

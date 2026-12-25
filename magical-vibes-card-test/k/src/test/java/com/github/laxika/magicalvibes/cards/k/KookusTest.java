@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
-import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
 
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -34,7 +34,7 @@ class KookusTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(17);
-        assertThat(gd.hasFloatingEffectOnPermanent(kookus.getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(kookus.getId(), MustAttackEffect.class)).isTrue();
     }
 
     @Test
@@ -49,7 +49,7 @@ class KookusTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(20);
-        assertThat(gd.hasFloatingEffectOnPermanent(kookus.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(kookus.getId(), MustAttackEffect.class)).isFalse();
     }
 
     @Test
@@ -77,7 +77,7 @@ class KookusTest extends BaseCardTest {
 
         assertThat(gd.stack).noneMatch(e -> e.getEntryType() == StackEntryType.TRIGGERED_ABILITY);
         assertThat(gd.getLife(player1.getId())).isEqualTo(20);
-        assertThat(gd.hasFloatingEffectOnPermanent(kookus.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(kookus.getId(), MustAttackEffect.class)).isFalse();
     }
 
     @Test
@@ -92,7 +92,7 @@ class KookusTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(17);
-        assertThat(gd.hasFloatingEffectOnPermanent(kookus.getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(kookus.getId(), MustAttackEffect.class)).isTrue();
     }
 
     @Test
@@ -133,7 +133,7 @@ class KookusTest extends BaseCardTest {
         advanceToUpkeep(player2);
 
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.hasFloatingEffectOnPermanent(kookus.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(kookus.getId(), MustAttackEffect.class)).isFalse();
     }
 
     @Test
@@ -180,6 +180,6 @@ class KookusTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player1, 17);
-        assertThat(gd.hasFloatingEffectOnPermanent(returned.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(returned.getId(), MustAttackEffect.class)).isFalse();
     }
 }

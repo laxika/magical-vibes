@@ -135,4 +135,18 @@ class GoblinDiplomatsTest extends BaseCardTest {
                 .hasMessageContaining("must attack");
         assertThatCode(() -> declareAttackers(List.of(1))).doesNotThrowAnyException();
     }
+
+    @Test
+    @DisplayName("A creature arriving after the ability resolved must attack too, also once Goblin Diplomats has left")
+    void bindsLaterCreaturesWithoutTheSource() {
+        Permanent diplomats = addCreatureReady(player1, new GoblinDiplomats());
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        Permanent later = addCreatureReady(player2, new BrindleBoar());
+        assertThat(als.getMustAttackRequirementCount(gd, later)).isEqualTo(1);
+
+        gd.playerBattlefields.get(player1.getId()).remove(diplomats);
+        assertThat(als.getMustAttackRequirementCount(gd, later)).isEqualTo(1);
+    }
 }

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -11,6 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.CantBeRegeneratedEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantAdditionalBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
+import com.github.laxika.magicalvibes.model.effect.MustBeBlockedByAllCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
@@ -18,11 +20,15 @@ import com.github.laxika.magicalvibes.model.filter.PermanentControlledByPlayerPr
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledByPlayersPredicate;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
+import com.github.laxika.magicalvibes.service.effect.FloatedRuleFixingService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -33,6 +39,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -44,6 +51,10 @@ class ApplyRuleToPermanentEffectHandlerTest {
     @Mock
     private SubjectResolutionService subjectResolutionService;
     @Mock
+    private GameQueryService gameQueryService;
+    @Mock
+    private AmountEvaluationService amountEvaluationService;
+    @Mock
     private GameLogService gameLogService;
 
     private ApplyRuleToPermanentEffectHandler handler;
@@ -54,7 +65,9 @@ class ApplyRuleToPermanentEffectHandlerTest {
     void setUp() {
         playerId = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", playerId, "Player1");
-        handler = new ApplyRuleToPermanentEffectHandler(subjectResolutionService, gameLogService);
+        handler = new ApplyRuleToPermanentEffectHandler(subjectResolutionService,
+                new FloatedRuleFixingService(subjectResolutionService, gameQueryService, amountEvaluationService),
+                gameQueryService, gameLogService);
     }
 
     @Test
@@ -124,6 +137,64 @@ class ApplyRuleToPermanentEffectHandlerTest {
                 .declaredTarget()).isNull();
         assertThatThrownBy(() -> ApplyRuleToPermanentEffect.untilEndOfTurn(rule, Subjects.creaturesYouControl()))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("A set is refused unless it is locked in, and then exactly the permanents it names now are bound")
+    void locksInASetOnlyWhenTold() {
+        var set = Subjects.creaturesYourOpponentsControl();
+        assertThatThrownBy(() -> ApplyRuleToPermanentEffect.lockedInUntilEndOfTurn(
+                new MustAttackEffect(), Subjects.target())).isInstanceOf(IllegalArgumentException.class);
+        var apply = ApplyRuleToPermanentEffect.lockedInUntilEndOfTurn(new MustAttackEffect(), set);
+        StackEntry entry = entry(apply);
+        Permanent there = permanent();
+        when(subjectResolutionService.permanents(gd, entry, apply, set)).thenReturn(List.of(there));
+
+        handler.resolve(gd, entry, apply);
+
+        assertThat(apply.targetSpec()).isEqualTo(TargetSpec.NONE);
+        assertThat(gd.floatingEffectsOfTypes(MustAttackEffect.class)).singleElement()
+                .satisfies(rule -> assertThat(rule.affectedPermanentId()).isEqualTo(there.getId()));
+    }
+
+    @Test
+    @DisplayName("\"Attacks target opponent\" declares the creature and the player; the enchanted creature is found, not targeted")
+    void declaresThePlayerToAttackAndTheEnchantedCreature() {
+        assertThat(ApplyRuleToPermanentEffect.untilEndOfTurn(
+                new MustAttackEffect().attacking(Subjects.targetPlayer(1)), Subjects.target()).targetSpec())
+                .isEqualTo(TargetSpec.benign(TargetPredicates.playerOrPermanent()));
+        assertThat(ApplyRuleToPermanentEffect.untilEndOfTurn(
+                new MustAttackEffect().attacking(Subjects.you()), Subjects.target()).targetSpec())
+                .isEqualTo(TargetSpec.benign(TargetPredicates.creature()));
+        var enchanted = ApplyRuleToPermanentEffect.untilEndOfTurn(new MustAttackEffect(), Subjects.attachedCreature());
+        assertThat(enchanted.resolvesAgainstAttachedPermanent()).isTrue();
+        assertThat(enchanted.targetSpec().declaredTarget()).isNull();
+        assertThat(enchanted.targetSpec().selfTargeting()).isTrue();
+    }
+
+    @Test
+    @DisplayName("The log names the requirement, what must be attacked and when")
+    void logsTheRequirement() {
+        Permanent creature = permanent();
+        gd.playerIdToName.put(playerId, "Player1");
+        gd.playerIds.add(playerId);
+
+        assertThat(logged(new ApplyRuleToPermanentEffect(MustAttackEffect.target(playerId), Subjects.target(),
+                Duration.DURING_AFFECTED_PLAYERS_NEXT_TURN), creature))
+                .isEqualTo("Creature must attack Player1 during its controller's next turn if able.");
+        assertThat(logged(ApplyRuleToPermanentEffect.untilEndOfTurn(new MustBeBlockedByAllCreaturesEffect(),
+                Subjects.target()), creature))
+                .isEqualTo("All creatures able to block Creature this turn do so.");
+    }
+
+    private String logged(ApplyRuleToPermanentEffect apply, Permanent permanent) {
+        clearInvocations(gameLogService);
+        StackEntry entry = entry(apply);
+        when(subjectResolutionService.permanents(gd, entry, apply, Subjects.target())).thenReturn(List.of(permanent));
+        handler.resolve(gd, entry, apply);
+        ArgumentCaptor<GameLogEntry> line = ArgumentCaptor.forClass(GameLogEntry.class);
+        verify(gameLogService).append(any(), line.capture());
+        return line.getValue().plainText();
     }
 
     private Permanent permanent() {

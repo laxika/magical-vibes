@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.c;
 
-import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IchorElixir;
@@ -9,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.planar.PlanarObject;
 import com.github.laxika.magicalvibes.model.planar.PlanechaseState;
 import com.github.laxika.magicalvibes.service.planar.PlanechaseService;
@@ -71,7 +71,7 @@ class CityOfTheDaleksTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, dalek, Keyword.MENACE)).isTrue();
         assertThat(gqs.hasKeyword(gd, dalek, Keyword.HASTE)).isTrue();
         assertThat(dalek.isTapped()).isFalse();
-        assertThat(gd.hasFloatingEffectOnPermanent(dalek.getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(dalek.getId(), MustAttackEffect.class)).isTrue();
         assertThat(gd.mustAttackDefender(dalek.getId())).isEqualTo(player2.getId());
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);

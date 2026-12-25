@@ -1,14 +1,15 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.cards.CardRegistration;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
-import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.SetCombatRequirementThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -32,6 +33,7 @@ public class MyCrushingMasterstroke extends Card {
                 Duration.UNTIL_END_OF_TURN));
         addSpellEffect(new UntapPermanentsEffect(gained));
         addSpellEffect(new GrantKeywordEffect(Keyword.HASTE, gained));
-        addSpellEffect(SetCombatRequirementThisTurnEffect.mustAttack(gained, Subjects.ownerOf(gained)));
+        addSpellEffect(ApplyRuleToPermanentEffect.untilEndOfTurn(
+                        new MustAttackEffect().attacking(Subjects.ownerOf(gained)), gained));
     }
 }

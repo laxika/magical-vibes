@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.d;
 
-import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LeylineOfSanctity;
@@ -8,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -36,7 +36,7 @@ class DulcetSirensTest extends BaseCardTest {
                 List.of(creature.getId(), player2.getId()));
         harness.passBothPriorities();
 
-        assertThat(gd.hasFloatingEffectOnPermanent(creature.getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(creature.getId(), MustAttackEffect.class)).isTrue();
         assertThat(gd.mustAttackDefender(creature.getId())).isEqualTo(player2.getId());
 
         assertThatThrownBy(() -> declareAttackers(player1, List.of()))
@@ -71,7 +71,7 @@ class DulcetSirensTest extends BaseCardTest {
         harness.addToBattlefield(player2, new LeylineOfSanctity());
         harness.passBothPriorities();
 
-        assertThat(gd.hasFloatingEffectOnPermanent(creature.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(creature.getId(), MustAttackEffect.class)).isFalse();
         declareAttackers(player1, List.of());
         assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), creature.getId())).isFalse();
     }
@@ -212,7 +212,7 @@ class DulcetSirensTest extends BaseCardTest {
         harness.passBothPriorities();
 
         declareAttackers(player1, List.of());
-        assertThat(gd.hasFloatingEffectOnPermanent(sirens.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(sirens.getId(), MustAttackEffect.class)).isFalse();
         assertThat(gd.stack).isEmpty();
     }
 

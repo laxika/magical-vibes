@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.service.combat.block;
 
 import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
-import com.github.laxika.magicalvibes.model.effect.MustBlockEachAttackingCreatureThisTurnEffect;
 
 import com.github.laxika.magicalvibes.model.effect.DeclarationReplacementEffect;
 import java.util.HashMap;
@@ -21,6 +20,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
+import com.github.laxika.magicalvibes.model.effect.MustBlockEachAttackingCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.PayBlockCostsEffect;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -1292,7 +1292,7 @@ public class CombatBlockService {
                 count += mustBlock[blockerIdx];
                 Map<UUID, Integer> namedAttackers = gameData.requiredBlockSourceCounts(blocker.getId());
                 int eachAttacker = gameData.floatingEffectsOnPermanent(blocker.getId(),
-                        MustBlockEachAttackingCreatureThisTurnEffect.class).size();
+                        MustBlockEachAttackingCreatureEffect.class).size();
                 for (int attackerIdx : attackers) {
                     Permanent attacker = attackerBattlefield.get(attackerIdx);
                     int blocks = eachAttacker + namedAttackers.getOrDefault(attacker.getId(), 0);

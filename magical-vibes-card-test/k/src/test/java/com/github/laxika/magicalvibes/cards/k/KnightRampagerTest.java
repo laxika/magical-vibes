@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.k;
 
-import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
 
 import com.github.laxika.magicalvibes.cards.d.DenyTheWitch;
 import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
@@ -11,6 +10,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.List;
@@ -32,7 +32,7 @@ class KnightRampagerTest extends BaseCardTest {
         advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
-        assertThat(gd.hasFloatingEffectOnPermanent(knight.getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(knight.getId(), MustAttackEffect.class)).isTrue();
         assertThat(gd.mustAttackDefender(knight.getId())).isEqualTo(player2.getId());
 
         assertThatThrownBy(() -> declareAttackers(player1, List.of()))
@@ -97,7 +97,7 @@ class KnightRampagerTest extends BaseCardTest {
         advanceToBeginningOfCombat(player2);
         harness.passBothPriorities();
 
-        assertThat(gd.hasFloatingEffectOnPermanent(knight.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(knight.getId(), MustAttackEffect.class)).isFalse();
         assertThat(gd.mustAttackDefender(knight.getId())).isNull();
     }
 

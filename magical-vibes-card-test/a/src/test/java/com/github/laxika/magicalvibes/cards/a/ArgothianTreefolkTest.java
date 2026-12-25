@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.a;
 
-import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
 
 import com.github.laxika.magicalvibes.cards.b.Bullwhip;
 import com.github.laxika.magicalvibes.cards.b.BalduvianBears;
@@ -9,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.s.SoldeviGolem;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -60,7 +60,7 @@ class ArgothianTreefolkTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(treefolk.getMarkedDamage()).isZero();
-        assertThat(gd.hasFloatingEffectOnPermanent(treefolk.getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(treefolk.getId(), MustAttackEffect.class)).isTrue();
         harness.assertOnBattlefield(player1, "Argothian Treefolk");
     }
 

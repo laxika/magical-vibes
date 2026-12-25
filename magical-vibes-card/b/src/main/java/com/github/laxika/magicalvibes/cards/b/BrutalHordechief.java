@@ -4,9 +4,10 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.ChooseBlockersThisCombatEffect;
-import com.github.laxika.magicalvibes.model.effect.EachOpponentCreatureBlocksThisTurnIfAbleEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.MustBlockEachCombatEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -28,7 +29,8 @@ public class BrutalHordechief extends Card {
                 false,
                 "{3}{R/W}{R/W}",
                 List.of(
-                        new EachOpponentCreatureBlocksThisTurnIfAbleEffect(),
+                        GrantStaticEffectToPlayerEffect.untilEndOfTurn(
+                                new MustBlockEachCombatEffect(Subjects.creaturesYourOpponentsControl())),
                         new ChooseBlockersThisCombatEffect(true)
                 ),
                 "{3}{R/W}{R/W}: Creatures your opponents control block this turn if able, and you choose how those creatures block."

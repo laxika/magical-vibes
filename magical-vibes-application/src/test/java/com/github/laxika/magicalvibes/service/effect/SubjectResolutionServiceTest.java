@@ -4287,4 +4287,22 @@ class SubjectResolutionServiceTest extends BaseCardTest {
                     .isEmpty();
         }
     }
+
+    @Test
+    @DisplayName("A set of the players a resolution fixed names their creatures only, without a source to ask")
+    void staticSetOfFixedPlayers() {
+        Permanent own = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent theirs = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        PermanentSubject oneFixed = Subjects.controlledBy(Subjects.player(player2.getId()),
+                new PermanentIsCreaturePredicate());
+        PermanentSubject bothFixed = Subjects.controlledBy(new PlayerSubject.AllOf(List.of(
+                Subjects.player(player1.getId()), Subjects.player(player2.getId()))), new PermanentIsCreaturePredicate());
+
+        assertThat(gqs.staticSubjectNames(gd, null, player1.getId(), player2.getId(), theirs, oneFixed)).isTrue();
+        assertThat(gqs.staticSubjectNames(gd, null, player1.getId(), player1.getId(), own, oneFixed)).isFalse();
+        assertThat(gqs.staticSubjectNames(gd, null, player1.getId(), null, theirs, oneFixed)).isTrue();
+        assertThat(gqs.staticSubjectNames(gd, null, player1.getId(), null, own, oneFixed)).isFalse();
+        assertThat(gqs.staticSubjectNames(gd, null, player1.getId(), player1.getId(), own, bothFixed)).isTrue();
+        assertThat(gqs.staticSubjectNames(gd, null, player1.getId(), player2.getId(), theirs, bothFixed)).isTrue();
+    }
 }

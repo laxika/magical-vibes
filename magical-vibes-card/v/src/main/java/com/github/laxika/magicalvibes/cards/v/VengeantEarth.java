@@ -5,10 +5,11 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
-import com.github.laxika.magicalvibes.model.effect.CombatRequirement;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.SetCombatRequirementThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.MustBeBlockedIfAbleEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
@@ -36,6 +37,7 @@ public class VengeantEarth extends Card {
                         Set.of(Keyword.HASTE),
                         null, Set.of(),
                         Subjects.target(), Duration.UNTIL_END_OF_TURN))
-                .addSpellEffect(SetCombatRequirementThisTurnEffect.targetPermanent(CombatRequirement.MUST_BE_BLOCKED));
+                .addSpellEffect(new ApplyRuleToPermanentEffect(new MustBeBlockedIfAbleEffect(), Subjects.target(),
+                        Duration.UNTIL_END_OF_TURN, TargetPredicates.permanent(), false));
     }
 }

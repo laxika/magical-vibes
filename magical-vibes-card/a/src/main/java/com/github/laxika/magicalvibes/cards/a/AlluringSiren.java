@@ -3,7 +3,8 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.SetCombatRequirementThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
@@ -18,7 +19,8 @@ public class AlluringSiren extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(SetCombatRequirementThisTurnEffect.mustAttack(Subjects.target(), Subjects.you())),
+                List.of(ApplyRuleToPermanentEffect.untilEndOfTurn(
+                        new MustAttackEffect().attacking(Subjects.you()), Subjects.target())),
                 "{T}: Target creature an opponent controls attacks you this turn if able.",
                 TargetFilters.creatureAnOpponentControls()
         ));

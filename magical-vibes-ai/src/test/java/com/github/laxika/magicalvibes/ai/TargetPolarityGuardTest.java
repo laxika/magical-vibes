@@ -18,6 +18,9 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
+import com.github.laxika.magicalvibes.model.effect.MustBeBlockedByAllCreaturesEffect;
+import com.github.laxika.magicalvibes.model.effect.MustBeBlockedIfAbleEffect;
+import com.github.laxika.magicalvibes.model.effect.MustBlockEachCombatEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneForTargetPermanentEffect;
@@ -499,7 +502,7 @@ class TargetPolarityGuardTest {
                         .gainedBy(com.github.laxika.magicalvibes.model.effect.Subjects.targetPlayer(0)),
                 aiPlayerId)).isEqualTo(TargetPolarity.NEUTRAL);
         assertThat(classifier.classify(gd,
-                new com.github.laxika.magicalvibes.model.effect.MustBlockEachAttackingCreatureThisTurnEffect(), aiPlayerId))
+                new com.github.laxika.magicalvibes.model.effect.MustBlockEachAttackingCreatureEffect(), aiPlayerId))
                 .isEqualTo(TargetPolarity.NEUTRAL);
     }
 
@@ -597,6 +600,19 @@ class TargetPolarityGuardTest {
                 Subjects.target()), aiPlayerId)).isEqualTo(TargetPolarity.BENEFICIAL);
         assertThat(classifier.classify(gd, ApplyRuleToPermanentEffect.untilEndOfTurn(new GrantAdditionalBlockEffect(1),
                 Subjects.source()), aiPlayerId)).isNull();
+        assertThat(classifier.classify(gd, ApplyRuleToPermanentEffect.untilEndOfTurn(
+                new MustAttackEffect().attacking(Subjects.you()), Subjects.target()), aiPlayerId))
+                .isEqualTo(TargetPolarity.HARMFUL);
+        assertThat(classifier.classify(gd, ApplyRuleToPermanentEffect.untilEndOfTurn(
+                new MustAttackEffect().attacking(Subjects.targetPlayer(1)), Subjects.target()), aiPlayerId))
+                .isEqualTo(TargetPolarity.BENEFICIAL);
+        assertThat(classifier.classify(gd, ApplyRuleToPermanentEffect.untilEndOfTurn(new MustBlockEachCombatEffect(),
+                Subjects.target()), aiPlayerId)).isEqualTo(TargetPolarity.HARMFUL);
+        assertThat(classifier.classify(gd, ApplyRuleToPermanentEffect.untilEndOfTurn(
+                new MustBeBlockedByAllCreaturesEffect(), Subjects.target()), aiPlayerId))
+                .isEqualTo(TargetPolarity.BENEFICIAL);
+        assertThat(classifier.classify(gd, ApplyRuleToPermanentEffect.untilEndOfTurn(new MustBeBlockedIfAbleEffect(),
+                Subjects.target()), aiPlayerId)).isEqualTo(TargetPolarity.BENEFICIAL);
     }
 
     @Test

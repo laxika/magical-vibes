@@ -3,17 +3,16 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfSubjectEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.condition.SourceIsOnBattlefield;
-import com.github.laxika.magicalvibes.model.effect.CombatRequirement;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.MatchingCreaturesMustAttackThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
-import com.github.laxika.magicalvibes.model.effect.SetCombatRequirementThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -45,10 +44,10 @@ public class GogoMysteriousMime extends Card {
                                 .except(CopyExceptions.named("Gogo, Mysterious Mime")),
                         BoostEffect.self(2, 0),
                         new GrantKeywordEffect(Keyword.HASTE, Subjects.source()),
-                        new MatchingCreaturesMustAttackThisTurnEffect(new PermanentIsSourceCardPredicate(), true),
+                        ApplyRuleToPermanentEffect.untilEndOfTurn(new MustAttackEffect(), Subjects.source()),
                         BoostEffect.target(2, 0),
                         new GrantKeywordEffect(Keyword.HASTE, Subjects.target()),
-                        new SetCombatRequirementThisTurnEffect(CombatRequirement.MUST_ATTACK)
+                        ApplyRuleToPermanentEffect.untilEndOfTurn(new MustAttackEffect(), Subjects.target())
                 )),
                 "Have Gogo become a copy of another creature you control?"
         ));

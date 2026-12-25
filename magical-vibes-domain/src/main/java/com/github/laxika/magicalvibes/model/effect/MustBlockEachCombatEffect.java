@@ -7,10 +7,12 @@ import java.util.Objects;
  * {@code subject} names must be declared as a blocker of some attacker it can legally block.
  *
  * <p>{@link Subjects#source()} (the default) is "this creature blocks each combat if able" (Watchdog): a requirement read
- * off the creature's own static effects every combat. Unlike {@link SetCombatRequirementThisTurnEffect} with
- * {@link CombatRequirement#MUST_BLOCK} (a one-shot that puts this effect on the creature as a floating effect until end
- * of turn). A set such as {@link Subjects#allCreatures()} is "all creatures block each combat if able" (Grand Melee,
- * Invasion Plans): the source's own ability, read from it, so a creature that lost its abilities is still bound by it.
+ * off the creature's own static effects every combat, or floated on it by a resolution ("target creature blocks this
+ * turn if able", {@link ApplyRuleToPermanentEffect}). A set such as {@link Subjects#allCreatures()} is "all creatures
+ * block each combat if able" (Grand Melee, Invasion Plans): the source's own ability, read from it, so a creature that
+ * lost its abilities is still bound by it. Floated on a player ({@link GrantStaticEffectToPlayerEffect}), a set is
+ * judged from the floating rule's controller and binds creatures that arrive later too ("each creature your opponents
+ * control blocks this turn if able", Predatory Rampage; CR 611.2c).
  * All are enforced in {@code CombatBlockService.BlockRequirementSearch}; satisfied vacuously when the
  * creature can't legally block any declared attacker.
  *

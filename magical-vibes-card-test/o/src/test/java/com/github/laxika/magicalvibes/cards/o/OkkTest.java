@@ -1,8 +1,8 @@
 package com.github.laxika.magicalvibes.cards.o;
 
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
-import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
@@ -85,7 +85,7 @@ class OkkTest extends BaseCardTest {
         Permanent okk = addCreatureReady(player1, new Okk());
         PermanentGrants.loseAllAbilitiesUntilEndOfTurn(gd, okk);
         gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, null,
-                new MustAttackIfAbleEffect(), okk.getId(), Duration.UNTIL_END_OF_TURN));
+                new MustAttackEffect(), okk.getId(), Duration.UNTIL_END_OF_TURN));
 
         assertThatThrownBy(() -> declareAttackers(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class)

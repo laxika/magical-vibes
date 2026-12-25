@@ -1,14 +1,15 @@
 package com.github.laxika.magicalvibes.cards.g;
 
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.MatchingCreaturesMustAttackThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -32,9 +33,9 @@ public class GideonJura extends Card {
         // +2: During target opponent's next turn, creatures that player controls attack Gideon Jura if able.
         addActivatedAbility(new ActivatedAbility(
                 +2,
-                List.of(MatchingCreaturesMustAttackThisTurnEffect.controlledBy(Subjects.targetPlayer())
-                        .attacking(Subjects.source())
-                        .lasting(Duration.DURING_AFFECTED_PLAYERS_NEXT_TURN)),
+                List.of(new GrantStaticEffectToPlayerEffect(
+                        new MustAttackEffect(Subjects.creaturesTargetPlayerControls()).attacking(Subjects.source()),
+                        Subjects.targetPlayer(), Duration.DURING_AFFECTED_PLAYERS_NEXT_TURN)),
                 "+2: During target opponent's next turn, creatures that player controls attack Gideon Jura if able.",
                 new PlayerPredicateTargetFilter(
                         new PlayerRelationPredicate(PlayerRelation.OPPONENT),

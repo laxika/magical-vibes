@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesStaticAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.DamageToThisCantBePreventedOrRedirectedEffect;
@@ -14,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DampingEngineEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.IgnoreSourceAuraEffectsUntilEndOfTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
 import com.github.laxika.magicalvibes.model.effect.MustBlockSourceEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import org.junit.jupiter.api.BeforeEach;
@@ -61,9 +61,9 @@ class GameDataPermanentEffectTest {
         UUID second = UUID.randomUUID();
 
         assertThat(gd.mustAttackDefender(creatureId)).isNull();
-        on(creatureId, new MustAttackIfAbleEffect(first), Duration.UNTIL_END_OF_TURN);
-        on(creatureId, new MustAttackIfAbleEffect(second), Duration.UNTIL_END_OF_TURN);
-        on(creatureId, new MustAttackIfAbleEffect(), Duration.UNTIL_END_OF_TURN);
+        on(creatureId, MustAttackEffect.target(first), Duration.UNTIL_END_OF_TURN);
+        on(creatureId, MustAttackEffect.target(second), Duration.UNTIL_END_OF_TURN);
+        on(creatureId, new MustAttackEffect(), Duration.UNTIL_END_OF_TURN);
 
         assertThat(gd.mustAttackDefender(creatureId)).isEqualTo(second);
     }

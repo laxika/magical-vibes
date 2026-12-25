@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.u;
 
-import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GuardianOfTheAges;
@@ -10,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -34,7 +34,7 @@ class UrsineMonstrosityTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gd.hasFloatingEffectOnPermanent(ursine.getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(ursine.getId(), MustAttackEffect.class)).isTrue();
         assertThat(gd.mustAttackDefender(ursine.getId())).isEqualTo(player2.getId());
         assertThat(gqs.getEffectivePower(gd, ursine)).isEqualTo(6);
         assertThat(gqs.getEffectiveToughness(gd, ursine)).isEqualTo(6);
@@ -55,7 +55,7 @@ class UrsineMonstrosityTest extends BaseCardTest {
         advanceToBeginningOfCombat(player2);
         harness.passBothPriorities();
 
-        assertThat(gd.hasFloatingEffectOnPermanent(ursine.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(ursine.getId(), MustAttackEffect.class)).isFalse();
         assertThat(gqs.getEffectivePower(gd, ursine)).isEqualTo(3);
         assertThat(gqs.hasKeyword(gd, ursine, Keyword.INDESTRUCTIBLE)).isFalse();
     }
@@ -171,7 +171,7 @@ class UrsineMonstrosityTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, ursine)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, ursine, Keyword.INDESTRUCTIBLE)).isTrue();
-        assertThat(gd.hasFloatingEffectOnPermanent(ursine.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(ursine.getId(), MustAttackEffect.class)).isFalse();
         assertThat(gd.mustAttackDefender(ursine.getId())).isNull();
     }
 

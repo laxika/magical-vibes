@@ -5,8 +5,10 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.SpellCastTimingRestriction;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.MatchingCreaturesMustAttackThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedEndStepTriggerEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAttackedThisTurnPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledByActivePlayerPredicate;
@@ -30,7 +32,8 @@ public class SirensCall extends Card {
 
         // The requirement modifies the rules, so it also binds creatures the active player gains later this turn
         // (CR 611.2c).
-        addSpellEffect(new MatchingCreaturesMustAttackThisTurnEffect(new PermanentControlledByActivePlayerPredicate()));
+        addSpellEffect(GrantStaticEffectToPlayerEffect.untilEndOfTurn(new MustAttackEffect(Subjects.allCreatures(),
+                        new PermanentControlledByActivePlayerPredicate())));
         addSpellEffect(RegisterDelayedEndStepTriggerEffect.aboutActivePlayer(DestroyTargetPermanentEffect.allTargetPlayerControls(
                 new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),

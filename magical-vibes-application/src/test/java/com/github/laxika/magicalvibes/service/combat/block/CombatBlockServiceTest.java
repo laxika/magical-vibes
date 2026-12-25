@@ -23,8 +23,12 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
+import com.github.laxika.magicalvibes.model.effect.MustBeBlockedIfAbleEffect;
+import com.github.laxika.magicalvibes.model.effect.MustBlockEachCombatEffect;
 import com.github.laxika.magicalvibes.model.effect.RequirePaymentToBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.service.combat.CombatResult;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -1119,7 +1123,7 @@ class CombatBlockServiceTest extends BaseCardTest {
 
             assertRefused(bears, new com.github.laxika.magicalvibes.model.effect.MustBlockSourceEffect(giant.getId()),
                     "Grizzly Bears must block Hill Giant if able");
-            assertRefused(bears, new com.github.laxika.magicalvibes.model.effect.MustBlockEachAttackingCreatureThisTurnEffect(),
+            assertRefused(bears, new com.github.laxika.magicalvibes.model.effect.MustBlockEachAttackingCreatureEffect(),
                     "Grizzly Bears must block Hill Giant if able");
             assertRefused(giant, new com.github.laxika.magicalvibes.model.effect.MustBeBlockedByAllCreaturesEffect(),
                     "Grizzly Bears must block Hill Giant if able");
@@ -1161,5 +1165,47 @@ class CombatBlockServiceTest extends BaseCardTest {
                     creature.getId(), Duration.UNTIL_END_OF_TURN));
             assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of())).hasMessage(message);
         }
+    }
+
+    @Test
+    @CardUsed({GrizzlyBears.class, HillGiant.class})
+    @DisplayName("CR 509.1c: a blocking requirement on the creature, one on a set naming it and a granted one count once each")
+    void blockingRequirementsOfEachFloatShapeCountOnce() {
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        assertThat(gqs.mustBlockRequirementCount(gd, bears)).isZero();
+
+        gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, player1.getId(),
+                new MustBlockEachCombatEffect(), bears.getId(), Duration.UNTIL_END_OF_TURN));
+        assertThat(gqs.mustBlockRequirementCount(gd, bears)).isEqualTo(1);
+        assertThat(gqs.isNamedByMustBlockSet(gd, bears)).isFalse();
+
+        gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("test", null, player1.getId(),
+                new MustBlockEachCombatEffect(Subjects.creaturesYourOpponentsControl()), player1.getId(),
+                Duration.UNTIL_END_OF_TURN));
+        assertThat(gqs.mustBlockRequirementCount(gd, bears)).isEqualTo(2);
+        assertThat(gqs.isNamedByMustBlockSet(gd, bears)).isTrue();
+        assertThat(gqs.mustBlockRequirementCount(gd, addCreatureReady(player1, new HillGiant()))).isZero();
+
+        gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, player1.getId(),
+                new GrantEffectEffect(new MustBlockEachCombatEffect(), Subjects.target()), bears.getId(),
+                Duration.UNTIL_END_OF_TURN));
+        assertThat(gqs.mustBlockRequirementCount(gd, bears)).isEqualTo(3);
+    }
+
+    @Test
+    @CardUsed({GrizzlyBears.class, HillGiant.class})
+    @DisplayName("CR 509.1c: \"must be blocked\" on the attacker and on its controller's creatures are one requirement each")
+    void mustBeBlockedRequirementsOfEachFloatShapeCountOnce() {
+        Permanent giant = addCreatureReady(player1, new HillGiant());
+        gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, player1.getId(),
+                new MustBeBlockedIfAbleEffect(), giant.getId(), Duration.UNTIL_END_OF_TURN));
+        assertThat(gqs.mustBeBlockedRequirements(gd, giant)).hasSize(1);
+
+        gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("test", null, player1.getId(),
+                new MustBeBlockedIfAbleEffect(Subjects.creaturesYouControl()), player1.getId(),
+                Duration.UNTIL_END_OF_TURN));
+        assertThat(gqs.mustBeBlockedRequirements(gd, giant)).hasSize(2);
+        assertThat(gqs.mustBeBlockedRequirements(gd, addCreatureReady(player1, new GrizzlyBears()))).hasSize(1);
+        assertThat(gqs.mustBeBlockedRequirements(gd, addCreatureReady(player2, new GrizzlyBears()))).isEmpty();
     }
 }

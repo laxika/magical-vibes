@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.a;
 
-import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
 
 import com.github.laxika.magicalvibes.cards.b.BalduvianBears;
 import com.github.laxika.magicalvibes.cards.g.GlacialWall;
@@ -8,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
@@ -60,7 +60,7 @@ class ArcumsWhistleTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(
                 com.github.laxika.magicalvibes.model.PendingInteraction.MayAbilityChoice.class)).isNull();
-        assertThat(gd.hasFloatingEffectOnPermanent(bears.getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(bears.getId(), MustAttackEffect.class)).isTrue();
     }
 
     @Test
@@ -74,7 +74,7 @@ class ArcumsWhistleTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, false);
 
-        assertThat(gd.hasFloatingEffectOnPermanent(bears.getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(bears.getId(), MustAttackEffect.class)).isTrue();
     }
 
     @Test
@@ -122,7 +122,7 @@ class ArcumsWhistleTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
 
-        assertThat(gd.hasFloatingEffectOnPermanent(bears.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(bears.getId(), MustAttackEffect.class)).isFalse();
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
 
         runEndStep();
@@ -142,7 +142,7 @@ class ArcumsWhistleTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
 
-        assertThat(gd.hasFloatingEffectOnPermanent(bears.getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(bears.getId(), MustAttackEffect.class)).isTrue();
     }
 
     @Test
@@ -272,7 +272,7 @@ class ArcumsWhistleTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
-        assertThat(gd.hasFloatingEffectOnPermanent(own.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(own.getId(), MustAttackEffect.class)).isFalse();
     }
 
     @Test
@@ -286,7 +286,7 @@ class ArcumsWhistleTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
 
-        assertThat(gd.hasFloatingEffectOnPermanent(bears.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(bears.getId(), MustAttackEffect.class)).isFalse();
         runEndStep();
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(bears);
     }

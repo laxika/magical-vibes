@@ -1,12 +1,12 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.CardRegistration;
+import com.github.laxika.magicalvibes.model.effect.MustBlockEachAttackingCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.CanBlockAnyNumberOfCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
-import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.SpellCastTimingRestriction;
-import com.github.laxika.magicalvibes.model.effect.MustBlockEachAttackingCreatureThisTurnEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledByDefendingPlayerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -30,6 +30,7 @@ public class BlazeOfGlory extends Card {
                 "Target must be a creature defending player controls"))
                 .addSpellEffect(ApplyRuleToPermanentEffect.untilEndOfTurn(
                         new CanBlockAnyNumberOfCreaturesEffect(), Subjects.target()))
-                .addSpellEffect(new MustBlockEachAttackingCreatureThisTurnEffect());
+                .addSpellEffect(ApplyRuleToPermanentEffect.untilEndOfTurn(
+                        new MustBlockEachAttackingCreatureEffect(), Subjects.target()));
     }
 }

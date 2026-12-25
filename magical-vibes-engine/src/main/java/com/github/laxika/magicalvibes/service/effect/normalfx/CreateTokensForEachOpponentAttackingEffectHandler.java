@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 
 import com.github.laxika.magicalvibes.model.GameData;
@@ -9,6 +8,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokensForEachOpponentAttackingEffect;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -67,7 +67,7 @@ public class CreateTokensForEachOpponentAttackingEffectHandler implements Normal
             for (UUID createdId : createdIds) {
                 Permanent created = gameQueryService.findPermanentById(gameData, createdId);
                 if (created != null && gameQueryService.isCreature(gameData, created)) {
-                    gameData.addEffectOnPermanent(entry, new MustAttackIfAbleEffect(opponentId), created.getId(), Duration.UNTIL_END_OF_TURN);
+                    gameData.addEffectOnPermanent(entry, MustAttackEffect.target(opponentId), created.getId(), Duration.UNTIL_END_OF_TURN);
                 }
             }
         }

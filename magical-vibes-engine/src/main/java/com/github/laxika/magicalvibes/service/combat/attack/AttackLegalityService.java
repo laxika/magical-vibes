@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.service.combat.attack;
 
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.model.effect.IgnoreSourceAuraEffectsUntilEndOfTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
 
 import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockUnlessEffect;
 import com.github.laxika.magicalvibes.model.effect.CantAttackThisTurnEffect;
@@ -714,7 +713,7 @@ public class AttackLegalityService {
      * The attack requirements the given creature carries (CR 508.1d), one entry each: the legal attack targets of
      * which attacking any one obeys it, or an empty set when attacking anything does. A requirement that names
      * targets the creature can attack none of is left out. These are its {@link MustAttackEffect}s
-     * ({@link #boundMustAttackRequirements}), a granted "attacks a player each combat", the transient ones on it, and
+     * ({@link #boundMustAttackRequirements}), the floating "attacks a player each combat" ones on it, and
      * the other board-wide and floating requirements matching it. "... and attacks a player other than you if able"
      * (goad, CR 701.15b; Kardur, Doomscourge) is a second requirement beside "attacks if able", weighed with the
      * others. A creature goaded more than once by one player has that player's requirements once (CR 701.15d); goads
@@ -731,18 +730,8 @@ public class AttackLegalityService {
                 addAttackAPlayerRequirement(gameData, creature, requirements, bound.youId());
             }
         }
-        if (grantedEffects.stream().anyMatch(MustAttackPlayerEffect.class::isInstance)) {
-            addAttackAPlayerRequirement(gameData, creature, requirements, null);
-        }
-
-        // "Attacks [that player] this turn if able" (Alluring Siren, Dulcet Sirens): obeyed only by attacking that
-        // player, so two of them naming different players are weighed against each other.
-        for (FloatingContinuousEffect requirement
-                : gameData.floatingEffectsOnPermanent(creature.getId(), MustAttackIfAbleEffect.class)) {
-            UUID defenderId = ((MustAttackIfAbleEffect) requirement.effect()).defenderId();
-            addAttackRequirement(gameData, creature, requirements,
-                    defenderId == null ? Set.of() : Set.of(defenderId));
-        }
+        gameData.floatingEffectsOnPermanent(creature.getId(), MustAttackPlayerEffect.class).forEach(requirement ->
+                addAttackAPlayerRequirement(gameData, creature, requirements, null));
 
         // Board-wide requirements with their own reach ("attack its controller", "attack the opponent with the most
         // life", goad). The source ids let the matcher be source-relative.

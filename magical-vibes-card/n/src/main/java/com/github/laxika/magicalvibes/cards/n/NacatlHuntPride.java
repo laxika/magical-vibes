@@ -3,9 +3,9 @@ package com.github.laxika.magicalvibes.cards.n;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.CombatRequirement;
-import com.github.laxika.magicalvibes.model.effect.SetCombatRequirementThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.MustBlockEachCombatEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
@@ -26,7 +26,7 @@ public class NacatlHuntPride extends Card {
 
         // {G}, {T}: Target creature blocks this turn if able.
         addActivatedAbility(new ActivatedAbility(true, "{G}",
-                List.of(new SetCombatRequirementThisTurnEffect(CombatRequirement.MUST_BLOCK)),
+                List.of(ApplyRuleToPermanentEffect.untilEndOfTurn(new MustBlockEachCombatEffect(), Subjects.target())),
                 "{G}, {T}: Target creature blocks this turn if able.",
                 TargetFilters.creature()));
     }

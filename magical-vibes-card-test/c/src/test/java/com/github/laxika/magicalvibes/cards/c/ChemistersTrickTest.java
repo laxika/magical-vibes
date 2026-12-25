@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.c;
 
-import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
 
 import com.github.laxika.magicalvibes.cards.d.DrudgeBeetle;
 import com.github.laxika.magicalvibes.cards.r.RubblebackRhino;
@@ -8,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -35,10 +35,10 @@ class ChemistersTrickTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(0);
         assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(2);
-        assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), MustAttackEffect.class)).isTrue();
         assertThat(gd.mustAttackDefender(target.getId())).isNull();
         assertThat(gqs.getEffectivePower(gd, own)).isEqualTo(2);
-        assertThat(gd.hasFloatingEffectOnPermanent(own.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(own.getId(), MustAttackEffect.class)).isFalse();
     }
 
     @Test
@@ -57,7 +57,7 @@ class ChemistersTrickTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(2);
-        assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), MustAttackEffect.class)).isFalse();
     }
 
     @Test
@@ -90,10 +90,10 @@ class ChemistersTrickTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, first)).isEqualTo(0);
         assertThat(gqs.getEffectivePower(gd, second)).isEqualTo(0);
-        assertThat(gd.hasFloatingEffectOnPermanent(first.getId(), MustAttackIfAbleEffect.class)).isTrue();
-        assertThat(gd.hasFloatingEffectOnPermanent(second.getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(first.getId(), MustAttackEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(second.getId(), MustAttackEffect.class)).isTrue();
         assertThat(gqs.getEffectivePower(gd, own)).isEqualTo(2);
-        assertThat(gd.hasFloatingEffectOnPermanent(own.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(own.getId(), MustAttackEffect.class)).isFalse();
     }
 
     @Test
@@ -121,7 +121,7 @@ class ChemistersTrickTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, rhino)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, rhino)).isEqualTo(4);
-        assertThat(gd.hasFloatingEffectOnPermanent(rhino.getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(rhino.getId(), MustAttackEffect.class)).isTrue();
     }
 
     @Test
@@ -138,7 +138,7 @@ class ChemistersTrickTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, existing)).isEqualTo(0);
         assertThat(gqs.getEffectivePower(gd, newcomer)).isEqualTo(2);
-        assertThat(gd.hasFloatingEffectOnPermanent(newcomer.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(newcomer.getId(), MustAttackEffect.class)).isFalse();
     }
 
     @Test
@@ -153,7 +153,7 @@ class ChemistersTrickTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, own)).isEqualTo(2);
-        assertThat(gd.hasFloatingEffectOnPermanent(own.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(own.getId(), MustAttackEffect.class)).isFalse();
         harness.assertInGraveyard(player1, "Chemister's Trick");
     }
 

@@ -4,7 +4,9 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.ChooseSubtypeAtResolutionEffect;
-import com.github.laxika.magicalvibes.model.effect.MatchingCreaturesMustAttackThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasTypeChosenThisResolutionPredicate;
 
 import java.util.List;
@@ -17,7 +19,8 @@ public class WalkingDesecration extends Card {
                 true,
                 "{B}",
                 List.of(ChooseSubtypeAtResolutionEffect.creatureType(),
-                        new MatchingCreaturesMustAttackThisTurnEffect(new PermanentHasTypeChosenThisResolutionPredicate())),
+                        GrantStaticEffectToPlayerEffect.untilEndOfTurn(new MustAttackEffect(Subjects.allCreatures(),
+                        new PermanentHasTypeChosenThisResolutionPredicate()))),
                 "{B}, {T}: Creatures of the creature type of your choice attack this turn if able."
         ));
     }

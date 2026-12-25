@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.v;
 
-import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
 
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -12,6 +11,7 @@ import com.github.laxika.magicalvibes.cards.g.GrixisSlavedriver;
 import com.github.laxika.magicalvibes.cards.p.PathToExile;
 import com.github.laxika.magicalvibes.cards.s.SuicidalCharge;
 import com.github.laxika.magicalvibes.cards.w.WildLeotau;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -187,7 +187,7 @@ class ValeronOutlanderTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, valeron)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, valeron)).isEqualTo(1);
-        assertThat(gd.hasFloatingEffectOnPermanent(valeron.getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(valeron.getId(), MustAttackEffect.class)).isTrue();
         harness.assertOnBattlefield(player2, "Valeron Outlander");
     }
 }

@@ -2439,6 +2439,17 @@ public class SubjectResolutionService {
                 List<Permanent> battlefield = gameData.playerBattlefields.get(source.getAttachedTo());
                 yield battlefield != null && battlefield.contains(target);
             }
+            // The players a resolution fixed as it floated the rule, which has no source to ask.
+            case PlayerSubject.Matching(PlayerSubject among, PlayerIdPredicate(UUID fixedId)) -> {
+                List<Permanent> battlefield = gameData.playerBattlefields.get(fixedId);
+                yield (targetControllerId != null ? fixedId.equals(targetControllerId)
+                        : battlefield != null && battlefield.contains(target))
+                        && controlledByIncludes(gameData, source, controllerId, onSourcesBattlefield,
+                        targetControllerId, target, among);
+            }
+            case PlayerSubject.AllOf(List<PlayerSubject> parts) -> parts.stream().anyMatch(part ->
+                    controlledByIncludes(gameData, source, controllerId, onSourcesBattlefield, targetControllerId,
+                            target, part));
             default -> {
                 if (source == null) {
                     throw new UnsupportedOperationException("No static form without a source for " + players);

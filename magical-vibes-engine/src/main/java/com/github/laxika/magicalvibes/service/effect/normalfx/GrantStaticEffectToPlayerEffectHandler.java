@@ -4,25 +4,18 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.effect.AmountsFixedWhenFloatedEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantEscapeToGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
-import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
-import com.github.laxika.magicalvibes.model.effect.PlayersFixedWhenFloatedEffect;
 import com.github.laxika.magicalvibes.model.effect.RedirectPlayerDamageToSelfEffect;
-import com.github.laxika.magicalvibes.model.effect.SpellsWithChosenNameCantBeCastEffect;
-import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardIdSetPredicate;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.effect.AmountContext;
-import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
+import com.github.laxika.magicalvibes.service.effect.FloatedRuleFixingService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import lombok.RequiredArgsConstructor;
@@ -37,15 +30,12 @@ import java.util.UUID;
 /**
  * Floats the granted static effect on each player the grant names, for its duration; a source-linked duration keeps
  * the source on the floating effect so the duration clock can end it, and so does a granted effect that names its
- * source ("this creature"), so its reader can find it. The amounts of an {@link AmountsFixedWhenFloatedEffect} are
- * evaluated once, as the effect begins, and the float keeps those numbers (CR 608.2h). The player subjects of a
- * {@link PlayersFixedWhenFloatedEffect} that read the resolving entry ("target opponent") are fixed to the players they
- * name then, since the float has no entry to read later; a rule whose subject names nobody then floats nothing. An
+ * source ("this creature"), so its reader can find it. What the resolution fixes is written into the rule first
+ * ({@link FloatedRuleFixingService}); a rule about a player, a name or a planeswalker there is none of floats nothing. An
  * escape grant to graveyard cards ({@link GrantEscapeToGraveyardCardsEffect}, The Grim Captain's Locker) adds an
  * ability, so it modifies characteristics: the cards it reaches are the matching cards in each player's graveyard as it
  * begins, each in that graveyard stay, and a card put there later, or that leaves and comes back, doesn't gain escape
- * (CR 611.2c, 400.7). "Spells with the chosen name" ({@link SpellsWithChosenNameCantBeCastEffect}) are those with the
- * name this resolution chose; with none chosen, nothing floats.
+ * (CR 611.2c, 400.7).
  */
 @Component
 @RequiredArgsConstructor
@@ -53,7 +43,7 @@ public class GrantStaticEffectToPlayerEffectHandler implements NormalEffectHandl
 
     private final SubjectResolutionService subjectResolutionService;
     private final GameQueryService gameQueryService;
-    private final AmountEvaluationService amountEvaluationService;
+    private final FloatedRuleFixingService floatedRuleFixingService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final GameLogService gameLogService;
 
@@ -77,33 +67,9 @@ public class GrantStaticEffectToPlayerEffectHandler implements NormalEffectHandl
             // ability's source, so the float keeps it; once it has left, the redirection does nothing (CR 614.9).
             sourcePermanentId = entry.getSourcePermanentId();
         }
-        CardEffect staticEffect = grant.staticEffect();
-        if (staticEffect instanceof AmountsFixedWhenFloatedEffect withAmounts) {
-            AmountContext context = AmountContext.forStackEntry(entry, entry.getSourcePermanentId() == null
-                    ? null : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId()));
-            staticEffect = withAmounts.withAmountsFixed(amount -> amount instanceof Fixed
-                    ? amount : new Fixed(amountEvaluationService.evaluate(gameData, amount, context)));
-        }
-        if (staticEffect instanceof PlayersFixedWhenFloatedEffect withPlayers) {
-            boolean[] namesNobody = {false};
-            staticEffect = withPlayers.withPlayersFixed(subject -> {
-                if (!subject.needsStackEntry()) {
-                    return subject;
-                }
-                List<UUID> fixed = subjectResolutionService.players(gameData, entry, effect, subject);
-                namesNobody[0] |= fixed.isEmpty();
-                return fixedPlayers(fixed, subject);
-            });
-            if (namesNobody[0]) {
-                return;
-            }
-        }
-        if (staticEffect instanceof SpellsWithChosenNameCantBeCastEffect rule) {
-            String chosenName = entry.getChosenCardName();
-            if (chosenName == null) {
-                return;
-            }
-            staticEffect = rule.about(chosenName);
+        CardEffect staticEffect = floatedRuleFixingService.fixed(gameData, entry, effect, grant.staticEffect());
+        if (staticEffect == null) {
+            return;
         }
         List<String> names = new ArrayList<>();
         for (UUID playerId : subjectResolutionService.players(gameData, entry, effect, grant.player())) {
@@ -129,7 +95,7 @@ public class GrantStaticEffectToPlayerEffectHandler implements NormalEffectHandl
         }
     }
 
-    /** How long the grant lasts, as the log says it; the grant's durations are the six of {@link GrantStaticEffectToPlayerEffect}. */
+    /** How long the grant lasts, as the log says it; the grant's durations are those of {@link GrantStaticEffectToPlayerEffect}. */
     private static String durationText(Duration duration) {
         if (Duration.UNTIL_END_OF_TURN.equals(duration)) {
             return " until end of turn";
@@ -141,6 +107,8 @@ public class GrantStaticEffectToPlayerEffectHandler implements NormalEffectHandl
             return " until a player planeswalks";
         } else if (Duration.PERMANENT.equals(duration)) {
             return " for the rest of the game";
+        } else if (Duration.DURING_AFFECTED_PLAYERS_NEXT_TURN.equals(duration)) {
+            return " during their next turn";
         }
         return " for as long as its source remains";
     }
@@ -158,17 +126,6 @@ public class GrantStaticEffectToPlayerEffectHandler implements NormalEffectHandl
                 new CardIdSetPredicate(versions.keySet(), versions),
                 escape.alternateManaCost(),
                 escape.additionalGraveyardExileCount());
-    }
-
-    /** {@code players} as a subject that names them and nobody else; {@code unfixed} when there are none. */
-    private static PlayerSubject fixedPlayers(List<UUID> players, PlayerSubject unfixed) {
-        if (players.isEmpty()) {
-            return unfixed;
-        }
-        if (players.size() == 1) {
-            return Subjects.player(players.getFirst());
-        }
-        return new PlayerSubject.AllOf(players.stream().map(Subjects::player).toList());
     }
 
     /** Whether the granted static effect acts on its own source permanent ("dealt to this creature instead"). */

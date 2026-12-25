@@ -4461,14 +4461,15 @@ public class GameData {
 
     /**
      * The player the newest "attacks that player if able" requirement on {@code permanentId} names
-     * ({@link com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect#defenderId()}), or {@code null} when
+     * ({@link com.github.laxika.magicalvibes.model.effect.MustAttackEffect#requiredAttackTargetId()}), or {@code null} when
      * none names one.
      */
     public UUID mustAttackDefender(UUID permanentId) {
         UUID defender = null;
         for (FloatingContinuousEffect fe : floatingEffectsOnPermanent(permanentId,
-                com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect.class)) {
-            UUID named = ((com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect) fe.effect()).defenderId();
+                com.github.laxika.magicalvibes.model.effect.MustAttackEffect.class)) {
+            UUID named = ((com.github.laxika.magicalvibes.model.effect.MustAttackEffect) fe.effect())
+                    .requiredAttackTargetId();
             if (named != null) {
                 defender = named;
             }

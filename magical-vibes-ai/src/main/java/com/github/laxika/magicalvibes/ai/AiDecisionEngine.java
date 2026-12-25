@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.effect.BeholdCost;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
-import com.github.laxika.magicalvibes.model.effect.EachOpponentCreatureBlocksThisTurnIfAbleEffect;
 
 import com.github.laxika.magicalvibes.networking.message.PassPriorityRequest;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -2503,17 +2502,12 @@ public abstract class AiDecisionEngine {
         if (gameData.hasFloatingEffectOnPermanent(blocker.getId(), MustBlockEachCombatEffect.class)) {
             return true;
         }
-        UUID blockerController = gameQueryService.findPermanentController(gameData, blocker.getId());
-        if (gameData.floatingEffectsOnNamedPlayers(EachOpponentCreatureBlocksThisTurnIfAbleEffect.class).stream()
-                .anyMatch(floating -> !floating.affectedPlayerId().equals(blockerController))) {
-            return true;
-        }
         if (blocker.getCard().getStaticEffects().stream()
                 .anyMatch(MustBlockEachCombatEffect.class::isInstance)
                 || gameQueryService.hasAuraWithEffect(gameData, blocker, MustBlockEachCombatEffect.class)) {
             return true;
         }
-        return gameQueryService.isNamedByStaticMustBlockSet(gameData, blocker);
+        return gameQueryService.isNamedByMustBlockSet(gameData, blocker);
     }
 
     private void addRequiredBlock(

@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.t;
 
-import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
 
 import com.github.laxika.magicalvibes.cards.a.AureliaTheLawAbove;
 import com.github.laxika.magicalvibes.cards.b.BorosRecruit;
@@ -12,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -35,7 +35,7 @@ class TajicLegionsValorTest extends BaseCardTest {
         Permanent recruit = findPermanent(player1, "Boros Recruit");
         assertThat(recruit.getCard().getManaValue()).isEqualTo(1);
         assertThat(gqs.hasKeyword(gd, recruit, Keyword.HASTE)).isTrue();
-        assertThat(gd.hasFloatingEffectOnPermanent(recruit.getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(recruit.getId(), MustAttackEffect.class)).isTrue();
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);

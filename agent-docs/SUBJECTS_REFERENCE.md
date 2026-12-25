@@ -187,7 +187,7 @@ by `SubjectResolutionService.bindChosenValues` (CR 608.2h): `PermanentHasTypeCho
 player subject of `PermanentControlledByPlayersPredicate(players)` ("creatures that player controls" after a
 `ChoosePlayerEffect`), the card-type and subtype "chosen this resolution" predicates, and the source's as-enters
 choice (`CardHasSourceChosenSubtypePredicate`, `CardHasSourceChosenCardTypePredicate`, read from the source as it
-last existed). Callers: `MatchingCreaturesMustAttackThisTurnEffect`, `ApplyRuleToPermanentEffect` (a `PermanentFiltersFixedWhenFloatedEffect` rule),
+last existed). Callers: `FloatedRuleFixingService` (a `PermanentFiltersFixedWhenFloatedEffect` rule of `ApplyRuleToPermanentEffect` or `GrantStaticEffectToPlayerEffect`),
 `GrantFlashToNextMatchingSpellEffect`, `GrantFreeCastForNextMatchingSpellEffect`.
 
 A `target()` inside `controllerOf` / `ownerOf` reads the entry's target without declaring one ("destroy target

@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.i;
 
-import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
 
 import com.github.laxika.magicalvibes.cards.l.LightningBlast;
 import com.github.laxika.magicalvibes.cards.t.TrainedArmodon;
@@ -8,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -35,7 +35,7 @@ class ImpsTauntTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, targetId);
 
         Permanent target = findPermanent(player2, "Trained Armodon");
-        assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), MustAttackEffect.class)).isTrue();
         assertThat(gd.mustAttackDefender(target.getId())).isNull();
     }
 
@@ -50,7 +50,7 @@ class ImpsTauntTest extends BaseCardTest {
         UUID targetId = harness.getPermanentId(player1, "Trained Armodon");
         harness.castAndResolveInstant(player1, 0, targetId);
 
-        assertThat(gd.hasFloatingEffectOnPermanent(findPermanent(player1, "Trained Armodon").getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(findPermanent(player1, "Trained Armodon").getId(), MustAttackEffect.class)).isTrue();
     }
 
     @Test
@@ -120,7 +120,7 @@ class ImpsTauntTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        assertThat(gd.hasFloatingEffectOnPermanent(findPermanent(player2, "Trained Armodon").getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(findPermanent(player2, "Trained Armodon").getId(), MustAttackEffect.class)).isTrue();
         assertThat(graveyardNames(player1)).doesNotContain("Imps' Taunt");
         assertThat(handNames(player1)).containsExactly("Imps' Taunt");
     }
@@ -186,10 +186,10 @@ class ImpsTauntTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.castAndResolveInstant(player1, 0, target.getId());
-        assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), MustAttackIfAbleEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), MustAttackEffect.class)).isTrue();
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
 
-        assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), MustAttackIfAbleEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), MustAttackEffect.class)).isFalse();
         declareAttackers(player2, List.of());
         assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), target.getId())).isFalse();
     }

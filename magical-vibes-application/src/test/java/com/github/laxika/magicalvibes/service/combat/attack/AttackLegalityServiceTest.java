@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.combat.attack;
 
+import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -10,8 +11,6 @@ import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.effect.CantAttackThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.GoadTargetCreatureUntilNextTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
-import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
 import com.github.laxika.magicalvibes.model.effect.MustAttackPlayerEffect;
 
 import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
@@ -53,7 +52,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.TargetCreatureMustAttackDamagedPlayerUntilNextTurnEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.planar.PlanarObject;
 import com.github.laxika.magicalvibes.model.planar.PlanechaseState;
@@ -515,7 +513,7 @@ class AttackLegalityServiceTest extends BaseCardTest {
         // A transient "must attack this turn" stacks with the printed requirement rather than
         // replacing it — CR 508.1d compares totals, so two requirements must outrank one.
         gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, null,
-                new MustAttackIfAbleEffect(), berserkers.getId(), Duration.UNTIL_END_OF_TURN));
+                new MustAttackEffect(), berserkers.getId(), Duration.UNTIL_END_OF_TURN));
         assertThat(als.getMustAttackRequirementCount(gd, berserkers)).isEqualTo(2);
     }
 
@@ -525,9 +523,9 @@ class AttackLegalityServiceTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
 
         gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, null,
-                new MustAttackIfAbleEffect(), bears.getId(), Duration.UNTIL_END_OF_TURN));
+                new MustAttackEffect(), bears.getId(), Duration.UNTIL_END_OF_TURN));
         gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, null,
-                new MustAttackIfAbleEffect(), bears.getId(), Duration.UNTIL_END_OF_TURN));
+                new MustAttackEffect(), bears.getId(), Duration.UNTIL_END_OF_TURN));
 
         // CR 508.1d counts requirements, and each effect that says the creature attacks if able is one.
         assertThat(als.getMustAttackRequirementCount(gd, bears)).isEqualTo(2);
@@ -539,7 +537,7 @@ class AttackLegalityServiceTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
 
         gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, null,
-                new MustAttackIfAbleEffect(), bears.getId(), Duration.UNTIL_END_OF_COMBAT));
+                new MustAttackEffect(), bears.getId(), Duration.UNTIL_END_OF_COMBAT));
 
         assertThat(als.getMustAttackRequirementCount(gd, bears)).isEqualTo(1);
     }
@@ -550,14 +548,14 @@ class AttackLegalityServiceTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
 
         FloatingContinuousEffect requirement = gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test",
-                null, null, new MustAttackIfAbleEffect(player2.getId()), bears.getId(), Duration.UNTIL_END_OF_TURN));
+                null, null, MustAttackEffect.target(player2.getId()), bears.getId(), Duration.UNTIL_END_OF_TURN));
         assertThat(als.getMustAttackRequirementCount(gd, bears)).isEqualTo(1);
 
         // A permanent id no living permanent carries — e.g. the planeswalker that imposed the
         // requirement has since left the battlefield.
         gd.endFloatingEffect(requirement);
         gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, null,
-                new MustAttackIfAbleEffect(UUID.randomUUID()), bears.getId(), Duration.UNTIL_END_OF_TURN));
+                MustAttackEffect.target(UUID.randomUUID()), bears.getId(), Duration.UNTIL_END_OF_TURN));
         assertThat(als.getMustAttackRequirementCount(gd, bears)).isZero();
     }
 
@@ -678,7 +676,7 @@ class AttackLegalityServiceTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new ChandraNalaar());
         gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, player2.getId(),
-                new GrantEffectEffect(new MustAttackPlayerEffect(), Subjects.target()), bears.getId(),
+                new MustAttackPlayerEffect(), bears.getId(),
                 Duration.UNTIL_END_OF_TURN));
 
         assertThat(als.getMustAttackRequirementCount(gd, bears, player2.getId())).isEqualTo(1);
@@ -702,7 +700,7 @@ class AttackLegalityServiceTest extends BaseCardTest {
     void floatingSpecificAttackRequirementUsesItsPlayerTarget() {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new ChandraNalaar());
-        var requirement = new TargetCreatureMustAttackDamagedPlayerUntilNextTurnEffect(player2.getId());
+        var requirement = MustAttackEffect.target(player2.getId());
         gd.addFloatingEffect(new FloatingContinuousEffect(
                 UUID.randomUUID(), "Silver Surfer, Galactus's Herald", null, player1.getId(), requirement,
                 bears.getId(), null, null, Duration.UNTIL_END_OF_YOUR_NEXT_TURN, 0));
@@ -799,5 +797,36 @@ class AttackLegalityServiceTest extends BaseCardTest {
                 .containsExactlyInAnyOrder(player2.getId(), chandra.getId());
         assertThat(als.buildAvailableTargets(gd, player1.getId()))
                 .anyMatch(target -> target.id().equals(chandra.getId()) && !target.isPlayer());
+    }
+
+    @Test
+    @DisplayName("Each \"attacks a player each combat if able\" effect on a creature is a requirement of its own")
+    void eachAttacksAPlayerEffectCounts() {
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        for (int i = 0; i < 2; i++) {
+            gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, player2.getId(),
+                    new MustAttackPlayerEffect(), bears.getId(), Duration.UNTIL_END_OF_TURN));
+        }
+
+        assertThat(als.getMustAttackRequirementCount(gd, bears, player2.getId())).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A creature bound by a rule on it, a rule over a set and its own ability has three attack requirements, not more")
+    void requirementsOfEachFloatShapeCountOnce() {
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, player2.getId(),
+                new MustAttackEffect(), bears.getId(), Duration.UNTIL_END_OF_TURN));
+        assertThat(als.getMustAttackRequirementCount(gd, bears)).isEqualTo(1);
+
+        gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("test", null, player2.getId(),
+                new MustAttackEffect(Subjects.creaturesYourOpponentsControl()), player2.getId(),
+                Duration.UNTIL_END_OF_TURN));
+        assertThat(als.getMustAttackRequirementCount(gd, bears)).isEqualTo(2);
+
+        gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, player2.getId(),
+                new GrantEffectEffect(new MustAttackEffect(), Subjects.target()), bears.getId(),
+                Duration.UNTIL_END_OF_TURN));
+        assertThat(als.getMustAttackRequirementCount(gd, bears)).isEqualTo(3);
     }
 }

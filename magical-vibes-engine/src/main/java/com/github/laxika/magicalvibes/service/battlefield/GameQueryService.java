@@ -198,7 +198,6 @@ import com.github.laxika.magicalvibes.model.effect.GrantLifelinkToControllerSpel
 import com.github.laxika.magicalvibes.model.effect.DoubleDamageToOpponentsAndTheirPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.LoseAllLandTypesEffect;
-import com.github.laxika.magicalvibes.model.effect.EachOpponentCreatureBlocksThisTurnIfAbleEffect;
 import com.github.laxika.magicalvibes.model.effect.MustBlockEachCombatEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.GrantSplitSecondToControllerSpellsUsingArtifactManaEffect;
@@ -13301,23 +13300,27 @@ public class GameQueryService {
 
     /**
      * Every "must be blocked [by a [quality] creature] if able" requirement on {@code attacker} (CR 509.1c): the floating
-     * ones a resolution put on it, its own active static abilities (not an Equipment's), and those of the Auras and
-     * Equipment attached to it
-     * (an {@link EnchantedPermanentConditionalEffect} or {@link ConditionalEffect} one while it applies; none from an
+     * ones a resolution put on it or on a set that names it now (Joraga Invocation), its own active static abilities
+     * (not an Equipment's), and those of the Auras and Equipment attached to it (an
+     * {@link EnchantedPermanentConditionalEffect} or {@link ConditionalEffect} one while it applies; none from an
      * Aura whose effects are ignored this turn). Each is its own requirement.
      */
     public List<MustBeBlockedIfAbleEffect> mustBeBlockedRequirements(GameData gameData, Permanent attacker) {
         List<MustBeBlockedIfAbleEffect> requirements = new ArrayList<>();
-        for (FloatingContinuousEffect floating : gameData.floatingEffectsOnPermanent(attacker.getId(),
-                MustBeBlockedIfAbleEffect.class)) {
-            requirements.add((MustBeBlockedIfAbleEffect) floating.effect());
+        UUID attackerControllerId = findPermanentController(gameData, attacker.getId());
+        for (FloatingContinuousEffect floating : gameData.floatingEffectsOfTypes(MustBeBlockedIfAbleEffect.class)) {
+            var requirement = (MustBeBlockedIfAbleEffect) floating.effect();
+            if (requirement.subject() == null ? attacker.getId().equals(floating.affectedPermanentId())
+                    : attackerControllerId != null && staticSubjectNames(gameData, null, floating.controllerId(),
+                            attackerControllerId, attacker, requirement.subject())) {
+                requirements.add(requirement);
+            }
         }
         // An Equipment's "equipped creature must be blocked" is its creature's, not the Equipment's own while it is an
         // attacking creature.
         if (!attacker.getCard().getSubtypes().contains(CardSubtype.EQUIPMENT)) {
             ownActiveStaticEffects(gameData, attacker, MustBeBlockedIfAbleEffect.class).forEach(requirements::add);
         }
-        UUID attackerControllerId = findPermanentController(gameData, attacker.getId());
         gameData.forEachPermanent((id, attachment) -> {
             if (!attachment.isAttached() || !attacker.getId().equals(attachment.getAttachedTo())
                     || gameData.ignoresEffectOf(attachment.getId(), IgnoreSourceAuraEffectsUntilEndOfTurnEffect.class,
@@ -13356,36 +13359,39 @@ public class GameQueryService {
     }
 
     /**
-     * Whether another permanent's static "[these creatures] block each combat if able" names {@code blocker} (Grand
-     * Melee's "all creatures"): the ability is its source's, so the blocker losing its own abilities doesn't free it.
+     * Whether another permanent's static "[these creatures] block each combat if able" (Grand Melee's "all creatures"),
+     * or a floating one (Predatory Rampage), names {@code blocker}: the rule isn't the blocker's, so its losing its own
+     * abilities doesn't free it.
      */
-    public boolean isNamedByStaticMustBlockSet(GameData gameData, Permanent blocker) {
-        return staticMustBlockSetsNaming(gameData, blocker) > 0;
+    public boolean isNamedByMustBlockSet(GameData gameData, Permanent blocker) {
+        return mustBlockSetsNaming(gameData, blocker) > 0;
     }
 
-    private int staticMustBlockSetsNaming(GameData gameData, Permanent blocker) {
+    private int mustBlockSetsNaming(GameData gameData, Permanent blocker) {
         UUID blockerControllerId = findPermanentController(gameData, blocker.getId());
         if (blockerControllerId == null) {
             return 0;
         }
-        return (int) activeStaticEffects(gameData, MustBlockEachCombatEffect.class).stream()
+        long printed = activeStaticEffects(gameData, MustBlockEachCombatEffect.class).stream()
                 .filter(active -> !(active.effect().subject() instanceof PermanentSubject.Source))
                 .filter(active -> staticSubjectNames(gameData, active.source(), active.controllerId(),
                         blockerControllerId, blocker, active.effect().subject()))
                 .count();
+        long floating = gameData.floatingEffectsOnNamedPlayers(MustBlockEachCombatEffect.class).stream()
+                .filter(rule -> staticSubjectNames(gameData, null, rule.controllerId(), blockerControllerId, blocker,
+                        ((MustBlockEachCombatEffect) rule.effect()).subject()))
+                .count();
+        return (int) (printed + floating);
     }
 
     /**
      * How many effects say {@code blocker} blocks if able, each a requirement of its own (CR 509.1c): a resolution's on it
-     * or on its opponent (Predatory Rampage), its own static abilities and those granted to it (Watchdog), those of the
-     * Auras and Equipment attached to it, and other permanents' over a set that names it (Grand Melee).
+     * or on a set that names it (Predatory Rampage), its own static abilities and those granted to it (Watchdog), those
+     * of the Auras and Equipment attached to it, and other permanents' over a set that names it (Grand Melee).
      */
     public int mustBlockRequirementCount(GameData gameData, Permanent blocker) {
-        UUID blockerControllerId = findPermanentController(gameData, blocker.getId());
         int[] count = {gameData.floatingEffectsOnPermanent(blocker.getId(), MustBlockEachCombatEffect.class).size()
-                + staticMustBlockSetsNaming(gameData, blocker)};
-        count[0] += (int) gameData.floatingEffectsOnNamedPlayers(EachOpponentCreatureBlocksThisTurnIfAbleEffect.class)
-                .stream().filter(floating -> !floating.affectedPlayerId().equals(blockerControllerId)).count();
+                + mustBlockSetsNaming(gameData, blocker)};
         count[0] += (int) ownActiveStaticEffects(gameData, blocker, MustBlockEachCombatEffect.class)
                 .filter(effect -> effect.subject() instanceof PermanentSubject.Source).count();
         count[0] += (int) computeStaticBonus(gameData, blocker).grantedEffects().stream()

@@ -1003,8 +1003,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
 
 **Combat, types, colours, protection, mana:**
 
-- Combat: `MustBlockEachCombatEffect`, `MustBeBlockedIfAbleEffect`, `MatchingCreaturesMustAttackThisTurnEffect` (`attacking`, `lasting`,
-  `controlledBy`), `CantAttackThisTurnEffect`, `CantBlockThisTurnEffect(subject, Duration)`, `CantAttackOrBlockAloneEffect`,
+- Combat: `MustBlockEachCombatEffect`, `MustBeBlockedIfAbleEffect`, `MustAttackEffect` (`attacking`), floated by
+  `ApplyRuleToPermanentEffect` (named creatures) or `GrantStaticEffectToPlayerEffect` (a set), `CantAttackThisTurnEffect`, `CantBlockThisTurnEffect(subject, Duration)`, `CantAttackOrBlockAloneEffect`,
   `CantAttackCardOwnerEffect`, `CreaturesCantAttackControllerUntilNextTurnEffect` (`.creatures(...)` /
   `.creaturesWhileTheyHave(creatures, players, planeswalkers, kind)`: a ban on each named creature, "for as long as it has a vow
   counter on it" ending for good once it has none, CR 611.2b; Promise of Loyalty, entry 47 11), `OnlyMatchingCreaturesCanAttackThisCombatEffect`,

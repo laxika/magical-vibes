@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
@@ -81,7 +82,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentProtectedByOpponentOfSourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.condition.TargetPermanentMatches;
-import com.github.laxika.magicalvibes.model.effect.SetCombatRequirementThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipNextUntapEffect;
 import com.github.laxika.magicalvibes.model.effect.SuspectEffect;
 import com.github.laxika.magicalvibes.model.effect.TapOrUntapTargetPermanentEffect;
@@ -549,16 +549,11 @@ public class TargetPolarityClassifier {
             return TargetPolarity.HARMFUL;
         }
 
-        // One-shot combat requirements split by who benefits: forcing a creature to attack or block is a
-        // punisher aimed at an opponent's creature, while the "must BE blocked" lures help the AI's own.
-        if (effect instanceof SetCombatRequirementThisTurnEffect combatRequirement) {
-            return switch (combatRequirement.requirement()) {
-                // "Target creature attacks target opponent" (Dulcet Sirens, Ravener) is aimed at the AI's own creature.
-                case MUST_ATTACK -> combatRequirement.attacked() != null && combatRequirement.attacked().declaresTarget()
-                        ? TargetPolarity.BENEFICIAL : TargetPolarity.HARMFUL;
-                case MUST_BLOCK, MUST_ATTACK_OR_BLOCK -> TargetPolarity.HARMFUL;
-                case MUST_BE_BLOCKED, MUST_BE_BLOCKED_BY_ALL -> TargetPolarity.BENEFICIAL;
-            };
+        // "Target creature attacks target opponent" (Dulcet Sirens, Ravener) is aimed at the AI's own creature; any other
+        // attack requirement punishes an opponent's.
+        if (effect instanceof MustAttackEffect attack) {
+            return attack.attackedPlayer() != null && attack.attackedPlayer().declaresTarget()
+                    ? TargetPolarity.BENEFICIAL : TargetPolarity.HARMFUL;
         }
 
         // Counters: a power/toughness counter that lowers either hurts, one that raises them helps (+1/+1, +0/+1,
@@ -858,7 +853,10 @@ public class TargetPolarityClassifier {
             entry("MarkTargetCreatureExileInsteadOfDieThisTurnEffect", TargetPolarity.HARMFUL),
             entry("MakeTargetAttackingCreatureBlockedEffect", TargetPolarity.HARMFUL),
             entry("MustBlockSourceEffect", TargetPolarity.HARMFUL),
-            entry("MustAttackEffect", TargetPolarity.HARMFUL),
+            entry("MustAttackPlayerEffect", TargetPolarity.HARMFUL),
+            entry("MustBlockEachCombatEffect", TargetPolarity.HARMFUL),
+            entry("MustBeBlockedIfAbleEffect", TargetPolarity.BENEFICIAL),
+            entry("MustBeBlockedByAllCreaturesEffect", TargetPolarity.BENEFICIAL),
             entry("GoadTargetCreatureUntilNextTurnEffect", TargetPolarity.HARMFUL),
             entry("CantBeRegeneratedEffect", TargetPolarity.HARMFUL),
             entry("RemoveKeywordEffect", TargetPolarity.HARMFUL),
@@ -921,7 +919,7 @@ public class TargetPolarityClassifier {
             entry("TargetLandBecomesBasicLandTypeUntilSourceLeavesEffect", TargetPolarity.NEUTRAL),
             entry("ExchangeTextBoxesEffect", TargetPolarity.NEUTRAL),
             entry("ExchangeControlOfPermanentAndSpellEffect", TargetPolarity.NEUTRAL),
-            entry("MustBlockEachAttackingCreatureThisTurnEffect", TargetPolarity.NEUTRAL),
+            entry("MustBlockEachAttackingCreatureEffect", TargetPolarity.NEUTRAL),
             entry("ChangeColorTextEffect", TargetPolarity.NEUTRAL),
             entry("RegisterMysticReflectionEffect", TargetPolarity.NEUTRAL),
             entry("EachOtherPermanentMatchingPredicateBecomesCopyOfTargetPermanentUntilEndOfTurnEffect", TargetPolarity.NEUTRAL),
