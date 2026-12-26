@@ -88,6 +88,7 @@ import com.github.laxika.magicalvibes.cards.t.TorrentOfSouls;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.k.KolaghansCommand;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.m.Mulldrifter;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.p.PlanarOutburst;
@@ -707,6 +708,47 @@ class MediumAiDecisionEngineTest {
         card.setPower(2);
         card.setToughness(2);
         return card;
+    }
+
+    @Test
+    @CardUsed({Mulldrifter.class, Island.class})
+    @DisplayName("Medium AI does not begin a Mulldrifter its lands can pay only the evoke cost of")
+    void skipsEvokeOnlyCast() {
+        giveAiPriority();
+        giveAiIslands(3);
+        Mulldrifter mulldrifter = new Mulldrifter();
+        harness.setHand(aiPlayer, List.of(mulldrifter));
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(aiPlayer.getId())).containsExactly(mulldrifter);
+        assertThat(gd.playerBattlefields.get(aiPlayer.getId()))
+                .hasSize(3).allMatch(permanent -> !permanent.isTapped());
+    }
+
+    @Test
+    @CardUsed({Mulldrifter.class, Island.class})
+    @DisplayName("Medium AI casts Mulldrifter for its mana cost when its lands can pay it")
+    void castsEvokeCreatureForItsManaCost() {
+        giveAiPriority();
+        giveAiIslands(5);
+        Mulldrifter mulldrifter = new Mulldrifter();
+        harness.setHand(aiPlayer, List.of(mulldrifter));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard()).isSameAs(mulldrifter);
+        assertThat(gd.stack.getFirst().isAlternateCost()).isFalse();
+        assertThat(gd.playerBattlefields.get(aiPlayer.getId())).allMatch(Permanent::isTapped);
     }
 
     @Test

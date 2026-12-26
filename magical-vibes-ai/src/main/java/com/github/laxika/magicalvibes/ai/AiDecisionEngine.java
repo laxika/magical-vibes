@@ -3127,13 +3127,15 @@ public abstract class AiDecisionEngine {
      * alternative cost that selects one card from hand, and names a permanent's or a "next spell" permission's cost,
      * paid with the spell's mana ({@link #alternativeCostToName}), so a route through any other alternative cost the
      * card has (perpetual or granted, {@code GameQueryService.handAlternativeCosts}) is filtered out instead of being
-     * begun as an ordinary mana cast.
+     * begun as an ordinary mana cast. Routes are judged by {@code virtualPool}, as the engine's playability check is: the
+     * lands that make a mana alternative cost (evoke) payable are still untapped.
      */
     private boolean isUnsupportedAlternateHandOnlyRoute(GameData gameData, Card card,
                                                          ManaPool virtualPool) {
         List<HandAlternativeCost> routes = gameQueryService.handAlternativeCosts(
                         gameData, aiPlayer.getId(), card, null).stream()
-                .filter(cost -> castingCostService.canPayHandAlternativeCost(gameData, aiPlayer.getId(), card, cost))
+                .filter(cost -> castingCostService.canPayHandAlternativeCost(gameData, aiPlayer.getId(), card, cost,
+                        0, virtualPool, Zone.HAND))
                 .toList();
         // A card with prototype may be affordable only prototyped, a cast this AI doesn't make.
         if (routes.isEmpty() && card.getCastingOption(PrototypeCast.class).isEmpty()

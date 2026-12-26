@@ -73,6 +73,7 @@ import com.github.laxika.magicalvibes.cards.m.Mindslaver;
 import com.github.laxika.magicalvibes.cards.m.MishrasBauble;
 import com.github.laxika.magicalvibes.cards.m.MogissMarauder;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.m.Mulldrifter;
 import com.github.laxika.magicalvibes.cards.m.MultanisHarmony;
 import com.github.laxika.magicalvibes.cards.m.MysteriousStranger;
 import com.github.laxika.magicalvibes.cards.n.NahirisWarcrafting;
@@ -1535,6 +1536,63 @@ class RandomAiDecisionEngineTest {
         assertThat(gameData.stack.getFirst().getCard()).isSameAs(digThroughTime);
         assertThat(gameData.playerGraveyards.get(aiPlayer.getId())).hasSize(4);
         assertThat(gameData.getPlayerExiledCards(aiPlayer.getId())).hasSize(4);
+    }
+
+    @Test
+    @CardUsed({Mulldrifter.class, Island.class})
+    @DisplayName("Random AI does not begin a Mulldrifter its lands can pay only the evoke cost of")
+    void skipsEvokeOnlyCast() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        for (int i = 0; i < 3; i++) {
+            harness.addToBattlefield(aiPlayer, new Island());
+        }
+        Mulldrifter mulldrifter = new Mulldrifter();
+        harness.setHand(aiPlayer, List.of(mulldrifter));
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.stack).isEmpty();
+        assertThat(gameData.playerHands.get(aiPlayer.getId())).containsExactly(mulldrifter);
+        assertThat(gameData.playerBattlefields.get(aiPlayer.getId()))
+                .hasSize(3).allMatch(permanent -> !permanent.isTapped());
+    }
+
+    @Test
+    @CardUsed({Mulldrifter.class, Island.class})
+    @DisplayName("Random AI casts Mulldrifter for its mana cost when its lands can pay it")
+    void castsEvokeCreatureForItsManaCost() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        for (int i = 0; i < 5; i++) {
+            harness.addToBattlefield(aiPlayer, new Island());
+        }
+        Mulldrifter mulldrifter = new Mulldrifter();
+        harness.setHand(aiPlayer, List.of(mulldrifter));
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gameData.stack).hasSize(1);
+        assertThat(gameData.stack.getFirst().getCard()).isSameAs(mulldrifter);
+        assertThat(gameData.stack.getFirst().isAlternateCost()).isFalse();
+        assertThat(gameData.playerBattlefields.get(aiPlayer.getId())).allMatch(Permanent::isTapped);
     }
 
     @Test

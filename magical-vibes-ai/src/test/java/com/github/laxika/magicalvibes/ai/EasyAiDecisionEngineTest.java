@@ -81,6 +81,7 @@ import com.github.laxika.magicalvibes.cards.m.MerfolkOfThePearlTrident;
 import com.github.laxika.magicalvibes.cards.m.Mindslaver;
 import com.github.laxika.magicalvibes.cards.k.KolaghansCommand;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.m.Mulldrifter;
 import com.github.laxika.magicalvibes.cards.o.OrcishConscripts;
 import com.github.laxika.magicalvibes.cards.o.OverlaidTerrain;
 import com.github.laxika.magicalvibes.cards.o.Okk;
@@ -1019,6 +1020,47 @@ class EasyAiDecisionEngineTest {
             assertThat(testGd.playerManaPools.get(aiTestPlayer.getId()).getTotal()).isZero();
             assertThat(testGd.playerBattlefields.get(aiTestPlayer.getId()))
                     .allMatch(permanent -> !permanent.isTapped());
+        }
+
+        @Test
+        @CardUsed({Mulldrifter.class, Island.class})
+        @DisplayName("Easy AI does not begin a Mulldrifter its lands can pay only the evoke cost of")
+        void skipsEvokeOnlyCast() {
+            giveAiPriority();
+            giveManaSources(Island::new, 3);
+            Mulldrifter mulldrifter = new Mulldrifter();
+            testHarness.setHand(aiTestPlayer, List.of(mulldrifter));
+
+            FuzzLogWatcher watcher = FuzzLogWatcher.install();
+            try {
+                easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+                assertThat(watcher.drainFailures()).isEmpty();
+            } finally {
+                watcher.uninstall();
+            }
+
+            assertThat(testGd.stack).isEmpty();
+            assertThat(testGd.playerHands.get(aiTestPlayer.getId())).containsExactly(mulldrifter);
+            assertThat(testGd.playerBattlefields.get(aiTestPlayer.getId()))
+                    .hasSize(3).allMatch(permanent -> !permanent.isTapped());
+        }
+
+        @Test
+        @CardUsed({Mulldrifter.class, Island.class})
+        @DisplayName("Easy AI casts Mulldrifter for its mana cost when its lands can pay it")
+        void castsEvokeCreatureForItsManaCost() {
+            giveAiPriority();
+            giveManaSources(Island::new, 5);
+            Mulldrifter mulldrifter = new Mulldrifter();
+            testHarness.setHand(aiTestPlayer, List.of(mulldrifter));
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).hasSize(1);
+            assertThat(testGd.stack.getFirst().getCard()).isSameAs(mulldrifter);
+            assertThat(testGd.stack.getFirst().isAlternateCost()).isFalse();
+            assertThat(testGd.playerBattlefields.get(aiTestPlayer.getId())).allMatch(Permanent::isTapped);
         }
 
         @Test

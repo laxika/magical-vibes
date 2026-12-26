@@ -89,6 +89,7 @@ import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.l.Lure;
 import com.github.laxika.magicalvibes.cards.k.KolaghansCommand;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.m.Mulldrifter;
 import com.github.laxika.magicalvibes.cards.n.Nekrataal;
 import com.github.laxika.magicalvibes.cards.n.NovaPentacle;
 import com.github.laxika.magicalvibes.cards.o.OrcishConscripts;
@@ -1097,6 +1098,59 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         assertThat(gd.stack.getFirst().getCard()).isSameAs(necropsy);
         assertThat(gd.stack.getFirst().getTargetIds()).containsExactly(target.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(evidence);
+    }
+
+    @Test
+    @CardUsed({Mulldrifter.class, Island.class})
+    @DisplayName("Hard AI does not begin a Mulldrifter its lands can pay only the evoke cost of")
+    void skipsEvokeOnlyCast() {
+        pinLibrariesAndHands();
+        giveAiPriority(player1);
+        givePlayerIslands(player1, 3);
+        Mulldrifter mulldrifter = new Mulldrifter();
+        harness.setHand(player1, List.of(mulldrifter));
+        HardAiDecisionEngine ai = createHardAi(player1);
+        MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
+        Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
+                .thenReturn(new SimulationAction.BeginCast(0));
+        ai.setMctsEngine(mcts);
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(mulldrifter);
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .hasSize(3).allMatch(permanent -> !permanent.isTapped());
+    }
+
+    @Test
+    @CardUsed({Mulldrifter.class, Island.class})
+    @DisplayName("Hard AI casts Mulldrifter for its mana cost when its lands can pay it")
+    void castsEvokeCreatureForItsManaCost() {
+        pinLibrariesAndHands();
+        giveAiPriority(player1);
+        givePlayerIslands(player1, 5);
+        Mulldrifter mulldrifter = new Mulldrifter();
+        harness.setHand(player1, List.of(mulldrifter));
+        HardAiDecisionEngine ai = createHardAi(player1);
+        MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
+        Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
+                .thenReturn(new SimulationAction.BeginCast(0));
+        ai.setMctsEngine(mcts);
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard()).isSameAs(mulldrifter);
+        assertThat(gd.stack.getFirst().isAlternateCost()).isFalse();
+        assertThat(gd.playerBattlefields.get(player1.getId())).allMatch(Permanent::isTapped);
     }
 
     @Test
