@@ -86,7 +86,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.condition.TwoOrMoreSpellsCastLastTurn;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
 import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.WinGameEffect;
@@ -959,7 +958,7 @@ class StepTriggerServiceTest {
             lenient().when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any()))
                     .thenAnswer(invocation -> ((Card) invocation.getArgument(0)).hasType(CardType.CREATURE));
             return new ConditionalEffect(
-                    new GraveyardCardThreshold(20, new CardTypePredicate(CardType.CREATURE)),
+                    Conditions.cardsInGraveyardAtLeast(20, new CardTypePredicate(CardType.CREATURE)),
                     new WinGameEffect());
         }
 

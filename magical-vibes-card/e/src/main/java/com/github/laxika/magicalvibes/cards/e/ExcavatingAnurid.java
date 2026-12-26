@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -29,7 +29,7 @@ public class ExcavatingAnurid extends Card {
                 "Sacrifice a land to draw a card?"));
 
         addStaticEffect(new ConditionalEffect(
-                new GraveyardCardThreshold(7, null),
+                Conditions.cardsInGraveyardAtLeast(7),
                 new StaticBoostEffect(1, 1, Set.of(Keyword.VIGILANCE), Subjects.source())));
     }
 }

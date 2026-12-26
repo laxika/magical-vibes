@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
@@ -19,7 +19,7 @@ public class RebornHero extends Card {
 
     public RebornHero() {
         addStaticEffect(new ConditionalEffect(
-                new GraveyardCardThreshold(7, null),
+                Conditions.cardsInGraveyardAtLeast(7),
                 new GrantTriggeredAbilityEffect(
                         new TriggeredAbility(Triggers.dies(ObjectRelation.THIS),
                         UnlessPaysEffect.youMayPay("{W}{W}", ReturnCardFromGraveyardEffect.builder()

@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.Delirium;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
@@ -20,6 +20,6 @@ public class MindwrackDemon extends Card {
     public MindwrackDemon() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new MillEffect(4, Subjects.you()));
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
-                new ConditionalEffect(new NotCondition(new Delirium()), new LoseLifeEffect(4)));
+                new ConditionalEffect(new NotCondition(Conditions.delirium()), new LoseLifeEffect(4)));
     }
 }

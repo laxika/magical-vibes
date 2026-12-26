@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
@@ -19,7 +19,7 @@ public class MysticEnforcer extends Card {
 
     public MysticEnforcer() {
         addStaticEffect(new ProtectionFromColorsEffect(Set.of(CardColor.BLACK)));
-        addStaticEffect(new ConditionalEffect(new GraveyardCardThreshold(7, null),
+        addStaticEffect(new ConditionalEffect(Conditions.cardsInGraveyardAtLeast(7),
                 new StaticBoostEffect(3, 3, Set.of(Keyword.FLYING), Subjects.source())));
     }
 }

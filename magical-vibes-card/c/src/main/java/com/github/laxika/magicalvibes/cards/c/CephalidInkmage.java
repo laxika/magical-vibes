@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CantBeBlockedEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
@@ -17,7 +17,7 @@ public class CephalidInkmage extends Card {
     public CephalidInkmage() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new SurveilEffect(3));
         addStaticEffect(new ConditionalEffect(
-                new GraveyardCardThreshold(7, null),
+                Conditions.cardsInGraveyardAtLeast(7),
                 new GrantEffectEffect(new CantBeBlockedEffect(), Subjects.source())));
     }
 }

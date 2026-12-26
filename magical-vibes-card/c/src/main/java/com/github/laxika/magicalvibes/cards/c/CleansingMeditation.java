@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -18,7 +18,7 @@ public class CleansingMeditation extends Card {
         DestroyTargetPermanentEffect destroyAllEnchantments = DestroyTargetPermanentEffect.all(
                 new PermanentIsEnchantmentPredicate());
         addSpellEffect(new ConditionalReplacementEffect(
-                new GraveyardCardThreshold(7, null),
+                Conditions.cardsInGraveyardAtLeast(7),
                 destroyAllEnchantments,
                 SequenceEffect.of(
                         destroyAllEnchantments,

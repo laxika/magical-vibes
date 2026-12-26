@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.e;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.cards.a.AncestralRecall;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BecomePreparedEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
@@ -23,7 +23,7 @@ public class EmeritusOfIdeationAncestralRecall extends Card {
 
         addStaticEffect(new BecomePreparedEffect());
         addTrigger(Triggers.attacks(), new ConditionalEffect(
-                new GraveyardCardThreshold(8, null),
+                Conditions.cardsInGraveyardAtLeast(8),
                 new MayEffect(
                         SequenceEffect.of(
                                 new ExileCardsEffect(8, GraveyardExileScope.OWN),

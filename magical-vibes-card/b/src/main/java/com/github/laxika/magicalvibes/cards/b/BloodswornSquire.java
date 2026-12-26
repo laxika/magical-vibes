@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -31,7 +31,7 @@ public class BloodswornSquire extends Card {
                         new GrantKeywordEffect(Keyword.INDESTRUCTIBLE, Subjects.source()),
                         new TapPermanentsEffect(Subjects.source()),
                         new ConditionalEffect(
-                                new GraveyardCardThreshold(4, new CardTypePredicate(CardType.CREATURE)),
+                                Conditions.cardsInGraveyardAtLeast(4, new CardTypePredicate(CardType.CREATURE)),
                                 new TransformSelfEffect())
                 ),
                 "{1}{B}, Discard a card: This creature gains indestructible until end of turn. "

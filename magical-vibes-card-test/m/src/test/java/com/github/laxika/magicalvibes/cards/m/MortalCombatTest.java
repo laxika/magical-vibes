@@ -146,7 +146,7 @@ class MortalCombatTest extends BaseCardTest {
         // Condition no longer met — game should NOT be finished
         assertThat(gd.status).isNotEqualTo(GameStatus.FINISHED);
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(l -> l.contains("does nothing") && l.contains("fewer than 20 matching cards in graveyard"));
+                .anyMatch(l -> l.contains("does nothing") && l.contains("cards in graveyard not at least 20"));
     }
 
     // ===== Does not trigger on opponent's upkeep =====

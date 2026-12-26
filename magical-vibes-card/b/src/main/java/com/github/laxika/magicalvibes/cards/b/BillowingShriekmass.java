@@ -2,12 +2,11 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -17,7 +16,7 @@ public class BillowingShriekmass extends Card {
     public BillowingShriekmass() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new MillEffect(3, Subjects.you()));
         addStaticEffect(new ConditionalEffect(
-                new GraveyardCardThreshold(7, new CardTruePredicate()),
+                Conditions.cardsInGraveyardAtLeast(7),
                 new StaticBoostEffect(2, 1, Subjects.source())));
     }
 }

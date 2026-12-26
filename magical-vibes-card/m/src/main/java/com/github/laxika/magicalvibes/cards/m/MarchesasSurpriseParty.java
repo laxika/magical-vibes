@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.SecretMissionEffect;
 
@@ -21,7 +20,7 @@ public class MarchesasSurpriseParty extends Card {
                 new SecretMissionEffect.Mission("An opponent lost 6 or more life this turn.",
                         Conditions.anOpponent(Conditions.lifeLostThisTurnAtLeast(6))),
                 new SecretMissionEffect.Mission("There are nine or more cards in your graveyard.",
-                        new GraveyardCardThreshold(9, null))),
+                        Conditions.cardsInGraveyardAtLeast(9))),
                 new DrawCardEffect(1)));
     }
 }

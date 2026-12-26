@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.DistinctManaValuesAmongCardsInGraveyardAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SurveilEffect;
@@ -26,7 +26,7 @@ public class SanguineSpy extends Card {
         ));
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new DistinctManaValuesAmongCardsInGraveyardAtLeast(5)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.manaValuesInGraveyardAtLeast(5)),
                 UnlessPaysEffect.youMayPayLife(2, new DrawCardEffect()).withPrompt("Pay 2 life to draw a card?"));
     }
 }

@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.Delirium;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
@@ -27,7 +27,7 @@ public class DragonsRageChanneler extends Card {
                 new SurveilEffect(1));
 
         addStaticEffect(new ConditionalEffect(
-                new Delirium(), new StaticBoostEffect(2, 2, Set.of(Keyword.FLYING), Subjects.source())));
-        addStaticEffect(new ConditionalEffect(new Delirium(), new MustAttackEffect()));
+                Conditions.delirium(), new StaticBoostEffect(2, 2, Set.of(Keyword.FLYING), Subjects.source())));
+        addStaticEffect(new ConditionalEffect(Conditions.delirium(), new MustAttackEffect()));
     }
 }

@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -18,7 +18,7 @@ public class Demoralize extends Card {
         addSpellEffect(new GrantKeywordEffect(Keyword.MENACE, Subjects.allCreatures()));
 
         // Threshold — If there are seven or more cards in your graveyard, creatures can't block this turn.
-        addSpellEffect(new ConditionalEffect(new GraveyardCardThreshold(7, null),
+        addSpellEffect(new ConditionalEffect(Conditions.cardsInGraveyardAtLeast(7),
                 GrantStaticEffectToPlayerEffect.untilEndOfTurn(
                         new CantBlockEffect(Subjects.controlledBy(Subjects.eachPlayer())))));
     }

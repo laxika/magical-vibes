@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.CardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
@@ -33,7 +33,8 @@ public class DragonflySwarm extends Card {
         addStaticEffect(new SetPowerToughnessToAmountEffect(noncreatureNonlandCards, new Fixed(3)));
 
         addTrigger(Triggers.dies(ObjectRelation.THIS),
-                TriggerOptions.DEFAULT.withInterveningIf(new GraveyardCardThreshold(1, new CardSubtypePredicate(CardSubtype.LESSON))),
+                TriggerOptions.DEFAULT.withInterveningIf(
+                        Conditions.cardsInGraveyardAtLeast(1, new CardSubtypePredicate(CardSubtype.LESSON))),
                 new DrawCardEffect());
     }
 }

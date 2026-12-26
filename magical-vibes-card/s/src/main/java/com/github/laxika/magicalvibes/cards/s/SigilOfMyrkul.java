@@ -6,7 +6,8 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -33,8 +34,8 @@ public class SigilOfMyrkul extends Card {
                 new PermanentIsCreaturePredicate(),
                 new PermanentControlledBySourceControllerPredicate()));
 
-        GraveyardCardThreshold fourCreatureCards =
-                new GraveyardCardThreshold(4, new CardTypePredicate(CardType.CREATURE));
+        Condition fourCreatureCards =
+                Conditions.cardsInGraveyardAtLeast(4, new CardTypePredicate(CardType.CREATURE));
 
         // "When you do, if ...": the reflexive ability triggers only if the condition holds, and checks it again as it
         // resolves (CR 603.4).

@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.DistinctManaValuesAmongCardsInGraveyardAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
@@ -15,7 +15,7 @@ public class TaintedIndulgence extends Card {
     public TaintedIndulgence() {
         addSpellEffect(new DrawCardEffect(2));
         addSpellEffect(new ConditionalEffect(
-                new NotCondition(new DistinctManaValuesAmongCardsInGraveyardAtLeast(5)),
+                new NotCondition(Conditions.manaValuesInGraveyardAtLeast(5)),
                 new DiscardEffect(1, Subjects.you())));
     }
 }

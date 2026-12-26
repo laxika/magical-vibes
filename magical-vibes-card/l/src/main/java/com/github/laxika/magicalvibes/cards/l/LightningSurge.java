@@ -4,7 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 
@@ -12,7 +13,7 @@ import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 public class LightningSurge extends Card {
 
     public LightningSurge() {
-        GraveyardCardThreshold threshold = new GraveyardCardThreshold(7, null);
+        Condition threshold = Conditions.cardsInGraveyardAtLeast(7);
         addSpellEffect(new ConditionalReplacementEffect(
                 threshold,
                 DealDamageEffect.toAnyTarget(4),

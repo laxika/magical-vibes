@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockUnlessEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -27,7 +27,7 @@ public class DirtyWererat extends Card {
                 "{B}, Discard a card: Regenerate this creature."
         ));
 
-        var threshold = new GraveyardCardThreshold(7, null);
+        var threshold = Conditions.cardsInGraveyardAtLeast(7);
         addStaticEffect(new ConditionalEffect(threshold,
                 new StaticBoostEffect(2, 2, Subjects.source())));
         addStaticEffect(CantAttackOrBlockUnlessEffect.block(

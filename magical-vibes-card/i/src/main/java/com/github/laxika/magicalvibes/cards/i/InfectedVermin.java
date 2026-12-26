@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.i;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
@@ -26,7 +26,7 @@ public class InfectedVermin extends Card {
                 List.of(DealDamageEffect.toEachCreature(3).andTo(Subjects.eachPlayer())),
                 "Threshold — {3}{B}: This creature deals 3 damage to each creature and each player."
         ).withActivationCondition(
-                new GraveyardCardThreshold(7, null),
+                Conditions.cardsInGraveyardAtLeast(7),
                 "Activate only if there are seven or more cards in your graveyard."
         ));
     }

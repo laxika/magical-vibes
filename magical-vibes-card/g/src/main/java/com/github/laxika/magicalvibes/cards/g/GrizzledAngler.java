@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -35,7 +35,7 @@ public class GrizzledAngler extends Card {
                 List.of(
                         new MillEffect(2, Subjects.you()),
                         new ConditionalEffect(
-                                new GraveyardCardThreshold(1, colorlessCreature),
+                                Conditions.cardsInGraveyardAtLeast(1, colorlessCreature),
                                 new TransformSelfEffect())),
                 "{T}: Mill two cards. Then if there is a colorless creature card in your graveyard, "
                         + "transform this creature."

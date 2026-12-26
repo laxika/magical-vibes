@@ -4,8 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.condition.AnyOf;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -31,7 +31,9 @@ public class WretchedCamel extends Card {
                 new PlayerRelationPredicate(PlayerRelation.ANY),
                 "Target must be a player"
         )).addTrigger(Triggers.dies(ObjectRelation.THIS),
-                TriggerOptions.DEFAULT.withInterveningIf(new AnyOf(List.of(new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.DESERT)), new GraveyardCardThreshold(1, new CardSubtypePredicate(CardSubtype.DESERT))))),
+                TriggerOptions.DEFAULT.withInterveningIf(new AnyOf(List.of(
+                        new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.DESERT)),
+                        Conditions.cardsInGraveyardAtLeast(1, new CardSubtypePredicate(CardSubtype.DESERT))))),
                 new DiscardEffect(1, Subjects.targetPlayer()));
     }
 }

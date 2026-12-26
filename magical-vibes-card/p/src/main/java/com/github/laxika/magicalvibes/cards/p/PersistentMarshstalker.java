@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.HasAttacker;
 import com.github.laxika.magicalvibes.model.effect.DynamicStaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
@@ -32,7 +32,7 @@ public class PersistentMarshstalker extends Card {
         addTrigger(new TriggerCondition(Triggers.youAttack(), AbilityZones.GRAVEYARD),
                 TriggerOptions.DEFAULT
                         .withEventCondition(new HasAttacker(new PermanentHasSubtypePredicate(CardSubtype.RAT)))
-                        .withInterveningIf(new GraveyardCardThreshold(7, null)),
+                        .withInterveningIf(Conditions.cardsInGraveyardAtLeast(7)),
                 UnlessPaysEffect.youMayPay("{2}{B}", ReturnCardFromGraveyardEffect.builder()
                                 .destination(GraveyardChoiceDestination.BATTLEFIELD)
                                 .filter(new CardIsSelfPredicate())

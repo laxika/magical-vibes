@@ -5,8 +5,8 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.condition.AnyOf;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -27,7 +27,7 @@ public class WallOfForgottenPharaohs extends Card {
                 .withActivationCondition(
                         new AnyOf(List.of(
                                 new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.DESERT)),
-                                new GraveyardCardThreshold(1, new CardSubtypePredicate(CardSubtype.DESERT)))),
+                                Conditions.cardsInGraveyardAtLeast(1, new CardSubtypePredicate(CardSubtype.DESERT)))),
                         "Activate only if you control a Desert or there is a Desert card in your graveyard"));
     }
 }

@@ -100,7 +100,6 @@ import com.github.laxika.magicalvibes.model.condition.CardPutIntoExileThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerHasMoreCardsInLibraryThanTargetPlayer;
 import com.github.laxika.magicalvibes.model.condition.StartingDeckAtLeast;
 import com.github.laxika.magicalvibes.model.condition.CardDirectlyAboveSelfInGraveyard;
-import com.github.laxika.magicalvibes.model.condition.CardTypesAmongCardsInGraveyardAtLeast;
 import com.github.laxika.magicalvibes.model.condition.CardTypesAmongControlledPermanentsAndGraveyardAtLeast;
 import com.github.laxika.magicalvibes.model.condition.CardsAboveSelfInGraveyard;
 import com.github.laxika.magicalvibes.model.condition.CastDuringMainPhase;
@@ -212,11 +211,9 @@ import com.github.laxika.magicalvibes.model.condition.DealtDamageByRedSpellThisT
 import com.github.laxika.magicalvibes.model.condition.DefendingPlayerControlsPermanent;
 import com.github.laxika.magicalvibes.model.condition.DefendingPlayerControlsMoreLandsThanController;
 import com.github.laxika.magicalvibes.model.condition.DefendingPlayerHasMoreCardsInHandThanController;
-import com.github.laxika.magicalvibes.model.condition.Delirium;
 import com.github.laxika.magicalvibes.model.condition.DevouredCreature;
 import com.github.laxika.magicalvibes.model.condition.DidntActivateLoyaltyAbilityThisTurn;
 import com.github.laxika.magicalvibes.model.condition.DidntAttack;
-import com.github.laxika.magicalvibes.model.condition.DistinctManaValuesAmongCardsInGraveyardAtLeast;
 import com.github.laxika.magicalvibes.model.condition.DuringCombat;
 import com.github.laxika.magicalvibes.model.condition.DuringDeclareAttackers;
 import com.github.laxika.magicalvibes.model.condition.DuringYourDeclareBlockers;
@@ -244,7 +241,6 @@ import com.github.laxika.magicalvibes.model.condition.Freerunning;
 import com.github.laxika.magicalvibes.model.condition.FullParty;
 import com.github.laxika.magicalvibes.model.condition.GiantWizardOrSpellDealtDamageToTargetThisTurn;
 import com.github.laxika.magicalvibes.model.condition.GiftPromised;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
 import com.github.laxika.magicalvibes.model.condition.HasAttacker;
 import com.github.laxika.magicalvibes.model.condition.ImprintedCardMatches;
 import com.github.laxika.magicalvibes.model.condition.ImprintedCardNameMatchesEnteringPermanent;
@@ -286,7 +282,6 @@ import com.github.laxika.magicalvibes.model.condition.OwnsCardInAllZones;
 import com.github.laxika.magicalvibes.model.condition.PermanentLeftBattlefieldUnderYourControlThisTurn;
 import com.github.laxika.magicalvibes.model.condition.PermanentPutIntoYourHandFromBattlefieldThisTurn;
 import com.github.laxika.magicalvibes.model.condition.PermanentTurnedFaceUpThisTurn;
-import com.github.laxika.magicalvibes.model.condition.PermanentTypesInGraveyardAtLeast;
 import com.github.laxika.magicalvibes.model.condition.PlayerAttacksOneOrMoreOfYourOpponents;
 import com.github.laxika.magicalvibes.model.condition.AttackersHavePowerOrToughnessEqualToSourceChosenNumber;
 import com.github.laxika.magicalvibes.model.condition.PlayerAttacksNotController;
@@ -474,7 +469,7 @@ import org.springframework.stereotype.Service;
 /**
  * The single evaluation point for every {@link Condition} in the engine.
  *
- * <p>The switch in {@link #isMet} is exhaustive over the sealed {@link Condition} hierarchy —
+ * <p>The switch in {@link #isMetByType} is exhaustive over the sealed {@link Condition} hierarchy —
  * adding a condition without an evaluation is a compile error, never a silent
  * {@code false}. All evaluation contexts (stack resolution, trigger collection, ETB gating,
  * combat triggers, static bonus computation) call this service with a {@link ConditionContext}
@@ -592,6 +587,14 @@ public class ConditionEvaluationService {
 
     private boolean isMet(GameData gameData, Condition condition, ConditionContext ctx,
                           Integer eventValue) {
+        // The switch over every condition is too long for HotSpot to compile (it interprets a method of more than 8,000
+        // bytecodes forever), so the thresholds the static abilities of a board ask all the time don't enter it.
+        return condition instanceof AmountComparison comparison
+                ? amountComparison(gameData, comparison, ctx, eventValue)
+                : isMetByType(gameData, condition, ctx, eventValue);
+    }
+
+    private boolean isMetByType(GameData gameData, Condition condition, ConditionContext ctx, Integer eventValue) {
         return switch (condition) {
             case NotCondition c ->
                     !isMet(gameData, c.inner(), ctx, eventValue);
@@ -655,14 +658,6 @@ public class ConditionEvaluationService {
             case CoolnessAtLeast c ->
                     ctx.controllerId() != null
                             && gameData.playerCoolness.getOrDefault(ctx.controllerId(), 0) >= c.threshold();
-            case Delirium ignored ->
-                    isDeliriumMet(gameData, ctx);
-            case CardTypesAmongCardsInGraveyardAtLeast c ->
-                    cardTypesAmongCardsInGraveyardAtLeast(gameData, ctx, c.threshold());
-            case DistinctManaValuesAmongCardsInGraveyardAtLeast c ->
-                    distinctManaValuesAmongCardsInGraveyardAtLeast(gameData, ctx, c.threshold());
-            case PermanentTypesInGraveyardAtLeast c ->
-                    permanentTypesInGraveyardAtLeast(gameData, ctx, c.threshold());
             case Coven ignored ->
                     isCovenMet(gameData, ctx);
             case FullParty ignored ->
@@ -867,8 +862,6 @@ public class ConditionEvaluationService {
             }
             case CardTypesAmongControlledPermanentsAndGraveyardAtLeast c ->
                     countCardTypesAmongControlledPermanentsAndGraveyard(gameData, ctx) >= c.threshold();
-            case GraveyardCardThreshold c ->
-                    countMatchingGraveyardCards(gameData, ctx, c.filter()) >= c.threshold();
             case CardsAboveSelfInGraveyard c ->
                     countCardsAboveSelfInGraveyard(gameData, ctx, c) >= c.threshold();
             case CardDirectlyAboveSelfInGraveyard c ->
@@ -2675,6 +2668,10 @@ public class ConditionEvaluationService {
     }
 
     private Permanent sourcePermanent(GameData gameData, ConditionContext ctx) {
+        if (ctx.staticEvaluation() && ctx.sourcePermanent() != null) {
+            // The permanent whose static ability is being applied: searching the battlefields finds the same one.
+            return ctx.sourcePermanent();
+        }
         if (ctx.sourcePermanentId() != null) {
             Permanent live = gameQueryService.findPermanentById(gameData, ctx.sourcePermanentId());
             if (live != null) return live;
@@ -2998,49 +2995,6 @@ public class ConditionEvaluationService {
             }
         }
     }
-
-    /**
-     * Delirium: four or more distinct card types among non-token cards in the controller's
-     * graveyard (mirrors {@code CardTypesAmongCardsInGraveyard} with CONTROLLER scope).
-     */
-    private boolean isDeliriumMet(GameData gameData, ConditionContext ctx) {
-        if (ctx.controllerId() == null) return false;
-        List<Card> graveyard = gameData.playerGraveyards.get(ctx.controllerId());
-        if (graveyard == null || graveyard.isEmpty()) return false;
-        return gameQueryService.cardTypesAmong(graveyard, gameData, ctx.controllerId()).size() >= 4;
-    }
-
-    private boolean cardTypesAmongCardsInGraveyardAtLeast(
-            GameData gameData, ConditionContext ctx, int threshold) {
-        if (ctx.controllerId() == null) return false;
-        List<Card> graveyard = gameData.playerGraveyards.get(ctx.controllerId());
-        if (graveyard == null || graveyard.isEmpty()) return false;
-        return gameQueryService.cardTypesAmong(graveyard, gameData, ctx.controllerId()).size() >= threshold;
-    }
-
-    private boolean permanentTypesInGraveyardAtLeast(GameData gameData, ConditionContext ctx, int threshold) {
-        if (ctx.controllerId() == null) return false;
-        List<Card> graveyard = gameData.playerGraveyards.get(ctx.controllerId());
-        if (graveyard == null || graveyard.isEmpty()) return false;
-        return gameQueryService.cardTypesAmong(graveyard, gameData, ctx.controllerId()).stream()
-                .filter(CardType::isPermanentType).count() >= threshold;
-    }
-
-    private boolean distinctManaValuesAmongCardsInGraveyardAtLeast(
-            GameData gameData, ConditionContext ctx, int threshold) {
-        if (ctx.controllerId() == null) return false;
-        List<Card> graveyard = gameData.playerGraveyards.get(ctx.controllerId());
-        if (graveyard == null || graveyard.isEmpty()) return false;
-        Set<Integer> found = new HashSet<>();
-        for (Card card : graveyard) {
-            if (!card.isToken()) {
-                found.add(gameData.manaValueOf(card));
-            }
-        }
-        return found.size() >= threshold;
-    }
-
-
 
     private boolean isSourceEquipped(GameData gameData, ConditionContext ctx) {
         UUID sourcePermanentId = ctx.sourcePermanentId();
@@ -3445,22 +3399,6 @@ public class ConditionEvaluationService {
                     .noneMatch(p -> !p.getId().equals(attachedToId) && matchesPermanent(gameData, p, filter, ctx));
         }
         return false;
-    }
-
-    private int countMatchingGraveyardCards(GameData gameData, ConditionContext ctx, CardPredicate filter) {
-        if (ctx.controllerId() == null) return 0;
-        List<Card> graveyard = gameData.playerGraveyards.get(ctx.controllerId());
-        if (graveyard == null) return 0;
-        int count = 0;
-        for (Card card : graveyard) {
-            if (card.isToken() || gameData.graveyardLookBackExcludedCardIds.contains(card.getId())) continue;
-            boolean matches = GameQueryService.isStaticEvaluationActive()
-                    ? predicateEvaluationService.matchesCardPredicate(card, filter, null, gameData)
-                    : filter == null || predicateEvaluationService.matchesCardPredicate(card, filter,
-                            null, gameData, ctx.controllerId());
-            if (matches) count++;
-        }
-        return count;
     }
 
     private boolean ownsCardInAllZones(GameData gameData, ConditionContext ctx, CardPredicate filter) {

@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.SourceHasChosenMode;
 import com.github.laxika.magicalvibes.model.effect.ChooseModeOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -48,7 +48,7 @@ public class MirrodinBesieged extends Card {
                         new DrawCardEffect(1),
                         new DiscardEffect(1, Subjects.you()),
                         new ConditionalEffect(
-                                new GraveyardCardThreshold(15, new CardTypePredicate(CardType.ARTIFACT)),
+                                Conditions.cardsInGraveyardAtLeast(15, new CardTypePredicate(CardType.ARTIFACT)),
                                 new ControllerLosesGameEffect(Subjects.targetPlayer()))));
     }
 }

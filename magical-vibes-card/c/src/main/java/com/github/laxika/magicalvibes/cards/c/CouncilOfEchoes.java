@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -29,7 +29,8 @@ public class CouncilOfEchoes extends Card {
                 otherNonlandPermanent,
                 "Target must be a nonland permanent other than this creature"
         ), 0, 1).addTrigger(Triggers.enters(ObjectRelation.THIS),
-                TriggerOptions.DEFAULT.withInterveningIf(new GraveyardCardThreshold(4, new CardIsPermanentPredicate())),
+                TriggerOptions.DEFAULT.withInterveningIf(
+                        Conditions.cardsInGraveyardAtLeast(4, new CardIsPermanentPredicate())),
                 ReturnToHandEffect.target());
     }
 }

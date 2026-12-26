@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
-import com.github.laxika.magicalvibes.model.condition.Delirium;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -31,7 +31,7 @@ public class IshkanahGrafwidow extends Card {
 
     public IshkanahGrafwidow() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                TriggerOptions.DEFAULT.withInterveningIf(new Delirium()),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.delirium()),
                 new CreateTokenEffect(3, "Spider", 1, 2, CardColor.GREEN,
                         List.of(CardSubtype.SPIDER), Set.of(Keyword.REACH), Set.of()));
 

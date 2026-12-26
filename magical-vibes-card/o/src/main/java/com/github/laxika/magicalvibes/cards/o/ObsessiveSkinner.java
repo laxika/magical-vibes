@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.o;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.Delirium;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -21,7 +21,7 @@ public class ObsessiveSkinner extends Card {
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
                         new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1))
                 .addTrigger(Triggers.upkeep(ActivePlayer.OPPONENT),
-                        TriggerOptions.DEFAULT.withInterveningIf(new Delirium()),
+                        TriggerOptions.DEFAULT.withInterveningIf(Conditions.delirium()),
                         new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1));
     }
 }

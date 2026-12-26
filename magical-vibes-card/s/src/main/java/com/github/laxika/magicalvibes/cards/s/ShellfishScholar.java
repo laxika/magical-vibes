@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConjureCardToGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.CostModificationScope;
 import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
@@ -35,7 +35,7 @@ public class ShellfishScholar extends Card {
                                 CostModificationScope.SELF, Set.of(Zone.GRAVEYARD)))),
                 "{T}: Spells you cast from your graveyard this turn cost {2} less to cast."
         ).withActivationCondition(
-                new GraveyardCardThreshold(7, null),
+                Conditions.cardsInGraveyardAtLeast(7),
                 "Activate only if seven or more cards are in your graveyard."));
     }
 }

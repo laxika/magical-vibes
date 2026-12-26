@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
-import com.github.laxika.magicalvibes.model.condition.Delirium;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
@@ -40,7 +40,7 @@ public class CropSigil extends Card {
                         GraveyardSearchScope.CONTROLLERS_GRAVEYARD)),
                 0,
                 2
-        ).withActivationCondition(new Delirium(),
+        ).withActivationCondition(Conditions.delirium(),
                 "Activate only if there are four or more card types among cards in your graveyard.")
                 .withMultiTargetConstraint(MultiTargetConstraint.AT_MOST_ONE_CREATURE_AND_ONE_LAND));
     }

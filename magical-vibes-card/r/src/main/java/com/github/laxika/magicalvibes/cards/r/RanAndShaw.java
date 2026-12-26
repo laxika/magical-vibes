@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.WasCast;
 import com.github.laxika.magicalvibes.model.effect.AwardManaUntilEndOfCombatEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
@@ -31,7 +31,7 @@ public class RanAndShaw extends Card {
         // cards in your graveyard, create a token that's a copy of Ran and Shaw, except it's not legendary."
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new AllOf(List.of(new WasCast(true), new GraveyardCardThreshold(3, dragonOrLesson)))),
+                        new AllOf(List.of(new WasCast(true), Conditions.cardsInGraveyardAtLeast(3, dragonOrLesson)))),
                 CreateTokenCopyOfTargetPermanentEffect.sourceCopy().notLegendary());
 
         // Firebending 2.

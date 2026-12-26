@@ -1531,8 +1531,8 @@ Core wrappers (all take `CardEffect wrapped` as first/only effect arg):
 - `ConditionalEffect(Conditions.permanentsSacrificedThisTurnAtLeast(n, filter), CardEffect)` — you sacrificed at least `n` matching permanents this turn (`null` for any)
 - `ConditionalEffect(new PermanentLeftBattlefieldUnderYourControlThisTurn(), CardEffect)` — a permanent the controller controlled left the battlefield this turn; counts any destination but not phasing or a control change
 - `ConditionalEffect(new VoidCondition(), CardEffect)` — a nonland permanent left the battlefield this turn or a spell was cast for its Warp cost; both facts are global
-- `ConditionalEffect(new Delirium(), CardEffect)` — 4+ card types among cards in your graveyard
-- `ConditionalEffect(new CardTypesAmongCardsInGraveyardAtLeast(threshold), CardEffect)` — at least N distinct card types among cards in your graveyard
+- `ConditionalEffect(Conditions.delirium(), CardEffect)` — 4+ card types among cards in your graveyard
+- `ConditionalEffect(AmountComparison.atLeast(new CardTypesAmongCardsInGraveyard(), threshold), CardEffect)` — at least N distinct card types among cards in your graveyard
 - `ConditionalEffect(new Raid(), CardEffect)` — attacked this turn
 - `ConditionalEffect(Conditions.attackedWithCreaturesThisTurnAtLeast(N, filter), CardEffect)` — you attacked with N or more matching creatures this turn, over all combats; a creature that attacked twice is one creature
 - `ConditionalEffect(new MinimumAttackingCreaturesOfSubtype(N, CardSubtype.X), CardEffect)` — "whenever you attack with N or more X"; counted among the current attackers and filtered at declare-attackers time
@@ -1654,7 +1654,7 @@ TRIGGERED_ABILITY_TARGETS.md). Code asking what targets a card's enters abilitie
 - `CantBlockCreaturesWithPowerAtLeastEffect(int minAttackerPower)` — STATIC hard restriction (Ironclaw Orcs, `(2)`): this creature can't block an attacker with effective power ≥ `minAttackerPower`. No cost, not self-referential; compared in `GameQueryService.findBlockDenial`. Facet `cantBlockCreaturesWithPowerAtLeast()` on `BlockingRestrictionEffect`
 - `ControlledCreaturesMatchingCantBeBlockedEffect(PermanentPredicate filter)` — STATIC controller-scoped: creatures the source's controller controls that match the filter can't be blocked (source included if it matches). "Creatures you control with power or toughness 1 or less can't be blocked", Tetsuko Umezawa, Fugitive → `PermanentAnyOfPredicate(PowerAtMost(1), ToughnessAtMost(1))`. CR 613.11 rules-modifier, not a layer-6 grant — prefer it over `GrantEffectEffect(CantBeBlockedEffect, Subjects.creaturesYouControl(), filter)` when the filter reads P/T
 - `CreaturesCantAttackUnlessPredicateEffect.youControl(PermanentPredicate exemption)` — STATIC controller-scoped: creatures the source's controller controls that don't match exemption can't attack (own team only; source exempt if it matches). "Non-Eye creatures you control can't attack", Evil Eye of Orms-by-Gore → exemption `PermanentHasSubtypePredicate(EYE)`
-- `ConditionalEffect(new GraveyardCardThreshold(threshold, filter), wrapped)` — graveyard threshold
+- `ConditionalEffect(Conditions.cardsInGraveyardAtLeast(threshold, filter), wrapped)` — graveyard threshold
 - `ConditionalEffect(AmountComparison.atLeast(new CardsInGraveyard(new CardTypePredicate(CardType.CREATURE), CountScope.ANY_PLAYER), threshold), wrapped)` — at least N creature cards total across all players' graveyards; use for Avatar of Woe's cast-cost reduction
 - `ConditionalEffect(Conditions.cardsInLibraryAtLeast(threshold), wrapped)` — controller has N+ cards in library (Battle of Wits: upkeep + WinGameEffect)
 - `ConditionalEffect(new AmountComparison(new Devotion(color), Comparison.AT_LEAST,new CardsInLibrary(CountScope.CONTROLLER)), wrapped)` — controller's devotion to a color is at least the current number of cards in their library (Thassa's Oracle)
@@ -1716,7 +1716,7 @@ TRIGGERED_ABILITY_TARGETS.md). Code asking what targets a card's enters abilitie
 Replacement wrappers (pick between base/upgraded at resolution):
 - `ConditionalReplacementEffect(new Metalcraft(), baseEffect, upgradedEffect)(CardEffect base, CardEffect metalcraft)`
 - `ConditionalReplacementEffect(new Morbid(), baseEffect, upgradedEffect)(CardEffect base, CardEffect morbid)`
-- `ConditionalReplacementEffect(new Delirium(), baseEffect, upgradedEffect)(CardEffect base, CardEffect delirium)`
+- `ConditionalReplacementEffect(Conditions.delirium(), baseEffect, upgradedEffect)(CardEffect base, CardEffect delirium)`
 - `ConditionalReplacementEffect(new Raid(), baseEffect, upgradedEffect)(CardEffect base, CardEffect raid)`
 - `ConditionalReplacementEffect(new Kicked(), baseEffect, upgradedEffect)(CardEffect base, CardEffect kicked)`
 - `ConditionalReplacementEffect(new ControlsPermanent(filter), baseEffect, upgradedEffect)(PermanentPredicate, CardEffect base, CardEffect upgraded)`

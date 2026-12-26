@@ -445,7 +445,7 @@ new ActivatedAbility(requiresTap, manaCost, effects, description)
     .withActivationCondition(Condition condition, String description)
 ```
 
-**Use when:** Ability text says "Activate only if …" and the gate is a **compound** condition the typed helpers above cannot express alone (notably OR of board + graveyard Desert). Reuses the sealed `Condition` hierarchy / `ConditionEvaluationService` (same `AnyOf` + `ControlsPermanent` + `GraveyardCardThreshold` pattern as Sidewinder Naga / Desert's Hold). `description` is the full error message thrown when the condition is not met. Prefer `.withRequiredControlledPermanents` / `.withRequiredGraveyardCards` / timing enums when they cover the oracle text by themselves.
+**Use when:** Ability text says "Activate only if …" and the gate is a **compound** condition the typed helpers above cannot express alone (notably OR of board + graveyard Desert). Reuses the sealed `Condition` hierarchy / `ConditionEvaluationService` (same `AnyOf` + `ControlsPermanent` + `Conditions.cardsInGraveyardAtLeast` pattern as Sidewinder Naga / Desert's Hold). `description` is the full error message thrown when the condition is not met. Prefer `.withRequiredControlledPermanents` / `.withRequiredGraveyardCards` / timing enums when they cover the oracle text by themselves.
 
 ```java
 // {T}: deals 1 damage to target player or planeswalker.
@@ -456,7 +456,7 @@ new ActivatedAbility(true, null,
     .withActivationCondition(
         new AnyOf(List.of(
             new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.DESERT)),
-            new GraveyardCardThreshold(1, new CardSubtypePredicate(CardSubtype.DESERT)))),
+            Conditions.cardsInGraveyardAtLeast(1, new CardSubtypePredicate(CardSubtype.DESERT)))),
         "Activate only if you control a Desert or there is a Desert card in your graveyard")
 ```
 

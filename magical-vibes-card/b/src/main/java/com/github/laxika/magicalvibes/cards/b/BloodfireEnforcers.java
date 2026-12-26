@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.condition.AllConditions;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -22,8 +22,8 @@ public class BloodfireEnforcers extends Card {
         // This creature has first strike and trample as long as an instant card and a sorcery card are in your graveyard.
         addStaticEffect(new ConditionalEffect(
                 new AllConditions(List.of(
-                        new GraveyardCardThreshold(1, new CardTypePredicate(CardType.INSTANT)),
-                        new GraveyardCardThreshold(1, new CardTypePredicate(CardType.SORCERY)))),
+                        Conditions.cardsInGraveyardAtLeast(1, new CardTypePredicate(CardType.INSTANT)),
+                        Conditions.cardsInGraveyardAtLeast(1, new CardTypePredicate(CardType.SORCERY)))),
                 new StaticBoostEffect(0, 0, Set.of(Keyword.FIRST_STRIKE, Keyword.TRAMPLE), Subjects.source())));
     }
 }

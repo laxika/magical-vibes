@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -33,7 +33,7 @@ public class OlRinsSearingLight extends Card {
                 "a creature with the greatest power among creatures"));
         addSpellEffect(new ExileTargetPermanentEffect(Subjects.thisWay(StepKind.CHOOSE)));
         addSpellEffect(new ConditionalEffect(
-                new GraveyardCardThreshold(2, new CardAnyOfPredicate(List.of(
+                Conditions.cardsInGraveyardAtLeast(2, new CardAnyOfPredicate(List.of(
                         new CardTypePredicate(CardType.INSTANT),
                         new CardTypePredicate(CardType.SORCERY)))),
                 DealDamageEffect.eachEvaluatedFor(AmountThisWay.exiledPower().controlledByYou(),

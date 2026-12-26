@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.FixedIfCondition;
-import com.github.laxika.magicalvibes.model.condition.DistinctManaValuesAmongCardsInGraveyardAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.MakeCreatureUnblockableEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceActivationCostEffect;
 
@@ -19,7 +19,7 @@ public class SewerCrocodile extends Card {
                 "{3}{U}",
                 List.of(
                         new ReduceActivationCostEffect(new FixedIfCondition(
-                                new DistinctManaValuesAmongCardsInGraveyardAtLeast(5), 3, 0)),
+                                Conditions.manaValuesInGraveyardAtLeast(5), 3, 0)),
                         MakeCreatureUnblockableEffect.self()
                 ),
                 "{3}{U}: This creature can't be blocked this turn. This ability costs {3} less to activate "

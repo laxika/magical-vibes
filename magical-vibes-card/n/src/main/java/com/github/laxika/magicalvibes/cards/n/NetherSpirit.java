@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.SourceCardInGraveyard;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -29,7 +29,7 @@ public class NetherSpirit extends Card {
                 TriggerOptions.DEFAULT.withInterveningIf(
                         new AllOf(List.of(
                                 new SourceCardInGraveyard(),
-                                new NotCondition(new GraveyardCardThreshold(
+                                new NotCondition(Conditions.cardsInGraveyardAtLeast(
                                         2, new CardTypePredicate(CardType.CREATURE)))))),
                 new MayEffect(
                         ReturnCardFromGraveyardEffect.builder()

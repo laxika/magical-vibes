@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.condition.DistinctManaValuesAmongCardsInGraveyardAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureCardsEffect;
@@ -69,7 +69,7 @@ public class BindToSecrecy extends Card {
                                 new CardTypePredicate(CardType.CREATURE),
                                 GraveyardSearchScope.OPPONENT_GRAVEYARD)))));
         addSpellEffect(new ConditionalEffect(
-                new DistinctManaValuesAmongCardsInGraveyardAtLeast(5),
+                Conditions.manaValuesInGraveyardAtLeast(5),
                 new DraftCardFromSpellbookEffect(SPELLBOOK)));
     }
 }

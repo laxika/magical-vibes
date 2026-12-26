@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockUnlessEffect;
 
 
@@ -12,7 +12,7 @@ public class RiverSerpent extends Card {
     public RiverSerpent() {
         // This creature can't attack unless there are five or more cards in your graveyard.
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                new GraveyardCardThreshold(5, null),
+                Conditions.cardsInGraveyardAtLeast(5),
                 "five or more cards in your graveyard"
         ));
 

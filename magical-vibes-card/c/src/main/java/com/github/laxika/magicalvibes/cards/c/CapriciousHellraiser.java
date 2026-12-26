@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyImprintedCardAndMayCastCopyEffect;
@@ -27,7 +27,7 @@ public class CapriciousHellraiser extends Card {
 
     public CapriciousHellraiser() {
         addStaticEffect(new ConditionalEffect(
-                new GraveyardCardThreshold(9, null), new ReduceOwnCastCostEffect(new Fixed(3))));
+                Conditions.cardsInGraveyardAtLeast(9), new ReduceOwnCastCostEffect(new Fixed(3))));
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 SequenceEffect.of(
                         ExileCardAtRandomEffect.fromGraveyard(Subjects.you(), null).cards(3),

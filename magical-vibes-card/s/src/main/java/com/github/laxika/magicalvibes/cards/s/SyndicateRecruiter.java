@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.DistinctManaValuesAmongCardsInGraveyardAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureCardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
@@ -21,7 +21,7 @@ public class SyndicateRecruiter extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(
                 new MillEffect(4, Subjects.you()),
                 new ConditionalEffect(
-                        new DistinctManaValuesAmongCardsInGraveyardAtLeast(5),
+                        Conditions.manaValuesInGraveyardAtLeast(5),
                         new ConjureCardToHandEffect("SNC", "76"))));
     }
 }

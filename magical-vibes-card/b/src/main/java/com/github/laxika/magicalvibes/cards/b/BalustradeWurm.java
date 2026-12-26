@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.Delirium;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CantBeCounteredEffect;
 
 import java.util.List;
@@ -29,7 +29,7 @@ public class BalustradeWurm extends Card {
                         + "Activate only if there are four or more card types among cards in your graveyard and only as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED
         ).withActivationCondition(
-                new Delirium(),
+                Conditions.delirium(),
                 "Activate only if there are four or more card types among cards in your graveyard."
         ));
     }

@@ -6,12 +6,12 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.MatchingCardsInHand;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardsFromTargetHandEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.HandChoiceDestination;
 import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyChangeCastCostEffect;
 import com.github.laxika.magicalvibes.model.effect.SeekLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -32,7 +32,7 @@ public class ThoughtRattle extends Card {
                 "Target must be an opponent"))
                 .addSpellEffect(new ChooseCardsFromTargetHandEffect(1, List.of(CardType.LAND),
                                 HandChoiceDestination.EXILE).withRevealMatchingOnly())
-                .addSpellEffect(new ConditionalEffect(new GraveyardCardThreshold(7, null),
+                .addSpellEffect(new ConditionalEffect(Conditions.cardsInGraveyardAtLeast(7),
                                 SequenceEffect.of(
                                         new SeekLibraryEffect(1, new CardSubtypePredicate(CardSubtype.RAT)),
                                         new PerpetuallyChangeCastCostEffect(

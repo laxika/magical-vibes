@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -12,7 +12,7 @@ public class SetonsScout extends Card {
 
     public SetonsScout() {
         // Threshold — This creature gets +2/+2 as long as there are seven or more cards in your graveyard.
-        addStaticEffect(new ConditionalEffect(new GraveyardCardThreshold(7, null),
+        addStaticEffect(new ConditionalEffect(Conditions.cardsInGraveyardAtLeast(7),
                 new StaticBoostEffect(2, 2, Subjects.source())));
     }
 }

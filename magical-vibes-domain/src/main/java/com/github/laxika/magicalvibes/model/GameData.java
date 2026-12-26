@@ -2654,7 +2654,7 @@ public class GameData {
 
     /**
      * Cards that just arrived in a graveyard in the zone-change event whose leaves-the-battlefield
-     * triggers are being collected. Graveyard-count conditions (threshold) ignore them so the
+     * triggers are being collected. A count of graveyard cards (threshold) ignores them so the
      * trigger source is evaluated as it was immediately before the event (CR 603.10a). Only
      * populated for the duration of that collection.
      */

@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.XValue;
-import com.github.laxika.magicalvibes.model.condition.Delirium;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DoubleControllerDamageEffect;
@@ -19,6 +19,6 @@ public class TheRollercrusherRide extends Card {
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
                         DealDamageEffect.toEachTarget(new XValue()));
         addStaticEffect(new ConditionalEffect(
-                new Delirium(), new DoubleControllerDamageEffect(null, false)));
+                Conditions.delirium(), new DoubleControllerDamageEffect(null, false)));
     }
 }

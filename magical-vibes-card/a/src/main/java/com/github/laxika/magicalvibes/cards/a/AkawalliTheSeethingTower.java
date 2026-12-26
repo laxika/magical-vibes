@@ -3,7 +3,8 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BlockerCountRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -18,8 +19,8 @@ import java.util.Set;
 public class AkawalliTheSeethingTower extends Card {
 
     public AkawalliTheSeethingTower() {
-        GraveyardCardThreshold descendFour = new GraveyardCardThreshold(4, new CardIsPermanentPredicate());
-        GraveyardCardThreshold descendEight = new GraveyardCardThreshold(8, new CardIsPermanentPredicate());
+        Condition descendFour = Conditions.cardsInGraveyardAtLeast(4, new CardIsPermanentPredicate());
+        Condition descendEight = Conditions.cardsInGraveyardAtLeast(8, new CardIsPermanentPredicate());
 
         addStaticEffect(new ConditionalEffect(
                 descendFour, new StaticBoostEffect(2, 2, Set.of(), Subjects.source())));

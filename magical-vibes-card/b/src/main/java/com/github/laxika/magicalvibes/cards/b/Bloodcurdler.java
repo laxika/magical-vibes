@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
@@ -20,7 +20,7 @@ public class Bloodcurdler extends Card {
     public Bloodcurdler() {
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), new MillEffect(1, Subjects.you()));
 
-        var threshold = new GraveyardCardThreshold(7, null);
+        var threshold = Conditions.cardsInGraveyardAtLeast(7);
         addStaticEffect(new ConditionalEffect(threshold,
                 new StaticBoostEffect(1, 1, Subjects.source())));
         addStaticEffect(new ConditionalEffect(threshold,

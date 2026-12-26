@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.p;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.Delirium;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneAtTriggerTimeEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -41,6 +41,6 @@ public class PropheticTitan extends Card {
                                 "Look at the top four cards of your library. Put one of them into your hand and the rest on the bottom of your library in a random order.",
                                 new LookAtTopCardsEffect(new Fixed(4), new Fixed(1), null,
                                         LookDestination.BOTTOM_OF_LIBRARY_RANDOM, false))
-                ), new Delirium())));
+                ), Conditions.delirium())));
     }
 }

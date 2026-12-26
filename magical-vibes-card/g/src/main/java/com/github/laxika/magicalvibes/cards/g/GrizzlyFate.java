@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
@@ -22,7 +22,7 @@ public class GrizzlyFate extends Card {
         CreateTokenEffect fourBears = new CreateTokenEffect(4, "Bear", 2, 2,
                 CardColor.GREEN, List.of(CardSubtype.BEAR), Set.of(), Set.of());
         addSpellEffect(new ConditionalReplacementEffect(
-                new GraveyardCardThreshold(7, null), twoBears, fourBears));
+                Conditions.cardsInGraveyardAtLeast(7), twoBears, fourBears));
         addCastingOption(new FlashbackCast("{5}{G}{G}"));
     }
 }

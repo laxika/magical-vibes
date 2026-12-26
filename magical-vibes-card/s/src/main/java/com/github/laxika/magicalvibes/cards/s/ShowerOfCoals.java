@@ -3,7 +3,8 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -12,7 +13,7 @@ import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 public class ShowerOfCoals extends Card {
 
     public ShowerOfCoals() {
-        GraveyardCardThreshold threshold = new GraveyardCardThreshold(7, null);
+        Condition threshold = Conditions.cardsInGraveyardAtLeast(7);
 
         target(0, 3)
                 .addSpellEffect(new ConditionalEffect(

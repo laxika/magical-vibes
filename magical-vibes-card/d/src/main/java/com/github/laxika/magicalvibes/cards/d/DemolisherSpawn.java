@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.Delirium;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
@@ -25,7 +25,7 @@ public class DemolisherSpawn extends Card {
                 new PermanentNotPredicate(new PermanentIsSourceCardPredicate())
         ));
         addTrigger(Triggers.attacks(),
-                TriggerOptions.DEFAULT.withInterveningIf(new Delirium()),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.delirium()),
                 BoostEffect.allCreatures(4, 4, otherAttackers));
     }
 }

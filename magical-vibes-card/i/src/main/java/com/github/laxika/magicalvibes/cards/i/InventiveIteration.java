@@ -5,12 +5,12 @@ import com.github.laxika.magicalvibes.cards.l.LivingBreakthrough;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfAndReturnTransformedEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
@@ -35,7 +35,7 @@ public class InventiveIteration extends Card {
         target(creatureOrPlaneswalker, 0, 1)
                 .addTrigger(Triggers.chapter(1), ReturnToHandEffect.target());
 
-        var artifactInGraveyard = new GraveyardCardThreshold(1, new CardTypePredicate(CardType.ARTIFACT));
+        var artifactInGraveyard = Conditions.cardsInGraveyardAtLeast(1, new CardTypePredicate(CardType.ARTIFACT));
         // "If you can't, draw a card" is decided before the return, so the draw comes first and the
         // two branches stay mutually exclusive.
         addTrigger(Triggers.chapter(2),

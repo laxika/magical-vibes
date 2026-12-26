@@ -4,7 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.cards.t.TheCore;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.PermanentTypesInGraveyardAtLeast;
+import com.github.laxika.magicalvibes.model.amount.PermanentTypesAmongCardsInGraveyard;
+import com.github.laxika.magicalvibes.model.condition.AmountComparison;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
@@ -32,7 +33,7 @@ public class MatzalantliTheGreatDoor extends Card {
                 List.of(new TransformSelfEffect()),
                 "{4}, {T}: Transform Matzalantli. Activate only if there are four or more permanent types among cards in your graveyard."
         ).withActivationCondition(
-                new PermanentTypesInGraveyardAtLeast(4),
+                AmountComparison.atLeast(new PermanentTypesAmongCardsInGraveyard(), 4),
                 "Activate only if there are four or more permanent types among cards in your graveyard."
         ));
     }

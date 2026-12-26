@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.u;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.Delirium;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 
@@ -17,7 +17,7 @@ public class UnholyHeat extends Card {
         // Delirium — Unholy Heat deals 6 damage instead if there are four or more card types among
         // cards in your graveyard.
         addSpellEffect(new ConditionalReplacementEffect(
-                new Delirium(),
+                Conditions.delirium(),
                 DealDamageEffect.toTargetCreatureOrPlaneswalker(2),
                 DealDamageEffect.toTargetCreatureOrPlaneswalker(6)
         ));

@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -42,7 +42,7 @@ public class KillmongerScourgeOfWakanda extends Card {
                 "Sacrifice another creature?"));
 
         addStaticEffect(new ConditionalEffect(
-                new GraveyardCardThreshold(2, new CardTypePredicate(CardType.CREATURE)),
+                Conditions.cardsInGraveyardAtLeast(2, new CardTypePredicate(CardType.CREATURE)),
                 new StaticBoostEffect(2, 1, Subjects.source())));
     }
 }

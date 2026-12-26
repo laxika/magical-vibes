@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -24,7 +24,8 @@ public class TheEverflowingWell extends Card {
                 new MillEffect(2, Subjects.you()),
                 new DrawCardEffect(2));
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new GraveyardCardThreshold(8, new CardIsPermanentPredicate())),
+                TriggerOptions.DEFAULT.withInterveningIf(
+                        Conditions.cardsInGraveyardAtLeast(8, new CardIsPermanentPredicate())),
                 new TransformSelfEffect());
     }
 

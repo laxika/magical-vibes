@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -15,7 +15,7 @@ public class BaskingCapybara extends Card {
 
     public BaskingCapybara() {
         addStaticEffect(new ConditionalEffect(
-                new GraveyardCardThreshold(4, new CardIsPermanentPredicate()),
+                Conditions.cardsInGraveyardAtLeast(4, new CardIsPermanentPredicate()),
                 new StaticBoostEffect(3, 0, Set.of(), Subjects.source())));
     }
 }

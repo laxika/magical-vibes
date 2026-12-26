@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.l;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AssignCombatDamageAsThoughPowerPositiveEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
@@ -35,7 +35,7 @@ public class LootTheAnomaly extends Card {
                 "Threshold — Sacrifice another creature or planeswalker: Loot gets -2/-0 until end of turn. "
                         + "Activate only if there are seven or more cards in your graveyard."
         ).withActivationCondition(
-                new GraveyardCardThreshold(7, null),
+                Conditions.cardsInGraveyardAtLeast(7),
                 "Activate only if there are seven or more cards in your graveyard."));
     }
 }

@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -20,7 +20,7 @@ public class VengefulFirebrand extends Card {
     public VengefulFirebrand() {
         // This creature has haste as long as a Warrior card is in your graveyard.
         addStaticEffect(new ConditionalEffect(
-                new GraveyardCardThreshold(1, new CardSubtypePredicate(CardSubtype.WARRIOR)),
+                Conditions.cardsInGraveyardAtLeast(1, new CardSubtypePredicate(CardSubtype.WARRIOR)),
                 new GrantKeywordEffect(Keyword.HASTE, Subjects.source())));
 
         // {R}: This creature gets +1/+0 until end of turn.

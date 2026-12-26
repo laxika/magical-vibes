@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -14,7 +14,7 @@ public class ThermalBlast extends Card {
         // Thermal Blast deals 3 damage to target creature.
         // Threshold - Thermal Blast deals 5 damage instead if there are seven or more cards in your graveyard.
         target(TargetFilters.creature()).addSpellEffect(new ConditionalReplacementEffect(
-                new GraveyardCardThreshold(7, null),
+                Conditions.cardsInGraveyardAtLeast(7),
                 DealDamageEffect.toTargetCreature(3),
                 DealDamageEffect.toTargetCreature(5)
         ));

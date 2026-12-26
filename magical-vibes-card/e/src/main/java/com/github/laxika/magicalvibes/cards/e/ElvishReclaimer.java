@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
@@ -24,7 +24,7 @@ public class ElvishReclaimer extends Card {
     public ElvishReclaimer() {
         // This creature gets +2/+2 as long as there are three or more land cards in your graveyard.
         addStaticEffect(new ConditionalEffect(
-                new GraveyardCardThreshold(3, new CardTypePredicate(CardType.LAND)),
+                Conditions.cardsInGraveyardAtLeast(3, new CardTypePredicate(CardType.LAND)),
                 new StaticBoostEffect(2, 2, Subjects.source())));
 
         // {2}, {T}, Sacrifice a land: Search your library for a land card, put it onto the

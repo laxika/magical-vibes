@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.TargetSpellCanBeCountered;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
@@ -40,7 +40,7 @@ public class PsychicRebuttal extends Card {
                 "Target must be an instant or sorcery spell that targets you."))
                 .addSpellEffect(new ConditionalEffect(
                         new AllOf(List.of(
-                                new GraveyardCardThreshold(2, new CardAnyOfPredicate(List.of(
+                                Conditions.cardsInGraveyardAtLeast(2, new CardAnyOfPredicate(List.of(
                                         new CardTypePredicate(CardType.INSTANT),
                                         new CardTypePredicate(CardType.SORCERY)
                                 ))),

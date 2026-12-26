@@ -3,7 +3,8 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
@@ -16,7 +17,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class TreacherousWerewolf extends Card {
 
     public TreacherousWerewolf() {
-        GraveyardCardThreshold threshold = new GraveyardCardThreshold(7, null);
+        Condition threshold = Conditions.cardsInGraveyardAtLeast(7);
         addStaticEffect(new ConditionalEffect(threshold,
                 new StaticBoostEffect(2, 2, Subjects.source())));
         addStaticEffect(new ConditionalEffect(threshold,

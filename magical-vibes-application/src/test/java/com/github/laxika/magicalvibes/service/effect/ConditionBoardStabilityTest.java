@@ -1,12 +1,15 @@
 package com.github.laxika.magicalvibes.service.effect;
 
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.amount.CardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.condition.AmountComparison;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
@@ -98,5 +101,22 @@ class ConditionBoardStabilityTest {
     void devotionIsStable() {
         assertThat(ConditionBoardStability.readsOnlyFingerprintedState(new NotCondition(
                 Conditions.devotionAtLeast(5, ManaColor.RED, ManaColor.WHITE)))).isTrue();
+    }
+
+    @Test
+    @DisplayName("A count of the cards in your, your opponents' or all graveyards is board-stable")
+    void graveyardCountIsStable() {
+        assertThat(ConditionBoardStability.readsOnlyFingerprintedState(Conditions.cardsInGraveyardAtLeast(7))).isTrue();
+        assertThat(List.of(CountScope.CONTROLLER, CountScope.OPPONENTS, CountScope.ANY_PLAYER)).allMatch(scope ->
+                ConditionBoardStability.readsOnlyFingerprintedState(AmountComparison.atLeast(
+                        new CardsInGraveyard(new CardTypePredicate(CardType.CREATURE), scope), 1)));
+    }
+
+    @Test
+    @DisplayName("A count of the cards in an attacked or targeted player's graveyard is not board-stable")
+    void otherPlayersGraveyardCountIsNotStable() {
+        assertThat(List.of(CountScope.DEFENDING_PLAYER, CountScope.TARGET_PLAYER)).noneMatch(scope ->
+                ConditionBoardStability.readsOnlyFingerprintedState(AmountComparison.atLeast(
+                        new CardsInGraveyard(null, scope), 1)));
     }
 }

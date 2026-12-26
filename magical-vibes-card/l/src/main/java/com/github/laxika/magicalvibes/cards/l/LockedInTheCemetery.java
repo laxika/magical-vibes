@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.l;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DoesntUntapEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
@@ -18,7 +18,7 @@ public class LockedInTheCemetery extends Card {
     public LockedInTheCemetery() {
         target(TargetFilters.creature())
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
-                        TriggerOptions.DEFAULT.withInterveningIf(new GraveyardCardThreshold(5, null)),
+                        TriggerOptions.DEFAULT.withInterveningIf(Conditions.cardsInGraveyardAtLeast(5)),
                         new TapPermanentsEffect(Subjects.attached()))
                 .addStaticEffect(DoesntUntapEffect.enchanted());
     }

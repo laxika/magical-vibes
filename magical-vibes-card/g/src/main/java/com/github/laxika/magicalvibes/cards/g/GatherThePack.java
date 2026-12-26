@@ -4,7 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.FixedIfCondition;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -19,7 +20,7 @@ public class GatherThePack extends Card {
         // into your hand. Put the rest into your graveyard.
         // Spell mastery — If there are two or more instant and/or sorcery cards in your graveyard,
         // put up to two creature cards from among the revealed cards into your hand instead of one.
-        GraveyardCardThreshold spellMastery = new GraveyardCardThreshold(2, new CardAnyOfPredicate(List.of(
+        Condition spellMastery = Conditions.cardsInGraveyardAtLeast(2, new CardAnyOfPredicate(List.of(
                 new CardTypePredicate(CardType.INSTANT),
                 new CardTypePredicate(CardType.SORCERY))));
         addSpellEffect(LookAtTopCardsEffect.mayRevealUpToToHandRestToGraveyard(

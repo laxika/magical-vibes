@@ -132,7 +132,6 @@ import com.github.laxika.magicalvibes.model.filter.CardKeywordPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.condition.SpellXAtLeast;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
 import com.github.laxika.magicalvibes.model.effect.CantBeCounteredEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DamageDoesNotCauseLifeLossEffect;
@@ -4002,7 +4001,7 @@ class GameQueryServiceTest {
         void predicateOverloadUnwrapsGenericConditionalEffect() {
             Permanent creature = addPermanent(player1Id, createCreature("Grizzly Bears", 2, 2, CardColor.GREEN));
             Permanent aura = addPermanent(player1Id, createAura("Kirtar's Desire",
-                    new ConditionalEffect(new GraveyardCardThreshold(7, null),
+                    new ConditionalEffect(Conditions.cardsInGraveyardAtLeast(7),
                             new EnchantedCreatureCantAttackOrBlockEffect(false, true))));
             aura.setAttachedTo(creature.getId());
             when(conditionEvaluationService.isMet(any(), any(), any())).thenReturn(true);

@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.CardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
@@ -19,7 +19,7 @@ import java.util.List;
 public class SerpentOfThePass extends Card {
 
     public SerpentOfThePass() {
-        setFlashCastCondition(new GraveyardCardThreshold(3, new CardSubtypePredicate(CardSubtype.LESSON)));
+        setFlashCastCondition(Conditions.cardsInGraveyardAtLeast(3, new CardSubtypePredicate(CardSubtype.LESSON)));
         addStaticEffect(new ReduceOwnCastCostEffect(new CardsInGraveyard(
                 new CardAllOfPredicate(List.of(
                         new CardNotPredicate(new CardTypePredicate(CardType.CREATURE)),

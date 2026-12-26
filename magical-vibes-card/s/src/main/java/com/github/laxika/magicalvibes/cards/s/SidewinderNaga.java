@@ -5,8 +5,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.condition.AnyOf;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
@@ -25,7 +25,7 @@ public class SidewinderNaga extends Card {
         // this creature gets +1/+0 and has trample.
         var desertCondition = new AnyOf(List.of(
                 new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.DESERT)),
-                new GraveyardCardThreshold(1, new CardSubtypePredicate(CardSubtype.DESERT))
+                Conditions.cardsInGraveyardAtLeast(1, new CardSubtypePredicate(CardSubtype.DESERT))
         ));
         addStaticEffect(new ConditionalEffect(
                 desertCondition,

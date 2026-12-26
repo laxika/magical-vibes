@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
@@ -23,7 +23,7 @@ public class HydraTroopers extends Card {
 
     public HydraTroopers() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new ConditionalReplacementEffect(
-                new GraveyardCardThreshold(2, new CardTypePredicate(CardType.CREATURE)),
+                Conditions.cardsInGraveyardAtLeast(2, new CardTypePredicate(CardType.CREATURE)),
                 new MillEffect(2, Subjects.you()),
                 new CreateTokenEffect(
                         1, "Villain", 2, 1, CardColor.BLACK,

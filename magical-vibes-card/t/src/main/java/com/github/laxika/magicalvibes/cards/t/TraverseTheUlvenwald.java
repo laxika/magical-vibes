@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.Delirium;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -23,7 +23,7 @@ public class TraverseTheUlvenwald extends Card {
         // Delirium — If there are four or more card types among cards in your graveyard, instead
         // search your library for a creature or land card, reveal it, put it into your hand, then shuffle.
         addSpellEffect(new ConditionalReplacementEffect(
-                new Delirium(),
+                Conditions.delirium(),
                 new SearchLibraryEffect(CardPredicateUtils.basicLand()),
                 new SearchLibraryEffect(new CardAnyOfPredicate(List.of(
                         new CardTypePredicate(CardType.CREATURE),

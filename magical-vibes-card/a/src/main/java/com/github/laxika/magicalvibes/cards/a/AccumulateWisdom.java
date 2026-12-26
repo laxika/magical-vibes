@@ -4,7 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
@@ -15,7 +16,7 @@ import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 public class AccumulateWisdom extends Card {
 
     public AccumulateWisdom() {
-        GraveyardCardThreshold lessonThreshold = new GraveyardCardThreshold(
+        Condition lessonThreshold = Conditions.cardsInGraveyardAtLeast(
                 3, new CardSubtypePredicate(CardSubtype.LESSON));
         addSpellEffect(new ConditionalEffect(lessonThreshold,
                 new LookAtTopCardsEffect(new Fixed(3), new Fixed(3), null,

@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.Delirium;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -18,7 +18,7 @@ public class ToTheSlaughter extends Card {
 
     public ToTheSlaughter() {
         addSpellEffect(new ConditionalReplacementEffect(
-                new Delirium(),
+                Conditions.delirium(),
                 new SacrificePermanentsEffect(
                         1,
                         new PermanentAnyOfPredicate(List.of(

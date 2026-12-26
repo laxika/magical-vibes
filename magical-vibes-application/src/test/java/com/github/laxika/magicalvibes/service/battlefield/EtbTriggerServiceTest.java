@@ -7,8 +7,8 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.Raid;
-import com.github.laxika.magicalvibes.model.condition.Delirium;
 import com.github.laxika.magicalvibes.model.effect.ChooseColorOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneAtTriggerTimeEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
@@ -289,7 +289,7 @@ class EtbTriggerServiceTest {
         ChooseOneEffect modal = ChooseOneEffect.oneOrMoreWhen(List.of(
                 new ChooseOneEffect.ChooseOneOption("Draw one", new DrawCardEffect(1)),
                 new ChooseOneEffect.ChooseOneOption("Draw another", new DrawCardEffect(1))),
-                new Delirium());
+                Conditions.delirium());
         creature.addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new ChooseOneAtTriggerTimeEffect(modal));
         gameData.playerBattlefields.get(controllerId).add(new Permanent(creature));
@@ -310,7 +310,7 @@ class EtbTriggerServiceTest {
         ChooseOneEffect modal = ChooseOneEffect.oneOrMoreWhen(List.of(
                 new ChooseOneEffect.ChooseOneOption("Draw one", new DrawCardEffect(1)),
                 new ChooseOneEffect.ChooseOneOption("Draw another", new DrawCardEffect(1))),
-                new Delirium());
+                Conditions.delirium());
         creature.addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new ChooseOneAtTriggerTimeEffect(modal));
         gameData.playerBattlefields.get(controllerId).add(new Permanent(creature));

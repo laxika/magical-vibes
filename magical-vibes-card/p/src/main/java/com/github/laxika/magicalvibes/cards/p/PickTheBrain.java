@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.condition.Delirium;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardsFromTargetHandEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsWithSameNameEffect;
@@ -25,7 +25,7 @@ public class PickTheBrain extends Card {
     public PickTheBrain() {
         addSpellEffect(SequenceEffect.of(
                 new ChooseCardsFromTargetHandEffect(1, List.of(CardType.LAND), HandChoiceDestination.EXILE),
-                new ConditionalEffect(new Delirium(),
+                new ConditionalEffect(Conditions.delirium(),
                         ExileCardsWithSameNameEffect.anyNumber(Subjects.cardsThisWay(StepKind.EXILE))
                                 .searching(Subjects.targetPlayerDeclaredElsewhere(),
                                         Zone.GRAVEYARD, Zone.HAND, Zone.LIBRARY))));

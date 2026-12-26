@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.FixedIfCondition;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.CantBeBlockedEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBeBlockedIfAttackingAloneEffect;
@@ -67,7 +67,7 @@ public class ImoenTricksterFriend extends Card {
                 new CardColorPredicate(color), new CardSubtypePredicate(basicLandType)));
         List<CardEffect> effects = new ArrayList<>();
         effects.add(new ReduceActivationCostEffect(new FixedIfCondition(
-                new GraveyardCardThreshold(2, INSTANT_OR_SORCERY), 3, 0)));
+                Conditions.cardsInGraveyardAtLeast(2, INSTANT_OR_SORCERY), 3, 0)));
         effects.add(new DiscardCardTypeCost(discardFilter,
                 color.name().toLowerCase() + " card or " + basicLandType.name().toLowerCase()));
         effects.add(new SpecializeEffect(color, ImoenTricksterFriend::specializedFace));

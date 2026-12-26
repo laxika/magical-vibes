@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
@@ -21,7 +21,7 @@ public class DawnhandEulogist extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(
                 new MillEffect(3, Subjects.you()),
                 new ConditionalEffect(
-                        new GraveyardCardThreshold(1, new CardSubtypePredicate(CardSubtype.ELF)),
+                        Conditions.cardsInGraveyardAtLeast(1, new CardSubtypePredicate(CardSubtype.ELF)),
                         SequenceEffect.of(
                                 new LoseLifeEffect(2, Subjects.eachOpponent()),
                                 new GainLifeEffect(2))

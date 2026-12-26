@@ -3,10 +3,10 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -35,7 +35,7 @@ public class TalentOfTheTelepath extends Card {
         addSpellEffect(castOne);
         // Spell mastery: "up to two" is a second offer, so the spells are cast in the order of the caster's choice
         // (CR 608.2g); the graveyard is checked as the spell resolves.
-        addSpellEffect(new ConditionalEffect(new GraveyardCardThreshold(2, instantOrSorcery), castOne));
+        addSpellEffect(new ConditionalEffect(Conditions.cardsInGraveyardAtLeast(2, instantOrSorcery), castOne));
         addSpellEffect(new PutExiledCardsIntoOwnersGraveyardEffect(revealedThisWay()));
     }
 }

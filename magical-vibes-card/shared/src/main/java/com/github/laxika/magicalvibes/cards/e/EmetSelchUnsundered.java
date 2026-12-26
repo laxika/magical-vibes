@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.e;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.cards.h.HadesSorcererOfEld;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -31,7 +31,7 @@ public class EmetSelchUnsundered extends Card {
         addTrigger(Triggers.attacks(), loot);
 
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new GraveyardCardThreshold(14, null)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.cardsInGraveyardAtLeast(14)),
                 new MayEffect(new TransformSelfEffect(), "Transform Emet-Selch?"));
     }
 

@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.SourceManaValueMinusOne;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
@@ -27,7 +27,7 @@ public class HaviTheAllFather extends Card {
 
     public HaviTheAllFather() {
         addStaticEffect(new ConditionalEffect(
-                new GraveyardCardThreshold(4, new CardIsHistoricPredicate()),
+                Conditions.cardsInGraveyardAtLeast(4, new CardIsHistoricPredicate()),
                 new GrantKeywordEffect(Keyword.INDESTRUCTIBLE, Subjects.source())));
 
         ReturnCardFromGraveyardEffect returnLegendaryCreature = ReturnCardFromGraveyardEffect.builder()

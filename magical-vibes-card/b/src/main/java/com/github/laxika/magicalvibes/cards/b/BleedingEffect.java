@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StaticAbility;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
@@ -63,7 +63,7 @@ public class BleedingEffect extends Card {
 
     private static CardEffect grantKeywordFromGraveyard(Keyword keyword) {
         return new ConditionalEffect(
-                new GraveyardCardThreshold(1, new CardAllOfPredicate(List.of(
+                Conditions.cardsInGraveyardAtLeast(1, new CardAllOfPredicate(List.of(
                         new CardTypePredicate(CardType.CREATURE),
                         new CardKeywordPredicate(keyword)
                 ))),
@@ -72,7 +72,7 @@ public class BleedingEffect extends Card {
 
     private static CardEffect grantRestrictedHexproofFromGraveyard(TargetingRestrictionEffect restriction) {
         return new ConditionalEffect(
-                new GraveyardCardThreshold(1, new CardAllOfPredicate(List.of(
+                Conditions.cardsInGraveyardAtLeast(1, new CardAllOfPredicate(List.of(
                         new CardTypePredicate(CardType.CREATURE),
                         new CardKeywordPredicate(Keyword.HEXPROOF, restriction)))),
                 GrantEffectToTargetEffect.untilEndOfTurn(StaticAbility.of(restriction), Subjects.creaturesYouControl()));

@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -29,7 +29,7 @@ public class RootsOfWisdom extends Card {
 
         addSpellEffect(new MillEffect(3, Subjects.you()));
         addSpellEffect(new ConditionalEffect(
-                new NotCondition(new GraveyardCardThreshold(1, returnableCard)),
+                new NotCondition(Conditions.cardsInGraveyardAtLeast(1, returnableCard)),
                 new DrawCardEffect()));
         addSpellEffect(ReturnCardFromGraveyardEffect.builder()
                 .destination(GraveyardChoiceDestination.HAND)

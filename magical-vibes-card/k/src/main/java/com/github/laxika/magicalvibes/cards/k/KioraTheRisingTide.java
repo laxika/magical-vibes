@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -31,7 +31,7 @@ public class KioraTheRisingTide extends Card {
                 new DiscardEffect(2, Subjects.you())));
 
         addTrigger(Triggers.attacks(),
-                TriggerOptions.DEFAULT.withInterveningIf(new GraveyardCardThreshold(7, null)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.cardsInGraveyardAtLeast(7)),
                 new MayEffect(new CreateTokenEffect(
                         CardType.CREATURE, 1, "Scion of the Deep", 8, 8,
                         CardColor.BLUE, null, List.of(CardSubtype.OCTOPUS),

@@ -3,12 +3,11 @@ package com.github.laxika.magicalvibes.cards.j;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfAndReturnTransformedEffect;
-import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 
 import java.util.List;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -30,7 +29,7 @@ public class JaceVrynsProdigy extends Card {
                         new DrawCardEffect(1),
                         new DiscardEffect(1, Subjects.you()),
                         new ConditionalEffect(
-                                new GraveyardCardThreshold(5, new CardTruePredicate()),
+                                Conditions.cardsInGraveyardAtLeast(5),
                                 new ExileSelfAndReturnTransformedEffect())
                 ),
                 "{T}: Draw a card, then discard a card. If there are five or more cards in your "

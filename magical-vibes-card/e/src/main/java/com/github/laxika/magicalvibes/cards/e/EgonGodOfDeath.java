@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.e;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.cards.t.ThroneOfDeath;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
@@ -26,7 +26,7 @@ public class EgonGodOfDeath extends Card {
         setModalDoubleFaced(true);
 
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), SequenceEffect.of(
-                new ConditionalEffect(new GraveyardCardThreshold(2, null),
+                new ConditionalEffect(Conditions.cardsInGraveyardAtLeast(2),
                         ExileCardsEffect.fromOwnGraveyard(2, null)),
                 new ConditionalEffect(new NotCondition(HappenedThisWay.exiled()),
                         SequenceEffect.of(new SacrificeSelfEffect(), new DrawCardEffect(1)))));

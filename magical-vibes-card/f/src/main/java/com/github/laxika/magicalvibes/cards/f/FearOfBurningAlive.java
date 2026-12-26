@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
-import com.github.laxika.magicalvibes.model.condition.Delirium;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledByTriggeringPlayerPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -18,7 +18,7 @@ public class FearOfBurningAlive extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 DealDamageEffect.to(Subjects.eachOpponent(), 4));
         addTrigger(Triggers.sourceYouControlDealsNoncombatDamageToOpponent(),
-                TriggerOptions.DEFAULT.withInterveningIf(new Delirium()),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.delirium()),
                 DealDamageEffect.toTargetCreature(new EventValue(), new PermanentControlledByTriggeringPlayerPredicate()));
     }
 }

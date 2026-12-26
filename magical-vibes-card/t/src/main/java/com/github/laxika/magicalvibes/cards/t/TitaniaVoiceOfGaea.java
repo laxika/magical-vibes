@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.MeldWithNamedCreatureEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -41,7 +40,7 @@ public class TitaniaVoiceOfGaea extends Card {
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
                         new AllOf(List.of(
-                                new GraveyardCardThreshold(4, new CardTypePredicate(CardType.LAND)),
+                                Conditions.cardsInGraveyardAtLeast(4, new CardTypePredicate(CardType.LAND)),
                                 Conditions.controlsAtLeast(1, new PermanentAllOfPredicate(List.of(
                                         new PermanentIsSourceCardPredicate(),
                                         new PermanentOwnedBySourceControllerPredicate()))),

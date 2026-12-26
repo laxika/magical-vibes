@@ -4,7 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
@@ -23,7 +24,7 @@ import java.util.Set;
 public class PossessedNomad extends Card {
 
     public PossessedNomad() {
-        GraveyardCardThreshold threshold = new GraveyardCardThreshold(7, null);
+        Condition threshold = Conditions.cardsInGraveyardAtLeast(7);
 
         addStaticEffect(new ConditionalEffect(threshold,
                 new StaticBoostEffect(1, 1, Subjects.source())));

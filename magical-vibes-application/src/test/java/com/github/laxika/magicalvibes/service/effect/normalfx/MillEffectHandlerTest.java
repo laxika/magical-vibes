@@ -37,7 +37,6 @@ import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -164,8 +163,6 @@ class MillEffectHandlerTest {
             gd.playerGraveyards.get(player1Id).addAll(List.of(createCard("Bear1"), createCard("Bear2")));
             gd.playerGraveyards.get(player2Id).addAll(List.of(
                     createCard("Bear3"), createCard("Bear4"), createCard("Bear5"), createCard("Bear6")));
-            when(predicateEvaluationService.matchesCardPredicate(
-                    any(Card.class), isNull(), isNull(), eq(gd), any(UUID.class))).thenReturn(true);
 
             MillEffect effect = new MillEffect(new CardsInGraveyard(null, CountScope.TARGET_PLAYER),
                     Subjects.targetPlayer());

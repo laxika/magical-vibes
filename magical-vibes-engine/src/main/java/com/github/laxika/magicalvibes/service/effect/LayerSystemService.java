@@ -1042,6 +1042,11 @@ public class LayerSystemService {
                 h = mix(h, entry.faceDown() ? 1 : 0);
             }
         }
+        // A count of graveyard cards leaves these out while the triggers of the permanents that died with them are
+        // matched (CR 603.10a), so a board computed meanwhile isn't the board after it.
+        if (!gameData.graveyardLookBackExcludedCardIds.isEmpty()) {
+            h = mix(h, gameData.graveyardLookBackExcludedCardIds.hashCode());
+        }
         h = mix(h, gameData.exiledCardCounters.hashCode());
         h = mix(h, gameData.exiledCardCounters.size());
         long imprintedSum = 0;

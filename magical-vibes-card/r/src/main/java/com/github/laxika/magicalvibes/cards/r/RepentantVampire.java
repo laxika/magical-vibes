@@ -5,7 +5,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
@@ -28,7 +29,7 @@ public class RepentantVampire extends Card {
     public RepentantVampire() {
         addTrigger(Triggers.creatureDies(ObjectRelation.DAMAGED_BY_THIS), PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE));
 
-        GraveyardCardThreshold threshold = new GraveyardCardThreshold(7, null);
+        Condition threshold = Conditions.cardsInGraveyardAtLeast(7);
         addStaticEffect(new ConditionalEffect(threshold,
                 new GrantColorEffect(CardColor.WHITE, Subjects.source(), true)));
         addStaticEffect(new ConditionalEffect(threshold,

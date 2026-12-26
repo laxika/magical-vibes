@@ -3,11 +3,10 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 
 import java.util.Set;
 
@@ -16,7 +15,7 @@ public class MysticPenitent extends Card {
 
     public MysticPenitent() {
         addStaticEffect(new ConditionalEffect(
-                new GraveyardCardThreshold(7, new CardTruePredicate()),
+                Conditions.cardsInGraveyardAtLeast(7),
                 new StaticBoostEffect(1, 1, Set.of(Keyword.FLYING), Subjects.source())));
     }
 }

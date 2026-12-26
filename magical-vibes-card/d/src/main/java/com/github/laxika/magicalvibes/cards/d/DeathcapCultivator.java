@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.Delirium;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -32,6 +32,6 @@ public class DeathcapCultivator extends Card {
                 "{T}: Add {G}."
         ));
         addStaticEffect(new ConditionalEffect(
-                new Delirium(), new GrantKeywordEffect(Keyword.DEATHTOUCH, Subjects.source())));
+                Conditions.delirium(), new GrantKeywordEffect(Keyword.DEATHTOUCH, Subjects.source())));
     }
 }

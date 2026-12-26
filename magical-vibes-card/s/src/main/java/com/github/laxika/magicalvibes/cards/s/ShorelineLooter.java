@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.CantBeBlockedEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -20,7 +20,7 @@ public class ShorelineLooter extends Card {
         addTrigger(Triggers.dealsCombatDamageToPlayer(), SequenceEffect.of(
                 new DrawCardEffect(1),
                 new ConditionalEffect(
-                        new NotCondition(new GraveyardCardThreshold(7, null)),
+                        new NotCondition(Conditions.cardsInGraveyardAtLeast(7)),
                         new DiscardEffect(1, Subjects.you()))));
     }
 }

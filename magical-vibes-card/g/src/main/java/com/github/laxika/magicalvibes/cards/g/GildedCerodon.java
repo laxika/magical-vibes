@@ -4,8 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.condition.AnyOf;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
 import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -29,7 +29,8 @@ public class GildedCerodon extends Card {
                 TriggerOptions.DEFAULT.withInterveningIf(
                         new AnyOf(List.of(
                                         new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.DESERT)),
-                                        new GraveyardCardThreshold(1, new CardSubtypePredicate(CardSubtype.DESERT))
+                                        Conditions.cardsInGraveyardAtLeast(1,
+                                                new CardSubtypePredicate(CardSubtype.DESERT))
                                 ))),
                 ApplyRuleToPermanentEffect.untilEndOfTurn(new CantBlockEffect(), Subjects.target()));
     }

@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.w;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
@@ -34,6 +34,6 @@ public class WailOfTheForgotten extends Card {
                 new ChooseOneEffect.ChooseOneOption(
                         "Look at the top three cards of your library. Put one of them into your hand and the rest into your graveyard",
                         LookAtTopCardsEffect.chooseExactlyNToHandRestToGraveyard(3, 1))
-        ), new GraveyardCardThreshold(8, new CardIsPermanentPredicate())));
+        ), Conditions.cardsInGraveyardAtLeast(8, new CardIsPermanentPredicate())));
     }
 }

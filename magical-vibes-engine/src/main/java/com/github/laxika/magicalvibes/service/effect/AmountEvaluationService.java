@@ -460,6 +460,21 @@ public class AmountEvaluationService {
      * Evaluates the current value of the given amount.
      */
     public int evaluate(GameData gameData, DynamicAmount amount, AmountContext ctx) {
+        // The switch over every amount is too long for HotSpot to compile (it interprets a method of more than 8,000
+        // bytecodes forever), so what the static abilities of a board compare all the time doesn't enter it.
+        if (amount instanceof Fixed fixed) {
+            return fixed.value();
+        }
+        if (amount instanceof CardsInGraveyard count) {
+            return countGraveyardCards(gameData, count, ctx);
+        }
+        if (amount instanceof PermanentCount count) {
+            return countPermanents(gameData, count, ctx);
+        }
+        return evaluateByType(gameData, amount, ctx);
+    }
+
+    private int evaluateByType(GameData gameData, DynamicAmount amount, AmountContext ctx) {
         return switch (amount) {
             case ArtifactsPutIntoGraveyardFromBattlefieldThisTurn ignored ->
                     (int) DepartureHistory.deaths(gameData.turnHistory())
@@ -2735,6 +2750,11 @@ public class AmountEvaluationService {
         return total;
     }
 
+    /**
+     * The matching cards in the graveyards in scope. While the triggers of permanents that just left are matched, the
+     * cards that died with them are left out: those abilities look back in time (CR 603.10a), so the creature that is
+     * the seventh card doesn't turn on the threshold that would have it trigger (Decaying Soil).
+     */
     private int countGraveyardCards(GameData gameData, CardsInGraveyard count, AmountContext ctx) {
         StackEntry entry = ctx.stackEntry();
         String spellName = entry == null ? null : switch (entry.getEntryType()) {
@@ -2743,20 +2763,37 @@ public class AmountEvaluationService {
                     ARTIFACT_SPELL, PLANESWALKER_SPELL, BATTLE_SPELL -> entry.getCard().getName();
         };
         CardPredicate filter = bindTriggeringSpellName(gameData, count.filter(), entry);
+        Card sourceCard = !count.excludeSourceCard() ? null : ctx.sourceCard() != null ? ctx.sourceCard()
+                : ctx.sourcePermanent() != null ? ctx.sourcePermanent().getCard() : null;
+        if (count.scope() == CountScope.CONTROLLER) {
+            // Threshold asks this in every static-bonus assembly: go to the one graveyard.
+            return ctx.controllerId() == null ? 0
+                    : countInGraveyard(gameData, ctx.controllerId(), filter, spellName, sourceCard);
+        }
         int matches = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
-            if (!isPlayerInScope(gameData, playerId, count.scope(), ctx)) continue;
-            List<Card> graveyard = gameData.playerGraveyards.get(playerId);
-            if (graveyard == null) continue;
-            for (Card card : graveyard) {
-                if (card.isToken()) continue;
-                Card sourceCard = ctx.sourceCard() != null ? ctx.sourceCard()
-                        : ctx.sourcePermanent() != null ? ctx.sourcePermanent().getCard() : null;
-                if (count.excludeSourceCard() && sourceCard != null
-                        && sourceCard.getId().equals(card.getId())) continue;
-                if (matchesGraveyardCountFilter(gameData, card, filter, playerId, spellName)) {
-                    matches++;
-                }
+            if (isPlayerInScope(gameData, playerId, count.scope(), ctx)) {
+                matches += countInGraveyard(gameData, playerId, filter, spellName, sourceCard);
+            }
+        }
+        return matches;
+    }
+
+    private int countInGraveyard(GameData gameData, UUID playerId, CardPredicate filter, String spellName,
+                                 Card excluded) {
+        List<Card> graveyard = gameData.playerGraveyards.get(playerId);
+        if (graveyard == null) {
+            return 0;
+        }
+        boolean lookingBack = !gameData.graveyardLookBackExcludedCardIds.isEmpty();
+        int matches = 0;
+        for (Card card : graveyard) {
+            if (card.isToken() || lookingBack && gameData.graveyardLookBackExcludedCardIds.contains(card.getId())
+                    || excluded != null && excluded.getId().equals(card.getId())) {
+                continue;
+            }
+            if (filter == null || matchesGraveyardCountFilter(gameData, card, filter, playerId, spellName)) {
+                matches++;
             }
         }
         return matches;
@@ -3172,7 +3209,7 @@ public class AmountEvaluationService {
 
     private boolean matchesGraveyardCountFilter(GameData gameData, Card card, CardPredicate filter,
                                                 UUID ownerId, String spellName) {
-        if (spellName == null || filter == null) {
+        if (spellName == null) {
             return predicateEvaluationService.matchesCardPredicate(card, filter, null, gameData, ownerId);
         }
         // Only name checks within this spell's graveyard count see the extra name. Other

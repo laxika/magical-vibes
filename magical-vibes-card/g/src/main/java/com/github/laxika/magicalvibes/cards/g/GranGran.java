@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CostModificationScope;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
@@ -26,7 +26,7 @@ public class GranGran extends Card {
                         new DiscardEffect(1, Subjects.you())));
 
         addStaticEffect(new ConditionalEffect(
-                new GraveyardCardThreshold(3, new CardSubtypePredicate(CardSubtype.LESSON)),
+                Conditions.cardsInGraveyardAtLeast(3, new CardSubtypePredicate(CardSubtype.LESSON)),
                 new ReduceCastCostForMatchingSpellsEffect(
                         new CardNotPredicate(new CardTypePredicate(CardType.CREATURE)),
                         1, CostModificationScope.SELF)));

@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
@@ -36,7 +36,8 @@ public class ShadowbornDemon extends Card {
                 .addTrigger(Triggers.enters(ObjectRelation.THIS), new DestroyTargetPermanentEffect(false))
                 .addTrigger(Triggers.upkeep(ActivePlayer.YOU),
                         TriggerOptions.DEFAULT.withInterveningIf(
-                                new NotCondition(new GraveyardCardThreshold(6, new CardTypePredicate(CardType.CREATURE)))),
+                                new NotCondition(Conditions.cardsInGraveyardAtLeast(6,
+                                        new CardTypePredicate(CardType.CREATURE)))),
                         new SacrificePermanentsEffect(1, new PermanentIsCreaturePredicate(), Subjects.you()));
     }
 }

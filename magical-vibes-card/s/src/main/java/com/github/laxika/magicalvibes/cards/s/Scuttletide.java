@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.condition.Delirium;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
@@ -30,7 +30,7 @@ public class Scuttletide extends Card {
                 "{1}, Discard a card: Create a 0/3 blue Crab creature token."
         ));
         addStaticEffect(new ConditionalEffect(
-                new Delirium(),
+                Conditions.delirium(),
                 new StaticBoostEffect(1, 1, Subjects.creaturesYouControl(),
                         new PermanentHasSubtypePredicate(CardSubtype.CRAB))));
     }

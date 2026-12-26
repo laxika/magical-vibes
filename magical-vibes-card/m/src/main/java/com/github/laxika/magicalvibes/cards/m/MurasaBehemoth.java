@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -14,7 +14,7 @@ public class MurasaBehemoth extends Card {
 
     public MurasaBehemoth() {
         addStaticEffect(new ConditionalEffect(
-                new GraveyardCardThreshold(1, new CardTypePredicate(CardType.LAND)),
+                Conditions.cardsInGraveyardAtLeast(1, new CardTypePredicate(CardType.LAND)),
                 new StaticBoostEffect(3, 3, Subjects.source())));
     }
 }

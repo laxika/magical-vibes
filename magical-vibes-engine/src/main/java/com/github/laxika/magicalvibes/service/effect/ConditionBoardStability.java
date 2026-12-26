@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.amount.CardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.Devotion;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
@@ -12,7 +13,6 @@ import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.AnyOf;
 import com.github.laxika.magicalvibes.model.condition.CastForAlternateCost;
 import com.github.laxika.magicalvibes.model.condition.Condition;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
 import com.github.laxika.magicalvibes.model.condition.Metalcraft;
 import com.github.laxika.magicalvibes.model.condition.NotControllerTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerTurn;
@@ -71,9 +71,6 @@ public final class ConditionBoardStability {
             case SourceIntensityThreshold ignored -> true;
             // Each permanent's tapped flag is part of the board fingerprint.
             case SourceIsTapped ignored -> true;
-            // Graveyard contents and the card identities/types they carry are hashed by the board
-            // fingerprint, so creature-card thresholds can safely participate in layer 4.
-            case GraveyardCardThreshold ignored -> true;
             case AmountComparison c -> readsOnlyFingerprintedState(c.amount()) && readsOnlyFingerprintedState(c.other());
             case NotControllerTurn ignored -> true;
             case ControllerTurn ignored -> true;
@@ -95,6 +92,11 @@ public final class ConditionBoardStability {
                     && (c.scope() == CountScope.CONTROLLER || c.scope() == CountScope.OPPONENTS
                     || c.scope() == CountScope.ANY_PLAYER)
                     && readsTypesOrOwner(c.filter());
+            // Graveyard contents and the card identities/types they carry are hashed by the board fingerprint, and so
+            // are the cards that just died and that a look back in time leaves out. The other scopes read who is
+            // attacked, targeted or chosen.
+            case CardsInGraveyard c -> c.scope() == CountScope.CONTROLLER || c.scope() == CountScope.OPPONENTS
+                    || c.scope() == CountScope.ANY_PLAYER;
             // Devotion reads the mana costs of battlefield permanents, whose identities and
             // current mana-cost strings are included in the board fingerprint.
             case Devotion ignored -> true;

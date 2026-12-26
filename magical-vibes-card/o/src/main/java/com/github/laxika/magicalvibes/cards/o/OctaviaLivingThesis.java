@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
@@ -27,7 +27,7 @@ public class OctaviaLivingThesis extends Card {
                 new CardTypePredicate(CardType.SORCERY)));
 
         addStaticEffect(new ConditionalEffect(
-                new GraveyardCardThreshold(8, instantOrSorcery),
+                Conditions.cardsInGraveyardAtLeast(8, instantOrSorcery),
                 new ReduceOwnCastCostEffect(new Fixed(8))));
 
         addTrigger(Triggers.becomesTargetOfOpponentSpellOrAbility(),

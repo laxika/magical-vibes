@@ -3,12 +3,12 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -21,7 +21,7 @@ public class Chlorophant extends Card {
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE),
                 "Put a +1/+1 counter on Chlorophant?"));
 
-        addStaticEffect(new ConditionalEffect(new GraveyardCardThreshold(7, null),
+        addStaticEffect(new ConditionalEffect(Conditions.cardsInGraveyardAtLeast(7),
                 new GrantTriggeredAbilityEffect(
                         new TriggeredAbility(Triggers.upkeep(ActivePlayer.YOU),
                         new MayEffect(PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE),

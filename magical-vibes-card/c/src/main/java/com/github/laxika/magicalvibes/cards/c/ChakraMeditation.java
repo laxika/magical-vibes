@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
@@ -43,7 +43,7 @@ public class ChakraMeditation extends Card {
         addTrigger(Triggers.youCastSpell().withFilter(instantOrSorcery),
                 new DrawCardEffect(),
                 new ConditionalEffect(
-                        new NotCondition(new GraveyardCardThreshold(
+                        new NotCondition(Conditions.cardsInGraveyardAtLeast(
                                 3, new CardSubtypePredicate(CardSubtype.LESSON))),
                         new DiscardEffect(1, Subjects.you())));
     }

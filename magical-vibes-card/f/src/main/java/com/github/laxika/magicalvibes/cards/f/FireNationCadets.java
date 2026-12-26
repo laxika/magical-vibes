@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardManaUntilEndOfCombatEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -24,7 +24,7 @@ public class FireNationCadets extends Card {
         // Firebending 2 as long as there's a Lesson card in your graveyard. The condition gates only
         // the granted attack trigger, so the mana is still produced if the Lesson leaves before it resolves.
         addStaticEffect(new ConditionalEffect(
-                new GraveyardCardThreshold(1, new CardSubtypePredicate(CardSubtype.LESSON)),
+                Conditions.cardsInGraveyardAtLeast(1, new CardSubtypePredicate(CardSubtype.LESSON)),
                 new GrantTriggeredAbilityEffect(new TriggeredAbility(Triggers.attacks(),
                         new AwardManaUntilEndOfCombatEffect(ManaColor.RED, 2)), Subjects.source())));
 

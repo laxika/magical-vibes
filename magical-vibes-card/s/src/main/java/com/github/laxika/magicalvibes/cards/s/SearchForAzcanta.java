@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.cards.a.AzantaTheSunkenRuin;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -24,7 +24,7 @@ public class SearchForAzcanta extends Card {
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), new SequenceEffect(List.of(
                 new SurveilEffect(1),
                 new ConditionalEffect(
-                        new GraveyardCardThreshold(7, null),
+                        Conditions.cardsInGraveyardAtLeast(7),
                         new MayEffect(new TransformSelfEffect(), "Transform Search for Azcanta?")))));
     }
 

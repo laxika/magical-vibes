@@ -46,6 +46,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.CountersOnTriggeringPermanent;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
 import com.github.laxika.magicalvibes.model.condition.CastForAlternateCost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneAtTriggerTimeEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
@@ -1567,7 +1568,7 @@ class TriggeredAbilityStackServiceTest {
         ChooseOneEffect modes = ChooseOneEffect.allWhen(List.of(
                 new ChooseOneEffect.ChooseOneOption("Gain", new GainLifeEffect(1)),
                 new ChooseOneEffect.ChooseOneOption("Draw", new DrawCardEffect(1))),
-                new com.github.laxika.magicalvibes.model.condition.Delirium());
+                Conditions.delirium());
         when(conditionEvaluationService.isMet(eq(gd), eq(modes.choicesMaxCondition()), any())).thenReturn(true);
 
         stackService.put(gd, ownEntry(new TriggeredAbility(Triggers.enters(ObjectRelation.THIS),

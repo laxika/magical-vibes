@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.model.condition;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.amount.CardTypesAmongCardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.CardsDiscardedOrCycledThisTurn;
 import com.github.laxika.magicalvibes.model.amount.CardsDrawnThisTurn;
 import com.github.laxika.magicalvibes.model.amount.CardsInGraveyard;
@@ -19,6 +20,7 @@ import com.github.laxika.magicalvibes.model.amount.CreaturesAttackedThisTurn;
 import com.github.laxika.magicalvibes.model.amount.CreaturesLeftBattlefieldThisTurn;
 import com.github.laxika.magicalvibes.model.amount.DamageDealtToControllerThisTurn;
 import com.github.laxika.magicalvibes.model.amount.Devotion;
+import com.github.laxika.magicalvibes.model.amount.DistinctManaValuesAmongCardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.DistinctPermanentNamesCount;
 import com.github.laxika.magicalvibes.model.amount.Divided;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -89,7 +91,22 @@ public final class Conditions {
 
     /** "You have [minimum] or more cards in your graveyard". */
     public static Condition cardsInGraveyardAtLeast(int minimum) {
-        return AmountComparison.atLeast(new CardsInGraveyard(null, CountScope.CONTROLLER), minimum);
+        return cardsInGraveyardAtLeast(minimum, null);
+    }
+
+    /** "There are [minimum] or more [matching] cards in your graveyard". */
+    public static Condition cardsInGraveyardAtLeast(int minimum, CardPredicate filter) {
+        return AmountComparison.atLeast(new CardsInGraveyard(filter, CountScope.CONTROLLER), minimum);
+    }
+
+    /** "There are four or more card types among cards in your graveyard" (delirium). */
+    public static Condition delirium() {
+        return AmountComparison.atLeast(new CardTypesAmongCardsInGraveyard(CountScope.CONTROLLER), 4);
+    }
+
+    /** "There are [minimum] or more mana values among cards in your graveyard". */
+    public static Condition manaValuesInGraveyardAtLeast(int minimum) {
+        return AmountComparison.atLeast(new DistinctManaValuesAmongCardsInGraveyard(), minimum);
     }
 
     /** "Among cards in your hand, graveyard, and library are [minimum] or more [matching] cards". */

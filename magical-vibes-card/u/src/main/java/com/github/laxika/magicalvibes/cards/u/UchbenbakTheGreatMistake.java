@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
@@ -35,7 +35,7 @@ public class UchbenbakTheGreatMistake extends Card {
                         + "Activate only if there are eight or more permanent cards in your graveyard and only as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED
         ).withActivationCondition(
-                new GraveyardCardThreshold(8, new CardIsPermanentPredicate()),
+                Conditions.cardsInGraveyardAtLeast(8, new CardIsPermanentPredicate()),
                 "Activate only if there are eight or more permanent cards in your graveyard."
         ));
     }

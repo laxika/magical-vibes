@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.condition.Delirium;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
@@ -25,7 +25,7 @@ public class ConvertToSlime extends Card {
         target(TargetFilters.enchantment(), 0, 1);
         addSpellEffect(DestroyTargetPermanentEffect.eachTarget());
         addSpellEffect(new ConditionalEffect(
-                        new Delirium(),
+                        Conditions.delirium(),
                         new CreateTokenEffect("Ooze", AmountThisWay.destroyedManaValue(),
                                 AmountThisWay.destroyedManaValue(), CardColor.GREEN,
                                 List.of(CardSubtype.OOZE), Set.of(), Set.of())));

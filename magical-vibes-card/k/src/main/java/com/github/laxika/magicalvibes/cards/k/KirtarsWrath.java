@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.k;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
@@ -18,7 +18,7 @@ public class KirtarsWrath extends Card {
 
     public KirtarsWrath() {
         addSpellEffect(new ConditionalReplacementEffect(
-                new GraveyardCardThreshold(7, null),
+                Conditions.cardsInGraveyardAtLeast(7),
                 DestroyTargetPermanentEffect.all(new PermanentIsCreaturePredicate(), true),
                 SequenceEffect.of(
                         DestroyTargetPermanentEffect.all(new PermanentIsCreaturePredicate(), true),

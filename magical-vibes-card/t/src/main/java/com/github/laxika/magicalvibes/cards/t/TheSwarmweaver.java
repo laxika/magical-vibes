@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.Delirium;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
@@ -27,7 +27,7 @@ public class TheSwarmweaver extends Card {
                         Set.of(Keyword.FLYING), Set.of()));
 
         addStaticEffect(new ConditionalEffect(
-                new Delirium(), new StaticBoostEffect(1, 1, Set.of(Keyword.DEATHTOUCH),
+                Conditions.delirium(), new StaticBoostEffect(1, 1, Set.of(Keyword.DEATHTOUCH),
                         Subjects.permanentsYouControl(),
                         new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.INSECT, CardSubtype.SPIDER)))));
     }

@@ -235,7 +235,7 @@ Step 17 narrowed that skip rather than removing it: `admitsConditionalWrapper` a
 `ConditionalEffect` to **layer 4** (plus layer 3 for a `SetNameEffect`, layer 6 for a keyword grant, a grant linked by
 `partOfSameAbilityAs` or the keywords of an animation, and sublayer 7b for the base P/T part of an admitted animation or name change), and only when `ConditionBoardStability` confirms its condition reads nothing outside the
 fingerprint (default-deny; e.g. `Metalcraft`, and a `PermanentCount` comparison whose filter reads only card types,
-subtypes and ownership, as Starfield of Nyx's "five or more enchantments"). Everything else — every layer-5/6/7 conditional grant, every wrapper
+subtypes and ownership, as Starfield of Nyx's "five or more enchantments", or a `CardsInGraveyard` comparison: threshold). Everything else — every layer-5/6/7 conditional grant, every wrapper
 with a volatile condition — stays with the assembly as before. An `EnchantedPermanentConditionalEffect` carries a
 permanent predicate, not a condition: it is admitted to layer 4 when all its branches change nothing but types
 (Aerial Modification's "as long as enchanted permanent is a Vehicle, it's a creature"), so that other effects see the
@@ -954,7 +954,9 @@ fingerprint deliberately does not cover (emblems, the conditions of the conditio
 pass did not collect, turn/step state, amount evaluation), so caching it would be dishonest;
 shrinking scope to the board only is the correctness-first trade. Dynamic amounts used by
 layer-7b base P/T setters are evaluated during board construction, so player life totals and recorded game losses are part
-of the board fingerprint. The wrappers the
+of the board fingerprint. So are the cards a look back in time leaves out of graveyard counts
+(`graveyardLookBackExcludedCardIds`, while it isn't empty): the board computed as a batch's triggers are matched has a
+threshold off that is on right after it. The wrappers the
 pass DOES collect (§5, step 17) are exactly those whose conditions read only fingerprinted state
 — that is what `ConditionBoardStability` decides, so widening it means widening
 `computeBoardFingerprint` too.

@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostEffect;
@@ -16,7 +16,7 @@ public class PunishingPunch extends Card {
 
     public PunishingPunch() {
         addStaticEffect(new ConditionalEffect(
-                new GraveyardCardThreshold(2, new CardTypePredicate(CardType.CREATURE)),
+                Conditions.cardsInGraveyardAtLeast(2, new CardTypePredicate(CardType.CREATURE)),
                 new ReduceOwnCastCostEffect(new Fixed(2))));
 
         target(TargetFilters.creatureYouControl());

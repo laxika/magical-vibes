@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.e;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CantBeCounteredEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -19,7 +19,7 @@ public class ExquisiteFirecraft extends Card {
     public ExquisiteFirecraft() {
         // Spell mastery — If there are two or more instant and/or sorcery cards in your graveyard,
         // this spell can't be countered (checked while it is on the stack).
-        addStaticEffect(new CantBeCounteredEffect(new GraveyardCardThreshold(2, new CardAnyOfPredicate(List.of(
+        addStaticEffect(new CantBeCounteredEffect(Conditions.cardsInGraveyardAtLeast(2, new CardAnyOfPredicate(List.of(
                 new CardTypePredicate(CardType.INSTANT),
                 new CardTypePredicate(CardType.SORCERY)
         )))));
