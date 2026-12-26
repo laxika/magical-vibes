@@ -3225,6 +3225,36 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
     }
 
     @Test
+    @CardUsed({ToralfGodOfFury.class, Mountain.class, Swamp.class})
+    @DisplayName("Hard AI pays for the back face of a modal double-faced card its lands can't cast the front face of")
+    void paysForBackFaceOfModalDoubleFacedCard() {
+        pinLibrariesAndHands();
+        giveAiPriority(player1);
+        givePlayerMountains(player1, 1);
+        givePlayerSwamps(player1, 1);
+        ToralfGodOfFury toralf = new ToralfGodOfFury();
+        harness.setHand(player1, List.of(toralf));
+        HardAiDecisionEngine ai = createHardAi(player1);
+        MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
+        Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
+                .thenReturn(new SimulationAction.BeginCast(0));
+        ai.setMctsEngine(mcts);
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard().getId()).isEqualTo(toralf.getId());
+        assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Toralf's Hammer");
+        assertThat(gd.playerBattlefields.get(player1.getId())).allMatch(Permanent::isTapped);
+    }
+
+    @Test
     @DisplayName("Hard AI casts a targetless modal double-faced card face")
     void castsTargetlessModalDoubleFacedCardFace() {
         pinLibrariesAndHands();

@@ -27,6 +27,7 @@ import com.github.laxika.magicalvibes.service.cast.CastOption;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.service.ActingSeat;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.service.spell.CastCosts;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.Card;
@@ -3423,6 +3424,17 @@ public abstract class AiDecisionEngine {
     protected record SpellCastingPlan(CastOption option, Card card, UUID targetId, List<UUID> multiTargetIds,
                                       Integer xValue, Map<UUID, Integer> damageAssignments,
                                       String alternativeCostId) {
+
+        /**
+         * A modal double-faced card's face is planned as a mode ({@link CastAnnouncer#selectsFace}), but the engine
+         * asks no mode for it, so the cast names the back face when that mode was picked (CR 712.8b).
+         */
+        protected SpellCastingPlan {
+            if (CastAnnouncer.selectsFace(card) && xValue != null && xValue == 1) {
+                option = new CastOption(option.zone(), option.zoneOwnerId(), option.cardId(), option.index(),
+                        CastOption.Face.BACK, option.route(), option.landPlay());
+            }
+        }
     }
 
     /** {@link #buildSpellCastingPlan(GameData, UUID, int, UUID, boolean)} for a card in the AI's own hand. */
@@ -3596,11 +3608,7 @@ public abstract class AiDecisionEngine {
             return null;
         }
 
-        // A modal double-faced card's face is chosen as a mode here.
-        CastOption cast = card.isModalDoubleFaced() && xValue != null && xValue == 1
-                ? new CastOption(option.zone(), option.zoneOwnerId(), option.cardId(), option.index(),
-                        CastOption.Face.BACK, option.route(), false) : option;
-        return new SpellCastingPlan(cast, card, targetId, multiTargetIds, xValue, damageAssignments,
+        return new SpellCastingPlan(option, card, targetId, multiTargetIds, xValue, damageAssignments,
                 alternativeCostToName(gameData, card, xValue, targetingTax));
     }
 

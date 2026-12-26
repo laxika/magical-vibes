@@ -2484,6 +2484,30 @@ class MediumAiDecisionEngineTest {
     }
 
     @Test
+    @CardUsed({ToralfGodOfFury.class, Mountain.class, Swamp.class})
+    @DisplayName("Medium AI pays for the back face of a modal double-faced card its lands can't cast the front face of")
+    void paysForBackFaceOfModalDoubleFacedCard() {
+        giveAiPriority();
+        giveAiMountains(1);
+        harness.addToBattlefield(aiPlayer, new Swamp());
+        ToralfGodOfFury toralf = new ToralfGodOfFury();
+        harness.setHand(aiPlayer, List.of(toralf));
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard().getId()).isEqualTo(toralf.getId());
+        assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Toralf's Hammer");
+        assertThat(gd.playerBattlefields.get(aiPlayer.getId())).allMatch(Permanent::isTapped);
+    }
+
+    @Test
     @DisplayName("Medium AI casts a targetless modal double-faced card face")
     void castsTargetlessModalDoubleFacedCardFace() {
         giveAiPriority();

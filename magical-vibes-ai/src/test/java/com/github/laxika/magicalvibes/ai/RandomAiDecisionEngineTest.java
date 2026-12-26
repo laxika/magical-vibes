@@ -862,6 +862,37 @@ class RandomAiDecisionEngineTest {
     }
 
     @Test
+    @CardUsed({ToralfGodOfFury.class, Mountain.class, Swamp.class})
+    @DisplayName("Random AI pays for the back face of a modal double-faced card its lands can't cast the front face of")
+    void paysForBackFaceOfModalDoubleFacedCard() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addToBattlefield(aiPlayer, new Mountain());
+        harness.addToBattlefield(aiPlayer, new Swamp());
+        ToralfGodOfFury toralf = new ToralfGodOfFury();
+        harness.setHand(aiPlayer, List.of(toralf));
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.stack).hasSize(1);
+        assertThat(gameData.stack.getFirst().getCard().getId()).isEqualTo(toralf.getId());
+        assertThat(gameData.stack.getFirst().getCard().getName()).isEqualTo("Toralf's Hammer");
+        assertThat(gameData.playerBattlefields.get(aiPlayer.getId())).allMatch(Permanent::isTapped);
+    }
+
+    @Test
     void castsTargetlessModalDoubleFacedCardFace() {
         GameTestHarness harness = new GameTestHarness();
         harness.skipMulligan();

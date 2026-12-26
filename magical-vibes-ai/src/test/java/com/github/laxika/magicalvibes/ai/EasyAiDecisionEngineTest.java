@@ -1347,6 +1347,30 @@ class EasyAiDecisionEngineTest {
         }
 
         @Test
+        @CardUsed({ToralfGodOfFury.class, Mountain.class, Swamp.class})
+        @DisplayName("Easy AI pays for the back face of a modal double-faced card its lands can't cast the front face of")
+        void paysForBackFaceOfModalDoubleFacedCard() {
+            giveAiPriority();
+            giveManaSources(Mountain::new, 1);
+            giveManaSources(Swamp::new, 1);
+            ToralfGodOfFury toralf = new ToralfGodOfFury();
+            testHarness.setHand(aiTestPlayer, List.of(toralf));
+            FuzzLogWatcher watcher = FuzzLogWatcher.install();
+            try {
+                easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+                assertThat(watcher.drainFailures()).isEmpty();
+            } finally {
+                watcher.uninstall();
+            }
+
+            assertThat(testGd.stack).hasSize(1);
+            assertThat(testGd.stack.getFirst().getCard().getId()).isEqualTo(toralf.getId());
+            assertThat(testGd.stack.getFirst().getCard().getName()).isEqualTo("Toralf's Hammer");
+            assertThat(testGd.playerBattlefields.get(aiTestPlayer.getId())).allMatch(Permanent::isTapped);
+        }
+
+        @Test
         @DisplayName("Easy AI casts a targetless modal double-faced card face")
         void castsTargetlessModalDoubleFacedCardFace() {
             giveAiPriority();
