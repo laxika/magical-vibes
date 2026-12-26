@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.SourceCardPower;
+import com.github.laxika.magicalvibes.model.condition.BeholdCostPaid;
 import com.github.laxika.magicalvibes.model.condition.CastForAlternateCost;
 import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.condition.EntryFactCondition;
@@ -1467,12 +1468,24 @@ public class Card {
      * only for that cost, so a cast that doesn't pay it may not choose any.
      */
     public boolean isTargetGroupOnlyForAlternateCost(int groupIndex) {
+        return isTargetGroupOnlyFor(groupIndex, CastForAlternateCost.class);
+    }
+
+    /**
+     * Whether every effect bound to the spell target group is gated on the spell's behold cost having been paid
+     * ({@link BeholdCostPaid}, Hulk's Thunderclap's "If this spell's additional cost was paid, destroy target ..."):
+     * the spell requires those targets only if that cost is paid (CR 601.2c).
+     */
+    public boolean isTargetGroupOnlyForBeholdCost(int groupIndex) {
+        return isTargetGroupOnlyFor(groupIndex, BeholdCostPaid.class);
+    }
+
+    private boolean isTargetGroupOnlyFor(int groupIndex, Class<? extends Condition> paid) {
         List<CardEffect> bound = getCastingCostsAndSpellEffects().stream()
                 .filter(effect -> isEffectBoundToTargetGroup(effect, groupIndex))
                 .toList();
         return !bound.isEmpty() && bound.stream().allMatch(effect ->
-                effect instanceof ConditionalEffect conditional
-                        && conditional.condition() instanceof CastForAlternateCost);
+                effect instanceof ConditionalEffect conditional && paid.isInstance(conditional.condition()));
     }
 
     /** Returns every effect registered against the target group, regardless of its effect slot. */

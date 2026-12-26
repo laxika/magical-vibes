@@ -35,6 +35,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.SpellFace;
+import com.github.laxika.magicalvibes.model.TargetGroup;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -901,6 +902,8 @@ public class CastAnnouncer {
             if (paymentsBuyTargets(face)) {
                 prepared.setTargetGroupCount(0, 1 + request.repeatedAdditionalCosts().size());
             }
+            request = announceBeholdForTargets(gameData, playerId, new CastCostQuestions.Cast(zone, physicalCard, face,
+                    request, paysManaCost, price, alternative), prepared);
             List<CardEffect> effects = new ArrayList<>(prepared.getCastingCostsAndSpellEffects());
             int xValue = request.xValue();
             ChooseOneEffect printedModal = modalOf(face);
@@ -1014,6 +1017,43 @@ public class CastAnnouncer {
             request = request.answering(CastStep.ASSIST);
         }
         throw new CastStepStop(request, null);
+    }
+
+    /**
+     * Announces whether {@code cast} pays its behold cost before its targets, when it has targets only a paid behold
+     * requires (CR 601.2b, 601.2c; Hulk's Thunderclap), and has {@code prepared} take those targets exactly when it is
+     * paid. A behold that would leave a target without a legal choice isn't offered. A behold no target depends on is
+     * asked with the other costs ({@link #announceCostObjects}).
+     *
+     * @return the request with the behold named, or as it was when no target depends on one
+     * @throws CastStepStop when its caster is asked
+     */
+    private CastRequest announceBeholdForTargets(GameData gameData, UUID playerId, CastCostQuestions.Cast cast,
+                                                 Card prepared) {
+        List<TargetGroup> beheld = prepared.getSpellTargetGroups().stream()
+                .filter(group -> prepared.isTargetGroupOnlyForBeholdCost(group.getIndex())).toList();
+        CastRequest request = cast.request();
+        List<CostEffect> costs = cast.face().getCastingCosts();
+        int position = 0;
+        while (position < costs.size() && !(costs.get(position) instanceof BeholdCost)) {
+            position++;
+        }
+        if (beheld.isEmpty() || position == costs.size()) {
+            return request;
+        }
+        CostKey key = CostKey.additional(position);
+        beheld.forEach(group -> prepared.setTargetGroupCount(group.getIndex(), Math.max(1, group.getMinTargets())));
+        if (request.isOpen(CastStep.COSTS) && !request.names(key)) {
+            List<CardEffect> effects = prepared.getCastingCostsAndSpellEffects();
+            request = castTargetSupport.hasLegalTargets(gameData, prepared, effects, playerId, request.xValue(),
+                    request.kicked(), () -> castTargetSupport.firstSlotCandidates(gameData, prepared, effects, playerId))
+                    ? announceChoosingCost(gameData, playerId, cast, key, costs.get(position))
+                    : request.toBuilder().announce(key).build();
+        }
+        if (!request.names(key) || request.payment(key).isEmpty()) {
+            beheld.forEach(group -> prepared.setTargetGroupCount(group.getIndex(), 0));
+        }
+        return request;
     }
 
     /** Whether one of {@code effects} chooses a creature type as its spell is cast, which its targets must have. */

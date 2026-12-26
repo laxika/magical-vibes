@@ -102,7 +102,6 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.XValue;
-import com.github.laxika.magicalvibes.model.condition.BeholdCostPaid;
 import com.github.laxika.magicalvibes.model.condition.Kicked;
 import com.github.laxika.magicalvibes.model.condition.TeamworkCostPaid;
 import com.github.laxika.magicalvibes.model.effect.AlternativeSpellCost;
@@ -6509,13 +6508,7 @@ public class SpellCastingService {
         int total = targetIds.size() + (targetId != null && !targetIds.contains(targetId) ? 1 : 0);
         int offset = 0;
         for (TargetGroup group : groups) {
-            List<CardEffect> bound = card.getCastingCostsAndSpellEffects().stream()
-                    .filter(effect -> card.isEffectBoundToTargetGroup(effect, group.getIndex()))
-                    .toList();
-            boolean beholdConditional = !bound.isEmpty() && bound.stream().allMatch(effect ->
-                    effect instanceof ConditionalEffect conditional
-                            && conditional.condition() instanceof BeholdCostPaid);
-            if (beholdConditional && group.getIndex() == groups.size() - 1) {
+            if (card.isTargetGroupOnlyForBeholdCost(group.getIndex()) && group.getIndex() == groups.size() - 1) {
                 int chosen = Math.max(0, total - offset);
                 if (!beholdPaid && chosen > 0) {
                     throw new IllegalStateException("This target can only be chosen if the additional cost was paid");

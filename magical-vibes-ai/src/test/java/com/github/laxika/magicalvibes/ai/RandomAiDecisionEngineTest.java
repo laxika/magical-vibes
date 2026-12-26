@@ -65,6 +65,7 @@ import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.h.Hipparion;
 import com.github.laxika.magicalvibes.cards.h.HollowWarrior;
 import com.github.laxika.magicalvibes.cards.h.HowlingMine;
+import com.github.laxika.magicalvibes.cards.h.HulksThunderclap;
 import com.github.laxika.magicalvibes.cards.i.Indicate;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.i.IslandSanctuary;
@@ -4305,6 +4306,41 @@ class RandomAiDecisionEngineTest {
         assertThat(gameData.stack).singleElement().satisfies(entry -> {
             assertThat(entry.getCard().getId()).isEqualTo(blaze.getId());
             assertThat(entry.getTargetIds()).containsExactly(opponent.getId(), bears.getId());
+        });
+    }
+
+    @Test
+    @CardUsed({HulksThunderclap.class, GrizzlyBears.class, HowlingMine.class, Forest.class})
+    @DisplayName("Random AI casts a spell whose last target needs a behold it can't pay, without that target")
+    void castsHulksThunderclapWithoutBeholding() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer1();
+        Player opponent = harness.getPlayer2();
+        Permanent source = harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears());
+        Permanent victim = harness.addToBattlefieldAndReturn(opponent, new GrizzlyBears());
+        harness.addToBattlefield(opponent, new HowlingMine());
+        harness.addToBattlefield(aiPlayer, new Forest());
+        harness.addToBattlefield(aiPlayer, new Forest());
+        HulksThunderclap thunderclap = new HulksThunderclap();
+        harness.setHand(aiPlayer, List.of(thunderclap));
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            createAlwaysActivateEngine(harness, aiPlayer).handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard().getId()).isEqualTo(thunderclap.getId());
+            assertThat(entry.getTargetIds()).containsExactly(source.getId(), victim.getId());
         });
     }
 }

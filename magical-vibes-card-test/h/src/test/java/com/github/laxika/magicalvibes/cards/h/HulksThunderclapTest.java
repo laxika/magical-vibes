@@ -4,7 +4,10 @@ import com.github.laxika.magicalvibes.cards.g.GammaGrotesque;
 import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -12,6 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({HulksThunderclap.class, GammaGrotesque.class, GloriousAnthem.class, GrizzlyBears.class, HowlingMine.class})
@@ -145,5 +149,99 @@ class HulksThunderclapTest extends BaseCardTest {
                 List.of(source.getId(), victim.getId())))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("First target must be a creature you control");
+    }
+
+    @Test
+    @DisplayName("A cast with nothing to behold is never asked for the destruction target")
+    void stepwiseCastWithoutGammaSkipsBonusTarget() {
+        Permanent source = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent victim = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.addToBattlefield(player2, new HowlingMine());
+        beginStepwiseCast();
+
+        chooseTarget(source);
+        chooseTarget(victim);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+        harness.assertOnBattlefield(player2, "Howling Mine");
+    }
+
+    @Test
+    @DisplayName("A Gamma is beheld before targets are chosen, and the destruction target is then required")
+    void stepwiseCastAsksBeholdBeforeTargets() {
+        Permanent source = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent gamma = harness.addToBattlefieldAndReturn(player1, new GammaGrotesque());
+        Permanent victim = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Permanent artifact = harness.addToBattlefieldAndReturn(player2, new HowlingMine());
+        beginStepwiseCast();
+
+        assertThat(beholdChoice().validIds()).containsExactly(gamma.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(gamma.getId()));
+        chooseTarget(source);
+        chooseTarget(victim);
+        chooseTarget(artifact);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+        harness.assertInGraveyard(player2, "Howling Mine");
+        harness.assertOnBattlefield(player1, "Gamma Grotesque");
+    }
+
+    @Test
+    @DisplayName("Declining to behold leaves out the destruction target and isn't asked again")
+    void stepwiseCastDecliningBeholdSkipsBonusTarget() {
+        Permanent source = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.addToBattlefield(player1, new GammaGrotesque());
+        Permanent victim = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.addToBattlefield(player2, new HowlingMine());
+        beginStepwiseCast();
+
+        beholdChoice();
+        harness.handleMultiplePermanentsChosen(player1, List.of());
+        chooseTarget(source);
+        chooseTarget(victim);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+        harness.assertOnBattlefield(player2, "Howling Mine");
+    }
+
+    @Test
+    @DisplayName("Beholding isn't offered when there is nothing to destroy")
+    void stepwiseCastWithoutBonusTargetSkipsBehold() {
+        Permanent source = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.addToBattlefield(player1, new GammaGrotesque());
+        Permanent victim = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        beginStepwiseCast();
+
+        chooseTarget(source);
+        chooseTarget(victim);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+    }
+
+    private void beginStepwiseCast() {
+        harness.setHand(player1, List.of(new HulksThunderclap()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.beginCast(player1, PlayCardRequest.forCard(0).build());
+    }
+
+    private PendingInteraction.MultiPermanentChoice beholdChoice() {
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.context()).isInstanceOf(MultiPermanentChoiceContext.CastStepCosts.class);
+        return choice;
+    }
+
+    private void chooseTarget(Permanent target) {
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
+        harness.handlePermanentChosen(player1, target.getId());
     }
 }

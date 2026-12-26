@@ -28,8 +28,10 @@ import com.github.laxika.magicalvibes.cards.e.Evangelize;
 import com.github.laxika.magicalvibes.cards.e.EvendoBrushrazer;
 import com.github.laxika.magicalvibes.cards.f.FamiliarsRuse;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.g.GammaGrotesque;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.cards.h.HulksThunderclap;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.l.LethalSting;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
@@ -61,6 +63,7 @@ import com.github.laxika.magicalvibes.testutil.GameTestHarness;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
@@ -721,5 +724,41 @@ class AiHandCastStepsTest {
         for (int i = 0; i < 20 && gd.interaction.activeInteraction() != null; i++) {
             ai.handleEvent(AiDecisionKind.INTERACTION);
         }
+    }
+
+    @Test
+    @CardUsed({HulksThunderclap.class, HillGiant.class, GrizzlyBears.class, SolRing.class, Forest.class})
+    @DisplayName("Hulk's Thunderclap is cast without its destruction target when no Gamma can be beheld")
+    void castsHulksThunderclapWithoutBeholding() {
+        hand(new HulksThunderclap());
+        lands(2, Forest::new);
+        put(player1, new HillGiant());
+        put(player2, new GrizzlyBears());
+        Permanent ring = put(player2, new SolRing());
+
+        act(Difficulty.EASY);
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard()).isInstanceOf(HulksThunderclap.class);
+            assertThat(entry.getTargetIds()).hasSize(2).doesNotContain(ring.getId());
+        });
+    }
+
+    @Test
+    @CardUsed({HulksThunderclap.class, GammaGrotesque.class, GrizzlyBears.class, SolRing.class, Forest.class})
+    @DisplayName("Hulk's Thunderclap beholding a Gamma also targets the opponent's artifact")
+    void castsHulksThunderclapBeholdingGamma() {
+        hand(new HulksThunderclap());
+        lands(2, Forest::new);
+        put(player1, new GammaGrotesque());
+        put(player2, new GrizzlyBears());
+        Permanent ring = put(player2, new SolRing());
+
+        act(Difficulty.EASY);
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.isBeholdCostPaid()).isTrue();
+            assertThat(entry.getTargetIds()).hasSize(3).last().isEqualTo(ring.getId());
+        });
     }
 }
