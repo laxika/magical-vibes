@@ -2,13 +2,17 @@ package com.github.laxika.magicalvibes.cards.w;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.cards.c.Cloudshift;
 import com.github.laxika.magicalvibes.cards.d.DelverOfSecrets;
 import com.github.laxika.magicalvibes.cards.e.ElvishVisionary;
 import com.github.laxika.magicalvibes.cards.i.InsectileAberration;
+import com.github.laxika.magicalvibes.cards.o.OtherworldlyJourney;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.DayNight;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -21,7 +25,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({Werewhat.class, GrizzlyBears.class, HillGiant.class,
-        DelverOfSecrets.class, InsectileAberration.class, ElvishVisionary.class})
+        DelverOfSecrets.class, InsectileAberration.class, ElvishVisionary.class,
+        Cloudshift.class, OtherworldlyJourney.class})
 class WerewhatTest extends BaseCardTest {
 
     @Test
@@ -37,7 +42,7 @@ class WerewhatTest extends BaseCardTest {
 
         Permanent werewhat = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(werewhat.getOriginalCard().getBackFaceCard().getName()).isEqualTo("Grizzly Bears");
-        assertThat(gd.findExiledCard(bears.getId())).isNotNull();
+        assertThat(gd.findExiledCard(bears.getId())).isNull();
         assertThat(werewhat.isTransformed()).isFalse();
     }
 
@@ -58,7 +63,7 @@ class WerewhatTest extends BaseCardTest {
         assertThat(werewhat.isTransformed()).isTrue();
         assertThat(werewhat.getCard().getName()).isEqualTo("Grizzly Bears");
         assertThat(gd.playerHands.get(player1.getId())).contains(drawn);
-        assertThat(gd.findExiledCard(bears.getId())).isNotNull();
+        assertThat(gd.findExiledCard(bears.getId())).isNull();
     }
 
     @Test
@@ -164,7 +169,7 @@ class WerewhatTest extends BaseCardTest {
 
         Permanent werewhat = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(werewhat.getOriginalCard().getBackFaceCard().getName()).isEqualTo(face);
-        assertThat(gd.findExiledCard(delver.getId())).isNotNull();
+        assertThat(gd.findExiledCard(delver.getId())).isNull();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
@@ -200,5 +205,69 @@ class WerewhatTest extends BaseCardTest {
         assertHiddenFrom(player2, bears);
         harness.handleMultipleCardsChosen(player1, List.of());
         assertHiddenFrom(player2, bears);
+    }
+
+    @Test
+    @DisplayName("The card that became the back face is part of Werewhat and isn't in exile, and both cards die together")
+    void backFaceCardIsInNoOtherZoneUntilBothCardsDie() {
+        GrizzlyBears bears = new GrizzlyBears();
+        Permanent werewhat = enterExiling(bears);
+
+        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, werewhat));
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).extracting(Card::getName)
+                .containsExactlyInAnyOrder("Werewhat", "Grizzly Bears");
+        assertThat(gd.playerGraveyards.get(player1.getId())).allMatch(card -> card.getBackFaceCard() == null);
+    }
+
+    @Test
+    @DisplayName("Exiling Werewhat and returning it at once returns both cards separately, Werewhat without its back face")
+    void blinkingReturnsBothCards() {
+        Permanent werewhat = enterExiling(new GrizzlyBears());
+
+        harness.setHand(player1, List.of(new Cloudshift()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castInstant(player1, 0, werewhat.getId());
+        harness.passBothPriorities();
+
+        assertBothReturnedSeparately();
+    }
+
+    @Test
+    @DisplayName("Exiling Werewhat until the next end step returns both cards separately")
+    void delayedReturnReturnsBothCards() {
+        Permanent werewhat = enterExiling(new GrizzlyBears());
+
+        harness.setHand(player1, List.of(new OtherworldlyJourney()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.castInstant(player1, 0, werewhat.getId());
+        harness.passBothPriorities();
+        assertThat(gd.getPlayerExiledCards(player1.getId())).extracting(Card::getName)
+                .containsExactlyInAnyOrder("Werewhat", "Grizzly Bears");
+
+        harness.passUntil(TurnStep.END_STEP);
+        harness.passBothPriorities();
+
+        assertBothReturnedSeparately();
+    }
+
+    private Permanent enterExiling(Card companion) {
+        harness.setHand(player1, List.of());
+        harness.setGraveyard(player1, List.of(companion));
+        harness.castFromHand(player1, new Werewhat(), "{3}{G}");
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(companion.getId()));
+        return gd.playerBattlefields.get(player1.getId()).getFirst();
+    }
+
+    private void assertBothReturnedSeparately() {
+        assertThat(gd.playerBattlefields.get(player1.getId())).extracting(p -> p.getCard().getName())
+                .containsExactlyInAnyOrder("Werewhat", "Grizzly Bears");
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .allMatch(p -> p.getOriginalCard().getBackFaceCard() == null);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
     }
 }

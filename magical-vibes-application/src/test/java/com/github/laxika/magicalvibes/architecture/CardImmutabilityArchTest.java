@@ -89,7 +89,7 @@ class CardImmutabilityArchTest {
             "DestroyTargetArtifactsThenConjurePerpetualCopiesIntoHandEffectHandler", // decorates a conjured copy
             "SeekLibraryAndConjureDuplicatesInGraveyardEffectHandler", // stamps newly conjured copies
             "UnspecializeLukaminaEffectHandler", // restores a fresh runtime copy of the base face
-            "WerewhatSupport", // assembles fresh front and back face runtime copies
+            "WerewhatSupport", // assembles a fresh back face runtime copy
             "MayCastHandlerService", // evaluates suspend cost on a fresh runtime copy
             "SpellbookCardContinuation", // decorates a newly conjured spellbook card
             "ExileArtifactThenSeekArtifactAndPerpetuallyBecomeCreatureEffectHandler", // alters a fresh runtime copy
@@ -98,13 +98,13 @@ class CardImmutabilityArchTest {
             "ReduceCastCostForFirstMatchingSpellEachTurnEffectHandler", // assembles fresh face-down characteristics for cost evaluation
             "BecomeCopyOfSubjectEffectHandler", // retains abilities on a fresh copy
             "LayerSystemService", // assembles a fresh runtime copy for copy effects
-            "Permanent", // marks a fresh runtime copy as a token before freezing it (copied permanent spell)
+            "Permanent", // fresh runtime copies: a token (copied permanent spell), a front face with and without its back face companion
             "CastLegality", // stamps owner on the fresh MDFC back-face copy for graveyard land play
             "ActivatedAbilityExecutionService", // records effective keywords on a fresh runtime copy of the sacrificed equipment
             "BattlefieldPlacementService", // as-enters characteristics, Mystic Reflection and token-Aura mana cost on fresh runtime copies
             "GameQueryService", // effective-characteristics and chosen-X snapshots on fresh runtime copies
             "MutationSupport", // assembles the fresh merged card and token-status copies for mutate
-            "PermanentRemovalService", // last-known-information and printed Werewhat face snapshots on fresh runtime copies
+            "PermanentRemovalService", // last-known-information snapshots on fresh runtime copies
             "CastingPermissionService", // assembles fresh face-down spell characteristics
             "CombatAttackService", // effective-type snapshot of a declared attacker on a fresh runtime copy
             "DamageSupport", // effective-type snapshot of a damaged permanent on a fresh runtime copy

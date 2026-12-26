@@ -415,7 +415,7 @@ public class PermanentRemovalService {
         if (outcome.destination() instanceof Destination.Unplaced) {
             return false;
         }
-        List<Card> cards = cardsAfterLeaving(gameData, target);
+        List<Card> cards = target.cardsLeavingBattlefield();
         boolean replaced = !outcome.destination().equals(intended);
         if (replaced) {
             for (Card card : cards) {
@@ -521,21 +521,6 @@ public class PermanentRemovalService {
                     throw new IllegalArgumentException("Its cards aren't placed here: " + destination);
         }
         return destination instanceof Destination.Graveyard;
-    }
-
-    /**
-     * The cards that represented {@code target} on the battlefield, as they are in any other zone: a Werewhat carries
-     * the card it exiled as its back face only while it is on the battlefield, and that card leaves with it.
-     */
-    private List<Card> cardsAfterLeaving(GameData gameData, Permanent target) {
-        List<Card> cards = new ArrayList<>(target.cardsLeavingBattlefield());
-        Card companion = detachWerewhatCompanion(gameData, target);
-        if (companion != null) {
-            cards.replaceAll(card -> card.getId().equals(target.getOriginalCard().getId())
-                    ? printedWerewhatFace(card) : card);
-            cards.add(companion);
-        }
-        return cards;
     }
 
     private UUID ownerOfComponent(GameData gameData, Permanent target, Card card, UUID permanentOwnerId) {
@@ -1811,28 +1796,6 @@ public class PermanentRemovalService {
         if (!entering.isEmpty()) {
             battlefieldEntryBatchSupport.begin(gameData, entering);
         }
-    }
-
-    /** A Werewhat's card without the dynamic back face that was linked to it while it was on the battlefield. */
-    private Card printedWerewhatFace(Card dynamicFrontFace) {
-        Card printed = dynamicFrontFace.createRuntimeCopy();
-        printed.setBackFaceCard(null);
-        printed.freeze();
-        return printed;
-    }
-
-    private Card detachWerewhatCompanion(GameData gameData, Permanent permanent) {
-        Card companion = permanent.getWerewhatCompanionCard();
-        if (companion == null) {
-            return null;
-        }
-        ExiledCardEntry entry = gameData.findExiledCard(companion.getId());
-        if (entry != null) {
-            gameData.removeFromExile(companion.getId());
-            companion = entry.card();
-        }
-        permanent.setWerewhatCompanionCard(null);
-        return companion;
     }
 
     /** Gives each owner the relative order of the components which reached their ordered zone. */

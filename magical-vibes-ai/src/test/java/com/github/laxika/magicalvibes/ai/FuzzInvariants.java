@@ -177,9 +177,10 @@ final class FuzzInvariants {
      * exile (which also holds the ante zone) and spells on the stack. The command zone
      * matters for cards that put themselves there as they resolve (Essence of Ajani).
      * Token and copy cards created mid-game are ignored (they may legitimately
-     * cease to exist). Permanents are counted via {@link Permanent#getOriginalCard()}
-     * because that is the object the engine moves between zones (transformed
-     * permanents carry a different face on {@code getCard()}). A card's back face is counted
+     * cease to exist). Permanents are counted via {@link Permanent#cardsLeavingBattlefield()}
+     * because those are the objects the engine moves between zones (transformed
+     * permanents carry a different face on {@code getCard()}, and melded or merged ones and a
+     * Werewhat with an exiled card as its back face are made of several cards). A card's back face is counted
      * too, because two physical cards can become one modal double-faced card for the rest of
      * the game (Blurry Visionary): the card put behind lives on only as the fused card's back
      * face. Ordinary double-faced cards get a fresh id for their back face, so counting it
@@ -253,7 +254,7 @@ final class FuzzInvariants {
 
     private void countPermanentCard(Permanent permanent, Map<UUID, Integer> counts) {
         if (permanent.getOriginalCard() != null) {
-            countCard(permanent.getOriginalCard(), counts);
+            countCardIds(permanent.cardsLeavingBattlefield(), counts);
         }
     }
 

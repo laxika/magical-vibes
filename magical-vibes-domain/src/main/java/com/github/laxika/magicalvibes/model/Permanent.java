@@ -54,8 +54,13 @@ public class Permanent {
     @Setter private Card fullTextCopySourceCard;
     /** Copiable characteristics before a layer-3 graveyard text change, including Clone effects. */
     @Setter private Card fullTextCopyBaseCard;
-    /** The creature card exiled by Werewhat and linked to its dynamic back face. */
-    @Setter private Card werewhatCompanionCard;
+    /**
+     * The card that became this permanent's back face as it entered (Werewhat). It is in no other zone while this
+     * permanent is on the battlefield, and leaves with it ({@link #cardsLeavingBattlefield()}).
+     */
+    private Card backFaceCompanionCard;
+    /** The card {@link #backFaceCompanionCard} became the back face of, as it is in any other zone: without that face. */
+    private Card frontCardWithoutCompanion;
     private boolean tapped;
     /** Floating restrictions that prevent this permanent from becoming tapped except while attacking. */
     private final Set<UUID> tapRestrictionEffectIds = new HashSet<>();
@@ -783,6 +788,28 @@ public class Permanent {
         card.freeze();
         this.card = card;
         this.originalCard = card;
+        if (frontCardWithoutCompanion != null && frontCardWithoutCompanion.getId().equals(card.getId())) {
+            frontCardWithoutCompanion = withoutBackFace(card);
+        }
+    }
+
+    /**
+     * Makes {@code companion}, a card that is no longer in any other zone, the back face of this permanent for as long
+     * as it is on the battlefield, with {@code backFace} the characteristics it has there.
+     */
+    public void attachBackFaceCompanion(Card companion, Card backFace) {
+        Card front = originalCard.createRuntimeCopy();
+        front.setBackFaceCard(backFace);
+        exchangeCard(front);
+        backFaceCompanionCard = companion;
+        frontCardWithoutCompanion = withoutBackFace(front);
+    }
+
+    private static Card withoutBackFace(Card card) {
+        Card front = card.createRuntimeCopy();
+        front.setBackFaceCard(null);
+        front.freeze();
+        return front;
     }
 
     /**
@@ -1033,6 +1060,22 @@ public class Permanent {
 
     /** Cards and tokens which move together when this permanent leaves the battlefield. */
     public List<Card> cardsLeavingBattlefield() {
+        List<Card> components = componentCards();
+        if (backFaceCompanionCard == null) {
+            return components;
+        }
+        List<Card> cards = new ArrayList<>();
+        for (Card component : components) {
+            if (!component.getId().equals(backFaceCompanionCard.getId())) {
+                cards.add(component.getId().equals(frontCardWithoutCompanion.getId())
+                        ? frontCardWithoutCompanion : component);
+            }
+        }
+        cards.add(backFaceCompanionCard);
+        return List.copyOf(cards);
+    }
+
+    private List<Card> componentCards() {
         if (isMergedByMutation()) {
             return List.copyOf(mutatedComponentCards);
         }

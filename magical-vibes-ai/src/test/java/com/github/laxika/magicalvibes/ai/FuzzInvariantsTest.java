@@ -4,8 +4,10 @@ import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
 import com.github.laxika.magicalvibes.cards.b.BlackerLotus;
 import com.github.laxika.magicalvibes.cards.b.BlurryVisionary;
+import com.github.laxika.magicalvibes.cards.d.DelverOfSecrets;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.cards.w.Werewhat;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -493,6 +495,61 @@ class FuzzInvariantsTest {
 
         assertThat(invariants.check(gd)).isNull();
         assertThat(invariants.check(gd)).contains("Llanowar Elves").contains("found 2 times");
+    }
+
+    @Test
+    @DisplayName("A card Werewhat exiled as its back face is counted once, on the battlefield and after both cards leave")
+    void werewhatBackFaceIsCountedOnce() {
+        Card bears = new GrizzlyBears();
+        enterWerewhatExiling(bears);
+
+        assertThat(checkTwice()).isNull();
+
+        returnWerewhatToHand();
+
+        assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getId).contains(bears.getId());
+        assertThat(checkTwice()).isNull();
+    }
+
+    @Test
+    @DisplayName("A double-faced card giving Werewhat its other face is still counted once")
+    void werewhatBackFaceFromADoubleFacedCardIsCountedOnce() {
+        enterWerewhatExiling(new DelverOfSecrets());
+        harness.handleListChoice(player1, "Insectile Aberration");
+
+        assertThat(checkTwice()).isNull();
+
+        returnWerewhatToHand();
+
+        assertThat(checkTwice()).isNull();
+    }
+
+    @Test
+    @DisplayName("A card that is both Werewhat's back face and in exile is reported by conservation")
+    void werewhatBackFaceAlsoInExileIsReported() {
+        Card bears = new GrizzlyBears();
+        enterWerewhatExiling(bears);
+
+        gd.addToExile(player1.getId(), bears);
+
+        assertThat(checkTwice()).contains("Grizzly Bears").contains("found 2 times");
+    }
+
+    /** Casts a tracked Werewhat that exiles {@code companion} from its controller's graveyard as it enters. */
+    private void enterWerewhatExiling(Card companion) {
+        Card werewhat = new Werewhat();
+        invariants = new FuzzInvariants(harness.getGameQueryService(), Map.of(
+                werewhat.getId(), werewhat.getName(), companion.getId(), companion.getName()));
+        harness.setHand(player1, List.of());
+        harness.setGraveyard(player1, List.of(companion));
+        harness.castFromHand(player1, werewhat, "{3}{G}");
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(companion.getId()));
+    }
+
+    private void returnWerewhatToHand() {
+        Permanent werewhat = gd.playerBattlefields.get(player1.getId()).getFirst();
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, werewhat));
     }
 
     @Test

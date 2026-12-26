@@ -29,7 +29,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
-/** Rules support for Werewhat's dynamic back face and linked exiled card. */
+/** Rules support for Werewhat's dynamic back face, the card it exiled as it entered. */
 @Component
 public class WerewhatSupport {
 
@@ -128,7 +128,11 @@ public class WerewhatSupport {
                 entering.etbMode(), entering.kicked(), entering.targetIds());
     }
 
-    /** Whether the card was exiled from the hand. */
+    /**
+     * Exiles the card and makes it the back face; one a replacement kept from exile becomes no back face.
+     *
+     * @return whether the card was exiled from the hand
+     */
     private boolean linkBackFace(GameData gameData, CardChoiceContext.ExileAsBackFace interaction,
                                  UUID selectedCardId, boolean useOtherFace) {
         Permanent permanent = gameQueryService.findPermanentById(gameData,
@@ -153,6 +157,10 @@ public class WerewhatSupport {
             permanentRemovalService.removeCardFromGraveyardByIdForExile(gameData, selectedCardId);
         }
         exileService.exileCard(gameData, interaction.controllerId(), selected, permanent.getId());
+        // The exiled card becomes part of the permanent, so it doesn't stay in exile.
+        if (!gameData.removeFromExile(selectedCardId)) {
+            return false;
+        }
 
         Card dynamicBackFace = (useOtherFace && selected.getBackFaceCard() != null
                 ? selected.getBackFaceCard() : selected).createRuntimeCopy();
@@ -164,10 +172,7 @@ public class WerewhatSupport {
         dynamicBackFace.setBackFaceCard(null);
         dynamicBackFace.freeze();
 
-        Card dynamicFrontFace = permanent.getOriginalCard().createRuntimeCopy();
-        dynamicFrontFace.setBackFaceCard(dynamicBackFace);
-        permanent.exchangeCard(dynamicFrontFace);
-        permanent.setWerewhatCompanionCard(selected);
+        permanent.attachBackFaceCompanion(selected, dynamicBackFace);
 
         if (gameData.dayNight == DayNight.NIGHT) {
             animationSupport.transformToBackFaceForDayNight(gameData, permanent);
