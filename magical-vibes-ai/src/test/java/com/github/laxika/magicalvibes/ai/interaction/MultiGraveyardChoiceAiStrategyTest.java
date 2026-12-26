@@ -80,6 +80,42 @@ class MultiGraveyardChoiceAiStrategyTest {
     }
 
     @Test
+    @DisplayName("Choice does not exceed its maximum total power and considers later cards that fit")
+    void choiceStaysWithinMaximumTotalPower() throws Exception {
+        Card threePower = cardWithPower(3);
+        Card twoPower = cardWithPower(2);
+        Card onePower = cardWithPower(1);
+        gameData.graveyardTargetOperation.effects = new ArrayList<>();
+
+        strategy.answer(choiceWithMaximumPower(List.of(threePower, twoPower, onePower), 4), context());
+
+        assertChosen(threePower.getId(), onePower.getId());
+    }
+
+    @Test
+    @DisplayName("Choice takes nothing when every card exceeds its maximum total power")
+    void choiceTakesNothingAboveMaximumTotalPower() throws Exception {
+        Card threePower = cardWithPower(3);
+        gameData.graveyardTargetOperation.effects = new ArrayList<>();
+
+        strategy.answer(choiceWithMaximumPower(List.of(threePower), 2), context());
+
+        assertChosen();
+    }
+
+    @Test
+    @DisplayName("Choice counts a card without a power as 0 toward its maximum total power")
+    void choiceCountsMissingPowerAsZero() throws Exception {
+        Card twoPower = cardWithPower(2);
+        Card noPower = cardWithPower(null);
+        gameData.graveyardTargetOperation.effects = new ArrayList<>();
+
+        strategy.answer(choiceWithMaximumPower(List.of(twoPower, noPower), 2), context());
+
+        assertChosen(twoPower.getId(), noPower.getId());
+    }
+
+    @Test
     @DisplayName("The AI's own choice among another player's revealed hand takes the highest mana value")
     void revealedHandChoiceTakesMostValuable() throws Exception {
         Card cheap = cardWithManaValue(1);
@@ -244,6 +280,17 @@ class MultiGraveyardChoiceAiStrategyTest {
             int maximumTotalManaValue) {
         return new PendingInteraction.MultiGraveyardChoice(
                 aiPlayerId, cards, 2, "Choose up to two cards.", 0, maximumTotalManaValue);
+    }
+
+    private PendingInteraction.MultiGraveyardChoice choiceWithMaximumPower(List<Card> cards, int maximumTotalPower) {
+        return new PendingInteraction.MultiGraveyardChoice(
+                aiPlayerId, cards, cards.size(), "Choose any number of cards.", 0, null, null, maximumTotalPower);
+    }
+
+    private Card cardWithPower(Integer power) {
+        Card card = new Card();
+        when(gameQueryService.getEffectiveCardPower(gameData, card)).thenReturn(power);
+        return card;
     }
 
     private Card cardWithManaValue(int manaValue) {

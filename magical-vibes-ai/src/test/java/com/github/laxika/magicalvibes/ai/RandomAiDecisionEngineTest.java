@@ -79,6 +79,7 @@ import com.github.laxika.magicalvibes.cards.m.MasumaroFirstToLive;
 import com.github.laxika.magicalvibes.cards.m.Mindslaver;
 import com.github.laxika.magicalvibes.cards.m.MishrasBauble;
 import com.github.laxika.magicalvibes.cards.m.MogissMarauder;
+import com.github.laxika.magicalvibes.cards.m.MoorlandRescuer;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.m.Mulldrifter;
 import com.github.laxika.magicalvibes.cards.m.MultanisHarmony;
@@ -134,6 +135,7 @@ import com.github.laxika.magicalvibes.cards.u.UrgentNecropsy;
 import com.github.laxika.magicalvibes.cards.v.VanishIntoEternity;
 import com.github.laxika.magicalvibes.cards.v.Victimize;
 import com.github.laxika.magicalvibes.cards.w.WintersChill;
+import com.github.laxika.magicalvibes.cards.w.WrathOfGod;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -3678,6 +3680,40 @@ class RandomAiDecisionEngineTest {
                 .extracting(permanent -> permanent.getCard().getId())
                 .contains(bears.getId());
         assertThat(gameData.playerGraveyards.get(aiPlayer.getId())).containsExactly(reclamation);
+    }
+
+    @Test
+    @DisplayName("Returns creature cards within Moorland Rescuer's total power limit instead of getting stuck")
+    @CardUsed({MoorlandRescuer.class, HillGiant.class, GrizzlyBears.class, LlanowarElves.class, WrathOfGod.class})
+    void choosesCardsWithinMoorlandRescuersTotalPower() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        Card giant = new HillGiant();
+        Card bears = new GrizzlyBears();
+        Card elves = new LlanowarElves();
+        Permanent rescuer = harness.addToBattlefieldAndReturn(aiPlayer, new MoorlandRescuer());
+        harness.setGraveyard(aiPlayer, List.of(giant, bears, elves));
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.castFromHand(aiPlayer, new WrathOfGod(), "{2}{W}{W}");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gameData.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class))
+                .isNotNull();
+
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        engine.handleEvent(AiDecisionKind.INTERACTION);
+
+        assertThat(gameData.interaction.isAwaitingInput()).isFalse();
+        assertThat(gameData.playerBattlefields.get(aiPlayer.getId()))
+                .extracting(permanent -> permanent.getCard().getId())
+                .containsExactlyInAnyOrder(giant.getId(), elves.getId());
+        assertThat(gameData.playerGraveyards.get(aiPlayer.getId())).contains(bears);
+        assertThat(gameData.getPlayerExiledCards(aiPlayer.getId())).contains(rescuer.getCard());
     }
 
     @Test

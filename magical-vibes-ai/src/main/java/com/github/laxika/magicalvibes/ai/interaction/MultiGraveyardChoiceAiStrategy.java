@@ -34,7 +34,7 @@ import java.util.UUID;
  * discard, an exile from graveyard, evidence, delve) are chosen by the decision engine's cost planner before this
  * strategy is asked ({@code AiDecisionEngine#answerCastCost}). The AI takes legal
  * cards up to the maximum, including zone-specific caps for mixed battlefield/graveyard choices.
- * Aggregate mana-value caps are applied while choosing so an optional selection remains legal.
+ * Aggregate mana-value and power caps are applied while choosing so an optional selection remains legal.
  * Choices with overlapping target filters use a maximum one-to-one card/filter assignment.
  * When the choice must come from a single graveyard ("... from a single graveyard", Scarab Feast)
  * the AI confines its picks to one graveyard — the one holding the most selectable cards.
@@ -84,8 +84,8 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
         }
         IndependentlyTargetedGraveyardCardsEffect independentTargets = independentTargets(ctx.gameData());
         if (independentTargets != null && independentTargets.requiresDistinctTargets()) {
-            return applyMaximumTotalManaValue(
-                    chooseCardsForDistinctFilters(validIds, maxCount, independentTargets, ctx), interaction, ctx.gameData());
+            return applyMaximumTotals(
+                    chooseCardsForDistinctFilters(validIds, maxCount, independentTargets, ctx), interaction, ctx);
         }
         Set<CardType> maxOnePerCardType = maxOnePerCardType(ctx.gameData());
         MultiTargetConstraint constraint = ctx.gameData().graveyardTargetOperation.card == null ? null
@@ -93,7 +93,7 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
         boolean differentManaValues = constraint == MultiTargetConstraint.DIFFERENT_MANA_VALUES;
         boolean differentNames = constraint == MultiTargetConstraint.DIFFERENT_NAMES;
         if (maxOnePerCardType.isEmpty() && !differentManaValues && !differentNames) {
-            return applyMaximumTotalManaValue(mostValuableFirst(validIds, interaction, ctx), interaction, ctx.gameData());
+            return applyMaximumTotals(mostValuableFirst(validIds, interaction, ctx), interaction, ctx);
         }
 
         Map<CardType, Integer> selectedCounts = new EnumMap<>(CardType.class);
@@ -121,7 +121,7 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
                 break;
             }
         }
-        return applyMaximumTotalManaValue(chosen, interaction, ctx.gameData());
+        return applyMaximumTotals(chosen, interaction, ctx);
     }
 
     /**
@@ -194,12 +194,17 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
                         && thisWay.kind() == StepKind.CHOOSE);
     }
 
-    private List<UUID> applyMaximumTotalManaValue(
+    /**
+     * The candidates in order, up to the choice's maximum count, skipping each card that would take the selection over
+     * its total mana value or total power cap. Power is read as the engine reads it when it validates the answer.
+     */
+    private List<UUID> applyMaximumTotals(
             List<UUID> candidateIds,
             PendingInteraction.MultiGraveyardChoice interaction,
-            GameData gameData) {
+            AiInteractionContext ctx) {
         Integer maximumTotalManaValue = interaction.maxTotalManaValue();
-        if (maximumTotalManaValue == null) {
+        Integer maximumTotalPower = interaction.maxTotalPower();
+        if (maximumTotalManaValue == null && maximumTotalPower == null) {
             return candidateIds.stream().limit(interaction.maxCount()).toList();
         }
 
@@ -209,19 +214,32 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
         }
 
         int selectedManaValue = 0;
+        int selectedPower = 0;
         List<UUID> chosen = new ArrayList<>();
         for (UUID candidateId : candidateIds) {
             Card card = cardsById.get(candidateId);
-            if (card == null || selectedManaValue + gameData.manaValueOf(card) > maximumTotalManaValue) {
+            if (card == null) {
+                continue;
+            }
+            int manaValue = maximumTotalManaValue == null ? 0 : ctx.gameData().manaValueOf(card);
+            int power = maximumTotalPower == null ? 0 : powerOf(card, ctx);
+            if (maximumTotalManaValue != null && selectedManaValue + manaValue > maximumTotalManaValue
+                    || maximumTotalPower != null && selectedPower + power > maximumTotalPower) {
                 continue;
             }
             chosen.add(candidateId);
-            selectedManaValue += gameData.manaValueOf(card);
+            selectedManaValue += manaValue;
+            selectedPower += power;
             if (chosen.size() == interaction.maxCount()) {
                 break;
             }
         }
         return chosen;
+    }
+
+    private static int powerOf(Card card, AiInteractionContext ctx) {
+        Integer power = ctx.gameQueryService().getEffectiveCardPower(ctx.gameData(), card);
+        return power == null ? 0 : power;
     }
 
     private List<UUID> chooseCardsForDistinctFilters(
