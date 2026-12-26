@@ -152,7 +152,7 @@ class CanoptekWraithTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
         assertThat(gd.gameLog).anyMatch(entry ->
-                entry.plainText().toLowerCase().contains("shuffled"));
+                entry.plainText().toLowerCase().contains("shuffles their library."));
     }
 
     @Test

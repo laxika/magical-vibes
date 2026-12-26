@@ -55,7 +55,7 @@ class GalacticWayfarerTest extends BaseCardTest {
         assertThat(findPermanents(player2, "Forest")).isEmpty();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -72,7 +72,7 @@ class GalacticWayfarerTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Forest")).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -88,7 +88,7 @@ class GalacticWayfarerTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(nonland);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test

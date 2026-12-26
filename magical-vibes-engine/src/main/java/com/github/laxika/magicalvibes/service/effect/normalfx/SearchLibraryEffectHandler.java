@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchFollowUp;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.SearchLimits;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
@@ -23,18 +24,15 @@ import com.github.laxika.magicalvibes.model.filter.CardCouldEnchantPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIdSetPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasAllCardNamesPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
-import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.function.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -59,6 +57,9 @@ import org.springframework.stereotype.Component;
  * matches) or presents it. Only {@link LibrarySearchSupport.BegunSearch#searchableCards} are filtered, so a search an
  * opponent's Aven Mindcensor limits to cards none of which match ends like any other search finding nothing, with
  * its no-card follow-up.
+ *
+ * <p>A search with {@link SearchLibraryEffect#followingSteps} adds them behind itself once, as it begins, and only
+ * selects ({@code LibrarySelectionService}): its cards stay in the library until those steps move them.
  */
 @Component
 @RequiredArgsConstructor
@@ -66,7 +67,6 @@ import org.springframework.stereotype.Component;
 public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
-    private final PredicateEvaluationService predicateEvaluationService;
     private final GameLogService gameLogService;
     private final LibrarySearchSupport librarySearchSupport;
     private final AmountEvaluationService amountEvaluationService;
@@ -81,43 +81,37 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        doResolve(gameData, entry, (SearchLibraryEffect) effect, LibrarySearchFollowUp.NONE, null, List.of());
-    }
-
-    /**
-     * Searches and puts the found card onto the battlefield together with {@code enteringWithFound}
-     * (cards already in exile that enter at the same time, e.g. Sword of Hearth and Home). They are
-     * carried by the library search and enter when it completes, whether or not a card is found.
-     */
-    void resolveWithCardsEnteringTogether(GameData gameData, StackEntry entry, SearchLibraryEffect effect,
-                                          List<Card> enteringWithFound) {
-        doResolve(gameData, entry, effect, LibrarySearchFollowUp.NONE, null, enteringWithFound);
+        doResolve(gameData, entry, (SearchLibraryEffect) effect, LibrarySearchFollowUp.NONE);
     }
 
     void resolveWithFollowUp(GameData gameData, StackEntry entry, SearchLibraryEffect effect,
                              LibrarySearchFollowUp followUp) {
-        doResolve(gameData, entry, effect, followUp, null, List.of());
-    }
-
-    void resolveWithTotalManaValueCap(GameData gameData, StackEntry entry, SearchLibraryEffect effect,
-                                      int maxTotalManaValue) {
-        doResolve(gameData, entry, effect, LibrarySearchFollowUp.NONE, maxTotalManaValue, List.of());
+        doResolve(gameData, entry, effect, followUp);
     }
 
     private void doResolve(GameData gameData, StackEntry entry, SearchLibraryEffect effect,
-                           LibrarySearchFollowUp followUp, Integer totalManaValueBound,
-                           List<Card> enteringWithFound) {
+                           LibrarySearchFollowUp followUp) {
         entry.recordStep(StepKind.SEARCH, StepOutcome.NONE);
         UUID controllerId = subjectResolutionService.player(gameData, entry, effect, effect.searchPlayer());
         if (controllerId == null) return;
+        // Who searches is part of the step even when nothing is found: that player shuffles.
+        entry.recordStep(StepKind.SEARCH, StepOutcome.ofAmount(0, List.of(controllerId)));
+        // With steps behind it the search only selects: they move the cards, and "then shuffle" is one of them, which
+        // happens whatever the search finds and when it is prevented (Leonin Arbiter's ruling).
+        List<CardEffect> followingSteps = effect.followingSteps();
+        boolean onlySelects = !followingSteps.isEmpty();
+        if (onlySelects) {
+            entry.spliceSequenceSteps(entry.getResolvingEffectIndex(), followingSteps, false);
+        }
+        boolean shuffles = effect.shuffleAfterSelection() && !onlySelects;
         if (effect.destination() == LibrarySearchDestination.EXILE_IMPRINT
                 && followUp == LibrarySearchFollowUp.NONE) {
             // Imprint: the found card is exiled and imprinted on the source permanent (Strata Scythe, Hoarding Dragon).
             followUp = LibrarySearchFollowUp.imprint(entry.getSourcePermanentId());
         }
         LibrarySearchSupport.BegunSearch begun = effect.continuesPreviousSearch()
-                ? librarySearchSupport.continueSearch(gameData, controllerId, effect.shuffleAfterSelection())
-                : librarySearchSupport.beginSearch(gameData, controllerId, effect.shuffleAfterSelection());
+                ? librarySearchSupport.continueSearch(gameData, controllerId, shuffles)
+                : librarySearchSupport.beginSearch(gameData, controllerId, shuffles);
         if (begun == null) {
             insertNoCardFollowUp(gameData, entry, followUp);
             return;
@@ -138,21 +132,19 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
         CardPredicate filter = bindCouldEnchant(gameData, entry, effect, controllerId,
                 subjectResolutionService.bindCardSubjects(gameData, entry, effect, describedFilter));
         ManaValueBound bound = effect.manaValueBound();
-        boolean restricted = filter != null || bound != null || totalManaValueBound != null;
-        CardPredicate searchFilter = restricted
-                ? new CardAnyOfPredicate(List.of(
-                        filter == null ? new CardTruePredicate() : filter,
-                        new CardHasAllCardNamesPredicate()))
-                : null;
+        boolean restricted = filter != null || bound != null || effect.totalManaValueBound() != null;
         Integer boundValue = bound == null ? null
                 : amountEvaluationService.evaluate(gameData, bound.amount(), amountContext) + bound.offset();
+        SearchLimits limits = new SearchLimits(
+                filter == null ? null : new CardAnyOfPredicate(List.of(filter, new CardHasAllCardNamesPredicate())),
+                boundValue, bound != null && bound.exact(), effect.totalManaValueBound(), effect.together());
 
         List<Card> deck = gameData.playerDecks.get(controllerId);
         String playerName = gameData.playerIdToName.get(controllerId);
 
-        String shuffled = effect.shuffleAfterSelection() ? " Library is shuffled." : "";
+        String shuffled = shuffles ? " Library is shuffled." : "";
         if (deck == null || deck.isEmpty()) {
-            librarySearchSupport.endSearch(gameData, begun, effect.shuffleAfterSelection(), null);
+            librarySearchSupport.endSearch(gameData, begun, shuffles, null);
             insertNoCardFollowUp(gameData, entry, followUp);
             gameLogService.append(gameData, GameLog.text(
                     playerName + " searches their library but it is empty." + shuffled));
@@ -161,18 +153,12 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
 
         // "Up to X" with X=0 still searches and shuffles (Uncage the Menagerie ruling).
         if (count <= 0) {
-            librarySearchSupport.endSearch(gameData, begun, effect.shuffleAfterSelection(), null);
+            librarySearchSupport.endSearch(gameData, begun, shuffles, null);
             insertNoCardFollowUp(gameData, entry, followUp);
             gameLogService.append(gameData, GameLog.text(playerName + " searches their library." + shuffled));
             return;
         }
 
-        Predicate<Card> deckFilter = card -> card.hasAllCardNames()
-                || ((filter == null || predicateEvaluationService.matchesCardPredicate(card, filter, null, gameData, controllerId))
-                        && matchesBound(gameData, card, boundValue, bound)
-                        && (totalManaValueBound == null || gameData.manaValueOf(card) <= totalManaValueBound)
-                        && (!putsOntoBattlefield(effect.destination())
-                        || !gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, Zone.LIBRARY)));
         int topLibraryCardLimit = topLibraryCardLimit(deck.size(), effect.topLibraryFractionDenominator());
         List<Card> searchableCards = begun.searchableCards(gameData);
         if (topLibraryCardLimit > 0) {
@@ -180,54 +166,26 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
                     .collect(java.util.stream.Collectors.toSet());
             searchableCards = searchableCards.stream().filter(card -> topCardIds.contains(card.getId())).toList();
         }
-        List<Card> matchingCards = searchableCards.stream().filter(deckFilter).toList();
-
-        String baseDesc = describe(describedFilter, boundValue, bound);
-        if (totalManaValueBound != null) {
-            baseDesc += " with total mana value " + totalManaValueBound + " or less";
+        List<Card> matchingCards = librarySearchSupport.stillFindable(
+                gameData, limits, searchableCards, List.of(), controllerId);
+        if (onlySelects) {
+            matchingCards = matchingCards.stream()
+                    .filter(card -> card.hasAllCardNames()
+                            || !gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, Zone.LIBRARY))
+                    .toList();
         }
 
-        if (totalManaValueBound != null) {
+        String baseDesc = describe(describedFilter, boundValue, bound);
+        if (effect.totalManaValueBound() != null) {
+            baseDesc += " with total mana value " + effect.totalManaValueBound() + " or less";
             count = Math.min(count, matchingCards.size());
         }
 
-        if (matchingCards.isEmpty()) {
-            List<Card> searchable = searchableCards;
-            boolean castableCardSearchable = librarySearchSupport.librarySearchCastableCards(gameData, controllerId)
-                    .stream().anyMatch(searchable::contains);
-            if (castableCardSearchable) {
-                LibrarySearchDestination destination = effect.destination();
-                String prompt = buildPrompt(baseDesc, destination, restricted, count,
-                        effect.requireDifferentNames(), effect.topLibraryPosition());
-                librarySearchSupport.sendLibrarySearchToPlayer(gameData, begun,
-                        LibrarySearchParams.builder(controllerId, new ArrayList<>())
-                                .remainingCount(count)
-                                .canFailToFind(true)
-                                .destination(destination)
-                                .topLibraryPosition(effect.topLibraryPosition())
-                                .topLibraryCardLimit(topLibraryCardLimit)
-                                .filterPredicate(restricted ? searchFilter : null)
-                                .requireDifferentNames(effect.requireDifferentNames())
-                                .manaValueBound(boundValue, bound != null && bound.exact())
-                                .totalManaValueBound(totalManaValueBound)
-                                .grantHaste(effect.grantHaste())
-                                .exileAtEndStep(effect.exileAtEndStep())
-                                .returnToHandAtEndStep(effect.returnToHandAtEndStep())
-                                .animateFound(effect.animateFound())
-                                .accumulatedCards(new ArrayList<>(enteringWithFound))
-                                .placeBattlefieldCardsSimultaneously(
-                                        effect.animateFound() != null || !enteringWithFound.isEmpty())
-                                .battlefieldCounter(effect.battlefieldCounter())
-                                .followUp(followUp)
-                                .shuffleAfterSelection(effect.shuffleAfterSelection())
-                                .battlefieldIfChosenBeholdType(effect.battlefieldIfChosenBeholdType()
-                                        ? entry.getBeholdChosenSubtype() : null)
-                                .battlefieldIfOpponentControlsMoreLands(effect.battlefieldIfOpponentControlsMoreLands())
-                                .build(),
-                        prompt, true);
-                return;
-            }
-            librarySearchSupport.endSearch(gameData, begun, effect.shuffleAfterSelection(), null);
+        boolean nothingMatches = matchingCards.isEmpty();
+        // A card that may be cast during the search is still offered when the search can find nothing.
+        if (nothingMatches && librarySearchSupport.librarySearchCastableCards(gameData, controllerId).stream()
+                .noneMatch(searchableCards::contains)) {
+            librarySearchSupport.endSearch(gameData, begun, shuffles, null);
             insertNoCardFollowUp(gameData, entry, followUp);
             // Pluralize the target description ("artifact card" -> "artifact cards", "card named X"
             // -> "cards named X") by promoting the first whole-word "card"; a mana-value-bound
@@ -240,38 +198,24 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
         }
 
         LibrarySearchDestination destination = effect.destination();
-        String prompt = buildPrompt(baseDesc, destination, restricted, count, effect.requireDifferentNames(),
+        String offered = effect.together() == SearchLimits.Together.SHARED_LAND_TYPE
+                ? baseDesc + " that shares a land type with the others" : baseDesc;
+        String prompt = buildPrompt(offered, destination, restricted, count, effect.together(),
                 effect.topLibraryPosition());
 
-        LibrarySearchParams.Builder params = LibrarySearchParams.builder(controllerId, new ArrayList<>(matchingCards))
-                        .remainingCount(count)
-                        .reveals(reveals(restricted, destination))
-                        .canFailToFind(restricted || effect.optionalCount())
-                        .destination(destination)
-                        .topLibraryPosition(effect.topLibraryPosition())
-                        .topLibraryCardLimit(topLibraryCardLimit)
-                        .filterPredicate(restricted ? searchFilter : null)
-                        .requireDifferentNames(effect.requireDifferentNames())
-                        .manaValueBound(boundValue, bound != null && bound.exact())
-                        .totalManaValueBound(totalManaValueBound)
-                        .grantHaste(effect.grantHaste())
-                        .exileAtEndStep(effect.exileAtEndStep())
-                        .returnToHandAtEndStep(effect.returnToHandAtEndStep())
-                        .animateFound(effect.animateFound())
-                        .accumulatedCards(new ArrayList<>(enteringWithFound))
-                                .placeBattlefieldCardsSimultaneously(
-                                        effect.animateFound() != null || !enteringWithFound.isEmpty())
-                        .battlefieldCounter(effect.battlefieldCounter())
-                        .followUp(followUp)
-                        .enterWithCounters(effect.enterWithCounters())
-                        .shuffleAfterSelection(effect.shuffleAfterSelection())
-                        .battlefieldIfChosenBeholdType(effect.battlefieldIfChosenBeholdType()
-                                ? entry.getBeholdChosenSubtype() : null)
-                        .battlefieldIfOpponentControlsMoreLands(effect.battlefieldIfOpponentControlsMoreLands());
-        if (destination == LibrarySearchDestination.BATTLEFIELD_TAPPED_UNDER_TARGET_PLAYER) {
-            params.battlefieldControllerId(entry.getTargetId());
-        }
-        librarySearchSupport.sendLibrarySearchToPlayer(gameData, begun, params.build(), prompt, restricted);
+        LibrarySearchParams params = LibrarySearchParams.builder(controllerId, new ArrayList<>(matchingCards))
+                .remainingCount(count)
+                .reveals(reveals(restricted, destination))
+                .canFailToFind(nothingMatches || restricted || effect.optionalCount())
+                .destination(destination)
+                .topLibraryPosition(effect.topLibraryPosition())
+                .topLibraryCardLimit(topLibraryCardLimit)
+                .limits(limits)
+                .followUp(followUp)
+                .shuffleAfterSelection(shuffles)
+                .onlySelects(onlySelects)
+                .build();
+        librarySearchSupport.sendLibrarySearchToPlayer(gameData, begun, params, prompt, nothingMatches || restricted);
 
         log.info("Game {} - {} searches library for {} card(s) to {} ({} matches)",
                 gameData.id, playerName, count, destination, matchingCards.size());
@@ -352,22 +296,6 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
         return source != null ? source : entry.getSourcePermanentSnapshot();
     }
 
-    private boolean matchesBound(GameData gameData, Card card, Integer boundValue, ManaValueBound bound) {
-        if (boundValue == null) return true;
-        return bound.exact()
-                ? gameData.manaValueOf(card) == boundValue
-                : gameData.manaValueOf(card) <= boundValue;
-    }
-
-    private boolean putsOntoBattlefield(LibrarySearchDestination destination) {
-        return switch (destination) {
-            case BATTLEFIELD, BATTLEFIELD_TAPPED, BATTLEFIELD_ATTACHED_TO_PLAYER,
-                    BATTLEFIELD_ATTACHED_TO_CREATURE, BATTLEFIELD_ATTACHED_TO_PERMANENT,
-                    BATTLEFIELD_UNDER_SEARCHER -> true;
-            default -> false;
-        };
-    }
-
     private int topLibraryCardLimit(int librarySize, int denominator) {
         if (denominator <= 0) {
             return 0;
@@ -394,10 +322,10 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
     }
 
     private String buildPrompt(String desc, LibrarySearchDestination destination,
-                               boolean restricted, int count, boolean requireDifferentNames,
+                               boolean restricted, int count, SearchLimits.Together together,
                                int topLibraryPosition) {
         String remaining = count > 1 ? " (" + count + " remaining)" : "";
-        String distinct = requireDifferentNames ? " with a different name" : "";
+        String distinct = together == SearchLimits.Together.DIFFERENT_NAMES ? " with a different name" : "";
         return switch (destination) {
             case HAND -> "Search your library for a " + desc + distinct
                     + (restricted ? " to reveal and put into your hand" : " to put into your hand")
@@ -421,8 +349,6 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
             case BATTLEFIELD_TAPPED -> count > 1
                     ? "Search your library for a " + desc + " to put onto the battlefield tapped" + remaining + "."
                     : "Search your library for a " + desc + " and put it onto the battlefield tapped.";
-            case BATTLEFIELD_TAPPED_UNDER_TARGET_PLAYER -> "Search your library for a " + desc
-                    + " and put it onto the battlefield tapped under target player's control.";
             default -> count > 1
                     ? "Search your library for a " + desc + " to put onto the battlefield" + remaining + "."
                     : "Search your library for a " + desc + " and put it onto the battlefield.";

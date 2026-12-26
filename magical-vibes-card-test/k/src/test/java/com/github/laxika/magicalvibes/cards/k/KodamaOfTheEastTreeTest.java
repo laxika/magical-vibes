@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.cards.h.HolyStrength;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -62,5 +64,22 @@ class KodamaOfTheEastTreeTest extends BaseCardTest {
                 PendingInteraction.HandCardChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIndices()).containsExactly(0);
+    }
+
+    @Test
+    @DisplayName("An Aura it puts in is attached to a chosen creature and doesn't trigger it again")
+    @CardUsed({HolyStrength.class, Forest.class})
+    void auraPutInByKodamaDoesNotRetriggerIt() {
+        harness.addToBattlefield(player1, new KodamaOfTheEastTree());
+        harness.setHand(player1, List.of(new HolyStrength(), new Forest()));
+        Permanent bears = harness.enterBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
+        harness.handlePermanentChosen(player1, bears.getId());
+
+        assertThat(findPermanent(player1, "Holy Strength").getAttachedTo()).isEqualTo(bears.getId());
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isNull();
     }
 }

@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.SearchLimits;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchOutsideGameForCardToHandEffect;
@@ -58,7 +59,7 @@ public class SearchOutsideGameForCardToHandEffectHandler implements NormalEffect
                 .canFailToFind(search.optional())
                 .remainingCount(1)
                 .destination(search.destination())
-                .filterPredicate(search.filter())
+                .limits(SearchLimits.matching(search.filter()))
                 .shuffleAfterSelection(false)
                 .sourceSideboard(true)
                 .build();

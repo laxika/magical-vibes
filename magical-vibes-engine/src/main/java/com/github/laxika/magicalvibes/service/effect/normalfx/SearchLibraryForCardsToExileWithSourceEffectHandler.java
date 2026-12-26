@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.SearchLimits;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
@@ -93,9 +94,9 @@ public class SearchLibraryForCardsToExileWithSourceEffectHandler implements Norm
                         .remainingCount(maxCount)
                         .canFailToFind(true)
                         .destination(LibrarySearchDestination.EXILE_WITH_SOURCE)
-                        .filterPredicate(filter)
+                        .limits(SearchLimits.matching(filter).together(searchEffect.requireDifferentNames()
+                                ? SearchLimits.Together.DIFFERENT_NAMES : SearchLimits.Together.ANYTHING))
                         .sourcePermanentId(sourcePermanentId)
-                        .requireDifferentNames(searchEffect.requireDifferentNames())
                         .build(),
                 searchEffect.requireDifferentNames()
                         ? "Search your library for up to " + maxCount + " " + desc

@@ -71,7 +71,7 @@ class UntamedWildsTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId()))
                 .containsExactlyInAnyOrderElementsOf(libraryBefore);
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -124,7 +124,7 @@ class UntamedWildsTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId()))
                 .hasSize(libraryBefore - 1)
                 .noneMatch(card -> card.getId().equals(chosenCard.getId()));
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -137,7 +137,7 @@ class UntamedWildsTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
         assertThat(gameLogContains("it is empty")).isTrue();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -150,7 +150,7 @@ class UntamedWildsTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
 
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(chosenCard);
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -176,7 +176,7 @@ class UntamedWildsTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(chosen);
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertInGraveyard(player1, "Untamed Wilds");
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     private void castAndOpenLibrarySearch() {

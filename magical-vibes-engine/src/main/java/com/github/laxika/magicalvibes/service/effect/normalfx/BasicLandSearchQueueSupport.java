@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.LibrarySearchFollowUp;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.SearchLimits;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasAllCardNamesPredicate;
@@ -248,8 +249,8 @@ public class BasicLandSearchQueueSupport {
                                 : enterTapped
                                 ? LibrarySearchDestination.BATTLEFIELD_TAPPED
                                 : LibrarySearchDestination.BATTLEFIELD)
-                        .filterPredicate(new CardAnyOfPredicate(List.of(
-                                queue.filter(), new CardHasAllCardNamesPredicate())))
+                        .limits(SearchLimits.matching(new CardAnyOfPredicate(List.of(
+                                queue.filter(), new CardHasAllCardNamesPredicate()))))
                         .shuffleAfterSelection(!shuffleAfterQueue)
                         .followUp(followUp)
                         .build();

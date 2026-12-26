@@ -68,6 +68,6 @@ public class EachOpponentMaySearchLibraryForCreatureToBattlefieldEffectHandler i
                         new EachOpponentMaySearchLibraryForCreatureToBattlefieldEffect(searchers)),
                 null, entry.getSourcePermanentId());
         searchEntry.setSourcePermanentSnapshot(entry.getSourcePermanentSnapshot());
-        effectResolutionService.resolveEffects(gameData, searchEntry);
+        effectResolutionService.resolveNestedInCurrentResolution(gameData, searchEntry);
     }
 }

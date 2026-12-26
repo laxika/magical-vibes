@@ -87,7 +87,7 @@ class CropRotationTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         harness.assertNotOnBattlefield(player1, "Treetop Village");
         harness.assertInGraveyard(player1, "Treetop Village");
     }
@@ -109,7 +109,7 @@ class CropRotationTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Crop Rotation");
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -127,7 +127,7 @@ class CropRotationTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertInGraveyard(player1, "Treetop Village");
         harness.assertInGraveyard(player1, "Crop Rotation");
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -151,7 +151,7 @@ class CropRotationTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         harness.assertInGraveyard(player1, "Treetop Village");
         harness.assertInGraveyard(player1, "Crop Rotation");
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test

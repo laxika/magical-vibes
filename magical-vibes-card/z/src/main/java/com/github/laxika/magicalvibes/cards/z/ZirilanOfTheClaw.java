@@ -6,12 +6,16 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
+import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
+import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
 
@@ -26,10 +30,11 @@ public class ZirilanOfTheClaw extends Card {
                         new CardAllOfPredicate(List.of(
                                 new CardSubtypePredicate(CardSubtype.DRAGON),
                                 new CardIsPermanentPredicate())),
-                        LibrarySearchDestination.BATTLEFIELD,
-                        false,
-                        true),
-                        new GrantKeywordEffect(Keyword.HASTE, Subjects.searched())),
+                        LibrarySearchDestination.BATTLEFIELD),
+                        new GrantKeywordEffect(Keyword.HASTE, Subjects.returnedThisResolution()),
+                        RegisterDelayedStepTriggerEffect.aboutPutOntoBattlefield(
+                                Triggers.endStep(ActivePlayer.ANY),
+                                new ExileTargetPermanentEffect(Subjects.triggering()))),
                 "{1}{R}{R}, {T}: Search your library for a Dragon permanent card, put that card onto the battlefield, "
                         + "then shuffle. That Dragon gains haste until end of turn. "
                         + "Exile it at the beginning of the next end step."

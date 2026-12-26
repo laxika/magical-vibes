@@ -75,7 +75,6 @@ class QuestForTheHolyRelicTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
-        harness.handlePermanentChosen(player1, creature.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(quest);
         assertThat(quest.getCounterCount(CounterType.QUEST)).isZero();
@@ -163,6 +162,7 @@ class QuestForTheHolyRelicTest extends BaseCardTest {
     void libraryIsShuffledAfterEquipmentIsAttached() {
         Permanent quest = addQuest();
         Permanent creature = addCreatureReady(player1, new StoneworkPuma());
+        addCreatureReady(player1, new StoneworkPuma());
         quest.setCounterCount(CounterType.QUEST, 5);
         harness.setLibrary(player1, List.of(new SpidersilkNet(), new StoneworkPuma()));
         gd.gameLog.clear();
@@ -172,12 +172,12 @@ class QuestForTheHolyRelicTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
 
         assertThat(findPermanent(player1, "Spidersilk Net").getAttachedTo()).isNull();
-        assertThat(gameLogContains("Library is shuffled")).isFalse();
+        assertThat(gameLogContains("shuffles their library")).isFalse();
 
         harness.handlePermanentChosen(player1, creature.getId());
 
         assertThat(findPermanent(player1, "Spidersilk Net").getAttachedTo()).isEqualTo(creature.getId());
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library")).isTrue();
     }
 
     private Permanent addQuest() {

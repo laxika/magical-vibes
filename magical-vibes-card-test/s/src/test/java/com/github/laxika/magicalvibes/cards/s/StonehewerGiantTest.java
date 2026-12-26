@@ -58,7 +58,7 @@ class StonehewerGiantTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Can attach the found Equipment to the Giant itself")
+    @DisplayName("Attaches the found Equipment to the Giant itself, unasked when it is the only creature")
     void attachesToGiantItself() {
         Permanent giant = addCreatureReady(player1, new StonehewerGiant());
         harness.setLibrary(player1, List.of(new ObsidianBattleAxe()));
@@ -68,7 +68,6 @@ class StonehewerGiantTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleCardChosen(player1, 0);
-        harness.handlePermanentChosen(player1, giant.getId());
 
         Permanent equipment = findPermanent(player1, "Obsidian Battle-Axe");
         assertThat(equipment.getAttachedTo()).isEqualTo(giant.getId());
@@ -197,7 +196,6 @@ class StonehewerGiantTest extends BaseCardTest {
         gd.playerBattlefields.get(player1.getId()).remove(giant);
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
-        harness.handlePermanentChosen(player1, creature.getId());
 
         assertThat(findPermanent(player1, "Obsidian Battle-Axe").getAttachedTo())
                 .isEqualTo(creature.getId());
@@ -209,6 +207,7 @@ class StonehewerGiantTest extends BaseCardTest {
     @DisplayName("Protection from artifacts excludes a creature from the mandatory attachment choice")
     void excludesCreaturesThatCannotBeEquipped() {
         Permanent giant = addCreatureReady(player1, new StonehewerGiant());
+        Permanent otherCreature = addCreatureReady(player1, new StonybrookSchoolmaster());
         Permanent protectedCreature = addCreatureReady(player1, new YavimayaScion());
         harness.setLibrary(player1, List.of(new ObsidianBattleAxe()));
         harness.addMana(player1, ManaColor.WHITE, 2);
@@ -225,7 +224,8 @@ class StonehewerGiantTest extends BaseCardTest {
 
         assertThat(findPermanent(player1, "Obsidian Battle-Axe").getAttachedTo())
                 .isEqualTo(giant.getId());
-        assertThat(offeredCreatures).contains(giant.getId()).doesNotContain(protectedCreature.getId());
+        assertThat(offeredCreatures).containsExactlyInAnyOrder(giant.getId(), otherCreature.getId())
+                .doesNotContain(protectedCreature.getId());
     }
 
     @Test
@@ -240,7 +240,6 @@ class StonehewerGiantTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
-        harness.handlePermanentChosen(player1, giant.getId());
 
         assertThat(findPermanent(player1, "Obsidian Battle-Axe").getAttachedTo())
                 .isEqualTo(giant.getId());

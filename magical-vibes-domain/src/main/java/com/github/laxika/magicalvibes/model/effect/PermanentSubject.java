@@ -706,10 +706,10 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
     }
 
     /**
-     * "It", "that land", "those lands" after "search your library for ..., put it onto the battlefield": the
-     * permanents the entry recorded the search as having put onto the battlefield, those still there. Also the card a
-     * look at the top of a library put onto the battlefield ("you may put a creature card from among them onto the
-     * battlefield, then ... that card"), which the entry records as its chosen permanent.
+     * "That card" after "you may put a creature card from among them onto the battlefield, then ...": the card a look at
+     * the top of a library put onto the battlefield, which the entry records as its chosen permanent, or those a search
+     * of a library and other zones put there; those still there. After a library search alone the put step's permanents
+     * are {@link ReturnedThisResolution}.
      */
     record Searched() implements PermanentSubject {
 

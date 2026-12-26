@@ -1,8 +1,12 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.c.Clone;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.cards.m.MeddlingMage;
+import com.github.laxika.magicalvibes.cards.v.VoiceOfAll;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -222,5 +226,80 @@ class DefenseOfTheHeartTest extends BaseCardTest {
         harness.castFromHand(player1, new DefenseOfTheHeart(), "{3}{G}");
         harness.passBothPriorities();
         return gd.playerBattlefields.get(player1.getId()).getFirst();
+    }
+
+    @Test
+    @DisplayName("Two creatures found together that each choose as they enter both get their choice")
+    @CardUsed({MeddlingMage.class, VoiceOfAll.class})
+    void bothFoundCreaturesChooseAsTheyEnter() {
+        castDefense();
+        for (int i = 0; i < 3; i++) {
+            harness.addToBattlefield(player2, new GrizzlyBears());
+        }
+        harness.setLibrary(player1, List.of(new Forest(), new MeddlingMage(), new VoiceOfAll()));
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 0);
+
+        for (int i = 0; i < 2; i++) {
+            PendingInteraction.ColorChoice choice =
+                    gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+            harness.handleListChoice(player1, choice.options().contains("RED") ? "RED" : "Grizzly Bears");
+        }
+
+        assertThat(findPermanent(player1, "Meddling Mage").getChosenName()).isEqualTo("Grizzly Bears");
+        assertThat(findPermanent(player1, "Voice of All").getChosenColor()).isNotNull();
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("A Clone found together with another creature copies one that is already on the battlefield")
+    @CardUsed({Clone.class, LlanowarElves.class})
+    void foundCloneCopiesACreature() {
+        castDefense();
+        for (int i = 0; i < 3; i++) {
+            harness.addToBattlefield(player2, new GrizzlyBears());
+        }
+        harness.setLibrary(player1, List.of(new Forest(), new Clone(), new LlanowarElves()));
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 0);
+        harness.assertNotOnBattlefield(player1, "Clone");
+
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, findPermanent(player2, "Grizzly Bears").getId());
+
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        harness.assertOnBattlefield(player1, "Llanowar Elves");
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("The first card found stays in the library until the search is over, and both creatures enter together")
+    void foundCardsStayInTheLibraryUntilTheSearchIsOver() {
+        castDefense();
+        for (int i = 0; i < 3; i++) {
+            harness.addToBattlefield(player2, new GrizzlyBears());
+        }
+        Card bears = new GrizzlyBears();
+        Card elves = new LlanowarElves();
+        harness.setLibrary(player1, List.of(new Forest(), bears, elves));
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(3).contains(bears);
+        harness.assertNotOnBattlefield(player1, "Grizzly Bears");
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
+                .containsExactly(elves);
+
+        harness.handleCardChosen(player1, 0);
+
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        harness.assertOnBattlefield(player1, "Llanowar Elves");
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
     }
 }

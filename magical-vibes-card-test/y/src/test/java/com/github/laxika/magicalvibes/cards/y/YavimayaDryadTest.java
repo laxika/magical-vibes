@@ -103,7 +103,7 @@ class YavimayaDryadTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest);
         harness.assertNotOnBattlefield(player2, "Forest");
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gameLogContains("shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -120,7 +120,7 @@ class YavimayaDryadTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(otherDryad);
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gameLogContains("shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -135,7 +135,7 @@ class YavimayaDryadTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gameLogContains("shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test

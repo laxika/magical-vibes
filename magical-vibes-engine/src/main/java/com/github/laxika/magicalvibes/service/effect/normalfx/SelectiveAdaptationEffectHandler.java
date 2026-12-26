@@ -92,7 +92,6 @@ public class SelectiveAdaptationEffectHandler implements NormalEffectHandlerBean
                     .canFailToFind(false)
                     .destination(LibrarySearchDestination.HOLD_OUT)
                     .sourceCards(new ArrayList<>(topCards))
-                    .accumulatedCards(List.of())
                     .restToGraveyard(true)
                     .shuffleAfterSelection(false)
                     .followUp(followUp)

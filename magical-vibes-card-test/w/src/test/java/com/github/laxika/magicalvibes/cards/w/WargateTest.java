@@ -245,7 +245,7 @@ class WargateTest extends BaseCardTest {
 
         assertThat(harness.getGameData().playerDecks.get(player1.getId()))
                 .containsExactlyInAnyOrder(creature, land);
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(harness.getGameData().interaction.activeInteraction()).isNull();
         harness.assertInGraveyard(player1, "Wargate");
     }
@@ -267,7 +267,7 @@ class WargateTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         assertThat(harness.getGameData().playerDecks.get(player1.getId())).isEmpty();
         assertThat(harness.getGameData().playerDecks.get(player2.getId())).containsExactly(opposingCard);
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         harness.assertInGraveyard(player1, "Wargate");
     }
 

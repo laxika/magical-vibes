@@ -158,7 +158,7 @@ class TerramorphicExpanseTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(nonbasicLand);
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(opponentsLand);
         harness.assertNotOnBattlefield(player2, "Plains");
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -175,7 +175,7 @@ class TerramorphicExpanseTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(plains, forest);
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.n;
 
+import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 import com.github.laxika.magicalvibes.cards.a.ArchivistOfOghma;
 import com.github.laxika.magicalvibes.cards.b.BrambleweftBehemoth;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -67,7 +68,8 @@ class NissasEncouragementTest extends BaseCardTest {
         // Forest already taken from GY; first library pick is Brambleweft Behemoth.
         var search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
-        assertThat(search.params().filterCardName()).isEqualTo("Brambleweft Behemoth");
+        assertThat(search.params().limits().filter())
+                .isEqualTo(new CardNamedPredicate("Brambleweft Behemoth"));
         harness.assertInHand(player1, "Forest");
         harness.assertNotInGraveyard(player1, "Forest");
 

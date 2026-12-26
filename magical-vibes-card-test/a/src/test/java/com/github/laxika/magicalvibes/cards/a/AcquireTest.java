@@ -38,7 +38,7 @@ class AcquireTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Grafted Wargear");
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(1)
                 .anyMatch(card -> card.getName().equals("Early Frost"));
-        assertThat(gameLogContains(gd.playerIdToName.get(player2.getId()) + "'s library is shuffled.")).isTrue();
+        assertThat(gameLogContains(gd.playerIdToName.get(player2.getId()) + " shuffles their library.")).isTrue();
         harness.assertInGraveyard(player1, "Acquire");
     }
 
@@ -55,7 +55,7 @@ class AcquireTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Grafted Wargear");
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(2)
                 .anyMatch(card -> card.getName().equals("Grafted Wargear"));
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertInGraveyard(player1, "Acquire");
     }
@@ -73,7 +73,7 @@ class AcquireTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Grafted Wargear");
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(1)
                 .anyMatch(card -> card.getName().equals("Early Frost"));
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         harness.assertInGraveyard(player1, "Acquire");
     }
 
@@ -88,7 +88,7 @@ class AcquireTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         harness.assertInGraveyard(player1, "Acquire");
     }
 
@@ -114,7 +114,7 @@ class AcquireTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Grafted Wargear");
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(first);
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains(gd.playerIdToName.get(player2.getId()) + "'s library is shuffled.")).isTrue();
+        assertThat(gameLogContains(gd.playerIdToName.get(player2.getId()) + " shuffles their library.")).isTrue();
         harness.assertInGraveyard(player1, "Acquire");
     }
 

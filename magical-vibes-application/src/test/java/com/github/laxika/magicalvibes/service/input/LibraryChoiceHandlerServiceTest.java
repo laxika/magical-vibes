@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchFollowUp;
@@ -89,7 +88,6 @@ class LibraryChoiceHandlerServiceTest {
     @Mock private ExileService exileService;
     @Mock private PredicateEvaluationService predicateEvaluationService;
     @Mock private com.github.laxika.magicalvibes.service.effect.normalfx.MemoriesReturningEffectHandler memoriesReturningEffectHandler;
-    @Mock private com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport permanentCounterSupport;
     @Mock private com.github.laxika.magicalvibes.service.effect.normalfx.LibrarySearchSupport librarySearchSupport;
     @Mock private com.github.laxika.magicalvibes.service.effect.normalfx.ChosenOpponentSupport chosenOpponentSupport;
 
@@ -117,16 +115,15 @@ class LibraryChoiceHandlerServiceTest {
                 playerInputService, exileService, registry,
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.AttachmentTriggers.class),
                 librarySearchSupport,
+                new LibrarySelectionService(librarySearchSupport, registry, inputCompletionService, gameLogService,
+                        graveyardService, exileService),
                 mock(com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport.class),
                 mock(com.github.laxika.magicalvibes.service.DrawService.class),
-                mock(com.github.laxika.magicalvibes.service.effect.normalfx.AnimationSupport.class),
                 memoriesReturningEffectHandler,
-                mock(com.github.laxika.magicalvibes.service.effect.AmountEvaluationService.class),
                 mock(com.github.laxika.magicalvibes.service.effect.normalfx.BasicLandSearchQueueSupport.class),
                 mock(com.github.laxika.magicalvibes.service.effect.normalfx.GuildFeudSupport.class),
                 mock(com.github.laxika.magicalvibes.service.effect.normalfx.ReturnCardExiledWithSourceToBattlefieldEffectHandler.class),
                 mock(com.github.laxika.magicalvibes.service.effect.normalfx.PutCardExiledWithSourceIntoHandEffectHandler.class),
-                permanentCounterSupport,
                 mock(com.github.laxika.magicalvibes.service.effect.normalfx.ManifestService.class),
                 mock(com.github.laxika.magicalvibes.service.cast.CastingPermissionService.class),
                 chosenOpponentSupport);
@@ -160,6 +157,8 @@ class LibraryChoiceHandlerServiceTest {
                 invocation.<Card>getArgument(0).getSupertypes().contains(CardSupertype.BASIC));
         lenient().when(librarySearchSupport.opponentSearchTopCardsLimit(eq(gd), any(UUID.class)))
                 .thenReturn(Integer.MAX_VALUE);
+        lenient().when(librarySearchSupport.applyOppositionAgentControl(eq(gd), any()))
+                .thenAnswer(invocation -> invocation.getArgument(1));
     }
 
     @Test
@@ -510,24 +509,6 @@ class LibraryChoiceHandlerServiceTest {
 
         verify(exileService).exileCard(gd, player2Id, chosen);
         assertThat(gd.exilePlayPermissionHolders()).containsEntry(chosen.getId(), player1Id);
-    }
-
-    @Test
-    @DisplayName("Puts the requested counter on a card entering from a library")
-    void putsCounterOnLibraryCardEnteringBattlefield() {
-        Card forest = createBasicLand("Forest");
-        gd.playerDecks.get(player1Id).add(forest);
-        LibrarySearchParams params = LibrarySearchParams.builder(player1Id, List.of(forest))
-                .canFailToFind(true)
-                .destination(LibrarySearchDestination.BATTLEFIELD_TAPPED)
-                .battlefieldCounter(CounterType.STUN)
-                .build();
-        gd.interaction.beginInteraction(new PendingInteraction.LibrarySearch(params, "Choose a land", true));
-
-        service.handleLibraryCardChosen(gd, player1, 0);
-
-        verify(permanentCounterSupport).placeCounterOnPermanent(
-                eq(gd), isNull(), any(), eq(CounterType.STUN), eq(1));
     }
 
     @Test

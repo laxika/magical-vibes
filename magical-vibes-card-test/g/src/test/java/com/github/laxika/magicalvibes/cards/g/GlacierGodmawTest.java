@@ -88,7 +88,7 @@ class GlacierGodmawTest extends BaseCardTest {
         assertThat(findPermanent(player1, "Forest").isTapped()).isTrue();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(nonland);
         assertThat(findPermanents(player2, "Forest")).isEmpty();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gqs.getEffectivePower(gd, godmaw)).isEqualTo(7);
         assertThat(gqs.getEffectiveToughness(gd, godmaw)).isEqualTo(7);
         assertThat(gqs.hasKeyword(gd, godmaw, Keyword.VIGILANCE)).isTrue();
@@ -113,7 +113,7 @@ class GlacierGodmawTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -133,7 +133,7 @@ class GlacierGodmawTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(nonland);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gqs.getEffectivePower(gd, godmaw)).isEqualTo(6);
         assertThat(gqs.hasKeyword(gd, godmaw, Keyword.VIGILANCE)).isFalse();
         assertThat(gqs.hasKeyword(gd, godmaw, Keyword.HASTE)).isFalse();

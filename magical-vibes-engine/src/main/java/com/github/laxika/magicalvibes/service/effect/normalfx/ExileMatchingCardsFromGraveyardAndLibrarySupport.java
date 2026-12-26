@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState.ExileMatchingCardsFromGraveyardAndLibraryContext;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
+import com.github.laxika.magicalvibes.model.SearchLimits;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -109,7 +110,7 @@ public class ExileMatchingCardsFromGraveyardAndLibrarySupport {
                         .remainingCount(matchingCards.size())
                         .canFailToFind(true)
                         .destination(LibrarySearchDestination.EXILE_PLAYABLE_ANY_NUMBER)
-                        .filterPredicate(filter)
+                        .limits(SearchLimits.matching(filter))
                         .build(),
                 prompt, true);
         return true;

@@ -17,7 +17,7 @@ public class DredgeTheMire extends Card {
         addSpellEffect(ChooseCardEffect.exactly(Subjects.cardsInGraveyards(Subjects.eachOpponent(),
                 new CardTypePredicate(CardType.CREATURE)), 1, "a creature card in your graveyard")
                 .eachChooses(Subjects.eachOpponent()));
-        addSpellEffect(new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE), false,
-                Subjects.you(), null));
+        addSpellEffect(new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE))
+                .underControlOf(Subjects.you()));
     }
 }

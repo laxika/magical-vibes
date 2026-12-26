@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchFollowUp;
 import com.github.laxika.magicalvibes.model.LibrarySearchFollowUp.CardToGraveyardPick;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
+import com.github.laxika.magicalvibes.model.SearchLimits;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryForCardToHandAndCardToGraveyardEffect;
@@ -85,7 +86,7 @@ public class SearchLibraryForCardToHandAndCardToGraveyardEffectHandler implement
                         .canFailToFind(effect.canFailToFind())
                         .destination(LibrarySearchDestination.HAND)
                         .shuffleAfterSelection(false)
-                        .filterPredicate(filter)
+                        .limits(SearchLimits.matching(filter))
                         .followUp(LibrarySearchFollowUp.forCardToGraveyard(graveyardPick))
                         .build(),
                 prompt, effect.canFailToFind());

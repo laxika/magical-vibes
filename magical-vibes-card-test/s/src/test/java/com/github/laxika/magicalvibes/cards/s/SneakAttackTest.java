@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.d.Disenchant;
 import com.github.laxika.magicalvibes.cards.g.Guma;
+import com.github.laxika.magicalvibes.cards.m.MeddlingMage;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -159,5 +160,25 @@ class SneakAttackTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Guma");
         harness.assertInGraveyard(player1, "Guma");
+    }
+
+    @Test
+    @DisplayName("A creature that chooses as it enters still gains haste and is sacrificed at the end step")
+    @CardUsed({MeddlingMage.class})
+    void creatureThatChoosesAsItEnters() {
+        harness.addToBattlefield(player1, new SneakAttack());
+        harness.setHand(player1, List.of(new MeddlingMage()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
+        harness.handleListChoice(player1, "Grizzly Bears");
+        assertThat(gqs.hasKeyword(gd, findPermanent(player1, "Meddling Mage"), Keyword.HASTE)).isTrue();
+
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Meddling Mage");
     }
 }

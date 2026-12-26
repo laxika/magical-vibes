@@ -130,7 +130,7 @@ class ThunderherdMigrationTest extends BaseCardTest {
                 .anyMatch(permanent -> permanent.getCard().getId().equals(forest.getId()) && permanent.isTapped());
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(dinosaur);
-        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffled"));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffles their library."));
         harness.assertInGraveyard(player1, "Thunderherd Migration");
     }
 
@@ -148,7 +148,7 @@ class ThunderherdMigrationTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest);
-        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffled"));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffles their library."));
         harness.assertInGraveyard(player1, "Thunderherd Migration");
     }
 
@@ -165,6 +165,6 @@ class ThunderherdMigrationTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         harness.assertInGraveyard(player1, "Thunderherd Migration");
-        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffled"));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffles their library."));
     }
 }

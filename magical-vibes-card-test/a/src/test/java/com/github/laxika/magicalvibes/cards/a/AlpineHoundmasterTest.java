@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.SearchLimits;
 import com.github.laxika.magicalvibes.cards.i.IgneousCur;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
@@ -36,7 +37,8 @@ class AlpineHoundmasterTest extends BaseCardTest {
         assertThat(search.params().cards()).extracting(Card::getName)
                 .containsExactlyInAnyOrder("Alpine Watchdog", "Igneous Cur");
         assertThat(search.params().remainingCount()).isEqualTo(2);
-        assertThat(search.params().requireDifferentNames()).isTrue();
+        assertThat(search.params().limits().together())
+                .isEqualTo(SearchLimits.Together.DIFFERENT_NAMES);
 
         harness.getGameService().handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
         harness.getGameService().handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));

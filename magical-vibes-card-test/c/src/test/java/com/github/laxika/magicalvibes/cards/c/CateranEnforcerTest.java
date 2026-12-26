@@ -73,8 +73,8 @@ class CateranEnforcerTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Cateran Kidnappers");
         assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getName)
                 .containsExactlyInAnyOrder("Cateran Kidnappers", "Cackling Witch");
-        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("chooses not to take a card")
-                && entry.plainText().contains("Library is shuffled"));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("chooses not to take a card"));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffles their library."));
     }
 
     @Test

@@ -143,11 +143,11 @@ package com.github.laxika.magicalvibes.model;
  *   <li>{@link #SEARCH}: the number of cards a library search found ({@code SearchLibraryEffect},
  *       {@code SearchTargetLibraryEffect}, {@code IntuitionEffect}, {@code EachPlayerSearchesLibraryEffect}, the
  *       same-name searches of {@code SearchLibraryForSameNameAsEachPermanentEffect}), those cards, the searching player, each one's
- *       {@link StepOutcome#movedCards()} entry naming the zone the search put it in (a hand, a graveyard, exile, or the
- *       library for a search that keeps it there, revealed or not, CR 701.20b); a card put onto the battlefield has no entry
- *       ({@code Subjects.searched()} names the permanent). A search that is prevented, finds nothing or searches an
- *       empty library records nothing found (CR 701.23a, 701.23b); a card Opposition Agent exiled instead is not
- *       found this way.</li>
+ *       {@link StepOutcome#movedCards()} entry naming the zone the search left it in (a hand, a graveyard, exile, or the
+ *       library for a search that keeps it there, revealed or not, CR 701.20b, or whose following step puts it onto the
+ *       battlefield: {@code Subjects.returnedThisResolution()} names the permanent). A search that is prevented, finds
+ *       nothing or searches an empty library records the searching player and nothing found (CR 701.23a, 701.23b); a card
+ *       Opposition Agent exiled instead is not found this way.</li>
  *   <li>{@link #BID}: the high bid once it stands ({@code BidLifeEffect}), nothing, the high bidder: "the high bidder
  *       loses life equal to the high bid" ({@code AmountThisWay(BID)}, {@code playersThisWay(BID)}), "if you win the
  *       bidding" ({@code HappenedThisWay.toAPlayer(BID, SELF)}).</li>

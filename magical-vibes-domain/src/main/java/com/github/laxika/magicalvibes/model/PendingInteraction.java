@@ -1985,20 +1985,10 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     }
 
     /** Choose the destination of a revealed single-card library search. */
-    record LibrarySearchDestinationChoice(UUID playerId, Card card,
-                                          boolean allowBattlefieldTapped) implements PendingInteraction {
-
-        public LibrarySearchDestinationChoice(UUID playerId, Card card) {
-            this(playerId, card, false);
-        }
+    record LibrarySearchDestinationChoice(UUID playerId, Card card) implements PendingInteraction {
 
         /** The exact option strings the handler's prompt offers and its answer parser matches. */
         public static final java.util.List<String> OPTIONS = java.util.List.of("Hand", "Graveyard");
-        public static final java.util.List<String> BATTLEFIELD_OPTIONS = java.util.List.of("Hand", "Battlefield tapped");
-
-        public java.util.List<String> options() {
-            return allowBattlefieldTapped ? BATTLEFIELD_OPTIONS : OPTIONS;
-        }
 
         @Override
         public UUID decidingPlayerId() {
@@ -2007,7 +1997,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
 
         @Override
         public InteractionOptions legalOptions() {
-            return new InteractionOptions.ListPick(options());
+            return new InteractionOptions.ListPick(OPTIONS);
         }
     }
 

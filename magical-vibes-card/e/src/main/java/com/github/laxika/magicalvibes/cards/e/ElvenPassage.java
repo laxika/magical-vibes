@@ -36,7 +36,7 @@ public class ElvenPassage extends Card {
                                 new CanBeholdSubtype(CardSubtype.ELF),
                                 new MayEffect(new BeholdEffect(CardSubtype.ELF), "Behold an Elf?")),
                         new ConditionalEffect(HappenedThisWay.beheld(),
-                                new UntapPermanentsEffect(Subjects.searched()))
+                                new UntapPermanentsEffect(Subjects.returnedThisResolution()))
                 ),
                 "{T}, Pay 1 life, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. You may behold an Elf. If you do, untap that land."
         ));

@@ -100,7 +100,7 @@ class TraverseTheOutlandsTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(findPermanents(player1, "Forest")).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest);
-        assertThat(gameLogContains("shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -156,7 +156,7 @@ class TraverseTheOutlandsTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Forest")).isEmpty();
         assertThat(findPermanents(player1, "Island")).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
-        assertThat(gameLogContains("shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test

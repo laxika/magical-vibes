@@ -1,7 +1,8 @@
 package com.github.laxika.magicalvibes.model.effect;
 
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
+import com.github.laxika.magicalvibes.model.SearchLimits.Together;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.FixedIfTargetPlayerControlsMoreLands;
@@ -13,6 +14,10 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSharesCardTypeWithPermanentsPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSharesCreatureTypeWithPermanentsPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSharesNameWithPermanentsPredicate;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 
 /**
  * Search your library for up to {@code count} cards matching {@code filter} and move them to
@@ -29,31 +34,31 @@ import com.github.laxika.magicalvibes.model.filter.CardSharesNameWithPermanentsP
  * <p>{@code manaValueBound} adds a dynamic mana-value constraint (see {@link ManaValueBound});
  * {@code null} means none. {@code castFromGraveyardCount} overrides {@code count} when the producing
  * spell was cast from a graveyard (flashback) — see Increasing Ambition (1 normally, 2 from a
- * graveyard). {@code requireDifferentNames} (Uncage the Menagerie) excludes cards whose names match
- * an already-chosen pick for the same search.
+ * graveyard).
  *
- * <p>{@code grantHaste}, {@code exileAtEndStep}, and {@code returnToHandAtEndStep} apply to battlefield
- * destinations only: the found permanent gains haste, and/or is exiled or returned to its owner's
- * hand at the beginning of the next end step (Zirilan of the Claw, Nahiri, the Harbinger).
- * {@code animateFound} likewise applies to battlefield destinations only: every permanent the search
- * put onto the battlefield is animated by that {@link AnimatePermanentsEffect} as it enters (Nissa,
- * Worldwaker's "those lands become 4/4 Elemental creatures with trample").
- * {@code battlefieldCounter} optionally puts one counter on each permanent the search puts onto the
- * battlefield, before its enters-the-battlefield triggers are processed.
- * {@code searchPlayer} is the player who searches their own library: {@code you()} by default,
+ * <p>{@code totalManaValueBound} bounds all cards found taken together ("with total mana value 6 or less", Protean
+ * Hulk), {@code null} for no bound, and {@code together} says what they have in common or apart ("with different names",
+ * "that share a land type").
+ *
+ * <p>{@code searchPlayer} is the player who searches their own library: {@code you()} by default,
  * {@code activePlayer()} for Oath of Lieges, {@code controllerOf(target())} for "its controller may search"
  * after a removal, {@code controllerOf(triggering())} for "that creature's controller", and
  * {@code targetPlayer()} (which declares the player target) for "target player searches".
- * {@code shuffleAfterSelection} controls whether the search interaction shuffles immediately after
- * the selected card is moved. Set it to false when a later effect must resolve before the shuffle.
- * {@code battlefieldIfOpponentControlsMoreLands} lets a single selected hand-search card be put
- * onto the battlefield tapped instead when an opponent controls more lands than the searcher.
+ * {@code shuffleAfterSelection} is "then shuffle", after the found cards are moved. Set it to false when a later effect
+ * must resolve before the shuffle.
  * {@code topLibraryFractionDenominator} restricts the search to the top ceiling(size / denominator)
  * cards of the library when positive.
  *
- * <p>The search is a step: it records {@code StepKind.SEARCH}, nothing as it begins and each card it finds as that
- * pick is answered, with the zone the card goes to, so "if you do", "that many", "its mana value" and "that card" are
- * later steps ({@code HappenedThisWay.searched()}, {@code AmountThisWay(SEARCH)}, {@code Subjects.foundThisWay()}). A card
+ * <p>A search whose card is put onto the battlefield is the search and then the ordinary steps {@link #followingSteps}
+ * names, which its handler adds behind it as it begins: the cards found stay in the library until the put step moves
+ * them together, and what the put step put there is {@code Subjects.returnedThisResolution()}. A sentence that does more
+ * afterwards ("that creature gains haste") reads those permanents in the next step; one that puts them there another way
+ * or does something before the shuffle ("with a stun counter on it", "attach it to a creature you control, then
+ * shuffle") is a {@code KEEP_IN_LIBRARY} search and those steps written on the card.
+ *
+ * <p>The search is a step: it records {@code StepKind.SEARCH}, who searches as it begins and then the cards it found,
+ * each with the zone the search leaves it in, so "if you do", "that many", "its mana value" and "that card" are later
+ * steps ({@code HappenedThisWay.searched()}, {@code AmountThisWay(SEARCH)}, {@code Subjects.foundThisWay()}). A card
  * Opposition Agent exiles instead is not found this way (its ruling: such an effect can't see it in exile).
  * {@code REVEAL_ONLY} keeps the found card in the library (revealed when the search states a quality) for a later step
  * to move ("If you reveal a card named X this way, put it onto the battlefield. Otherwise, put that card into your
@@ -70,232 +75,53 @@ public record SearchLibraryEffect(
         CardPredicate filter,
         LibrarySearchDestination destination,
         ManaValueBound manaValueBound,
+        Integer totalManaValueBound,
+        Together together,
         int castFromGraveyardCount,
-        boolean requireDifferentNames,
-        boolean grantHaste,
-        boolean exileAtEndStep,
-        boolean returnToHandAtEndStep,
-        AnimatePermanentsEffect animateFound,
         PlayerSubject searchPlayer,
-        boolean battlefieldIfChosenBeholdType,
         boolean shuffleAfterSelection,
-        CounterType battlefieldCounter,
-        EnterWithCountersEffect enterWithCounters,
         int topLibraryPosition,
-        boolean battlefieldIfOpponentControlsMoreLands,
         int topLibraryFractionDenominator,
         boolean optionalCount,
         boolean continuesPreviousSearch
 ) implements CardEffect {
 
     public SearchLibraryEffect {
-        if (searchPlayer == null) {
-            throw new IllegalArgumentException("SearchLibraryEffect requires a searching player");
-        }
+        Objects.requireNonNull(searchPlayer, "searchPlayer");
+        Objects.requireNonNull(together, "together");
     }
 
-    /**
-     * The same search made by {@code searcher} in their own library ("its controller may search their library",
-     * {@code controllerOf(target())} after a removal step).
-     */
-    public SearchLibraryEffect searchedBy(PlayerSubject searcher) {
-        return new SearchLibraryEffect(count, filter, destination, manaValueBound, castFromGraveyardCount,
-                requireDifferentNames, grantHaste, exileAtEndStep, returnToHandAtEndStep, animateFound,
-                searcher, battlefieldIfChosenBeholdType, shuffleAfterSelection,
-                battlefieldCounter, enterWithCounters, topLibraryPosition,
-                battlefieldIfOpponentControlsMoreLands, topLibraryFractionDenominator, optionalCount,
-                continuesPreviousSearch);
-    }
-
-    /**
-     * The same tutor without its own shuffle, for a multi-part search whose last part shuffles once
-     * (Shard Convergence's "then shuffle" follows all four picks).
-     */
-    public SearchLibraryEffect withoutShuffle() {
-        return new SearchLibraryEffect(count, filter, destination, manaValueBound, castFromGraveyardCount,
-                requireDifferentNames, grantHaste, exileAtEndStep, returnToHandAtEndStep, animateFound,
-                searchPlayer, battlefieldIfChosenBeholdType, false,
-                battlefieldCounter, enterWithCounters, topLibraryPosition,
-                battlefieldIfOpponentControlsMoreLands, topLibraryFractionDenominator, optionalCount,
-                continuesPreviousSearch);
-    }
-
-    public SearchLibraryEffect(DynamicAmount count, CardPredicate filter, LibrarySearchDestination destination,
-                               ManaValueBound manaValueBound, int castFromGraveyardCount,
-                               boolean requireDifferentNames, boolean grantHaste, boolean exileAtEndStep,
-                               boolean returnToHandAtEndStep, AnimatePermanentsEffect animateFound,
-                               PlayerSubject searchPlayer,
-                               boolean battlefieldIfChosenBeholdType, boolean shuffleAfterSelection,
-                               CounterType battlefieldCounter, EnterWithCountersEffect enterWithCounters,
-                               int topLibraryPosition, boolean battlefieldIfOpponentControlsMoreLands,
-                               int topLibraryFractionDenominator, boolean optionalCount) {
-        this(count, filter, destination, manaValueBound, castFromGraveyardCount, requireDifferentNames,
-                grantHaste, exileAtEndStep, returnToHandAtEndStep, animateFound, searchPlayer, battlefieldIfChosenBeholdType, shuffleAfterSelection,
-                battlefieldCounter, enterWithCounters, topLibraryPosition,
-                battlefieldIfOpponentControlsMoreLands, topLibraryFractionDenominator, optionalCount, false);
-    }
-
-    /**
-     * The same tutor, flagged as the second half of one search ("an instant card and/or a sorcery card"):
-     * it still looks through the library again but is not a separate search for "whenever a player
-     * searches their library" triggers.
-     */
-    public SearchLibraryEffect asContinuationOfPreviousSearch() {
-        return new SearchLibraryEffect(count, filter, destination, manaValueBound, castFromGraveyardCount,
-                requireDifferentNames, grantHaste, exileAtEndStep, returnToHandAtEndStep, animateFound,
-                searchPlayer, battlefieldIfChosenBeholdType, shuffleAfterSelection,
-                battlefieldCounter, enterWithCounters, topLibraryPosition,
-                battlefieldIfOpponentControlsMoreLands, topLibraryFractionDenominator, optionalCount, true);
-    }
-
-    public SearchLibraryEffect(DynamicAmount count, CardPredicate filter, LibrarySearchDestination destination,
-                               ManaValueBound manaValueBound, int castFromGraveyardCount,
-                               boolean requireDifferentNames, boolean grantHaste, boolean exileAtEndStep,
-                               boolean returnToHandAtEndStep, AnimatePermanentsEffect animateFound,
-                               PlayerSubject searchPlayer,
-                               boolean battlefieldIfChosenBeholdType, boolean shuffleAfterSelection,
-                               CounterType battlefieldCounter, EnterWithCountersEffect enterWithCounters,
-                               int topLibraryPosition, boolean battlefieldIfOpponentControlsMoreLands,
-                               int topLibraryFractionDenominator) {
-        this(count, filter, destination, manaValueBound, castFromGraveyardCount, requireDifferentNames,
-                grantHaste, exileAtEndStep, returnToHandAtEndStep, animateFound, searchPlayer, battlefieldIfChosenBeholdType, shuffleAfterSelection,
-                battlefieldCounter, enterWithCounters, topLibraryPosition,
-                battlefieldIfOpponentControlsMoreLands, topLibraryFractionDenominator, false);
-    }
-
-    /** Unrestricted search for any number of cards up to the supplied count, without revealing them. */
-    public static SearchLibraryEffect upToCountToHand(DynamicAmount count) {
-        return new SearchLibraryEffect(count, null, LibrarySearchDestination.HAND, null, 1,
-                false, false, false, false, null, Subjects.you(), false,
-                true, null, null, 0, false, 0, true);
-    }
-
-    public SearchLibraryEffect(DynamicAmount count, CardPredicate filter, LibrarySearchDestination destination,
-                               ManaValueBound manaValueBound, int castFromGraveyardCount,
-                               boolean requireDifferentNames, boolean grantHaste, boolean exileAtEndStep,
-                               boolean returnToHandAtEndStep, AnimatePermanentsEffect animateFound,
-                               PlayerSubject searchPlayer,
-                               boolean battlefieldIfChosenBeholdType, boolean shuffleAfterSelection,
-                               CounterType battlefieldCounter, EnterWithCountersEffect enterWithCounters,
-                               int topLibraryPosition, boolean battlefieldIfOpponentControlsMoreLands) {
-        this(count, filter, destination, manaValueBound, castFromGraveyardCount, requireDifferentNames,
-                grantHaste, exileAtEndStep, returnToHandAtEndStep, animateFound, searchPlayer, battlefieldIfChosenBeholdType, shuffleAfterSelection,
-                battlefieldCounter, enterWithCounters, topLibraryPosition,
-                battlefieldIfOpponentControlsMoreLands, 0);
-    }
-
-    public SearchLibraryEffect(DynamicAmount count, CardPredicate filter, LibrarySearchDestination destination,
-                               ManaValueBound manaValueBound, int castFromGraveyardCount,
-                               boolean requireDifferentNames, boolean grantHaste, boolean exileAtEndStep,
-                               boolean returnToHandAtEndStep, AnimatePermanentsEffect animateFound,
-                               PlayerSubject searchPlayer,
-                               boolean battlefieldIfChosenBeholdType, boolean shuffleAfterSelection,
-                               CounterType battlefieldCounter, EnterWithCountersEffect enterWithCounters,
-                               int topLibraryPosition) {
-        this(count, filter, destination, manaValueBound, castFromGraveyardCount, requireDifferentNames,
-                grantHaste, exileAtEndStep, returnToHandAtEndStep, animateFound, searchPlayer, battlefieldIfChosenBeholdType, shuffleAfterSelection,
-                battlefieldCounter, enterWithCounters, topLibraryPosition, false, 0);
-    }
-
-    public SearchLibraryEffect(DynamicAmount count, CardPredicate filter, LibrarySearchDestination destination,
-                               ManaValueBound manaValueBound, int castFromGraveyardCount,
-                               boolean requireDifferentNames, boolean grantHaste, boolean exileAtEndStep,
-                               boolean returnToHandAtEndStep, AnimatePermanentsEffect animateFound,
-                               PlayerSubject searchPlayer,
-                               boolean battlefieldIfChosenBeholdType, boolean shuffleAfterSelection,
-                               CounterType battlefieldCounter) {
-        this(count, filter, destination, manaValueBound, castFromGraveyardCount, requireDifferentNames,
-                grantHaste, exileAtEndStep, returnToHandAtEndStep, animateFound, searchPlayer, battlefieldIfChosenBeholdType, shuffleAfterSelection,
-                battlefieldCounter, null, 0);
-    }
-
-    public SearchLibraryEffect(DynamicAmount count, CardPredicate filter, LibrarySearchDestination destination,
-                               ManaValueBound manaValueBound, int castFromGraveyardCount,
-                               boolean requireDifferentNames, boolean grantHaste, boolean exileAtEndStep,
-                               boolean returnToHandAtEndStep, AnimatePermanentsEffect animateFound,
-                               PlayerSubject searchPlayer,
-                               boolean battlefieldIfChosenBeholdType, boolean shuffleAfterSelection) {
-        this(count, filter, destination, manaValueBound, castFromGraveyardCount, requireDifferentNames,
-                grantHaste, exileAtEndStep, returnToHandAtEndStep, animateFound, searchPlayer, battlefieldIfChosenBeholdType, shuffleAfterSelection, null, null, 0);
-    }
-
-    public SearchLibraryEffect(DynamicAmount count, CardPredicate filter, LibrarySearchDestination destination,
-                               ManaValueBound manaValueBound, int castFromGraveyardCount,
-                               boolean requireDifferentNames, boolean grantHaste, boolean exileAtEndStep,
-                               AnimatePermanentsEffect animateFound) {
-        this(count, filter, destination, manaValueBound, castFromGraveyardCount, requireDifferentNames,
-                grantHaste, exileAtEndStep, false, animateFound, Subjects.you(), false, true,
-                null, null, 0);
-    }
-
-    public SearchLibraryEffect(DynamicAmount count, CardPredicate filter, LibrarySearchDestination destination,
-                               ManaValueBound manaValueBound, int castFromGraveyardCount,
-                               boolean requireDifferentNames, boolean grantHaste, boolean exileAtEndStep,
-                               AnimatePermanentsEffect animateFound, PlayerSubject searchPlayer) {
-        this(count, filter, destination, manaValueBound, castFromGraveyardCount, requireDifferentNames,
-                grantHaste, exileAtEndStep, false, animateFound, searchPlayer, false, true,
-                null, null, 0);
-    }
-
-    public SearchLibraryEffect(DynamicAmount count, CardPredicate filter, LibrarySearchDestination destination,
-                               ManaValueBound manaValueBound, int castFromGraveyardCount,
-                               boolean requireDifferentNames, boolean grantHaste, boolean exileAtEndStep,
-                               AnimatePermanentsEffect animateFound, boolean battlefieldIfChosenBeholdType) {
-        this(count, filter, destination, manaValueBound, castFromGraveyardCount, requireDifferentNames,
-                grantHaste, exileAtEndStep, false, animateFound, Subjects.you(),
-                battlefieldIfChosenBeholdType, true, null, null, 0);
+    /** The controller's search of these cards with a mana-value bound, then a shuffle. */
+    private SearchLibraryEffect(DynamicAmount count, CardPredicate filter, LibrarySearchDestination destination,
+                                ManaValueBound manaValueBound, Together together, int castFromGraveyardCount) {
+        this(count, filter, destination, manaValueBound, null, together, castFromGraveyardCount, Subjects.you(), true,
+                0, 0, false, false);
     }
 
     /** Unrestricted single-card tutor to hand (e.g. Diabolic Tutor). */
     public SearchLibraryEffect() {
-        this(new Fixed(1), null, LibrarySearchDestination.HAND, null, 1, false, false, false, false, null,
-                Subjects.you(), false, true, null, null, 0);
+        this(null);
     }
 
     /** Single card matching {@code filter} to hand (basic land, artifact, creature, …). */
     public SearchLibraryEffect(CardPredicate filter) {
-        this(new Fixed(1), filter, LibrarySearchDestination.HAND, null, 1, false, false, false, false, null,
-                Subjects.you(), false, true, null, null, 0);
+        this(filter, LibrarySearchDestination.HAND);
     }
 
     /** Single card matching {@code filter} to the given destination. */
     public SearchLibraryEffect(CardPredicate filter, LibrarySearchDestination destination) {
-        this(new Fixed(1), filter, destination, null, 1, false, false, false, false, null,
-                Subjects.you(), false, true, null, null, 0);
-    }
-
-    /** Single-card search that may put the selected card onto the battlefield tapped when an opponent controls more lands. */
-    public SearchLibraryEffect(CardPredicate filter, LibrarySearchDestination destination,
-                               boolean battlefieldIfOpponentControlsMoreLands) {
-        this(new Fixed(1), filter, destination, null, 1, false, false, false, false, null,
-                Subjects.you(), false, true, null, null, 0,
-                battlefieldIfOpponentControlsMoreLands);
-    }
-
-    /** Single card matching {@code filter} to the battlefield with one counter on it. */
-    public SearchLibraryEffect(CardPredicate filter, LibrarySearchDestination destination,
-                               CounterType battlefieldCounter) {
-        this(new Fixed(1), filter, destination, null, 1, false, false, false, false, null,
-                Subjects.you(), false, true, battlefieldCounter, null, 0);
-    }
-
-    /** Single card matching {@code filter} to the battlefield with an as-enters counter effect. */
-    public SearchLibraryEffect(CardPredicate filter, LibrarySearchDestination destination,
-                               ManaValueBound manaValueBound, EnterWithCountersEffect enterWithCounters) {
-        this(new Fixed(1), filter, destination, manaValueBound, 1, false, false, false, false, null,
-                Subjects.you(), false, true, null, enterWithCounters, 0);
+        this(new Fixed(1), filter, destination);
     }
 
     /** Up to {@code count} cards matching {@code filter} to the given destination. */
     public SearchLibraryEffect(DynamicAmount count, CardPredicate filter, LibrarySearchDestination destination) {
-        this(count, filter, destination, null, 1, false, false, false, false, null,
-                Subjects.you(), false, true, null, null, 0);
+        this(count, filter, destination, 1);
     }
 
+    /** {@code count} cards, or {@code castFromGraveyardCount} when the spell was cast from a graveyard. */
     public SearchLibraryEffect(DynamicAmount count, CardPredicate filter, LibrarySearchDestination destination,
                                int castFromGraveyardCount) {
-        this(count, filter, destination, null, castFromGraveyardCount, false, false, false, false, null,
-                Subjects.you(), false, true, null, null, 0);
+        this(count, filter, destination, null, Together.ANYTHING, castFromGraveyardCount);
     }
 
     /**
@@ -303,21 +129,19 @@ public record SearchLibraryEffect(
      * graveyard (flashback). A {@code null} filter is an unrestricted tutor (e.g. Increasing Ambition).
      */
     public SearchLibraryEffect(CardPredicate filter, int count, int castFromGraveyardCount) {
-        this(new Fixed(count), filter, LibrarySearchDestination.HAND, null, castFromGraveyardCount, false, false, false, false, null,
-                Subjects.you(), false, true, null, null, 0);
+        this(new Fixed(count), filter, LibrarySearchDestination.HAND, castFromGraveyardCount);
     }
 
     /** Single card matching {@code filter} to the given destination with a dynamic mana-value bound. */
     public SearchLibraryEffect(CardPredicate filter, LibrarySearchDestination destination, ManaValueBound manaValueBound) {
-        this(new Fixed(1), filter, destination, manaValueBound, 1, false, false, false, false, null,
-                Subjects.you(), false, true, null, null, 0);
+        this(new Fixed(1), filter, destination, manaValueBound, Together.ANYTHING, 1);
     }
 
     /** Single card matching {@code filter} with a dynamic mana-value bound and configurable shuffling. */
     public SearchLibraryEffect(CardPredicate filter, LibrarySearchDestination destination,
                                ManaValueBound manaValueBound, boolean shuffleAfterSelection) {
-        this(new Fixed(1), filter, destination, manaValueBound, 1, false, false, false, false, null,
-                Subjects.you(), false, shuffleAfterSelection);
+        this(new Fixed(1), filter, destination, manaValueBound, null, Together.ANYTHING, 1, Subjects.you(),
+                shuffleAfterSelection, 0, 0, false, false);
     }
 
     /**
@@ -326,48 +150,25 @@ public record SearchLibraryEffect(
      */
     public SearchLibraryEffect(DynamicAmount count, CardPredicate filter, LibrarySearchDestination destination,
                                ManaValueBound manaValueBound, boolean requireDifferentNames) {
-        this(count, filter, destination, manaValueBound, 1, requireDifferentNames, false, false, false, null,
-                Subjects.you(), false, true, null, null, 0);
+        this(count, filter, destination, manaValueBound,
+                requireDifferentNames ? Together.DIFFERENT_NAMES : Together.ANYTHING, 1);
     }
 
-    /**
-     * Single card matching {@code filter} onto the battlefield, optionally with haste and/or exiled
-     * at the beginning of the next end step (Zirilan of the Claw).
-     */
-    public SearchLibraryEffect(CardPredicate filter, LibrarySearchDestination destination,
-                               boolean grantHaste, boolean exileAtEndStep) {
-        this(new Fixed(1), filter, destination, null, 1, false, grantHaste, exileAtEndStep, false, null,
-                Subjects.you(), false, true, null, null, 0);
-    }
-
-    /** Single card matching {@code filter} onto the battlefield with haste and a delayed return to hand. */
-    public SearchLibraryEffect(CardPredicate filter, LibrarySearchDestination destination,
-                               boolean grantHaste, boolean exileAtEndStep, boolean returnToHandAtEndStep) {
-        this(new Fixed(1), filter, destination, null, 1, false, grantHaste, exileAtEndStep,
-                returnToHandAtEndStep, null, Subjects.you(), false, true, null, null, 0);
-    }
-
-    /**
-     * Up to {@code count} cards matching {@code filter} onto the battlefield, each animated by
-     * {@code animateFound} as it enters (Nissa, Worldwaker).
-     */
-    public SearchLibraryEffect(DynamicAmount count, CardPredicate filter, AnimatePermanentsEffect animateFound) {
-        this(count, filter, LibrarySearchDestination.BATTLEFIELD, null, 1, false, false, false, false, animateFound,
-                Subjects.you(), false, true, null, null, 0);
-    }
-
-    /** Single-card search using the specified player as the library owner. */
+    /** Up to {@code count} cards searched for by {@code searchPlayer} in their own library. */
     public SearchLibraryEffect(DynamicAmount count, CardPredicate filter, LibrarySearchDestination destination,
                                PlayerSubject searchPlayer) {
-        this(count, filter, destination, null, 1, false, false, false, false, null, searchPlayer, false, true,
-                null, null, 0);
+        this(count, filter, destination, null, null, Together.ANYTHING, 1, searchPlayer, true, 0, 0, false, false);
     }
 
-    /** Up to {@code count} matching cards to the battlefield tapped, only after this source was sacrificed. */
+    /** Unrestricted search for any number of cards up to the supplied count, without revealing them. */
+    public static SearchLibraryEffect upToCountToHand(DynamicAmount count) {
+        return new SearchLibraryEffect(count, null, LibrarySearchDestination.HAND, null, null, Together.ANYTHING, 1,
+                Subjects.you(), true, 0, 0, true, false);
+    }
+
     /** Unrestricted single-card tutor that leaves the library shuffle to a later effect. */
     public static SearchLibraryEffect withDeferredShuffle() {
-        return new SearchLibraryEffect(new Fixed(1), null, LibrarySearchDestination.HAND, null, 1,
-                false, false, false, false, null, Subjects.you(), false, false, null, null, 0);
+        return new SearchLibraryEffect().withoutShuffle();
     }
 
     /** Single-card search that shuffles, then places the selected card at a fixed position from the top. */
@@ -375,27 +176,93 @@ public record SearchLibraryEffect(
         if (position < 0) {
             throw new IllegalArgumentException("Library position cannot be negative");
         }
-        return new SearchLibraryEffect(new Fixed(1), filter, LibrarySearchDestination.TOP_OF_LIBRARY, null, 1,
-                false, false, false, false, null, Subjects.you(), false, true,
-                null, null, position);
+        return new SearchLibraryEffect(new Fixed(1), filter, LibrarySearchDestination.TOP_OF_LIBRARY, null, null,
+                Together.ANYTHING, 1, Subjects.you(), true, position, 0, false, false);
     }
 
     /** Single-card unrestricted search limited to the top third of the library. */
     public static SearchLibraryEffect topThirdOfLibraryToHand() {
-        return new SearchLibraryEffect(new Fixed(1), null, LibrarySearchDestination.HAND, null, 1,
-                false, false, false, false, null, Subjects.you(), false, true,
-                null, null, 0, false, 3);
+        return new SearchLibraryEffect(new Fixed(1), null, LibrarySearchDestination.HAND, null, null,
+                Together.ANYTHING, 1, Subjects.you(), true, 0, 3, false, false);
     }
 
     /**
-     * The player target of "target player searches" and the battlefield-under-target-player destination, else the
-     * permanent target a filter reads ("cards with the same name as target creature", Pack Hunt): only a target
-     * subject declares it, so declaration and the bound filter can't disagree; the card's target filter narrows it.
+     * The same search made by {@code searcher} in their own library ("its controller may search their library",
+     * {@code controllerOf(target())} after a removal step).
+     */
+    public SearchLibraryEffect searchedBy(PlayerSubject searcher) {
+        return new SearchLibraryEffect(count, filter, destination, manaValueBound, totalManaValueBound, together,
+                castFromGraveyardCount, searcher, shuffleAfterSelection, topLibraryPosition,
+                topLibraryFractionDenominator, optionalCount, continuesPreviousSearch);
+    }
+
+    /**
+     * The same tutor without its own shuffle, for a multi-part search whose last part shuffles once
+     * (Shard Convergence's "then shuffle" follows all four picks), or one whose shuffle follows other steps.
+     */
+    public SearchLibraryEffect withoutShuffle() {
+        return new SearchLibraryEffect(count, filter, destination, manaValueBound, totalManaValueBound, together,
+                castFromGraveyardCount, searchPlayer, false, topLibraryPosition, topLibraryFractionDenominator,
+                optionalCount, continuesPreviousSearch);
+    }
+
+    /** The same search for cards that share a land type ("up to two basic land cards that share a land type"). */
+    public SearchLibraryEffect sharingLandType() {
+        return new SearchLibraryEffect(count, filter, destination, manaValueBound, totalManaValueBound,
+                Together.SHARED_LAND_TYPE, castFromGraveyardCount, searchPlayer, shuffleAfterSelection,
+                topLibraryPosition, topLibraryFractionDenominator, optionalCount, continuesPreviousSearch);
+    }
+
+    /** The same search for cards with total mana value {@code totalManaValue} or less. */
+    public SearchLibraryEffect withTotalManaValueAtMost(int totalManaValue) {
+        return new SearchLibraryEffect(count, filter, destination, manaValueBound, totalManaValue, together,
+                castFromGraveyardCount, searchPlayer, shuffleAfterSelection, topLibraryPosition,
+                topLibraryFractionDenominator, optionalCount, continuesPreviousSearch);
+    }
+
+    /**
+     * The same tutor, flagged as the second half of one search ("an instant card and/or a sorcery card"):
+     * it still looks through the library again but is not a separate search for "whenever a player
+     * searches their library" triggers.
+     */
+    public SearchLibraryEffect asContinuationOfPreviousSearch() {
+        return new SearchLibraryEffect(count, filter, destination, manaValueBound, totalManaValueBound, together,
+                castFromGraveyardCount, searchPlayer, shuffleAfterSelection, topLibraryPosition,
+                topLibraryFractionDenominator, optionalCount, true);
+    }
+
+    /**
+     * The steps that follow this search and move what it found: for a card put onto the battlefield, the put step under
+     * the searcher's control, then their shuffle. None for the other destinations, whose cards move as they are found.
+     */
+    public List<CardEffect> followingSteps() {
+        boolean tapped = destination == LibrarySearchDestination.BATTLEFIELD_TAPPED;
+        if (!tapped && destination != LibrarySearchDestination.BATTLEFIELD) {
+            return List.of();
+        }
+        List<CardEffect> steps = new ArrayList<>();
+        PutCardsOntoBattlefieldEffect put = new PutCardsOntoBattlefieldEffect(Subjects.foundThisWay(), tapped);
+        if (searchPlayer instanceof PlayerSubject.You) {
+            steps.add(put);
+        } else {
+            // The searcher puts the card there and shuffles, whoever the subject would name by then (CR 608.2h).
+            steps.add(put.underControlOf(Subjects.playersThisWay(StepKind.SEARCH)));
+        }
+        if (shuffleAfterSelection) {
+            steps.add(new ShuffleLibraryEffect(searchPlayer instanceof PlayerSubject.You
+                    ? Subjects.you() : Subjects.playersThisWay(StepKind.SEARCH)));
+        }
+        return List.copyOf(steps);
+    }
+
+    /**
+     * The player target of "target player searches", else the permanent target a filter reads ("cards with the same
+     * name as target creature", Pack Hunt): only a target subject declares it, so declaration and the bound filter
+     * can't disagree; the card's target filter narrows it.
      */
     @Override
     public TargetSpec targetSpec() {
-        if (destination == LibrarySearchDestination.BATTLEFIELD_TAPPED_UNDER_TARGET_PLAYER
-                || searchPlayer.declaresTarget()) {
+        if (searchPlayer.declaresTarget()) {
             return TargetSpec.benign(TargetPredicates.player());
         }
         if (readsTargetPermanent(filter)) {

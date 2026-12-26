@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.SearchLimits;
 import com.github.laxika.magicalvibes.cards.b.BalambTRexaur;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GongagaReactorTown;
@@ -35,7 +36,8 @@ class ReachTheHorizonTest extends BaseCardTest {
         assertThat(search).isNotNull();
         assertThat(search.params().remainingCount()).isEqualTo(2);
         assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.BATTLEFIELD_TAPPED);
-        assertThat(search.params().requireDifferentNames()).isTrue();
+        assertThat(search.params().limits().together())
+                .isEqualTo(SearchLimits.Together.DIFFERENT_NAMES);
         assertThat(search.params().cards())
                 .extracting(Card::getName)
                 .containsExactlyInAnyOrder("Forest", "Plains", "Town One");

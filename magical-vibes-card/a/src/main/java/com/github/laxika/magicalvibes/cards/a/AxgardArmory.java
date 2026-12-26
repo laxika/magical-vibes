@@ -7,12 +7,10 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 
 import java.util.List;
@@ -39,20 +37,7 @@ public class AxgardArmory extends Card {
     }
 
     private static SearchLibraryEffect searchForSubtypeWithoutShuffling(CardSubtype subtype) {
-        return new SearchLibraryEffect(
-                new Fixed(1),
-                new CardSubtypePredicate(subtype),
-                LibrarySearchDestination.HAND,
-                null,
-                1,
-                false,
-                false,
-                false,
-                false,
-                null,
-                Subjects.you(),
-                false,
-                false
-        );
+        return new SearchLibraryEffect(new CardSubtypePredicate(subtype), LibrarySearchDestination.HAND)
+                .withoutShuffle();
     }
 }

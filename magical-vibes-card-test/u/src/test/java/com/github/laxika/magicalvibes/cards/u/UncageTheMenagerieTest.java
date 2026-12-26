@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.u;
 
+import com.github.laxika.magicalvibes.model.SearchLimits;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.a.AmbushViper;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -40,7 +41,8 @@ class UncageTheMenagerieTest extends BaseCardTest {
         assertThat(offeredNames(gd)).containsExactlyInAnyOrder("Grizzly Bears", "Ambush Viper", "Runeclaw Bear");
         assertThat(activeSearch().params().destination()).isEqualTo(LibrarySearchDestination.HAND);
         assertThat(activeSearch().params().remainingCount()).isEqualTo(2);
-        assertThat(activeSearch().params().requireDifferentNames()).isTrue();
+        assertThat(activeSearch().params().limits().together())
+                .isEqualTo(SearchLimits.Together.DIFFERENT_NAMES);
     }
 
     @Test

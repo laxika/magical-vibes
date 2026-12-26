@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -73,6 +74,7 @@ class SearchTargetLibraryEffectHandlerTest {
         LibrarySearchSupport support = new LibrarySearchSupport(gameLogService,
                 InteractionRegistryTestSupport.registryFor(sessionManager, cardViewFactory, gameLogService),
                 gameQueryService);
+        ReflectionTestUtils.setField(support, "predicateEvaluationService", predicateEvaluationService);
         player1Id = UUID.randomUUID();
         player2Id = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", player1Id, "Player1");
@@ -92,7 +94,7 @@ class SearchTargetLibraryEffectHandlerTest {
         lenient().when(subjectResolutionService.bindCardSubjects(any(), any(), any(), any()))
                 .thenAnswer(invocation -> invocation.getArgument(3));
         handler = new SearchTargetLibraryEffectHandler(gameLogService, support, amountEvaluationService,
-                predicateEvaluationService, subjectResolutionService);
+                subjectResolutionService);
     }
 
     private static Card card(String name) {
@@ -152,7 +154,7 @@ class SearchTargetLibraryEffectHandlerTest {
                 LibrarySearchDestination.HAND, true);
         StackEntry entry = entryFor(effect);
         when(subjectResolutionService.player(gd, entry, effect, effect.libraryOwner())).thenReturn(player2Id);
-        when(predicateEvaluationService.matchesCardPredicate(eq(named), eq(filter), isNull(), eq(gd)))
+        when(predicateEvaluationService.matchesCardPredicate(eq(named), eq(filter), isNull(), eq(gd), eq(player2Id)))
                 .thenReturn(true);
 
         handler.resolve(gd, entry, effect);
@@ -175,9 +177,10 @@ class SearchTargetLibraryEffectHandlerTest {
         StackEntry entry = entryFor(effect);
         when(subjectResolutionService.player(gd, entry, effect, effect.libraryOwner())).thenReturn(player2Id);
         when(subjectResolutionService.bindCardSubjects(gd, entry, effect, unbound)).thenReturn(bound);
-        when(predicateEvaluationService.matchesCardPredicate(eq(match), eq(bound), isNull(), eq(gd))).thenReturn(true);
-        when(predicateEvaluationService.matchesCardPredicate(eq(other), eq(bound), isNull(), eq(gd))).thenReturn(false);
+        when(predicateEvaluationService.matchesCardPredicate(eq(match), eq(bound), isNull(), eq(gd), eq(player2Id))).thenReturn(true);
+        when(predicateEvaluationService.matchesCardPredicate(eq(other), eq(bound), isNull(), eq(gd), eq(player2Id))).thenReturn(false);
 
+        entry.setResolvingEffectIndex(0);
         handler.resolve(gd, entry, effect);
 
         var search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);

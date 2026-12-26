@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
+import com.github.laxika.magicalvibes.model.SearchLimits;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
@@ -13,12 +14,10 @@ import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.SearchTargetLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
-import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
-import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -41,7 +40,6 @@ public class SearchTargetLibraryEffectHandler implements NormalEffectHandlerBean
     private final GameLogService gameLogService;
     private final LibrarySearchSupport librarySearchSupport;
     private final AmountEvaluationService amountEvaluationService;
-    private final PredicateEvaluationService predicateEvaluationService;
     private final SubjectResolutionService subjectResolutionService;
 
     @Override
@@ -53,11 +51,20 @@ public class SearchTargetLibraryEffectHandler implements NormalEffectHandlerBean
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         SearchTargetLibraryEffect e = (SearchTargetLibraryEffect) effect;
         entry.recordStep(StepKind.SEARCH, StepOutcome.NONE);
+        // With steps behind it the search only selects: they move the cards, and the shuffle is one of them, which
+        // happens whatever the search finds and when it is prevented.
+        List<CardEffect> followingSteps = e.followingSteps();
+        boolean onlySelects = !followingSteps.isEmpty();
+        boolean shuffles = !onlySelects;
+        String shuffled = shuffles ? " Library is shuffled." : "";
         UUID targetPlayerId = subjectResolutionService.player(gameData, entry, e, e.libraryOwner());
         if (targetPlayerId == null) {
             return;
         }
         UUID controllerId = entry.getControllerId();
+        if (onlySelects) {
+            entry.spliceSequenceSteps(entry.getResolvingEffectIndex(), followingSteps, false);
+        }
         // A searcher other than you is the library's owner (the effect allows no other subject).
         UUID searcherId = e.searchPlayer() instanceof PlayerSubject.You ? controllerId : targetPlayerId;
         String searcherName = gameData.playerIdToName.get(searcherId);
@@ -67,29 +74,29 @@ public class SearchTargetLibraryEffectHandler implements NormalEffectHandlerBean
         // separate instruction that still does — and the library that shuffles is the one that was
         // to be searched, not the searcher's own.
         LibrarySearchSupport.BegunSearch begun =
-                librarySearchSupport.beginSearch(gameData, searcherId, targetPlayerId, true);
+                librarySearchSupport.beginSearch(gameData, searcherId, targetPlayerId, shuffles);
         if (begun == null) {
-            gameLogService.append(gameData, GameLog.text(targetName + "'s library is shuffled."));
+            if (shuffles) {
+                gameLogService.append(gameData, GameLog.text(targetName + "'s library is shuffled."));
+            }
             return;
         }
 
         List<Card> deck = gameData.playerDecks.get(targetPlayerId);
         if (deck == null || deck.isEmpty()) {
-            librarySearchSupport.endSearch(gameData, begun, true, searcherName + " searches " + targetName
-                    + "'s library but it is empty. Library is shuffled.");
+            librarySearchSupport.endSearch(gameData, begun, shuffles, searcherName + " searches " + targetName
+                    + "'s library but it is empty." + shuffled);
             return;
         }
 
         // "A card with the same name" as a target permanent or a card a step moved, read as the search begins.
         CardPredicate filter = subjectResolutionService.bindCardSubjects(gameData, entry, e, e.filter());
-        List<Card> candidates = filter == null
-                ? new ArrayList<>(begun.searchableCards(gameData))
-                : new ArrayList<>(begun.searchableCards(gameData).stream()
-                        .filter(card -> predicateEvaluationService.matchesCardPredicate(card, filter, null, gameData))
-                        .toList());
+        SearchLimits limits = SearchLimits.matching(filter);
+        List<Card> candidates = new ArrayList<>(librarySearchSupport.stillFindable(
+                gameData, limits, begun.searchableCards(gameData), List.of(), targetPlayerId));
         if (candidates.isEmpty()) {
-            librarySearchSupport.endSearch(gameData, begun, true, searcherName + " searches " + targetName
-                    + "'s library but finds no matching cards. Library is shuffled.");
+            librarySearchSupport.endSearch(gameData, begun, shuffles, searcherName + " searches " + targetName
+                    + "'s library but finds no matching cards." + shuffled);
             return;
         }
 
@@ -98,8 +105,8 @@ public class SearchTargetLibraryEffectHandler implements NormalEffectHandlerBean
         if (count <= 0) {
             // "up to X" with X == 0 (e.g. Nightmare Incursion with no Swamps): nothing is found,
             // but the targeted player still shuffles.
-            librarySearchSupport.endSearch(gameData, begun, true, searcherName + " searches " + targetName
-                    + "'s library for no cards. Library is shuffled.");
+            librarySearchSupport.endSearch(gameData, begun, shuffles, searcherName + " searches " + targetName
+                    + "'s library for no cards." + shuffled);
             return;
         }
 
@@ -109,10 +116,9 @@ public class SearchTargetLibraryEffectHandler implements NormalEffectHandlerBean
                 .remainingCount(count)
                 .canFailToFind(e.canFailToFind())
                 .destination(e.destination())
-                .filterPredicate(filter);
-        if (filter instanceof CardNamedPredicate named) {
-            params.filterCardName(named.cardName());
-        }
+                .limits(limits)
+                .shuffleAfterSelection(shuffles)
+                .onlySelects(onlySelects);
         if (grantsPlayPermission(e.destination())) {
             // Grinning Totem reads the source card back out of the params when it makes
             // its delayed ability for the card left unplayed.

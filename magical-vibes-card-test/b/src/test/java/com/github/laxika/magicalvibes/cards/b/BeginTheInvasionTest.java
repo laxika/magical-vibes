@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.SearchLimits;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.d.DoublingSeason;
 import com.github.laxika.magicalvibes.cards.i.InvasionOfMoag;
@@ -38,7 +39,8 @@ class BeginTheInvasionTest extends BaseCardTest {
         PendingInteraction.LibrarySearch search = activeSearch();
         assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.BATTLEFIELD);
         assertThat(search.params().remainingCount()).isEqualTo(2);
-        assertThat(search.params().requireDifferentNames()).isTrue();
+        assertThat(search.params().limits().together())
+                .isEqualTo(SearchLimits.Together.DIFFERENT_NAMES);
         assertThat(search.params().cards()).containsExactly(firstBattle, duplicateBattle, secondBattle);
     }
 

@@ -146,8 +146,6 @@ class PlayerTextArchTest {
             entry("ExileFoundCards#cardNames", UNHIDDEN_CARD),
             entry("RippleFreeCastGroup#cardName", UNHIDDEN_CARD),
             entry("ToHandPick#cardName", SEARCHED_NAME),
-            entry("LibrarySearchParams#filterCardName", SEARCHED_NAME),
-            entry("LibrarySearchParams#excludedCardNames", SEARCHED_NAME),
             entry("SameNamePickQueue#names", SEARCHED_NAME),
             entry("LegendRule#cardName", "a name from GameQueryService.getEffectiveName, which a face-down permanent "
                     + "doesn't have (CR 708.2)"),

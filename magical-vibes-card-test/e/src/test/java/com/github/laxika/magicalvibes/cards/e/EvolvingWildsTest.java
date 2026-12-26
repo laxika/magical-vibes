@@ -160,7 +160,7 @@ class EvolvingWildsTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId()))
                 .containsExactlyInAnyOrder(nonbasicLand, creature, forest);
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("Library is shuffled."));
+                .anyMatch(entry -> entry.contains("shuffles their library."));
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
@@ -197,7 +197,7 @@ class EvolvingWildsTest extends BaseCardTest {
         GameData gd = harness.getGameData();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrderElementsOf(cards);
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("Library is shuffled."));
+                .anyMatch(entry -> entry.contains("shuffles their library."));
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();

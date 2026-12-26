@@ -101,7 +101,7 @@ class CateranSlaverTest extends BaseCardTest {
                 .extracting(Card::getName)
                 .containsExactlyInAnyOrder("Cateran Enforcer", "Ceremonial Guard");
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test

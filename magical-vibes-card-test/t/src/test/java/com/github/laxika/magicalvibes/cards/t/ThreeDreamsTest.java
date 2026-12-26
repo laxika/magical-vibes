@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.SearchLimits;
 import com.github.laxika.magicalvibes.cards.b.BorosRecruit;
 import com.github.laxika.magicalvibes.cards.d.DreamLeash;
 import com.github.laxika.magicalvibes.cards.f.FistsOfIronwood;
@@ -31,7 +32,8 @@ class ThreeDreamsTest extends BaseCardTest {
         assertThat(search.params().cards()).hasSize(4);
         assertThat(search.params().cards()).allMatch(Card::isAura);
         assertThat(search.params().remainingCount()).isEqualTo(3);
-        assertThat(search.params().requireDifferentNames()).isTrue();
+        assertThat(search.params().limits().together())
+                .isEqualTo(SearchLimits.Together.DIFFERENT_NAMES);
         assertThat(search.params().reveals()).isTrue();
     }
 

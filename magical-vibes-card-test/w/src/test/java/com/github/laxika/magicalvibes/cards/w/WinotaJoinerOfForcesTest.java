@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.w;
 
 import com.github.laxika.magicalvibes.cards.a.AmoeboidChangeling;
 import com.github.laxika.magicalvibes.cards.c.CheckpointOfficer;
+import com.github.laxika.magicalvibes.cards.m.MeddlingMage;
 import com.github.laxika.magicalvibes.cards.m.MosscoatGoriak;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -251,6 +252,29 @@ class WinotaJoinerOfForcesTest extends BaseCardTest {
             assertThat(gd.interaction.isAwaitingInput()).isFalse();
             assertThat(gd.playerDecks.get(player1.getId())).containsExactly(human);
             assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
+        });
+    }
+
+    @Test
+    @DisplayName("A Human that chooses as it enters is tapped, attacking and indestructible after its choice")
+    @CardUsed({MeddlingMage.class})
+    void humanThatChoosesAsItEntersIsAttacking() {
+        addCreatureReady(player1, new WinotaJoinerOfForces());
+        addCreatureReady(player1, new GrizzlyBears());
+        MeddlingMage human = new MeddlingMage();
+        harness.setLibrary(player1, List.of(human, new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears(),
+                new GrizzlyBears(), new GrizzlyBears()));
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(List.of(1));
+            resolveAllTriggers();
+            harness.handleMultipleCardsChosen(player1, List.of(human.getId()));
+            harness.handleListChoice(player1, "Grizzly Bears");
+
+            Permanent mage = findPermanent(player1, "Meddling Mage");
+            assertThat(mage.isTapped()).isTrue();
+            assertThat(mage.isAttacking()).isTrue();
+            assertThat(gqs.hasKeyword(gd, mage, Keyword.INDESTRUCTIBLE)).isTrue();
         });
     }
 }

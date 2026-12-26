@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.l.LightningSerpent;
 import com.github.laxika.magicalvibes.cards.p.PorcelainLegionnaire;
 import com.github.laxika.magicalvibes.cards.r.ReaperKing;
 import com.github.laxika.magicalvibes.cards.v.VenerableMonk;
+import com.github.laxika.magicalvibes.cards.v.VoiceOfAll;
 import com.github.laxika.magicalvibes.cards.w.WheelOfSunAndMoon;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -250,5 +251,21 @@ class FlashTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Porcelain Legionnaire");
         harness.assertLife(player1, 20);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("A creature that chooses as it enters is sacrificed after its choice unless its reduced cost is paid")
+    @CardUsed({VoiceOfAll.class})
+    void creatureThatChoosesAsItEntersIsSacrificedUnlessPaid() {
+        harness.setHand(player1, List.of(new Flash(), new VoiceOfAll()));
+        castFlash();
+        harness.handleCardChosen(player1, 0);
+        harness.handleListChoice(player1, "RED");
+        harness.assertOnBattlefield(player1, "Voice of All");
+
+        harness.handleMayAbilityChosen(player1, false);
+
+        harness.assertNotOnBattlefield(player1, "Voice of All");
+        harness.assertInGraveyard(player1, "Voice of All");
     }
 }

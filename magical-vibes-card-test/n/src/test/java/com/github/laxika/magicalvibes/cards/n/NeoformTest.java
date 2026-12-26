@@ -2,12 +2,16 @@ package com.github.laxika.magicalvibes.cards.n;
 
 import com.github.laxika.magicalvibes.cards.b.Banehound;
 import com.github.laxika.magicalvibes.cards.c.CharityExtractor;
+import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.cards.m.MeddlingMage;
 import com.github.laxika.magicalvibes.cards.p.Prismite;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -129,5 +133,24 @@ class NeoformTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Neoform()));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);
+    }
+
+    @Test
+    @DisplayName("A creature that chooses as it enters still enters with the additional counter")
+    @CardUsed({MeddlingMage.class, LlanowarElves.class, Forest.class})
+    void creatureThatChoosesAsItEntersHasTheCounter() {
+        Permanent elves = addCreatureReady(player1, new LlanowarElves());
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.forceActivePlayer(player1);
+        harness.setHand(player1, List.of(new Neoform()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.setLibrary(player1, List.of(new MeddlingMage(), new Forest()));
+        harness.castSorceryWithSacrifice(player1, 0, elves.getId());
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        harness.handleListChoice(player1, "Grizzly Bears");
+
+        assertThat(findPermanent(player1, "Meddling Mage").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 }

@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.amount.CardsInLibrary;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
@@ -62,9 +63,10 @@ public class NissaWorldwaker extends Card {
                         new CardAllOfPredicate(List.of(
                                 new CardSupertypePredicate(CardSupertype.BASIC),
                                 new CardTypePredicate(CardType.LAND))),
+                        LibrarySearchDestination.BATTLEFIELD),
                         new AnimatePermanentsEffect(4, 4, List.of(CardSubtype.ELEMENTAL),
                                 Set.of(Keyword.TRAMPLE), null, Set.of(),
-                                Subjects.permanentsYouControl(), Duration.PERMANENT))),
+                                Subjects.returnedThisResolution(), Duration.PERMANENT)),
                 "−7: Search your library for any number of basic land cards, put them onto the "
                         + "battlefield, then shuffle. Those lands become 4/4 Elemental creatures "
                         + "with trample. They're still lands."

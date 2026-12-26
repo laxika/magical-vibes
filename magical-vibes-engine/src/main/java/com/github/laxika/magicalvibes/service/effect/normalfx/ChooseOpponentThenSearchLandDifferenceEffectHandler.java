@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchFollowUp;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.SearchLimits;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOpponentThenSearchLandDifferenceEffect;
@@ -124,7 +125,7 @@ public class ChooseOpponentThenSearchLandDifferenceEffectHandler implements Norm
                         .destination(LibrarySearchDestination.BATTLEFIELD_TAPPED)
                         .shuffleAfterSelection(difference == 1)
                         .followUp(followUp)
-                        .filterPredicate(new CardSubtypePredicate(subtype))
+                        .limits(SearchLimits.matching(new CardSubtypePredicate(subtype)))
                         .build(),
                 sourceCardName + " — search your library for a " + subtype.getDisplayName()
                         + " card to put onto the battlefield tapped.",

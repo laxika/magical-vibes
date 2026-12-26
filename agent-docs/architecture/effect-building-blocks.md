@@ -241,6 +241,11 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
 - A library search begins at `LibrarySearchSupport.beginSearch` (a later part of one search: `continueSearch`, CR 701.23h; a "may
   search": `maySearch`, then `chooseToSearch`), which checks prevention, records it once and fixes Aven Mindcensor's top N (kept on the resolving `StackEntry` for the later
   parts); it then ends with `endSearch` or presents with the `BegunSearch` send. Finding nothing is still a search (CR 701.23a).
+  What a search can find, and which cards together, is its `SearchLimits`; the first offer, each later one and an Opposition
+  Agent's player all ask `LibrarySearchSupport.stillFindable`.
+- A search that puts cards onto the battlefield only selects (`LibrarySearchParams.onlySelects`, `LibrarySelectionService`): the found
+  cards stay in the library until the last pick, are recorded once as the SEARCH step, and the steps
+  `SearchLibraryEffect.followingSteps()` adds as the search begins (a put step, then the shuffle) move them together.
 - A choice one ability makes for its linked ability to read ("the chosen creature", "the creature put onto the battlefield with
   this") is `Permanent.setLinkedChoice` / `getLinkedChoice`, kept per `LinkedChoice` pair and `LinkedScope` (copy effect, gain
   link), so a pair never reads another pair's choice, a copy only its own (CR 607.1, 707.7) and a gained ability only its gain's
@@ -754,7 +759,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   deck's cards as REVEAL, still in it (command zone, CR 901.4; `SubjectResolutionService` locates them there); then
   `ChooseCardEffect`, `PutCardsIntoLibraryEffect` (back into the planar deck), `PlaneswalkEffect.to` / `.toWithoutDeparting` and
   `ChaosEnsuesEffect.on` (CR 311.7) over `revealedThisWay([filter])`. `agent-docs/PLANECHASE.md` has the rest.
-- Library: `SearchLibraryEffect` (`KEEP_IN_LIBRARY`, `EXILE_IMPRINT`, `REVEAL_ONLY`), `SearchTargetLibraryEffect`,
+- Library: `SearchLibraryEffect` (`KEEP_IN_LIBRARY`, `EXILE_IMPRINT`, `REVEAL_ONLY`, `.withTotalManaValueAtMost`, `.sharingLandType`), `SearchTargetLibraryEffect`,
   `EachPlayerSearchesLibraryEffect` (`cardToTop`, `oneSearchForEach()`, `leavingLibrariesUnshuffled()`), `SearchLibraryAndOrGraveyardForCardToHandEffect.inZones`,
   `SearchOutsideGameForCardToHandEffect`, `SearchLibraryForSameNameAsEachPermanentEffect`, `SearchLibraryForOneCardOfEachSubtypeEffect`,
   `LibrarySearchFollowUp.ToHandPick`, `PlayerCanSearchTheirLibraryPredicate` / `LibrarySearchRestrictions.find`; `SeekLibraryEffect`

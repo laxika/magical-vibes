@@ -30,7 +30,7 @@ public class TheGreatAurora extends Card {
         addSpellEffect(ChooseCardEffect.upTo(Subjects.cardsInHands(Subjects.eachPlayer(),
                 new CardTypePredicate(CardType.LAND)), Integer.MAX_VALUE, "land cards to put onto the battlefield")
                 .eachChooses(Subjects.eachPlayer()));
-        addSpellEffect(new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE), false, null, null));
+        addSpellEffect(new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE)));
         addSpellEffect(new ExileSpellEffect());
     }
 }

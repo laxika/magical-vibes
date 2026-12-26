@@ -86,7 +86,7 @@ class OnduGiantTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(plains, nonbasic, creature);
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("Library is shuffled."));
+                .anyMatch(entry -> entry.contains("shuffles their library."));
     }
 
     @Test
@@ -106,7 +106,8 @@ class OnduGiantTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("chooses not to take a card. Library is shuffled."));
+                .anyMatch(entry -> entry.contains("chooses not to take a card."))
+                .anyMatch(entry -> entry.contains("shuffles their library."));
     }
 
     @Test
@@ -125,7 +126,8 @@ class OnduGiantTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("finds no basic land cards. Library is shuffled."));
+                .anyMatch(entry -> entry.contains("finds no basic land cards."))
+                .anyMatch(entry -> entry.contains("shuffles their library."));
     }
 
     @Test
@@ -143,6 +145,7 @@ class OnduGiantTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("it is empty. Library is shuffled."));
+                .anyMatch(entry -> entry.contains("it is empty."))
+                .anyMatch(entry -> entry.contains("shuffles their library."));
     }
 }

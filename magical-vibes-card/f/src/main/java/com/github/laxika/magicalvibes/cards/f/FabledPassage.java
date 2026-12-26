@@ -41,7 +41,7 @@ public class FabledPassage extends Card {
                                 LibrarySearchDestination.BATTLEFIELD_TAPPED),
                         new ConditionalEffect(
                                 Conditions.controlsAtLeast(4, new PermanentIsLandPredicate()),
-                                new UntapPermanentsEffect(Subjects.searched()))
+                                new UntapPermanentsEffect(Subjects.returnedThisResolution()))
                 ),
                 "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. Then if you control four or more lands, untap that land."
         ));

@@ -113,7 +113,7 @@ class GhostQuarterTest extends BaseCardTest {
                         || p.getCard().getName().equals("Island")
                         || p.getCard().getName().equals("Mountain"));
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -165,7 +165,7 @@ class GhostQuarterTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player2, false);
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("Library is shuffled")).isFalse();
+        assertThat(gameLogContains("shuffles their library.")).isFalse();
     }
 
     @Test
@@ -182,7 +182,7 @@ class GhostQuarterTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(2);
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -233,7 +233,7 @@ class GhostQuarterTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(plains, island, mountain);
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("Library is shuffled")).isFalse();
+        assertThat(gameLogContains("shuffles their library.")).isFalse();
     }
 
     @Test

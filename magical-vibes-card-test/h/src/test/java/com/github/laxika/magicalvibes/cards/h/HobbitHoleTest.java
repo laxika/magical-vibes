@@ -107,7 +107,7 @@ class HobbitHoleTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getName).containsExactly("Forest");
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("Library is shuffled"));
+                .anyMatch(entry -> entry.contains("shuffles their library."));
     }
 
     @Test
@@ -141,7 +141,7 @@ class HobbitHoleTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getName).containsExactly("Hobbit Hole");
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("Library is shuffled"));
+                .anyMatch(entry -> entry.contains("shuffles their library."));
     }
 
     @Test

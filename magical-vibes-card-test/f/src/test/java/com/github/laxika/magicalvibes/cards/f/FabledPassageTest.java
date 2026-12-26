@@ -108,7 +108,7 @@ class FabledPassageTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Island")).allMatch(p -> p.isTapped());
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library")).isTrue();
     }
 
     @Test
@@ -127,7 +127,7 @@ class FabledPassageTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Island")).allMatch(p -> p.isTapped());
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library")).isTrue();
     }
 
     private void chooseFetchedLand() {

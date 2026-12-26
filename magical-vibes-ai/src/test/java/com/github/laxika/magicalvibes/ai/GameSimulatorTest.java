@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.h.HuntingWilds;
 import com.github.laxika.magicalvibes.cards.w.WaxmaneBaku;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.ai.simulation.GameSimulator;
@@ -1996,5 +1997,34 @@ class GameSimulatorTest {
         simulator.applyAction(gd, player1.getId(), tapBears);
 
         assertThat(baku.getCounterCount(CounterType.KI)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A two-card search goes on in a simulation copied after its first pick, and every card stays in one place")
+    @CardUsed({HuntingWilds.class, Forest.class})
+    void searchGoesOnInACopyMadeBetweenTwoPicks() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        Card first = new Forest();
+        harness.setLibrary(player1, List.of(first, new Forest(), new Forest()));
+        harness.castFromHand(player1, new HuntingWilds(), "{3}{G}");
+        harness.passBothPriorities();
+        harness.getGameService().handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
+        gd.status = com.github.laxika.magicalvibes.model.GameStatus.RUNNING;
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().found())
+                .extracting(Card::getId).containsExactly(first.getId());
+
+        GameData copy = gd.simulationCopy();
+        simulator.applyAction(copy, player2.getId(), new SimulationAction.PassPriority());
+
+        List<UUID> put = copy.playerBattlefields.get(player1.getId()).stream()
+                .map(permanent -> permanent.getCard().getId()).toList();
+        List<UUID> left = copy.playerDecks.get(player1.getId()).stream().map(Card::getId).toList();
+        assertThat(put).contains(first.getId()).doesNotHaveDuplicates();
+        assertThat(left).doesNotContainAnyElementsOf(put).hasSize(3 - put.size());
+        assertThat(copy.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(3);
+        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
     }
 }

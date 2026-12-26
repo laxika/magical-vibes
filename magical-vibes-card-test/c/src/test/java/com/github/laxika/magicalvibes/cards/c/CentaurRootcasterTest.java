@@ -38,7 +38,7 @@ class CentaurRootcasterTest extends BaseCardTest {
 
         assertThat(findPermanent(player1, "Forest").isTapped()).isTrue();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(verge);
-        assertThat(gameLogContains("is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library")).isTrue();
     }
 
     @Test
@@ -56,7 +56,7 @@ class CentaurRootcasterTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Forest")).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
-        assertThat(gameLogContains("is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library")).isTrue();
     }
 
     @Test

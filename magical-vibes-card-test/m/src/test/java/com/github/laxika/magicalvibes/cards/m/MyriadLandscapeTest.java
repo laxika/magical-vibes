@@ -3,11 +3,13 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.o.OppositionAgent;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -17,7 +19,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({MyriadLandscape.class, Forest.class, Island.class, Plains.class, GrizzlyBears.class})
+@CardUsed({MyriadLandscape.class, Forest.class, Island.class, Plains.class, GrizzlyBears.class,
+        OppositionAgent.class})
 class MyriadLandscapeTest extends BaseCardTest {
 
     @Test
@@ -152,5 +155,30 @@ class MyriadLandscapeTest extends BaseCardTest {
                 .matches(Permanent::isTapped);
         harness.assertNotOnBattlefield(player1, "Island");
         assertThat(gd.playerDecks.get(player1.getId())).singleElement().isInstanceOf(Island.class);
+    }
+
+    @Test
+    @DisplayName("Opposition Agent's player can't find two basic lands that share no land type")
+    void oppositionAgentsPlayerKeepsToTheSharedLandType() {
+        Forest first = new Forest();
+        Forest second = new Forest();
+        harness.addToBattlefield(player1, new OppositionAgent());
+        harness.addToBattlefield(player2, new MyriadLandscape());
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
+        harness.setLibrary(player2, List.of(first, new Plains(), second));
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        harness.activateAbility(player2, 0, 1, null, null);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
+                .containsExactly(second);
+
+        harness.handleCardChosen(player1, 0);
+        assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactlyInAnyOrder(first, second);
+        harness.assertNotOnBattlefield(player2, "Forest");
     }
 }

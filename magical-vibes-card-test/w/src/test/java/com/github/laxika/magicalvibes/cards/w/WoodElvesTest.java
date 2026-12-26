@@ -50,7 +50,7 @@ class WoodElvesTest extends BaseCardTest {
                 .anyMatch(p -> p.getCard() == forest
                         && !p.isTapped());
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(3);
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -80,7 +80,7 @@ class WoodElvesTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
         assertThat(gameLogContains("finds no Forest cards")).isTrue();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -113,7 +113,7 @@ class WoodElvesTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.stack).isEmpty();
     }
 
@@ -139,7 +139,7 @@ class WoodElvesTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(first, island);
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(opponentForest);
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     private void setupAndCast() {

@@ -200,7 +200,7 @@ class AssassinsTrophyTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(nonbasic);
-        assertThat(gd.gameLog).anyMatch(log -> log.plainText().contains("Library is shuffled"));
+        assertThat(gd.gameLog).anyMatch(log -> log.plainText().contains("shuffles their library."));
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 

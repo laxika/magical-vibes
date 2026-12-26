@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.model.SearchLimits;
 import com.github.laxika.magicalvibes.cards.f.FelhideBrawler;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.Plains;
@@ -51,7 +52,8 @@ class DeathbellowWarCryTest extends BaseCardTest {
                 .containsExactlyInAnyOrder(mazeWarden, warleader, brawler, duplicateBrawler);
         assertThat(search.params().remainingCount()).isEqualTo(4);
         assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.BATTLEFIELD);
-        assertThat(search.params().requireDifferentNames()).isTrue();
+        assertThat(search.params().limits().together())
+                .isEqualTo(SearchLimits.Together.DIFFERENT_NAMES);
 
         chooseFromLibrary(brawler);
         assertThat(activeSearch().params().cards()).doesNotContain(duplicateBrawler);

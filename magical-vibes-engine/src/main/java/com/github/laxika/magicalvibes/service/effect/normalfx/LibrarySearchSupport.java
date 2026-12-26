@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CardColor;
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -14,6 +15,7 @@ import com.github.laxika.magicalvibes.model.LibrarySearchScope;
 import com.github.laxika.magicalvibes.model.PendingEachPlayerLibraryExile;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.SearchLimits;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
@@ -25,8 +27,12 @@ import com.github.laxika.magicalvibes.model.effect.OppositionAgentEffect;
 import com.github.laxika.magicalvibes.model.effect.OpponentSearchesTopCardsInsteadEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
+import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
+import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.effect.AmountContext;
+import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.library.LibrarySearchRestrictions;
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
@@ -40,6 +46,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -74,6 +81,9 @@ public class LibrarySearchSupport {
     private ReverseMiracleSupport reverseMiracleSupport;
     @Autowired
     private PredicateEvaluationService predicateEvaluationService;
+    @Autowired
+    @Lazy
+    private AmountEvaluationService amountEvaluationService;
 
     /**
      * A library search that is allowed to happen and has begun. Holding one proves the prevention check passed and,
@@ -228,6 +238,62 @@ public class LibrarySearchSupport {
     }
 
     /**
+     * Those of {@code cards}, cards of {@code libraryOwnerId}'s library, a search with {@code limits} that has already
+     * found {@code found} can still find: the one reading of the limits, for the first card a search offers, for each
+     * later one, and for what an Opposition Agent's player may choose for the searcher. A card already found is not
+     * found again.
+     */
+    public List<Card> stillFindable(GameData gameData, SearchLimits limits, List<Card> cards, List<Card> found,
+                                    UUID libraryOwnerId) {
+        int manaValueLeft = limits.totalManaValue() == null ? Integer.MAX_VALUE
+                : limits.totalManaValue() - found.stream().mapToInt(gameData::manaValueOf).sum();
+        Set<UUID> foundIds = found.stream().map(Card::getId).collect(java.util.stream.Collectors.toSet());
+        return cards.stream()
+                .filter(card -> !foundIds.contains(card.getId()))
+                .filter(card -> limits.filter() == null || predicateEvaluationService.matchesCardPredicate(
+                        card, limits.filter(), null, gameData, libraryOwnerId))
+                .filter(card -> card.hasAllCardNames() || withinManaValue(gameData, limits, card, manaValueLeft))
+                .filter(card -> found.stream().allMatch(other -> together(gameData, limits, card, other, libraryOwnerId)))
+                .toList();
+    }
+
+    private static boolean withinManaValue(GameData gameData, SearchLimits limits, Card card, int manaValueLeft) {
+        if (limits.manaValue() == null && limits.totalManaValue() == null) {
+            return true;
+        }
+        int manaValue = gameData.manaValueOf(card);
+        return manaValue <= manaValueLeft && (limits.manaValue() == null
+                || (limits.manaValueExact() ? manaValue == limits.manaValue() : manaValue <= limits.manaValue()));
+    }
+
+    /** Whether one search can find both cards. */
+    private boolean together(GameData gameData, SearchLimits limits, Card card, Card other, UUID libraryOwnerId) {
+        return switch (limits.together()) {
+            case ANYTHING -> true;
+            // A card with every card name can be found in place of any of them, as often as there are such cards.
+            case DIFFERENT_NAMES -> CardNames.differentInSearch(List.of(card, other), each -> true);
+            case DIFFERENT_POWERS -> !Objects.equals(powerInLibrary(gameData, card, libraryOwnerId),
+                    powerInLibrary(gameData, other, libraryOwnerId));
+            case SHARED_LAND_TYPE -> gameQueryService.landTypesOf(card).stream()
+                    .anyMatch(gameQueryService.landTypesOf(other)::contains);
+        };
+    }
+
+    /**
+     * A library card's power. A characteristic-defining power (Lhurgoyf) applies in every zone (CR 604.3), so it is
+     * evaluated for the library's owner rather than read as the card's unset printed value.
+     */
+    private Integer powerInLibrary(GameData gameData, Card card, UUID ownerId) {
+        return card.getStaticEffects().stream()
+                .filter(SetPowerToughnessToAmountEffect.class::isInstance)
+                .map(SetPowerToughnessToAmountEffect.class::cast)
+                .findFirst()
+                .map(cda -> Integer.valueOf(amountEvaluationService.evaluate(gameData, cda.power(),
+                        AmountContext.forEstimation(ownerId))))
+                .orElseGet(card::getPower);
+    }
+
+    /**
      * The one place a search is recorded: a player searching their own library is emitted as a rules event, the
      * turn's record of the search ({@code LibraryHistory.searched}) and what the "whenever ... searches their
      * library" abilities trigger on. A search of another player's library is not "their library".
@@ -349,7 +415,7 @@ public class LibrarySearchSupport {
             LibrarySearchParams params = LibrarySearchParams.builder(playerId, new ArrayList<>(matches))
                     .targetPlayerId(queue.libraryOwnerId())
                     .canFailToFind(true)
-                    .filterCardName(name)
+                    .limits(SearchLimits.matching(new CardNamedPredicate(name)))
                     .destination(queue.destination())
                     .battlefieldControllerId(queue.battlefieldControllerId())
                     .shuffleAfterSelection(false)
@@ -499,7 +565,7 @@ public class LibrarySearchSupport {
                     .shuffleAfterSelection(remaining.isEmpty())
                     .followUp(followUp.withRemainingToHandPicks(remaining));
             if (pick.cardName() != null) {
-                builder.filterCardName(pick.cardName());
+                builder.limits(SearchLimits.matching(new CardNamedPredicate(pick.cardName())));
                 prompt = "Search your " + searched + " for a card named " + pick.cardName()
                         + " to reveal and put into your hand.";
                 logMsg = playerName + " searches their " + searched + " for a card named " + pick.cardName() + ".";

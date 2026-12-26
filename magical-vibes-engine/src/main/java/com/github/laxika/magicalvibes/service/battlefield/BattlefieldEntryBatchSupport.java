@@ -27,6 +27,7 @@ import com.github.laxika.magicalvibes.model.effect.ExileIfLeavesBattlefieldEffec
 import com.github.laxika.magicalvibes.service.OutsideGameCards;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
+import com.github.laxika.magicalvibes.service.effect.LandEquilibriumSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentControlSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TokenCopySupport;
@@ -102,6 +103,9 @@ public class BattlefieldEntryBatchSupport {
     @Autowired
     @Lazy
     private TokenCopySupport tokenCopySupport;
+    @Autowired
+    @Lazy
+    private LandEquilibriumSupport landEquilibriumSupport;
 
     public void begin(GameData gameData, List<BattlefieldEntryCard> cards) {
         begin(gameData, cards, List.of());
@@ -522,12 +526,24 @@ public class BattlefieldEntryBatchSupport {
                 }
                 applyEnteringAs(gameData, candidate, permanent);
                 BattlefieldEntryRequest request = gameData.pendingBattlefieldEntryRequests.get(candidate.card().getId());
-                if (request == null) {
-                    battlefieldEntryService.putPermanentOntoBattlefield(gameData, candidate.controllerId(), permanent,
-                            enterTappedTypes, List.copyOf(entered));
+                UUID putterId = candidate.putOntoBattlefieldBy();
+                boolean putByAnother = putterId != null && !putterId.equals(candidate.controllerId());
+                var landEquilibriumPlan = putByAnother
+                        ? landEquilibriumSupport.findPlan(gameData, putterId, permanent) : null;
+                Runnable placement = () -> {
+                    if (request == null) {
+                        battlefieldEntryService.putPermanentOntoBattlefield(gameData, candidate.controllerId(),
+                                permanent, enterTappedTypes, List.copyOf(entered));
+                    } else {
+                        battlefieldPlacementService.place(gameData,
+                                request.withBatchState(permanent, enterTappedTypes, List.copyOf(entered)));
+                    }
+                };
+                if (putByAnother) {
+                    landEquilibriumSupport.runWithPutterOtherThanController(placement);
+                    landEquilibriumSupport.applyPlan(gameData, putterId, permanent, landEquilibriumPlan, null);
                 } else {
-                    battlefieldPlacementService.place(gameData,
-                            request.withBatchState(permanent, enterTappedTypes, List.copyOf(entered)));
+                    placement.run();
                 }
                 boolean onBattlefield = gameQueryService.findPermanentController(gameData, permanent.getId()) != null;
                 if (candidate.returnRiders() != null) {

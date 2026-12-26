@@ -923,7 +923,6 @@ public class TargetPolarityClassifier {
             entry("GrantColorEffect", TargetPolarity.NEUTRAL),
             entry("GrantSubtypeEffect", TargetPolarity.NEUTRAL),
             entry("RegisterControlLossUnattachTriggerEffect", TargetPolarity.NEUTRAL),
-            entry("SearchLibraryForTargetCreatureNameToBattlefieldEffect", TargetPolarity.NEUTRAL),
             // Fateful Handoff: the caster's own artifact or creature is handed away for cards.
             entry("TargetPlayerGainsControlOfSourceCreatureEffect", TargetPolarity.NEUTRAL),
             // Fallaji Antiquarian, Smog Smasher: a duplicate of any artifact or creature, best aimed at the strongest one.

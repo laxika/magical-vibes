@@ -36,6 +36,6 @@ public class SavageOrder extends Card {
                         new CardSubtypePredicate(CardSubtype.DINOSAUR))),
                 LibrarySearchDestination.BATTLEFIELD));
         addSpellEffect(new GrantKeywordEffect(
-                Keyword.INDESTRUCTIBLE, Subjects.searched(), Duration.UNTIL_YOUR_NEXT_TURN));
+                Keyword.INDESTRUCTIBLE, Subjects.returnedThisResolution(), Duration.UNTIL_YOUR_NEXT_TURN));
     }
 }

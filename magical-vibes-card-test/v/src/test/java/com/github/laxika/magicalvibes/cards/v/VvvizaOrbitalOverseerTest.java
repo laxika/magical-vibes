@@ -135,7 +135,7 @@ class VvvizaOrbitalOverseerTest extends BaseCardTest {
 
         assertThat(findPermanent(player1, "Forest").isTapped()).isTrue();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(nonbasic);
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test

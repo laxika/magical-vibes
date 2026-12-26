@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.e;
 
-import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -11,6 +10,7 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.LandsEnteredBattlefieldThisTurn;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
@@ -23,26 +23,19 @@ public class EmergentSequence extends Card {
 
     public EmergentSequence() {
         addSpellEffect(new SearchLibraryEffect(
-                new Fixed(1),
-                CardPredicateUtils.basicLand(),
-                LibrarySearchDestination.BATTLEFIELD_TAPPED,
-                null,
-                1,
-                false,
-                false,
-                false,
-                new AnimatePermanentsEffect(
+                CardPredicateUtils.basicLand(), LibrarySearchDestination.BATTLEFIELD_TAPPED));
+        addSpellEffect(new AnimatePermanentsEffect(
                         new Fixed(0),
                         new Fixed(0),
                         List.of(CardSubtype.FRACTAL),
                         Set.of(),
                         null,
                         Set.of(),
-                        Subjects.permanentsYouControl(),
+                        Subjects.returnedThisResolution(),
                         Duration.PERMANENT,
                         null,
-                        Set.of(CardColor.GREEN, CardColor.BLUE))));
+                        Set.of(CardColor.GREEN, CardColor.BLUE)));
         addSpellEffect(new PutCountersEffect(
-                Subjects.searched(), CounterType.PLUS_ONE_PLUS_ONE, new LandsEnteredBattlefieldThisTurn()));
+                Subjects.returnedThisResolution(), CounterType.PLUS_ONE_PLUS_ONE, new LandsEnteredBattlefieldThisTurn()));
     }
 }

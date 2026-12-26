@@ -204,7 +204,7 @@ class OneWithNatureTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(forest, plains);
         assertThat(findPermanents(player1, "Forest")).isEmpty();
         assertThat(findPermanents(player1, "Plains")).isEmpty();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test

@@ -23,7 +23,7 @@ public class KynaiosAndTiroOfMeletis extends Card {
                         ChooseCardEffect.upTo(Subjects.cardsInHands(Subjects.eachPlayer(),
                                 new CardTypePredicate(CardType.LAND)), 1, "a land card to put onto the battlefield")
                                 .eachChooses(Subjects.eachPlayer()),
-                        new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE), false, null, null),
+                        new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE)),
                         new DrawCardEffect(1, Subjects.except(Subjects.eachOpponent(),
                                 Subjects.playersThisWay(StepKind.RETURN)))));
     }

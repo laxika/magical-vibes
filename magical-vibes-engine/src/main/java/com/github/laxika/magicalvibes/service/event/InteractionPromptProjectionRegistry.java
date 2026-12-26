@@ -587,10 +587,8 @@ public class InteractionPromptProjectionRegistry {
             GameData gameData,
             PendingInteraction.LibrarySearchDestinationChoice interaction) {
         return InteractionPromptMessage.listPick(
-                interaction.options(),
-                interaction.allowBattlefieldTapped()
-                        ? "Put " + interaction.card().getName() + " into your hand or onto the battlefield tapped?"
-                        : "Put " + interaction.card().getName() + " into your hand or graveyard?",
+                PendingInteraction.LibrarySearchDestinationChoice.OPTIONS,
+                "Put " + interaction.card().getName() + " into your hand or graveyard?",
                 false);
     }
 

@@ -90,7 +90,7 @@ class RamosianLieutenantTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(captain);
         assertThat(countPermanents(player1, "Ramosian Captain")).isZero();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -114,7 +114,7 @@ class RamosianLieutenantTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(opponentsCaptain);
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     private Permanent addReadyLieutenant() {

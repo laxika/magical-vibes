@@ -8,12 +8,14 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.o.ObNixilisUnshackled;
+import com.github.laxika.magicalvibes.cards.o.OppositionAgent;
 import com.github.laxika.magicalvibes.cards.s.Snarespinner;
 import com.github.laxika.magicalvibes.cards.u.UrborgLhurgoyf;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -28,7 +30,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({ThreatsUndetected.class, AirElemental.class, Forest.class, GrizzlyBears.class,
         HillGiant.class, LlanowarElves.class, CosisTrickster.class, ElfhameWurm.class,
-        Snarespinner.class, UrborgLhurgoyf.class, ObNixilisUnshackled.class})
+        Snarespinner.class, UrborgLhurgoyf.class, ObNixilisUnshackled.class,
+        OppositionAgent.class})
 class ThreatsUndetectedTest extends BaseCardTest {
 
     @Test
@@ -225,5 +228,25 @@ class ThreatsUndetectedTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.castAndResolveSorcery(player1, 0, 0);
+    }
+
+    @Test
+    @DisplayName("Opposition Agent's player can't find two creatures with the same power")
+    void oppositionAgentsPlayerKeepsToDifferentPowers() {
+        Card hillGiant = new HillGiant();
+        harness.addToBattlefield(player1, new OppositionAgent());
+        harness.setLibrary(player2, List.of(new LlanowarElves(), new LlanowarElves(), hillGiant));
+        harness.setHand(player2, List.of(new ThreatsUndetected()));
+        harness.addMana(player2, ManaColor.GREEN, 3);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        harness.castSorcery(player2, 0);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
+                .containsExactly(hillGiant);
     }
 }

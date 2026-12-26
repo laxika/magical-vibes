@@ -55,7 +55,7 @@ class DefiantFalconTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .hasSize(2)
                 .anyMatch(permanent -> permanent.getCard() == foundFalcon);
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -70,7 +70,7 @@ class DefiantFalconTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .hasSize(1)
                 .anyMatch(permanent -> permanent == falcon);
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -87,7 +87,7 @@ class DefiantFalconTest extends BaseCardTest {
                 .hasSize(1)
                 .anyMatch(permanent -> permanent == falcon);
         assertThat(gd.playerDecks.get(player1.getId())).contains(foundFalcon);
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -119,7 +119,7 @@ class DefiantFalconTest extends BaseCardTest {
                     assertThat(permanent.isSummoningSick()).isTrue();
                 });
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(rebel);
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -152,7 +152,7 @@ class DefiantFalconTest extends BaseCardTest {
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     private Permanent addReadyFalcon() {

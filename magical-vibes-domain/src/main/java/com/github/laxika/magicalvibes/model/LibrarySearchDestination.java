@@ -47,11 +47,8 @@ public enum LibrarySearchDestination {
     EXILE_PLAYABLE_UNTIL_END_OF_TURN,
     TOP_OF_LIBRARY,
     GRAVEYARD,
-    BATTLEFIELD_ATTACHED_TO_PLAYER,
-    BATTLEFIELD_ATTACHED_TO_CREATURE,
     /** Put the chosen card (an Aura) onto the battlefield attached to a specific permanent named by
-     *  {@link LibrarySearchParams#attachToPermanentId()} (Sovereigns of Lost Alara). Unlike
-     *  {@link #BATTLEFIELD_ATTACHED_TO_CREATURE} the host is fixed, not chosen by the searcher. */
+     *  {@link LibrarySearchParams#attachToPermanentId()} (Sovereigns of Lost Alara). */
     BATTLEFIELD_ATTACHED_TO_PERMANENT,
     SPHINX_AMBASSADOR,
     CAST_WITHOUT_PAYING,
@@ -83,18 +80,16 @@ public enum LibrarySearchDestination {
     EXILE_FOR_MAY_CAST_WITH_NORMAL_COST,
     /** Put the chosen card onto the battlefield under the searching player's control (Bribery). */
     BATTLEFIELD_UNDER_SEARCHER,
-    /** Put the chosen card onto the battlefield tapped under a specified player's control. */
-    BATTLEFIELD_TAPPED_UNDER_TARGET_PLAYER,
     /** Gifts Ungiven — the chosen cards are held out of every zone until an opponent has chosen
      *  which two of them go to the graveyard; the rest then go to the searcher's hand. The pool is
-     *  carried in {@link LibrarySearchParams#accumulatedCards()} and handed to the opponent as a
+     *  carried in {@link LibrarySearchParams#found()} and handed to the opponent as a
      *  {@link PendingPileSeparation} with {@link CardPileDisposition#GIFTS_UNGIVEN}. */
     GIFTS_UNGIVEN_POOL,
     /** Threats Undetected — the revealed cards are held out until an opponent chooses two to
      * shuffle back into the controller's library and the rest go to hand. */
     THREATS_UNDETECTED_POOL,
     /** Signal the Clans — the revealed creature cards are held out of every zone in
-     *  {@link LibrarySearchParams#accumulatedCards()} until the search ends. If exactly three cards
+     *  {@link LibrarySearchParams#found()} until the search ends. If exactly three cards
      *  with different names were revealed, one of them is chosen at random and put into the
      *  searcher's hand; every other revealed card is shuffled back into the library. */
     SIGNAL_THE_CLANS_POOL

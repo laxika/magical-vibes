@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.i;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.k.KioraBehemothBeckoner;
+import com.github.laxika.magicalvibes.cards.m.MeddlingMage;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -297,5 +298,28 @@ class IlhargTheRazeBoarTest extends BaseCardTest {
             assertThat(gd.interaction.isAwaitingInput()).isTrue();
             assertThat(gd.interaction.activeInteraction().decidingPlayerId()).isEqualTo(player1.getId());
         });
+    }
+
+    @Test
+    @DisplayName("A creature that chooses as it enters is tapped, attacking and returns at the end step")
+    @CardUsed({MeddlingMage.class})
+    void creatureThatChoosesAsItEntersIsAttacking() {
+        addCreatureReady(player1, new IlhargTheRazeBoar());
+        harness.setHand(player1, List.of(new MeddlingMage()));
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            harness.handleMayAbilityChosen(player1, true);
+            harness.handleCardChosen(player1, 0);
+            harness.handleListChoice(player1, "Grizzly Bears");
+            Permanent mage = findPermanent(player1, "Meddling Mage");
+            assertThat(mage.isTapped()).isTrue();
+            assertThat(mage.isAttacking()).isTrue();
+        });
+
+        harness.passUntil(TurnStep.END_STEP);
+        resolveAllTriggers();
+
+        harness.assertInHand(player1, "Meddling Mage");
     }
 }

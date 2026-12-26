@@ -6,10 +6,13 @@ import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.ShuffleLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSupertypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -42,7 +45,11 @@ public class MagmaticHellkite extends Card {
                                 new CardTypePredicate(CardType.LAND),
                                 new CardSupertypePredicate(CardSupertype.BASIC)
                         )),
-                        LibrarySearchDestination.BATTLEFIELD_TAPPED,
-                        CounterType.STUN).searchedBy(Subjects.controllerOf(Subjects.target()))));
+                        LibrarySearchDestination.KEEP_IN_LIBRARY, null, false)
+                        .searchedBy(Subjects.controllerOf(Subjects.target())),
+                new PutCardsOntoBattlefieldEffect(Subjects.foundThisWay(), true)
+                        .underControlOf(Subjects.playersThisWay(StepKind.SEARCH))
+                        .withCounters(CounterType.STUN, 1),
+                new ShuffleLibraryEffect(Subjects.playersThisWay(StepKind.SEARCH))));
     }
 }

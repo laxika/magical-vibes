@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchFollowUp;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
+import com.github.laxika.magicalvibes.model.SearchLimits;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryForBasicLandsToBattlefieldTappedAndHandEffect;
@@ -109,7 +110,7 @@ public class SearchLibraryForBasicLandsToBattlefieldTappedAndHandEffectHandler i
                             .remainingCount(searchCount)
                             .reveals(true)
                             .canFailToFind(true)
-                            .filterPredicate(filter)
+                            .limits(SearchLimits.matching(filter))
                             .destination(LibrarySearchDestination.BATTLEFIELD_TAPPED)
                             .placeBattlefieldCardsSimultaneously(true)
                             .shuffleAfterSelection(true)

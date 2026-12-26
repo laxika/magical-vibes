@@ -2,7 +2,12 @@ package com.github.laxika.magicalvibes.cards.p;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.SearchLibraryForCreaturesWithTotalManaValueAtMostEffect;
+import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
+import com.github.laxika.magicalvibes.model.amount.CardsInLibrary;
+import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -15,6 +20,8 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class ProteanHulk extends Card {
 
     public ProteanHulk() {
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new SearchLibraryForCreaturesWithTotalManaValueAtMostEffect(6));
+        addTrigger(Triggers.dies(ObjectRelation.THIS), new SearchLibraryEffect(
+                new CardsInLibrary(CountScope.CONTROLLER), new CardTypePredicate(CardType.CREATURE),
+                LibrarySearchDestination.BATTLEFIELD).withTotalManaValueAtMost(6));
     }
 }

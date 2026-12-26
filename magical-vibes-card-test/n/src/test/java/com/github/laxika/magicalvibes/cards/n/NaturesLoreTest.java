@@ -55,7 +55,7 @@ class NaturesLoreTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(battlefieldBefore + 1);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(3);
         assertThat(findPermanent(player1, "Forest").isTapped()).isFalse();
-        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("Library is shuffled"));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffles their library."));
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -73,8 +73,8 @@ class NaturesLoreTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(battlefieldBefore);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(4);
-        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("chooses not to take a card")
-                && entry.plainText().contains("Library is shuffled"));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("chooses not to take a card"));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffles their library."));
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -89,8 +89,8 @@ class NaturesLoreTest extends BaseCardTest {
         GameData gd = harness.getGameData();
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
-        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("finds no Forest cards")
-                && entry.plainText().contains("Library is shuffled"));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("finds no Forest cards"));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffles their library."));
     }
 
     @Test
@@ -104,8 +104,8 @@ class NaturesLoreTest extends BaseCardTest {
         GameData gd = harness.getGameData();
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
-        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("library but it is empty")
-                && entry.plainText().contains("Library is shuffled"));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("library but it is empty"));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffles their library."));
     }
 
     @Test

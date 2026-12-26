@@ -927,7 +927,8 @@ public class PredicateEvaluationService {
     /** The spell or ability resolving, parked for a choice or not; what it chose so far is on it. */
     /**
      * The creature types chosen while {@code entry} resolved: the controller's, or each player's after "each player
-     * chooses a creature type".
+     * chooses a creature type". Also the one chosen to pay its additional cost ("choose a creature type and behold two
+     * creatures of that type").
      */
     public static List<CardSubtype> typesChosenThisResolution(StackEntry entry) {
         Set<CardSubtype> chosen = new LinkedHashSet<>();
@@ -935,6 +936,9 @@ public class PredicateEvaluationService {
             chosen.add(entry.getChosenSubtype());
         }
         chosen.addAll(entry.getChosenSubtypes().values());
+        if (entry.getBeholdChosenSubtype() != null) {
+            chosen.add(entry.getBeholdChosenSubtype());
+        }
         return List.copyOf(chosen);
     }
 

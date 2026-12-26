@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.n.NullRod;
+import com.github.laxika.magicalvibes.cards.s.SidisiBroodTyrant;
 import com.github.laxika.magicalvibes.cards.s.StripedBears;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -192,5 +194,21 @@ class BuriedAliveTest extends BaseCardTest {
     private void setupLibrary() {
         harness.setLibrary(player1, List.of(
                 new NullRod(), new StripedBears(), new StripedBears(), new StripedBears(), new NullRod()));
+    }
+
+    @Test
+    @DisplayName("The creatures one search puts into the graveyard trigger \"one or more\" once")
+    @CardUsed({SidisiBroodTyrant.class, GrizzlyBears.class})
+    void foundCreaturesAreOneEvent() {
+        harness.addToBattlefield(player1, new SidisiBroodTyrant());
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears(), new NullRod()));
+        harness.castFromHand(player1, new BuriedAlive(), "{2}{B}");
+        harness.passBothPriorities();
+        for (int i = 0; i < 3; i++) {
+            harness.handleCardChosen(player1, 0);
+        }
+        resolveAllTriggers();
+
+        assertThat(findPermanents(player1, "Zombie")).hasSize(1);
     }
 }

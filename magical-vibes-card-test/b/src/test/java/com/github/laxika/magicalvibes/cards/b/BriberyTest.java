@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.r.RavenousRats;
@@ -69,7 +70,7 @@ class BriberyTest extends BaseCardTest {
         assertThat(gd.exiledCards).noneMatch(e -> e.card().getName().equals("Grizzly Bears"));
         assertThat(gd.playerGraveyards.get(player1.getId())).noneMatch(c -> c.getName().equals("Grizzly Bears"));
         assertThat(gd.playerGraveyards.get(player2.getId())).noneMatch(c -> c.getName().equals("Grizzly Bears"));
-        assertThat(gameLogContains(player2.getUsername() + "'s library is shuffled.")).isTrue();
+        assertThat(gameLogContains(player2.getUsername() + " shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
     }
 
@@ -158,7 +159,7 @@ class BriberyTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
         harness.assertInGraveyard(player1, "Bribery");
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -202,5 +203,27 @@ class BriberyTest extends BaseCardTest {
 
         harness.assertInGraveyard(player2, "Island");
         harness.assertNotInHand(player2, "Island");
+    }
+
+    @Test
+    @DisplayName("Under a Grafdigger's Cage the creature stays in its owner's library")
+    @CardUsed({GrafdiggersCage.class})
+    void creatureStaysInItsOwnersLibraryUnderACage() {
+        harness.addToBattlefield(player1, new GrafdiggersCage());
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setLibrary(player2, List.of(bears, new Forest()));
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.forceActivePlayer(player1);
+        harness.setHand(player1, List.of(new Bribery()));
+        harness.addMana(player1, ManaColor.BLUE, 5);
+        harness.castSorcery(player1, 0, player2.getId());
+        harness.passBothPriorities();
+        if (gd.interaction.activeInteraction() != null) {
+            harness.handleCardChosen(player1, 0);
+        }
+
+        assertThat(gd.playerDecks.get(player2.getId())).hasSize(2).contains(bears);
+        assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(bears);
+        assertThat(gd.interaction.activeInteraction()).isNull();
     }
 }

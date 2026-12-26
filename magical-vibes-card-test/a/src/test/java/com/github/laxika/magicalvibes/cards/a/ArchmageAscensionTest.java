@@ -1,21 +1,30 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.CarefulStudy;
+import com.github.laxika.magicalvibes.cards.c.CleansingWildfire;
 import com.github.laxika.magicalvibes.cards.l.LeoninArbiter;
 import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.cards.s.StoneworkPuma;
 import com.github.laxika.magicalvibes.cards.s.SagesOfTheAnima;
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.DrawReplacementEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
+import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.TestCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -324,5 +333,69 @@ class ArchmageAscensionTest extends BaseCardTest {
         assertThat(gd.turnHistory().events(LibraryEvent.Searched.class)).isEmpty();
         assertThat(gd.stack).isEmpty();
         harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("A draw replaced by a search after a battlefield search keeps the two searches apart")
+    @CardUsed({CleansingWildfire.class})
+    void drawReplacedAfterABattlefieldSearch() {
+        addAscension().setCounterCount(CounterType.QUEST, 6);
+        Permanent doomed = harness.addToBattlefieldAndReturn(player1, new Island());
+        Card fetched = new Island();
+        Card puma = new StoneworkPuma();
+        harness.setLibrary(player1, new ArrayList<>(List.of(puma, fetched, new StoneworkPuma())));
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.forceActivePlayer(player1);
+        harness.setHand(player1, List.of(new CleansingWildfire()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.castSorcery(player1, 0, doomed.getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
+
+        Permanent land = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(p -> p.getCard().getId().equals(fetched.getId())).findFirst().orElseThrow();
+        assertThat(land.isTapped()).isTrue();
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+
+        harness.handleMayAbilityChosen(player1, true);
+        PendingInteraction.LibrarySearch search =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(search.params().cards()).hasSize(2);
+        harness.handleCardChosen(player1, search.params().cards().indexOf(puma));
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(puma);
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("A draw replaced by a battlefield search moves the found land before the drawing spell goes on")
+    @CardUsed({CarefulStudy.class})
+    void drawReplacedByABattlefieldSearch() {
+        Permanent source = harness.addToBattlefieldAndReturn(player1, new StoneworkPuma());
+        TestCards.mutableCard(source).addStaticEffect(DrawReplacementEffect.instead(new SearchLibraryEffect(
+                CardPredicateUtils.basicLand(), LibrarySearchDestination.BATTLEFIELD_TAPPED)));
+        harness.setLibrary(player1, new ArrayList<>(List.of(new Island(), new Island(), new StoneworkPuma())));
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.forceActivePlayer(player1);
+        harness.setHand(player1, List.of(new CarefulStudy(), new StoneworkPuma(), new StoneworkPuma()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castSorcery(player1, 0);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        assertThat(findPermanents(player1, "Island")).hasSize(1).allMatch(Permanent::isTapped);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
+
+        harness.handleCardChosen(player1, 0);
+        assertThat(findPermanents(player1, "Island")).hasSize(2);
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
+
+        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 0);
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isNull();
     }
 }

@@ -121,7 +121,7 @@ public final class DelayedPermanentActions {
             Subjects.triggeringAll(), Subjects.controllerOf(Subjects.triggeringAll()));
     private static final ConditionalEffect RETURN_SOURCE_IF_SACRIFICED = new ConditionalEffect(
             HappenedThisWay.sacrificed(),
-            new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.EXILE), false, Subjects.you(), null));
+            new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.EXILE)).underControlOf(Subjects.you()));
     private static final DestroyTargetPermanentEffect DESTROY =
             new DestroyTargetPermanentEffect(Subjects.triggeringAll());
     private static final DestroyTargetPermanentEffect DESTROY_NO_REGENERATION =

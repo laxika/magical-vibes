@@ -176,7 +176,7 @@ class FertilidTest extends BaseCardTest {
         harness.handleCardChosen(player2, 0);
         assertThat(gd.playerDecks.get(player2.getId())).containsExactlyInAnyOrder(mutavault, bears);
         assertThat(findPermanent(player2, "Forest").isTapped()).isTrue();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test

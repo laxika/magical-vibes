@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 import com.github.laxika.magicalvibes.cards.a.AvenMindcensor;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -46,7 +47,8 @@ class VerdantCrescendoTest extends BaseCardTest {
         PendingInteraction.LibrarySearch nissaSearch =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(nissaSearch).isNotNull();
-        assertThat(nissaSearch.params().filterCardName()).isEqualTo("Nissa, Nature's Artisan");
+        assertThat(nissaSearch.params().limits().filter())
+                .isEqualTo(new CardNamedPredicate("Nissa, Nature's Artisan"));
         assertThat(nissaSearch.params().destination()).isEqualTo(LibrarySearchDestination.HAND);
 
         harness.handleCardChosen(player1, 0);
@@ -169,7 +171,8 @@ class VerdantCrescendoTest extends BaseCardTest {
         PendingInteraction.LibrarySearch nissaSearch =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(nissaSearch).isNotNull();
-        assertThat(nissaSearch.params().filterCardName()).isEqualTo("Nissa, Nature's Artisan");
+        assertThat(nissaSearch.params().limits().filter())
+                .isEqualTo(new CardNamedPredicate("Nissa, Nature's Artisan"));
         harness.handleCardChosen(player1, 0);
         resolveAllTriggers();
 

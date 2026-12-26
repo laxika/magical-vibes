@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleLibraryEffect;
@@ -41,19 +40,7 @@ public class WildResearch extends Card {
     }
 
     private static SearchLibraryEffect search(CardType cardType) {
-        return new SearchLibraryEffect(
-                new Fixed(1),
-                new CardTypePredicate(cardType),
-                LibrarySearchDestination.HAND,
-                null,
-                1,
-                false,
-                false,
-                false,
-                false,
-                null,
-                Subjects.you(),
-                false,
-                false);
+        return new SearchLibraryEffect(new CardTypePredicate(cardType), LibrarySearchDestination.HAND)
+                .withoutShuffle();
     }
 }

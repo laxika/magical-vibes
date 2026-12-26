@@ -313,7 +313,11 @@ public final class Subjects {
         return CREATED_BY_EFFECT_THIS_RESOLUTION;
     }
 
-    /** "It", "that land": the permanents a search of the same resolution put onto the battlefield. */
+    /**
+     * "That card": what a look at the top of a library, or a search of a library and other zones, put onto the
+     * battlefield in the same resolution. What a library search's put step put there is
+     * {@link #returnedThisResolution()}.
+     */
     public static PermanentSubject searched() {
         return SEARCHED;
     }

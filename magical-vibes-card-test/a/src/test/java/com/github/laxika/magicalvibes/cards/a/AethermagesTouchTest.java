@@ -2,7 +2,10 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.c.CacklingCounterpart;
 import com.github.laxika.magicalvibes.cards.c.CytoplastManipulator;
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.m.MeddlingMage;
 import com.github.laxika.magicalvibes.cards.m.MomentaryBlink;
 import com.github.laxika.magicalvibes.cards.v.Voidslime;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -323,5 +326,26 @@ class AethermagesTouchTest extends BaseCardTest {
         harness.forceActivePlayer(activePlayer);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(activePlayer, TurnStep.END_STEP);
+    }
+
+    @Test
+    @DisplayName("After a creature that chooses as it enters, the rest is ordered onto the bottom of the library")
+    @CardUsed({MeddlingMage.class, GrizzlyBears.class, Forest.class})
+    void restGoesToTheBottomAfterACreatureThatChoosesAsItEnters() {
+        Card fifth = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(new MeddlingMage(), new Forest(), new Forest(), new Forest(), fifth));
+        harness.setHand(player1, List.of(new AethermagesTouch()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player1, 0);
+        harness.handleCardChosen(player1, 0);
+        harness.handleListChoice(player1, "Grizzly Bears");
+        harness.assertOnBattlefield(player1, "Meddling Mage");
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibraryReorder.class)).isNotNull();
+
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(0, 1, 2)));
+
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(4).startsWith(fifth);
+        assertThat(gd.interaction.activeInteraction()).isNull();
     }
 }

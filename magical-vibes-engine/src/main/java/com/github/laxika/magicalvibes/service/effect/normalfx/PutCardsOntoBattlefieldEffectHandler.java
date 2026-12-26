@@ -93,7 +93,7 @@ public class PutCardsOntoBattlefieldEffectHandler implements NormalEffectHandler
                 entryCard = entryCard.withEntering(enteringAs != null ? enteringAs
                         : new PutCardsOntoBattlefieldEffect.EnteringAs(null, null, new Fixed(0), List.of(), null));
             }
-            if (named == null) {
+            if (named == null || put.youPutThem()) {
                 entryCard = entryCard.putBy(entry.getControllerId());
             }
             if (hosts != null) {

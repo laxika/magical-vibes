@@ -28,9 +28,12 @@ import java.util.Set;
  * @param tapped     whether they enter tapped
  * @param controller under whose control they enter; {@code null} for each its owner's
  * @param entering   what they are as they enter beyond the cards; {@code null} for nothing
+ * @param youPutThem whether you put them there although another player is named to control them ("put it onto the
+ *                   battlefield tapped under target player's control"); otherwise the player named puts them. Cards
+ *                   entering under their owners' control are always put there by you
  */
 public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, PlayerSubject controller,
-                                            EnteringAs entering) implements CardEffect {
+                                            EnteringAs entering, boolean youPutThem) implements CardEffect {
 
     /**
      * What a permanent put onto the battlefield is as it enters, beyond its card.
@@ -198,7 +201,7 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
     }
 
     public PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped) {
-        this(cards, tapped, null, null);
+        this(cards, tapped, null, null, false);
     }
 
     public PutCardsOntoBattlefieldEffect(CardSubject cards) {
@@ -207,12 +210,20 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
 
     /** These cards entering tapped. */
     public PutCardsOntoBattlefieldEffect enteringTapped() {
-        return new PutCardsOntoBattlefieldEffect(cards, true, controller, entering);
+        return new PutCardsOntoBattlefieldEffect(cards, true, controller, entering, youPutThem);
     }
 
-    /** These cards entering under the control of the player {@code player} names ("under your control"). */
+    /**
+     * These cards entering under the control of the player {@code player} names, who puts them there ("under your
+     * control", "that player puts it onto the battlefield").
+     */
     public PutCardsOntoBattlefieldEffect underControlOf(PlayerSubject player) {
-        return new PutCardsOntoBattlefieldEffect(cards, tapped, player, entering);
+        return new PutCardsOntoBattlefieldEffect(cards, tapped, player, entering, false);
+    }
+
+    /** These cards put by you under the control of the player {@code player} names. */
+    public PutCardsOntoBattlefieldEffect putByYouUnderControlOf(PlayerSubject player) {
+        return new PutCardsOntoBattlefieldEffect(cards, tapped, player, entering, true);
     }
 
     /** These cards entering face down as a permanent with these characteristics. */
@@ -242,7 +253,7 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
 
     private PutCardsOntoBattlefieldEffect faceDown(FaceDown faceDown) {
         EnteringAs as = enteringAs();
-        return new PutCardsOntoBattlefieldEffect(cards, tapped, controller,
+        return withEntering(
                 new EnteringAs(faceDown, as.counter(), as.counters(), as.grants(), as.host(), as.exiledIfItLeaves(),
                         as.entryCounters(), as.tappedIf(), as.attacking(), as.attackRestriction(), as.attackSide()));
     }
@@ -258,7 +269,7 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
      */
     public PutCardsOntoBattlefieldEffect withCounters(CounterType counter, DynamicAmount count) {
         EnteringAs as = enteringAs();
-        return new PutCardsOntoBattlefieldEffect(cards, tapped, controller,
+        return withEntering(
                 new EnteringAs(as.faceDown(), counter, count, as.grants(), as.host(), as.exiledIfItLeaves(),
                         as.entryCounters(), as.tappedIf(), as.attacking(), as.attackRestriction(), as.attackSide()));
     }
@@ -266,7 +277,7 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
     /** These cards each entering with these effects without a duration on it, each over {@code Subjects.target()}. */
     public PutCardsOntoBattlefieldEffect enteringWith(CardEffect... grants) {
         EnteringAs as = enteringAs();
-        return new PutCardsOntoBattlefieldEffect(cards, tapped, controller,
+        return withEntering(
                 new EnteringAs(as.faceDown(), as.counter(), as.counters(), List.of(grants), as.host(),
                         as.exiledIfItLeaves(), as.entryCounters(), as.tappedIf(), as.attacking(), as.attackRestriction(), as.attackSide()));
     }
@@ -283,7 +294,7 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
 
     private PutCardsOntoBattlefieldEffect attachedTo(AttachedTo host) {
         EnteringAs as = enteringAs();
-        return new PutCardsOntoBattlefieldEffect(cards, tapped, controller,
+        return withEntering(
                 new EnteringAs(as.faceDown(), as.counter(), as.counters(), as.grants(), host, as.exiledIfItLeaves(),
                         as.entryCounters(), as.tappedIf(), as.attacking(), as.attackRestriction(), as.attackSide()));
     }
@@ -294,7 +305,7 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
      */
     public PutCardsOntoBattlefieldEffect exiledIfItLeaves() {
         EnteringAs as = enteringAs();
-        return new PutCardsOntoBattlefieldEffect(cards, tapped, controller,
+        return withEntering(
                 new EnteringAs(as.faceDown(), as.counter(), as.counters(), as.grants(), as.host(), true,
                         as.entryCounters(), as.tappedIf(), as.attacking(), as.attackRestriction(), as.attackSide()));
     }
@@ -308,7 +319,7 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
         EnteringAs as = enteringAs();
         List<EntryCounter> entryCounters = new ArrayList<>(as.entryCounters());
         entryCounters.add(new EntryCounter(counter, count, ifEntersAs));
-        return new PutCardsOntoBattlefieldEffect(cards, tapped, controller,
+        return withEntering(
                 new EnteringAs(as.faceDown(), as.counter(), as.counters(), as.grants(), as.host(),
                         as.exiledIfItLeaves(), entryCounters, as.tappedIf(), as.attacking(), as.attackRestriction(), as.attackSide()));
     }
@@ -319,7 +330,7 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
      */
     public PutCardsOntoBattlefieldEffect enteringTappedIf(CardType type) {
         EnteringAs as = enteringAs();
-        return new PutCardsOntoBattlefieldEffect(cards, tapped, controller,
+        return withEntering(
                 new EnteringAs(as.faceDown(), as.counter(), as.counters(), as.grants(), as.host(),
                         as.exiledIfItLeaves(), as.entryCounters(), type, as.attacking(), as.attackRestriction(),
                         as.attackSide()));
@@ -341,7 +352,7 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
      */
     public PutCardsOntoBattlefieldEffect enteringAttacking() {
         EnteringAs as = enteringAs();
-        return new PutCardsOntoBattlefieldEffect(cards, tapped, controller,
+        return withEntering(
                 new EnteringAs(as.faceDown(), as.counter(), as.counters(), as.grants(), as.host(),
                         as.exiledIfItLeaves(), as.entryCounters(), as.tappedIf(), true, as.attackRestriction(),
                         as.attackSide()));
@@ -354,7 +365,7 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
      */
     public PutCardsOntoBattlefieldEffect attacking(AttackTargetRestriction restriction) {
         EnteringAs as = enteringAs();
-        return new PutCardsOntoBattlefieldEffect(cards, tapped, controller,
+        return withEntering(
                 new EnteringAs(as.faceDown(), as.counter(), as.counters(), as.grants(), as.host(),
                         as.exiledIfItLeaves(), as.entryCounters(), as.tappedIf(), true,
                         Objects.requireNonNull(restriction, "restriction"), null));
@@ -362,5 +373,9 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
 
     private EnteringAs enteringAs() {
         return entering == null ? EnteringAs.NOTHING_ELSE : entering;
+    }
+
+    private PutCardsOntoBattlefieldEffect withEntering(EnteringAs enteringAs) {
+        return new PutCardsOntoBattlefieldEffect(cards, tapped, controller, enteringAs, youPutThem);
     }
 }

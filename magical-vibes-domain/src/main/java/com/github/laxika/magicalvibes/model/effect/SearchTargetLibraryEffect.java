@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
@@ -34,7 +35,8 @@ import java.util.Set;
  * <p>Replaced the {@code SearchTargetLibraryFor*} family (cards-to-exile, cards-to-graveyard,
  * card-to-battlefield-under-your-control, and card-to-exile-with-play-permission). {@code CAST_WITHOUT_PAYING} is
  * "you may cast that card without paying its mana cost" (Knowledge Exploitation): a card that isn't cast stays in that
- * library, which is shuffled.
+ * library, which is shuffled. A card put onto the battlefield is moved by the {@link #followingSteps}, as for
+ * {@link SearchLibraryEffect}.
  */
 public record SearchTargetLibraryEffect(DynamicAmount count,
                                         CardPredicate filter,
@@ -101,6 +103,20 @@ public record SearchTargetLibraryEffect(DynamicAmount count,
                                      LibrarySearchDestination destination, boolean canFailToFind,
                                      PlayerSubject searchPlayer) {
         this(new Fixed(count), filter, destination, canFailToFind, searchPlayer);
+    }
+
+    /**
+     * The steps that follow this search and move what it found: for a card put onto the battlefield, the put step under
+     * your control ("put that card onto the battlefield under your control"), then the library's owner shuffles.
+     */
+    public List<CardEffect> followingSteps() {
+        if (destination != LibrarySearchDestination.BATTLEFIELD_UNDER_SEARCHER) {
+            return List.of();
+        }
+        return List.of(
+                new PutCardsOntoBattlefieldEffect(Subjects.foundThisWay()).underControlOf(Subjects.you()),
+                new ShuffleLibraryEffect(libraryOwner.declaresTarget()
+                        ? Subjects.targetPlayerDeclaredElsewhere() : libraryOwner));
     }
 
     @Override

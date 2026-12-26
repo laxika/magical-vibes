@@ -39,11 +39,9 @@ class ScholarOfNewHorizonsTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearchDestinationChoice.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearchDestinationChoice.class)
-                .options()).containsExactly("Hand", "Battlefield tapped");
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
 
-        harness.handleListChoice(player1, "Battlefield tapped");
+        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .filteredOn(permanent -> permanent.getCard().getName().equals("Plains"))
@@ -79,6 +77,7 @@ class ScholarOfNewHorizonsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The controller may put the Plains into hand even when an opponent controls more lands")
     void mayChooseHandEvenWhenOpponentHasMoreLands() {
         addScholar();
         harness.addToBattlefield(player2, new Forest());
@@ -87,7 +86,7 @@ class ScholarOfNewHorizonsTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
-        harness.handleListChoice(player1, "Hand");
+        harness.handleMayAbilityChosen(player1, false);
 
         harness.assertInHand(player1, "Plains");
         harness.assertNotOnBattlefield(player1, "Plains");
@@ -95,6 +94,7 @@ class ScholarOfNewHorizonsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The counter may come from another permanent, a noncreature one included")
     void canRemoveCounterFromAnotherControlledNoncreaturePermanent() {
         Permanent scholar = addScholar();
         scholar.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 0);
@@ -112,6 +112,7 @@ class ScholarOfNewHorizonsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With two kinds of counters the controller chooses which one is removed")
     void mustLetControllerChooseCounterKindBeforePayingCost() {
         Permanent scholar = addScholar();
         scholar.setCounterCount(CounterType.CHARGE, 1);
@@ -125,6 +126,7 @@ class ScholarOfNewHorizonsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The search may fail to find a Plains and moves nothing")
     void canFailToFindEvenWhenLibraryContainsPlains() {
         addScholar();
         harness.setLibrary(player1, List.of(new Plains(), new Forest()));

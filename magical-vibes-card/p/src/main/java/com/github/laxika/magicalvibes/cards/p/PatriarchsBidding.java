@@ -20,6 +20,6 @@ public class PatriarchsBidding extends Card {
         addSpellEffect(ChooseSubtypeAtResolutionEffect.each(Subjects.eachPlayer()));
         addSpellEffect(new PutCardsOntoBattlefieldEffect(Subjects.cardsInGraveyards(Subjects.eachPlayer(),
                 new CardAllOfPredicate(List.of(new CardTypePredicate(CardType.CREATURE),
-                        new CardHasTypeChosenThisResolutionPredicate()))), false, null, null));
+                        new CardHasTypeChosenThisResolutionPredicate())))));
     }
 }

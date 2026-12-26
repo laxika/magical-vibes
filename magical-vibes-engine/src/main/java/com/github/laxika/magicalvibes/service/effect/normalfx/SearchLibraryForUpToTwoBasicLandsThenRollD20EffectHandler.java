@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchFollowUp;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
+import com.github.laxika.magicalvibes.model.SearchLimits;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.RollD20Effect;
@@ -65,7 +66,7 @@ public class SearchLibraryForUpToTwoBasicLandsThenRollD20EffectHandler
                         .reveals(true)
                         .canFailToFind(true)
                         .destination(LibrarySearchDestination.GIFTS_UNGIVEN_POOL)
-                        .filterPredicate(CardPredicateUtils.basicLand())
+                        .limits(SearchLimits.matching(CardPredicateUtils.basicLand()))
                         .followUp(followUp)
                         .build(),
                 "Search your library for up to two basic land cards to reveal.", true);

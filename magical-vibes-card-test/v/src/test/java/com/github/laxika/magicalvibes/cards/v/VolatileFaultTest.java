@@ -156,7 +156,7 @@ class VolatileFaultTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player2, "Forest");
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(forest);
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(findPermanents(player1, "Treasure")).hasSize(1);
     }

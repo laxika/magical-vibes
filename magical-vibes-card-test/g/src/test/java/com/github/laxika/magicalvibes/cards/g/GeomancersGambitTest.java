@@ -143,7 +143,7 @@ class GeomancersGambitTest extends BaseCardTest {
         acceptSearch(player2);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
     }
 

@@ -156,7 +156,7 @@ class SpoilsOfVictoryTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).anyMatch(p -> p.getCard() == ownLand);
         assertThat(gd.playerBattlefields.get(player2.getId())).noneMatch(p -> p.getCard() == ownLand);
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("Library is shuffled"));
+                .anyMatch(entry -> entry.contains("shuffles their library."));
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).anyMatch(c -> c instanceof SpoilsOfVictory);
     }

@@ -164,7 +164,7 @@ class InevitableBetrayalTest extends BaseCardTest {
         harness.handleCardChosen(player1, -1);
 
         assertThat(gd.playerDecks.get(player2.getId())).containsExactlyInAnyOrder(creature, land);
-        assertThat(gameLogContains(player2.getUsername() + "'s library is shuffled.")).isTrue();
+        assertThat(gameLogContains(player2.getUsername() + " shuffles their library.")).isTrue();
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -179,7 +179,7 @@ class InevitableBetrayalTest extends BaseCardTest {
         resolveSuspendedSpell();
 
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(land);
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
     }
@@ -211,7 +211,7 @@ class InevitableBetrayalTest extends BaseCardTest {
         assertThat(permanent.isTapped()).isFalse();
         assertThat(permanent.isSummoningSick()).isTrue();
         assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
-        assertThat(gameLogContains(player2.getUsername() + "'s library is shuffled.")).isTrue();
+        assertThat(gameLogContains(player2.getUsername() + " shuffles their library.")).isTrue();
 
         harness.setHand(player1, List.of(new Unsummon()));
         harness.addMana(player1, ManaColor.BLUE, 1);

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.n;
 
+import com.github.laxika.magicalvibes.cards.m.MeddlingMage;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.a.AlwaysWatching;
@@ -270,5 +271,25 @@ class NahiriTheHarbingerTest extends BaseCardTest {
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return perm;
+    }
+
+    @Test
+    @DisplayName("−8: a creature that chooses as it enters has haste and returns to the hand at the end step")
+    @CardUsed({MeddlingMage.class})
+    void minusEightCreatureThatChoosesAsItEnters() {
+        Permanent nahiri = harness.addToBattlefieldAndReturn(player1, new NahiriTheHarbinger());
+        nahiri.setCounterCount(CounterType.LOYALTY, 9);
+        nahiri.setSummoningSick(false);
+        harness.setLibrary(player1, List.of(new MeddlingMage(), new Forest()));
+        harness.activateAbility(player1, 0, 2, null, null);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        harness.handleListChoice(player1, "Grizzly Bears");
+        assertThat(gqs.hasKeyword(gd, findPermanent(player1, "Meddling Mage"), Keyword.HASTE)).isTrue();
+
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggers();
+
+        harness.assertInHand(player1, "Meddling Mage");
     }
 }

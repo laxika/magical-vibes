@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.PendingPileSeparation;
+import com.github.laxika.magicalvibes.model.SearchLimits;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ThreatsUndetectedEffect;
@@ -72,8 +73,8 @@ public class ThreatsUndetectedEffectHandler implements NormalEffectHandlerBean {
                         .reveals(true)
                         .canFailToFind(true)
                         .destination(LibrarySearchDestination.THREATS_UNDETECTED_POOL)
-                        .filterPredicate(creaturePredicate)
-                        .requireDifferentPowers(true)
+                        .limits(SearchLimits.matching(creaturePredicate)
+                                .together(SearchLimits.Together.DIFFERENT_POWERS))
                         .build(),
                 "Search your library for a creature card with a different power to reveal (4 remaining).",
                 true);

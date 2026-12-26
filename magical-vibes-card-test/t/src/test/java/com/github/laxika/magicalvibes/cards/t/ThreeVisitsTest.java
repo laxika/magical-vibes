@@ -60,7 +60,7 @@ class ThreeVisitsTest extends BaseCardTest {
                         && p.getCard().getSubtypes().contains(CardSubtype.FOREST)
                         && !p.isTapped());
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(3);
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -79,7 +79,7 @@ class ThreeVisitsTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(battlefieldBefore);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(4);
         assertThat(gameLogContains("chooses not to take a card")
-                && gameLogContains("Library is shuffled.")).isTrue();
+                && gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -95,7 +95,7 @@ class ThreeVisitsTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(3);
         assertThat(gameLogContains("finds no Forest cards")
-                && gameLogContains("Library is shuffled.")).isTrue();
+                && gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -109,7 +109,7 @@ class ThreeVisitsTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gameLogContains("library but it is empty")
-                && gameLogContains("Library is shuffled.")).isTrue();
+                && gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -139,7 +139,7 @@ class ThreeVisitsTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
         harness.assertInGraveyard(player1, "Three Visits");
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     private void setupAndCast() {

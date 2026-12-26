@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.PendingPileSeparation;
+import com.github.laxika.magicalvibes.model.SearchLimits;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.GiftsUngivenEffect;
@@ -79,8 +80,8 @@ public class GiftsUngivenEffectHandler implements NormalEffectHandlerBean {
                         .reveals(true)
                         .canFailToFind(true)
                         .destination(LibrarySearchDestination.GIFTS_UNGIVEN_POOL)
-                        .filterPredicate(giftsEffect.filterPredicate())
-                        .requireDifferentNames(true)
+                        .limits(SearchLimits.matching(giftsEffect.filterPredicate())
+                                .together(SearchLimits.Together.DIFFERENT_NAMES))
                         .build(),
                 "Search your library for a "
                         + (giftsEffect.filterPredicate() == null
