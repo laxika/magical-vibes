@@ -366,6 +366,20 @@ predicates crossed it unnoticed. Measure with `tools/cpucost` on boards that use
 
 ---
 
+## 120. The layer pass of a board with leveler creatures seems to cost more than twice a normal one, perhaps in the dependency trials
+
+**Found:** 2026-12-26, refactors entry 97 stage 5b, measuring the seeded AI search (150 iterations a seed) on a board with a Student of Warfare and a Knight of Cliffhaven on
+each side: on main and on the branch alike the test's three warm-up searches had not finished after 13 CPU minutes, when I stopped the run, where the same board with Baloth Pup and Ainok Artillerist instead needs about 110 s a search. A single stack
+dump showed `computeBoardState` -> `applyLayer6` -> `orderByDependency` -> `dependencyRelation` -> `trial` -> `applyStaticInstanceViaHandlers`; one sample, so the cause is a guess until it is profiled.
+
+**Problem.** `LayerSystemService.orderByDependency` finds dependencies (CR 613.8) by applying each effect of a layer against trial states of the others, so its cost grows with the
+square of the effects in the layer. A leveler has two or more keyword effects in layer 6 for itself alone.
+
+**Proposed direction.** Profile it with JFR, then skip the trials of pairs that cannot depend on each other: effects whose condition and affected permanents read nothing the
+other changes (a counter threshold with a grant to its own source reads no keyword).
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 

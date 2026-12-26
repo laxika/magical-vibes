@@ -312,3 +312,19 @@ answer counts right, that check and `tapPayment` can go.
 `CastingCostService.canPayTotalMana` lets a player pay life for black mana (`ManaCost.withBlackManaAsPhyrexian`) together with convoke and improvise.
 `CastCostQuestions.convoke` and `totalPayable` price the same spell without it. For a spell that is payable only with that life and with permanents
 tapped, `convoke` would find no set that pays and return null, so the player isn't asked for permanents to tap, though the spell was offered.
+
+---
+
+## 707. "That creature's power" of a triggering creature that left is read as the ability triggered, not as it last existed
+
+**Found:** 2026-12-26, refactors entry 97 stage 5b, reading `AmountEvaluationService.triggeringPermanentPower` / `triggeringPermanentToughness` (not reproduced)
+
+**Rule.** CR 608.2h: an effect that needs information from a specific object that is no longer in the zone it was expected to be in uses its last known information, so its
+power just before it left the battlefield.
+
+**What the engine does.** Once the triggering permanent has left, both methods return the power or toughness the trigger's matcher recorded on the stack entry as the ability
+triggered (`getTriggeringPermanentPowerAtTrigger`, set for enters and attack triggers by `EtbTriggerService`, `AttackTriggers`, `ZoneChangeRequests`) and look at the departed
+snapshot's `getLastKnownPower` only when nothing was recorded. A creature that enters as a 3/3, gets -2/-0 in response and then dies still counts as power 3 (Madame Null, Power
+Broker: pay 3 life for three counters, or Aradesh, the Founder's "if its power is 4 or greater").
+
+**Likely fix.** Look for the departed snapshot first and fall back to the recorded value; for "dies" triggers both are the same. A failing test per method first.
