@@ -175,9 +175,8 @@ import static org.assertj.core.api.Assertions.fail;
  * Guards the rule that every route by which a triggered ability reaches the stack records the trigger event as the
  * ability that chooses nothing does. A triggered ability that asks for nothing is put on the stack directly; one with
  * a lone "you may", one target, two target groups, a graveyard target, a mode chosen as it triggers or such a mode
- * with a target is parked, asks its controller, and reaches the stack later from a queue or an interaction handler.
- * The event's record has to survive that detour: the engine hands it off with {@code GameData.handOffTriggerRecord}
- * and the stack entry built at the end of the route takes it over with {@code StackEntry.carryTriggerRecord}.
+ * with a target is parked, asks its controller, and reaches the stack once everything is chosen
+ * ({@code TriggeredAbilityStackService.finishParked}), with the event's record as it was stamped.
  *
  * <p>Each case builds one world with two fixture cards on the same trigger, a plain one ({@link GainLifeEffect}) and
  * one {@link Variant}, makes the {@link Watch}'s event happen, answers every choice without passing priority, and

@@ -3,8 +3,8 @@ package com.github.laxika.magicalvibes.service.input.choice;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationPipeline;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -111,24 +111,28 @@ public class CounterAssignmentContinuation implements ListChoiceContinuation<Cho
             return Epilogue.NEXT_PROMPT;
         }
 
-        if (ctx.activation()) {
-            abilityActivationPipeline.getObject().answer(gameData, player,
-                    builder -> builder.damageAssignments(assignments));
-            return Epilogue.NONE;
+        switch (ctx.divided()) {
+            case ChoiceContext.CounterDistributionAssignment.Activation activation -> {
+                abilityActivationPipeline.getObject().answer(gameData, player,
+                        builder -> builder.damageAssignments(assignments));
+                return Epilogue.NONE;
+            }
+            case ChoiceContext.CounterDistributionAssignment.Spell spell -> {
+                castSessionService.getObject().answerDivision(gameData, assignments, spell.cast());
+                return Epilogue.NONE;
+            }
+            case ChoiceContext.CounterDistributionAssignment.AbilityOnStack ability -> {
+                stackedDividedDamageTriggerService.getObject().announceDivision(gameData, ability.stackEntryId(),
+                        assignments);
+                return Epilogue.FINISH;
+            }
+            case ChoiceContext.CounterDistributionAssignment.ParkedAbility(StackEntry trigger) -> {
+                triggerChoiceService.getObject().finish(gameData, trigger, assignments);
+                gameLogService.append(gameData, GameLog.cardThen(trigger.getCard(),
+                        ctx.counterType() == null ? "'s damage division is set." : "'s counter distribution is set."));
+                return Epilogue.FINISH;
+            }
         }
-        if (ctx.spellCast() instanceof PermanentChoiceContext.CastStepTargets castStep) {
-            castSessionService.getObject().answerDivision(gameData, assignments, castStep);
-            return Epilogue.NONE;
-        }
-        if (ctx.stackEntryId() != null) {
-            stackedDividedDamageTriggerService.getObject().announceDivision(gameData, ctx.stackEntryId(), assignments);
-            return Epilogue.FINISH;
-        }
-        // The ability the stack door parked for its targets and division has both now (CR 601.2d via CR 603.3d).
-        triggerChoiceService.getObject().chooseDivision(gameData, ctx.triggerRecord(), assignments);
-        gameLogService.append(gameData, GameLog.cardThen(ctx.sourceCard(),
-                ctx.counterType() == null ? "'s damage division is set." : "'s counter distribution is set."));
-        return Epilogue.FINISH;
     }
 
     /** The total the amounts come to once {@code chosen} is assigned to {@code targetId}. */

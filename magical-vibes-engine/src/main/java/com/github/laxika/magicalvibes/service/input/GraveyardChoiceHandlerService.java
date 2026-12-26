@@ -731,7 +731,7 @@ public class GraveyardChoiceHandlerService {
             }
         }
 
-        StackEntry trigger = multiGraveyardChoice.trigger();
+        StackEntry trigger = multiGraveyardChoice.triggerRecord();
         if (trigger != null) {
             // The target cards of a triggered ability going on the stack (CR 603.3d).
             triggerChoiceService.refusal(gameData, trigger, cardIds).ifPresent(refusal -> {

@@ -30,9 +30,9 @@ public class SyggWanderwineWisdom extends Card {
         // Whenever this creature enters or transforms into Sygg, Wanderwine Wisdom, target creature
         // gains "Whenever this creature deals combat damage to a player or planeswalker, draw a card"
         // until end of turn.
-        target(TargetFilters.creature());
-        addTrigger(Triggers.enters(ObjectRelation.THIS), combatDamageDraw);
-        addTrigger(Triggers.transformsToFrontFace(ObjectRelation.THIS), combatDamageDraw);
+        target(TargetFilters.creature())
+                .addTrigger(Triggers.enters(ObjectRelation.THIS), combatDamageDraw)
+                .addTrigger(Triggers.transformsToFrontFace(ObjectRelation.THIS), combatDamageDraw);
 
         // At the beginning of your first main phase, you may pay {W}. If you do, transform Sygg.
         addTrigger(Triggers.precombatMainPhase(ActivePlayer.YOU),

@@ -27,13 +27,14 @@ public class BarretAvalancheLeader extends Card {
                 new CreateTokenEffect("Rebel", 2, 2, CardColor.RED,
                         List.of(CardSubtype.REBEL), Set.of(), Set.of()));
 
+        AttachSourceEquipmentToTargetCreatureEffect attach =
+                new AttachSourceEquipmentToTargetCreatureEffect(Subjects.target(0), Subjects.target(1));
         target(new ControlledPermanentPredicateTargetFilter(
                 new PermanentHasSubtypePredicate(CardSubtype.EQUIPMENT),
-                "Target must be an Equipment you control"), 0, 1);
+                "Target must be an Equipment you control"), 0, 1).bindEffect(attach);
         target(new ControlledPermanentPredicateTargetFilter(
                 new PermanentHasSubtypePredicate(CardSubtype.REBEL),
-                "Target must be a Rebel you control"));
-        addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
-                new AttachSourceEquipmentToTargetCreatureEffect(Subjects.target(0), Subjects.target(1)));
+                "Target must be a Rebel you control"))
+                .addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU), attach);
     }
 }

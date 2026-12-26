@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseOptionEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EachPlayerChoosesPlanarModeEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
@@ -436,30 +435,35 @@ class OutcomeCastAndStepChoiceContinuationsTest {
                     provider(mock(com.github.laxika.magicalvibes.service.ability.AbilityActivationPipeline.class)));
         }
 
+        private ChoiceContext.CounterDistributionAssignment.Divided onStack(UUID stackEntryId) {
+            return new ChoiceContext.CounterDistributionAssignment.AbilityOnStack(stackEntryId, card("Source"),
+                    List.of());
+        }
+
         private ChoiceContext.CounterDistributionAssignment division(Map<UUID, Integer> assigned, int next,
-                                                                     boolean partial, UUID stackEntryId) {
-            return new ChoiceContext.CounterDistributionAssignment(card("Source"), alice.getId(), List.of(), null,
-                    CounterType.PLUS_ONE_PLUS_ONE, List.of(first, second), assigned, 3, next, partial, null,
-                    stackEntryId);
+                                                                     boolean partial,
+                                                                     ChoiceContext.CounterDistributionAssignment.Divided divided) {
+            return new ChoiceContext.CounterDistributionAssignment(divided, CounterType.PLUS_ONE_PLUS_ONE,
+                    List.of(first, second), assigned, 3, next, partial);
         }
 
         @Test
         @DisplayName("The last amount must make the division add up to its total")
         void lastAmountMustTotal() {
-            var last = division(Map.of(first, 1), 1, false, null);
+            var last = division(Map.of(first, 1), 1, false, onStack(UUID.randomUUID()));
 
             assertThatThrownBy(() -> continuation.validate(gameData, alice, last, answer(last, "1")))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("Counter assignments must total 3");
             continuation.validate(gameData, alice, last, answer(last, "2"));
-            continuation.validate(gameData, alice, division(Map.of(), 0, false, null),
+            continuation.validate(gameData, alice, division(Map.of(), 0, false, onStack(UUID.randomUUID())),
                     answer(last, "0"));
         }
 
         @Test
         @DisplayName("A division that may leave some out refuses nothing at all and more than the total")
         void partialDivisionBounds() {
-            var last = division(Map.of(first, 0), 1, true, null);
+            var last = division(Map.of(first, 0), 1, true, onStack(UUID.randomUUID()));
 
             assertThatThrownBy(() -> continuation.checkAssignment(last, 0))
                     .hasMessage("Counter assignments must not exceed 3");
@@ -471,7 +475,7 @@ class OutcomeCastAndStepChoiceContinuationsTest {
         @Test
         @DisplayName("An amount before the last asks for the next target's amount")
         void nextTargetAsked() {
-            var firstStep = division(Map.of(), 0, false, null);
+            var firstStep = division(Map.of(), 0, false, onStack(UUID.randomUUID()));
 
             Epilogue ending = continuation.apply(gameData, alice, firstStep, answer(firstStep, "1"));
 
@@ -484,7 +488,7 @@ class OutcomeCastAndStepChoiceContinuationsTest {
         @DisplayName("The last amount for an ability already on the stack announces its division there")
         void stackedAbilityDivisionAnnounced() {
             UUID stackEntryId = UUID.randomUUID();
-            var last = division(Map.of(first, 1), 1, false, stackEntryId);
+            var last = division(Map.of(first, 1), 1, false, onStack(stackEntryId));
 
             Epilogue ending = continuation.apply(gameData, alice, last, answer(last, "2"));
 
@@ -497,11 +501,12 @@ class OutcomeCastAndStepChoiceContinuationsTest {
         @DisplayName("The last amount for an ability waiting at the stack door gives it its division")
         void parkedAbilityDivisionChosen() {
             StackEntry parked = new StackEntry(new Card(), alice.getId());
-            var last = division(Map.of(first, 1), 1, false, null).withTriggerRecord(parked);
+            var last = division(Map.of(first, 1), 1, false,
+                    new ChoiceContext.CounterDistributionAssignment.ParkedAbility(parked));
 
             Epilogue ending = continuation.apply(gameData, alice, last, answer(last, "2"));
 
-            verify(triggerChoiceService).chooseDivision(gameData, parked, Map.of(first, 1, second, 2));
+            verify(triggerChoiceService).finish(gameData, parked, Map.of(first, 1, second, 2));
             assertThat(ending).isEqualTo(Epilogue.FINISH);
         }
     }

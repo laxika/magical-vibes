@@ -23,14 +23,15 @@ public class NoctisHeirApparent extends Card {
 
     public NoctisHeirApparent() {
         setAllowSharedTargets(true);
+        MayEffect attach = new MayEffect(
+                new AttachSourceEquipmentToTargetCreatureEffect(Subjects.target(0), Subjects.target(1)),
+                "Attach target Equipment you control to target creature you control?");
         target(new ControlledPermanentPredicateTargetFilter(
                 new PermanentHasSubtypePredicate(CardSubtype.EQUIPMENT),
-                "Target must be an Equipment you control"));
-        target(TargetFilters.creatureYouControl());
-        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.YOU_CONTROL),
-                TriggerOptions.DEFAULT.withInterveningIf(new DuringCombat()),
-                new MayEffect(new AttachSourceEquipmentToTargetCreatureEffect(Subjects.target(0), Subjects.target(1)),
-                        "Attach target Equipment you control to target creature you control?"));
+                "Target must be an Equipment you control")).bindEffect(attach);
+        target(TargetFilters.creatureYouControl())
+                .addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.YOU_CONTROL),
+                        TriggerOptions.DEFAULT.withInterveningIf(new DuringCombat()), attach);
 
         addActivatedAbility(new ActivatedAbility(
                 false,

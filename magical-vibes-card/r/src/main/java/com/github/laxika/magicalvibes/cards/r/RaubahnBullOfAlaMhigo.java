@@ -23,11 +23,11 @@ public class RaubahnBullOfAlaMhigo extends Card {
         addTrigger(Triggers.becomesTargetOfOpponentSpellOrAbility(),
                 UnlessPaysEffect.counterUnlessPaysLife(new SourcePower()));
 
+        AttachSourceEquipmentToTargetCreatureEffect attach =
+                new AttachSourceEquipmentToTargetCreatureEffect(Subjects.target(0), Subjects.target(1));
         target(new ControlledPermanentPredicateTargetFilter(
                 new PermanentHasSubtypePredicate(CardSubtype.EQUIPMENT),
-                "Target must be an Equipment you control"), 0, 1);
-        target(TargetFilters.attackingCreature());
-        addTrigger(Triggers.attacks(),
-                new AttachSourceEquipmentToTargetCreatureEffect(Subjects.target(0), Subjects.target(1)));
+                "Target must be an Equipment you control"), 0, 1).bindEffect(attach);
+        target(TargetFilters.attackingCreature()).addTrigger(Triggers.attacks(), attach);
     }
 }

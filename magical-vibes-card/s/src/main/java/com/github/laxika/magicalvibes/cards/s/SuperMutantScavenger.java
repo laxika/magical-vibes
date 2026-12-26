@@ -23,8 +23,6 @@ public class SuperMutantScavenger extends Card {
         CardAnyOfPredicate auraOrEquipment = new CardAnyOfPredicate(List.of(
                 new CardIsAuraPredicate(),
                 new CardSubtypePredicate(CardSubtype.EQUIPMENT)));
-        target(new GraveyardCardPredicateTargetFilter(
-                auraOrEquipment, GraveyardSearchScope.CONTROLLERS_GRAVEYARD), 0, 1);
 
         ReturnCardFromGraveyardEffect returnAuraOrEquipment = ReturnCardFromGraveyardEffect.builder()
                 .destination(GraveyardChoiceDestination.HAND)
@@ -32,7 +30,9 @@ public class SuperMutantScavenger extends Card {
                 .targetGraveyard(true)
                 .upTo(true)
                 .build();
-        addTrigger(Triggers.enters(ObjectRelation.THIS), returnAuraOrEquipment);
-        addTrigger(Triggers.dies(ObjectRelation.THIS), returnAuraOrEquipment);
+        target(new GraveyardCardPredicateTargetFilter(
+                auraOrEquipment, GraveyardSearchScope.CONTROLLERS_GRAVEYARD), 0, 1)
+                .addTrigger(Triggers.enters(ObjectRelation.THIS), returnAuraOrEquipment)
+                .addTrigger(Triggers.dies(ObjectRelation.THIS), returnAuraOrEquipment);
     }
 }

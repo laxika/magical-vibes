@@ -28,8 +28,7 @@ public class LordOfTresserhorn extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
-        ));
-        addTrigger(Triggers.enters(ObjectRelation.THIS),
+        )).addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new LoseLifeEffect(2),
                 new SacrificePermanentsEffect(
                 2,

@@ -32,8 +32,8 @@ public class ProtectorOfTheWastes extends Card {
                 new PermanentIsArtifactPredicate(),
                 new PermanentIsEnchantmentPredicate()));
         target(new PermanentPredicateTargetFilter(artifactOrEnchantment,
-                "Target must be an artifact or enchantment"), 0, 2);
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new ExileTargetPermanentEffect());
-        addTrigger(Triggers.becomesMonstrous(), new ExileTargetPermanentEffect());
+                "Target must be an artifact or enchantment"), 0, 2)
+                .addTrigger(Triggers.enters(ObjectRelation.THIS), new ExileTargetPermanentEffect())
+                .addTrigger(Triggers.becomesMonstrous(), new ExileTargetPermanentEffect());
     }
 }

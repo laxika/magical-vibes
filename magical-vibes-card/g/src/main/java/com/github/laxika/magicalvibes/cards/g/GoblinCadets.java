@@ -17,10 +17,11 @@ public class GoblinCadets extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
-        )).addTrigger(Triggers.blocks(),
-                TriggerOptions.ONE_OR_MORE,
-                new TargetPlayerGainsControlOfSourceCreatureEffect());
-        addTrigger(Triggers.becomesBlocked(),
-                new TargetPlayerGainsControlOfSourceCreatureEffect());
+        ))
+                .addTrigger(Triggers.blocks(),
+                        TriggerOptions.ONE_OR_MORE,
+                        new TargetPlayerGainsControlOfSourceCreatureEffect())
+                .addTrigger(Triggers.becomesBlocked(),
+                        new TargetPlayerGainsControlOfSourceCreatureEffect());
     }
 }

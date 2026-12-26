@@ -85,11 +85,6 @@ public final class TestStackDoor extends StackDoor {
         StackDoor.enqueue(gameData, entry);
     }
 
-    /** Hands off {@code record} as the engine's door does for the ability it routes; returns what was in hand. */
-    public static StackEntry handOff(GameData gameData, StackEntry record) {
-        return StackDoor.handOff(gameData, record);
-    }
-
     private static StackEntry entry(Card card, UUID controllerId, String description, List<CardEffect> effects,
                                     int xValue, UUID targetId, UUID sourcePermanentId,
                                     Map<UUID, Integer> damageAssignments, Zone targetZone,

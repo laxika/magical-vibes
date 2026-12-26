@@ -30,11 +30,11 @@ public class TajuruArcher extends Card {
                 new PermanentHasKeywordPredicate(Keyword.FLYING)
         ));
 
-        target(new PermanentPredicateTargetFilter(flyingCreature, "Target must be a creature with flying"));
-        addTrigger(Triggers.enters(
-                        new PermanentHasSubtypePredicate(CardSubtype.ALLY),
-                        ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
-                new MayEffect(DealDamageEffect.toTargetCreature(allies, flyingCreature),
-                        "Have Tajuru Archer deal damage to target creature with flying?"));
+        target(new PermanentPredicateTargetFilter(flyingCreature, "Target must be a creature with flying"))
+                .addTrigger(Triggers.enters(
+                                new PermanentHasSubtypePredicate(CardSubtype.ALLY),
+                                ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
+                        new MayEffect(DealDamageEffect.toTargetCreature(allies, flyingCreature),
+                                "Have Tajuru Archer deal damage to target creature with flying?"));
     }
 }

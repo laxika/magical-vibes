@@ -207,42 +207,6 @@ public class GameData {
      */
     @Survives(value = {TURN, GAME}, why = "It is part of how the game is run.")
     private transient volatile BiConsumer<GameData, StackEntry> heldTriggerDoor;
-    /**
-     * The record of a trigger event on its way to the triggered ability it belongs to: the entry the ability's
-     * collector builds for an ability that chooses nothing ({@link #handOffTriggerRecord}), taken once by whatever
-     * the ability goes through next. A choice queued ({@link #queueInteraction}) or asked
-     * ({@link InteractionState#beginInteraction}) keeps it until it is taken out or answered, when it is in hand
-     * again; the triggered ability that then reaches the stack or a holding queue is given it
-     * ({@code StackEntry.carryTriggerRecord}). So a mode (CR 603.3c), a target (CR 603.3d) or a graveyard card chosen
-     * as the ability goes on the stack can't lose what the event was.
-     */
-    private StackEntry triggerRecordInHand;
-    /** The record each queued interaction took from the hand, by the interaction's identity. */
-    private final IdentityHashMap<PendingInteraction, StackEntry> queuedTriggerRecords = new IdentityHashMap<>();
-    /** How many collectors are routing an ability right now ({@link #beginTriggerRouting}). */
-    @Survives(value = {TURN, GAME}, why = "The effect that restarts it is still resolving.")
-    @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "Only set during one engine call, which takes no copy.")
-    private int triggerRoutingDepth;
-    /** Whether the collector now routing an ability has handed off its record. */
-    @Survives(value = {TURN, GAME}, why = "The effect that restarts it is still resolving.")
-    @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "Only set during one engine call, which takes no copy.")
-    private boolean triggerRecordHandedOff;
-    /**
-     * Told of every interaction queued or asked with no trigger record in hand, and whether a collector that is
-     * routing an ability did so without having handed off the ability's record. {@code null} in real games; the test
-     * fixtures set one that fails the test for such a collector.
-     */
-    @Survives(value = {TURN, GAME}, why = "It is part of how the game is run.")
-    @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "A test fixture that watches the real game only.")
-    public transient BiConsumer<PendingInteraction, Boolean> interactionWithoutTriggerRecord;
-    /**
-     * Told of every trigger record that leaves the hand without having been taken by a choice or an ability: the
-     * record of an ability removed for want of a legal choice (CR 603.3d), or of a route that reached the stack
-     * before its record was in hand. {@code null} in real games; the test fixtures' audit sets one.
-     */
-    @Survives(value = {TURN, GAME}, why = "It is part of how the game is run.")
-    @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "A test fixture that watches the real game only.")
-    public transient java.util.function.Consumer<StackEntry> triggerRecordLeftBehind;
     public final Map<UUID, List<Card>> playerDecks = new LibraryMap();
     /** The size of each player's deck before the opening hand was drawn. */
     public final Map<UUID, Integer> startingDeckSizes = new ConcurrentHashMap<>();
@@ -595,8 +559,7 @@ public class GameData {
     public final Map<UUID, Integer> playerCoolness = new ConcurrentHashMap<>();
     /** Persistent speed values; absent means the player has not started their engines. */
     public final Map<UUID, Integer> playerSpeeds = new ConcurrentHashMap<>();
-    public final InteractionState interaction = new InteractionState(this::takeTriggerRecordInHand,
-            this::reportInteractionWithoutTriggerRecord);
+    public final InteractionState interaction = new InteractionState();
     public final List<StackEntry> stack = Collections.synchronizedList(new TriggerAwareStackList(this));
     /** CR 603.3 — triggers from mana-ability sacrifices wait here until the next time a player
      *  would receive priority, so they don't block sorcery-speed spell casting. */
@@ -3147,8 +3110,8 @@ public class GameData {
         return value instanceof UUID || value instanceof String || value instanceof Number
                 || value instanceof Boolean || value instanceof Character || value.getClass().isEnum()
                 || value.getClass().getPackageName().startsWith("java.")
-                // A lambda, method reference or proxy holds no game state of its own; one bound to this game (the
-                // interaction state's trigger record callbacks) stays bound to it.
+                // A lambda, method reference or proxy holds no game state of its own; one bound to this game stays
+                // bound to it.
                 || value.getClass().isHidden() || java.lang.reflect.Proxy.isProxyClass(value.getClass());
     }
 
@@ -5452,7 +5415,6 @@ public class GameData {
      */
     void enqueueTrigger(StackEntry entry) {
         refuseNonStackObject(entry);
-        giveTriggerRecordInHand(entry);
         if (waitingForSubgame && session.active() != this) {
             observeTrigger(RulesObserver.Route.SUSPENDED_QUEUE, entry);
             suspendedZoneTriggers.add(entry);
@@ -5788,7 +5750,6 @@ public class GameData {
             entry.setPutDuringResolution(gameData.isMidResolution()
                     // A cast offered as the last instruction of a resolution is still made during it (CR 608.2g).
                     || gameData.castSource != null && gameData.castSource.resolution() != null);
-            gameData.giveTriggerRecordInHand(entry);
             boolean added = super.add(entry);
             if (added) {
                 gameData.recordCardStays(entry);
@@ -5813,7 +5774,6 @@ public class GameData {
         public void add(int index, StackEntry entry) {
             refuseNonStackObject(entry);
             gameData.stampSpellEnteringStack(entry);
-            gameData.giveTriggerRecordInHand(entry);
             super.add(index, entry);
             gameData.recordCardStays(entry);
             gameData.reportStackArrival(entry);
@@ -5827,7 +5787,6 @@ public class GameData {
             }
             entries.forEach(GameData::refuseNonStackObject);
             entries.forEach(gameData::stampSpellEnteringStack);
-            entries.forEach(gameData::giveTriggerRecordInHand);
             boolean added = super.addAll(entries);
             if (added) {
                 entries.forEach(gameData::recordCardStays);
@@ -5841,7 +5800,6 @@ public class GameData {
         public boolean addAll(int index, java.util.Collection<? extends StackEntry> entries) {
             entries.forEach(GameData::refuseNonStackObject);
             entries.forEach(gameData::stampSpellEnteringStack);
-            entries.forEach(gameData::giveTriggerRecordInHand);
             boolean added = super.addAll(index, entries);
             if (added) {
                 entries.forEach(gameData::recordCardStays);
@@ -5882,29 +5840,15 @@ public class GameData {
      */
     public void queueInteraction(PendingInteraction interaction) {
         observeTrigger(RulesObserver.Route.INTERACTION, interaction);
-        keepTriggerRecordWith(interaction);
         pendingInteractions.addLast(interaction);
         for (int i = 1; i < activeTriggeredAbilityCopies; i++) {
-            pendingInteractions.addLast(additionalTime(interaction));
+            // What is chosen for an ability is kept on its record, so each additional time it triggered (CR 603.2d) has
+            // a record of its own, with the same id: an ability that triggered on it triggering finds it by that once it
+            // is on the stack (StackEntry.followTriggeringAbility).
+            pendingInteractions.addLast(
+                    interaction instanceof PermanentChoiceContext.TriggerTargetChoice(StackEntry record)
+                            ? new PermanentChoiceContext.TriggerTargetChoice(new StackEntry(record)) : interaction);
         }
-    }
-
-    /**
-     * {@code interaction} for an additional time its ability triggered (CR 603.2d). What is chosen for an ability is
-     * kept on its record, so each time has a record of its own, with the same id: an ability that triggered on it
-     * triggering finds it by that once it is on the stack ({@link StackEntry#followTriggeringAbility}).
-     */
-    private PendingInteraction additionalTime(PendingInteraction interaction) {
-        if (!(interaction instanceof PermanentChoiceContext.TriggerTargetChoice(StackEntry record))) {
-            return interaction;
-        }
-        StackEntry own = new StackEntry(record);
-        PendingInteraction additional = new PermanentChoiceContext.TriggerTargetChoice(own);
-        StackEntry kept = queuedTriggerRecords.get(interaction);
-        if (kept != null) {
-            queuedTriggerRecords.put(additional, kept == record ? own : kept);
-        }
-        return additional;
     }
 
     /**
@@ -5914,7 +5858,6 @@ public class GameData {
      */
     public void queueInteractionFirst(PendingInteraction interaction) {
         observeTrigger(RulesObserver.Route.INTERACTION, interaction);
-        keepTriggerRecordWith(interaction);
         pendingInteractions.addFirst(interaction);
         for (int i = 1; i < activeTriggeredAbilityCopies; i++) {
             pendingInteractions.addFirst(interaction);
@@ -5973,7 +5916,6 @@ public class GameData {
             PendingInteraction interaction = it.next();
             if (type.isInstance(interaction)) {
                 it.remove();
-                takeQueuedTriggerRecord(interaction);
                 return type.cast(interaction);
             }
         }
@@ -5981,78 +5923,10 @@ public class GameData {
     }
 
     /**
-     * Hands off {@code record}, the entry a collector builds for an ability that chooses nothing, for the ability it
-     * is routing: the choice the ability is queued or asked with, or the entry that reaches the stack for it, takes
-     * it (see {@link #triggerRecordInHand}). Putting {@code record} itself on the stack takes it too.
-     * Returns the record that was in hand.
-     */
-    StackEntry handOffTriggerRecord(StackEntry record) {
-        StackEntry previous = triggerRecordInHand;
-        triggerRecordInHand = record;
-        if (record != null) {
-            triggerRecordHandedOff = true;
-        }
-        return previous;
-    }
-
-    /**
-     * Marks a collector as routing one ability, with nothing in hand, and returns the state to give
-     * {@link #endTriggerRouting}. While it routes, a choice queued or asked with no record handed off is reported to
-     * {@link #triggerRecordMissing}.
-     */
-    public TriggerRouting beginTriggerRouting() {
-        TriggerRouting previous = new TriggerRouting(triggerRecordInHand, triggerRecordHandedOff);
-        triggerRecordInHand = null;
-        triggerRecordHandedOff = false;
-        triggerRoutingDepth++;
-        return previous;
-    }
-
-    public void endTriggerRouting(TriggerRouting previous) {
-        reportTriggerRecordLeftBehind();
-        triggerRoutingDepth--;
-        triggerRecordInHand = previous.recordInHand();
-        triggerRecordHandedOff = previous.handedOff();
-    }
-
-    /**
-     * Runs {@code routing}, a collector putting one triggered ability toward the stack, as one routing
-     * ({@link #beginTriggerRouting}).
-     */
-    public void routeTriggeredAbility(Runnable routing) {
-        TriggerRouting previous = beginTriggerRouting();
-        try {
-            routing.run();
-        } finally {
-            endTriggerRouting(previous);
-        }
-    }
-
-    /** {@link #routeTriggeredAbility(Runnable)} for a collector that returns a result. */
-    public <T> T routeTriggeredAbility(Supplier<T> routing) {
-        TriggerRouting previous = beginTriggerRouting();
-        try {
-            return routing.get();
-        } finally {
-            endTriggerRouting(previous);
-        }
-    }
-
-    /**
-     * Drops the trigger record in hand: nothing is being routed any more (a stack object starts to resolve, or a
-     * game action is over), so a record a route left behind (an ability removed for want of a legal target,
-     * CR 603.3d) can't reach another ability.
-     */
-    public void dropTriggerRecordInHand() {
-        reportTriggerRecordLeftBehind();
-        triggerRecordInHand = null;
-    }
-
-    /**
      * Every stack object, and the record of every triggered ability that has triggered and is not on the stack yet
-     * (the one in hand, those kept with a queued choice or with a prompt, those combat damage triggered). What a permanent leaving the battlefield
-     * stamps on the stack entries that name it (how it last existed, CR 608.2h) is stamped on each of them, so an
-     * ability whose target is chosen after the permanent left records the event as the one that chose nothing.
+     * (those with a choice queued or being asked, those combat damage triggered). What a permanent leaving the
+     * battlefield stamps on the stack entries that name it (how it last existed, CR 608.2h) is stamped on each, so an
+     * ability whose target is chosen after the permanent left reads it as one that chose nothing does.
      */
     public List<StackEntry> stackEntriesAndTriggerRecords() {
         List<StackEntry> entries;
@@ -6062,9 +5936,8 @@ public class GameData {
         Set<StackEntry> seen = Collections.newSetFromMap(new IdentityHashMap<>());
         seen.addAll(entries);
         List<StackEntry> records = new ArrayList<>();
-        records.add(triggerRecordInHand);
-        records.addAll(queuedTriggerRecords.values());
-        records.addAll(interaction.triggerRecords());
+        pendingInteractions.forEach(pending -> records.add(pending.triggerRecord()));
+        interaction.openInteractions().forEach(asked -> records.add(asked.triggerRecord()));
         records.addAll(List.copyOf(triggersHeldForCombatDamage));
         for (StackEntry record : records) {
             if (record != null && seen.add(record)) {
@@ -6074,91 +5947,10 @@ public class GameData {
         return entries;
     }
 
-    /** What was in hand before a collector began routing an ability ({@link #beginTriggerRouting}). */
-    public record TriggerRouting(StackEntry recordInHand, boolean handedOff) {
-    }
-
-    /**
-     * The record kept with {@code interaction}, a queued choice of a triggered ability going on the stack: the entry
-     * its collector built for the ability that chooses nothing, which the choice reads the event from (the damage
-     * dealt, the triggering spell or permanent a target is restricted by); {@code null} when it was queued with none.
-     */
-    public StackEntry queuedTriggerRecord(PendingInteraction interaction) {
-        return queuedTriggerRecords.get(interaction);
-    }
-
-    /** Takes the record in hand, leaving none. */
-    StackEntry takeTriggerRecordInHand() {
-        StackEntry record = triggerRecordInHand;
-        triggerRecordInHand = null;
-        return record;
-    }
-
-    private void reportTriggerRecordLeftBehind() {
-        if (triggerRecordInHand != null && triggerRecordLeftBehind != null) {
-            triggerRecordLeftBehind.accept(triggerRecordInHand);
-        }
-    }
-
-    private void reportInteractionWithoutTriggerRecord(PendingInteraction interaction) {
-        if (interactionWithoutTriggerRecord != null) {
-            interactionWithoutTriggerRecord.accept(interaction, triggerRoutingDepth > 0 && !triggerRecordHandedOff);
-        }
-    }
-
-    private void keepTriggerRecordWith(PendingInteraction interaction) {
-        StackEntry record = takeTriggerRecordInHand();
-        if (record != null) {
-            queuedTriggerRecords.put(interaction, record);
-        } else {
-            reportInteractionWithoutTriggerRecord(interaction);
-        }
-    }
-
-    private void takeQueuedTriggerRecord(PendingInteraction interaction) {
-        boolean queuedAgain = false;
-        for (PendingInteraction queued : pendingInteractions) {
-            if (queued == interaction) {
-                queuedAgain = true;
-                break;
-            }
-        }
-        reportTriggerRecordLeftBehind();
-        triggerRecordInHand = queuedAgain
-                ? queuedTriggerRecords.get(interaction) : queuedTriggerRecords.remove(interaction);
-    }
-
-    private static boolean sameSourceCard(StackEntry record, StackEntry entry) {
-        Card recordCard = record.getCard();
-        Card entryCard = entry.getCard();
-        return recordCard == entryCard || recordCard != null && entryCard != null
-                && recordCard.getId() != null && recordCard.getId().equals(entryCard.getId());
-    }
-
-    /**
-     * Gives {@code entry}, a triggered ability arriving on the stack or in a holding queue, the record in hand when
-     * it is that ability's (the same source card): the first such entry takes it. The record itself arriving is the
-     * ability that chose nothing.
-     */
-    private void giveTriggerRecordInHand(StackEntry entry) {
-        if (entry.getEntryType() != StackEntryType.TRIGGERED_ABILITY || entry.isTriggerRecordSettled()) {
-            return;
-        }
-        StackEntry record = triggerRecordInHand;
-        if (record == entry) {
-            triggerRecordInHand = null;
-        } else if (record != null && sameSourceCard(record, entry)) {
-            triggerRecordInHand = null;
-            entry.carryTriggerRecord(record);
-        }
-        entry.settleTriggerRecord();
-    }
-
     /**
      * Removes every queued interaction of the given kind (e.g. Karn restart wiping trigger state).
      */
     public void clearPendingInteractions(Class<? extends PendingInteraction> type) {
-        queuedTriggerRecords.keySet().removeIf(type::isInstance);
         pendingInteractions.removeIf(type::isInstance);
     }
 

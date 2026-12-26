@@ -29,6 +29,10 @@ public sealed interface MultiPermanentChoiceContext {
         return SelectionCount.upTo(maxCount);
     }
 
+    /** {@link PendingInteraction#triggerRecord()} of a prompt with this context. */
+    default StackEntry triggerRecord() {
+        return null;
+    }
 
     /**
      * Chooses every target of one target group of a spell an effect casts whose number of targets may vary ("one or
@@ -62,10 +66,14 @@ public sealed interface MultiPermanentChoiceContext {
     record TriggerTargets(PermanentChoiceContext.TriggerTargetChoice pending, int minTargets)
             implements MultiPermanentChoiceContext {
 
-
         @Override
         public SelectionCount selectionCount(int maxCount) {
             return SelectionCount.atLeast(minTargets, maxCount);
+        }
+
+        @Override
+        public StackEntry triggerRecord() {
+            return pending.triggerRecord();
         }
     }
 

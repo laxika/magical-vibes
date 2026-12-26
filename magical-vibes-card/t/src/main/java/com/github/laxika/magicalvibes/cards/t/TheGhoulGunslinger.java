@@ -32,11 +32,11 @@ public class TheGhoulGunslinger extends Card {
     public TheGhoulGunslinger() {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.ANY),
-                "Target must be a player"));
-        addTrigger(Triggers.dies(new PermanentAllOfPredicate(List.of(Triggers.NONTOKEN, new PermanentAnyOfPredicate(List.of(
-                                new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE),
-                                new PermanentHasSubtypePredicate(CardSubtype.MUTANT))))),
-                        ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
-                RAD_AND_TREASURE);
+                "Target must be a player"))
+                .addTrigger(Triggers.dies(new PermanentAllOfPredicate(List.of(Triggers.NONTOKEN, new PermanentAnyOfPredicate(List.of(
+                                        new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE),
+                                        new PermanentHasSubtypePredicate(CardSubtype.MUTANT))))),
+                                ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
+                        RAD_AND_TREASURE);
     }
 }

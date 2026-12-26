@@ -91,6 +91,15 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     }
 
     /**
+     * The triggered ability going on the stack this is a choice for (CR 603.3c, 603.3d), whose record a permanent
+     * leaving meanwhile is stamped on ({@link GameData#stackEntriesAndTriggerRecords()}); {@code null} for every other
+     * decision.
+     */
+    default StackEntry triggerRecord() {
+        return null;
+    }
+
+    /**
      * The looked-at top cards of a library, one to go to each of {@code destinations} (as many destinations as cards,
      * in the order the effect's text gives them); the player answers which card goes where
      * ({@code LookAtTopCardsDistributeEffect}).
@@ -236,6 +245,11 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         @Override
         public InteractionOptions legalOptions() {
             return new InteractionOptions.NumberPick(minValue, maxValue);
+        }
+
+        @Override
+        public StackEntry triggerRecord() {
+            return distribution == null ? null : distribution.triggerRecord();
         }
     }
 
@@ -822,6 +836,11 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
             return new InteractionOptions.MultiPermanentPick(validIds, validPlayerIds, validCardIds,
                     Math.min(count.min(), max), max);
         }
+
+        @Override
+        public StackEntry triggerRecord() {
+            return context == null ? null : context.triggerRecord();
+        }
     }
 
     /**
@@ -829,13 +848,13 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * triggers, plus pile separation over just-exiled cards). {@code cards} keeps the begin-time
      * order — IDs and card views are derived from it at prompt time. {@code prompt} is the
      * exact begin-time text, rendered for the player it is sent to, so a face-down object it names is named only to a
-     * player who may look at it (CR 708.5, 708.6). {@code trigger} is the parked triggered ability the cards are chosen as
-     * targets for ({@code null} for any other pick).
+     * player who may look at it (CR 708.5, 708.6). {@code triggerRecord} is the parked triggered ability the
+     * cards are chosen as targets for ({@code null} for any other pick).
      */
     record MultiGraveyardChoice(UUID playerId, java.util.List<Card> cards, int maxCount,
                                 GameText prompt, int minCount,
                                 Integer minimumTotalManaValue, Integer maxTotalManaValue,
-                                Integer maxTotalPower, StackEntry trigger) implements PendingInteraction {
+                                Integer maxTotalPower, StackEntry triggerRecord) implements PendingInteraction {
 
         /** Optional choice ({@code minCount} 0) — the shape used by every graveyard-targeting flow. */
         public MultiGraveyardChoice(UUID playerId, java.util.List<Card> cards, int maxCount, String prompt) {
@@ -868,7 +887,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         public MultiGraveyardChoice(UUID playerId, java.util.List<Card> cards, int maxCount,
                                     GameText prompt, int minCount,
                                     Integer minimumTotalManaValue, Integer maxTotalManaValue,
-                                    Integer maxTotalPower, StackEntry trigger) {
+                                    Integer maxTotalPower, StackEntry triggerRecord) {
             this.playerId = playerId;
             this.cards = java.util.List.copyOf(cards);
             this.maxCount = maxCount;
@@ -877,7 +896,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
             this.minimumTotalManaValue = minimumTotalManaValue;
             this.maxTotalManaValue = maxTotalManaValue;
             this.maxTotalPower = maxTotalPower;
-            this.trigger = trigger;
+            this.triggerRecord = triggerRecord;
         }
 
         /** The selectable card IDs, in begin-time order (derived from {@link #cards}). */
@@ -984,6 +1003,11 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         @Override
         public InteractionOptions legalOptions() {
             return new InteractionOptions.ListPick(keys());
+        }
+
+        @Override
+        public StackEntry triggerRecord() {
+            return context == null ? null : context.triggerRecord();
         }
     }
 
@@ -2781,6 +2805,11 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         @Override
         public InteractionOptions legalOptions() {
             return new InteractionOptions.PermanentPick(java.util.List.copyOf(validIds()));
+        }
+
+        @Override
+        public StackEntry triggerRecord() {
+            return context == null ? null : context.triggerRecord();
         }
     }
 

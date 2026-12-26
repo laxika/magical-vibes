@@ -857,8 +857,8 @@ public abstract class AiDecisionEngine {
             return false;
         }
         if (active instanceof PendingInteraction.MultiGraveyardChoice choice && aiPlayerId.equals(choice.playerId())
-                && choice.trigger() != null) {
-            List<UUID> chosen = targetSelector.chooseTriggeredAbilityTargets(gameData, choice.trigger(),
+                && choice.triggerRecord() != null) {
+            List<UUID> chosen = targetSelector.chooseTriggeredAbilityTargets(gameData, choice.triggerRecord(),
                     choice.validCardIds(), choice.minCount(), choice.maxCount(), aiPlayerId);
             if (chosen == null) {
                 return false;

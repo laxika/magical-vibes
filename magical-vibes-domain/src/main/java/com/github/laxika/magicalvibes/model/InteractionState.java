@@ -8,8 +8,6 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.UUID;
-import java.util.function.Consumer;
-import java.util.function.Supplier;
 
 @InCopies(InCopies.Treatment.COPIED)
 public class InteractionState {
@@ -18,7 +16,7 @@ public class InteractionState {
      * An interaction set aside, with its stable decision identity, while a nested prompt is
      * answered first (see {@link #openNestedPromptWindow()}).
      */
-    public record SuspendedInteraction(PendingInteraction interaction, UUID decisionId, StackEntry triggerRecord) {
+    public record SuspendedInteraction(PendingInteraction interaction, UUID decisionId) {
     }
 
     // --- Core state ---
@@ -27,16 +25,6 @@ public class InteractionState {
     private PendingInteraction activeInteraction;
     /** Stable identity shared by the initial decision delivery and every reconnect replay. */
     private UUID activeDecisionId;
-    /**
-     * The record of the trigger event the active interaction is a choice for, taken from the game's hand as the
-     * interaction began ({@code GameData.handOffTriggerRecord}), or {@code null}. It is in hand again while the
-     * interaction's answer is handled.
-     */
-    private StackEntry activeTriggerRecord;
-    @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "A callback into the game it belongs to.")
-    private final Supplier<StackEntry> triggerRecordInHand;
-    @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "A callback into the game it belongs to.")
-    private final Consumer<PendingInteraction> withoutTriggerRecord;
     /** Outer interactions waiting for the nested prompts begun under them, innermost first. */
     private final Deque<SuspendedInteraction> suspendedInteractions = new ArrayDeque<>();
     /** The decision a nested-prompt window is open under, or {@code null} when none is open. */
@@ -52,20 +40,6 @@ public class InteractionState {
     private StackEntry pendingAuraResolutionEntry;
     private UUID pendingEquipmentAttachEquipmentId;
     private UUID pendingEquipmentAttachTargetId;
-
-    public InteractionState() {
-        this(() -> null, interaction -> { });
-    }
-
-    /**
-     * An interaction state that takes the trigger record a game has in hand as an interaction begins, and reports
-     * an interaction begun without one.
-     */
-    public InteractionState(Supplier<StackEntry> triggerRecordInHand,
-                            Consumer<PendingInteraction> withoutTriggerRecord) {
-        this.triggerRecordInHand = triggerRecordInHand;
-        this.withoutTriggerRecord = withoutTriggerRecord;
-    }
 
     // ========================================================================
     // Core awaiting input
@@ -87,15 +61,10 @@ public class InteractionState {
      */
     public void beginInteraction(PendingInteraction interaction, UUID decisionId) {
         if (nestsNewPrompt()) {
-            suspendedInteractions.push(new SuspendedInteraction(activeInteraction, activeDecisionId,
-                    activeTriggerRecord));
+            suspendedInteractions.push(new SuspendedInteraction(activeInteraction, activeDecisionId));
         }
         this.activeInteraction = interaction;
         this.activeDecisionId = decisionId;
-        this.activeTriggerRecord = triggerRecordInHand.get();
-        if (this.activeTriggerRecord == null) {
-            withoutTriggerRecord.accept(interaction);
-        }
     }
 
     /**
@@ -106,30 +75,20 @@ public class InteractionState {
      */
     public void beginInteractionAhead(PendingInteraction interaction) {
         if (activeInteraction != null && !nestsNewPrompt()) {
-            suspendedInteractions.push(new SuspendedInteraction(activeInteraction, activeDecisionId,
-                    activeTriggerRecord));
+            suspendedInteractions.push(new SuspendedInteraction(activeInteraction, activeDecisionId));
             clearAwaitingInput();
         }
         beginInteraction(interaction);
     }
 
-    /** The record of the trigger event the active interaction is a choice for, or {@code null}. */
-    public StackEntry activeTriggerRecord() {
-        return this.activeTriggerRecord;
-    }
-
-    /** The records of the active and of every suspended interaction, without the interactions that have none. */
-    public List<StackEntry> triggerRecords() {
-        List<StackEntry> records = new ArrayList<>();
-        if (activeTriggerRecord != null) {
-            records.add(activeTriggerRecord);
+    /** The active interaction and every suspended one. */
+    public List<PendingInteraction> openInteractions() {
+        List<PendingInteraction> open = new ArrayList<>();
+        if (activeInteraction != null) {
+            open.add(activeInteraction);
         }
-        for (SuspendedInteraction suspended : suspendedInteractions) {
-            if (suspended.triggerRecord() != null) {
-                records.add(suspended.triggerRecord());
-            }
-        }
-        return records;
+        suspendedInteractions.forEach(suspended -> open.add(suspended.interaction()));
+        return open;
     }
 
     /**
@@ -167,7 +126,6 @@ public class InteractionState {
     public void clearAwaitingInput() {
         this.activeInteraction = null;
         this.activeDecisionId = null;
-        this.activeTriggerRecord = null;
     }
 
     /**
@@ -211,7 +169,6 @@ public class InteractionState {
         SuspendedInteraction suspended = suspendedInteractions.pop();
         this.activeInteraction = suspended.interaction();
         this.activeDecisionId = suspended.decisionId();
-        this.activeTriggerRecord = suspended.triggerRecord();
         return true;
     }
 

@@ -30,12 +30,12 @@ public class SoulOfEmancipation extends Card {
                         new PermanentNotPredicate(new PermanentIsLandPredicate()),
                         new PermanentNotPredicate(new PermanentIsSourcePermanentPredicate())
                 )),
-                "Target must be another nonland permanent"), 0, 3);
-        addTrigger(Triggers.enters(ObjectRelation.THIS),
-                DestroyTargetPermanentEffect.eachTarget(),
-                new CreateTokenEffect("Angel", 3, 3, CardColor.WHITE,
-                        List.of(CardSubtype.ANGEL), Set.of(Keyword.FLYING), Set.of())
-                        .withAmount(new AmountThisWay(StepKind.DESTROY).includingUnremoved().controlledByYou())
-                                .forController(Subjects.eachPlayer()));
+                "Target must be another nonland permanent"), 0, 3)
+                .addTrigger(Triggers.enters(ObjectRelation.THIS),
+                        DestroyTargetPermanentEffect.eachTarget(),
+                        new CreateTokenEffect("Angel", 3, 3, CardColor.WHITE,
+                                List.of(CardSubtype.ANGEL), Set.of(Keyword.FLYING), Set.of())
+                                .withAmount(new AmountThisWay(StepKind.DESTROY).includingUnremoved().controlledByYou())
+                                        .forController(Subjects.eachPlayer()));
     }
 }

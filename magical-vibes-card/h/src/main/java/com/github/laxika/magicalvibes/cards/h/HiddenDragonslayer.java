@@ -23,7 +23,6 @@ public class HiddenDragonslayer extends Card {
     public HiddenDragonslayer() {
         addMorph("{2}{W}");
         addStaticEffect(new PutCountersOnTurnFaceUpEffect(CounterType.PLUS_ONE_PLUS_ONE, 1, false));
-        addTrigger(Triggers.turnedFaceUp(null, ObjectRelation.THIS), new DestroyTargetPermanentEffect());
         target(new PermanentPredicateTargetFilter(
                 new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
@@ -31,6 +30,6 @@ public class HiddenDragonslayer extends Card {
                         new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate())
                 )),
                 "Target must be a creature with power 4 or greater an opponent controls"
-        ));
+        )).addTrigger(Triggers.turnedFaceUp(null, ObjectRelation.THIS), new DestroyTargetPermanentEffect());
     }
 }

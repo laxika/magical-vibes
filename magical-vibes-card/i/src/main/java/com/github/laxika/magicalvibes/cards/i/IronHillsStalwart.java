@@ -16,11 +16,11 @@ public class IronHillsStalwart extends Card {
 
     public IronHillsStalwart() {
         setAllowSharedTargets(true);
+        AttachSourceEquipmentToTargetCreatureEffect attach =
+                new AttachSourceEquipmentToTargetCreatureEffect(Subjects.target(0), Subjects.target(1));
         target(new ControlledPermanentPredicateTargetFilter(
                 new PermanentHasSubtypePredicate(CardSubtype.EQUIPMENT),
-                "Target must be an Equipment you control"));
-        target(TargetFilters.creatureYouControl(), 0, 1);
-        addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new AttachSourceEquipmentToTargetCreatureEffect(Subjects.target(0), Subjects.target(1)));
+                "Target must be an Equipment you control")).bindEffect(attach);
+        target(TargetFilters.creatureYouControl(), 0, 1).addTrigger(Triggers.enters(ObjectRelation.THIS), attach);
     }
 }

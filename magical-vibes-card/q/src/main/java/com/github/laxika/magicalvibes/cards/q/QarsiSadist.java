@@ -21,8 +21,8 @@ public class QarsiSadist extends Card {
                 new MayEffect(new ExploitEffect(), "Sacrifice a creature?"));
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
-                "Target must be an opponent"));
-        addTrigger(Triggers.exploits(), new LoseLifeEffect(2, Subjects.targetPlayer()),
-                new GainLifeEffect(2));
+                "Target must be an opponent"))
+                .addTrigger(Triggers.exploits(), new LoseLifeEffect(2, Subjects.targetPlayer()),
+                        new GainLifeEffect(2));
     }
 }

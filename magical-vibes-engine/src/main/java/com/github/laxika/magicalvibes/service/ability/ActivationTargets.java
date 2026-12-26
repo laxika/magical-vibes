@@ -499,9 +499,10 @@ public class ActivationTargets {
     public void askDivision(GameData gameData, UUID playerId, Permanent sourcePermanent, AbilityDivision division,
                             List<UUID> targetIds, int total) {
         playerInputService.beginCounterDistributionAssignmentChoice(gameData, playerId,
-                ChoiceContext.CounterDistributionAssignment.forActivation(sourcePermanent.getCard(), playerId,
-                        division.effect(), sourcePermanent.getId(), division.counterType(), targetIds, total,
-                        division.allowsPartialDistribution()));
+                new ChoiceContext.CounterDistributionAssignment(
+                        new ChoiceContext.CounterDistributionAssignment.Activation(sourcePermanent.getCard(),
+                                List.of(division.effect())),
+                        division.counterType(), targetIds, total, division.allowsPartialDistribution()));
         mutationCoordinator.invalidateAllPlayerViews(gameData);
     }
 

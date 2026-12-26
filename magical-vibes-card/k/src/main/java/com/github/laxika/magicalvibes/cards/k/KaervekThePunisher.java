@@ -19,10 +19,10 @@ public class KaervekThePunisher extends Card {
 
     public KaervekThePunisher() {
         CardPredicate black = new CardColorPredicate(CardColor.BLACK);
-        target(new GraveyardCardPredicateTargetFilter(black, GraveyardSearchScope.CONTROLLERS_GRAVEYARD), 0, 1);
-        addTrigger(Triggers.youCommitCrime(),
-                SequenceEffect.of(
-                        ExileCardsEffect.upToOneTargetFromControllerGraveyard(black),
-                        CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE)).payingItsCosts().losingLifeOnCast(2)));
+        target(new GraveyardCardPredicateTargetFilter(black, GraveyardSearchScope.CONTROLLERS_GRAVEYARD), 0, 1)
+                .addTrigger(Triggers.youCommitCrime(),
+                        SequenceEffect.of(
+                                ExileCardsEffect.upToOneTargetFromControllerGraveyard(black),
+                                CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE)).payingItsCosts().losingLifeOnCast(2)));
     }
 }

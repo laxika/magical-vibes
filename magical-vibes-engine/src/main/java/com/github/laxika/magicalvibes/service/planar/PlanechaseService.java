@@ -426,12 +426,12 @@ public class PlanechaseService {
                 || game.pendingEffectResolutionEntry != null || !game.pendingMayAbilities.isEmpty()) return false;
         for (PlanarObject object : List.copyOf(game.planechase.faceUp)) {
             if (!object.getCard().hasType(CardType.PHENOMENON)) continue;
-            // Its ability is on the stack, held with mana abilities' triggers, or waiting for its mode or targets with
-            // its record as it goes there.
+            // Its ability is on the stack, held with mana abilities' triggers, or waiting for its mode or targets as it
+            // goes there.
             boolean pending = game.stack.stream().anyMatch(entry -> isSource(entry, object))
                     || game.pendingManaAbilityTriggers.stream().anyMatch(entry -> isSource(entry, object))
                     || game.pendingInteractions.stream()
-                    .anyMatch(interaction -> isSource(game.queuedTriggerRecord(interaction), object));
+                    .anyMatch(interaction -> isSource(interaction.triggerRecord(), object));
             if (!pending) {
                 planeswalk(game);
                 return true;

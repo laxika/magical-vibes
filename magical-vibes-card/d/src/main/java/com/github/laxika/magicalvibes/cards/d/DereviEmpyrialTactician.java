@@ -22,13 +22,12 @@ import java.util.List;
 public class DereviEmpyrialTactician extends Card {
 
     public DereviEmpyrialTactician() {
-        target(TargetFilters.permanent()).addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new MayEffect(new TapOrUntapTargetPermanentEffect(),
-                        "You may tap or untap that permanent?"));
-
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
-                        .withFilter(new PermanentIsCreaturePredicate()),
-                new MayEffect(new TapOrUntapTargetPermanentEffect(), "You may tap or untap that permanent?"));
+        target(TargetFilters.permanent())
+                .addTrigger(Triggers.enters(ObjectRelation.THIS),
+                        new MayEffect(new TapOrUntapTargetPermanentEffect(), "You may tap or untap that permanent?"))
+                .addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
+                                .withFilter(new PermanentIsCreaturePredicate()),
+                        new MayEffect(new TapOrUntapTargetPermanentEffect(), "You may tap or untap that permanent?"));
 
         addActivatedAbility(AbilityZones.COMMAND, new ActivatedAbility(
                 false,

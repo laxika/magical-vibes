@@ -49,15 +49,16 @@ public class HalvarGodOfBattle extends Card {
                                         new PermanentAttachedToCreatureControlledBySourceControllerPredicate())))),
                         new PermanentAttachedToCreatureControlledBySourceControllerPredicate())),
                 "Target must be an Aura or Equipment attached to a creature you control");
-        target(attachmentTarget);
+        MayEffect attach = new MayEffect(
+                new AttachSourceEquipmentToTargetCreatureEffect(Subjects.target(0), Subjects.target(1)),
+                "Attach target Aura or Equipment to target creature you control?");
+        target(attachmentTarget).bindEffect(attach);
         target(new PermanentPredicateTargetFilter(
                 new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
                         new PermanentControlledBySourceControllerPredicate())),
-                "Target must be a creature you control"));
-        addTrigger(Triggers.beginningOfCombat(ActivePlayer.ANY), new MayEffect(
-                new AttachSourceEquipmentToTargetCreatureEffect(Subjects.target(0), Subjects.target(1)),
-                "Attach target Aura or Equipment to target creature you control?"));
+                "Target must be a creature you control"))
+                .addTrigger(Triggers.beginningOfCombat(ActivePlayer.ANY), attach);
 
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption("Halvar, God of Battle", List.of())

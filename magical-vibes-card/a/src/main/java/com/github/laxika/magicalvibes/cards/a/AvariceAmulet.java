@@ -33,11 +33,10 @@ public class AvariceAmulet extends Card {
 
         // Whenever equipped creature dies, target opponent gains control of this Equipment.
         // The opponent is chosen as the death trigger goes on the stack, not when the artifact is cast.
-        setCastTimeTargetFilter(new PlayerPredicateTargetFilter(
+        target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
-        ));
-        addTrigger(Triggers.creatureDies(ObjectRelation.EQUIPPED),
+        )).addTrigger(Triggers.creatureDies(ObjectRelation.EQUIPPED),
                 new TargetPlayerGainsControlOfSourceCreatureEffect());
 
         // Equip {2}

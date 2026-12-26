@@ -14,8 +14,8 @@ public class GruulRagebeast extends Card {
     public GruulRagebeast() {
         // Whenever this creature or another creature you control enters, that creature fights
         // target creature an opponent controls.
-        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.YOU_CONTROL),
-                FightEffect.fightsTarget(Subjects.triggeringOrSource()));
-        target(TargetFilters.creatureAnOpponentControls());
+        target(TargetFilters.creatureAnOpponentControls())
+                .addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.YOU_CONTROL),
+                        FightEffect.fightsTarget(Subjects.triggeringOrSource()));
     }
 }

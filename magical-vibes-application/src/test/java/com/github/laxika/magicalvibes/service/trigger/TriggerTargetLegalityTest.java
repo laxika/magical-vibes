@@ -285,6 +285,20 @@ class TriggerTargetLegalityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An ability bound to no target group may target whatever its effects say, not only what another ability of its card may")
+    void unboundAbilityTakesNoFilterFromTheCard() {
+        Permanent mine = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent theirs = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Card source = new Card();
+        source.setName("Test Source");
+        source.target(YOURS).bindEffect(new DestroyTargetPermanentEffect());
+        StackEntry destroy = TestStackDoor.triggered(source, player1.getId(), "Test trigger",
+                List.of(new DestroyTargetPermanentEffect()));
+
+        assertThat(ids(destroy)).containsExactlyInAnyOrder(mine.getId(), theirs.getId());
+    }
+
+    @Test
     @DisplayName("\"Up to one target\" can't be the only legal target of a later instruction")
     void optionalTargetLeavesTheRequiredOne() {
         Permanent only = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());

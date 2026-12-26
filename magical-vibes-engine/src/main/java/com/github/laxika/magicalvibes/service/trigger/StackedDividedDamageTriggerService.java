@@ -185,9 +185,9 @@ public class StackedDividedDamageTriggerService {
         }
         playerInputService.beginCounterDistributionAssignmentChoice(gameData, ctx.controllerId(),
                 new ChoiceContext.CounterDistributionAssignment(
-                        ctx.sourceCard(), ctx.controllerId(), entry.getEffectsToResolve(),
-                        entry.getSourcePermanentId(), ctx.counterType(), targetIds, Map.of(), ctx.total(), 0,
-                        false, null, ctx.stackEntryId()));
+                        new ChoiceContext.CounterDistributionAssignment.AbilityOnStack(ctx.stackEntryId(),
+                                ctx.sourceCard(), entry.getEffectsToResolve()),
+                        ctx.counterType(), targetIds, ctx.total(), false));
     }
 
     /** Records the finished division on the stack entry it was announced for. */

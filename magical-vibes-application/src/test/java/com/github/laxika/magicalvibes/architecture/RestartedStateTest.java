@@ -27,8 +27,6 @@ class RestartedStateTest {
 
     private static final UUID GAME_ID = UUID.randomUUID();
     private static final UUID CREATOR_ID = UUID.randomUUID();
-    /** Its keys are the queued interactions, so it can't be tried alone. */
-    private static final String KEYED_BY_ANOTHER_FIELD = "queuedTriggerRecords";
     /** What a copy leaves out is a cache or a callback where it is met inside a value; the game's own fields are all tried. */
     private static final SimulationCopyProbe.Exceptions INSIDE_A_FIELD = new SimulationCopyProbe.Exceptions(
             field -> field.getDeclaringClass() != GameData.class
@@ -101,7 +99,6 @@ class RestartedStateTest {
     private static Stream<Field> fields() {
         return Stream.of(GameData.class.getDeclaredFields())
                 .filter(field -> !Modifier.isStatic(field.getModifiers()) && !field.isSynthetic())
-                .filter(field -> !field.getName().equals(KEYED_BY_ANOTHER_FIELD))
                 .peek(field -> field.setAccessible(true));
     }
 

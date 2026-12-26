@@ -53,13 +53,10 @@ class SimulationCopyCompletenessTest {
 
     /** Left out, but filled by the copy itself, so it is tried like a copied one. */
     private static final String FILLED_BY_THE_COPY = "playerBattlefields";
-    /** Its keys are the queued interactions, so it can't be tried alone ({@code GameDataDeepCopyTest}). */
-    private static final String KEYED_BY_ANOTHER_FIELD = "queuedTriggerRecords";
 
     /** What a copy of the game may treat differently from the original. */
     static final SimulationCopyProbe.Exceptions EXCEPTIONS = new SimulationCopyProbe.Exceptions(
-            field -> is(field, Treatment.LEFT_OUT) && !field.getName().equals(FILLED_BY_THE_COPY)
-                    || field.getName().equals(KEYED_BY_ANOTHER_FIELD),
+            field -> is(field, Treatment.LEFT_OUT) && !field.getName().equals(FILLED_BY_THE_COPY),
             field -> is(field, Treatment.SHARED) || is(field, Treatment.ELEMENTS_SHARED));
 
     @Test

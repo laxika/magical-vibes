@@ -52,7 +52,8 @@ import org.springframework.stereotype.Component;
  *   <li>a non-null {@code predicate} → resolution-time choice among the controller's matching
  *       permanents (non-targeting);</li>
  *   <li>otherwise a targeting effect, resolving {@code StackEntry.targetsForEffect} — the
- *       effect's target-group slice for multi-group spells (e.g. River Heralds' Boon), the
+ *       effect's target-group slice for multi-group spells (e.g. River Heralds' Boon), the targets
+ *       of each of its groups (Evolutionary Escalation), the
  *       full {@code targetIds} list for an unbound effect that targets several permanents, or
  *       the lone {@code targetId}.</li>
  * </ul>
@@ -122,7 +123,7 @@ public class PutCountersEffectHandler implements NormalEffectHandlerBean {
         if (e.subject() instanceof PermanentSubject.Target(Integer group) && group != null) {
             return entry.targetsForGroup(group);
         }
-        List<UUID> targetIds = entry.targetsForEffect(e);
+        List<UUID> targetIds = entry.everyTargetForEffect(e);
         if (!targetIds.isEmpty()) {
             return targetIds;
         }
@@ -164,7 +165,7 @@ public class PutCountersEffectHandler implements NormalEffectHandlerBean {
             List<UUID> groupTargets = entry.targetsForGroup(group);
             return !groupTargets.isEmpty() && resolveTargets(gameData, entry, groupTargets, e, count, batch);
         }
-        List<UUID> targetIds = entry.targetsForEffect(effect);
+        List<UUID> targetIds = entry.everyTargetForEffect(effect);
         if (targetIds.isEmpty() && entry.targetsForBoundEffectGroup(effect) != null) {
             return false;
         }

@@ -12,18 +12,17 @@ targets are chosen (CR 603.3d) as it is put on the stack, never as it resolves. 
 matched (`RulesEventPipeline` → `TriggerIndex` → `TriggerMatcher`), for abilities a resolution made
 (`putMade`) and for delayed ones (`TemporaryGlobalTriggeredAbility`, `putDelayed`):
 
-- when its controller must choose, the door parks the entry (`StackEntry.isParkedAtStackDoor()`) and
-  the choice's handler finishes it (`finishParked`);
+- when its controller must choose, the door parks the entry (`StackEntry.isParkedAtStackDoor()`),
+  `TriggerChoiceService` asks for each choice, and `finishParked` puts it on the stack;
 - an ability with no legal target, or no mode that can be chosen, is removed from the stack;
-- only after that does it go to the queue its controller orders the simultaneous abilities in.
+- once every choice of the batch is made, its controller orders the simultaneous abilities.
 
-Valid candidates come from `TriggerTargetCollector` (`service/trigger/`). An ability of several target
-groups is prompted group by group (`TriggerChoiceService`), which
-records each group's count in `StackEntry.targetGroupSizes`, so a declined "up to" group doesn't shift
-the next group's targets. The targets of one group of several targets are announced together in one
-choice (CR 601.2c). A target is offered only while it leaves every later required group enough legal
-targets (`TriggerTargetLegality.nextTargetChoice`); if a group lacks them anyway the ability is removed unasked
-(CR 603.3d) rather than after a prompt for an earlier optional group (Earth Rumble with no opposing creature).
+An ability of several target groups is asked group by group, the targets of one group together
+(CR 601.2c). `StackEntry.targetGroupSizes` keeps each group's count, so a declined "up to" group doesn't
+shift the next group's targets. A target is offered only while it leaves every later required group enough
+legal targets (`TriggerTargetLegality.nextTargetChoice`); if a group lacks them anyway the ability is
+removed unasked (CR 603.3d) rather than after a prompt for an earlier optional group (Earth Rumble with no
+opposing creature). How the choices are kept and judged: `architecture/triggers.md` § "The stack door".
 
 ## How a card declares them
 
@@ -32,7 +31,11 @@ targets (`TriggerTargetLegality.nextTargetChoice`); if a group lacks them anyway
   `Target*Effect` names.
 - **The card narrows it with a target group:** `target(filter).addTrigger(Triggers.x(), effects…)`.
   The group's `TargetFilter` is the target restriction ("target creature an opponent controls",
-  "target opponent").
+  "target opponent"). A group counts only for the abilities whose effects are bound to it: a
+  `target(...)` followed by an unbound `addTrigger` leaves the ability with what its effects alone say.
+  `TriggerTargetBindingTest` refuses such a card.
+- **`setCastTimeTargetFilter` says nothing about a trigger's target**; it narrows what the spell itself
+  may target as it is cast.
 - **A trigger filter is not a target restriction.** `Triggers.x().withFilter(…)`, the relation, and
   `TriggerOptions` decide which events trigger the ability; they never restrict what it may target.
   "Whenever a creature you control dies, target opponent loses 1 life" is a `creatureDies(YOU_CONTROL)`
@@ -42,8 +45,11 @@ targets (`TriggerTargetLegality.nextTargetChoice`); if a group lacks them anyway
   (CR 115.10a). A printed "target …" in such an ability (a block ability's "target creature") must be
   declared with `target(...)`.
 - **Several targets, one ability:** one `addTrigger` holds every effect; bind each targeted effect to
-  its group with `target(filter, min, max).bindEffect(effect)`. Two `addTrigger` calls are two abilities
-  that are targeted separately.
+  its group with `target(filter, min, max).bindEffect(effect)`. One effect that acts on the targets of
+  several groups is bound to each of them (Evolutionary Escalation, Uldaros Theorix). A group no effect
+  is bound to belongs to the ability of the next bound group (Gimli's Reckless Might), or, when it is
+  the last, to the last bound group's (Iroh, Tea Master). Two `addTrigger` calls are two abilities that
+  are targeted separately.
 - **"Up to one":** `target(filter, 0, 1)`; the controller may choose none. An effect whose
   `hasOptionalTarget()` is true may also go on the stack without its target.
 - **An ability with no card to hold its group** (an emblem's, or a granted ability's "target
@@ -85,8 +91,8 @@ target is chosen, and again as it resolves; an ability whose condition is false 
 - **No target offered though the filter matches:** the effect leaves `targetSpec()` at `NONE`.
 - **The controller can pick themselves for "target opponent":** the group's filter is missing
   `PlayerPredicateTargetFilter(new PlayerRelationPredicate(PlayerRelation.OPPONENT))`.
-- **One ability's filter leaks into another's target:** declare each ability's group with
-  `target(...).addTrigger(...)` or `bindEffect`. An ability whose effects are bound to no group reads
-  the card's bare groups (no effect bound), never a group bound to another ability's effects.
+- **The target filter is ignored:** the group isn't bound to the ability's effects. Declare it with
+  `target(...).addTrigger(...)` or `bindEffect`; no other group of the card, and no filter set on the
+  card, stands in for it.
 - **A restriction on the triggering object written as a target filter** (or the reverse): the
   triggering object's restriction is the trigger's `.withFilter(…)`, the target's is the group's.

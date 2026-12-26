@@ -17,13 +17,13 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class WitchHunt extends Card {
 
     public WitchHunt() {
-        setCastTimeTargetFilter(new PlayerPredicateTargetFilter(
-                new PlayerRelationPredicate(PlayerRelation.OPPONENT),
-                "Target must be an opponent"));
         addStaticEffect(new PlayersCantGainLifeEffect());
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
                 DealDamageEffect.to(Subjects.you(), 4));
-        addTrigger(Triggers.endStep(ActivePlayer.YOU),
+
+        target(new PlayerPredicateTargetFilter(
+                new PlayerRelationPredicate(PlayerRelation.OPPONENT),
+                "Target must be an opponent")).addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 GainControlOfTargetEffect.of(Subjects.source(), Duration.PERMANENT)
                         .gainedBy(Subjects.targetPlayerChosenAtRandom()));
     }

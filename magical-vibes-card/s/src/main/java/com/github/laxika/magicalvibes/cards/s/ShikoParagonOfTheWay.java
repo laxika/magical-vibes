@@ -29,10 +29,10 @@ public class ShikoParagonOfTheWay extends Card {
                 new CardMaxManaValuePredicate(3)));
         GraveyardSearchScope ownGraveyard = GraveyardSearchScope.CONTROLLERS_GRAVEYARD;
 
-        target(new GraveyardCardPredicateTargetFilter(nonlandManaValueAtMostThree, ownGraveyard));
-        addTrigger(Triggers.enters(ObjectRelation.THIS),
-                SequenceEffect.of(
-                        ExileCardsEffect.oneTargetFromControllerGraveyard(nonlandManaValueAtMostThree),
-                        CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE))));
+        target(new GraveyardCardPredicateTargetFilter(nonlandManaValueAtMostThree, ownGraveyard))
+                .addTrigger(Triggers.enters(ObjectRelation.THIS),
+                        SequenceEffect.of(
+                                ExileCardsEffect.oneTargetFromControllerGraveyard(nonlandManaValueAtMostThree),
+                                CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE))));
     }
 }

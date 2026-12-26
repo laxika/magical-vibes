@@ -343,10 +343,8 @@ class PlanechaseServiceTest extends BaseCardTest {
         GameData copy = gd.simulationCopy();
         var copied = (PermanentChoiceContext.TriggerTargetChoice) copy.pendingInteractions.getFirst();
         copied.triggerRecord().getSourcePlanarObject().getCounters().put(CounterType.CHARGE, 2);
-        copy.queuedTriggerRecord(copied).getSourcePlanarObject().getCounters().put(CounterType.CHARGE, 4);
         copy.planechase.faceUp.getFirst().getCounters().put(CounterType.CHARGE, 3);
         assertThat(original.triggerRecord().getSourcePlanarObject().getCounters()).isEmpty();
-        assertThat(gd.queuedTriggerRecord(original).getSourcePlanarObject().getCounters()).isEmpty();
         assertThat(gd.planechase.faceUp.getFirst().getCounters()).isEmpty();
         assertThat(copied.triggerRecord().getSourcePlanarObject().getId())
                 .isEqualTo(original.triggerRecord().getSourcePlanarObject().getId());

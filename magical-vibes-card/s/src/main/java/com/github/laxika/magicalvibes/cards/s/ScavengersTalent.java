@@ -70,10 +70,10 @@ public class ScavengersTalent extends Card {
                 "This Class must be level 2."));
 
         target(new PlayerPredicateTargetFilter(
-                new PlayerRelationPredicate(PlayerRelation.ANY), "Target must be a player"));
-        addTrigger(Triggers.sacrificed(null, ObjectRelation.YOU_CONTROL),
-                TriggerOptions.DEFAULT.withEventCondition(new SourceClassLevelAtLeast(2)),
-                new MillEffect(2, Subjects.targetPlayer()));
+                new PlayerRelationPredicate(PlayerRelation.ANY), "Target must be a player"))
+                .addTrigger(Triggers.sacrificed(null, ObjectRelation.YOU_CONTROL),
+                        TriggerOptions.DEFAULT.withEventCondition(new SourceClassLevelAtLeast(2)),
+                        new MillEffect(2, Subjects.targetPlayer()));
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withEventCondition(new SourceClassLevelAtLeast(3)),

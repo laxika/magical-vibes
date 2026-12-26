@@ -300,7 +300,7 @@ public class TriggerChoiceService {
             askOneTarget(gameData, trigger, choice.ids(), prompt + description + ".");
         } else {
             int maxTargets = Math.min(choice.maxTargets(), choice.ids().size());
-            askTargets(gameData, trigger, choice.ids(), choice.minTargets(), maxTargets, prompt
+            askSeveralTargets(gameData, trigger, choice.ids(), choice.minTargets(), maxTargets, prompt
                     + (choice.minTargets() == maxTargets ? "" : "up to ")
                     + (maxTargets == 1 ? "one " + description : maxTargets + " targets") + ".");
         }
@@ -342,8 +342,8 @@ public class TriggerChoiceService {
         }
     }
 
-    private void askTargets(GameData gameData, StackEntry trigger, List<UUID> candidates, int minTargets, int maxTargets,
-                            String prompt) {
+    private void askSeveralTargets(GameData gameData, StackEntry trigger, List<UUID> candidates, int minTargets,
+                                   int maxTargets, String prompt) {
         List<UUID> players = new ArrayList<>();
         List<UUID> cards = new ArrayList<>();
         List<UUID> others = new ArrayList<>();
@@ -353,8 +353,9 @@ public class TriggerChoiceService {
                     : zone == Zone.EXILE || zone == Zone.GRAVEYARD ? cards : others).add(id);
         }
         playerInputService.beginMultiPermanentOrPlayerChoice(gameData,
-                TriggerTargetLegality.targetChooser(gameData, trigger), others, players, cards, maxTargets, new MultiPermanentChoiceContext.TriggerTargets(
-                        new PermanentChoiceContext.TriggerTargetChoice(trigger), minTargets), prompt);
+                TriggerTargetLegality.targetChooser(gameData, trigger), others, players, cards, maxTargets,
+                new MultiPermanentChoiceContext.TriggerTargets(new PermanentChoiceContext.TriggerTargetChoice(trigger),
+                        minTargets), prompt);
     }
 
     private void askGraveyardCards(GameData gameData, StackEntry trigger, TriggerTargetLegality.TargetChoice choice,
@@ -422,9 +423,9 @@ public class TriggerChoiceService {
             return;
         }
         playerInputService.beginCounterDistributionAssignmentChoice(gameData, trigger.getControllerId(),
-                new ChoiceContext.CounterDistributionAssignment(trigger.getCard(), trigger.getControllerId(),
-                        trigger.getEffectsToResolve(), trigger.getSourcePermanentId(), division.counterType(), targetIds,
-                        Map.of(), division.total(), 0, division.partial()).withTriggerRecord(trigger));
+                new ChoiceContext.CounterDistributionAssignment(
+                        new ChoiceContext.CounterDistributionAssignment.ParkedAbility(trigger), division.counterType(),
+                        targetIds, division.total(), division.partial()));
     }
 
     /** The targets chosen for {@code group} of {@code trigger}'s card, or all of them for {@code null}. */
@@ -439,12 +440,11 @@ public class TriggerChoiceService {
         return TriggerChoices.of(trigger).allTargets();
     }
 
-    /** Puts {@code trigger} on the stack with what it divides among its targets divided as {@code division} says. */
-    public void chooseDivision(GameData gameData, StackEntry trigger, Map<UUID, Integer> division) {
-        finish(gameData, trigger, division);
-    }
-
-    private void finish(GameData gameData, StackEntry trigger, Map<UUID, Integer> division) {
+    /**
+     * Puts {@code trigger} on the stack with the targets chosen for it, what it divides among them divided as
+     * {@code division} says (empty for an ability that divides nothing).
+     */
+    public void finish(GameData gameData, StackEntry trigger, Map<UUID, Integer> division) {
         List<TriggerTargetLegality.TargetInstruction> instructions = TriggerTargetLegality.instructionsOf(trigger);
         List<List<UUID>> targets = TriggerChoices.of(trigger).targets();
         // The cards chosen by the instructions that target nothing but cards in graveyards, and what the others chose.
@@ -459,13 +459,14 @@ public class TriggerChoiceService {
             } else {
                 cards.addAll(targets.get(i));
                 List<UUID> chosen = targets.get(i);
-                instructions.get(i).effects().forEach(effect -> cardsByEffect.put(effect, chosen));
+                instructions.get(i).effects().forEach(effect ->
+                        cardsByEffect.computeIfAbsent(effect, bound -> new ArrayList<>()).addAll(chosen));
             }
         }
         // One other target at most is kept as the ability's target beside its cards.
         boolean oneTarget = others.isEmpty() || others.size() == 1 && hasOneTarget(trigger, others.getFirst())
                 && (instructions.size() == 1 || others.getFirst().group() == null);
-        TargetFilter targetFilter = TriggerTargetLegality.targetFilterOf(trigger);
+        TargetFilter targetFilter = others.isEmpty() ? null : others.getFirst().targetFilter();
         triggeredAbilityStackService.finishParked(gameData, trigger, entry -> {
             entry.setNonTargeting(false);
             if (others.size() < instructions.size()) {

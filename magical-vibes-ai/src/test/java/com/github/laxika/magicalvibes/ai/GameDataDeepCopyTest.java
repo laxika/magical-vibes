@@ -1566,7 +1566,6 @@ class GameDataDeepCopyTest {
     void deepCopyKeepsParkedTriggerRecord() {
         StackEntry record = TestStackDoor.triggered(new SerraAngel(), player1.getId(), "Block trigger", List.of());
         record.setParkedAtStackDoor(true);
-        TestStackDoor.handOff(gd, record);
         gd.queueInteraction(new com.github.laxika.magicalvibes.model.PermanentChoiceContext.TriggerTargetChoice(record));
 
         GameData copy = gd.simulationCopy();
@@ -1679,7 +1678,6 @@ class GameDataDeepCopyTest {
         StackEntry record = TestStackDoor.triggered(new SerraAngel(), player1.getId(), "Attack trigger", List.of());
         record.setParkedAtStackDoor(true);
         record.setTriggeredBySourceAttacking(true);
-        TestStackDoor.handOff(gd, record);
         gd.queueInteraction(new com.github.laxika.magicalvibes.model.PermanentChoiceContext.TriggerTargetChoice(record));
 
         GameData copy = gd.simulationCopy();
@@ -2391,7 +2389,7 @@ class GameDataDeepCopyTest {
                 com.github.laxika.magicalvibes.model.text.GameText.empty(), 0, null, null, null, record));
 
         GameData copy = gd.simulationCopy();
-        StackEntry copied = copy.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).trigger();
+        StackEntry copied = copy.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).triggerRecord();
         copied.setXValue(3);
 
         assertThat(copied).isNotSameAs(record);

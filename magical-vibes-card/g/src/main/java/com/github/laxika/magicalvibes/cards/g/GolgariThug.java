@@ -22,12 +22,12 @@ public class GolgariThug extends Card {
 
     public GolgariThug() {
         target(new GraveyardCardPredicateTargetFilter(
-                new CardTypePredicate(CardType.CREATURE), GraveyardSearchScope.CONTROLLERS_GRAVEYARD));
-        addTrigger(Triggers.dies(ObjectRelation.THIS), ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.TOP_OF_OWNERS_LIBRARY)
-                .filter(new CardTypePredicate(CardType.CREATURE))
-                .targetGraveyard(true)
-                .build());
+                new CardTypePredicate(CardType.CREATURE), GraveyardSearchScope.CONTROLLERS_GRAVEYARD))
+                .addTrigger(Triggers.dies(ObjectRelation.THIS), ReturnCardFromGraveyardEffect.builder()
+                        .destination(GraveyardChoiceDestination.TOP_OF_OWNERS_LIBRARY)
+                        .filter(new CardTypePredicate(CardType.CREATURE))
+                        .targetGraveyard(true)
+                        .build());
         addStaticEffect(new DredgeEffect(4));
     }
 }

@@ -36,8 +36,7 @@ public class SyrArmontTheRedeemer extends Card {
                         new PermanentNotPredicate(new PermanentIsSourceCardPredicate())
                 )),
                 "Target must be another creature you control"
-        ));
-        addTrigger(Triggers.enters(ObjectRelation.THIS),
+        )).addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new CreateTokenAttachedToTargetEffect(monsterRoleToken()));
         addStaticEffect(new StaticBoostEffect(1, 1, Subjects.creaturesYouControl(),
                 new PermanentIsEnchantedPredicate()));

@@ -29,8 +29,7 @@ public class BindingMummy extends Card {
                 new PermanentAnyOfPredicate(List.of(
                         new PermanentIsArtifactPredicate(),
                         new PermanentIsCreaturePredicate())),
-                "Target must be an artifact or creature"));
-        addTrigger(Triggers.enters(
+                "Target must be an artifact or creature")).addTrigger(Triggers.enters(
                         new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE),
                         ObjectRelation.ANOTHER_YOU_CONTROL),
                 new MayEffect(new TapPermanentsEffect(Subjects.target()), "tap target artifact or creature"));

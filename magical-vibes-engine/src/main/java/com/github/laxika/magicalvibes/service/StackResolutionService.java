@@ -170,7 +170,6 @@ public class StackResolutionService {
         // Everything already on the stack has been through a priority window, so no later trigger
         // batch may reorder it (CR 603.3b).
         TriggeredAbilityQueueService.markTriggersOrdered(gameData);
-        gameData.dropTriggerRecordInHand();
         if (gameData.pendingEffectResolutionEntry == null) {
             // No resolution is waiting, so none is parked behind a nested one: a nested resolution that was
             // abandoned leaves nothing for the next object to resume.

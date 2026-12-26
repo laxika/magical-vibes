@@ -168,9 +168,10 @@ public class CastStepMultiChoiceContinuation implements MultiPermanentChoiceCont
         }
         UUID controllerId = context.targets().cast().player().getId();
         playerInputService.beginCounterDistributionAssignmentChoice(gameData, controllerId,
-                new ChoiceContext.CounterDistributionAssignment(context.face(), controllerId, context.effects(),
-                        null, context.counterType(), targetIds, Map.of(), context.total(), 0,
-                        context.allowsPartialDistribution(), context.targets()));
+                new ChoiceContext.CounterDistributionAssignment(
+                        new ChoiceContext.CounterDistributionAssignment.Spell(context.targets(), context.face(),
+                                context.effects()),
+                        context.counterType(), targetIds, context.total(), context.allowsPartialDistribution()));
     }
 
     /**

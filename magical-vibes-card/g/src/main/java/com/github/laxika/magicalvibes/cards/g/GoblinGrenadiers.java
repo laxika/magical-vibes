@@ -18,24 +18,20 @@ public class GoblinGrenadiers extends Card {
 
     public GoblinGrenadiers() {
         setAllowSharedTargets(true);
-        // Two positional target groups, both chosen as the trigger goes on the stack.
+        // Whenever this creature attacks and isn't blocked, you may sacrifice it. If you do, destroy
+        // target creature and target land. The ConditionalEffect after the sacrifice is the "if you do" gate.
+        MayEffect destroy = new MayEffect(
+                SequenceEffect.of(new SacrificeSelfEffect(),
+                        new ConditionalEffect(HappenedThisWay.sacrificed(), DestroyTargetPermanentEffect.eachTarget())),
+                "Sacrifice Goblin Grenadiers to destroy target creature and target land?");
         target(new PermanentPredicateTargetFilter(
                 new PermanentIsCreaturePredicate(),
                 "First target must be a creature"
-        ));
+        )).bindEffect(destroy);
 
         target(new PermanentPredicateTargetFilter(
                 new PermanentIsLandPredicate(),
                 "Second target must be a land"
-        ));
-
-        // Whenever this creature attacks and isn't blocked, you may sacrifice it. If you do, destroy
-        // target creature and target land. The destroy effect is unbound to a group so it destroys
-        // every chosen target; the ConditionalEffect after the sacrifice is the "if you do" gate.
-        addTrigger(Triggers.attacksUnblocked(), new MayEffect(
-                SequenceEffect.of(new SacrificeSelfEffect(),
-                        new ConditionalEffect(HappenedThisWay.sacrificed(), DestroyTargetPermanentEffect.eachTarget())),
-                "Sacrifice Goblin Grenadiers to destroy target creature and target land?"
-        ));
+        )).addTrigger(Triggers.attacksUnblocked(), destroy);
     }
 }

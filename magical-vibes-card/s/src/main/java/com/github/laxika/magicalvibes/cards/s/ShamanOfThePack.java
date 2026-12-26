@@ -26,8 +26,7 @@ public class ShamanOfThePack extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
-        ));
-        addTrigger(Triggers.enters(ObjectRelation.THIS),
+        )).addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new LoseLifeEffect(
                         new PermanentCount(new PermanentHasSubtypePredicate(CardSubtype.ELF), CountScope.CONTROLLER),
                         Subjects.targetPlayer()));

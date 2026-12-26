@@ -22,11 +22,11 @@ public class BifurMelodicRider extends Card {
         addStaticEffect(new AdditionalTriggeredAbilityEffect(
                 new PermanentHasSubtypePredicate(CardSubtype.DWARF),
                 new ControllerHasEnduringStory(), true, false));
-
-        target(TargetFilters.creature());
         PutCountersEffect counter =
                 new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1);
-        addTrigger(Triggers.enters(ObjectRelation.THIS), counter);
-        addTrigger(Triggers.attacks(), counter);
+
+        target(TargetFilters.creature())
+                .addTrigger(Triggers.enters(ObjectRelation.THIS), counter)
+                .addTrigger(Triggers.attacks(), counter);
     }
 }

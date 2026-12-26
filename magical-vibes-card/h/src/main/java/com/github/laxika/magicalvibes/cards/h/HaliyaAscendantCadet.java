@@ -14,11 +14,12 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class HaliyaAscendantCadet extends Card {
 
     public HaliyaAscendantCadet() {
-        target(TargetFilters.creatureYouControl());
         PutCountersEffect counter =
                 new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1);
-        addTrigger(Triggers.enters(ObjectRelation.THIS), counter);
-        addTrigger(Triggers.attacks(), counter);
+
+        target(TargetFilters.creatureYouControl())
+                .addTrigger(Triggers.enters(ObjectRelation.THIS), counter)
+                .addTrigger(Triggers.attacks(), counter);
 
         addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer()
                         .withFilter(new PermanentHasCountersPredicate(CounterType.PLUS_ONE_PLUS_ONE)),

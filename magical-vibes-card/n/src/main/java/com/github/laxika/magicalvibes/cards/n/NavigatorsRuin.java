@@ -18,12 +18,11 @@ public class NavigatorsRuin extends Card {
     public NavigatorsRuin() {
         // Raid — At the beginning of your end step, if you attacked this turn,
         // target opponent mills four cards.
-        addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new Raid()),
-                new MillEffect(4, Subjects.targetPlayer()));
-        setCastTimeTargetFilter(new PlayerPredicateTargetFilter(
+        target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
-        ));
+        )).addTrigger(Triggers.endStep(ActivePlayer.YOU),
+                TriggerOptions.DEFAULT.withInterveningIf(new Raid()),
+                new MillEffect(4, Subjects.targetPlayer()));
     }
 }

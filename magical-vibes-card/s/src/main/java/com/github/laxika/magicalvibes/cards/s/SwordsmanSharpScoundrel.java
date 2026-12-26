@@ -22,14 +22,14 @@ public class SwordsmanSharpScoundrel extends Card {
 
     public SwordsmanSharpScoundrel() {
         setAllowSharedTargets(true);
+        AttachSourceEquipmentToTargetCreatureEffect attach =
+                new AttachSourceEquipmentToTargetCreatureEffect(Subjects.target(0), Subjects.target(1));
         target(new ControlledPermanentPredicateTargetFilter(
                 new PermanentHasSubtypePredicate(CardSubtype.EQUIPMENT),
-                "Target must be an Equipment you control"), 0, 1);
-        target(TargetFilters.creatureYouControl());
-        addTrigger(Triggers.enters(
+                "Target must be an Equipment you control"), 0, 1).bindEffect(attach);
+        target(TargetFilters.creatureYouControl()).addTrigger(Triggers.enters(
                         new PermanentHasSubtypePredicate(CardSubtype.VILLAIN),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
-                new AttachSourceEquipmentToTargetCreatureEffect(Subjects.target(0), Subjects.target(1)));
+                        ObjectRelation.ANOTHER_YOU_CONTROL), attach);
 
         addTrigger(Triggers.creatureAttacks().withFilter(new PermanentAllOfPredicate(List.of(
                         new PermanentControlledBySourceControllerPredicate(), new PermanentIsEquippedPredicate()))),

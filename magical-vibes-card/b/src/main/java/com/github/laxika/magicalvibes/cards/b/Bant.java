@@ -32,10 +32,10 @@ public class Bant extends Card {
                 new PermanentColorInPredicate(Set.of(CardColor.GREEN, CardColor.WHITE, CardColor.BLUE))));
         target(new PermanentPredicateTargetFilter(
                 eligibleCreature,
-                "Target must be a green, white, or blue creature"));
-        addTrigger(Triggers.chaosEnsues(), SequenceEffect.of(
-                new PutCountersEffect(CounterType.DIVINITY),
-                GrantStaticEffectToPermanentsEffect.whileCounterRemains(new GrantKeywordEffect(
-                        Keyword.INDESTRUCTIBLE, Subjects.target()), Subjects.target(), CounterType.DIVINITY)));
+                "Target must be a green, white, or blue creature"))
+                .addTrigger(Triggers.chaosEnsues(), SequenceEffect.of(
+                        new PutCountersEffect(CounterType.DIVINITY),
+                        GrantStaticEffectToPermanentsEffect.whileCounterRemains(new GrantKeywordEffect(
+                                Keyword.INDESTRUCTIBLE, Subjects.target()), Subjects.target(), CounterType.DIVINITY)));
     }
 }

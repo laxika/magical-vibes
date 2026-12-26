@@ -14,11 +14,8 @@ public class Surgespanner extends Card {
     public Surgespanner() {
         // Whenever this creature becomes tapped, you may pay {1}{U}. If you do,
         // return target permanent to its owner's hand.
-        addTrigger(Triggers.becomesTapped(),
+        target(TargetFilters.permanent()).addTrigger(Triggers.becomesTapped(),
                 UnlessPaysEffect.youMayPay("{1}{U}", ReturnToHandEffect.target())
                         .withPrompt("Pay {1}{U} to return target permanent to its owner's hand?"));
-
-        // Target filter for the may-pay bounce trigger: any permanent.
-        setCastTimeTargetFilter(TargetFilters.permanent());
     }
 }

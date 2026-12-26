@@ -34,14 +34,14 @@ public class Terastodon extends Card {
     public Terastodon() {
         target(new PermanentPredicateTargetFilter(
                 new PermanentNotPredicate(new PermanentIsCreaturePredicate()),
-                "Target must be a noncreature permanent"), 0, 3);
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(
-                SequenceEffect.of(
-                        DestroyTargetPermanentEffect.eachTarget(),
-                        new CreateTokenEffect("Elephant", 3, 3, CardColor.GREEN,
-                                List.of(CardSubtype.ELEPHANT), Set.of(), Set.of())
-                                .withAmount(AmountThisWay.died(StepKind.DESTROY).controlledByYou())
-                                        .forController(Subjects.eachPlayer())),
-                "Destroy the targeted noncreature permanents?"));
+                "Target must be a noncreature permanent"), 0, 3)
+                .addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(
+                        SequenceEffect.of(
+                                DestroyTargetPermanentEffect.eachTarget(),
+                                new CreateTokenEffect("Elephant", 3, 3, CardColor.GREEN,
+                                        List.of(CardSubtype.ELEPHANT), Set.of(), Set.of())
+                                        .withAmount(AmountThisWay.died(StepKind.DESTROY).controlledByYou())
+                                                .forController(Subjects.eachPlayer())),
+                        "Destroy the targeted noncreature permanents?"));
     }
 }

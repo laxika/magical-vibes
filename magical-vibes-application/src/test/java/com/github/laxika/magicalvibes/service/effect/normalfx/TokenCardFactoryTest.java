@@ -5,7 +5,13 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.TriggeredAbility;
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
+import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.filter.TargetFilters;
+import com.github.laxika.magicalvibes.model.trigger.Triggers;
+import com.github.laxika.magicalvibes.service.trigger.TriggerTargetLegality;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -112,5 +118,24 @@ class TokenCardFactoryTest {
 
         assertThat(token.getSetCode()).isNull();
         assertThat(token.getCollectorNumber()).isNull();
+    }
+
+    @Test
+    @DisplayName("A token's target filter restricts its triggered ability; an Aura token's is what it enchants")
+    void targetFilterIsTheTriggeredAbilitys() {
+        CardEffect destroy = new DestroyTargetPermanentEffect();
+        Card giant = TokenCardFactory.create(attackingToken(CardSubtype.GIANT, destroy), 2, 2, PREFERRED);
+        Card aura = TokenCardFactory.create(attackingToken(CardSubtype.AURA, destroy), 2, 2, PREFERRED);
+
+        assertThat(TriggerTargetLegality.targetGroupsOf(giant, List.of(destroy))).singleElement()
+                .satisfies(group -> assertThat(group.getFilter()).isEqualTo(TargetFilters.land()));
+        assertThat(TriggerTargetLegality.targetGroupsOf(aura, List.of(destroy))).isEmpty();
+    }
+
+    private static CreateTokenEffect attackingToken(CardSubtype subtype, CardEffect effect) {
+        return new CreateTokenEffect(CardType.CREATURE, 1, UNIQUE_CREATURE, 2, 2, CardColor.RED, null,
+                List.of(subtype), Set.of(), Set.of(), false, false,
+                List.of(new TriggeredAbility(Triggers.attacks(), effect)), List.of(),
+                false, false, false, 0, Set.of()).withTokenTargetFilter(TargetFilters.land());
     }
 }

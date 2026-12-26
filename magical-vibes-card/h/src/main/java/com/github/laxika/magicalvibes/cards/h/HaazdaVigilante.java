@@ -18,6 +18,9 @@ import java.util.List;
 public class HaazdaVigilante extends Card {
 
     public HaazdaVigilante() {
+        PutCountersEffect counter =
+                new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1);
+
         target(new PermanentPredicateTargetFilter(
                 new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
@@ -25,11 +28,8 @@ public class HaazdaVigilante extends Card {
                         new PermanentPowerAtMostPredicate(2)
                 )),
                 "Target must be a creature you control with power 2 or less"
-        ));
-
-        PutCountersEffect counter =
-                new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1);
-        addTrigger(Triggers.enters(ObjectRelation.THIS), counter);
-        addTrigger(Triggers.attacks(), counter);
+        ))
+                .addTrigger(Triggers.enters(ObjectRelation.THIS), counter)
+                .addTrigger(Triggers.attacks(), counter);
     }
 }

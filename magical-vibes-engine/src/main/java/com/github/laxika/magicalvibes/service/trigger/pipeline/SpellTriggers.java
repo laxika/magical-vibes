@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.RepeatedAdditionalCostCount;
 import com.github.laxika.magicalvibes.model.condition.RepeatedAdditionalCostPaid;
 import com.github.laxika.magicalvibes.model.condition.SpellManaValueEqualsSourceCounters;
-import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyControllerActivatedAbilityEffect;
@@ -32,7 +31,6 @@ import com.github.laxika.magicalvibes.model.effect.DemonstrateEffect;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
-import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasXInManaCostPredicate;
@@ -74,6 +72,7 @@ import com.github.laxika.magicalvibes.service.effect.TextChangeTransformer;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
+import com.github.laxika.magicalvibes.service.trigger.TriggerTargetLegality;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityRequest.TriggerRecord;
 import java.util.ArrayList;
 import java.util.List;
@@ -1189,9 +1188,10 @@ public class SpellTriggers {
         // spell's: an effect's own filter "with that spell's mana value" (Celestial Kirin's destroy, Infernal Kirin's
         // discard), "the amount of mana spent to cast that spell" and "for each color of mana spent to cast that spell"
         // read the triggering spell as the ability resolves.
-        TargetFilter abilityTargetFilter = trigger.targetFilter() != null ? trigger.targetFilter()
-                : boundTargetFilter(sourceCard, trigger.effects());
-        int abilityX = readsManaValueX(abilityTargetFilter)
+        boolean targetReadsX = trigger.targetFilter() != null ? readsManaValueX(trigger.targetFilter())
+                : TriggerTargetLegality.targetGroupsOf(sourceCard, trigger.effects()).stream()
+                        .anyMatch(group -> readsManaValueX(group.getFilter()));
+        int abilityX = targetReadsX
                 ? spellManaValue(match.gameData(), spellCard)
                 : spellXValue != null ? spellXValue : 0;
         // The cast event's value, recorded on every entry and choice whatever the effects are: the number of kicks for a
@@ -1379,44 +1379,6 @@ public class SpellTriggers {
             case PermanentNotPredicate not -> readsManaValueX(not.predicate());
             case null, default -> false;
         };
-    }
-
-
-    /**
-     * The filter of the target group the ability's effects are bound to, or {@code null} for none: a "whenever you
-     * cast a spell" ability declares its target as a target group of the card ({@code target(filter).addTrigger(…)}),
-     * bound to its effect or to the "you may" / "you may pay" effect around it.
-     */
-    private static TargetFilter boundTargetFilter(Card sourceCard, List<CardEffect> effects) {
-        List<Integer> groups = boundTargetGroups(sourceCard, effects);
-        return groups.isEmpty() ? null : sourceCard.getTargetGroups().get(groups.getFirst()).getFilter();
-    }
-
-    /**
-     * The indexes of the target groups the ability's effects are bound to (directly, or through the "you may" / "you
-     * may pay" effect around them), in their effects' order, each once; empty for none.
-     */
-    private static List<Integer> boundTargetGroups(Card sourceCard, List<CardEffect> effects) {
-        List<Integer> indexes = new ArrayList<>();
-        List<com.github.laxika.magicalvibes.model.TargetGroup> groups = sourceCard.getTargetGroups();
-        for (CardEffect effect : effects) {
-            int index = sourceCard.getEffectTargetIndex(effect);
-            for (int group = 0; index < 0 && group < groups.size(); group++) {
-                for (CardEffect candidate : sourceCard.getEffectsBoundToTargetGroup(group)) {
-                    CardEffect wrapped = candidate instanceof MayEffect may ? may.wrapped()
-                            : candidate instanceof UnlessPaysEffect unless ? unless.ifPaid() : null;
-                    if (wrapped == effect || wrapped instanceof SequenceEffect sequence
-                            && sequence.steps().stream().anyMatch(step -> step == effect)) {
-                        index = group;
-                        break;
-                    }
-                }
-            }
-            if (index >= 0 && index < groups.size() && !indexes.contains(index)) {
-                indexes.add(index);
-            }
-        }
-        return indexes;
     }
 
     private boolean matchesCastSpellPredicate(SpellMatch match, StackEntry spellEntry,

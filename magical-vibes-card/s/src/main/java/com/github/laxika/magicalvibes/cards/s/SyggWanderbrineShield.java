@@ -24,11 +24,11 @@ public class SyggWanderbrineShield extends Card {
 
         // Whenever this creature transforms into Sygg, Wanderbrine Shield, target creature you control
         // gains protection from each color until your next turn.
-        target(TargetFilters.creatureYouControl());
-        addTrigger(Triggers.transformsToBackFace(ObjectRelation.THIS),
-                new GrantEffectToTargetEffect(
-                        StaticAbility.of(new ProtectionFromColorsEffect(EnumSet.allOf(CardColor.class))),
-                        Duration.UNTIL_YOUR_NEXT_TURN, false));
+        target(TargetFilters.creatureYouControl())
+                .addTrigger(Triggers.transformsToBackFace(ObjectRelation.THIS),
+                        new GrantEffectToTargetEffect(
+                                StaticAbility.of(new ProtectionFromColorsEffect(EnumSet.allOf(CardColor.class))),
+                                Duration.UNTIL_YOUR_NEXT_TURN, false));
 
         // At the beginning of your first main phase, you may pay {U}. If you do, transform Sygg.
         addTrigger(Triggers.precombatMainPhase(ActivePlayer.YOU),

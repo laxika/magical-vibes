@@ -18,9 +18,9 @@ public class UlrichOfTheKrallenhorde extends Card {
     public UlrichOfTheKrallenhorde() {
         setBackFaceCard(new UlrichUncontestedAlpha());
 
-        target(TargetFilters.creature());
-        addTrigger(Triggers.enters(ObjectRelation.THIS), BoostEffect.target(4, 4));
-        addTrigger(Triggers.transformsToFrontFace(ObjectRelation.THIS), BoostEffect.target(4, 4));
+        target(TargetFilters.creature())
+                .addTrigger(Triggers.enters(ObjectRelation.THIS), BoostEffect.target(4, 4))
+                .addTrigger(Triggers.transformsToFrontFace(ObjectRelation.THIS), BoostEffect.target(4, 4));
 
         addTrigger(Triggers.upkeep(ActivePlayer.ANY),
                 TriggerOptions.DEFAULT.withInterveningIf(new NoSpellsCastLastTurn()),

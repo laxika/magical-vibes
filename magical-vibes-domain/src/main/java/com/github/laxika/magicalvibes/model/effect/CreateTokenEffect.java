@@ -312,7 +312,7 @@ public record CreateTokenEffect(
     }
     /**
      * Copy with the token target filter: an Aura token's enchant restriction ("enchant creature"), or the
-     * target filter for a targeted token ability.
+     * target filter of the token's triggered abilities that target.
      */
     public CreateTokenEffect withTokenTargetFilter(TargetFilter newTokenTargetFilter) {
         return new CreateTokenEffect(primaryType, amount, tokenName, power, toughness, color, colors,

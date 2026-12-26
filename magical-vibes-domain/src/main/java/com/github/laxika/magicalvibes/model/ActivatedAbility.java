@@ -1017,7 +1017,7 @@ public non-sealed class ActivatedAbility implements Ability {
     /**
      * As {@link #withCyclingTriggerTargets()}, but when no target is announced with the cycling
      * ability the card's {@code Triggers.youCycleThisCard()} trigger chooses its target when it is put on the
-     * stack (CR 603.3d) instead of being dropped; the card must carry a card-level target filter.
+     * stack (CR 603.3d) instead of being dropped.
      */
     public ActivatedAbility withCyclingTriggerTargetsChosenOnTriggerIfOmitted() {
         this.cyclingTriggerTargets = true;

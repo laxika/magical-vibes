@@ -36,11 +36,11 @@ public class NarsetEnlightenedExile extends Card {
         addStaticEffect(new GrantKeywordEffect(Keyword.PROWESS, Subjects.creaturesYouControl()));
 
         target(new GraveyardCardPredicateTargetFilter(
-                NONCREATURE_NONLAND_BELOW_POWER, GraveyardSearchScope.ALL_GRAVEYARDS));
-        addTrigger(Triggers.attacks(),
-                SequenceEffect.of(
-                        ExileCardsEffect.exactTargetedFromAnyGraveyard(
-                                1, NONCREATURE_NONLAND_BELOW_POWER, false),
-                        CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE))));
+                NONCREATURE_NONLAND_BELOW_POWER, GraveyardSearchScope.ALL_GRAVEYARDS))
+                .addTrigger(Triggers.attacks(),
+                        SequenceEffect.of(
+                                ExileCardsEffect.exactTargetedFromAnyGraveyard(
+                                        1, NONCREATURE_NONLAND_BELOW_POWER, false),
+                                CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE))));
     }
 }

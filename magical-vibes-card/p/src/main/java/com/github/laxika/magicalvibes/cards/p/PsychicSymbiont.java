@@ -19,8 +19,7 @@ public class PsychicSymbiont extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
-        ));
-        addTrigger(Triggers.enters(ObjectRelation.THIS),
+        )).addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new DiscardEffect(1, Subjects.targetPlayer()),
                 new DrawCardEffect(1));
     }

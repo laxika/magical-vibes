@@ -26,10 +26,10 @@ public class RiptideEntrancer extends Card {
                 new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
                         new PermanentControlledByDefendingPlayerPredicate())),
-                "Target must be a creature that player controls"));
-        addTrigger(Triggers.dealsCombatDamageToPlayer(),
-                new MayEffect(SequenceEffect.of(new SacrificeSelfEffect(),
-                        new ConditionalEffect(HappenedThisWay.sacrificed(), new GainControlOfTargetEffect(Duration.PERMANENT))),
-                        "You may sacrifice Riptide Entrancer. If you do, gain control of target creature that player controls."));
+                "Target must be a creature that player controls"))
+                .addTrigger(Triggers.dealsCombatDamageToPlayer(),
+                        new MayEffect(SequenceEffect.of(new SacrificeSelfEffect(),
+                                new ConditionalEffect(HappenedThisWay.sacrificed(), new GainControlOfTargetEffect(Duration.PERMANENT))),
+                                "You may sacrifice Riptide Entrancer. If you do, gain control of target creature that player controls."));
     }
 }

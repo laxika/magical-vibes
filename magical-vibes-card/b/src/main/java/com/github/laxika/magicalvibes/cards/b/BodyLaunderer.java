@@ -30,14 +30,14 @@ public class BodyLaunderer extends Card {
                 new CardNotPredicate(new CardIsSelfPredicate()),
                 new CardPowerAtMostSourcePowerPredicate()
         ));
-
-        target(new GraveyardCardPredicateTargetFilter(returnFilter, GraveyardSearchScope.CONTROLLERS_GRAVEYARD));
         addTrigger(Triggers.nontokenCreatureDies(ObjectRelation.ANOTHER_YOU_CONTROL),
                 new DrawDiscardAndConniveEffect());
-        addTrigger(Triggers.dies(ObjectRelation.THIS), ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(returnFilter)
-                .targetGraveyard(true)
-                .build());
+
+        target(new GraveyardCardPredicateTargetFilter(returnFilter, GraveyardSearchScope.CONTROLLERS_GRAVEYARD))
+                .addTrigger(Triggers.dies(ObjectRelation.THIS), ReturnCardFromGraveyardEffect.builder()
+                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
+                        .filter(returnFilter)
+                        .targetGraveyard(true)
+                        .build());
     }
 }

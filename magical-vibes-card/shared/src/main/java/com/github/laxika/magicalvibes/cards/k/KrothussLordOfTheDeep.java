@@ -41,7 +41,7 @@ public class KrothussLordOfTheDeep extends Card {
                 new FixedIfCondition(new TargetPermanentMatches(seaMonster), 2, 1), false, Set.of(), true);
 
         target(new PermanentPredicateTargetFilter(
-                anotherAttackingCreature, "Target must be another attacking creature"));
-        addTrigger(Triggers.attacks(), copy);
+                anotherAttackingCreature, "Target must be another attacking creature"))
+                .addTrigger(Triggers.attacks(), copy);
     }
 }

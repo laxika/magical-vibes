@@ -18,14 +18,13 @@ public class KorOutfitter extends Card {
 
     public KorOutfitter() {
         setAllowSharedTargets(true);
+        MayEffect attach = new MayEffect(
+                new AttachSourceEquipmentToTargetCreatureEffect(Subjects.target(0), Subjects.target(1)),
+                "Attach target Equipment you control to target creature you control?");
         target(new ControlledPermanentPredicateTargetFilter(
                 new PermanentHasSubtypePredicate(CardSubtype.EQUIPMENT),
-                "Target must be an Equipment you control"));
+                "Target must be an Equipment you control")).bindEffect(attach);
 
-        target(TargetFilters.creatureYouControl());
-
-        addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new MayEffect(new AttachSourceEquipmentToTargetCreatureEffect(Subjects.target(0), Subjects.target(1)),
-                        "Attach target Equipment you control to target creature you control?"));
+        target(TargetFilters.creatureYouControl()).addTrigger(Triggers.enters(ObjectRelation.THIS), attach);
     }
 }

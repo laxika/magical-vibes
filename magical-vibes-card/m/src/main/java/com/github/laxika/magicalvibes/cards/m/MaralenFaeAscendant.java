@@ -28,25 +28,24 @@ import java.util.Set;
 public class MaralenFaeAscendant extends Card {
 
     public MaralenFaeAscendant() {
-        target(new PlayerPredicateTargetFilter(
-                new PlayerRelationPredicate(PlayerRelation.OPPONENT),
-                "Target must be an opponent"));
-
         var elfOrFaerie = new PermanentAnyOfPredicate(List.of(new PermanentHasSubtypePredicate(CardSubtype.ELF),
                 new PermanentHasSubtypePredicate(CardSubtype.FAERIE)));
         ExileTopCardsToSourceEffect exileTopTwo = new ExileTopCardsToSourceEffect(2, false, false,
                 Subjects.targetPlayer());
 
-        addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(Triggers.CREATURE, elfOrFaerie)),
-                        ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
-                exileTopTwo);
-        addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                elfOrFaerie,
-                                new PermanentNotPredicate(new PermanentIsCreaturePredicate()))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
-                exileTopTwo);
+        target(new PlayerPredicateTargetFilter(
+                new PlayerRelationPredicate(PlayerRelation.OPPONENT),
+                "Target must be an opponent"))
+                .addTrigger(Triggers.enters(
+                                new PermanentAllOfPredicate(List.of(Triggers.CREATURE, elfOrFaerie)),
+                                ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
+                        exileTopTwo)
+                .addTrigger(Triggers.enters(
+                                new PermanentAllOfPredicate(List.of(
+                                        elfOrFaerie,
+                                        new PermanentNotPredicate(new PermanentIsCreaturePredicate()))),
+                                ObjectRelation.ANOTHER_YOU_CONTROL),
+                        exileTopTwo);
 
         addStaticEffect(new AllowCastFromCardsExiledWithSourceEffect(
                 false,

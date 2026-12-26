@@ -114,8 +114,6 @@ public class StackEntry {
     private UUID casterId;
     /** The player whose upkeep caused this entry's each-upkeep trigger, when applicable. */
     @Setter private UUID activePlayerId;
-    @Getter(AccessLevel.NONE) private boolean triggerRecordSettled;
-    @Getter(AccessLevel.NONE) private boolean triggerRecordCarried;
     /**
      * Whether this entry is a triggered ability the stack door ({@code TriggeredAbilityStackService.put}) holds while
      * its controller chooses its mode or targets as it goes on the stack: the handler of that choice finishes it through
@@ -1793,100 +1791,6 @@ public class StackEntry {
         return onceEachTurnActionKey != null;
     }
 
-    /**
-     * Gives this entry, one a choice made as its ability went on the stack built (a mode, CR 603.3c; a target, CR
-     * 603.3d), what {@code record} holds: the entry its collector builds for an ability that needs no choice. The
-     * trigger event ({@link #copyTriggerEventFrom}), the source as it triggered and how it was cast (CR 608.2h: its
-     * alternative cost, whether it was kicked, the optional and repeated costs paid, a promised gift), the card
-     * discarded for it, the "do this only once each turn" mark (CR 603.2h), the gift triggered ability mark and the
-     * event's X are the same whichever
-     * way the ability reaches the stack. An entry of an ability with no target to choose also takes the record's non-targeting "that player" or
-     * "that creature".
-     */
-    public void carryTriggerRecord(StackEntry record) {
-        // The limit a graveyard target was chosen against is the choice's, as its X is.
-        Integer chosenAgainstMaxManaValue = this.graveyardTargetMaxManaValue;
-        copyTriggerEventFrom(record);
-        if (this.graveyardTargetMaxManaValue == null) {
-            this.graveyardTargetMaxManaValue = chosenAgainstMaxManaValue;
-        }
-        if (record.sourcePermanentSnapshot != null) {
-            this.sourcePermanentSnapshot = new Permanent(record.sourcePermanentSnapshot);
-        }
-        this.alternativeCost = record.alternativeCost;
-        this.grantedAlternativeCost = record.grantedAlternativeCost;
-        // What was paid as the source was cast is the same for every ability of it, whatever the ability chooses.
-        this.kicked |= record.kicked;
-        this.spectacle |= record.spectacle;
-        this.collectEvidenceCostPaid |= record.collectEvidenceCostPaid;
-        this.waterbendCostPaid |= record.waterbendCostPaid;
-        this.revealCardFromHandCostPaid |= record.revealCardFromHandCostPaid;
-        this.controlledDragonAsCast |= record.controlledDragonAsCast;
-        this.giftPromised |= record.giftPromised;
-        if (this.sacrificedToughness == 0) {
-            this.sacrificedToughness = record.sacrificedToughness;
-        }
-        if (this.sacrificedPermanentSnapshot == null && record.sacrificedPermanentSnapshot != null) {
-            // The permanent sacrificed for the ability ("when you do") as it last existed.
-            this.sacrificedPermanentSnapshot = new Permanent(record.sacrificedPermanentSnapshot);
-            this.sacrificedPower = record.sacrificedPower;
-            this.sacrificedColorCount = record.sacrificedColorCount;
-        }
-        if (this.repeatedAdditionalCosts == null || this.repeatedAdditionalCosts.isEmpty()) {
-            this.repeatedAdditionalCosts = record.repeatedAdditionalCosts;
-        }
-        if (this.convokeCreatureIds.isEmpty()) {
-            this.convokeCreatureIds = record.convokeCreatureIds;
-        }
-        this.onceEachTurnActionKey = record.onceEachTurnActionKey;
-        this.giftAbility = record.giftAbility;
-        if (this.discardedCardSnapshot == null) {
-            this.discardedCardSnapshot = record.discardedCardSnapshot;
-        }
-        if (this.xValue == 0) {
-            // The X the event gave the ability (the number of attackers of an attack ability), unless the choice set one.
-            this.xValue = record.xValue;
-        }
-        if (record.nonTargeting && this.targetId == null
-                && (this.targetCardIds == null || this.targetCardIds.isEmpty())
-                && (this.targetIds == null || this.targetIds.isEmpty())
-                && !hasTargetToChoose()) {
-            this.targetId = record.targetId;
-            this.nonTargeting = true;
-        }
-        // How a permanent the event names last existed, when it left the battlefield before the choice was made
-        // (CR 608.2h): the record was stamped as it left, the entry was not built yet.
-        record.lastKnownPermanentCards.forEach(this.lastKnownPermanentCards::putIfAbsent);
-        record.lastKnownPermanentPowers.forEach(this.lastKnownPermanentPowers::putIfAbsent);
-        record.lastKnownPermanentToughnesses.forEach(this.lastKnownPermanentToughnesses::putIfAbsent);
-        record.lastKnownPermanentAttachments.forEach(this.lastKnownPermanentAttachments::putIfAbsent);
-        record.lastKnownPermanentCounters.forEach((id, counts) ->
-                this.lastKnownPermanentCounters.putIfAbsent(id, new EnumMap<>(counts)));
-        record.lastKnownTargetColors.forEach(this.lastKnownTargetColors::putIfAbsent);
-        record.removedPermanentControllers.forEach(this.removedPermanentControllers::putIfAbsent);
-        if (this.sourceAttachmentIds.isEmpty()) {
-            this.sourceAttachmentIds = record.sourceAttachmentIds;
-        }
-        // The active player as the ability triggered (the player whose step it is) is the event's too.
-        this.activePlayerId = record.activePlayerId;
-        if (record.entryType == StackEntryType.TRIGGERED_ABILITY && record.copy) {
-            // A copied ability (a copied Saga chapter) is a copy whichever way it reaches the stack.
-            this.copy = true;
-        }
-        this.triggerRecordCarried = true;
-    }
-
-    /**
-     * Whether one of this entry's effects has a target: an ability of "up to one target" whose controller chose none
-     * has no target, and no "that player" or "that creature" in its place.
-     */
-    private boolean hasTargetToChoose() {
-        return effectsToResolve.stream().anyMatch(effect -> {
-            com.github.laxika.magicalvibes.model.effect.TargetSpec spec = effect.targetSpec();
-            return spec.declaredTarget() != null && !spec.selfTargeting();
-        });
-    }
-
     /** Whether this ability's source attacking caused it to trigger (see {@link #triggeredBySourceAttacking}). */
     public boolean isTriggeredBySourceAttacking() {
         return triggeredBySourceAttacking;
@@ -2028,25 +1932,6 @@ public class StackEntry {
         }
         this.card = freezeCard(card);
         replaceEffectsToResolve(effects);
-    }
-
-    /** Whether this entry was given its collector's record of the trigger event ({@link #carryTriggerRecord}). */
-    public boolean hasCarriedTriggerRecord() {
-        return triggerRecordCarried;
-    }
-
-    /**
-     * Whether this entry's record of its trigger event is final: it reached the stack or a holding queue, as the entry
-     * its collector built, with that entry's record ({@link #carryTriggerRecord}), or with no record waiting for it. {@code GameData} gives a triggered ability the record handed off for it once, as it
-     * first arrives.
-     */
-    public boolean isTriggerRecordSettled() {
-        return triggerRecordSettled;
-    }
-
-    /** Marks this entry's record of its trigger event final (see {@link #isTriggerRecordSettled}). */
-    public void settleTriggerRecord() {
-        this.triggerRecordSettled = true;
     }
 
     /** This spell gains {@code keywords}, which the permanent it becomes has for {@code duration}. */
@@ -3585,6 +3470,15 @@ public class StackEntry {
         Set<UUID> targets = new LinkedHashSet<>();
         groups.forEach(group -> targets.addAll(targetsForGroup(group)));
         return List.copyOf(targets);
+    }
+
+    /**
+     * Every target {@code effect} acts on: {@link #targetsOfEveryBoundGroup} when it is bound to several groups, else
+     * {@link #targetsForEffect}.
+     */
+    public List<UUID> everyTargetForEffect(CardEffect effect) {
+        List<UUID> ofEveryGroup = targetsOfEveryBoundGroup(effect);
+        return ofEveryGroup != null ? ofEveryGroup : targetsForEffect(effect);
     }
 
     /**

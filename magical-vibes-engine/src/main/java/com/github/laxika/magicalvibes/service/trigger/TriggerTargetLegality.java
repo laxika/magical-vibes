@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongTarget
 import com.github.laxika.magicalvibes.model.effect.GraveyardCardChoosingEffect;
 import com.github.laxika.magicalvibes.model.effect.OptionalTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
-import com.github.laxika.magicalvibes.model.effect.TargetSpec;
 import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
@@ -35,14 +34,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /**
  * What a triggered ability going on the stack may target (CR 603.3d), and which of its modes have legal targets to
@@ -76,7 +73,7 @@ public class TriggerTargetLegality {
     /** What {@code trigger} may target with {@code effects}, restricted by {@code targetFilter}. */
     public Candidates candidates(GameData gameData, StackEntry trigger, List<CardEffect> effects,
                                  TargetFilter targetFilter) {
-        return candidates(gameData, trigger, TargetInstruction.of(null, effects, targetFilter, true));
+        return candidates(gameData, trigger, TargetInstruction.of(null, effects, targetFilter));
     }
 
     private Candidates candidates(GameData gameData, StackEntry trigger, TargetInstruction instruction) {
@@ -223,8 +220,7 @@ public class TriggerTargetLegality {
         if (chosen != null) {
             return chosen;
         }
-        List<CardEffect> effects = trigger.getEffectsToResolve().stream()
-                .filter(effect -> !effect.targetsChosenByReflexiveAbility()).toList();
+        List<CardEffect> effects = effectsWithTargetsNow(trigger);
         if (trigger.getTriggeringPermanentControllerId() != null
                 && effects.stream().anyMatch(CardEffect::targetChosenByTriggeringPermanentController)) {
             return trigger.getTriggeringPermanentControllerId();
@@ -236,10 +232,9 @@ public class TriggerTargetLegality {
                 return defender;
             }
         }
-        TargetFilter targetFilter = trigger.getTargetFilter() != null ? trigger.getTargetFilter()
-                : trigger.getCard().getTargetFilter();
         if (gameData.activePlayerId != null && (effects.stream().anyMatch(CardEffect::targetChosenByActivePlayer)
-                || targetFilter != null && targetFilter.activePlayerChoosesTarget())) {
+                || instructionsOf(trigger).stream().map(TargetInstruction::targetFilter)
+                .anyMatch(targetFilter -> targetFilter != null && targetFilter.activePlayerChoosesTarget()))) {
             return gameData.activePlayerId;
         }
         return trigger.getControllerId();
@@ -257,15 +252,14 @@ public class TriggerTargetLegality {
     public record TargetInstruction(TargetGroup group, List<CardEffect> effects, TargetFilter targetFilter,
                                     TriggerGraveyardTargets graveyardCards) {
 
-        static TargetInstruction of(TargetGroup group, List<CardEffect> effects, TargetFilter targetFilter,
-                                    boolean ownFilter) {
+        static TargetInstruction of(TargetGroup group, List<CardEffect> effects, TargetFilter targetFilter) {
             return new TargetInstruction(group, effects, targetFilter,
-                    TriggerGraveyardTargets.of(effects, targetFilter, ownFilter));
+                    TriggerGraveyardTargets.of(effects, targetFilter));
         }
 
         /** The instruction of {@code mode}, which has no filter for each of its targets. */
         static TargetInstruction of(ChooseOneEffect.ChooseOneOption mode, List<CardEffect> effects) {
-            return of(null, effects, mode.targetFilter(), true);
+            return of(null, effects, mode.targetFilter());
         }
 
         /** How many targets {@code mode}, whose instruction this is, needs: unless it says so, what its effects say. */
@@ -283,16 +277,23 @@ public class TriggerTargetLegality {
         }
     }
 
+    /** The effects of {@code trigger} but those whose targets a reflexive ability chooses later. */
+    private static List<CardEffect> effectsWithTargetsNow(StackEntry trigger) {
+        return trigger.getEffectsToResolve().stream()
+                .filter(effect -> !effect.targetsChosenByReflexiveAbility()).toList();
+    }
+
     /** The instructions of {@code trigger} to choose targets, in the order written. */
     public static List<TargetInstruction> instructionsOf(StackEntry trigger) {
         Card card = trigger.getCard();
-        List<CardEffect> effects = trigger.getEffectsToResolve().stream()
-                .filter(effect -> !effect.targetsChosenByReflexiveAbility()).toList();
-        List<TargetGroup> groups = targetGroupsOf(card, trigger, effects);
+        List<CardEffect> effects = effectsWithTargetsNow(trigger);
+        List<TargetGroup> groups = targetGroupsOf(card, effects);
         if (groups.size() < 2) {
             TargetGroup group = groups.isEmpty() ? null : groups.getFirst();
-            TargetInstruction instruction = TargetInstruction.of(group, effects, targetFilterOf(trigger),
-                    group != null || trigger.getTargetFilter() != null);
+            // The ability's own filter comes first: a granted ability's "target opponent" is on no card.
+            TargetFilter targetFilter = trigger.getTargetFilter() != null || group == null ? trigger.getTargetFilter()
+                    : group.getFilter();
+            TargetInstruction instruction = TargetInstruction.of(group, effects, targetFilter);
             // "Target player shuffles any number of target cards from their graveyard into their library" (Loaming
             // Shaman): the player, then the cards.
             return effects.stream().filter(effect -> TriggerGraveyardTargets.ofTargetPlayer(effect) != null).findFirst()
@@ -301,7 +302,7 @@ public class TriggerTargetLegality {
                     .orElse(List.of(instruction));
         }
         return groups.stream().map(group -> TargetInstruction.of(group, effectsOf(card, group, effects),
-                group.getFilter(), true)).toList();
+                group.getFilter())).toList();
     }
 
     /** The instruction whose targets are chosen next for {@code trigger}. */
@@ -646,37 +647,17 @@ public class TriggerTargetLegality {
      * The card's target groups {@code effects} choose, in order: those bound to them and the bare groups (no effect
      * bound) that belong to them, a bare group belonging to the ability of the next bound group after it ("target
      * attacking creature you control fights up to one target creature you don't control", Gimli's Reckless Might, whose
-     * fight reads the first group by index); all of them when the card binds none. An Aura's first group is what it enchants
-     * (CR 303.4a), no ability's target.
+     * fight reads the first group by index). None when none is bound: the ability's targets are then what its effects
+     * and its own filter say, whatever its card declares for another ability.
      */
-    public static List<TargetGroup> targetGroupsOf(Card card, StackEntry entry, List<CardEffect> effects) {
-        List<TargetGroup> groups = targetGroupsOf(card, effects);
-        if (!entry.isMadeByResolution() || groups.stream().anyMatch(group ->
-                card.bindsEffectToTargetGroup(group.getIndex()))) {
-            return groups;
-        }
-        // An ability a resolution made bound to no group has no bare group of its card as its target: its targets are
-        // its effects' own.
-        return List.of();
-    }
-
-    private static List<TargetGroup> targetGroupsOf(Card card, List<CardEffect> effects) {
-        List<TargetGroup> bare = card.getTargetGroups().stream()
-                .filter(group -> !card.bindsEffectToTargetGroup(group.getIndex()))
-                .filter(group -> !(card.isAura() && group.getIndex() == 0))
+    public static List<TargetGroup> targetGroupsOf(Card card, List<CardEffect> effects) {
+        return card.getTargetGroups().stream()
+                .filter(group -> card.bindsEffectToTargetGroup(group.getIndex())
+                        ? effects.stream().anyMatch(effect -> card.isEffectBoundToTargetGroup(effect, group.getIndex()))
+                        // What an Aura enchants (CR 303.4a) is no ability's target.
+                        : !(card.isAura() && group.getIndex() == 0)
+                        && nextBoundGroupIsOf(card, group.getIndex(), effects))
                 .toList();
-        List<TargetGroup> groups = card.getTargetGroups().stream()
-                .filter(group -> effects.stream().anyMatch(effect ->
-                        card.isEffectBoundToTargetGroup(effect, group.getIndex()))
-                        || bare.contains(group) && nextBoundGroupIsOf(card, group.getIndex(), effects))
-                .toList();
-        return groups.isEmpty() && !bindsAnyGroup(card) ? bare : groups;
-    }
-
-    /** Whether an effect of {@code card} is bound to one of its target groups, beside what an Aura enchants. */
-    private static boolean bindsAnyGroup(Card card) {
-        return card.getTargetGroups().stream().filter(group -> !(card.isAura() && group.getIndex() == 0))
-                .anyMatch(group -> card.bindsEffectToTargetGroup(group.getIndex()));
     }
 
     /**
@@ -699,79 +680,5 @@ public class TriggerTargetLegality {
         TargetGroup owner = previous;
         return owner != null && !card.isAura()
                 && effects.stream().anyMatch(effect -> card.isEffectBoundToTargetGroup(effect, owner.getIndex()));
-    }
-
-    /** The target group of {@code card} that its triggered ability with {@code effects} chooses, or {@code null}. */
-    public static TargetGroup targetGroupOf(Card card, List<CardEffect> effects) {
-        List<TargetGroup> groups = card.getTargetGroups();
-        int bound = boundGroup(card, effects);
-        if (bound >= 0) {
-            return groups.get(bound);
-        }
-        // A card's one bare group, bound to no effect, is the target of each of its abilities (Protector of the Wastes'
-        // "up to two target artifacts and/or enchantments" as it enters and as it becomes monstrous); an Aura's first
-        // group is what it enchants.
-        return groups.size() == 1 && !card.isAura() && !card.bindsEffectToTargetGroup(groups.getFirst().getIndex())
-                ? groups.getFirst() : null;
-    }
-
-    /** The index of the first of {@code card}'s target groups one of {@code effects} is bound to, or -1. */
-    private static int boundGroup(Card card, List<CardEffect> effects) {
-        return effects.stream().mapToInt(card::getEffectTargetIndex)
-                .filter(index -> index >= 0 && index < card.getTargetGroups().size())
-                .findFirst().orElse(-1);
-    }
-
-    /**
-     * The target filter of {@code trigger}: its own ({@code TriggeredAbility.targetFilter()}, which the stack door stamps
-     * on the entry: a granted ability's "target opponent"), else the one its card declares for its effects.
-     */
-    public static TargetFilter targetFilterOf(StackEntry trigger) {
-        if (trigger.getTargetFilter() != null) {
-            return trigger.getTargetFilter();
-        }
-        Card card = trigger.getCard();
-        if (trigger.isMadeByResolution()) {
-            // An ability a resolution made is no other ability's: only a group its own effects are bound to is its.
-            int bound = boundGroup(card, trigger.getEffectsToResolve());
-            return bound < 0 ? null : card.getTargetGroups().get(bound).getFilter();
-        }
-        return declaredTargetFilter(card, trigger.getEffectsToResolve());
-    }
-
-    /** The target filter {@code card} declares for {@code effects}, those of one of its triggered abilities. */
-    public static TargetFilter declaredTargetFilter(Card card, List<CardEffect> effects) {
-        int groupIndex = boundGroup(card, effects);
-        if (groupIndex < 0) {
-            Set<Integer> compatibleGroups = new LinkedHashSet<>();
-            Stream.of(card.getCastingCostsAndSpellEffects(), card.getStaticEffects(), card.getTriggeredEffects())
-                    .flatMap(List::stream)
-                    .filter(authored -> effects.stream()
-                            .anyMatch(queued -> authored.getClass().equals(queued.getClass())))
-                    .map(card::getEffectTargetIndex)
-                    .filter(index -> index >= 0 && index < card.getTargetGroups().size())
-                    .forEach(compatibleGroups::add);
-            if (compatibleGroups.size() == 1) {
-                groupIndex = compatibleGroups.iterator().next();
-            }
-        }
-        boolean targets = effects.stream().anyMatch(effect -> !TargetSpec.NONE.equals(effect.targetSpec()));
-        if (card.isAura() && groupIndex < 0 && targets) {
-            // An Aura's declared target is its enchantment target, not the target of an unbound granted trigger, whose
-            // own target specification decides whether it can target players or permanents.
-            return null;
-        }
-        if (groupIndex < 0 && targets && !card.getTargetGroups().isEmpty()
-                && bindsAnyGroup(card)
-                && card.getTargetGroups().stream().allMatch(group ->
-                card.getEffectsBoundToTargetGroup(group.getIndex()).stream()
-                .allMatch(bound -> TargetSpec.NONE.equals(bound.targetSpec())
-                        || effects.stream().noneMatch(queued -> queued.getClass().equals(bound.getClass()))))) {
-            // Every declared group belongs to some other ability of the card (a temporary copy that kept Hulkling's own
-            // cast trigger), a bare one to that of the bound group beside it (Cliffside Market's chaos ability): the
-            // ability's own target specification decides.
-            return null;
-        }
-        return groupIndex >= 0 ? card.getTargetGroups().get(groupIndex).getFilter() : card.getTargetFilter();
     }
 }

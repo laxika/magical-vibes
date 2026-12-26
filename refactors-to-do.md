@@ -126,40 +126,6 @@ handleLibraryCardChosen. Run the affected card tests by FQCN. Don't commit.
 
 ---
 
-## 86. Trigger target choices are named after where the trigger came from, and Sagas copy them
-
-**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (triggers)
-
-**Problem.** `TriggeredAbilityStackService.routeEntry` already decides by what is chosen, but parks the ability in records
-named after an origin: `AttackTriggerTarget` serves every single-target choice, `ETBTokenMultiTargetTrigger` every
-group-by-group walk, `SpellGraveyardTargetTrigger` graveyard choices. Saga chapters copy the set with their own
-`SagaChapterTarget`, `SagaChapterPlayerTarget` and `SagaChapterGraveyardTarget` and `processNextSagaChapterMultiTarget`.
-In `TriggeredAbilityQueueService`, about 590 lines are specific to Sagas. The other pumps are
-`processNextSpellGraveyardTargetTrigger` (about 400 lines), `processNextAttackTriggerTarget` (about 180) and
-`processNextEntersTriggerTarget` (about 90); `ETBTokenTargetService` adds 1,061 lines. Every record copies the entry's
-fields (controller, effects, source, X, event value) and also holds the entry itself.
-
-**Why it matters.** A fix to one pump (target legality, "up to" handling, removing a trigger with no legal target) has to
-be repeated in the others and in the Saga copies. Copied fields can disagree with the entry they came from.
-
-**Proposed direction.** One `TriggerTargetChoice(entry, kind, progress)`. The kind is single target, group walk,
-graveyard cards, player then that player's graveyard, battlefield plus graveyard, mode, or opponent chooses. Everything
-else is read from the parked entry. Saga chapters route through the same `routeEntry`, and one pump drives every kind.
-Estimated 1,000–1,500 lines removed, plus the matching `PermanentChoiceContext` records.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 86: one trigger-target choice keyed by what is chosen, shared by Saga chapters. Read
-AGENTS.md, agent-docs/ARCHITECTURE.md and grep agent-docs/architecture/triggers.md for target choice and Saga sections.
-Map each parked-trigger record (AttackTriggerTarget, ETBTokenMultiTargetTrigger, SpellGraveyardTargetTrigger, the three
-SagaChapter* records) to the kind of choice it really is and to its pump in TriggeredAbilityQueueService /
-ETBTokenTargetService, noting behavioural differences between pumps. Propose TriggerTargetChoice and show me. Migrate one
-kind per run, Sagas last. Run only the touched test classes by FQCN. Don't commit.
-```
-
----
-
 ## 97. About 95 threshold conditions duplicate amounts that already exist
 
 **Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (conditions and amounts)

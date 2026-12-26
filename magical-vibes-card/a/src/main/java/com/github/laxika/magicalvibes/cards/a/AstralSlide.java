@@ -16,8 +16,7 @@ public class AstralSlide extends Card {
         target(new PermanentPredicateTargetFilter(
                 new PermanentIsCreaturePredicate(),
                 "Target must be a creature"
-        ));
-        addTrigger(Triggers.playerCyclesCard(),
+        )).addTrigger(Triggers.playerCyclesCard(),
                 new MayEffect(
                         FlickerEffect.exileTargetReturnAtEndStep(),
                         "Exile target creature?"));

@@ -33,16 +33,16 @@ public class UldarosTheorix extends Card {
 
         // "Up to one target nonland card of each card type": one optional group per type. A card is chosen
         // at most once, so a multi-typed card fills one of its types' slots.
+        ExileCardsEffect exile = ExileCardsEffect.anyNumberOfTargetsFromControllerGraveyard(nonland);
         for (CardType type : NONLAND_CARD_TYPES) {
             target(new GraveyardCardPredicateTargetFilter(
                     new CardAllOfPredicate(List.of(nonland, new CardTypePredicate(type))),
-                    GraveyardSearchScope.CONTROLLERS_GRAVEYARD), 0, 1);
+                    GraveyardSearchScope.CONTROLLERS_GRAVEYARD), 0, 1).bindEffect(exile);
         }
 
-        // The exile and copy stay unbound so they read the targets of every group.
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(new WasCast(true)),
-                ExileCardsEffect.anyNumberOfTargetsFromControllerGraveyard(nonland),
+                exile,
                 CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE))
                         .castingAnyNumber()
                         .withTotalManaValueAtMost(6));

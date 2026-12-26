@@ -24,12 +24,11 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class TidusYunasGuardian extends Card {
 
     public TidusYunasGuardian() {
-        target(TargetFilters.creatureYouControl());
-        target(TargetFilters.creatureYouControl());
-        addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
-                new MayEffect(
-                        MoveCounterFromSourceToTargetCreatureEffect.move(CounterType.ANY, Subjects.target(0), Subjects.target(1)),
-                        "Move a counter?"));
+        MayEffect move = new MayEffect(
+                MoveCounterFromSourceToTargetCreatureEffect.move(CounterType.ANY, Subjects.target(0), Subjects.target(1)),
+                "Move a counter?");
+        target(TargetFilters.creatureYouControl()).bindEffect(move);
+        target(TargetFilters.creatureYouControl()).addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU), move);
 
         addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer()
                         .withFilter(new PermanentHasCountersPredicate(CounterType.ANY)),

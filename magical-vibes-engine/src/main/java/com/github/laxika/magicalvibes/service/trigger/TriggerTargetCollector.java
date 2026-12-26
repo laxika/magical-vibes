@@ -118,7 +118,7 @@ public class TriggerTargetCollector {
      *
      * @param gameData                current game state.
      * @param effects                 the effects of the triggered ability.
-     * @param targetFilter            the card-level {@link TargetFilter} (may be {@code null}).
+     * @param targetFilter            the {@link TargetFilter} the ability declares (may be {@code null}).
      * @param controllerId            the controller of the trigger, for whom its filters are judged.
      * @param sourceCard              the source card (used for {@link FilterContext}).
      * @param sourcePermanentSnapshot the source as a permanent, which the filters and effects compare with.
@@ -235,8 +235,8 @@ public class TriggerTargetCollector {
         }
 
         if (canTargetPermanents) {
-            FilterContext filterCtx = targetFilter != null
-                    ? new FilterContext(gameData, sourceCard.getId(), controllerId, xValue, sourcePermanentSnapshot)
+            FilterContext filterCtx = new FilterContext(gameData, sourceCard.getId(), controllerId, xValue,
+                    sourcePermanentSnapshot)
                     .withSourcePermanentId(sourcePermanentSnapshot == null
                             ? null : sourcePermanentSnapshot.getId())
                     .withDefendingPlayerId(defendingPlayerId)
@@ -244,29 +244,13 @@ public class TriggerTargetCollector {
                     .withTriggeringPermanentControllerId(triggeringPermanentControllerId)
                     .withTriggeringPlayerId(triggeringPlayerId)
                     .withEventValue(eventValue)
-                    .withGainLink(gainLink)
-                    : null;
+                    .withGainLink(gainLink);
 
-            PermanentPredicate effectPredicate = null;
-            FilterContext effectFilterCtx = null;
-            List<CardEffect> targetingEffects = effects.stream()
-                    .map(TriggerTargetCollector::unwrap)
+            List<CardEffect> permanentEffects = unwrappedEffects.stream()
                     .filter(e -> e.targetSpec().admits(TargetPredicate.Kind.PERMANENT))
                     .toList();
-            effectPredicate = EffectResolution.declaredPermanentRestriction(targetingEffects)
+            PermanentPredicate effectPredicate = EffectResolution.declaredPermanentRestriction(permanentEffects)
                     .orElse(null);
-            if (effectPredicate != null) {
-                effectFilterCtx = new FilterContext(gameData, sourceCard.getId(), controllerId, xValue,
-                        sourcePermanentSnapshot)
-                        .withSourcePermanentId(sourcePermanentSnapshot == null
-                                ? null : sourcePermanentSnapshot.getId())
-                        .withDefendingPlayerId(defendingPlayerId)
-                        .withTriggeringPermanentId(triggeringPermanentId)
-                        .withTriggeringPermanentControllerId(triggeringPermanentControllerId)
-                        .withTriggeringPlayerId(triggeringPlayerId)
-                        .withEventValue(eventValue)
-                        .withGainLink(gainLink);
-            }
 
             // A permanent filter of the ability fully governs which permanents are legal targets (Fire Snake's "destroy
             // target land"), as the permanent side of an AnyTargetPredicateTargetFilter does (Scuttling Doom Engine's
@@ -284,10 +268,6 @@ public class TriggerTargetCollector {
             // ValidTargetService / TargetValidationService, and it is layer-aware (CR 613.1d): a
             // planeswalker a type-replacing effect turned into a land is no longer an any target.
             // An explicit PermanentPredicateTargetFilter fully governs instead (e.g. destroy land).
-            List<CardEffect> permanentEffects = effects.stream()
-                    .map(TriggerTargetCollector::unwrap)
-                    .filter(e -> e.targetSpec().admits(TargetPredicate.Kind.PERMANENT))
-                    .toList();
             TargetPredicate declaredPermanentTarget = null;
             if (!explicitPermanentFilter && !permanentEffects.isEmpty()) {
                 for (TargetPredicate candidate : List.of(TargetPredicates.anyTarget(),
@@ -332,7 +312,7 @@ public class TriggerTargetCollector {
                     }
 
                     if (effectPredicate != null
-                            && !predicateEvaluationService.matchesPermanentPredicate(p, effectPredicate, effectFilterCtx)) {
+                            && !predicateEvaluationService.matchesPermanentPredicate(p, effectPredicate, filterCtx)) {
                         continue;
                     }
 
@@ -358,8 +338,7 @@ public class TriggerTargetCollector {
         }
 
         if (canTargetExiledCards) {
-            List<CardEffect> exiledEffects = effects.stream()
-                    .map(TriggerTargetCollector::unwrap)
+            List<CardEffect> exiledEffects = unwrappedEffects.stream()
                     .filter(e -> e.targetSpec().admits(TargetPredicate.Kind.EXILED_CARD))
                     .toList();
             for (var exiledEntry : gameData.exiledCards) {
@@ -384,8 +363,7 @@ public class TriggerTargetCollector {
 
         List<UUID> validGraveyardCardIds = new ArrayList<>();
         if (canTargetGraveyardCards) {
-            List<CardEffect> graveyardEffects = effects.stream()
-                    .map(TriggerTargetCollector::unwrap)
+            List<CardEffect> graveyardEffects = unwrappedEffects.stream()
                     .filter(e -> e.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD))
                     .toList();
             for (UUID ownerId : gameData.orderedPlayerIds) {
@@ -447,7 +425,7 @@ public class TriggerTargetCollector {
     }
 
     /**
-     * Whether the card-level filter restricts player targets to opponents. Both a plain
+     * Whether {@code targetFilter} restricts player targets to opponents. Both a plain
      * {@link PlayerPredicateTargetFilter} ("target opponent") and the player side of an
      * {@link AnyTargetPredicateTargetFilter} ("target opponent or planeswalker") express this.
      */

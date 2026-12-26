@@ -51,8 +51,7 @@ public final class ReflexiveAbilitySupport {
     /**
      * The entry of a reflexive ability of {@code resolving} that chooses nothing: its card and controller, {@code
      * sourcePermanentId} as its source, the resolving entry's X, trigger event, source snapshot, active player and
-     * alternative cost, and the player the resolving entry was about as its non-targeting "that player" (an entry a
-     * choice builds with a target of its own keeps that target, {@link StackEntry#carryTriggerRecord}).
+     * alternative cost, and the player the resolving entry was about as its non-targeting "that player".
      */
     public static StackEntry record(GameData gameData, StackEntry resolving, List<CardEffect> effects,
                                     String description, UUID sourcePermanentId) {

@@ -22,8 +22,7 @@ public class MoldShambler extends Card {
         target(new PermanentPredicateTargetFilter(
                 new PermanentNotPredicate(new PermanentIsCreaturePredicate()),
                 "Target must be a noncreature permanent"
-        ));
-        addTrigger(Triggers.enters(ObjectRelation.THIS),
+        )).addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(new Kicked()),
                 new DestroyTargetPermanentEffect());
     }

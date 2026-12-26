@@ -24,11 +24,10 @@ import java.util.List;
 public class JinxedChoker extends Card {
 
     public JinxedChoker() {
-        setCastTimeTargetFilter(new PlayerPredicateTargetFilter(
+        target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
-        ));
-        addTrigger(Triggers.endStep(ActivePlayer.YOU), SequenceEffect.of(
+        )).addTrigger(Triggers.endStep(ActivePlayer.YOU), SequenceEffect.of(
                 new TargetPlayerGainsControlOfSourceCreatureEffect(),
                 PutCountersEffect.onSelf(CounterType.CHARGE)));
 

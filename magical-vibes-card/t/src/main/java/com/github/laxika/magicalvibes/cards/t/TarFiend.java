@@ -24,8 +24,7 @@ public class TarFiend extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.ANY),
                 "Target must be a player"
-        ));
-        addTrigger(Triggers.enters(ObjectRelation.THIS),
+        )).addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new DiscardEffect(new CreaturesDevoured(), Subjects.targetPlayer()));
     }
 }

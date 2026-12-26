@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class FallajiVanguard extends Card {
 
     public FallajiVanguard() {
-        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.YOU_CONTROL), BoostEffect.target(2, 0));
-        target(TargetFilters.creature());
+        target(TargetFilters.creature())
+                .addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.YOU_CONTROL), BoostEffect.target(2, 0));
     }
 }

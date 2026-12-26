@@ -23,8 +23,7 @@ public class AlBhedSalvagers extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
-        ));
-
-        addTrigger(Triggers.dies(Triggers.ARTIFACT_OR_CREATURE, ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL), DRAIN);
+        ))
+                .addTrigger(Triggers.dies(Triggers.ARTIFACT_OR_CREATURE, ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL), DRAIN);
     }
 }

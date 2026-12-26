@@ -29,15 +29,15 @@ public class BladeOfSharedSouls extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new LivingWeaponEffect(new CreateTokenEffect("Rebel", 2, 2, CardColor.RED,
                         List.of(CardSubtype.REBEL), Set.of(), Set.of())));
-        setCastTimeTargetFilter(new ControlledPermanentPredicateTargetFilter(
+        target(new ControlledPermanentPredicateTargetFilter(
                 new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
                         new PermanentNotPredicate(new PermanentIsHostOfSourceAuraPredicate()))),
-                "Target must be another creature you control."));
-        addTrigger(Triggers.becomesAttachedToCreature(),
-                new MayEffect(BecomeCopyOfSubjectEffect.of(Subjects.target()).by(Subjects.triggering())
-                        .lasting(Duration.WHILE_REMAINS_ATTACHED),
-                        "Have the equipped creature become a copy of another creature you control?"));
+                "Target must be another creature you control."))
+                .addTrigger(Triggers.becomesAttachedToCreature(),
+                        new MayEffect(BecomeCopyOfSubjectEffect.of(Subjects.target()).by(Subjects.triggering())
+                                .lasting(Duration.WHILE_REMAINS_ATTACHED),
+                                "Have the equipped creature become a copy of another creature you control?"));
         addActivatedAbility(new EquipActivatedAbility("{2}"));
     }
 }

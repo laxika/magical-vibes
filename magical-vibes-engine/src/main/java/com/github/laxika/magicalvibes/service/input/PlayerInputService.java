@@ -719,18 +719,18 @@ public class PlayerInputService {
         int remainingTargets = context.targetIds().size() - context.nextTargetIndex();
         List<String> options = counterAssignmentOptions(remaining, remainingTargets,
                 context.allowsPartialDistribution());
-        boolean prevention = context.counterType() == null && context.effects().stream()
+        boolean prevention = context.counterType() == null && context.divided().effects().stream()
                 .anyMatch(com.github.laxika.magicalvibes.model.effect.PreventDividedDamageEffect.class::isInstance);
         GameText prompt = divisionPrompt(gameData, context.counterType(), prevention,
                 context.targetIds().get(context.nextTargetIndex()));
-        boolean announcedAtResolution = context.counterType() == null && context.effects().stream()
+        boolean announcedAtResolution = context.counterType() == null && context.divided().effects().stream()
                 .anyMatch(effect -> effect instanceof com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect divided
                         && divided.etbAssignments() && divided.xValueDivisionPrompt());
         if (announcedAtResolution) {
             int maxForTarget = remaining - (remainingTargets - 1);
             int minForTarget = !context.allowsPartialDistribution() && remainingTargets == 1 ? remaining : 1;
             interactionHandlerRegistry.begin(gameData, PendingInteraction.XValueChoice.forDistribution(
-                    playerId, minForTarget, maxForTarget, prompt, context.sourceCard().getName(), context));
+                    playerId, minForTarget, maxForTarget, prompt, context.divided().card().getName(), context));
             return;
         }
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(

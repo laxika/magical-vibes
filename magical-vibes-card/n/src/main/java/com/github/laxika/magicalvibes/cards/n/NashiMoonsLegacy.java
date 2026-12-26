@@ -34,10 +34,10 @@ public class NashiMoonsLegacy extends Card {
         addTrigger(Triggers.becomesTargetOfOpponentSpellOrAbility(), UnlessPaysEffect.counterUnlessPays(1));
 
         GraveyardSearchScope ownGraveyard = GraveyardSearchScope.CONTROLLERS_GRAVEYARD;
-        target(new GraveyardCardPredicateTargetFilter(LEGENDARY_OR_RAT, ownGraveyard), 0, 1);
-        addTrigger(Triggers.attacks(),
-                SequenceEffect.of(
-                        ExileCardsEffect.upToOneTargetFromControllerGraveyard(LEGENDARY_OR_RAT),
-                        CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE)).payingItsCosts()));
+        target(new GraveyardCardPredicateTargetFilter(LEGENDARY_OR_RAT, ownGraveyard), 0, 1)
+                .addTrigger(Triggers.attacks(),
+                        SequenceEffect.of(
+                                ExileCardsEffect.upToOneTargetFromControllerGraveyard(LEGENDARY_OR_RAT),
+                                CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE)).payingItsCosts()));
     }
 }

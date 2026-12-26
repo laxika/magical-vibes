@@ -10,8 +10,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class DemonPossessedWitch extends Card {
 
     public DemonPossessedWitch() {
-        target(TargetFilters.creature());
-        addTrigger(Triggers.transformsToBackFace(ObjectRelation.THIS),
+        target(TargetFilters.creature()).addTrigger(Triggers.transformsToBackFace(ObjectRelation.THIS),
                 new MayEffect(new DestroyTargetPermanentEffect(), "Destroy target creature?"));
     }
 }

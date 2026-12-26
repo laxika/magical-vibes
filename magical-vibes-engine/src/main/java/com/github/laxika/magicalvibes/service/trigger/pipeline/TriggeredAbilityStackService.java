@@ -28,7 +28,6 @@ import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
-import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.rules.DepartedAttachments;
 import com.github.laxika.magicalvibes.model.rules.PermanentChangeEvent;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
@@ -386,7 +385,7 @@ public class TriggeredAbilityStackService extends StackDoor {
             }
             int previousCopies = gameData.beginTriggeredAbilityCopies(copies);
             try {
-                gameData.routeTriggeredAbility(() -> route(gameData, request, effects, randomMode));
+                route(gameData, request, effects, randomMode);
             } finally {
                 gameData.restoreTriggeredAbilityCopies(previousCopies);
             }
@@ -449,12 +448,7 @@ public class TriggeredAbilityStackService extends StackDoor {
                                   Consumer<StackEntry> resolveAtOnce) {
         return put(gameData, request, (effects, copies, randomMode) -> {
             for (int copy = 0; copy < copies; copy++) {
-                StackEntry entry = abilityEntry(gameData, request, effects, randomMode);
-                gameData.routeTriggeredAbility(() -> {
-                    // A choice it asks as it resolves is the ability's own: the entry is its record.
-                    handOff(gameData, entry);
-                    resolveAtOnce.accept(entry);
-                });
+                resolveAtOnce.accept(abilityEntry(gameData, request, effects, randomMode));
             }
         });
     }
@@ -492,8 +486,8 @@ public class TriggeredAbilityStackService extends StackDoor {
         held.setHeldUnchosen(false);
         Permanent source = held.getSourcePermanentId() == null ? null
                 : gameQueryService.findPermanentById(gameData, held.getSourcePermanentId());
-        gameData.routeTriggeredAbility(() -> routeEntry(gameData, held, held.getEffectsToResolve(),
-                ConditionContext.forStackEntry(held), source != null ? source : held.getSourcePermanentSnapshot()));
+        routeEntry(gameData, held, held.getEffectsToResolve(), ConditionContext.forStackEntry(held),
+                source != null ? source : held.getSourcePermanentSnapshot());
     }
 
     /**
@@ -508,11 +502,7 @@ public class TriggeredAbilityStackService extends StackDoor {
         return put(gameData, request, (effects, copies, randomMode) -> {
             int previousCopies = gameData.beginTriggeredAbilityCopies(copies);
             try {
-                gameData.routeTriggeredAbility(() -> {
-                    StackEntry entry = abilityEntry(gameData, request, effects, randomMode);
-                    handOff(gameData, entry);
-                    enqueue(gameData, entry);
-                });
+                enqueue(gameData, abilityEntry(gameData, request, effects, randomMode));
             } finally {
                 gameData.restoreTriggeredAbilityCopies(previousCopies);
             }
@@ -803,10 +793,7 @@ public class TriggeredAbilityStackService extends StackDoor {
         }
         int previousCopies = gameData.beginTriggeredAbilityCopies(1);
         try {
-            gameData.routeTriggeredAbility(() -> {
-                handOff(gameData, entry);
-                enqueue(gameData, entry);
-            });
+            enqueue(gameData, entry);
         } finally {
             gameData.restoreTriggeredAbilityCopies(previousCopies);
         }
@@ -825,7 +812,6 @@ public class TriggeredAbilityStackService extends StackDoor {
         if (sourcePermanent == null) {
             sourcePermanent = made.getSourcePermanentSnapshot();
         }
-        Permanent source = sourcePermanent;
         made.setMadeByResolution(true);
         if (!delayed && made.getActivePlayerId() == null) {
             // A reflexive ability names the player whose turn it is as the resolution that made it does.
@@ -833,14 +819,12 @@ public class TriggeredAbilityStackService extends StackDoor {
         }
         int previousCopies = gameData.beginTriggeredAbilityCopies(copies);
         try {
-            gameData.routeTriggeredAbility(() -> {
-                if (givenTargets(made) || delayed && (made.getTargetId() != null || made.isNonTargeting())) {
-                    handOff(gameData, made);
-                    enqueue(gameData, made);
-                    return;
-                }
-                routeEntry(gameData, made, made.getEffectsToResolve(), ConditionContext.forStackEntry(made), source);
-            });
+            if (givenTargets(made) || delayed && (made.getTargetId() != null || made.isNonTargeting())) {
+                enqueue(gameData, made);
+                return;
+            }
+            routeEntry(gameData, made, made.getEffectsToResolve(), ConditionContext.forStackEntry(made),
+                    sourcePermanent);
         } finally {
             gameData.restoreTriggeredAbilityCopies(previousCopies);
         }
@@ -905,8 +889,7 @@ public class TriggeredAbilityStackService extends StackDoor {
                 eligible.add(mode);
                 continue;
             }
-            TargetFilter targetFilter = mode.targetFilter() != null ? mode.targetFilter() : sourceCard.getTargetFilter();
-            if (!triggerTargetCollector.collect(gameData, modeEffects, targetFilter, controllerId, sourceCard,
+            if (!triggerTargetCollector.collect(gameData, modeEffects, mode.targetFilter(), controllerId, sourceCard,
                     sourcePermanent).validTargets().isEmpty()) {
                 eligible.add(mode);
             }
@@ -1000,7 +983,6 @@ public class TriggeredAbilityStackService extends StackDoor {
                                ConditionContext ifContext, Permanent sourcePermanent) {
         Card card = entry.getCard();
         aimAtTriggeringSpell(gameData, entry, effects);
-        handOff(gameData, entry);
         ChooseOneEffect modes = null;
         for (CardEffect effect : effects) {
             if (effect.modesChosenAsItTriggers() != null) {
@@ -1048,7 +1030,7 @@ public class TriggeredAbilityStackService extends StackDoor {
             gameData.queueInteraction(new PermanentChoiceContext.TriggerTargetChoice(entry));
         } else if (choosing.stream().anyMatch(effect -> effect.targetChosenByAnOpponent()
                 || effect.targetChosenAtRandom())
-                || choosesGraveyardCards(card, entry, choosing) || choosesTarget(gameData, card, entry, choosing)) {
+                || choosesGraveyardCards(card, choosing) || choosesTarget(gameData, card, entry, choosing)) {
             entry.setParkedAtStackDoor(true);
             entry.replaceEffectsToResolve(effects);
             keepDepartedManaValueLimit(gameData, entry, choosing);
@@ -1110,17 +1092,17 @@ public class TriggeredAbilityStackService extends StackDoor {
     }
 
     /**
-     * Whether {@code entry}'s ability chooses target cards in graveyards as it goes on the stack (CR 603.3d): those one of
-     * its {@code effects} says or {@code card} declares for one, when no effect may target a permanent or player beside
+     * Whether an ability chooses target cards in graveyards as it goes on the stack (CR 603.3d): those one of its
+     * {@code effects} says or {@code card} declares for one, when no effect may target a permanent or player beside
      * them, or they belong to one of the ability's several target groups, or the card restricts its targets together.
      */
-    private static boolean choosesGraveyardCards(Card card, StackEntry entry, List<CardEffect> effects) {
+    private static boolean choosesGraveyardCards(Card card, List<CardEffect> effects) {
         if (effects.stream().noneMatch(effect -> choosesGraveyardCard(effect)
                 || choosesDeclaredGraveyardCards(card, effect)
                 || GraveyardTargetingSupport.findTarget(List.of(effect)) != null)) {
             return false;
         }
-        int groups = TriggerTargetLegality.targetGroupsOf(card, entry, effects).size();
+        int groups = TriggerTargetLegality.targetGroupsOf(card, effects).size();
         return effects.stream().noneMatch(TriggeredAbilityStackService::choosesBattlefieldOrPlayer)
                 || groups > 1 || groups == 1 && card.getMultiTargetConstraint() != null;
     }

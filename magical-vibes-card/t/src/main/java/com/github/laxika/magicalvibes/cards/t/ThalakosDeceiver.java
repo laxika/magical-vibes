@@ -18,8 +18,7 @@ public class ThalakosDeceiver extends Card {
     public ThalakosDeceiver() {
         // Whenever this creature attacks and isn't blocked, you may sacrifice it. If you do, gain
         // control of target creature.
-        target(TargetFilters.creature());
-        addTrigger(Triggers.attacksUnblocked(),
+        target(TargetFilters.creature()).addTrigger(Triggers.attacksUnblocked(),
                 new MayEffect(SequenceEffect.of(new SacrificeSelfEffect(),
                         new ConditionalEffect(HappenedThisWay.sacrificed(), new GainControlOfTargetEffect(Duration.PERMANENT))),
                         "You may sacrifice it. If you do, gain control of target creature."));

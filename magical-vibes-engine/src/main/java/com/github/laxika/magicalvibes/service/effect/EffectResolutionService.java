@@ -410,7 +410,7 @@ public class EffectResolutionService {
                     && !may.resolvesWhenTargetIllegal()
                     && may.targetSpec().declaredTarget() != null
                     && resolvingTargetGroup >= 0
-                    && entry.targetsForEffect(effect).isEmpty()
+                    && entry.everyTargetForEffect(effect).isEmpty()
                     && entry.getTargetCardIds().isEmpty()
                     && !(resolvingTargetGroup < entry.getCard().getTargetGroups().size()
                     && entry.getCard().getTargetGroups().get(resolvingTargetGroup).getMinTargets() == 0)

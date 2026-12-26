@@ -95,8 +95,8 @@ public record StoppedCastQuestion(GameData.SpellCastReplay cast, String step, bo
                     of(cost.cast(), COUNTER_ORDER);
             case ChoiceContext.CastAlternativeCostChoice cost -> of(cost.cast(), ALTERNATIVE_COST);
             case ChoiceContext.CounterDistributionAssignment division
-                    when division.spellCast() instanceof PermanentChoiceContext.CastStepTargets targets ->
-                    of(targets.cast(), CastStep.TARGETS.name());
+                    when division.divided() instanceof ChoiceContext.CounterDistributionAssignment.Spell spell ->
+                    of(spell.cast().cast(), CastStep.TARGETS.name());
             case null, default -> null;
         };
     }

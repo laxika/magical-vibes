@@ -30,17 +30,16 @@ public class WerewolfRansacker extends Card {
 
     public WerewolfRansacker() {
         // Target filter for the transform trigger: target artifact
-        target(TargetFilters.artifact());
-
         // Whenever this creature transforms into Werewolf Ransacker, you may destroy target artifact.
         // If that artifact is put into a graveyard this way, deal 3 damage to that artifact's controller.
-        addTrigger(Triggers.transformsToBackFace(ObjectRelation.THIS), new MayEffect(
-                SequenceEffect.of(
-                        new DestroyTargetPermanentEffect(),
-                        new ConditionalEffect(HappenedThisWay.died(StepKind.DESTROY),
-                                DealDamageEffect.to(Subjects.controllerOf(Subjects.target()), 3))),
-                "Destroy target artifact?"
-        ));
+        target(TargetFilters.artifact())
+                .addTrigger(Triggers.transformsToBackFace(ObjectRelation.THIS), new MayEffect(
+                        SequenceEffect.of(
+                                new DestroyTargetPermanentEffect(),
+                                new ConditionalEffect(HappenedThisWay.died(StepKind.DESTROY),
+                                        DealDamageEffect.to(Subjects.controllerOf(Subjects.target()), 3))),
+                        "Destroy target artifact?"
+                ));
 
         // At the beginning of each upkeep, if a player cast two or more spells last turn,
         // transform Werewolf Ransacker.

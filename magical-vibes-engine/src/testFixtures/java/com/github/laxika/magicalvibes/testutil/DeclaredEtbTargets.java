@@ -262,8 +262,8 @@ final class DeclaredEtbTargets {
             return answerDoorTargets(trigger, offered, door.minTargets(), choice.maxCount(), choice.playerId(),
                     InteractionAnswer.PermanentsChosen::new);
         }
-        if (active instanceof PendingInteraction.MultiGraveyardChoice choice && choice.trigger() != null) {
-            return answerDoorTargets(choice.trigger(), choice.validCardIds(), choice.minCount(), choice.maxCount(),
+        if (active instanceof PendingInteraction.MultiGraveyardChoice choice && choice.triggerRecord() != null) {
+            return answerDoorTargets(choice.triggerRecord(), choice.validCardIds(), choice.minCount(), choice.maxCount(),
                     choice.playerId(), InteractionAnswer.CardsChosen::new);
         }
         return false;
@@ -347,8 +347,8 @@ final class DeclaredEtbTargets {
         } else if (interaction instanceof PendingInteraction.MultiPermanentChoice choice
                 && choice.context() instanceof MultiPermanentChoiceContext.TriggerTargets door) {
             context = door.pending();
-        } else if (interaction instanceof PendingInteraction.MultiGraveyardChoice choice && choice.trigger() != null) {
-            return choice.trigger().getCard().getId().equals(cardId);
+        } else if (interaction instanceof PendingInteraction.MultiGraveyardChoice choice && choice.triggerRecord() != null) {
+            return choice.triggerRecord().getCard().getId().equals(cardId);
         }
         return context instanceof PermanentChoiceContext.TriggerTargetChoice(StackEntry trigger)
                 && trigger.getCard().getId().equals(cardId);

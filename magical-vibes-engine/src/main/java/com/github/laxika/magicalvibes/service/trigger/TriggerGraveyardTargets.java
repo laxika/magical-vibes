@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.GraveyardCardChoosingEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.service.effect.GraveyardTargetingSupport;
@@ -38,10 +37,8 @@ public record TriggerGraveyardTargets(List<CardPredicate> predicates, GraveyardS
     /**
      * The graveyard cards {@code effects} restricted by {@code targetFilter} target, or {@code null} when a permanent or
      * player could be the target too, or no graveyard card.
-     *
-     * @param declared whether {@code targetFilter} is the instruction's own, not one the card has for some target
      */
-    static TriggerGraveyardTargets of(List<CardEffect> effects, TargetFilter targetFilter, boolean declared) {
+    static TriggerGraveyardTargets of(List<CardEffect> effects, TargetFilter targetFilter) {
         GraveyardCardPredicateTargetFilter filter = targetFilter instanceof GraveyardCardPredicateTargetFilter graveyard
                 ? graveyard : null;
         if (filter == null && effects.stream().anyMatch(TriggerGraveyardTargets::choosesPermanentOrPlayer)) {
@@ -50,10 +47,6 @@ public record TriggerGraveyardTargets(List<CardPredicate> predicates, GraveyardS
         GraveyardTargetingSupport.Target described = GraveyardTargetingSupport.findTarget(effects);
         if (filter == null && described == null) {
             return null;
-        }
-        if (described != null && !declared && described.filter() != null
-                && !(described.filter() instanceof CardTruePredicate)) {
-            filter = null;
         }
         List<CardPredicate> predicates = new ArrayList<>();
         predicates.add(filter == null ? null : filter.predicate());

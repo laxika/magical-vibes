@@ -343,7 +343,7 @@ class TriggerChoiceServiceTest extends BaseCardTest {
         ask(trigger);
 
         var choice = gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
-        assertThat(choice.trigger()).isSameAs(trigger);
+        assertThat(choice.triggerRecord()).isSameAs(trigger);
         assertThat(choice.cards()).containsExactly(first, second);
         assertThat(choice.minCount()).isZero();
         assertThat(choice.maxCount()).isEqualTo(2);

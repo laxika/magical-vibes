@@ -10,11 +10,10 @@ import java.util.UUID;
  * The only way to build a triggered ability's stack entry and put it toward the stack. Its members are
  * {@code protected}: only its subclass the stack door ({@code TriggeredAbilityStackService}) reaches them, and a test
  * fixture's door that puts hand-built abilities on a test's stack. {@link StackEntry}'s public constructors refuse
- * {@link StackEntryType#TRIGGERED_ABILITY}, and {@link GameData#enqueueTrigger} and
- * {@link GameData#handOffTriggerRecord} are package-private. The stack ({@link GameData#stack}) refuses a
- * triggered entry the door has not released, so an entry the door built but did not route (an ability a resolution
- * made, before {@code putMade}; an ability parked for a choice) can't reach it either. Copies of a stack object
- * ({@link StackEntry#copyForNewStackObject()}, the copy constructor) keep what they copy.
+ * {@link StackEntryType#TRIGGERED_ABILITY}, and {@link GameData#enqueueTrigger} is package-private. The stack
+ * ({@link GameData#stack}) refuses a triggered entry the door has not released, so an entry the door built but did not
+ * route (an ability a resolution made, before {@code putMade}; an ability parked for a choice) can't reach it either.
+ * Copies of a stack object ({@link StackEntry#copyForNewStackObject()}, the copy constructor) keep what they copy.
  */
 public abstract class StackDoor {
 
@@ -58,10 +57,5 @@ public abstract class StackDoor {
     protected static StackEntry released(StackEntry entry) {
         entry.releaseToStack();
         return entry;
-    }
-
-    /** {@link GameData#handOffTriggerRecord}: hands off the record of the ability being routed. */
-    protected static StackEntry handOff(GameData gameData, StackEntry record) {
-        return gameData.handOffTriggerRecord(record);
     }
 }

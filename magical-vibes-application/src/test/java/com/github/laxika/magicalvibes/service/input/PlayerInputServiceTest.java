@@ -23,6 +23,7 @@ import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardNameAtResolutionEffect;
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.PreventDividedDamageEffect;
@@ -658,8 +659,7 @@ class PlayerInputServiceTest {
             UUID firstTargetId = UUID.randomUUID();
             UUID finalTargetId = UUID.randomUUID();
             ChoiceContext.CounterDistributionAssignment context =
-                    new ChoiceContext.CounterDistributionAssignment(
-                            createCreature("Source"), PLAYER1_ID, List.of(), UUID.randomUUID(),
+                    new ChoiceContext.CounterDistributionAssignment(dividedBy(List.of()),
                             CounterType.PLUS_ONE_PLUS_ONE, List.of(firstTargetId, finalTargetId),
                             Map.of(firstTargetId, 2), 7, 1, false);
 
@@ -669,6 +669,11 @@ class PlayerInputServiceTest {
                     .containsExactly("5");
         }
 
+        private ChoiceContext.CounterDistributionAssignment.Divided dividedBy(List<CardEffect> effects) {
+            return new ChoiceContext.CounterDistributionAssignment.AbilityOnStack(UUID.randomUUID(),
+                    createCreature("Source"), effects);
+        }
+
         @Test
         @DisplayName("Divided damage and divided prevention prompts name what is being divided")
         void dividedPromptNamesDamageOrPrevention() {
@@ -676,17 +681,15 @@ class PlayerInputServiceTest {
 
             svc.beginCounterDistributionAssignmentChoice(gd, PLAYER1_ID,
                     new ChoiceContext.CounterDistributionAssignment(
-                            createCreature("Source"), PLAYER1_ID,
-                            List.of(DealDividedDamageEffect.chosenAmongAnyTargetsEtb(3, 3)), UUID.randomUUID(),
-                            null, targets, Map.of(), 3, 0, false));
+                            dividedBy(List.of(DealDividedDamageEffect.chosenAmongAnyTargetsEtb(3, 3))),
+                            null, targets, 3, false));
             assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).prompt().renderPublic())
                     .isEqualTo("Choose how much damage to deal to this target.");
 
             svc.beginCounterDistributionAssignmentChoice(gd, PLAYER1_ID,
                     new ChoiceContext.CounterDistributionAssignment(
-                            createCreature("Source"), PLAYER1_ID,
-                            List.of(PreventDividedDamageEffect.chosenAmongAnyTargetsEtb(5)), UUID.randomUUID(),
-                            null, targets, Map.of(), 5, 0, false));
+                            dividedBy(List.of(PreventDividedDamageEffect.chosenAmongAnyTargetsEtb(5))),
+                            null, targets, 5, false));
             assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).prompt().renderPublic())
                     .isEqualTo("Choose how much damage to prevent for this target.");
         }

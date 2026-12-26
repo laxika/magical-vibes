@@ -23,8 +23,8 @@ public class ForebearsBlade extends Card {
         addStaticEffect(new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.attachedCreature()));
 
         // Whenever equipped creature dies, attach this Equipment to target creature you control
-        setCastTimeTargetFilter(TargetFilters.creatureYouControl());
-        addTrigger(Triggers.creatureDies(ObjectRelation.EQUIPPED), new AttachSourceEquipmentToTargetCreatureEffect());
+        target(TargetFilters.creatureYouControl())
+                .addTrigger(Triggers.creatureDies(ObjectRelation.EQUIPPED), new AttachSourceEquipmentToTargetCreatureEffect());
 
         // Equip {3}
         addActivatedAbility(new EquipActivatedAbility("{3}"));

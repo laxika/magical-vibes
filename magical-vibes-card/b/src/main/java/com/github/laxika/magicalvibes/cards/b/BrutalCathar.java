@@ -15,10 +15,10 @@ public class BrutalCathar extends Card {
     public BrutalCathar() {
         setBackFaceCard(new MoonrageBrute());
 
-        target(TargetFilters.creatureAnOpponentControls());
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new ExileTargetPermanentUntilSourceLeavesEffect());
-        addTrigger(Triggers.transformsToFrontFace(ObjectRelation.THIS),
-                new ExileTargetPermanentUntilSourceLeavesEffect());
+        target(TargetFilters.creatureAnOpponentControls())
+                .addTrigger(Triggers.enters(ObjectRelation.THIS), new ExileTargetPermanentUntilSourceLeavesEffect())
+                .addTrigger(Triggers.transformsToFrontFace(ObjectRelation.THIS),
+                        new ExileTargetPermanentUntilSourceLeavesEffect());
 
     }
 
