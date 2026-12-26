@@ -2,8 +2,9 @@ package com.github.laxika.magicalvibes.cards.k;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
+import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.OpponentControlsPermanent;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -22,7 +23,7 @@ public class Kezzerdrix extends Card {
         // upkeep trigger would go on the stack and again on resolution.
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new NotCondition(new OpponentControlsPermanent(new PermanentIsCreaturePredicate()))),
+                        new NotCondition(Conditions.anOpponent(new ControlsPermanent(new PermanentIsCreaturePredicate())))),
                 DealDamageEffect.to(Subjects.you(), 4));
     }
 }

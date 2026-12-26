@@ -3,7 +3,9 @@ package com.github.laxika.magicalvibes.cards.j;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.cards.s.SecretRendezvous;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.AnOpponentHasMoreCardsInHandThanController;
+import com.github.laxika.magicalvibes.model.amount.CardsInHand;
+import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BecomePreparedEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
@@ -22,7 +24,7 @@ public class JoinedResearchers extends Card {
         setBackFaceCard(new SecretRendezvous());
 
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
-                TriggerOptions.DEFAULT.withInterveningIf(new AnOpponentHasMoreCardsInHandThanController()),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.anOpponentHasMore(new CardsInHand(CountScope.CONTROLLER))),
                 new BecomePreparedEffect());
     }
 

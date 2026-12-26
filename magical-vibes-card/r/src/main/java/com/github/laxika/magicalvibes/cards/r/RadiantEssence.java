@@ -3,7 +3,8 @@ package com.github.laxika.magicalvibes.cards.r;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.condition.OpponentControlsPermanent;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
+import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -17,7 +18,7 @@ public class RadiantEssence extends Card {
     public RadiantEssence() {
         // This creature gets +1/+2 as long as an opponent controls a black permanent.
         addStaticEffect(new ConditionalEffect(
-                new OpponentControlsPermanent(new PermanentColorInPredicate(Set.of(CardColor.BLACK))),
+                Conditions.anOpponent(new ControlsPermanent(new PermanentColorInPredicate(Set.of(CardColor.BLACK)))),
                 new StaticBoostEffect(1, 2, Subjects.source())));
     }
 }

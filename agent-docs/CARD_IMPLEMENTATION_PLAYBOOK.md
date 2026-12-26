@@ -100,8 +100,8 @@ public class ExampleCard extends Card {
   - Example: `magical-vibes-card/u/src/main/java/com/github/laxika/magicalvibes/cards/u/UnderworldDreams.java`
 
 - Conditional self cast-cost reduction ("this spell costs {N} less to cast if …"):
-  - wrap the single `ReduceOwnCastCostEffect` in a `ConditionalEffect`: `addStaticEffect(new ConditionalEffect(new OpponentControlsMoreCreatures(M), new ReduceOwnCastCostEffect(new Fixed(N))))`
-  - reuse an existing `Condition` (Metalcraft, ControlsPermanent, OpponentControlsMoreCreatures, Conditions.cardsLeftGraveyardThisTurnAtLeast(1), …); "for each …" reductions instead pass a counting `DynamicAmount` directly to `ReduceOwnCastCostEffect`. **Never add a per-variant `ReduceOwnCastCostIf*`/`Per*` record** — see `COST_MODIFICATION_HANDLERS.md`.
+  - wrap the single `ReduceOwnCastCostEffect` in a `ConditionalEffect`: `addStaticEffect(new ConditionalEffect(Conditions.anOpponentHasAtLeastMore(M, PermanentCount.creaturesYouControl()), new ReduceOwnCastCostEffect(new Fixed(N))))`
+  - reuse an existing `Condition` (Metalcraft, ControlsPermanent, Conditions.anOpponentHasAtLeastMore(n, PermanentCount.creaturesYouControl()), Conditions.cardsLeftGraveyardThisTurnAtLeast(1), …); "for each …" reductions instead pass a counting `DynamicAmount` directly to `ReduceOwnCastCostEffect`. **Never add a per-variant `ReduceOwnCastCostIf*`/`Per*` record** — see `COST_MODIFICATION_HANDLERS.md`.
   - Example: `magical-vibes-card/a/src/main/java/com/github/laxika/magicalvibes/cards/a/AvatarOfMight.java`
 
 - Attacker blocked-only-by-flying-or-subtype:
@@ -676,7 +676,7 @@ Which engine layers support each condition. Check this before using a conditiona
 | `EnchantedPermanentConditionalEffect` | yes | - | - |
 | `ConditionalEffect(Conditions.controlsAtLeast(n, filter), wrapped)` | - | yes | yes (attack, upkeep, end step) | attack-time count gates are checked when attackers are declared and the surviving effect is unwrapped |
 | `ConditionalEffect(Conditions.controlsNoOther(filter), wrapped)` | - | yes | yes (upkeep) |
-| `ConditionalEffect(new AttachedPermanentControllerControlsNoOther(filter), wrapped)` | yes | yes | - | same as above but relative to the controller of the permanent the source Aura/Equipment is attached to, excluding that permanent (Predator's Gambit "as long as its controller controls no other creatures"); never met while the source is unattached |
+| `ConditionalEffect(new PlayerMeets(CountScope.ATTACHED_CONTROLLER, false, Conditions.controlsAtMost(0, AllOf(filter, Not(PermanentIsHostOfSourceAuraPredicate)))), wrapped)` | yes | yes | - | same as above but relative to the controller of the permanent the source Aura/Equipment is attached to, excluding that permanent (Predator's Gambit "as long as its controller controls no other creatures"); never met while the source is unattached |
 | `ConditionalEffect(new NoSpellsCastLastTurn(), wrapped)` | - | yes | yes (each upkeep) |
 | `ConditionalEffect(new TwoOrMoreSpellsCastLastTurn(), wrapped)` | - | yes | yes (each upkeep) |
 | `ConditionalEffect(new ActivationCount(threshold, abilityIndex), wrapped)` | - | yes | - |
@@ -713,9 +713,9 @@ Which engine layers support each condition. Check this before using a conditiona
 | `ConditionalEffect(new ControllerTurn(), wrapped)` | yes | - | - |
 | `ConditionalEffect(new ControllerMainPhase(), wrapped)` | - | yes | - | source/controller is the active player during precombat or postcombat main |
 | `ConditionalEffect(new NotControllerTurn(), wrapped)` | yes | - | - |
-| `ConditionalEffect(new OpponentControlsPermanent(filter), wrapped)` | yes | yes | - |
-| `ConditionalEffect(new AnyPlayerControlsPermanent(filter), wrapped)` | yes | - | - |
-| `ConditionalEffect(new ActivePlayerControlsPermanent(filter), wrapped)` | - | yes | yes (each-player upkeep) | "if **that player** controls a [filter]" on `Triggers.upkeep(ActivePlayer.ANY)`, authored as the option `TriggerOptions.DEFAULT.withInterveningIf(...)` — scoped to `gameData.activePlayerId`, not the source's controller (Urborg Stalker). Checked as intervening-if in `StepTriggerService` and re-checked at resolution |
+| `ConditionalEffect(Conditions.anOpponent(new ControlsPermanent(filter)), wrapped)` | yes | yes | - |
+| `ConditionalEffect(Conditions.permanentsOnBattlefieldAtLeast(1, filter), wrapped)` | yes | - | - |
+| `ConditionalEffect(Conditions.activePlayer(new ControlsPermanent(filter)), wrapped)` | - | yes | yes (each-player upkeep) | "if **that player** controls a [filter]" on `Triggers.upkeep(ActivePlayer.ANY)`, authored as the option `TriggerOptions.DEFAULT.withInterveningIf(...)` — scoped to `gameData.activePlayerId`, not the source's controller (Urborg Stalker). Checked as intervening-if in `StepTriggerService` and re-checked at resolution |
 | `ConditionalEffect(new SelfHasKeyword(keyword), wrapped)` | yes | - | - |
 | `ConditionalEffect(new TopCardOfLibraryColor(color), wrapped)` | yes | - | - |
 | `ConditionalEffect(new BlockedByMinCreatures(minBlockers), wrapped)` | yes | - | - |

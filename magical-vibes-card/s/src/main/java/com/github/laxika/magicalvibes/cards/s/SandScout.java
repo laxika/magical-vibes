@@ -5,7 +5,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.condition.OpponentControlsMoreLands;
+import com.github.laxika.magicalvibes.model.amount.PermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
@@ -25,7 +26,7 @@ public class SandScout extends Card {
         // When this creature enters, if an opponent controls more lands than you, search your
         // library for a Desert card, put it onto the battlefield tapped, then shuffle.
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                TriggerOptions.DEFAULT.withInterveningIf(new OpponentControlsMoreLands()),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.anOpponentHasMore(PermanentCount.landsYouControl())),
                 new SearchLibraryEffect(new CardSubtypePredicate(CardSubtype.DESERT),
                         LibrarySearchDestination.BATTLEFIELD_TAPPED));
 

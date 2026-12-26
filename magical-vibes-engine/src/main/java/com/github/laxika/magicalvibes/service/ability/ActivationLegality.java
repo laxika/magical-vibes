@@ -441,15 +441,6 @@ public class ActivationLegality {
             case CAST_NONCREATURE_SPELL_THIS_TURN -> refuseUnless(
                     gameQueryService.playerCastNoncreatureSpellThisTurn(gameData, playerId),
                     "Activate only if you've cast a noncreature spell this turn");
-            case OPPONENT_CONTROLS_FLYING_CREATURE -> refuseUnless(
-                    gameQueryService.anyOpponentControlsFlyingCreature(gameData, playerId),
-                    "Activate only if an opponent controls a creature with flying");
-            case OPPONENT_CONTROLS_MORE_LANDS -> refuseUnless(
-                    gameQueryService.anyOpponentControlsMoreLands(gameData, playerId),
-                    "Activate only if an opponent controls more lands than you");
-            case OPPONENT_CONTROLS_AT_LEAST_TWO_MORE_LANDS -> refuseUnless(
-                    gameQueryService.anyOpponentControlsAtLeastTwoMoreLands(gameData, playerId),
-                    "Activate only if an opponent controls at least two more lands than you");
             case ONLY_WHILE_ATTACKING -> refuseUnless(permanent != null && permanent.isAttacking(),
                     "Activate only if this creature is attacking");
             case ONLY_WHILE_ATTACKING_OR_BLOCKING -> refuseUnless(

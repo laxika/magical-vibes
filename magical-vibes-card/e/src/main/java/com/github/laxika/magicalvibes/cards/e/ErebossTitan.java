@@ -4,9 +4,10 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
+import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.OpponentControlsPermanent;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -26,7 +27,7 @@ public class ErebossTitan extends Card {
     public ErebossTitan() {
         // As long as your opponents control no creatures, this creature has indestructible.
         addStaticEffect(new ConditionalEffect(
-                        new NotCondition(new OpponentControlsPermanent(new PermanentIsCreaturePredicate())),
+                        new NotCondition(Conditions.anOpponent(new ControlsPermanent(new PermanentIsCreaturePredicate()))),
                         new GrantKeywordEffect(Keyword.INDESTRUCTIBLE, Subjects.source())));
 
         // Whenever a creature card leaves an opponent's graveyard, you may discard a card.

@@ -3,8 +3,9 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
+import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.OpponentControlsPermanent;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -42,8 +43,7 @@ public class ChevillBaneOfMonsters extends Card {
                 "Target must be a creature or planeswalker an opponent controls"
         )).addTrigger(Triggers.upkeep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new NotCondition(new OpponentControlsPermanent(
-                                new PermanentHasCountersPredicate(CounterType.BOUNTY)))),
+                        new NotCondition(Conditions.anOpponent(new ControlsPermanent(new PermanentHasCountersPredicate(CounterType.BOUNTY))))),
                 new PutCountersEffect(CounterType.BOUNTY));
 
         addTrigger(Triggers.dies(

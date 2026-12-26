@@ -2,7 +2,8 @@ package com.github.laxika.magicalvibes.cards.g;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControlsMoreCreaturesThanOpponent;
+import com.github.laxika.magicalvibes.model.amount.PermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockUnlessEffect;
 
 @CardRegistration(set = "LGN", collectorNumber = "99")
@@ -11,13 +12,13 @@ import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockUnlessEffect
 public class GoblinGoon extends Card {
 
     public GoblinGoon() {
-        ControlsMoreCreaturesThanOpponent condition = new ControlsMoreCreaturesThanOpponent();
+        PermanentCount creatures = PermanentCount.creaturesYouControl();
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                condition,
+                Conditions.defendingPlayerHasLess(creatures),
                 "you control more creatures than defending player"
         ));
         addStaticEffect(CantAttackOrBlockUnlessEffect.block(
-                condition,
+                Conditions.attackingPlayerHasLess(creatures),
                 "you control more creatures than attacking player"
         ));
     }

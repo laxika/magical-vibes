@@ -46,33 +46,24 @@ import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.condition.AmountComparison;
 import com.github.laxika.magicalvibes.model.condition.VoteResult;
-import com.github.laxika.magicalvibes.model.condition.APlayerControlsMoreCreaturesThanEachOtherPlayer;
-import com.github.laxika.magicalvibes.model.condition.APlayerHasMoreCardsInHandThanEachOtherPlayer;
-import com.github.laxika.magicalvibes.model.condition.APlayerHasMoreLifeThanEachOtherPlayer;
 import com.github.laxika.magicalvibes.model.effect.RemoveDamageFromTargetLandInsteadOfNextDestructionEffect;
 import com.github.laxika.magicalvibes.model.effect.IgnoreSourceAuraEffectsUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.condition.ActivePlayerIsMonarch;
 import com.github.laxika.magicalvibes.model.condition.FirstUpkeepThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ActivationCount;
-import com.github.laxika.magicalvibes.model.condition.ActivePlayerControlsMoreLandsThanEachOtherPlayer;
-import com.github.laxika.magicalvibes.model.condition.ActivePlayerControlsPermanent;
 import com.github.laxika.magicalvibes.model.condition.AllBendingTypesCompletedThisTurn;
 import com.github.laxika.magicalvibes.model.condition.AllConditions;
 import com.github.laxika.magicalvibes.model.condition.AllMatchingCreaturesAttack;
 import com.github.laxika.magicalvibes.model.condition.AllNonartifactCreaturesShareColor;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
-import com.github.laxika.magicalvibes.model.condition.AnOpponentHasMoreCardsInHandThanController;
-import com.github.laxika.magicalvibes.model.condition.AnOpponentHasMoreLifeThanController;
 import com.github.laxika.magicalvibes.model.condition.AnotherCreatureDiedThisTurn;
 import com.github.laxika.magicalvibes.model.condition.AnotherCreatureOnBattlefield;
 import com.github.laxika.magicalvibes.model.condition.AnotherPermanentEnteredLastTurn;
 import com.github.laxika.magicalvibes.model.condition.AnyOf;
-import com.github.laxika.magicalvibes.model.condition.AnyPlayerControlsPermanent;
 import com.github.laxika.magicalvibes.model.condition.AnyPlayerDealtCombatDamageAtLeastThisTurn;
 import com.github.laxika.magicalvibes.model.condition.AnyPlayerDealtCombatDamageBySubtypeThisTurn;
 import com.github.laxika.magicalvibes.model.condition.AtLeastPlayersLostGame;
 import com.github.laxika.magicalvibes.model.condition.ArtifactOrCreaturePutIntoGraveyardFromBattlefieldThisTurn;
-import com.github.laxika.magicalvibes.model.condition.AttachedPermanentControllerControlsNoOther;
 import com.github.laxika.magicalvibes.model.condition.AttackedTargetIsOpponent;
 import com.github.laxika.magicalvibes.model.condition.AttackedTargetIsMonarch;
 import com.github.laxika.magicalvibes.model.condition.TargetPermanentAttackedTargetMatches;
@@ -95,7 +86,6 @@ import com.github.laxika.magicalvibes.model.condition.CanBeholdSubtype;
 import com.github.laxika.magicalvibes.model.condition.CardDiscardedThisTurn;
 import com.github.laxika.magicalvibes.model.condition.SourceEnteredBattlefieldThisTurn;
 import com.github.laxika.magicalvibes.model.condition.CardPutIntoExileThisTurn;
-import com.github.laxika.magicalvibes.model.condition.ControllerHasMoreCardsInLibraryThanTargetPlayer;
 import com.github.laxika.magicalvibes.model.condition.StartingDeckAtLeast;
 import com.github.laxika.magicalvibes.model.condition.CardDirectlyAboveSelfInGraveyard;
 import com.github.laxika.magicalvibes.model.condition.CardTypesAmongControlledPermanentsAndGraveyardAtLeast;
@@ -109,7 +99,6 @@ import com.github.laxika.magicalvibes.model.condition.CastUsingWebSlinging;
 import com.github.laxika.magicalvibes.model.condition.CastForSpectacleCost;
 import com.github.laxika.magicalvibes.model.condition.CastFromZone;
 import com.github.laxika.magicalvibes.model.condition.CastNotFromHand;
-import com.github.laxika.magicalvibes.model.condition.ChosenPlayerControlsPermanent;
 import com.github.laxika.magicalvibes.model.condition.ChosenColorStrictlyMostCommonAmongOpponentNontokens;
 import com.github.laxika.magicalvibes.model.condition.CollectEvidenceCostPaid;
 import com.github.laxika.magicalvibes.model.condition.ColorMostCommonAmongAllPermanents;
@@ -135,10 +124,7 @@ import com.github.laxika.magicalvibes.model.condition.ControllerControlledPerman
 import com.github.laxika.magicalvibes.model.condition.ControllerDidntPlayCardFromExileThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerControlsCommander;
 import com.github.laxika.magicalvibes.model.condition.ControllerControlsOwnCommander;
-import com.github.laxika.magicalvibes.model.condition.ControllerControlsFewerCreaturesThanEachOpponent;
-import com.github.laxika.magicalvibes.model.condition.ControllerControlsMoreLandsThanOpponent;
 import com.github.laxika.magicalvibes.model.condition.ControllerControlsMorePermanentsThanEachOtherPlayer;
-import com.github.laxika.magicalvibes.model.condition.ControllerHasAtLeastOpponents;
 import com.github.laxika.magicalvibes.model.condition.ControllerControlsPrimeNumberOfLands;
 import com.github.laxika.magicalvibes.model.condition.ControllerControlledSourcesDealtDamageThisTurn;
 import com.github.laxika.magicalvibes.model.condition.RedSourcesControlledDealtNoncombatDamageThisTurn;
@@ -149,13 +135,8 @@ import com.github.laxika.magicalvibes.model.condition.ControllerHadNoCardsInHand
 import com.github.laxika.magicalvibes.model.condition.ControllerWasMonarchAtTurnStart;
 import com.github.laxika.magicalvibes.model.condition.ControllerDealtDamageByAtLeastCreaturesThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerDrewAtLeastCardsLastTurn;
-import com.github.laxika.magicalvibes.model.condition.ControllerHasMoreCardsInHandThanEachOpponent;
 import com.github.laxika.magicalvibes.model.condition.ControllerMaximumHandSizeOtherThanSeven;
 import com.github.laxika.magicalvibes.model.condition.ControllerOwnsCardInExile;
-import com.github.laxika.magicalvibes.model.condition.TargetPlayerHasMoreCardsInHandThanController;
-import com.github.laxika.magicalvibes.model.condition.TargetPlayerControlsPermanent;
-import com.github.laxika.magicalvibes.model.condition.TargetPlayerControlsMoreCreaturesThanController;
-import com.github.laxika.magicalvibes.model.condition.TargetPlayerControlsMoreLandsThanController;
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerAttackedControllerDuringLastTurn;
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerIsAfraidOfController;
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerIsActivePlayer;
@@ -168,8 +149,6 @@ import com.github.laxika.magicalvibes.model.condition.PermanentMatches;
 import com.github.laxika.magicalvibes.model.condition.PlayerMatches;
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerCouldCastSorcery;
 import com.github.laxika.magicalvibes.model.condition.StackIsEmpty;
-import com.github.laxika.magicalvibes.model.condition.TargetPlayerOrControllerHasMoreLifeThanController;
-import com.github.laxika.magicalvibes.model.condition.ControllerHasMoreLifeThanAnOpponent;
 import com.github.laxika.magicalvibes.model.condition.ControllerMainPhase;
 import com.github.laxika.magicalvibes.model.condition.ControllerRingLevelAtLeast;
 import com.github.laxika.magicalvibes.model.condition.ControllerEndStep;
@@ -180,7 +159,6 @@ import com.github.laxika.magicalvibes.model.condition.SourceIsSolved;
 import com.github.laxika.magicalvibes.model.condition.ControllerLostLifeLastTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerPlayedOrCastFromOutsideHandThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerTurn;
-import com.github.laxika.magicalvibes.model.condition.ControllerControlsMoreCreaturesThanTargetSpellController;
 import com.github.laxika.magicalvibes.model.condition.ControllerHasCityBlessing;
 import com.github.laxika.magicalvibes.model.condition.ControllerHasCompletedDungeon;
 import com.github.laxika.magicalvibes.model.condition.ControllerHasBoon;
@@ -188,11 +166,7 @@ import com.github.laxika.magicalvibes.model.condition.ControllerHasEmblem;
 import com.github.laxika.magicalvibes.model.condition.ControllerHasEnduringStory;
 import com.github.laxika.magicalvibes.model.condition.ControllerLostGameThisMatch;
 import com.github.laxika.magicalvibes.model.condition.ControlsAnotherPermanent;
-import com.github.laxika.magicalvibes.model.condition.ControlsCreatureWithGreatestPower;
-import com.github.laxika.magicalvibes.model.condition.ControlsCreatureWithGreatestToughness;
 import com.github.laxika.magicalvibes.model.condition.ControlsDistinctUnlockedRoomNamesCount;
-import com.github.laxika.magicalvibes.model.condition.ControlsEachCreatureWithGreatestPower;
-import com.github.laxika.magicalvibes.model.condition.ControlsMoreCreaturesThanOpponent;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanentsWithSameName;
 import com.github.laxika.magicalvibes.model.condition.ControlsVillainWithGreaterManaValueThanTarget;
@@ -203,9 +177,6 @@ import com.github.laxika.magicalvibes.model.condition.CreatureAttackingAndCreatu
 import com.github.laxika.magicalvibes.model.condition.SourceAttacksActivatingPlayer;
 import com.github.laxika.magicalvibes.model.condition.ModifiedCreatureDiedUnderYourControlThisTurn;
 import com.github.laxika.magicalvibes.model.condition.DealtDamageByRedSpellThisTurn;
-import com.github.laxika.magicalvibes.model.condition.DefendingPlayerControlsPermanent;
-import com.github.laxika.magicalvibes.model.condition.DefendingPlayerControlsMoreLandsThanController;
-import com.github.laxika.magicalvibes.model.condition.DefendingPlayerHasMoreCardsInHandThanController;
 import com.github.laxika.magicalvibes.model.condition.DevouredCreature;
 import com.github.laxika.magicalvibes.model.condition.DidntActivateLoyaltyAbilityThisTurn;
 import com.github.laxika.magicalvibes.model.condition.DidntAttack;
@@ -244,6 +215,7 @@ import com.github.laxika.magicalvibes.model.condition.NoMonarch;
 import com.github.laxika.magicalvibes.model.condition.NoSpellsCastLastTurn;
 import com.github.laxika.magicalvibes.model.condition.NoncreaturePermanentDestroyedByOpponentThisTurn;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
+import com.github.laxika.magicalvibes.model.condition.PlayerComparison;
 import com.github.laxika.magicalvibes.model.condition.PlayerMeets;
 import com.github.laxika.magicalvibes.model.condition.NotControllerTurn;
 import com.github.laxika.magicalvibes.model.condition.NotKicked;
@@ -252,10 +224,6 @@ import com.github.laxika.magicalvibes.model.condition.OpponentAttacksPlaneswalke
 import com.github.laxika.magicalvibes.model.condition.PlaneswalkedToPlaneThisTurn;
 import com.github.laxika.magicalvibes.model.condition.OpponentAttacksWithAtLeastCreatures;
 import com.github.laxika.magicalvibes.model.condition.OpponentsAttackWithAtLeastCreatures;
-import com.github.laxika.magicalvibes.model.condition.OpponentControlsMoreCreatures;
-import com.github.laxika.magicalvibes.model.condition.OpponentControlsMoreLands;
-import com.github.laxika.magicalvibes.model.condition.OpponentControlsNoPermanent;
-import com.github.laxika.magicalvibes.model.condition.OpponentControlsPermanent;
 import com.github.laxika.magicalvibes.model.condition.OpponentDealtCombatDamageByLegendaryCreatureThisTurn;
 import com.github.laxika.magicalvibes.model.condition.OpponentDealtNoncombatDamageLastTurn;
 import com.github.laxika.magicalvibes.model.condition.OpponentLostLifeLastTurn;
@@ -513,24 +481,39 @@ public class ConditionEvaluationService {
 
     private boolean playerMeets(GameData gameData, PlayerMeets meets, ConditionContext ctx,
                                 Integer eventValue) {
-        List<UUID> players;
-        if (meets.players() == CountScope.DEFENDING_PLAYER) {
-            // Also asked before an attack is declared ("can't attack unless defending player is poisoned").
-            UUID defender = defendingPlayer(gameData, ctx);
-            players = defender == null ? List.of() : List.of(defender);
-        } else {
-            players = amountEvaluationService.playersInScope(gameData, meets.players(),
-                    amountContext(gameData, ctx, eventValue));
-            if (players.isEmpty() && meets.players() == CountScope.TARGET_PLAYER) {
-                UUID thatPlayer = thatPlayer(gameData, ctx);
-                players = thatPlayer == null ? List.of() : List.of(thatPlayer);
-            }
-        }
+        List<UUID> players = playersInScope(gameData, meets.players(), ctx, eventValue);
         return !players.isEmpty() && (meets.each()
                 ? players.stream().allMatch(player -> isMet(gameData, meets.condition(), ctx.withControllerId(player),
                 eventValue))
                 : players.stream().anyMatch(player -> isMet(gameData, meets.condition(), ctx.withControllerId(player),
                 eventValue)));
+    }
+
+    private boolean playerComparison(GameData gameData, PlayerComparison compared, ConditionContext ctx,
+                                     Integer eventValue) {
+        if (ctx.controllerId() == null) {
+            return false;
+        }
+        List<UUID> players = playersInScope(gameData, compared.players(), ctx, eventValue);
+        int meeting = players.isEmpty() ? 0 : amountEvaluationService.countPlayersMeeting(gameData, compared, players,
+                amountContext(gameData, ctx, eventValue));
+        return meeting > 0 && (!compared.each() || meeting == players.size());
+    }
+
+    /** The players in the game a condition about {@code scope} is judged for; none when they can't be determined. */
+    private List<UUID> playersInScope(GameData gameData, CountScope scope, ConditionContext ctx, Integer eventValue) {
+        if (scope == CountScope.DEFENDING_PLAYER) {
+            // Also asked before an attack is declared ("can't attack unless defending player is poisoned").
+            return inGame(gameData, defendingPlayer(gameData, ctx));
+        }
+        List<UUID> players = amountEvaluationService.playersInScope(gameData, scope,
+                amountContext(gameData, ctx, eventValue));
+        return players.isEmpty() && scope == CountScope.TARGET_PLAYER
+                ? inGame(gameData, thatPlayer(gameData, ctx)) : players;
+    }
+
+    private static List<UUID> inGame(GameData gameData, UUID playerId) {
+        return playerId != null && gameData.orderedPlayerIds.contains(playerId) ? List.of(playerId) : List.of();
     }
 
     /**
@@ -724,6 +707,7 @@ public class ConditionEvaluationService {
             case ExtraTurn ignored -> gameData.isExtraTurn();
             case AmountComparison c -> amountComparison(gameData, c, ctx, eventValue);
             case PlayerMeets c -> playerMeets(gameData, c, ctx, eventValue);
+            case PlayerComparison c -> playerComparison(gameData, c, ctx, eventValue);
             case FaceDownCreatureEnteredThisTurn ignored ->
                     EntryHistory.faceDownCreatureEnteredUnder(gameData.turnHistory(), ctx.controllerId());
             case FaceDownPermanentEnteredThisTurn ignored ->
@@ -758,33 +742,17 @@ public class ConditionEvaluationService {
                     controlsAnotherMatchingPermanent(gameData, ctx, c.filter());
             case ControlsDistinctUnlockedRoomNamesCount c ->
                     countDistinctUnlockedRoomNames(gameData, ctx.controllerId()) >= c.minCount();
-            case OpponentControlsPermanent c ->
-                    opponentControlsMatchingPermanent(gameData, ctx, c.filter());
-            case ChosenPlayerControlsPermanent c ->
-                    chosenPlayerControlsMatchingPermanent(gameData, ctx, c.filter());
-            case AnyPlayerControlsPermanent c ->
-                    anyPlayerControlsMatchingPermanent(gameData, ctx, c.filter());
             case AtLeastPlayersLostGame c ->
                     gameData.playersWhoLostGameThisMatch.stream()
                             .filter(gameData.playerIds::contains)
                             .count() >= c.minimum();
             case ControlsPermanentsWithSameName c ->
                     controlsMatchingPermanentsWithSameName(gameData, ctx, c.minCount(), c.filter());
-            case ControlsCreatureWithGreatestPower ignored ->
-                    controlsCreatureWithGreatestPower(gameData, ctx);
-            case ControlsCreatureWithGreatestToughness ignored ->
-                    controlsCreatureWithGreatestToughness(gameData, ctx);
-            case ControlsEachCreatureWithGreatestPower ignored ->
-                    controlsEachCreatureWithGreatestPower(gameData, ctx);
             case SourceRegeneratedThisTurn ignored ->
                     sourcePermanent(gameData, ctx) != null && PermanentStatusHistory.timesRegenerated(
                             gameData.turnHistory(), sourcePermanent(gameData, ctx).getId()) > 0;
             case NoMonarch ignored ->
                     gameData.monarchPlayerId == null;
-            case AttachedPermanentControllerControlsNoOther c ->
-                    attachedPermanentControllerControlsNoOther(gameData, ctx, c.filter());
-            case ControllerHasMoreLifeThanAnOpponent ignored ->
-                    controllerHasMoreLifeThanAnOpponent(gameData, ctx.controllerId());
             case ControllerHasCityBlessing ignored ->
                     ctx.controllerId() != null && gameData.playersWithCityBlessing.contains(ctx.controllerId());
             case ControllerHasInitiative ignored ->
@@ -806,47 +774,18 @@ public class ConditionEvaluationService {
             case ControllerLostGameThisMatch ignored ->
                     ctx.controllerId() != null
                             && gameData.playersWhoLostGameThisMatch.contains(ctx.controllerId());
-            case ControllerHasMoreCardsInHandThanEachOpponent ignored ->
-                    controllerHasMoreCardsInHandThanEachOpponent(gameData, ctx.controllerId());
-            case ControllerControlsFewerCreaturesThanEachOpponent ignored ->
-                    controllerControlsFewerCreaturesThanEachOpponent(gameData, ctx.controllerId());
-            case ControllerHasAtLeastOpponents c ->
-                    ctx.controllerId() != null
-                            && gameData.orderedPlayerIds.stream()
-                            .filter(playerId -> !playerId.equals(ctx.controllerId()))
-                            .count() >= c.minimum();
-            case AnOpponentHasMoreCardsInHandThanController c ->
-                    anOpponentHasMoreCardsInHandThanController(gameData, ctx.controllerId(), c.minimumDifference());
-            case AnOpponentHasMoreLifeThanController ignored ->
-                    anOpponentHasMoreLifeThanController(gameData, ctx.controllerId());
             case WayBehind ignored -> wayBehind(gameData, ctx.controllerId());
-            case TargetPlayerOrControllerHasMoreLifeThanController ignored -> {
-                UUID targetPlayerId = ctx.targetId() == null ? null
-                        : gameData.playerIds.contains(ctx.targetId()) ? ctx.targetId()
-                        : gameQueryService.findPermanentController(gameData, ctx.targetId());
-                yield targetPlayerId != null && ctx.controllerId() != null
-                        && gameData.getLife(targetPlayerId) > gameData.getLife(ctx.controllerId());
-            }
             case CardTypesAmongControlledPermanentsAndGraveyardAtLeast c ->
                     countCardTypesAmongControlledPermanentsAndGraveyard(gameData, ctx) >= c.threshold();
             case CardsAboveSelfInGraveyard c ->
                     countCardsAboveSelfInGraveyard(gameData, ctx, c) >= c.threshold();
             case CardDirectlyAboveSelfInGraveyard c ->
                     matchesCardDirectlyAboveSelfInGraveyard(gameData, ctx, c);
-            case ControllerHasMoreCardsInLibraryThanTargetPlayer ignored ->
-                    ctx.controllerId() != null
-                            && ctx.targetId() != null
-                            && countCardsInLibrary(gameData, ctx.controllerId())
-                            > countCardsInLibrary(gameData, ctx.targetId());
             case StartingDeckAtLeast c ->
                     startingDeckSize(gameData, ctx.controllerId())
                             >= gameData.format.minimumDeckSize() + c.cardsOverMinimum();
             case CardPutIntoExileThisTurn ignored ->
                     ZoneMoveHistory.anyArrival(gameData.turnHistory(), null, Zone.EXILE, move -> true);
-            case ActivePlayerControlsPermanent c ->
-                    activePlayerControlsMatchingPermanent(gameData, ctx, c.filter());
-            case ActivePlayerControlsMoreLandsThanEachOtherPlayer ignored ->
-                    activePlayerControlsMoreLandsThanEachOtherPlayer(gameData);
             case ControllerControlsMorePermanentsThanEachOtherPlayer c ->
                     controllerControlsMorePermanentsThanEachOtherPlayer(gameData, ctx.controllerId())
                             && (!c.requireDampingRestrictionActive()
@@ -861,24 +800,6 @@ public class ConditionEvaluationService {
             case ControllerHadNoCardsInHandAtTurnStart ignored ->
                     ctx.controllerId() != null
                             && gameData.turnRecords.handSizeAtTurnStart.getOrDefault(ctx.controllerId(), -1) == 0;
-            case TargetPlayerHasMoreCardsInHandThanController ignored ->
-                    ctx.targetId() != null
-                            && ctx.controllerId() != null
-                            && countCardsInHand(gameData, ctx.targetId())
-                            > countCardsInHand(gameData, ctx.controllerId());
-            case TargetPlayerControlsPermanent c ->
-                    targetPlayerControlsMatchingPermanent(gameData, ctx, c.filter());
-            case TargetPlayerControlsMoreCreaturesThanController ignored ->
-                    ctx.targetId() != null
-                            && ctx.controllerId() != null
-                            && gameQueryService.controlsMoreCreaturesThan(
-                            gameData, ctx.targetId(), ctx.controllerId());
-            case TargetPlayerControlsMoreLandsThanController ignored -> {
-                UUID thatPlayerId = thatPlayer(gameData, ctx);
-                yield thatPlayerId != null
-                        && ctx.controllerId() != null
-                        && gameQueryService.controlsMoreLandsThan(gameData, thatPlayerId, ctx.controllerId());
-            }
             case TargetPlayerAttackedBySubtypeControllerControlledThisTurn c -> {
                 UUID thatPlayerId = thatPlayer(gameData, ctx);
                 yield thatPlayerId != null && ctx.controllerId() != null
@@ -1086,12 +1007,6 @@ public class ConditionEvaluationService {
                     CastHistory.anyPlayerCastAtLeast(gameData.pastTurns.lastTurn(), 2);
             case PreviousActivePlayerCastTwoOrMoreSpellsLastTurn ignored ->
                     CastHistory.countCastBy(gameData.pastTurns.lastTurn(), gameData.previousTurnActivePlayerId) >= 2;
-            case DefendingPlayerControlsPermanent c ->
-                    defendingPlayerControlsMatchingPermanent(gameData, ctx, c.filter());
-            case DefendingPlayerControlsMoreLandsThanController ignored ->
-                    defendingPlayerControlsMoreLandsThanController(gameData, ctx);
-            case DefendingPlayerHasMoreCardsInHandThanController ignored ->
-                    defendingPlayerHasMoreCardsInHandThanController(gameData, ctx);
             case OpponentOwnsCardInExile ignored ->
                     opponentOwnsCardInExile(gameData, ctx.controllerId());
             case OwnsCardInAllZones c -> ownsCardInAllZones(gameData, ctx, c.filter());
@@ -1278,11 +1193,6 @@ public class ConditionEvaluationService {
             case ControllerDidntPlayCardFromExileThisTurn ignored ->
                     ctx.controllerId() != null
                             && !CastHistory.playedCardFromExile(gameData.turnHistory(), ctx.controllerId());
-            case ControllerControlsMoreLandsThanOpponent ignored -> {
-                UUID otherPlayerId = combatOpponent(gameData, ctx);
-                yield otherPlayerId != null
-                        && gameQueryService.controlsMoreLandsThan(gameData, ctx.controllerId(), otherPlayerId);
-            }
             case ControllerControlsPrimeNumberOfLands ignored ->
                     isPrime(countMatchingControlledPermanents(
                             gameData, ctx.controllerId(), new PermanentIsLandPredicate(), ctx));
@@ -1419,8 +1329,6 @@ public class ConditionEvaluationService {
             }
             case TargetSpellManaValueAtMostGreatestControlledPermanentManaValue ignored ->
                     targetSpellManaValueAtMostGreatestControlledPermanentManaValue(gameData, ctx);
-            case ControllerControlsMoreCreaturesThanTargetSpellController ignored ->
-                    controllerControlsMoreCreaturesThanTargetSpellController(gameData, ctx);
             case TargetSpellMatches c -> {
                 com.github.laxika.magicalvibes.model.StackEntry targetSpell = ctx.targetId() == null ? null
                         : gameData.stack.stream()
@@ -1834,26 +1742,10 @@ public class ConditionEvaluationService {
             case ImprintedCardMatches c -> imprintedCardMatches(gameData, ctx, c);
             case ImprintedCardNameMatchesEnteringPermanent ignored ->
                     imprintedCardNameMatches(gameData, ctx);
-            case OpponentControlsMoreCreatures c ->
-                    anyOpponentControlsAtLeastNMoreCreatures(gameData, ctx, c.minimumCreatureDifference());
-            case ControlsMoreCreaturesThanOpponent ignored ->
-                    controlsMoreCreaturesThanOpponent(gameData, ctx);
-            case APlayerControlsMoreCreaturesThanEachOtherPlayer c ->
-                    c.creatureFilter() instanceof PermanentIsCreaturePredicate
-                            ? aPlayerControlsMoreCreaturesThanEachOtherPlayer(gameData)
-                            : aPlayerControlsMoreCreaturesThanEachOtherPlayer(gameData, c.creatureFilter(), ctx);
-            case APlayerHasMoreCardsInHandThanEachOtherPlayer ignored ->
-                    aPlayerHasMoreCardsInHandThanEachOtherPlayer(gameData);
-            case APlayerHasMoreLifeThanEachOtherPlayer ignored ->
-                    aPlayerHasMoreLifeThanEachOtherPlayer(gameData);
             case FirstUpkeepThisTurn ignored -> StepHistory.count(
                     gameData.turnHistory(), StepTrigger.Moment.UPKEEP, gameData.activePlayerId) == 1;
             case ActivePlayerIsMonarch ignored ->
                     gameData.activePlayerId != null && gameData.activePlayerId.equals(gameData.monarchPlayerId);
-            case OpponentControlsMoreLands ignored ->
-                    gameQueryService.anyOpponentControlsMoreLands(gameData, ctx.controllerId());
-            case OpponentControlsNoPermanent c ->
-                    opponentControlsNoMatchingPermanent(gameData, ctx, c.filter());
             case ChosenColorStrictlyMostCommonAmongOpponentNontokens ignored -> {
                 Permanent source = sourcePermanent(gameData, ctx);
                 yield source != null
@@ -1940,64 +1832,6 @@ public class ConditionEvaluationService {
                 && (options.eventCondition() == null || isMet(gameData, options.eventCondition(), ctx, eventValue));
     }
 
-    /**
-     * True if any opponent controls at least {@code minimumDifference} more creatures than the
-     * controller (Avatar of Might's cast-cost reduction).
-     */
-    private boolean anyOpponentControlsAtLeastNMoreCreatures(GameData gameData, ConditionContext ctx, int minimumDifference) {
-        UUID controllerId = ctx.controllerId();
-        if (controllerId == null) return false;
-        int yourCreatures = countCreaturesControlled(gameData, controllerId);
-        for (UUID candidateOpponentId : gameData.orderedPlayerIds) {
-            if (candidateOpponentId.equals(controllerId)) continue;
-            if (countCreaturesControlled(gameData, candidateOpponentId) >= yourCreatures + minimumDifference) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
-     * True if the controller has strictly more life than at least one opponent
-     * (Feudkiller's Verdict).
-     */
-    private boolean controllerHasMoreLifeThanAnOpponent(GameData gameData, UUID controllerId) {
-        if (controllerId == null) return false;
-        int yourLife = gameData.getLife(controllerId);
-        for (UUID candidateOpponentId : gameData.orderedPlayerIds) {
-            if (candidateOpponentId.equals(controllerId)) continue;
-            if (yourLife > gameData.getLife(candidateOpponentId)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private boolean anOpponentHasMoreLifeThanController(GameData gameData, UUID controllerId) {
-        if (controllerId == null) return false;
-        int yourLife = gameData.getLife(controllerId);
-        for (UUID candidateOpponentId : gameData.orderedPlayerIds) {
-            if (candidateOpponentId.equals(controllerId)) continue;
-            if (gameData.getLife(candidateOpponentId) > yourLife) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private boolean anOpponentHasMoreCardsInHandThanController(GameData gameData, UUID controllerId,
-                                                               int minimumDifference) {
-        if (controllerId == null) return false;
-        int yourHandSize = countCardsInHand(gameData, controllerId);
-        for (UUID candidateOpponentId : gameData.orderedPlayerIds) {
-            if (candidateOpponentId.equals(controllerId)) continue;
-            if (countCardsInHand(gameData, candidateOpponentId) - yourHandSize >= minimumDifference) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     private boolean wayBehind(GameData gameData, UUID controllerId) {
         if (controllerId == null) return false;
         if (gameData.turnRecords.playersWhoWereWayBehind.contains(controllerId)) return true;
@@ -2014,88 +1848,6 @@ public class ConditionEvaluationService {
             }
         }
         return false;
-    }
-
-    private boolean controllerHasMoreCardsInHandThanEachOpponent(GameData gameData, UUID controllerId) {
-        if (controllerId == null) return false;
-        int controllerHandSize = countCardsInHand(gameData, controllerId);
-        for (UUID candidateOpponentId : gameData.orderedPlayerIds) {
-            if (!candidateOpponentId.equals(controllerId)
-                    && controllerHandSize <= countCardsInHand(gameData, candidateOpponentId)) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /**
-     * Whether the controller controls a creature tied for (or holding) the greatest effective power
-     * among all creatures on the battlefield. False when they control no creature at all.
-     */
-    private boolean controlsCreatureWithGreatestPower(GameData gameData, ConditionContext ctx) {
-        UUID controllerId = ctx.controllerId();
-        if (controllerId == null) return false;
-        Integer bestControlled = null;
-        Integer bestOverall = null;
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-            if (battlefield == null) continue;
-            for (Permanent permanent : battlefield) {
-                if (!isCreatureForCondition(gameData, permanent)) continue;
-                int power = gameQueryService.getEffectivePower(gameData, permanent);
-                if (bestOverall == null || power > bestOverall) bestOverall = power;
-                if (playerId.equals(controllerId) && (bestControlled == null || power > bestControlled)) {
-                    bestControlled = power;
-                }
-            }
-        }
-        return bestControlled != null && bestControlled.equals(bestOverall);
-    }
-
-    private boolean controlsCreatureWithGreatestToughness(GameData gameData, ConditionContext ctx) {
-        UUID controllerId = ctx.controllerId();
-        if (controllerId == null) return false;
-        Integer bestControlled = null;
-        Integer bestOverall = null;
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-            if (battlefield == null) continue;
-            for (Permanent permanent : battlefield) {
-                if (!isCreatureForCondition(gameData, permanent)) continue;
-                int toughness = gameQueryService.getEffectiveToughness(gameData, permanent);
-                if (bestOverall == null || toughness > bestOverall) bestOverall = toughness;
-                if (playerId.equals(controllerId) && (bestControlled == null || toughness > bestControlled)) {
-                    bestControlled = toughness;
-                }
-            }
-        }
-        return bestControlled != null && bestControlled.equals(bestOverall);
-    }
-
-    /**
-     * Whether every creature tied for the greatest effective power on the battlefield is controlled
-     * by the condition's controller. Vacuously true with no creatures anywhere.
-     */
-    private boolean controlsEachCreatureWithGreatestPower(GameData gameData, ConditionContext ctx) {
-        UUID controllerId = ctx.controllerId();
-        if (controllerId == null) return false;
-        Integer bestOverall = null;
-        boolean opponentHoldsBest = false;
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-            if (battlefield == null) continue;
-            for (Permanent permanent : battlefield) {
-                if (!isCreatureForCondition(gameData, permanent)) continue;
-                int power = gameQueryService.getEffectivePower(gameData, permanent);
-                if (bestOverall == null || power > bestOverall) {
-                    bestOverall = power;
-                    opponentHoldsBest = !playerId.equals(controllerId);
-                } else if (power == bestOverall && !playerId.equals(controllerId)) {
-                    opponentHoldsBest = true;
-                }
-            }
-        }
-        return !opponentHoldsBest;
     }
 
     private int countCreaturesControlled(GameData gameData, UUID playerId) {
@@ -2143,58 +1895,6 @@ public class ConditionEvaluationService {
             if (state != null) return state.getColors();
         }
         return gameQueryService.getEffectiveColors(gameData, permanent);
-    }
-
-    private boolean controlsMoreCreaturesThanOpponent(GameData gameData, ConditionContext ctx) {
-        UUID otherPlayerId = combatOpponent(gameData, ctx);
-        return otherPlayerId != null
-                && countCreaturesControlled(gameData, ctx.controllerId())
-                > countCreaturesControlled(gameData, otherPlayerId);
-    }
-
-    /**
-     * The player a "can't attack unless you control more … than defending player" / "can't block unless you control
-     * more … than attacking player" restriction compares with: for an attack, the defending player of the attack it is
-     * judged for (CR 508.5, 802.2a: each possible attack target in turn), and for a block the attacking player, the
-     * active player (CR 506.2). {@code null} when neither is named (the controller's own turn and no attack target), so
-     * the restriction is judged per attack target instead.
-     */
-    private UUID combatOpponent(GameData gameData, ConditionContext ctx) {
-        UUID controllerId = ctx.controllerId();
-        if (controllerId == null) return null;
-        UUID attacked = ctx.attackedTargetId();
-        if (attacked == null && ctx.sourcePermanent() != null && ctx.sourcePermanent().isAttacking()) {
-            attacked = ctx.sourcePermanent().getAttackTarget();
-        }
-        if (attacked != null) {
-            return gameQueryService.defendingPlayerOfAttackTarget(gameData, attacked);
-        }
-        UUID activePlayerId = gameData.activePlayerId;
-        return activePlayerId != null && !activePlayerId.equals(controllerId) ? activePlayerId : null;
-    }
-
-    private boolean controllerControlsFewerCreaturesThanEachOpponent(GameData gameData, UUID controllerId) {
-        if (controllerId == null) return false;
-        int controllerCreatureCount = countCreaturesControlled(gameData, controllerId);
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            if (!playerId.equals(controllerId)
-                    && controllerCreatureCount >= countCreaturesControlled(gameData, playerId)) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private boolean controllerControlsMoreCreaturesThanTargetSpellController(
-            GameData gameData, ConditionContext ctx) {
-        if (ctx.controllerId() == null || ctx.targetId() == null) return false;
-        com.github.laxika.magicalvibes.model.StackEntry targetSpell = gameData.stack.stream()
-                .filter(entry -> entry.isIdentifiedBy(ctx.targetId()))
-                .findFirst()
-                .orElse(null);
-        if (targetSpell == null) return false;
-        return countCreaturesControlled(gameData, ctx.controllerId())
-                > countCreaturesControlled(gameData, targetSpell.getControllerId());
     }
 
     private boolean targetSpellManaValueAtMostGreatestControlledPermanentManaValue(
@@ -2320,38 +2020,6 @@ public class ConditionEvaluationService {
                 .anyMatch(permanent -> matchesPermanent(gameData, permanent, filter, ctx));
     }
 
-    private boolean aPlayerControlsMoreCreaturesThanEachOtherPlayer(GameData gameData) {
-        int highestCreatureCount = -1;
-        int playersWithMostCreatures = 0;
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            int creatureCount = countCreaturesControlled(gameData, playerId);
-            if (creatureCount > highestCreatureCount) {
-                highestCreatureCount = creatureCount;
-                playersWithMostCreatures = 1;
-            } else if (creatureCount == highestCreatureCount) {
-                playersWithMostCreatures++;
-            }
-        }
-        return playersWithMostCreatures == 1;
-    }
-
-    private boolean aPlayerControlsMoreCreaturesThanEachOtherPlayer(GameData gameData,
-                                                                    PermanentPredicate creatureFilter,
-                                                                    ConditionContext context) {
-        int highestCreatureCount = -1;
-        int playersWithMostCreatures = 0;
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            int creatureCount = countMatchingControlledPermanents(gameData, playerId, creatureFilter, context);
-            if (creatureCount > highestCreatureCount) {
-                highestCreatureCount = creatureCount;
-                playersWithMostCreatures = 1;
-            } else if (creatureCount == highestCreatureCount) {
-                playersWithMostCreatures++;
-            }
-        }
-        return playersWithMostCreatures == 1;
-    }
-
     private int countMatchingControlledPermanents(GameData gameData, UUID playerId,
                                                    PermanentPredicate filter, ConditionContext context) {
         List<Permanent> battlefield = playerId == null ? null : gameData.playerBattlefields.get(playerId);
@@ -2363,30 +2031,6 @@ public class ConditionEvaluationService {
             }
         }
         return count;
-    }
-
-    /** Whether one player has more life than each other player (Ghazbán Ogre's intervening "if"). */
-    private static boolean aPlayerHasMoreLifeThanEachOtherPlayer(GameData gameData) {
-        int highestLife = gameData.orderedPlayerIds.stream().mapToInt(gameData::getLife).max().orElse(0);
-        return gameData.orderedPlayerIds.stream()
-                .filter(playerId -> gameData.getLife(playerId) == highestLife)
-                .limit(2)
-                .count() == 1;
-    }
-
-    private boolean aPlayerHasMoreCardsInHandThanEachOtherPlayer(GameData gameData) {
-        int highestHandSize = -1;
-        int playersWithMostCards = 0;
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            int handSize = countCardsInHand(gameData, playerId);
-            if (handSize > highestHandSize) {
-                highestHandSize = handSize;
-                playersWithMostCards = 1;
-            } else if (handSize == highestHandSize) {
-                playersWithMostCards++;
-            }
-        }
-        return playersWithMostCards == 1;
     }
 
     /**
@@ -2813,7 +2457,6 @@ public class ConditionEvaluationService {
                 .count() >= 3;
     }
 
-
     /** Coven: three or more controlled creatures with different effective powers. */
     /**
      * Whether the controller has a maximum hand size other than seven. Computing the maximum hand size
@@ -2999,23 +2642,6 @@ public class ConditionEvaluationService {
         return battlefield.stream().anyMatch(permanent -> !gameData.commanderCardsOf(permanent).isEmpty());
     }
 
-    private boolean targetPlayerControlsMatchingPermanent(GameData gameData, ConditionContext ctx,
-                                                           PermanentPredicate filter) {
-        UUID targetPlayerId = ctx.targetId();
-        if (targetPlayerId == null) return false;
-
-        if (!gameData.playerIds.contains(targetPlayerId)) {
-            Permanent target = gameQueryService.findPermanentById(gameData, targetPlayerId);
-            if (target == null) return false;
-            targetPlayerId = gameQueryService.findPermanentController(gameData, target.getId());
-        }
-
-        if (targetPlayerId == null) return false;
-        List<Permanent> battlefield = gameData.playerBattlefields.get(targetPlayerId);
-        if (battlefield == null) return false;
-        return battlefield.stream().anyMatch(p -> matchesPermanent(gameData, p, filter, ctx));
-    }
-
     private boolean targetPlayerIsAfraidOfController(GameData gameData, ConditionContext ctx) {
         UUID controllerId = ctx.controllerId();
         UUID targetPlayerId = ctx.targetId();
@@ -3049,25 +2675,6 @@ public class ConditionEvaluationService {
                 || card.getSubtypes().contains(CardSubtype.NIGHTMARE);
     }
 
-    private boolean activePlayerControlsMatchingPermanent(GameData gameData, ConditionContext ctx, PermanentPredicate filter) {
-        if (gameData.activePlayerId == null) return false;
-        List<Permanent> battlefield = gameData.playerBattlefields.get(gameData.activePlayerId);
-        if (battlefield == null) return false;
-        return battlefield.stream().anyMatch(p -> matchesPermanent(gameData, p, filter, ctx));
-    }
-
-    private boolean activePlayerControlsMoreLandsThanEachOtherPlayer(GameData gameData) {
-        UUID activePlayerId = gameData.activePlayerId;
-        if (activePlayerId == null) return false;
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            if (!playerId.equals(activePlayerId)
-                    && !gameQueryService.controlsMoreLandsThan(gameData, activePlayerId, playerId)) {
-                return false;
-            }
-        }
-        return true;
-    }
-
     private boolean controllerControlsMorePermanentsThanEachOtherPlayer(GameData gameData, UUID controllerId) {
         if (controllerId == null) return false;
         int controllerCount = gameData.playerBattlefields.getOrDefault(controllerId, List.of()).size();
@@ -3087,79 +2694,6 @@ public class ConditionEvaluationService {
         return battlefield.stream()
                 .anyMatch(p -> !isSource(p, ctx) && matchesPermanent(gameData, p, filter, ctx));
     }
-
-    /**
-     * The source's chosen player controls a matching permanent; never when no player was chosen for the source's
-     * abilities (CR 607.5a).
-     */
-    private boolean chosenPlayerControlsMatchingPermanent(GameData gameData, ConditionContext ctx,
-                                                          PermanentPredicate filter) {
-        Permanent source = sourcePermanent(gameData, ctx);
-        UUID chosenPlayerId = source == null ? null : sourceChoices(source, ctx).player();
-        if (chosenPlayerId == null) return false;
-        List<Permanent> battlefield = gameData.playerBattlefields.get(chosenPlayerId);
-        return battlefield != null && battlefield.stream().anyMatch(p -> matchesPermanent(gameData, p, filter, ctx));
-    }
-
-    private boolean opponentControlsMatchingPermanent(GameData gameData, ConditionContext ctx, PermanentPredicate filter) {
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            if (playerId.equals(ctx.controllerId())) continue;
-            List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-            if (battlefield == null) continue;
-            if (battlefield.stream().anyMatch(p -> matchesPermanent(gameData, p, filter, ctx))) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private boolean opponentControlsNoMatchingPermanent(GameData gameData, ConditionContext ctx,
-                                                         PermanentPredicate filter) {
-        if (ctx.controllerId() == null) return false;
-        Boolean layeredResult = gameQueryService.withQueryScope(gameData,
-                () -> opponentControlsNoMatchingPermanentUnscoped(gameData, ctx, filter));
-        return layeredResult != null
-                ? layeredResult
-                : opponentControlsNoMatchingPermanentUnscoped(gameData, ctx, filter);
-    }
-
-    private boolean opponentControlsNoMatchingPermanentUnscoped(GameData gameData, ConditionContext ctx,
-                                                                 PermanentPredicate filter) {
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            if (playerId.equals(ctx.controllerId())) continue;
-            List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-            if (battlefield == null
-                    || battlefield.stream().noneMatch(p -> matchesPermanent(gameData, p, filter, ctx))) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-
-    private boolean anyPlayerControlsMatchingPermanent(GameData gameData, ConditionContext ctx, PermanentPredicate filter) {
-        Boolean layeredResult = gameQueryService.withQueryScope(gameData,
-                () -> anyPlayerControlsMatchingPermanentUnscoped(gameData, ctx, filter));
-        return layeredResult != null
-                ? layeredResult
-                : anyPlayerControlsMatchingPermanentUnscoped(gameData, ctx, filter);
-    }
-
-    private boolean anyPlayerControlsMatchingPermanentUnscoped(GameData gameData, ConditionContext ctx,
-                                                               PermanentPredicate filter) {
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-            if (battlefield == null) continue;
-            if (battlefield.stream().anyMatch(p -> matchesPermanent(gameData, p, filter, ctx))) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-
-
-
 
     /**
      * The defending player a condition of an attacking creature names (CR 508.5, 802.2a): the player the attack it is
@@ -3186,35 +2720,6 @@ public class ConditionEvaluationService {
         return attackingPlayerId == null ? null : gameQueryService.getOpponentId(gameData, attackingPlayerId);
     }
 
-    private boolean defendingPlayerControlsMatchingPermanent(GameData gameData, ConditionContext ctx, PermanentPredicate filter) {
-        UUID defendingPlayerId = defendingPlayer(gameData, ctx);
-        if (defendingPlayerId == null) return false;
-        List<Permanent> battlefield = gameData.playerBattlefields.get(defendingPlayerId);
-        if (battlefield == null) return false;
-        return battlefield.stream().anyMatch(p -> matchesPermanent(gameData, p, filter, ctx));
-    }
-
-    private boolean defendingPlayerHasMoreCardsInHandThanController(GameData gameData,
-                                                                     ConditionContext ctx) {
-        if (ctx.controllerId() == null) return false;
-        UUID defendingPlayerId = defendingPlayer(gameData, ctx);
-        return defendingPlayerId != null
-                && countCardsInHand(gameData, defendingPlayerId) > countCardsInHand(gameData, ctx.controllerId());
-    }
-
-    private boolean defendingPlayerControlsMoreLandsThanController(GameData gameData,
-                                                                    ConditionContext ctx) {
-        if (ctx.controllerId() == null
-                || ctx.attackedTargetId() == null && (ctx.sourcePermanent() == null
-                || ctx.sourcePermanent().getAttackTarget() == null)) {
-            return false;
-        }
-        UUID defendingPlayerId = defendingPlayer(gameData, ctx);
-        return defendingPlayerId != null
-                && gameQueryService.controlsMoreLandsThan(gameData, defendingPlayerId, ctx.controllerId());
-    }
-
-
     private static boolean isPrime(int number) {
         if (number < 2) return false;
         for (int divisor = 2; divisor * divisor <= number; divisor++) {
@@ -3222,8 +2727,6 @@ public class ConditionEvaluationService {
         }
         return true;
     }
-
-
 
     private long countDistinctUnlockedRoomNames(GameData gameData, java.util.UUID controllerId) {
         if (controllerId == null) return 0;
@@ -3238,35 +2741,9 @@ public class ConditionEvaluationService {
         return names.size();
     }
 
-
-
-
-
-
-
     private int countContribution(GameData gameData, Permanent permanent, PermanentPredicate filter) {
         return CreatureCountSupport.countsCreatures(filter)
                 ? CreatureCountSupport.creatureCount(gameData, permanent, gameQueryService) : 1;
-    }
-
-
-    /**
-     * True when the controller of the permanent the source is attached to controls no other
-     * matching permanent (Predator's Gambit). Not met while the source isn't attached.
-     */
-    private boolean attachedPermanentControllerControlsNoOther(GameData gameData, ConditionContext ctx,
-                                                               PermanentPredicate filter) {
-        Permanent source = sourcePermanent(gameData, ctx);
-        if (source == null || !source.isAttached()) return false;
-        UUID attachedToId = source.getAttachedTo();
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-            if (battlefield == null) continue;
-            if (battlefield.stream().noneMatch(p -> p.getId().equals(attachedToId))) continue;
-            return battlefield.stream()
-                    .noneMatch(p -> !p.getId().equals(attachedToId) && matchesPermanent(gameData, p, filter, ctx));
-        }
-        return false;
     }
 
     private boolean ownsCardInAllZones(GameData gameData, ConditionContext ctx, CardPredicate filter) {
@@ -3323,7 +2800,6 @@ public class ConditionEvaluationService {
                 : predicateEvaluationService.matchesCardPredicate(
                         card, filter, sourceCardId, gameData, ctx.controllerId());
     }
-
 
     private int countCardTypesAmongControlledPermanentsAndGraveyard(
             GameData gameData, ConditionContext ctx) {

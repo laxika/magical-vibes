@@ -5,7 +5,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.OpponentControlsMoreLands;
+import com.github.laxika.magicalvibes.model.amount.PermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
@@ -19,7 +20,7 @@ public class GiftOfEstates extends Card {
     public GiftOfEstates() {
         // If an opponent controls more lands than you, search your library for up to three
         // Plains cards, reveal them, put them into your hand, then shuffle.
-        addSpellEffect(new ConditionalEffect(new OpponentControlsMoreLands(),
+        addSpellEffect(new ConditionalEffect(Conditions.anOpponentHasMore(PermanentCount.landsYouControl()),
                 new SearchLibraryEffect(new Fixed(3), new CardSubtypePredicate(CardSubtype.PLAINS),
                         LibrarySearchDestination.HAND)));
     }

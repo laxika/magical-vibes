@@ -4,10 +4,11 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.condition.AnOpponentHasMoreCardsInHandThanController;
-import com.github.laxika.magicalvibes.model.condition.AnOpponentHasMoreLifeThanController;
-import com.github.laxika.magicalvibes.model.condition.OpponentControlsMoreCreatures;
-import com.github.laxika.magicalvibes.model.condition.OpponentControlsMoreLands;
+import com.github.laxika.magicalvibes.model.amount.CardsInHand;
+import com.github.laxika.magicalvibes.model.amount.ControllerLifeTotal;
+import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.PermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -24,15 +25,15 @@ public class BezaTheBoundingSpring extends Card {
     public BezaTheBoundingSpring() {
         // Beza's comparisons are resolution-time conditions, not intervening-if ETB gates.
         addTrigger(Triggers.enters(ObjectRelation.THIS), new ConditionalEffect(
-                new OpponentControlsMoreLands(),
+                Conditions.anOpponentHasMore(PermanentCount.landsYouControl()),
                 CreateTokenEffect.ofTreasureToken(1)),
                 new ConditionalEffect(
-                new AnOpponentHasMoreLifeThanController(), new GainLifeEffect(4)),
+                Conditions.anOpponentHasMore(new ControllerLifeTotal()), new GainLifeEffect(4)),
                 new ConditionalEffect(
-                new OpponentControlsMoreCreatures(1),
+                Conditions.anOpponentHasMore(PermanentCount.creaturesYouControl()),
                 new CreateTokenEffect(2, "Fish", 1, 1, CardColor.BLUE,
                         List.of(CardSubtype.FISH), Set.of(), Set.of())),
                 new ConditionalEffect(
-                new AnOpponentHasMoreCardsInHandThanController(), new DrawCardEffect(1)));
+                Conditions.anOpponentHasMore(new CardsInHand(CountScope.CONTROLLER)), new DrawCardEffect(1)));
     }
 }

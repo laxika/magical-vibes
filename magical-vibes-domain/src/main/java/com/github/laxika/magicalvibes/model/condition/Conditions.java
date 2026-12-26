@@ -42,6 +42,7 @@ import com.github.laxika.magicalvibes.model.amount.MatchingCardsInLibrary;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.amount.PermanentsEnteredBattlefieldThisTurn;
 import com.github.laxika.magicalvibes.model.amount.PermanentsSacrificedThisTurn;
+import com.github.laxika.magicalvibes.model.amount.PlayersInGame;
 import com.github.laxika.magicalvibes.model.amount.PoisonCounters;
 import com.github.laxika.magicalvibes.model.amount.RepeatedAdditionalCostCount;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
@@ -57,6 +58,7 @@ import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasGreatestPowerAmongAllCreaturesPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
 import java.util.List;
@@ -66,7 +68,8 @@ import java.util.function.Predicate;
  * The conditions cards word as "you have N or more ..." or "there are N or more ... on this", each an
  * {@link AmountComparison} over the amount that counts it. They are about "you" and the ability's source;
  * {@link #anOpponent}, {@link #anyPlayer}, {@link #eachPlayer}, {@link #targetPlayer},
- * {@link #activePlayer} and {@link #defendingPlayer} say the same of other players. A threshold without a factory here is
+ * {@link #activePlayer} and {@link #defendingPlayer} say the same of other players, and {@link #anOpponentHasMore} and
+ * its siblings compare such a player's amount with yours. A threshold without a factory here is
  * written with {@link AmountComparison} itself.
  */
 public final class Conditions {
@@ -548,6 +551,71 @@ public final class Conditions {
     /** "Defending player ...": the player attacked, or who would be, meets {@code condition}. */
     public static Condition defendingPlayer(Condition condition) {
         return new PlayerMeets(CountScope.DEFENDING_PLAYER, false, condition);
+    }
+
+    /** "An opponent has more [amount] than you", "you have less than an opponent". */
+    public static PlayerComparison anOpponentHasMore(DynamicAmount amount) {
+        return new PlayerComparison(CountScope.OPPONENTS, false, amount, Comparison.GREATER_THAN, 0);
+    }
+
+    /** "An opponent has at least [margin] more [amount] than you". */
+    public static PlayerComparison anOpponentHasAtLeastMore(int margin, DynamicAmount amount) {
+        return new PlayerComparison(CountScope.OPPONENTS, false, amount, Comparison.AT_LEAST, margin);
+    }
+
+    /** "You have more [amount] than an opponent". */
+    public static PlayerComparison anOpponentHasLess(DynamicAmount amount) {
+        return new PlayerComparison(CountScope.OPPONENTS, false, amount, Comparison.LESS_THAN, 0);
+    }
+
+    /** "You have less [amount] than each opponent". */
+    public static PlayerComparison eachOpponentHasMore(DynamicAmount amount) {
+        return new PlayerComparison(CountScope.OPPONENTS, true, amount, Comparison.GREATER_THAN, 0);
+    }
+
+    /** "You have more [amount] than each opponent", "than each other player". */
+    public static PlayerComparison eachOpponentHasLess(DynamicAmount amount) {
+        return new PlayerComparison(CountScope.OPPONENTS, true, amount, Comparison.LESS_THAN, 0);
+    }
+
+    /** "That player has more [amount] than you", of the player {@link #targetPlayer} names. */
+    public static PlayerComparison targetPlayerHasMore(DynamicAmount amount) {
+        return new PlayerComparison(CountScope.TARGET_PLAYER, false, amount, Comparison.GREATER_THAN, 0);
+    }
+
+    /** "You have more [amount] than that player", the player {@link #targetPlayer} names. */
+    public static PlayerComparison targetPlayerHasLess(DynamicAmount amount) {
+        return new PlayerComparison(CountScope.TARGET_PLAYER, false, amount, Comparison.LESS_THAN, 0);
+    }
+
+    /** "Defending player has more [amount] than you". */
+    public static PlayerComparison defendingPlayerHasMore(DynamicAmount amount) {
+        return new PlayerComparison(CountScope.DEFENDING_PLAYER, false, amount, Comparison.GREATER_THAN, 0);
+    }
+
+    /** "You have more [amount] than defending player". */
+    public static PlayerComparison defendingPlayerHasLess(DynamicAmount amount) {
+        return new PlayerComparison(CountScope.DEFENDING_PLAYER, false, amount, Comparison.LESS_THAN, 0);
+    }
+
+    /** "You have more [amount] than attacking player" of a blocking restriction: the active player (CR 506.2). */
+    public static PlayerComparison attackingPlayerHasLess(DynamicAmount amount) {
+        return new PlayerComparison(CountScope.ACTIVE_PLAYER, false, amount, Comparison.LESS_THAN, 0);
+    }
+
+    /** "If a player has more [amount] than each other player". */
+    public static Condition onePlayerHasMost(DynamicAmount amount) {
+        return anyPlayer(eachOpponentHasLess(amount));
+    }
+
+    /** "You have [minimum] or more opponents". */
+    public static Condition opponentsAtLeast(int minimum) {
+        return AmountComparison.atLeast(new PlayersInGame(), minimum + 1);
+    }
+
+    /** "You control a creature with the greatest power among creatures on the battlefield", tied or not. */
+    public static Condition controlsGreatestPower() {
+        return new ControlsPermanent(new PermanentHasGreatestPowerAmongAllCreaturesPredicate());
     }
 
     /** Whether {@code condition}, or one it is made of, compares an amount that {@code which} accepts. */

@@ -6,7 +6,8 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.DefendingPlayerControlsPermanent;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
+import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -30,9 +31,9 @@ public class ArcumsSleigh extends Card {
                         + "Activate only during combat and only if defending player controls a snow land.",
                 ActivationTimingRestriction.ONLY_DURING_COMBAT
         ).withActivationCondition(
-                new DefendingPlayerControlsPermanent(new PermanentAllOfPredicate(List.of(
+                Conditions.defendingPlayer(new ControlsPermanent(new PermanentAllOfPredicate(List.of(
                         new PermanentIsLandPredicate(),
-                        new PermanentHasSupertypePredicate(CardSupertype.SNOW)))),
+                        new PermanentHasSupertypePredicate(CardSupertype.SNOW))))),
                 "Activate only if defending player controls a snow land"
         ));
     }

@@ -8,7 +8,8 @@ import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.TargetPlayerControlsMoreLandsThanController;
+import com.github.laxika.magicalvibes.model.amount.PermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
@@ -38,7 +39,7 @@ public class ArchaeomancersMap extends Card {
                 new SearchLibraryEffect(new Fixed(2), basicPlains, LibrarySearchDestination.HAND));
 
         addTrigger(Triggers.enters(Triggers.LAND, ObjectRelation.OPPONENT_CONTROLS),
-                TriggerOptions.DEFAULT.withInterveningIf(new TargetPlayerControlsMoreLandsThanController()),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.targetPlayerHasMore(PermanentCount.landsYouControl())),
                 new MayEffect(
                         new PutCardToBattlefieldEffect(new CardTypePredicate(CardType.LAND), "land"),
                         "Put a land card from your hand onto the battlefield?"));

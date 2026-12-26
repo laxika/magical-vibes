@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.ControllerHasAtLeastOpponents;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
@@ -19,7 +19,7 @@ public class RejuvenatingSprings extends Card {
 
     public RejuvenatingSprings() {
         addStaticEffect(new ConditionalReplacementEffect(
-                new NotCondition(new ControllerHasAtLeastOpponents(2)), new EntersTappedEffect()));
+                new NotCondition(Conditions.opponentsAtLeast(2)), new EntersTappedEffect()));
 
         // {T}: Add {G} or {U}.
         addActivatedAbility(ManaAbilities.tapFor(ManaColor.GREEN));

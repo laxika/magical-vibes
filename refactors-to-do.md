@@ -126,55 +126,6 @@ handleLibraryCardChosen. Run the affected card tests by FQCN. Don't commit.
 
 ---
 
-## 97. About 95 threshold conditions duplicate amounts that already exist
-
-**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (conditions and amounts)
-
-**Problem.** `model/condition` has 504 condition records. 95 of them are thresholds (`…AtLeast`, `…AtMost`, `…OrMore`,
-`…MoreThan`, `…Count`), about 1,910 lines of records plus their cases in `ConditionEvaluationService`. At least 20 have a
-direct twin in `model/amount`:
-- `CardsInHand` ↔ `CardsInHandAtLeast` / `…AtMost`; likewise `CardsInLibrary` and `CardsInExile`
-- `TotalPower` / `ToughnessOfControlledCreatures` ↔ `ControlledCreaturesTotalPower` / `ToughnessAtLeast`
-- `DevotionToColor`, `ColorsAmongControlledPermanents`
-- `CreatureDeathsThisTurn` ↔ three separate conditions
-- `SpellsCastThisTurn` ↔ `ControllerCastTwo` / `Three` / `FourOrMore…`
-- `PermanentCount` ↔ `ControlsPermanentCount` / `…AtMost`, and others
-
-Six `FixedIf*` amounts duplicate `FixedIfCondition` in the other direction. The root cause: `AmountAtLeast` exists, but it
-returns false unless there is a resolving stack entry (`ConditionEvaluationService` around line 654), because
-`ConditionContext` (957 lines) and `AmountContext` (266 lines) have parallel factories (`forStackEntry`,
-`forStaticEffect`, `forCasting`). Player comparisons ("controls more lands than", …) are separate code in about 12
-conditions, 6 amounts and 4 `GameQueryService` methods.
-
-**Why it matters.** Twins compute the same number differently. From reading the code, not reproduced:
-- In static evaluation, the total-power and total-toughness conditions use `getEffectivePower`, while the amounts use the
-  recursion-safe `powerForStaticFilter` / `toughnessForStaticFilter`.
-- "Spells cast this turn" is computed three ways. `hasControllerCastAnotherSpellThisTurn` counts a cast X in mana value
-  (CR 202.3e); the `…Two/Three/FourOrMore…` queries don't; `AmountEvaluationService.countSpellsCastThisTurn` uses its own
-  source-index logic.
-
-Every new "if you have N or more …" card adds a record and a case instead of reusing an amount.
-
-**Proposed direction.** Derive an `AmountContext` from any `ConditionContext`, so `AmountAtLeast` / `AtMost` / `Compare`
-work in static, intervening-if, activation and casting contexts. Replace the twins with card-facing factories
-(`Conditions.cardsInHandAtLeast(n)`), so the roughly 700 card usages change mechanically (`ControlsPermanentCount` alone is
-in 202 card files). Do the same for one "player A's amount compared with player B's" condition. Estimated 1,500–2,500
-lines removed.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 97: fold threshold conditions onto "amount compared with N". Read AGENTS.md,
-agent-docs/ARCHITECTURE.md, agent-docs/PREDICATES_REFERENCE.md and agent-docs/architecture/effect-building-blocks.md. First
-make AmountAtLeast/AtMost/Compare evaluate in every ConditionContext (static, intervening-if, activation, casting) by
-deriving an AmountContext, with tests for each context. Then list every threshold condition with an amount twin, note
-where the two compute differently (total power in static evaluation; spells cast this turn and cast X), add tests pinning
-the rules-correct value, and fold the twins in batches behind factory methods, rewriting cards mechanically and deleting
-the records and cases. Update agent-docs that list them. Run the affected card tests by FQCN. Don't commit.
-```
-
----
-
 ## 108. One Hard AI search iteration costs about 0.5 s of CPU, against the 18-28 ms its Javadoc assumes
 
 **Found:** 2026-12-24, while measuring the simulation copy (entry 92)

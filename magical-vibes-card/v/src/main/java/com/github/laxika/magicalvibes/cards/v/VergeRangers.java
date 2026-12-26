@@ -2,7 +2,8 @@ package com.github.laxika.magicalvibes.cards.v;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.OpponentControlsMoreLands;
+import com.github.laxika.magicalvibes.model.amount.PermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardOfOwnLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayLandsFromTopOfLibraryEffect;
@@ -15,6 +16,6 @@ public class VergeRangers extends Card {
     public VergeRangers() {
         addStaticEffect(new LookAtTopCardOfOwnLibraryEffect());
         addStaticEffect(new ConditionalEffect(
-                new OpponentControlsMoreLands(), new PlayLandsFromTopOfLibraryEffect()));
+                Conditions.anOpponentHasMore(PermanentCount.landsYouControl()), new PlayLandsFromTopOfLibraryEffect()));
     }
 }

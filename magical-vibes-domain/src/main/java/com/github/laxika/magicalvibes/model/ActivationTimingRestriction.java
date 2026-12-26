@@ -37,9 +37,6 @@ public enum ActivationTimingRestriction {
      * Dwarven Sea Clan's "Activate only before the end of combat step."
      */
     ONLY_BEFORE_END_OF_COMBAT,
-    OPPONENT_CONTROLS_FLYING_CREATURE,
-    OPPONENT_CONTROLS_MORE_LANDS,
-    OPPONENT_CONTROLS_AT_LEAST_TWO_MORE_LANDS,
     ONLY_DURING_YOUR_TURN,
     ONLY_DURING_YOUR_UPKEEP,
     ONLY_DURING_ANY_UPKEEP,

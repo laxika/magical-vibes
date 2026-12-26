@@ -6,8 +6,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.condition.AllConditions;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
-import com.github.laxika.magicalvibes.model.condition.OpponentControlsPermanent;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
@@ -21,7 +21,7 @@ public class ChoArrimLegate extends Card {
         addCastingOption(new AlternateHandCast(
                 List.of(),
                 new AllConditions(List.of(
-                        new OpponentControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.SWAMP)),
+                        Conditions.anOpponent(new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.SWAMP))),
                         new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.PLAINS)))),
                 false));
         addStaticEffect(new ProtectionFromColorsEffect(Set.of(CardColor.BLACK)));

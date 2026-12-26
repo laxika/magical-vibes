@@ -5,7 +5,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.MayChoicePlayer;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
 import com.github.laxika.magicalvibes.model.amount.XValue;
-import com.github.laxika.magicalvibes.model.condition.TargetPlayerControlsPermanent;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
+import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageToTargetCreatureDamagedPlayerControlsEffect;
@@ -22,7 +23,7 @@ public class FlamingGambit extends Card {
 
         addCastingOption(new FlashbackCast("{X}{R}{R}"));
         addSpellEffect(new ConditionalReplacementEffect(
-                new TargetPlayerControlsPermanent(new PermanentIsCreaturePredicate()),
+                Conditions.targetPlayer(new ControlsPermanent(new PermanentIsCreaturePredicate())),
                 playerDamage,
                 new MayEffect(
                         new DealDamageToTargetCreatureDamagedPlayerControlsEffect(damage, true),

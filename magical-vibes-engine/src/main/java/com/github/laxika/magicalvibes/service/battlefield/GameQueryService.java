@@ -456,7 +456,6 @@ public class GameQueryService {
         }
     };
 
-
     /**
      * Aggregated static bonuses from other permanents, auras, emblems, and self-referencing
      * effects for a single permanent. Computed on-the-fly by {@link #computeStaticBonus} and
@@ -4244,19 +4243,6 @@ public class GameQueryService {
         return false;
     }
 
-    /** Returns whether an opponent controls at least two more lands than the given player. */
-    public boolean anyOpponentControlsAtLeastTwoMoreLands(GameData gameData, UUID controllerId) {
-        if (controllerId == null) return false;
-        int controllerLands = countLandsControlled(gameData, controllerId);
-        for (UUID candidateOpponentId : gameData.orderedPlayerIds) {
-            if (candidateOpponentId.equals(controllerId)) continue;
-            if (countLandsControlled(gameData, candidateOpponentId) >= controllerLands + 2) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     /** Returns whether {@code playerId} controls strictly more lands than {@code comparedPlayerId}. */
     public boolean controlsMoreLandsThan(GameData gameData, UUID playerId, UUID comparedPlayerId) {
         return countLandsControlled(gameData, playerId) > countLandsControlled(gameData, comparedPlayerId);
@@ -4294,25 +4280,6 @@ public class GameQueryService {
             }
         }
         return foundPlayer;
-    }
-
-    /**
-     * Returns {@code true} if any opponent of the given player controls a creature with flying
-     * (Groundling Pouncer's activation restriction).
-     */
-    public boolean anyOpponentControlsFlyingCreature(GameData gameData, UUID controllerId) {
-        if (controllerId == null) return false;
-        for (UUID candidateOpponentId : gameData.orderedPlayerIds) {
-            if (candidateOpponentId.equals(controllerId)) continue;
-            List<Permanent> battlefield = gameData.playerBattlefields.get(candidateOpponentId);
-            if (battlefield == null) continue;
-            for (Permanent permanent : battlefield) {
-                if (isCreature(gameData, permanent) && hasKeyword(gameData, permanent, Keyword.FLYING)) {
-                    return true;
-                }
-            }
-        }
-        return false;
     }
 
     private int countLandsControlled(GameData gameData, UUID playerId) {
@@ -4760,7 +4727,6 @@ public class GameQueryService {
         colors.addAll(bonus.grantedColors());
         return colors;
     }
-
 
     /**
      * Counts mana symbols of one color in the mana costs of the controller's permanents. Unlike
@@ -8809,20 +8775,25 @@ public class GameQueryService {
      * Used by Topple.
      */
     public boolean hasGreatestPowerAmongAllCreatures(GameData gameData, Permanent permanent) {
-        if (gameData == null || !isCreature(gameData, permanent)) {
+        if (gameData == null) {
             return false;
         }
-        int greatest = Integer.MIN_VALUE;
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-            if (battlefield == null) continue;
-            for (Permanent candidate : battlefield) {
-                if (isCreature(gameData, candidate)) {
-                    greatest = Math.max(greatest, getEffectivePower(gameData, candidate));
+        return withQueryScope(gameData, () -> {
+            if (!isCreature(gameData, permanent)) {
+                return false;
+            }
+            int greatest = Integer.MIN_VALUE;
+            for (UUID playerId : gameData.orderedPlayerIds) {
+                List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
+                if (battlefield == null) continue;
+                for (Permanent candidate : battlefield) {
+                    if (isCreature(gameData, candidate)) {
+                        greatest = Math.max(greatest, getEffectivePower(gameData, candidate));
+                    }
                 }
             }
-        }
-        return getEffectivePower(gameData, permanent) == greatest;
+            return getEffectivePower(gameData, permanent) == greatest;
+        });
     }
 
     /**

@@ -4,7 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.condition.AllConditions;
-import com.github.laxika.magicalvibes.model.condition.TargetPlayerControlsPermanent;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
+import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerTurn;
 import com.github.laxika.magicalvibes.model.condition.WasCast;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
@@ -40,7 +41,7 @@ public class WeddingRing extends Card {
                 new PermanentIsArtifactPredicate(),
                 new PermanentNamedPredicate("Wedding Ring")));
         AllConditions opponentRingDuringTheirTurn = new AllConditions(List.of(
-                new TargetPlayerControlsPermanent(weddingRing),
+                Conditions.targetPlayer(new ControlsPermanent(weddingRing)),
                 new TargetPlayerTurn()));
 
         target(new PlayerPredicateTargetFilter(

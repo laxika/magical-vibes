@@ -4,7 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.condition.TargetPlayerControlsMoreLandsThanController;
+import com.github.laxika.magicalvibes.model.amount.PermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
@@ -24,7 +25,7 @@ public class CartographersHawk extends Card {
         // "to a player who controls more lands than you" qualifies the event; it isn't rechecked
         addTrigger(Triggers.dealsCombatDamageToPlayer(),
                 TriggerOptions.DEFAULT.withEventCondition(
-                        new TargetPlayerControlsMoreLandsThanController()),
+                        Conditions.targetPlayerHasMore(PermanentCount.landsYouControl())),
                         SequenceEffect.of(ReturnToHandEffect.self(),
                                 new ConditionalEffect(HappenedThisWay.returned(), new MayEffect(
                                         new SearchLibraryEffect(new CardSubtypePredicate(CardSubtype.PLAINS),

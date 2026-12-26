@@ -4,8 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.DefendingPlayerControlsPermanent;
-import com.github.laxika.magicalvibes.model.condition.NotCondition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -26,7 +25,7 @@ public class FearOfTheDark extends Card {
                 new PermanentHasSubtypePredicate(CardSubtype.GLIMMER)));
         addTrigger(Triggers.attacks(),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new NotCondition(new DefendingPlayerControlsPermanent(glimmerCreature))),
+                        Conditions.defendingPlayer(Conditions.controlsAtMost(0, glimmerCreature))),
                 SequenceEffect.of(
                         new GrantKeywordEffect(Keyword.MENACE, Subjects.source()),
                         new GrantKeywordEffect(Keyword.DEATHTOUCH, Subjects.source())));

@@ -3,8 +3,7 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.TargetPlayerControlsPermanent;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -18,7 +17,7 @@ public class CrimsonHonorGuard extends Card {
 
     public CrimsonHonorGuard() {
         addTrigger(Triggers.endStep(ActivePlayer.ANY), new ConditionalEffect(
-                new NotCondition(new TargetPlayerControlsPermanent(new PermanentIsCommanderPredicate())),
+                Conditions.targetPlayer(Conditions.controlsAtMost(0, new PermanentIsCommanderPredicate())),
                 DealDamageEffect.to(Subjects.triggeringPlayer(), new Fixed(4))));
     }
 }

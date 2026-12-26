@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.h;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControlsCreatureWithGreatestPower;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AddOnePlusOneCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -15,6 +15,6 @@ public class HighScore extends Card {
     public HighScore() {
         addStaticEffect(new AddOnePlusOneCountersEffect());
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                new ConditionalEffect(new ControlsCreatureWithGreatestPower(), new DrawCardEffect()));
+                new ConditionalEffect(Conditions.controlsGreatestPower(), new DrawCardEffect()));
     }
 }

@@ -22,15 +22,16 @@ public record PlayerMeets(CountScope players, boolean each, Condition condition)
 
     @Override
     public String conditionName() {
-        return who() + ": " + condition.conditionName();
+        return who(players, each) + ": " + condition.conditionName();
     }
 
     @Override
     public String conditionNotMetReason() {
-        return who() + ": " + condition.conditionNotMetReason();
+        return who(players, each) + ": " + condition.conditionNotMetReason();
     }
 
-    private String who() {
+    /** The players in words, for the game log. */
+    static String who(CountScope players, boolean each) {
         return switch (players) {
             case OPPONENTS -> each ? "each opponent" : "an opponent";
             case ANY_PLAYER -> each ? "each player" : "a player";

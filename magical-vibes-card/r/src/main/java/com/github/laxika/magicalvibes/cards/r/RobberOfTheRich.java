@@ -3,8 +3,9 @@ package com.github.laxika.magicalvibes.cards.r;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.amount.CardsInHand;
+import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
-import com.github.laxika.magicalvibes.model.condition.DefendingPlayerHasMoreCardsInHandThanController;
 import com.github.laxika.magicalvibes.model.effect.AllowCastFromCardsExiledWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardsToSourceEffect;
@@ -19,7 +20,7 @@ public class RobberOfTheRich extends Card {
 
     public RobberOfTheRich() {
         addTrigger(Triggers.attacks(),
-                TriggerOptions.DEFAULT.withInterveningIf(new DefendingPlayerHasMoreCardsInHandThanController()),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.defendingPlayerHasMore(new CardsInHand(CountScope.CONTROLLER))),
                 new ExileTopCardsToSourceEffect(1, false, false, Subjects.defendingPlayer()));
         addStaticEffect(new ConditionalEffect(
                 Conditions.attackedWithCreaturesThisTurnAtLeast(1, new CardSubtypePredicate(CardSubtype.ROGUE)),

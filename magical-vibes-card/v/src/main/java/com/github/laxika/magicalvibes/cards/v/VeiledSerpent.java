@@ -3,7 +3,8 @@ package com.github.laxika.magicalvibes.cards.v;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.condition.DefendingPlayerControlsPermanent;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
+import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
 import com.github.laxika.magicalvibes.model.condition.SourceIsEnchantment;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockUnlessEffect;
@@ -28,8 +29,7 @@ public class VeiledSerpent extends Card {
                 TriggerOptions.DEFAULT.withInterveningIf(new SourceIsEnchantment()),
                 new GrantStaticEffectToSourceEffect(new GrantEffectEffect(
                         CantAttackOrBlockUnlessEffect.attack(
-                                new DefendingPlayerControlsPermanent(
-                                        new PermanentHasSubtypePredicate(CardSubtype.ISLAND)),
+                                Conditions.defendingPlayer(new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.ISLAND))),
                                 "an Island"),
                         Subjects.source())),
                 AnimatePermanentsEffect.sourceBecomesCreature(4, 4, List.of(CardSubtype.SERPENT), Set.of()));

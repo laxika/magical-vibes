@@ -41,7 +41,6 @@ import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.condition.DidntAttack;
-import com.github.laxika.magicalvibes.model.condition.APlayerControlsMoreCreaturesThanEachOtherPlayer;
 import com.github.laxika.magicalvibes.model.condition.OpponentLostLifeLastTurn;
 import com.github.laxika.magicalvibes.model.condition.OpponentDealtNoncombatDamageLastTurn;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -137,6 +136,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -633,13 +633,15 @@ class StepTriggerServiceTest {
         @DisplayName("Unique creature-count leader lets an intervening-if upkeep ability trigger")
         void uniqueCreatureCountLeaderTriggers() {
             Card card = createCardWithName("Wild Mammoth");
-            card.addTrigger(Triggers.upkeep(ActivePlayer.YOU), TriggerOptions.DEFAULT.withInterveningIf(new APlayerControlsMoreCreaturesThanEachOtherPlayer()),
+            card.addTrigger(Triggers.upkeep(ActivePlayer.YOU), TriggerOptions.DEFAULT.withInterveningIf(
+                            Conditions.onePlayerHasMost(PermanentCount.creaturesYouControl())),
                     GainControlOfTargetEffect.of(Subjects.source(), Duration.PERMANENT).gainedBy(
                             Subjects.matching(Subjects.eachPlayer(), new PlayerControlsMostCreaturesPredicate())));
             gd.playerBattlefields.get(player1Id).add(new Permanent(card));
             gd.playerBattlefields.get(player2Id).add(new Permanent(createCardWithName("Bear 1")));
             gd.playerBattlefields.get(player2Id).add(new Permanent(createCardWithName("Bear 2")));
-            when(gameQueryService.isCreature(eq(gd), any(Permanent.class))).thenReturn(true);
+            when(predicateEvaluationService.matchesPermanentPredicate(any(Permanent.class),
+                    any(PermanentIsCreaturePredicate.class), any())).thenReturn(true);
 
             sut.handleUpkeepTriggers(gd);
 
@@ -674,12 +676,14 @@ class StepTriggerServiceTest {
         @DisplayName("Tied creature counts suppress an intervening-if upkeep ability")
         void tiedCreatureCountsDoNotTrigger() {
             Card card = createCardWithName("Wild Mammoth");
-            card.addTrigger(Triggers.upkeep(ActivePlayer.YOU), TriggerOptions.DEFAULT.withInterveningIf(new APlayerControlsMoreCreaturesThanEachOtherPlayer()),
+            card.addTrigger(Triggers.upkeep(ActivePlayer.YOU), TriggerOptions.DEFAULT.withInterveningIf(
+                            Conditions.onePlayerHasMost(PermanentCount.creaturesYouControl())),
                     GainControlOfTargetEffect.of(Subjects.source(), Duration.PERMANENT).gainedBy(
                             Subjects.matching(Subjects.eachPlayer(), new PlayerControlsMostCreaturesPredicate())));
             gd.playerBattlefields.get(player1Id).add(new Permanent(card));
             gd.playerBattlefields.get(player2Id).add(new Permanent(createCardWithName("Bear")));
-            when(gameQueryService.isCreature(eq(gd), any(Permanent.class))).thenReturn(true);
+            when(predicateEvaluationService.matchesPermanentPredicate(any(Permanent.class),
+                    any(PermanentIsCreaturePredicate.class), any())).thenReturn(true);
 
             sut.handleUpkeepTriggers(gd);
 

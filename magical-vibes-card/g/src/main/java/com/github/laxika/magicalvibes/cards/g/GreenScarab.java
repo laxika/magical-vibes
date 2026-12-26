@@ -3,7 +3,8 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.condition.OpponentControlsPermanent;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
+import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
 import com.github.laxika.magicalvibes.model.effect.CantBeBlockedByCreaturesMatchingPredicateEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
@@ -23,7 +24,7 @@ public class GreenScarab extends Card {
                         new PermanentColorInPredicate(Set.of(CardColor.GREEN))))
                 // Enchanted creature gets +2/+2 as long as an opponent controls a green permanent.
                 .addStaticEffect(new ConditionalEffect(
-                        new OpponentControlsPermanent(new PermanentColorInPredicate(Set.of(CardColor.GREEN))),
+                        Conditions.anOpponent(new ControlsPermanent(new PermanentColorInPredicate(Set.of(CardColor.GREEN)))),
                         new StaticBoostEffect(2, 2, Subjects.attachedCreature())));
     }
 }

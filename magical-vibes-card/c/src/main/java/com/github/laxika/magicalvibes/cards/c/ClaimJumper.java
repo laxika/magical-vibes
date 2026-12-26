@@ -4,7 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.condition.OpponentControlsMoreLands;
+import com.github.laxika.magicalvibes.model.amount.PermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
@@ -22,15 +23,15 @@ public class ClaimJumper extends Card {
     public ClaimJumper() {
         SearchLibraryEffect searchPlains = new SearchLibraryEffect(
                 new CardSubtypePredicate(CardSubtype.PLAINS), LibrarySearchDestination.BATTLEFIELD_TAPPED).withoutShuffle();
-        ConditionalEffect moreLands = new ConditionalEffect(new OpponentControlsMoreLands(),
+        ConditionalEffect moreLands = new ConditionalEffect(Conditions.anOpponentHasMore(PermanentCount.landsYouControl()),
                 new MayEffect(searchPlains, "Search your library for another Plains card?"));
-        ConditionalEffect moreLandsAfterDecline = new ConditionalEffect(new OpponentControlsMoreLands(),
+        ConditionalEffect moreLandsAfterDecline = new ConditionalEffect(Conditions.anOpponentHasMore(PermanentCount.landsYouControl()),
                 new MayEffect(
                         SequenceEffect.of(searchPlains, new ShuffleLibraryEffect(false)),
                         "Search your library for another Plains card?"));
 
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                TriggerOptions.DEFAULT.withInterveningIf(new OpponentControlsMoreLands()),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.anOpponentHasMore(PermanentCount.landsYouControl())),
                 new MayEffect(
                         SequenceEffect.of(searchPlains, moreLands, new ShuffleLibraryEffect(false)),
                         "Search your library for a Plains card?",

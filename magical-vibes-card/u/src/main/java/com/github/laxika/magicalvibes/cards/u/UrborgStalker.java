@@ -3,7 +3,8 @@ package com.github.laxika.magicalvibes.cards.u;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.condition.ActivePlayerControlsPermanent;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
+import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -27,9 +28,9 @@ public class UrborgStalker extends Card {
     public UrborgStalker() {
         addTrigger(Triggers.upkeep(ActivePlayer.ANY),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new ActivePlayerControlsPermanent(new PermanentAllOfPredicate(List.of(
+                        Conditions.activePlayer(new ControlsPermanent(new PermanentAllOfPredicate(List.of(
                                 new PermanentNotPredicate(new PermanentColorInPredicate(Set.of(CardColor.BLACK))),
-                                new PermanentNotPredicate(new PermanentIsLandPredicate()))))),
+                                new PermanentNotPredicate(new PermanentIsLandPredicate())))))),
                 DealDamageEffect.to(Subjects.triggeringPlayer(), 1));
     }
 }

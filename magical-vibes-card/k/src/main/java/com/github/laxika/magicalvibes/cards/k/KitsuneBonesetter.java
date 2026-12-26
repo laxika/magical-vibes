@@ -4,7 +4,9 @@ import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControllerHasMoreCardsInHandThanEachOpponent;
+import com.github.laxika.magicalvibes.model.amount.CardsInHand;
+import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
@@ -21,7 +23,7 @@ public class KitsuneBonesetter extends Card {
                         + "Activate only if you have more cards in hand than each opponent.",
                 TargetFilters.creature()
         ).withActivationCondition(
-                new ControllerHasMoreCardsInHandThanEachOpponent(),
+                Conditions.eachOpponentHasLess(new CardsInHand(CountScope.CONTROLLER)),
                 "Activate only if you have more cards in hand than each opponent."));
     }
 }

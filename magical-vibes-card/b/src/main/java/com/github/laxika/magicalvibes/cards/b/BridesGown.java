@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.EquipActivatedAbility;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.AnyPlayerControlsPermanent;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -24,7 +24,7 @@ public class BridesGown extends Card {
     public BridesGown() {
         addStaticEffect(new StaticBoostEffect(2, 0, Subjects.attachedCreature()));
         addStaticEffect(new ConditionalEffect(
-                new AnyPlayerControlsPermanent(new PermanentAllOfPredicate(List.of(
+                Conditions.permanentsOnBattlefieldAtLeast(1, new PermanentAllOfPredicate(List.of(
                         new PermanentHasSubtypePredicate(CardSubtype.EQUIPMENT),
                         new PermanentNamedPredicate("Groom's Finery"),
                         new PermanentAttachedToCreatureControlledBySourceControllerPredicate()))),

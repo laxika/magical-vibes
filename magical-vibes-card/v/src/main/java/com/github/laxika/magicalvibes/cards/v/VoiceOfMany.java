@@ -2,7 +2,9 @@ package com.github.laxika.magicalvibes.cards.v;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.amount.OpponentsWithFewerCreaturesThanController;
+import com.github.laxika.magicalvibes.model.amount.PermanentCount;
+import com.github.laxika.magicalvibes.model.amount.PlayersMeeting;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -14,6 +16,6 @@ public class VoiceOfMany extends Card {
 
     public VoiceOfMany() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new DrawCardEffect(new OpponentsWithFewerCreaturesThanController()));
+                new DrawCardEffect(new PlayersMeeting(Conditions.anOpponentHasLess(PermanentCount.creaturesYouControl()))));
     }
 }

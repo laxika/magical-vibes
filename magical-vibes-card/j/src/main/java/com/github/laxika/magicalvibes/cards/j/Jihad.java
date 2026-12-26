@@ -3,7 +3,9 @@ package com.github.laxika.magicalvibes.cards.j;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.condition.ChosenPlayerControlsPermanent;
+import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
+import com.github.laxika.magicalvibes.model.condition.PlayerMeets;
 import com.github.laxika.magicalvibes.model.effect.ChooseColorOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePlayerOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -37,7 +39,7 @@ public class Jihad extends Card {
         // White creatures get +2/+1 while the chosen player controls a matching nontoken permanent.
         // In the two-player engine, the chosen player is the single opponent.
         addStaticEffect(new ConditionalEffect(
-                new ChosenPlayerControlsPermanent(NONTOKEN_PERMANENT_OF_CHOSEN_COLOR),
+                new PlayerMeets(CountScope.CHOSEN_PLAYER, false, new ControlsPermanent(NONTOKEN_PERMANENT_OF_CHOSEN_COLOR)),
                 new StaticBoostEffect(2, 1, Subjects.allCreatures(),
                         new PermanentColorInPredicate(Set.of(CardColor.WHITE)))));
 

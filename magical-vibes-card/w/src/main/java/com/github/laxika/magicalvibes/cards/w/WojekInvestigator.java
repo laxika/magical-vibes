@@ -2,7 +2,10 @@ package com.github.laxika.magicalvibes.cards.w;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.amount.OpponentsWithMoreCardsInHandThanController;
+import com.github.laxika.magicalvibes.model.amount.CardsInHand;
+import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.PlayersMeeting;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -15,6 +18,6 @@ public class WojekInvestigator extends Card {
 
     public WojekInvestigator() {
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
-                CreateTokenEffect.ofClueToken(new OpponentsWithMoreCardsInHandThanController()));
+                CreateTokenEffect.ofClueToken(new PlayersMeeting(Conditions.anOpponentHasMore(new CardsInHand(CountScope.CONTROLLER)))));
     }
 }

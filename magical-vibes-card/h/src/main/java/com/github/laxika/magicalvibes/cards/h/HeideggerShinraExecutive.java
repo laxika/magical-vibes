@@ -5,8 +5,9 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.amount.OpponentsWithMoreCreaturesThanController;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
+import com.github.laxika.magicalvibes.model.amount.PlayersMeeting;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -25,6 +26,6 @@ public class HeideggerShinraExecutive extends Card {
                 BoostEffect.target(soldiersYouControl, new Fixed(0)));
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                CreateTokenEffect.whiteSoldier(new OpponentsWithMoreCreaturesThanController()));
+                CreateTokenEffect.whiteSoldier(new PlayersMeeting(Conditions.anOpponentHasMore(PermanentCount.creaturesYouControl()))));
     }
 }

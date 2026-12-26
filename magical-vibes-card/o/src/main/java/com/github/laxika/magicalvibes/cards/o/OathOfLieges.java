@@ -4,10 +4,12 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.MayChoicePlayer;
-import com.github.laxika.magicalvibes.model.amount.FixedIfTargetPlayerControlsMoreLands;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.DeclareTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.PlayerControlsMoreLandsThanControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
@@ -24,9 +26,10 @@ public class OathOfLieges extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerControlsMoreLandsThanControllerPredicate(),
                 "Target player must be an opponent who controls more lands than you"
-        )).addTrigger(Triggers.upkeep(ActivePlayer.ANY), new MayEffect(
+        )).addTrigger(Triggers.upkeep(ActivePlayer.ANY), DeclareTargetEffect.of(TargetPredicates.player()),
+                new MayEffect(
                 new SearchLibraryEffect(
-                        new FixedIfTargetPlayerControlsMoreLands(1, 1),
+                        new Fixed(1),
                         CardPredicateUtils.basicLand(),
                         LibrarySearchDestination.BATTLEFIELD,
                         Subjects.activePlayer()),

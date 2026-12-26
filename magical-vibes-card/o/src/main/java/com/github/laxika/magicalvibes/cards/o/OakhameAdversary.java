@@ -4,7 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.OpponentControlsPermanent;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
+import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostEffect;
@@ -18,7 +19,7 @@ public class OakhameAdversary extends Card {
 
     public OakhameAdversary() {
         addStaticEffect(new ConditionalEffect(
-                new OpponentControlsPermanent(new PermanentColorInPredicate(Set.of(CardColor.GREEN))),
+                Conditions.anOpponent(new ControlsPermanent(new PermanentColorInPredicate(Set.of(CardColor.GREEN)))),
                 new ReduceOwnCastCostEffect(new Fixed(2))));
         addTrigger(Triggers.dealsCombatDamageToPlayer(), new DrawCardEffect(1));
     }

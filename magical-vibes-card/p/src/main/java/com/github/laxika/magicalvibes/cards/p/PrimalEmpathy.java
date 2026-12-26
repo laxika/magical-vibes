@@ -5,7 +5,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.ControlsCreatureWithGreatestPower;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -22,7 +23,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class PrimalEmpathy extends Card {
 
     public PrimalEmpathy() {
-        ControlsCreatureWithGreatestPower greatestPower = new ControlsCreatureWithGreatestPower();
+        Condition greatestPower = Conditions.controlsGreatestPower();
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), SequenceEffect.of(
                 new ConditionalEffect(greatestPower, new DrawCardEffect()),
                 new ConditionalEffect(new NotCondition(greatestPower),

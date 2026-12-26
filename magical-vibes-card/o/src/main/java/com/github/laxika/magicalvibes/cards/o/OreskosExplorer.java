@@ -4,7 +4,9 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.amount.OpponentsWithMoreLandsThanController;
+import com.github.laxika.magicalvibes.model.amount.PermanentCount;
+import com.github.laxika.magicalvibes.model.amount.PlayersMeeting;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -21,7 +23,7 @@ public class OreskosExplorer extends Card {
         // number of players who control more lands than you. Reveal those cards, put them into your
         // hand, then shuffle.
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new SearchLibraryEffect(new OpponentsWithMoreLandsThanController(),
+                new SearchLibraryEffect(new PlayersMeeting(Conditions.anOpponentHasMore(PermanentCount.landsYouControl())),
                         new CardSubtypePredicate(CardSubtype.PLAINS), LibrarySearchDestination.HAND));
     }
 }

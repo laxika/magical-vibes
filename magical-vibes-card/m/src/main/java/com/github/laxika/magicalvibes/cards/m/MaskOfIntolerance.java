@@ -3,10 +3,11 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.condition.ActivePlayerControlsPermanent;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.AnyOf;
 import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
+import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -51,8 +52,8 @@ public class MaskOfIntolerance extends Card {
     }
 
     private static Condition controlsLandOfType(CardSubtype subtype) {
-        return new ActivePlayerControlsPermanent(new PermanentAllOfPredicate(List.of(
+        return Conditions.activePlayer(new ControlsPermanent(new PermanentAllOfPredicate(List.of(
                 new PermanentIsLandPredicate(),
-                new PermanentHasSubtypePredicate(subtype))));
+                new PermanentHasSubtypePredicate(subtype)))));
     }
 }

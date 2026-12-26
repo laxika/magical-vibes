@@ -3,7 +3,8 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.OpponentControlsMoreCreatures;
+import com.github.laxika.magicalvibes.model.amount.PermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostEffect;
 
@@ -15,6 +16,6 @@ public class AvatarOfMight extends Card {
         // Avatar of Might costs {6} less to cast if an opponent controls at least four more
         // creatures than you.
         addStaticEffect(new ConditionalEffect(
-                new OpponentControlsMoreCreatures(4), new ReduceOwnCastCostEffect(new Fixed(6))));
+                Conditions.anOpponentHasAtLeastMore(4, PermanentCount.creaturesYouControl()), new ReduceOwnCastCostEffect(new Fixed(6))));
     }
 }

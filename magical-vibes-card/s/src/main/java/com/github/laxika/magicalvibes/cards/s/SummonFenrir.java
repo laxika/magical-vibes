@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.ControlsCreatureWithGreatestPower;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantAdditionalCounterToTriggeringCreatureSpellEffect;
@@ -31,6 +31,6 @@ public class SummonFenrir extends Card {
                                 new Fixed(1)))));
 
         addTrigger(Triggers.chapter(3), new ConditionalEffect(
-                new ControlsCreatureWithGreatestPower(), new DrawCardEffect(1)));
+                Conditions.controlsGreatestPower(), new DrawCardEffect(1)));
     }
 }

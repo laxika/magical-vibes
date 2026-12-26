@@ -6,7 +6,9 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.APlayerHasMoreCardsInHandThanEachOtherPlayer;
+import com.github.laxika.magicalvibes.model.amount.CardsInHand;
+import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BushidoEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
@@ -19,7 +21,7 @@ public class SokenzanRenegade extends Card {
         addTrigger(Triggers.blocks(), TriggerOptions.ONE_OR_MORE, new BushidoEffect(1));
         addTrigger(Triggers.becomesBlocked(), new BushidoEffect(1));
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new APlayerHasMoreCardsInHandThanEachOtherPlayer()),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.onePlayerHasMost(new CardsInHand(CountScope.CONTROLLER))),
                 GainControlOfTargetEffect.of(Subjects.source(), Duration.PERMANENT)
                         .gainedBy(Subjects.matching(Subjects.eachPlayer(), new PlayerHasMostCardsInHandPredicate())));
     }

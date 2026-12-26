@@ -7,9 +7,10 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.amount.PermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
-import com.github.laxika.magicalvibes.model.condition.OpponentControlsMoreLands;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -40,7 +41,8 @@ public class ScholarOfNewHorizons extends Card {
                                 new CardSubtypePredicate(CardSubtype.PLAINS),
                                 LibrarySearchDestination.REVEAL_ONLY, null, false),
                         new ConditionalEffect(
-                                new AllOf(List.of(HappenedThisWay.searched(), new OpponentControlsMoreLands())),
+                                new AllOf(List.of(HappenedThisWay.searched(),
+                                        Conditions.anOpponentHasMore(PermanentCount.landsYouControl()))),
                                 new MayEffect(new PutCardsOntoBattlefieldEffect(Subjects.foundThisWay(), true),
                                         "Put the revealed card onto the battlefield tapped?")),
                         new PutCardsIntoHandEffect(Subjects.foundThisWay()),

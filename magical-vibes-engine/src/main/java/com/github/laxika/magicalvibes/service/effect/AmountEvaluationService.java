@@ -25,6 +25,7 @@ import com.github.laxika.magicalvibes.model.rules.TurnHistory;
 import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.MovedCard;
+import com.github.laxika.magicalvibes.model.condition.PlayerComparison;
 import com.github.laxika.magicalvibes.model.effect.PartyAlwaysFullEffect;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
@@ -167,8 +168,6 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.StartingLifeTotal;
 import com.github.laxika.magicalvibes.model.amount.FixedIfCondition;
 import com.github.laxika.magicalvibes.model.amount.FixedIfAllTargetsControlledByController;
-import com.github.laxika.magicalvibes.model.amount.FixedIfControlMoreCreaturesThanEachOtherPlayer;
-import com.github.laxika.magicalvibes.model.amount.FixedIfTargetPlayerControlsMoreLands;
 import com.github.laxika.magicalvibes.model.amount.ForetoldCardsInExile;
 import com.github.laxika.magicalvibes.model.amount.GraveyardsAtLeast;
 import com.github.laxika.magicalvibes.model.amount.GreatestCreatureCountAmongPlayers;
@@ -235,14 +234,8 @@ import com.github.laxika.magicalvibes.model.amount.OpponentsDealtCombatDamageByS
 import com.github.laxika.magicalvibes.model.amount.CreaturesControllerControlledThatDealtCombatDamageToPlayerThisTurn;
 import com.github.laxika.magicalvibes.model.amount.OpponentsDealtCombatDamageThisTurn;
 import com.github.laxika.magicalvibes.model.amount.PlayersDealtCombatDamageThisTurn;
-import com.github.laxika.magicalvibes.model.amount.OpponentsWithFewerCreaturesThanController;
 import com.github.laxika.magicalvibes.model.amount.OpponentsWhoLostLifeThisTurn;
-import com.github.laxika.magicalvibes.model.amount.OpponentsWithAtLeastTwoMoreLandsThanController;
 import com.github.laxika.magicalvibes.model.amount.OpponentsWithLifeAtMost;
-import com.github.laxika.magicalvibes.model.amount.OpponentsWithLessLifeThanController;
-import com.github.laxika.magicalvibes.model.amount.OpponentsWithMoreCardsInHandThanController;
-import com.github.laxika.magicalvibes.model.amount.OpponentsWithMoreCreaturesThanController;
-import com.github.laxika.magicalvibes.model.amount.OpponentsWithMoreLandsThanController;
 import com.github.laxika.magicalvibes.model.amount.OtherControlledCreaturesSharingCreatureTypeWithTarget;
 import com.github.laxika.magicalvibes.model.amount.OtherAttackersSharingCreatureTypeWithTarget;
 import com.github.laxika.magicalvibes.model.amount.PartySize;
@@ -255,6 +248,7 @@ import com.github.laxika.magicalvibes.model.amount.PermanentsSacrificedThisTurn;
 import com.github.laxika.magicalvibes.model.amount.PermanentTypesAmongCardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.PileGroupingOrGuessCountThisTurn;
 import com.github.laxika.magicalvibes.model.amount.PlayersInGame;
+import com.github.laxika.magicalvibes.model.amount.PlayersMeeting;
 import com.github.laxika.magicalvibes.model.amount.PlayersWhoLostGame;
 import com.github.laxika.magicalvibes.model.amount.PlayersWhoDiscardedThisTurn;
 import com.github.laxika.magicalvibes.model.amount.PlayersWithCardsInHandAtLeast;
@@ -493,12 +487,8 @@ public class AmountEvaluationService {
             case FixedIfCondition a ->
                     conditionEvaluationService.isMet(gameData, a.condition(), conditionContext(gameData, ctx))
                             ? a.amount() : a.otherwise();
-            case FixedIfControlMoreCreaturesThanEachOtherPlayer a ->
-                    controlsMoreCreaturesThanEachOtherPlayer(gameData, ctx) ? a.amount() : a.otherwise();
             case FixedIfAllTargetsControlledByController a ->
                     allTargetsControlledByController(gameData, a, ctx) ? a.amount() : a.otherwise();
-            case FixedIfTargetPlayerControlsMoreLands a ->
-                    targetPlayerControlsMoreLands(gameData, ctx) ? a.amount() : a.otherwise();
             case XValue ignored ->
                     ctx.xValue();
             case TriggeringSpellXValue ignored ->
@@ -592,6 +582,8 @@ public class AmountEvaluationService {
                     countPlayersWithCardsInHandAtLeast(gameData, a, ctx);
             case PlayersInGame ignored ->
                     gameData.orderedPlayerIds.size();
+            case PlayersMeeting counted -> ctx.controllerId() == null ? 0 : countPlayersMeeting(gameData,
+                    counted.comparison(), playersInScope(gameData, counted.comparison().players(), ctx), ctx);
             case PlayerCount count -> ctx.stackEntry() == null || subjectResolutionService == null ? 0
                     : subjectResolutionService.players(gameData, ctx.stackEntry(), null, count.players()).size();
             case PermanentSubjectCount count -> ctx.stackEntry() == null || subjectResolutionService == null ? 0
@@ -854,22 +846,10 @@ public class AmountEvaluationService {
                     greatestOpponentHandSize(gameData, ctx);
             case GreatestOpponentCardsDrawnThisTurn ignored ->
                     greatestOpponentCardsDrawnThisTurn(gameData, ctx);
-            case OpponentsWithAtLeastTwoMoreLandsThanController ignored ->
-                    opponentsWithAtLeastTwoMoreLandsThanController(gameData, ctx);
             case OpponentsWithLifeAtMost thresholdAmount ->
                     opponentsWithLifeAtMost(gameData, thresholdAmount, ctx);
             case OpponentsWithCreaturePowerAtLeast thresholdAmount ->
                     opponentsWithCreaturePowerAtLeast(gameData, thresholdAmount, ctx);
-            case OpponentsWithFewerCreaturesThanController ignored ->
-                    opponentsWithFewerCreaturesThanController(gameData, ctx);
-            case OpponentsWithMoreCreaturesThanController ignored ->
-                    opponentsWithMoreCreaturesThanController(gameData, ctx);
-            case OpponentsWithLessLifeThanController ignored ->
-                    opponentsWithLessLifeThanController(gameData, ctx);
-            case OpponentsWithMoreLandsThanController ignored ->
-                    opponentsWithMoreLandsThanController(gameData, ctx);
-            case OpponentsWithMoreCardsInHandThanController ignored ->
-                    opponentsWithMoreCardsInHandThanController(gameData, ctx);
             case OpponentsAttackedThisTurn ignored ->
                     opponentsAttackedThisTurn(gameData, ctx);
             case CreaturesControllerControlledThatDealtCombatDamageToPlayerThisTurn ignored ->
@@ -3692,49 +3672,6 @@ public class AmountEvaluationService {
         return true;
     }
 
-    private boolean controlsMoreCreaturesThanEachOtherPlayer(GameData gameData, AmountContext ctx) {
-        int controllerCreatures = countCreaturesControlledBy(gameData, ctx.controllerId());
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            if (playerId.equals(ctx.controllerId())) continue;
-            if (countCreaturesControlledBy(gameData, playerId) >= controllerCreatures) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private boolean targetPlayerControlsMoreLands(GameData gameData, AmountContext ctx) {
-        UUID targetId = targetPlayerId(gameData, ctx);
-        if (targetId == null || ctx.controllerId() == null) {
-            return false;
-        }
-        return countLandsControlledBy(gameData, targetId) > countLandsControlledBy(gameData, ctx.controllerId());
-    }
-
-    private int countLandsControlledBy(GameData gameData, UUID playerId) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) return 0;
-        int count = 0;
-        for (Permanent permanent : battlefield) {
-            if (gameQueryService.isLand(gameData, permanent)) {
-                count++;
-            }
-        }
-        return count;
-    }
-
-    private int countCreaturesControlledBy(GameData gameData, UUID playerId) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) return 0;
-        int count = 0;
-            for (Permanent permanent : battlefield) {
-                if (gameQueryService.isCreature(gameData, permanent)) {
-                    count += CreatureCountSupport.creatureCount(gameData, permanent, gameQueryService);
-            }
-        }
-        return count;
-    }
-
     /**
      * Whether {@code permanent} is a creature for an amount that reads creatures or their power and toughness. While
      * the static bonuses are assembled this and the two reads below ask the layered board, because asking for the
@@ -4614,32 +4551,6 @@ public class AmountEvaluationService {
         return total;
     }
 
-    private int opponentsWithMoreCardsInHandThanController(GameData gameData, AmountContext ctx) {
-        if (ctx.controllerId() == null) return 0;
-        int controllerHandSize = gameData.playerHands.getOrDefault(ctx.controllerId(), List.of()).size();
-        int count = 0;
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            if (playerId.equals(ctx.controllerId())) continue;
-            if (gameData.playerHands.getOrDefault(playerId, List.of()).size() > controllerHandSize) {
-                count++;
-            }
-        }
-        return count;
-    }
-
-    private int opponentsWithAtLeastTwoMoreLandsThanController(GameData gameData, AmountContext ctx) {
-        if (ctx.controllerId() == null) return 0;
-        int controllerLandCount = countLandsControlledBy(gameData, ctx.controllerId());
-        int count = 0;
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            if (!playerId.equals(ctx.controllerId())
-                    && countLandsControlledBy(gameData, playerId) >= controllerLandCount + 2) {
-                count++;
-            }
-        }
-        return count;
-    }
-
     private int opponentsWithLifeAtMost(GameData gameData, OpponentsWithLifeAtMost amount,
                                         AmountContext ctx) {
         if (ctx.controllerId() == null) return 0;
@@ -4648,31 +4559,6 @@ public class AmountEvaluationService {
             if (!playerId.equals(ctx.controllerId())
                     && gameData.getLife(playerId) <= (amount.belowHalfStartingLife()
                     ? (gameData.startingLife() - 1) / 2 : amount.threshold())) {
-                count++;
-            }
-        }
-        return count;
-    }
-
-    private int opponentsWithLessLifeThanController(GameData gameData, AmountContext ctx) {
-        if (ctx.controllerId() == null) return 0;
-        int controllerLife = gameData.getLife(ctx.controllerId());
-        int count = 0;
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            if (!playerId.equals(ctx.controllerId()) && gameData.getLife(playerId) < controllerLife) {
-                count++;
-            }
-        }
-        return count;
-    }
-
-    private int opponentsWithMoreLandsThanController(GameData gameData, AmountContext ctx) {
-        if (ctx.controllerId() == null) return 0;
-        int controllerLandCount = countLandsControlledBy(gameData, ctx.controllerId());
-        int count = 0;
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            if (!playerId.equals(ctx.controllerId())
-                    && countLandsControlledBy(gameData, playerId) > controllerLandCount) {
                 count++;
             }
         }
@@ -4690,32 +4576,6 @@ public class AmountEvaluationService {
                     .anyMatch(permanent -> gameQueryService.isCreature(gameData, permanent)
                             && gameQueryService.getEffectivePower(gameData, permanent) >= amount.minPower());
             if (qualifies) count++;
-        }
-        return count;
-    }
-
-    private int opponentsWithMoreCreaturesThanController(GameData gameData, AmountContext ctx) {
-        if (ctx.controllerId() == null) return 0;
-        int controllerCreatureCount = countCreaturesControlledBy(gameData, ctx.controllerId());
-        int count = 0;
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            if (!playerId.equals(ctx.controllerId())
-                    && countCreaturesControlledBy(gameData, playerId) > controllerCreatureCount) {
-                count++;
-            }
-        }
-        return count;
-    }
-
-    private int opponentsWithFewerCreaturesThanController(GameData gameData, AmountContext ctx) {
-        if (ctx.controllerId() == null) return 0;
-        int controllerCreatureCount = countCreaturesControlledBy(gameData, ctx.controllerId());
-        int count = 0;
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            if (!playerId.equals(ctx.controllerId())
-                    && countCreaturesControlledBy(gameData, playerId) < controllerCreatureCount) {
-                count++;
-            }
         }
         return count;
     }
@@ -5104,6 +4964,19 @@ public class AmountEvaluationService {
                 .filter(playerId -> isPlayerInScope(gameData, playerId, scope, ctx)).toList();
     }
 
+    /** How many of {@code players} {@code compared} holds for, their amount compared with that of {@code you}'s controller. */
+    int countPlayersMeeting(GameData gameData, PlayerComparison compared, List<UUID> players, AmountContext you) {
+        int yours = SaturatingMath.add(evaluate(gameData, compared.amount(), you), compared.margin());
+        int meeting = 0;
+        for (UUID playerId : players) {
+            if (compared.comparison().holds(evaluate(gameData, compared.amount(), you.withControllerId(playerId)),
+                    yours)) {
+                meeting++;
+            }
+        }
+        return meeting;
+    }
+
     private boolean isPlayerInScope(GameData gameData, UUID playerId, CountScope scope, AmountContext ctx) {
         return switch (scope) {
             case CONTROLLER -> playerId.equals(ctx.controllerId());
@@ -5173,9 +5046,11 @@ public class AmountEvaluationService {
         }
         UUID controllerId = gameQueryService.findPermanentController(gameData, targetId);
         if (controllerId == null && ctx.stackEntry() != null) {
-            return ctx.stackEntry().getRemovedPermanentControllers().get(targetId);
+            controllerId = ctx.stackEntry().getRemovedPermanentControllers().get(targetId);
         }
-        return controllerId;
+        return controllerId != null ? controllerId : gameData.stack.stream()
+                .filter(spell -> spell.isIdentifiedBy(targetId)).map(StackEntry::getControllerId)
+                .findFirst().orElse(null);
     }
 
     /**

@@ -6,10 +6,12 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.amount.PlayersInGame;
+import com.github.laxika.magicalvibes.model.amount.PlayersMeeting;
 import com.github.laxika.magicalvibes.model.amount.Sum;
-import com.github.laxika.magicalvibes.model.amount.OpponentsWithFewerCreaturesThanController;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
@@ -33,6 +35,6 @@ public class BirthOfTheImperium extends Card {
                 1, new PermanentIsCreaturePredicate(), Subjects.eachOpponent()));
 
         addTrigger(Triggers.chapter(3), new DrawCardEffect(
-                new Scaled(new OpponentsWithFewerCreaturesThanController(), 2)));
+                new Scaled(new PlayersMeeting(Conditions.anOpponentHasLess(PermanentCount.creaturesYouControl())), 2)));
     }
 }

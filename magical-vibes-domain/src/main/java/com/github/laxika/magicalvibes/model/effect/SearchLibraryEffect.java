@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.SearchLimits.Together;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.amount.FixedIfTargetPlayerControlsMoreLands;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardCouldEnchantPredicate;
@@ -268,10 +267,7 @@ public record SearchLibraryEffect(
         if (readsTargetPermanent(filter)) {
             return TargetSpec.benign(TargetPredicates.permanent());
         }
-        // Tithe: count scales off whether the targeted opponent controls more lands.
-        return count instanceof FixedIfTargetPlayerControlsMoreLands
-                ? TargetSpec.benign(TargetPredicates.player())
-                : TargetSpec.NONE;
+        return TargetSpec.NONE;
     }
 
     /** Whether a part of {@code filter} is about the permanents a target subject names. */

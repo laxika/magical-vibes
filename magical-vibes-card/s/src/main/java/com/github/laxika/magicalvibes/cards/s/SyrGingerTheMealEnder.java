@@ -6,7 +6,8 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.XValue;
-import com.github.laxika.magicalvibes.model.condition.OpponentControlsPermanent;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
+import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -28,7 +29,7 @@ public class SyrGingerTheMealEnder extends Card {
 
     public SyrGingerTheMealEnder() {
         addStaticEffect(new ConditionalEffect(
-                new OpponentControlsPermanent(new PermanentIsPlaneswalkerPredicate()),
+                Conditions.anOpponent(new ControlsPermanent(new PermanentIsPlaneswalkerPredicate())),
                 new GrantKeywordEffect(Set.of(Keyword.TRAMPLE, Keyword.HEXPROOF, Keyword.HASTE), Subjects.source())));
 
         addTrigger(Triggers.dies(Triggers.ARTIFACT, ObjectRelation.ANOTHER_YOU_CONTROL),

@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.AnyPlayerControlsPermanent;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TargetingRestrictionEffect;
@@ -25,6 +25,6 @@ public class KnightOfGrace extends Card {
         addStaticEffect(TargetingRestrictionEffect.hexproofFromColors(Set.of(CardColor.BLACK)));
 
         // +1/+0 as long as any player controls a black permanent
-        addStaticEffect(new ConditionalEffect(new AnyPlayerControlsPermanent(new PermanentColorInPredicate(Set.of(CardColor.BLACK))), new StaticBoostEffect(1, 0, Subjects.source())));
+        addStaticEffect(new ConditionalEffect(Conditions.permanentsOnBattlefieldAtLeast(1, new PermanentColorInPredicate(Set.of(CardColor.BLACK))), new StaticBoostEffect(1, 0, Subjects.source())));
     }
 }

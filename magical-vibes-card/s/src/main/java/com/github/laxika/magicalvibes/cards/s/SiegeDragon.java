@@ -4,8 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.DefendingPlayerControlsPermanent;
-import com.github.laxika.magicalvibes.model.condition.NotCondition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -37,8 +36,7 @@ public class SiegeDragon extends Card {
         // to each creature without flying that player controls.
         addTrigger(Triggers.attacks(),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new NotCondition(new DefendingPlayerControlsPermanent(
-                                new PermanentHasSubtypePredicate(CardSubtype.WALL)))),
+                        Conditions.defendingPlayer(Conditions.controlsAtMost(0, new PermanentHasSubtypePredicate(CardSubtype.WALL)))),
                 DealDamageEffect.toEach(
                         Subjects.controlledBy(Subjects.eachPlayer(),
                                 new PermanentAllOfPredicate(List.of(

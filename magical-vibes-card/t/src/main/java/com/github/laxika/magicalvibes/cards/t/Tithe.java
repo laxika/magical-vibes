@@ -4,8 +4,12 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.amount.FixedIfTargetPlayerControlsMoreLands;
+import com.github.laxika.magicalvibes.model.amount.FixedIfCondition;
+import com.github.laxika.magicalvibes.model.amount.PermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
+import com.github.laxika.magicalvibes.model.effect.DeclareTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
@@ -21,9 +25,11 @@ public class Tithe extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
-        )).addSpellEffect(new SearchLibraryEffect(
-                new FixedIfTargetPlayerControlsMoreLands(2, 1),
-                new CardSubtypePredicate(CardSubtype.PLAINS),
-                LibrarySearchDestination.HAND));
+        )).addSpellEffect(DeclareTargetEffect.of(TargetPredicates.player()))
+                .addSpellEffect(new SearchLibraryEffect(
+                        new FixedIfCondition(Conditions.targetPlayerHasMore(
+                                PermanentCount.landsYouControl()), 2, 1),
+                        new CardSubtypePredicate(CardSubtype.PLAINS),
+                        LibrarySearchDestination.HAND));
     }
 }

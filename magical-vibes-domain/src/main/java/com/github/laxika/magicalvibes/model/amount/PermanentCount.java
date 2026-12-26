@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model.amount;
 
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
 /**
@@ -20,6 +22,16 @@ public record PermanentCount(PermanentPredicate filter, CountScope scope,
 
     public PermanentCount(PermanentPredicate filter, CountScope scope) {
         this(filter, scope, false);
+    }
+
+    /** "The number of lands you control". */
+    public static PermanentCount landsYouControl() {
+        return new PermanentCount(new PermanentIsLandPredicate(), CountScope.CONTROLLER);
+    }
+
+    /** "The number of creatures you control". */
+    public static PermanentCount creaturesYouControl() {
+        return new PermanentCount(new PermanentIsCreaturePredicate(), CountScope.CONTROLLER);
     }
 
     /** The creatures matching {@code filter} you attacked with. */

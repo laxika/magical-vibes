@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
-import com.github.laxika.magicalvibes.model.condition.AnyPlayerControlsPermanent;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -30,8 +29,7 @@ public class TidalInfluence extends Card {
 
     public TidalInfluence() {
         // Cast this spell only if no permanents named Tidal Influence are on the battlefield.
-        setCastCondition(new NotCondition(new AnyPlayerControlsPermanent(
-                new PermanentNamedPredicate("Tidal Influence"))));
+        setCastCondition(Conditions.permanentsOnBattlefieldAtMost(0, new PermanentNamedPredicate("Tidal Influence")));
         addStaticEffect(new EnterWithCountersEffect(CounterType.TIDE, new Fixed(1)));
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), PutCountersEffect.onSelf(CounterType.TIDE));
 

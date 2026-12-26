@@ -4,7 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.condition.OpponentControlsMoreCreatures;
+import com.github.laxika.magicalvibes.model.amount.PermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
@@ -22,6 +23,6 @@ public class PulseOfTheTangle extends Card {
 
         // Then if an opponent controls more creatures than you, return Pulse of the Tangle to its owner's hand.
         addSpellEffect(new ConditionalEffect(
-                new OpponentControlsMoreCreatures(1), ReturnToHandEffect.selfSpell()));
+                Conditions.anOpponentHasMore(PermanentCount.creaturesYouControl()), ReturnToHandEffect.selfSpell()));
     }
 }

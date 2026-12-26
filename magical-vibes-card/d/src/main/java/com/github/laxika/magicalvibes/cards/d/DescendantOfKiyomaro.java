@@ -3,7 +3,10 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.condition.ControllerHasMoreCardsInHandThanEachOpponent;
+import com.github.laxika.magicalvibes.model.amount.CardsInHand;
+import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
@@ -15,8 +18,8 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class DescendantOfKiyomaro extends Card {
 
     public DescendantOfKiyomaro() {
-        ControllerHasMoreCardsInHandThanEachOpponent condition =
-                new ControllerHasMoreCardsInHandThanEachOpponent();
+        Condition condition =
+                Conditions.eachOpponentHasLess(new CardsInHand(CountScope.CONTROLLER));
         addStaticEffect(new ConditionalEffect(condition,
                 new StaticBoostEffect(1, 2, Subjects.source())));
         addStaticEffect(new ConditionalEffect(condition,

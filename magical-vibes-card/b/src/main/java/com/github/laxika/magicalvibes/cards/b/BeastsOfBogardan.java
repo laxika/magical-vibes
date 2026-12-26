@@ -3,7 +3,8 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.condition.OpponentControlsPermanent;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
+import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
@@ -24,9 +25,9 @@ public class BeastsOfBogardan extends Card {
         addStaticEffect(new ProtectionFromColorsEffect(Set.of(CardColor.RED)));
 
         addStaticEffect(new ConditionalEffect(
-                new OpponentControlsPermanent(new PermanentAllOfPredicate(List.of(
+                Conditions.anOpponent(new ControlsPermanent(new PermanentAllOfPredicate(List.of(
                         new PermanentColorInPredicate(Set.of(CardColor.WHITE)),
-                        new PermanentNotPredicate(new PermanentIsTokenPredicate())))),
+                        new PermanentNotPredicate(new PermanentIsTokenPredicate()))))),
                 new StaticBoostEffect(1, 1, Subjects.source())));
     }
 }

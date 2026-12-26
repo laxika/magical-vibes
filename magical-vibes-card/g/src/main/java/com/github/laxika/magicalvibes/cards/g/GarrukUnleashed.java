@@ -10,7 +10,8 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.condition.OpponentControlsMoreCreatures;
+import com.github.laxika.magicalvibes.model.amount.PermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateEmblemEffect;
@@ -55,7 +56,7 @@ public class GarrukUnleashed extends Card {
                         new CreateTokenEffect("Beast", 3, 3,
                                 CardColor.GREEN, List.of(CardSubtype.BEAST), Set.of(), Set.of()),
                         new ConditionalEffect(
-                                new OpponentControlsMoreCreatures(1),
+                                Conditions.anOpponentHasMore(PermanentCount.creaturesYouControl()),
                                 PutCountersEffect.onEach(CounterType.LOYALTY, 1, new PermanentIsSourceCardPredicate()))
                 ),
                 "−2: Create a 3/3 green Beast creature token. Then if an opponent controls more creatures than you, put a loyalty counter on Garruk."

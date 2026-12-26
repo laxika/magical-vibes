@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.OpponentControlsNoPermanent;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
@@ -25,9 +25,9 @@ public class HagraMauling extends Card {
         setModalDoubleFaced(true);
 
         addStaticEffect(new ConditionalEffect(
-                new OpponentControlsNoPermanent(new PermanentAllOfPredicate(List.of(
+                Conditions.anOpponent(Conditions.controlsAtMost(0, new PermanentAllOfPredicate(List.of(
                         new PermanentIsLandPredicate(),
-                        new PermanentHasSupertypePredicate(CardSupertype.BASIC)))),
+                        new PermanentHasSupertypePredicate(CardSupertype.BASIC))))),
                 new ReduceOwnCastCostEffect(new Fixed(1))));
 
         addSpellEffect(new ChooseOneEffect(List.of(

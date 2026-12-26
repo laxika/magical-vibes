@@ -5,8 +5,9 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
+import com.github.laxika.magicalvibes.model.amount.PermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.OpponentControlsMoreLands;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -25,10 +26,10 @@ public class StoicFarmer extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 SequenceEffect.of(
                         new ConditionalEffect(
-                                new OpponentControlsMoreLands(),
+                                Conditions.anOpponentHasMore(PermanentCount.landsYouControl()),
                                 new SearchLibraryEffect(plainsFilter(), LibrarySearchDestination.BATTLEFIELD_TAPPED)),
                         new ConditionalEffect(
-                                new NotCondition(new OpponentControlsMoreLands()),
+                                new NotCondition(Conditions.anOpponentHasMore(PermanentCount.landsYouControl())),
                                 new SearchLibraryEffect(plainsFilter(), LibrarySearchDestination.HAND))));
     }
 

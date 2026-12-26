@@ -4,7 +4,9 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.amount.OpponentsWithAtLeastTwoMoreLandsThanController;
+import com.github.laxika.magicalvibes.model.amount.PermanentCount;
+import com.github.laxika.magicalvibes.model.amount.PlayersMeeting;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfCost;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
@@ -22,7 +24,7 @@ public class SurveyorsScope extends Card {
                 List.of(
                         new ExileSelfCost(),
                         new SearchLibraryEffect(
-                                new OpponentsWithAtLeastTwoMoreLandsThanController(),
+                                new PlayersMeeting(Conditions.anOpponentHasAtLeastMore(2, PermanentCount.landsYouControl())),
                                 CardPredicateUtils.basicLand(),
                                 LibrarySearchDestination.BATTLEFIELD
                         )

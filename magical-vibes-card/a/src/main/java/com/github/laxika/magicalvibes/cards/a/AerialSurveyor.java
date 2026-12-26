@@ -6,7 +6,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.condition.DefendingPlayerControlsMoreLandsThanController;
+import com.github.laxika.magicalvibes.model.amount.PermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CrewCost;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
@@ -24,7 +25,7 @@ public class AerialSurveyor extends Card {
 
     public AerialSurveyor() {
         addTrigger(Triggers.attacks(),
-                TriggerOptions.DEFAULT.withInterveningIf(new DefendingPlayerControlsMoreLandsThanController()),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.defendingPlayerHasMore(PermanentCount.landsYouControl())),
                 new SearchLibraryEffect(new CardAllOfPredicate(List.of(
                         new CardSupertypePredicate(CardSupertype.BASIC),
                         new CardSubtypePredicate(CardSubtype.PLAINS))),

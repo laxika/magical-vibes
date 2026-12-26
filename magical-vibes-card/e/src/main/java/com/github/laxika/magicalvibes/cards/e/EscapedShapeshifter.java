@@ -4,7 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.OpponentControlsPermanent;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
+import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
@@ -33,13 +34,12 @@ public class EscapedShapeshifter extends Card {
     public EscapedShapeshifter() {
         for (Keyword keyword : List.of(Keyword.FLYING, Keyword.FIRST_STRIKE, Keyword.TRAMPLE)) {
             addStaticEffect(new ConditionalEffect(
-                    new OpponentControlsPermanent(otherCreatureMatching(new PermanentHasKeywordPredicate(keyword))),
+                    Conditions.anOpponent(new ControlsPermanent(otherCreatureMatching(new PermanentHasKeywordPredicate(keyword)))),
                     new GrantKeywordEffect(keyword, Subjects.source())));
         }
         for (CardColor color : CardColor.values()) {
             addStaticEffect(new ConditionalEffect(
-                    new OpponentControlsPermanent(
-                            otherCreatureMatching(new PermanentHasProtectionFromColorPredicate(color))),
+                    Conditions.anOpponent(new ControlsPermanent(otherCreatureMatching(new PermanentHasProtectionFromColorPredicate(color)))),
                     new ProtectionFromColorsEffect(Set.of(color))));
         }
     }

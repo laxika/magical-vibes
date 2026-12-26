@@ -7,8 +7,8 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.condition.AllConditions;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
-import com.github.laxika.magicalvibes.model.condition.OpponentControlsPermanent;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
 import java.util.List;
@@ -20,7 +20,7 @@ public class DeepwoodLegate extends Card {
         addCastingOption(new AlternateHandCast(
                 List.of(),
                 new AllConditions(List.of(
-                        new OpponentControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.FOREST)),
+                        Conditions.anOpponent(new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.FOREST))),
                         new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.SWAMP)))),
                 false));
         addActivatedAbility(new ActivatedAbility(

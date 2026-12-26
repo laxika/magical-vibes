@@ -63,7 +63,7 @@ public record AmountComparison(DynamicAmount amount, Comparison comparison, Dyna
     }
 
     /** What an amount counts, for the game log: {@code ControllerLifeTotal} is "life total". */
-    private static String words(DynamicAmount amount) {
+    static String words(DynamicAmount amount) {
         return amount instanceof Fixed fixed ? String.valueOf(fixed.value())
                 : amount.getClass().getSimpleName().replaceFirst("^Controller", "")
                 .replaceAll("(?<=[a-z])(?=[A-Z])|(?<=^X)(?=V)", " ").toLowerCase();

@@ -3,7 +3,8 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
-import com.github.laxika.magicalvibes.model.condition.OpponentControlsPermanent;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
+import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -20,9 +21,9 @@ public class SkyshroudElite extends Card {
 
     public SkyshroudElite() {
         addStaticEffect(new ConditionalEffect(
-                new OpponentControlsPermanent(new PermanentAllOfPredicate(List.of(
+                Conditions.anOpponent(new ControlsPermanent(new PermanentAllOfPredicate(List.of(
                         new PermanentIsLandPredicate(),
-                        new PermanentNotPredicate(new PermanentHasSupertypePredicate(CardSupertype.BASIC))))),
+                        new PermanentNotPredicate(new PermanentHasSupertypePredicate(CardSupertype.BASIC)))))),
                 new StaticBoostEffect(1, 2, Subjects.source())));
     }
 }

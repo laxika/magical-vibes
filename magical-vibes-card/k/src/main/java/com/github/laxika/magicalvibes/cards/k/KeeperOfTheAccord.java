@@ -6,8 +6,8 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.condition.TargetPlayerControlsMoreCreaturesThanController;
-import com.github.laxika.magicalvibes.model.condition.TargetPlayerControlsMoreLandsThanController;
+import com.github.laxika.magicalvibes.model.amount.PermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
@@ -31,12 +31,12 @@ public class KeeperOfTheAccord extends Card {
 
     public KeeperOfTheAccord() {
         addTrigger(Triggers.endStep(ActivePlayer.OPPONENT),
-                TriggerOptions.DEFAULT.withInterveningIf(new TargetPlayerControlsMoreCreaturesThanController()),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.targetPlayerHasMore(PermanentCount.creaturesYouControl())),
                 new CreateTokenEffect("Soldier", 1, 1, CardColor.WHITE,
                         List.of(CardSubtype.SOLDIER), Set.of(), Set.of()));
 
         addTrigger(Triggers.endStep(ActivePlayer.OPPONENT),
-                TriggerOptions.DEFAULT.withInterveningIf(new TargetPlayerControlsMoreLandsThanController()),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.targetPlayerHasMore(PermanentCount.landsYouControl())),
                 new MayEffect(
                         new SearchLibraryEffect(new CardAllOfPredicate(List.of(
                                 new CardSupertypePredicate(CardSupertype.BASIC),

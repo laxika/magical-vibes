@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.OpponentControlsNoPermanent;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -23,7 +23,7 @@ public class RanklePitilessTrickster extends Card {
 
     public RanklePitilessTrickster() {
         addStaticEffect(new ConditionalEffect(
-                new OpponentControlsNoPermanent(new PermanentIsCreaturePredicate()),
+                Conditions.anOpponent(Conditions.controlsAtMost(0, new PermanentIsCreaturePredicate())),
                 new GrantKeywordEffect(Set.of(Keyword.HASTE, Keyword.LIFELINK), Subjects.source())));
 
         addTrigger(Triggers.enters(ObjectRelation.THIS), UnlessPaysEffect.youMayPayLife(1, SequenceEffect.of(
