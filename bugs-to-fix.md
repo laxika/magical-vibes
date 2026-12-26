@@ -219,15 +219,14 @@ determinization, so the search plays around a card its player can't see. **Fix.*
 
 ---
 
-## 699. A player can't promise a gift, and a cast begun step by step offers the targets of one nobody promised
+## 699. A player can't promise a gift
 
 **Found:** 2026-12-25, step-by-step casts from hand (R103); seen on Sazacap's Brew (BLB 151).
 
 Promising a gift is an additional cost chosen as the spell is cast (CR 702.174a, 601.2b). The cast session has no step for it and
 `CastAnnouncer` reads no gift, so neither a player at the client nor the AI can promise one; only a request that names it up front can (tests).
-The target step still asks for the target group that exists only "if the gift was promised" (`targetWhenGiftPromised`): choosing a target there
-makes the cast fail ("Must target between 1 and 1 targets"), choosing none works. About 50 cards name a gift. **Fix.** A gift step (which
-opponent, or none) before the targets, and the group left out when none was promised.
+About 50 cards name a gift. The targets that exist only "if the gift was promised" (`targetWhenGiftPromised`) are no longer asked for when it
+wasn't. **Fix.** A gift step (which opponent, or none) before the targets.
 
 ---
 
@@ -298,3 +297,23 @@ All registered cards and faces were scanned (two or more target groups, no flag)
 "another target" declared by the group that says it) would make a new card right without its author thinking of it, but
 every card that says "another", "other" or "second" must then declare it. No official ruling on one of these cards says
 otherwise; the rulings of Vivien, Jeskai Revelation, Rush of Ice, Hungry Flames and Huntmaster were read.
+
+---
+
+## 703. An untapped land with two or more basic land types counts as that many mana
+
+**Found:** 2026-12-25, refactors entry 103, in AI-against-AI games. Not caused by it: main has it.
+
+**Problem.** CR 305.6: a land has the ability "{T}: Add [mana symbol]" for each basic land type it has. Each needs the
+land tapped, so one untapped land makes one mana. `PotentialManaService.addIntrinsicBasicLandManaToVirtualPool` adds one
+mana for each type and doesn't record the overcount (`addTwistedManaToVirtualPool` and
+`addActivatedManaAbilitiesToVirtualPool` do, with `addFlexibleOvercount`). Measured with `getPotentialManaTotal`: one
+untapped Tundra counts 2, one Swamp beside Dryad of the Ilysian Grove counts 5.
+
+So with lands like Tundra or Watery Grave, Prismatic Omen or Dryad of the Ilysian Grove, a spell is offered as castable that
+the player can't pay for, X and kicker bounds are too high, and the AI begins casts it must give up. Nothing is cast for
+too little: the payment itself (CR 601.2h) taps the real lands.
+
+**Direction.** `addFlexibleOvercount(colors.size() - 1)` there, and the creature overcount for a land that is a creature.
+The method's three callers all profit. Test with a dual land in `PotentialPlayabilityTest`, whose
+`dualLandCountsOnce` uses a land without basic land types.
