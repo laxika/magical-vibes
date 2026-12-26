@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.o.ObeliskOfEsper;
+import com.github.laxika.magicalvibes.cards.f.FenHauler;
 import com.github.laxika.magicalvibes.cards.c.CloseEncounter;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.condition.ControlledCommanderAsCast;
@@ -708,6 +710,47 @@ class MediumAiDecisionEngineTest {
         card.setPower(2);
         card.setToughness(2);
         return card;
+    }
+
+    @Test
+    @CardUsed({FenHauler.class, ObeliskOfEsper.class, Swamp.class})
+    @DisplayName("Medium AI does not begin an improvise spell only an artifact tapped both for mana and for improvise could pay for")
+    void skipsImproviseThatCountsAnArtifactTwice() {
+        giveAiPriority();
+        giveAiSwamps(5);
+        Permanent obelisk = harness.addToBattlefieldAndReturn(aiPlayer, new ObeliskOfEsper());
+        FenHauler hauler = new FenHauler();
+        harness.setHand(aiPlayer, List.of(hauler));
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(aiPlayer.getId())).containsExactly(hauler);
+        assertThat(obelisk.isTapped()).isFalse();
+        assertThat(gd.playerBattlefields.get(aiPlayer.getId())).noneMatch(Permanent::isTapped);
+    }
+
+    @Test
+    @CardUsed({FenHauler.class, ObeliskOfEsper.class, Swamp.class})
+    @DisplayName("Medium AI casts an improvise spell its lands and one mana artifact can pay for")
+    void castsImproviseWithAnArtifactThatMakesMana() {
+        giveAiPriority();
+        giveAiSwamps(6);
+        harness.addToBattlefield(aiPlayer, new ObeliskOfEsper());
+        FenHauler hauler = new FenHauler();
+        harness.setHand(aiPlayer, List.of(hauler));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(hauler));
+        assertThat(gd.playerBattlefields.get(aiPlayer.getId())).allMatch(Permanent::isTapped);
     }
 
     @Test

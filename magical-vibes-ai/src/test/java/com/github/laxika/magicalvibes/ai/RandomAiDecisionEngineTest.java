@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.o.ObeliskOfEsper;
+import com.github.laxika.magicalvibes.cards.f.FenHauler;
 import com.github.laxika.magicalvibes.cards.g.GraftedGrowth;
 import com.github.laxika.magicalvibes.cards.d.DrownInDreams;
 import com.github.laxika.magicalvibes.cards.d.DoomsdayConfluence;
@@ -1536,6 +1538,63 @@ class RandomAiDecisionEngineTest {
         assertThat(gameData.stack.getFirst().getCard()).isSameAs(digThroughTime);
         assertThat(gameData.playerGraveyards.get(aiPlayer.getId())).hasSize(4);
         assertThat(gameData.getPlayerExiledCards(aiPlayer.getId())).hasSize(4);
+    }
+
+    @Test
+    @CardUsed({FenHauler.class, ObeliskOfEsper.class, Swamp.class})
+    @DisplayName("Random AI does not begin an improvise spell only an artifact tapped both for mana and for improvise could pay for")
+    void skipsImproviseThatCountsAnArtifactTwice() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        for (int i = 0; i < 5; i++) {
+            harness.addToBattlefield(aiPlayer, new Swamp());
+        }
+        Permanent obelisk = harness.addToBattlefieldAndReturn(aiPlayer, new ObeliskOfEsper());
+        FenHauler hauler = new FenHauler();
+        harness.setHand(aiPlayer, List.of(hauler));
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.stack).isEmpty();
+        assertThat(gameData.playerHands.get(aiPlayer.getId())).containsExactly(hauler);
+        assertThat(obelisk.isTapped()).isFalse();
+        assertThat(gameData.playerBattlefields.get(aiPlayer.getId())).noneMatch(Permanent::isTapped);
+    }
+
+    @Test
+    @CardUsed({FenHauler.class, ObeliskOfEsper.class, Swamp.class})
+    @DisplayName("Random AI casts an improvise spell its lands and one mana artifact can pay for")
+    void castsImproviseWithAnArtifactThatMakesMana() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        for (int i = 0; i < 6; i++) {
+            harness.addToBattlefield(aiPlayer, new Swamp());
+        }
+        harness.addToBattlefield(aiPlayer, new ObeliskOfEsper());
+        FenHauler hauler = new FenHauler();
+        harness.setHand(aiPlayer, List.of(hauler));
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gameData.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(hauler));
+        assertThat(gameData.playerBattlefields.get(aiPlayer.getId())).allMatch(Permanent::isTapped);
     }
 
     @Test

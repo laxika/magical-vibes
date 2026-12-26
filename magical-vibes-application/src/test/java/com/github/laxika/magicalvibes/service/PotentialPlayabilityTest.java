@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.service;
 
+import java.util.Set;
+import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.InfernalDarkness;
 import com.github.laxika.magicalvibes.cards.w.WanderwineHub;
@@ -94,6 +97,19 @@ class PotentialPlayabilityTest extends BaseCardTest {
         harness.ensurePriority(player1);
 
         assertThat(broadcast().getPotentialManaTotal(gd, player1.getId())).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("The mana of every left out permanent is missing from the potential pool")
+    void leavesOutTheManaOfExcludedPermanents() {
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new Forest());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new Forest());
+        harness.addToBattlefield(player1, new Forest());
+        PotentialManaService potentialMana = harness.getGameActionAvailabilityService().potentialManaService();
+
+        assertThat(potentialMana.buildVirtualManaPoolWithout(gd, player1.getId(), Set.of()).getTotal()).isEqualTo(3);
+        assertThat(potentialMana.buildVirtualManaPoolWithout(gd, player1.getId(),
+                Set.of(first.getId(), second.getId())).getTotal()).isEqualTo(1);
     }
 
     @Test

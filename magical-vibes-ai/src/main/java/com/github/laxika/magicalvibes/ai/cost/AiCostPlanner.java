@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
+import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -33,19 +34,23 @@ import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.TapAnyNumberOfPermanentsCost;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
+import com.github.laxika.magicalvibes.service.cast.ConvokePaymentSupport;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.service.spell.CastCosts;
 import com.github.laxika.magicalvibes.service.spell.CostCandidates;
 import com.github.laxika.magicalvibes.service.spell.StoppedCastQuestion;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -79,6 +84,9 @@ import java.util.stream.Stream;
  * Stateless and deterministic: ties keep the order the engine offers the candidates in.
  */
 public final class AiCostPlanner {
+
+    /** How many sets of permanents to tap {@link #tapsBesideMana} tries at most. */
+    private static final int MOST_TAP_SETS = 64;
 
     private final GameQueryService gameQueryService;
     private final CastingCostService castingCostService;
@@ -205,8 +213,9 @@ public final class AiCostPlanner {
 
     /**
      * The permanents tapped for the convoke or improvise {@code asked} asks: the fewest it names itself. That count
-     * includes mana the AI doesn't know how to make (a mana ability that removes a counter, or costs mana), so when its
-     * mana sources can't pay the rest, more of those {@code choice} offers until they can.
+     * includes mana the AI doesn't know how to make (a mana ability that removes a counter, or costs mana), and
+     * the mana of the permanents it names, so when its mana sources can't pay the rest, more of those {@code choice}
+     * offers until they can, or else others that can ({@link #tapsBesideMana}).
      */
     private List<UUID> convoke(GameData gameData, UUID playerId, Card spell,
                                PendingInteraction.MultiPermanentChoice choice,
@@ -234,7 +243,114 @@ public final class AiCostPlanner {
                 return List.copyOf(tapped);
             }
         }
-        return asked.fewest();
+        Map<UUID, Set<ManaColor>> helpers = convokeHelpers(gameData, playerId, asked.keywords());
+        helpers.keySet().retainAll(choice.validIds());
+        List<UUID> others = tapsBesideMana(gameData, playerId, spell, new ManaCost(asked.totalCost()),
+                asked.additionalGeneric(), helpers);
+        return others == null || others.size() < asked.minimum() || others.size() > choice.maxCount()
+                ? asked.fewest() : others;
+    }
+
+    /**
+     * Whether {@code playerId}'s cast of {@code spell} from {@code zone}, which they can't pay with mana alone, only
+     * seems payable by counting a permanent twice: tapped for the spell's convoke or improvise and for its own mana
+     * (CR 702.51a, 702.126a). {@code cost}, without an {X}, and {@code additionalGeneric} more generic mana are the
+     * total cost. False when the spell has neither ability, or something else must be what makes it payable.
+     */
+    public boolean paysOnlyByTappingTwice(GameData gameData, UUID playerId, Card spell, ManaCost cost,
+                                          int additionalGeneric, Zone zone) {
+        Set<Keyword> keywords = Stream.of(Keyword.CONVOKE, Keyword.IMPROVISE)
+                .filter(keyword -> spell.getKeywords().contains(keyword)
+                        || gameQueryService.hasSpellCastingAbilityGrant(gameData, playerId, spell, keyword, zone))
+                .collect(Collectors.toUnmodifiableSet());
+        if (keywords.isEmpty() || spell.isRequiresNoMana()) {
+            return false;
+        }
+        Map<UUID, Set<ManaColor>> helpers = convokeHelpers(gameData, playerId, keywords);
+        ManaPool everySource = manaManager.buildVirtualManaPool(gameData, playerId);
+        return !paysWithTaps(gameData, playerId, spell, cost, additionalGeneric, everySource, List.of())
+                && paysWithTaps(gameData, playerId, spell, cost, additionalGeneric, everySource, helpers.values())
+                && tapsBesideMana(gameData, playerId, spell, cost, additionalGeneric, helpers) == null;
+    }
+
+    /**
+     * The permanents {@code playerId} may tap for {@code keywords}, each with the colors it may pay beside generic
+     * mana: creatures for convoke (CR 702.51a), artifacts for improvise (CR 702.126a).
+     */
+    private Map<UUID, Set<ManaColor>> convokeHelpers(GameData gameData, UUID playerId, Set<Keyword> keywords) {
+        Map<UUID, Set<ManaColor>> helpers = new LinkedHashMap<>();
+        for (Permanent permanent : gameData.playerBattlefields.getOrDefault(playerId, List.of())) {
+            List<Set<ManaColor>> asCreature = keywords.contains(Keyword.CONVOKE)
+                    ? castingCostService.convokeColors(gameData, List.of(permanent)) : List.of();
+            if (!asCreature.isEmpty()) {
+                helpers.put(permanent.getId(), asCreature.getFirst());
+            } else if (keywords.contains(Keyword.IMPROVISE) && gameQueryService.isArtifact(gameData, permanent)
+                    && !permanent.isTapped() && !permanent.isTapRestrictedUnlessAttacking()
+                    && !gameQueryService.cantBeChosen(gameData, permanent)) {
+                helpers.put(permanent.getId(), Set.of());
+            }
+        }
+        return helpers;
+    }
+
+    /**
+     * Permanents of {@code helpers} (each with the colors it may pay) that pay {@code cost} and
+     * {@code additionalGeneric} more generic mana together with the mana of {@code playerId}'s other sources, none of
+     * them needless; {@code null} when there are none. Those that make no mana are used first, then as few mana
+     * sources as pay it, alike ones being tried once. After {@value #MOST_TAP_SETS} sets it gives up on finding the
+     * best and names the last one tried.
+     */
+    private List<UUID> tapsBesideMana(GameData gameData, UUID playerId, Card spell, ManaCost cost,
+                                      int additionalGeneric, Map<UUID, Set<ManaColor>> helpers) {
+        int everyMana = manaManager.buildVirtualManaPool(gameData, playerId).getTotal();
+        List<UUID> manaless = new ArrayList<>();
+        Map<List<Object>, List<UUID>> sources = new LinkedHashMap<>();
+        helpers.forEach((id, colors) -> {
+            int otherMana = manaManager.buildVirtualManaPoolWithout(gameData, playerId, Set.of(id)).getTotal();
+            if (otherMana == everyMana) {
+                manaless.add(id);
+            } else {
+                String name = gameQueryService.findPermanentById(gameData, id).getCard().getName();
+                sources.computeIfAbsent(List.of(name, colors, otherMana), alike -> new ArrayList<>()).add(id);
+            }
+        });
+        List<List<UUID>> sets = new ArrayList<>(List.of(manaless));
+        for (List<UUID> alike : sources.values()) {
+            for (List<UUID> set : List.copyOf(sets)) {
+                for (int count = 1; count <= alike.size() && sets.size() < MOST_TAP_SETS; count++) {
+                    sets.add(Stream.concat(set.stream(), alike.stream().limit(count)).toList());
+                }
+            }
+        }
+        sets.sort(Comparator.comparingInt(List::size));
+        List<UUID> found = sets.stream()
+                .filter(set -> paysBesideTaps(gameData, playerId, spell, cost, additionalGeneric, helpers, set))
+                .findFirst().orElse(sets.size() < MOST_TAP_SETS ? null : sets.getLast());
+        if (found == null) {
+            return null;
+        }
+        for (UUID each : found.reversed()) {
+            List<UUID> fewer = found.stream().filter(kept -> !kept.equals(each)).toList();
+            if (paysBesideTaps(gameData, playerId, spell, cost, additionalGeneric, helpers, fewer)) {
+                found = fewer;
+            }
+        }
+        return found;
+    }
+
+    private boolean paysBesideTaps(GameData gameData, UUID playerId, Card spell, ManaCost cost, int additionalGeneric,
+                                   Map<UUID, Set<ManaColor>> helpers, List<UUID> tapped) {
+        return paysWithTaps(gameData, playerId, spell, cost, additionalGeneric,
+                manaManager.buildVirtualManaPoolWithout(gameData, playerId, Set.copyOf(tapped)),
+                tapped.stream().map(helpers::get).toList());
+    }
+
+    /** Whether {@code pool} and permanents paying {@code colors} or generic mana pay the cost of {@code spell}. */
+    private boolean paysWithTaps(GameData gameData, UUID playerId, Card spell, ManaCost cost, int additionalGeneric,
+                                 ManaPool pool, Collection<Set<ManaColor>> colors) {
+        return ConvokePaymentSupport.choose(cost, pool,
+                manaManager.contextFor(gameData, playerId, pool, new ManaPaidFor.Spell(spell)),
+                additionalGeneric, List.copyOf(colors)) != null;
     }
 
     /** Whether {@code playerId}'s other mana sources pay what {@code tapped} leave of the cost {@code asked} names. */

@@ -29,6 +29,7 @@ import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.VirtualManaPool;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
@@ -235,7 +236,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             // Primary score: total value of castable spells
             double spellValue = 0;
             for (Card spell : spells) {
-                if (isSpellCastable(gameData, spell, hypotheticalPool)) {
+                if (isSpellCastableWithHypotheticalPool(gameData, spell, hypotheticalPool)) {
                     spellValue += spellEvaluator.estimateSpellValue(gameData, spell, aiPlayer.getId());
                 }
             }
@@ -1248,6 +1249,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                             gameData, aiPlayer.getId()).stream()
                     .filter(action -> action instanceof SimulationAction.BeginCast cast
                             && !wasGivenUp(gameData, castCard(gameData, cast))
+                            && !paysOnlyByTappingTwice(gameData, cast)
                             || action instanceof SimulationAction.BeginZoneCast zoneCast
                             && !wasGivenUp(gameData, zoneCast.option())
                             || action instanceof SimulationAction.PassPriority)
@@ -1285,6 +1287,12 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         }
 
         return false;
+    }
+
+    /** {@link #paysOnlyByTappingTwice(GameData, Card, Zone, int)} for a cast from the AI's hand or command zone. */
+    private boolean paysOnlyByTappingTwice(GameData gameData, SimulationAction.BeginCast cast) {
+        return cast.handOwnerId() == null && paysOnlyByTappingTwice(gameData, castCard(gameData, cast),
+                cast.commandCardId() != null ? Zone.COMMAND : Zone.HAND, 0);
     }
 
     /** The card {@code cast} casts in the real game. */

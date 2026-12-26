@@ -148,6 +148,12 @@ public class AiManaManager {
         return potentialManaService.buildVirtualManaPool(gameData, aiPlayerId);
     }
 
+    /** As {@link #buildVirtualManaPool}, without the mana of the permanents {@code excludedPermanentIds}. */
+    public VirtualManaPool buildVirtualManaPoolWithout(GameData gameData, UUID playerId,
+                                                       Set<UUID> excludedPermanentIds) {
+        return potentialManaService.buildVirtualManaPoolWithout(gameData, playerId, excludedPermanentIds);
+    }
+
     /**
      * Builds a virtual mana pool from non-creature mana sources only (lands, artifacts, etc.).
      * Used to estimate mana available after an alpha strike where all creatures will be

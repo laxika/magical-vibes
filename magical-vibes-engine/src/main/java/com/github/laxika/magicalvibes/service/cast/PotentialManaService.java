@@ -146,6 +146,17 @@ public class PotentialManaService {
     }
 
     /**
+     * As {@link #buildVirtualManaPool(GameData, UUID)}, leaving out the mana of every permanent of
+     * {@code excludedPermanentIds}: one tapped for convoke or improvise can't be tapped for mana too
+     * (CR 702.51a, 702.126a).
+     */
+    public VirtualManaPool buildVirtualManaPoolWithout(GameData gameData, UUID playerId,
+                                                       Set<UUID> excludedPermanentIds) {
+        return gameQueryService.withQueryScope(gameData, () -> buildVirtualManaPoolInScope(
+                gameData, playerId, excludedPermanentIds, false, null));
+    }
+
+    /**
      * As {@link #buildVirtualManaPool(GameData, UUID, UUID)}, answering the per-source checks from
      * {@code checks}: a caller building several pools over one unchanged game state (one leaving out
      * each {T} ability's source) asks each source's checks once instead of once per pool.
@@ -194,7 +205,7 @@ public class PotentialManaService {
         }
         return gameQueryService.withQueryScope(gameData, () -> {
             SourceChecks checks = new SourceChecks();
-            VirtualManaPool virtual = buildVirtualManaPoolInScope(gameData, playerId, null, specialAction, checks);
+            VirtualManaPool virtual = buildVirtualManaPoolInScope(gameData, playerId, Set.of(), specialAction, checks);
             List<ManaConversion> conversions = new ArrayList<>();
             for (Permanent permanent : List.copyOf(gameData.playerBattlefields.getOrDefault(playerId, List.of()))) {
                 if (!gameQueryService.canActivateManaAbility(gameData, permanent)) {
@@ -431,11 +442,13 @@ public class PotentialManaService {
     private VirtualManaPool buildVirtualManaPool(GameData gameData, UUID playerId, UUID excludedPermanentId,
                                                  boolean specialAction, SourceChecks checks) {
         return gameQueryService.withQueryScope(gameData, () -> buildVirtualManaPoolInScope(
-                gameData, playerId, excludedPermanentId, specialAction, checks));
+                gameData, playerId, excludedPermanentId == null ? Set.of() : Set.of(excludedPermanentId),
+                specialAction, checks));
     }
 
-    private VirtualManaPool buildVirtualManaPoolInScope(GameData gameData, UUID playerId, UUID excludedPermanentId,
-                                                        boolean specialAction, SourceChecks checks) {
+    private VirtualManaPool buildVirtualManaPoolInScope(GameData gameData, UUID playerId,
+                                                        Set<UUID> excludedPermanentIds, boolean specialAction,
+                                                        SourceChecks checks) {
         VirtualManaPool virtual = new VirtualManaPool();
 
         ManaPool current = gameData.playerManaPools.get(playerId);
@@ -446,7 +459,7 @@ public class PotentialManaService {
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
         if (battlefield != null) {
             for (Permanent perm : battlefield) {
-                if (!perm.getId().equals(excludedPermanentId)) {
+                if (!excludedPermanentIds.contains(perm.getId())) {
                     addSourceToVirtualPool(virtual, gameData, playerId, perm, specialAction, checks);
                 }
             }

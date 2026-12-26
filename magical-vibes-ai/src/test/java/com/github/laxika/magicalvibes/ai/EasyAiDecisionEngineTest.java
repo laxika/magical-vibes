@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.cards.o.ObeliskOfEsper;
+import com.github.laxika.magicalvibes.cards.f.FenHauler;
 import com.github.laxika.magicalvibes.cards.t.Tyrranax;
 import com.github.laxika.magicalvibes.cards.f.FistOfSuns;
 import com.github.laxika.magicalvibes.cards.h.HeliodsIntervention;
@@ -1020,6 +1022,47 @@ class EasyAiDecisionEngineTest {
             assertThat(testGd.playerManaPools.get(aiTestPlayer.getId()).getTotal()).isZero();
             assertThat(testGd.playerBattlefields.get(aiTestPlayer.getId()))
                     .allMatch(permanent -> !permanent.isTapped());
+        }
+
+        @Test
+        @CardUsed({FenHauler.class, ObeliskOfEsper.class, Swamp.class})
+        @DisplayName("Easy AI does not begin an improvise spell only an artifact tapped both for mana and for improvise could pay for")
+        void skipsImproviseThatCountsAnArtifactTwice() {
+            giveAiPriority();
+            giveManaSources(Swamp::new, 5);
+            Permanent obelisk = testHarness.addToBattlefieldAndReturn(aiTestPlayer, new ObeliskOfEsper());
+            FenHauler hauler = new FenHauler();
+            testHarness.setHand(aiTestPlayer, List.of(hauler));
+
+            FuzzLogWatcher watcher = FuzzLogWatcher.install();
+            try {
+                easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+                assertThat(watcher.drainFailures()).isEmpty();
+            } finally {
+                watcher.uninstall();
+            }
+
+            assertThat(testGd.stack).isEmpty();
+            assertThat(testGd.playerHands.get(aiTestPlayer.getId())).containsExactly(hauler);
+            assertThat(obelisk.isTapped()).isFalse();
+            assertThat(testGd.playerBattlefields.get(aiTestPlayer.getId())).noneMatch(Permanent::isTapped);
+        }
+
+        @Test
+        @CardUsed({FenHauler.class, ObeliskOfEsper.class, Swamp.class})
+        @DisplayName("Easy AI casts an improvise spell its lands and one mana artifact can pay for")
+        void castsImproviseWithAnArtifactThatMakesMana() {
+            giveAiPriority();
+            giveManaSources(Swamp::new, 6);
+            testHarness.addToBattlefield(aiTestPlayer, new ObeliskOfEsper());
+            FenHauler hauler = new FenHauler();
+            testHarness.setHand(aiTestPlayer, List.of(hauler));
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(hauler));
+            assertThat(testGd.playerBattlefields.get(aiTestPlayer.getId())).allMatch(Permanent::isTapped);
         }
 
         @Test

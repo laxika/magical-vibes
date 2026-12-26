@@ -437,7 +437,8 @@ public abstract class AiDecisionEngine {
             boolean playable = gameData.isCommander(card.getId()) && !wasGivenUp(gameData, card)
                     && gameQueryService.canCastSpellFromZone(gameData, card, Zone.COMMAND, playerId)
                     && actionAvailabilityService.isCardPlayableFrom(gameData, playerId, card, Zone.COMMAND, playerId,
-                            manaManager.buildVirtualManaPool(gameData, playerId), 0);
+                            manaManager.buildVirtualManaPool(gameData, playerId), 0)
+                    && !paysOnlyByTappingTwice(gameData, card, Zone.COMMAND, 0);
             if (!playable) continue;
             SpellCastingPlan plan = buildCommanderCastingPlan(gameData, card);
             if (plan == null) continue;
@@ -3044,7 +3045,8 @@ public abstract class AiDecisionEngine {
         int priceChange = affordabilityPriceChange(gameData, card);
         boolean affordable = priceChange < 0 ? canAffordSpell(gameData, card, virtualPool)
                 : legalCastIds.contains(card.getId()) && (priceChange == 0
-                        || canAffordSpell(gameData, card, virtualPool));
+                        ? !paysOnlyByTappingTwice(gameData, card, Zone.HAND, 0)
+                        : canAffordSpell(gameData, card, virtualPool));
         return affordable && meetsCastPolicy(gameData, card, virtualPool);
     }
 
@@ -3106,11 +3108,56 @@ public abstract class AiDecisionEngine {
      * Checks if the card could be played with the given mana pool and an extra generic cost
      * (such as targeting tax), using the engine's own playability check, less the most its hand cards could take off
      * the cost ({@link #maximumHandExileReduction}). AI policy on top of engine legality: an X spell is only worth
-     * casting if X can be at least 1.
+     * casting if X can be at least 1, and no permanent pays both by its mana and by being tapped for convoke or
+     * improvise ({@link #paysOnlyByTappingTwice}).
      */
     protected boolean canAffordSpell(GameData gameData, Card card, ManaPool virtualPool, int extraCost) {
         return actionAvailabilityService.isCardPlayable(gameData, aiPlayer.getId(), card, virtualPool,
-                extraCost + affordabilityPriceChange(gameData, card));
+                extraCost + affordabilityPriceChange(gameData, card))
+                && !paysOnlyByTappingTwice(gameData, card, Zone.HAND, extraCost);
+    }
+
+    /**
+     * {@link #isSpellCastable(GameData, Card, ManaPool)} with {@code hypotheticalPool}, which holds mana of sources
+     * that aren't on the battlefield yet, so which permanents pay isn't judged.
+     */
+    protected boolean isSpellCastableWithHypotheticalPool(GameData gameData, Card card, ManaPool hypotheticalPool) {
+        return actionAvailabilityService.isCardPlayable(gameData, aiPlayer.getId(), card, hypotheticalPool,
+                affordabilityPriceChange(gameData, card))
+                && meetsCastPolicy(gameData, card, hypotheticalPool);
+    }
+
+    /**
+     * Whether {@code card}, cast from {@code zone} for its mana cost and {@code extraCost} more generic mana (the
+     * commander tax is part of the cost already), seems payable only because the engine's playability check adds what the AI's permanents pay when tapped for convoke or
+     * improvise to a pool that already has their mana ({@link AiCostPlanner#paysOnlyByTappingTwice}). An X spell is
+     * judged at X of 1. A spell another cost could pay for isn't judged.
+     */
+    protected boolean paysOnlyByTappingTwice(GameData gameData, Card card, Zone zone, int extraCost) {
+        UUID playerId = aiPlayer.getId();
+        if (!card.getKeywords().contains(Keyword.CONVOKE) && !card.getKeywords().contains(Keyword.IMPROVISE)
+                && !gameQueryService.hasSpellCastingAbilityGrant(gameData, playerId, card, Keyword.CONVOKE, zone)
+                && !gameQueryService.hasSpellCastingAbilityGrant(gameData, playerId, card, Keyword.IMPROVISE, zone)) {
+            return false;
+        }
+        String manaCost = manaCostForSpell(gameData, card, null);
+        if (manaCost == null || hasDelveCost(card)
+                || castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, card)
+                || castingCostService.hasTargetBasedCastCostReduction(card)
+                || castingCostService.hasTargetingSpellCostReduction(gameData, playerId)
+                || !gameQueryService.handAlternativeCosts(gameData, playerId, card, null).isEmpty()) {
+            return false;
+        }
+        ManaCost cost = effectiveManaCost(gameData, card, manaCost);
+        if (gameQueryService.canPayBlackManaWithLife(gameData, playerId)) {
+            cost = cost.withBlackManaAsPhyrexian();
+        }
+        int x = cost.hasX() ? 1 : 0;
+        int generic = castingCostService.getCastCostModifier(gameData, playerId, card, x, zone)
+                - maximumHandExileReduction(gameData, card) + extraCost + x * cost.getXSymbolCount()
+                - cost.getUnusedReduction();
+        return costPlanner().paysOnlyByTappingTwice(gameData, playerId, card,
+                new ManaCost(cost.toManaCostString().replace("{X}", "")), generic, zone);
     }
 
     /**

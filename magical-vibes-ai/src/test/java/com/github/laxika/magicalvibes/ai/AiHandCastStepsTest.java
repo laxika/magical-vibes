@@ -2,6 +2,9 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.ai.simulation.HeadlessSimulationContext;
 import com.github.laxika.magicalvibes.ai.simulation.MCTSEngine;
+import com.github.laxika.magicalvibes.cards.s.SiegeWurm;
+import com.github.laxika.magicalvibes.cards.s.SolRing;
+import com.github.laxika.magicalvibes.cards.f.FenHauler;
 import com.github.laxika.magicalvibes.cards.a.ApexHawks;
 import com.github.laxika.magicalvibes.cards.a.ArcLightning;
 import com.github.laxika.magicalvibes.cards.b.BasalThrull;
@@ -451,6 +454,40 @@ class AiHandCastStepsTest {
         cast(safewright);
         assertThat(bears.isTapped()).isTrue();
         assertThat(gd.playerBattlefields.get(player1.getId())).filteredOn(Permanent::isTapped).hasSize(5);
+    }
+
+    @ParameterizedTest
+    @EnumSource
+    @CardUsed({FenHauler.class, SolRing.class, Ornithopter.class, Swamp.class})
+    @DisplayName("Taps for improvise the artifact that makes no mana, so the other one's mana pays too")
+    void improvisesWithTheArtifactThatMakesNoMana(Difficulty difficulty) {
+        put(player1, new SolRing());
+        put(player1, new Ornithopter());
+        lands(4, Swamp::new);
+        FenHauler hauler = new FenHauler();
+        hand(hauler);
+
+        castPlanned(difficulty);
+
+        cast(hauler);
+        assertThat(gd.playerBattlefields.get(player1.getId())).allMatch(Permanent::isTapped);
+    }
+
+    @ParameterizedTest
+    @EnumSource
+    @CardUsed({SiegeWurm.class, LlanowarElves.class, Forest.class})
+    @DisplayName("Doesn't begin a convoke spell only a creature tapped both for mana and for convoke could pay for")
+    void skipsConvokeThatCountsACreatureTwice(Difficulty difficulty) {
+        put(player1, new LlanowarElves()).setSummoningSick(false);
+        lands(5, Forest::new);
+        SiegeWurm wurm = new SiegeWurm();
+        hand(wurm);
+
+        ai = create(difficulty);
+
+        assertThat(ai.isSpellCastable(gd, wurm, ai.manaManager.buildVirtualManaPool(gd, player1.getId()))).isFalse();
+        lands(1, Forest::new);
+        assertThat(ai.isSpellCastable(gd, wurm, ai.manaManager.buildVirtualManaPool(gd, player1.getId()))).isTrue();
     }
 
     @ParameterizedTest

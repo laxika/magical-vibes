@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.ai.cost.CostValuation;
+import com.github.laxika.magicalvibes.cards.o.ObeliskOfEsper;
+import com.github.laxika.magicalvibes.cards.f.FenHauler;
 import com.github.laxika.magicalvibes.cards.c.CloseEncounter;
 import com.github.laxika.magicalvibes.model.condition.ControlledCommanderAsCast;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
@@ -1098,6 +1100,59 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         assertThat(gd.stack.getFirst().getCard()).isSameAs(necropsy);
         assertThat(gd.stack.getFirst().getTargetIds()).containsExactly(target.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(evidence);
+    }
+
+    @Test
+    @CardUsed({FenHauler.class, ObeliskOfEsper.class, Swamp.class})
+    @DisplayName("Hard AI does not begin an improvise spell only an artifact tapped both for mana and for improvise could pay for")
+    void skipsImproviseThatCountsAnArtifactTwice() {
+        pinLibrariesAndHands();
+        giveAiPriority(player1);
+        givePlayerSwamps(player1, 5);
+        HardAiDecisionEngine ai = createHardAi(player1);
+        MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
+        Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
+                .thenReturn(new SimulationAction.BeginCast(0));
+        ai.setMctsEngine(mcts);
+        Permanent obelisk = harness.addToBattlefieldAndReturn(player1, new ObeliskOfEsper());
+        FenHauler hauler = new FenHauler();
+        harness.setHand(player1, List.of(hauler));
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(hauler);
+        assertThat(obelisk.isTapped()).isFalse();
+        assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(Permanent::isTapped);
+    }
+
+    @Test
+    @CardUsed({FenHauler.class, ObeliskOfEsper.class, Swamp.class})
+    @DisplayName("Hard AI casts an improvise spell its lands and one mana artifact can pay for")
+    void castsImproviseWithAnArtifactThatMakesMana() {
+        pinLibrariesAndHands();
+        giveAiPriority(player1);
+        givePlayerSwamps(player1, 6);
+        HardAiDecisionEngine ai = createHardAi(player1);
+        MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
+        Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
+                .thenReturn(new SimulationAction.BeginCast(0));
+        ai.setMctsEngine(mcts);
+        harness.addToBattlefield(player1, new ObeliskOfEsper());
+        FenHauler hauler = new FenHauler();
+        harness.setHand(player1, List.of(hauler));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(hauler));
+        assertThat(gd.playerBattlefields.get(player1.getId())).allMatch(Permanent::isTapped);
     }
 
     @Test
