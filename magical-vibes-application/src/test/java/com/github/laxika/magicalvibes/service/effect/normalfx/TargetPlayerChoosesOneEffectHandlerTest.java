@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TargetPlayerChoosesOneEffect;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,9 +26,9 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -39,7 +40,7 @@ class TargetPlayerChoosesOneEffectHandlerTest {
             new ChooseOneEffect.ChooseOneOption("Draw two", new DrawCardEffect(2));
 
     @Mock private PlayerInputService playerInputService;
-    @Mock private VillainousChoiceSupport villainousChoiceSupport;
+    @Mock private GameQueryService gameQueryService;
     @Mock private SubjectResolutionService subjectResolutionService;
 
     private TargetPlayerChoosesOneEffectHandler handler;
@@ -49,7 +50,7 @@ class TargetPlayerChoosesOneEffectHandlerTest {
 
     @BeforeEach
     void setUp() {
-        handler = new TargetPlayerChoosesOneEffectHandler(playerInputService, villainousChoiceSupport,
+        handler = new TargetPlayerChoosesOneEffectHandler(playerInputService, gameQueryService,
                 subjectResolutionService);
         controllerId = UUID.randomUUID();
         opponentId = UUID.randomUUID();
@@ -87,11 +88,26 @@ class TargetPlayerChoosesOneEffectHandlerTest {
         }
 
         @Test
-        @DisplayName("A player's step records them as the facing player, asks them, and leaves the entry's target alone")
+        @DisplayName("Reaching a player's step, how often they face it becomes that many steps")
+        void insertsAStepForEachTime() {
+            TargetPlayerChoosesOneEffect step = TargetPlayerChoosesOneEffect.villainousChoiceFacedBy(
+                    Subjects.eachOpponent(), List.of(DRAW_OPTION, DRAW_TWO_OPTION)).facedBy(opponentId);
+            StackEntry entry = resolving(step);
+            when(gameQueryService.countAdditionalVillainousChoices(gd, opponentId)).thenReturn(2);
+
+            handler.resolve(gd, entry, step);
+
+            assertThat(entry.getEffectsToResolve()).containsExactly(step, step.facedBy(opponentId, 1, 3),
+                    step.facedBy(opponentId, 2, 3), step.facedBy(opponentId, 3, 3));
+            verifyNoInteractions(playerInputService);
+        }
+
+        @Test
+        @DisplayName("One time's step records the facing player, asks them, and leaves the entry's target alone")
         void facingStepKeepsTheTarget() {
             UUID creatureId = UUID.randomUUID();
             TargetPlayerChoosesOneEffect step = TargetPlayerChoosesOneEffect.villainousChoiceFacedBy(
-                    Subjects.eachOpponent(), List.of(DRAW_OPTION, DRAW_TWO_OPTION)).facedBy(opponentId);
+                    Subjects.eachOpponent(), List.of(DRAW_OPTION, DRAW_TWO_OPTION)).facedBy(opponentId, 2, 2);
             StackEntry entry = resolving(step);
             entry.setTargetId(creatureId);
 
@@ -99,24 +115,48 @@ class TargetPlayerChoosesOneEffectHandlerTest {
 
             assertThat(entry.getFacingPlayerId()).isEqualTo(opponentId);
             assertThat(entry.getTargetId()).isEqualTo(creatureId);
-            verify(villainousChoiceSupport).beginChoice(eq(gd), eq(opponentId), any(), eq("Draw"),
-                    eq(List.of("Draw", "Draw two")), anyString());
+            assertThat(entry.getEffectsToResolve()).containsExactly(step);
+            verify(playerInputService).beginVillainousChoice(gd, opponentId, entry.getCard(),
+                    new ChooseOneEffect(List.of(DRAW_OPTION, DRAW_TWO_OPTION)), 2, 2);
         }
 
         @Test
-        @DisplayName("The chosen option's effects go right after the facing step")
-        void chosenOptionIsSplicedIn() {
+        @DisplayName("The target player of a targeted villainous choice faces it")
+        void targetFacesIt() {
+            TargetPlayerChoosesOneEffect choice = TargetPlayerChoosesOneEffect.forTargetedPlayerVillainousChoice(
+                    List.of(DRAW_OPTION, DRAW_TWO_OPTION));
+            StackEntry entry = resolving(choice);
+            entry.setTargetId(opponentId);
+
+            handler.resolve(gd, entry, choice);
+
+            assertThat(entry.getEffectsToResolve()).containsExactly(choice, choice.facedBy(opponentId, 1, 1));
+        }
+
+        @Test
+        @DisplayName("A player who has left the game by their step isn't asked")
+        void playerWhoLeftIsSkipped() {
             TargetPlayerChoosesOneEffect step = TargetPlayerChoosesOneEffect.villainousChoiceFacedBy(
                     Subjects.eachOpponent(), List.of(DRAW_OPTION, DRAW_TWO_OPTION)).facedBy(opponentId);
             StackEntry entry = resolving(step);
-            gd.villainousChoice.active = true;
-            gd.villainousChoice.chosenMode = "Draw two";
+            gd.playerIds.remove(opponentId);
 
             handler.resolve(gd, entry, step);
 
-            assertThat(entry.getEffectsToResolve()).containsExactly(step, new DrawCardEffect(2));
-            assertThat(gd.villainousChoice.active).isFalse();
+            assertThat(entry.getEffectsToResolve()).containsExactly(step);
+            verifyNoInteractions(playerInputService);
         }
+    }
+
+    @Test
+    @DisplayName("Asking clears a re-run flag an earlier step left set, so the same choice isn't asked again")
+    void askingClearsTheRerunFlag() {
+        TargetPlayerChoosesOneEffect choice = new TargetPlayerChoosesOneEffect(List.of(DRAW_OPTION, DRAW_TWO_OPTION));
+        gd.rerunCurrentEffectAfterInteraction = true;
+
+        handler.resolve(gd, resolving(choice), choice);
+
+        assertThat(gd.rerunCurrentEffectAfterInteraction).isFalse();
     }
 
     @Test

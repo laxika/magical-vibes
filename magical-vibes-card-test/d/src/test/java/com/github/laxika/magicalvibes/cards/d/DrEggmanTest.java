@@ -2,8 +2,8 @@ package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.m.MetalworkColossus;
 import com.github.laxika.magicalvibes.cards.s.SmugglersCopter;
+import com.github.laxika.magicalvibes.cards.t.TheValeyard;
 import com.github.laxika.magicalvibes.cards.u.UltronDrone;
-import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -15,7 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({DrEggman.class, UltronDrone.class, MetalworkColossus.class, SmugglersCopter.class})
+@CardUsed({DrEggman.class, UltronDrone.class, MetalworkColossus.class, SmugglersCopter.class, TheValeyard.class})
 class DrEggmanTest extends BaseCardTest {
 
     @Test
@@ -34,8 +34,8 @@ class DrEggmanTest extends BaseCardTest {
         PendingInteraction.ColorChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.options()).contains(ChoiceContext.VillainousChoice.DISCARD);
-        harness.handleListChoice(player2, ChoiceContext.VillainousChoice.DISCARD);
+        assertThat(choice.options()).contains(DrEggman.DISCARD_OPTION);
+        harness.handleListChoice(player2, DrEggman.DISCARD_OPTION);
         harness.handleCardChosen(player2, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(drawn);
@@ -57,7 +57,7 @@ class DrEggmanTest extends BaseCardTest {
         PendingInteraction.ColorChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         String putOption = choice.options().stream()
-                .filter(option -> !option.equals(ChoiceContext.VillainousChoice.DISCARD))
+                .filter(option -> !option.equals(DrEggman.DISCARD_OPTION))
                 .findFirst().orElseThrow();
         harness.handleListChoice(player2, putOption);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -101,8 +101,8 @@ class DrEggmanTest extends BaseCardTest {
 
         var choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.options()).contains(ChoiceContext.VillainousChoice.DISCARD);
-        harness.handleListChoice(player2, ChoiceContext.VillainousChoice.DISCARD);
+        assertThat(choice.options()).contains(DrEggman.DISCARD_OPTION);
+        harness.handleListChoice(player2, DrEggman.DISCARD_OPTION);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(construct);
         harness.assertNotOnBattlefield(player1, "Metalwork Colossus");
@@ -196,9 +196,33 @@ class DrEggmanTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
     }
 
+    @Test
+    @DisplayName("With The Valeyard you may put a card onto the battlefield for each time the opponent lets you")
+    void valeyardLetsTheControllerPutTwoCards() {
+        harness.addToBattlefield(player1, new DrEggman());
+        harness.addToBattlefield(player1, new TheValeyard());
+        harness.setHand(player1, List.of(new UltronDrone(), new SmugglersCopter()));
+        harness.setLibrary(player1, List.of(new DrEggman()));
+        harness.setHand(player2, List.of(new DrEggman()));
+
+        resolveEndStep();
+        harness.handleListChoice(player2, DrEggman.PUT_OPTION);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
+        harness.assertOnBattlefield(player1, "Ultron Drone");
+
+        harness.handleListChoice(player2, DrEggman.PUT_OPTION);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
+
+        harness.assertOnBattlefield(player1, "Smuggler's Copter");
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+    }
+
     private String putOption(PendingInteraction.ColorChoice choice) {
         return choice.options().stream()
-                .filter(option -> !option.equals(ChoiceContext.VillainousChoice.DISCARD))
+                .filter(option -> !option.equals(DrEggman.DISCARD_OPTION))
                 .findFirst().orElseThrow();
     }
 

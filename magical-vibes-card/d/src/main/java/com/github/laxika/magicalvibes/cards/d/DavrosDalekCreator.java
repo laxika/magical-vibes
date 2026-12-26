@@ -31,6 +31,9 @@ import java.util.Set;
 @CardRegistration(set = "WHO", collectorNumber = "1131")
 public class DavrosDalekCreator extends Card {
 
+    public static final String DRAW_OPTION = "You draw a card";
+    public static final String DISCARD_OPTION = "Discard a card";
+
     public DavrosDalekCreator() {
         // The "if" follows the effect, not the trigger condition, so it is not an intervening-if (CR 603.4):
         // the ability always triggers and the life-loss condition is checked on resolution.
@@ -42,8 +45,8 @@ public class DavrosDalekCreator extends Card {
                         TargetPlayerChoosesOneEffect.villainousChoiceFacedBy(
                                 Subjects.matching(Subjects.eachOpponent(), new PlayerLostLifeThisTurnPredicate(3)),
                                 List.of(
-                                        new ChooseOneEffect.ChooseOneOption("You draw a card", new DrawCardEffect(1)),
-                                        new ChooseOneEffect.ChooseOneOption("Discard a card", new DiscardEffect(
+                                        new ChooseOneEffect.ChooseOneOption(DRAW_OPTION, new DrawCardEffect(1)),
+                                        new ChooseOneEffect.ChooseOneOption(DISCARD_OPTION, new DiscardEffect(
                                                 1, Subjects.facingPlayer())))))));
     }
 }

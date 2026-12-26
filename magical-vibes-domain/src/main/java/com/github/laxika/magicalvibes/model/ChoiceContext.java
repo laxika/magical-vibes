@@ -1858,14 +1858,6 @@ public sealed interface ChoiceContext {
         public static final String DISCARD = "Discard a card";
     }
 
-    /** Dr. Eggman's villainous choice between discarding and letting its controller put a card in. */
-    record VillainousChoice(UUID affectedPlayerId, String sourceCardName, String putOption)
-            implements ChoiceContext {
-
-        public static final String DISCARD = "Discard a card";
-        public static final String DRAW = "You draw a card";
-    }
-
     /**
      * Forgotten Lore and Shrouded Lore: after the targeted opponent has chosen a card in the
      * controller's graveyard, the controller chooses whether to pay the configured mana cost and

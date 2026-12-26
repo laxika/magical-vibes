@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.h;
 
 import com.github.laxika.magicalvibes.cards.g.GoldForgedSentinel;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.t.TheValeyard;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -19,7 +20,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({HuntedByTheFamily.class, GoldForgedSentinel.class, GrizzlyBears.class})
+@CardUsed({HuntedByTheFamily.class, GoldForgedSentinel.class, GrizzlyBears.class, TheValeyard.class})
 class HuntedByTheFamilyTest extends BaseCardTest {
 
     @Test
@@ -162,6 +163,26 @@ class HuntedByTheFamilyTest extends BaseCardTest {
             assertThat(token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         });
         assertThat(gqs.getEffectivePower(gd, sentinel)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("With The Valeyard each target's controller faces both times for one creature before the next one's")
+    void valeyardRepeatsTheChoiceForEachTarget() {
+        harness.addToBattlefield(player1, new TheValeyard());
+        Permanent sentinel = harness.addToBattlefieldAndReturn(player2, new GoldForgedSentinel());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+
+        cast(List.of(sentinel.getId(), bears.getId()));
+        harness.handleListChoice(player2, HuntedByTheFamily.HUMAN_OPTION);
+        assertThat(gqs.getEffectivePower(gd, sentinel)).isEqualTo(1);
+        harness.handleListChoice(player2, HuntedByTheFamily.COPY_OPTION);
+        assertThat(findPermanents(player1, "Gold-Forged Sentinel")).hasSize(1);
+        harness.handleListChoice(player2, HuntedByTheFamily.COPY_OPTION);
+        assertThat(findPermanents(player1, "Grizzly Bears")).hasSize(1);
+        harness.handleListChoice(player2, HuntedByTheFamily.HUMAN_OPTION);
+
+        assertThat(gqs.effectiveCreatureSubtypes(gd, bears)).containsExactly(CardSubtype.HUMAN);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
     private void cast(List<java.util.UUID> targetIds) {

@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.a.AdricMathematicalGenius;
 import com.github.laxika.magicalvibes.cards.c.ClockworkDroid;
 import com.github.laxika.magicalvibes.cards.p.Ponder;
 import com.github.laxika.magicalvibes.cards.t.TheDoctorsTomb;
+import com.github.laxika.magicalvibes.cards.t.TheValeyard;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -22,7 +23,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({Missy.class, AdricMathematicalGenius.class, ClockworkDroid.class,
-        Ponder.class, TheDoctorsTomb.class})
+        Ponder.class, TheDoctorsTomb.class, TheValeyard.class})
 class MissyTest extends BaseCardTest {
 
     @Test
@@ -229,5 +230,24 @@ class MissyTest extends BaseCardTest {
                 .findFirst().orElseThrow();
         assertThat(returned.isFaceDown()).isTrue();
         assertThat(gd.gameLog).noneMatch(entry -> entry.plainText().contains("Mycoloth enters"));
+    }
+
+    @Test
+    @DisplayName("With The Valeyard the opponent may let you draw, then take the damage")
+    void valeyardRepeatsTheChoiceWithTheOtherOption() {
+        harness.addToBattlefield(player1, new Missy());
+        harness.addToBattlefield(player1, new TheValeyard());
+        harness.addToBattlefield(player1, new ClockworkDroid());
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(new Ponder()));
+
+        resolveEndStep();
+        harness.handleListChoice(player2, Missy.DRAW_OPTION);
+        harness.assertInHand(player1, "Ponder");
+        harness.assertLife(player2, 20);
+        harness.handleListChoice(player2, Missy.DAMAGE_OPTION);
+
+        harness.assertLife(player2, 19);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 }

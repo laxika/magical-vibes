@@ -24,7 +24,9 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardNameAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.PreventDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
@@ -660,6 +662,27 @@ class PlayerInputServiceTest {
             assertThat(projectedFor(PLAYER1_ID)).isEqualTo("Grizzly Bears — choose a permanent.");
             assertThat(projectedFor(PLAYER2_ID)).isEqualTo("a face-down permanent — choose a permanent.");
         }
+    }
+
+    @Test
+    @DisplayName("A villainous choice offers every option and says which time it is faced only when it is faced several times")
+    void villainousChoicePrompt() {
+        Card source = createCreature("Dalek");
+        ChooseOneEffect options = new ChooseOneEffect(List.of(
+                new ChooseOneEffect.ChooseOneOption("Sacrifice", new DrawCardEffect(1)),
+                new ChooseOneEffect.ChooseOneOption("Let them draw", new DrawCardEffect(2))));
+
+        svc.beginVillainousChoice(gd, PLAYER2_ID, source, options, 1, 1);
+        PendingInteraction.ColorChoice once = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(once.playerId()).isEqualTo(PLAYER2_ID);
+        assertThat(once.options()).containsExactly("Sacrifice", "Let them draw");
+        assertThat(once.disabledOptions()).isEmpty();
+        assertThat(once.prompt().renderPublic()).isEqualTo("Dalek - Villainous choice: choose one.");
+        gd.interaction.clearAwaitingInput();
+
+        svc.beginVillainousChoice(gd, PLAYER2_ID, source, options, 2, 3);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).prompt().renderPublic())
+                .isEqualTo("Dalek - Villainous choice 2 of 3: choose one.");
     }
 
     @Nested

@@ -102,13 +102,6 @@ class ListChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("Records a villainous choice on its progress state")
-        void villainous() {
-            assertRecorded(new ChoiceContext.VillainousChoice(alice.getId(), "Source", "Put"),
-                    ChoiceContext.VillainousChoice.DRAW, gd -> gd.villainousChoice.chosenMode);
-        }
-
-        @Test
         @DisplayName("Records a Forgotten Lore repeat payment on its progress state")
         void forgottenLore() {
             assertRecorded(new ChoiceContext.ForgottenLorePaymentChoice(alice.getId(), "Source", "{G}"),

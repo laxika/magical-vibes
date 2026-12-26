@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.g;
 
 import com.github.laxika.magicalvibes.cards.c.Cybermat;
+import com.github.laxika.magicalvibes.cards.t.TheValeyard;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -12,7 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({GenesisOfTheDaleks.class, Cybermat.class})
+@CardUsed({GenesisOfTheDaleks.class, Cybermat.class, TheValeyard.class})
 class GenesisOfTheDaleksTest extends BaseCardTest {
 
     private static final String DESTROY_DALEKS =
@@ -193,6 +194,29 @@ class GenesisOfTheDaleksTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(creature);
         harness.assertLife(player2, 20);
         harness.assertInGraveyard(player1, "Genesis of the Daleks");
+    }
+
+    @Test
+    @DisplayName("The Valeyard still makes the opponent choose again after the first choice destroyed it")
+    void valeyardRepeatsTheChoiceThoughTheFirstDestroyedIt() {
+        Permanent saga = addSagaWithLore(0);
+        advanceToNextChapter();
+        harness.passBothPriorities();
+        harness.addToBattlefield(player1, new TheValeyard());
+        saga.setCounterCount(CounterType.LORE, 3);
+
+        advanceToNextChapter();
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player2, DESTROY_NON_DALEKS);
+        harness.assertInGraveyard(player1, "The Valeyard");
+        assertThat(findDaleks()).hasSize(1);
+
+        harness.handleListChoice(player2, DESTROY_DALEKS);
+
+        assertThat(findDaleks()).isEmpty();
+        harness.assertLife(player2, 17);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
     private Permanent castOpposingSagaWithChapterOne() {

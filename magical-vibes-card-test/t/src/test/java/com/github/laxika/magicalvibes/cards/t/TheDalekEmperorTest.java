@@ -18,7 +18,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({TheDalekEmperor.class, ClockworkDroid.class, DalekDrone.class})
+@CardUsed({TheDalekEmperor.class, ClockworkDroid.class, DalekDrone.class, TheValeyard.class})
 class TheDalekEmperorTest extends BaseCardTest {
 
     private static final String SACRIFICE = "That player sacrifices a creature";
@@ -151,6 +151,25 @@ class TheDalekEmperorTest extends BaseCardTest {
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         assertThat(choice.options()).hasSize(2);
         harness.handleListChoice(player2, choice.options().getFirst());
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .noneMatch(permanent -> permanent.getCard().isToken());
+        assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("With The Valeyard an opponent may sacrifice their only creature, then choose the impossible sacrifice")
+    void valeyardSecondSacrificeMayBeImpossible() {
+        harness.addToBattlefield(player1, new TheDalekEmperor());
+        harness.addToBattlefield(player1, new TheValeyard());
+        harness.addToBattlefield(player2, new ClockworkDroid());
+
+        advanceToCombatAndResolve(player1);
+        harness.handleListChoice(player2, SACRIFICE);
+        harness.assertInGraveyard(player2, "Clockwork Droid");
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly(SACRIFICE, CREATE_DALEK);
+        harness.handleListChoice(player2, SACRIFICE);
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(permanent -> permanent.getCard().isToken());

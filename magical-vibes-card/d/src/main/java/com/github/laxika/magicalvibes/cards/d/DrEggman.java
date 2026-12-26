@@ -25,6 +25,8 @@ import java.util.List;
 public class DrEggman extends Card {
 
     private static final String PUT_LABEL = "Construct, Robot, or Vehicle";
+    public static final String DISCARD_OPTION = "Discard a card";
+    public static final String PUT_OPTION = "Let the controller put a " + PUT_LABEL + " card onto the battlefield";
 
     public DrEggman() {
         CardPredicate constructRobotOrVehicle = new CardAnyOfPredicate(List.of(
@@ -34,11 +36,10 @@ public class DrEggman extends Card {
         addTrigger(Triggers.endStep(ActivePlayer.YOU), SequenceEffect.of(
                 new DrawCardEffect(1),
                 TargetPlayerChoosesOneEffect.villainousChoiceFacedBy(Subjects.eachOpponent(), List.of(
-                        new ChooseOneEffect.ChooseOneOption("Discard a card",
+                        new ChooseOneEffect.ChooseOneOption(DISCARD_OPTION,
                                 new DiscardEffect(1, Subjects.facingPlayer())),
                         // An option that is impossible may still be chosen and then does nothing (CR 701.55b).
-                        new ChooseOneEffect.ChooseOneOption(
-                                "Let the controller put a " + PUT_LABEL + " card onto the battlefield",
+                        new ChooseOneEffect.ChooseOneOption(PUT_OPTION,
                                 new ConditionalEffect(Conditions.cardsInHandAtLeast(1, constructRobotOrVehicle),
                                         new MayEffect(
                                                 new PutCardToBattlefieldEffect(constructRobotOrVehicle, PUT_LABEL),

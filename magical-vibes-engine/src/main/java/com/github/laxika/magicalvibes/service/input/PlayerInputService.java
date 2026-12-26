@@ -1102,7 +1102,29 @@ public class PlayerInputService {
                 sourcePermanentId, false, List.of(), false, true));
     }
 
+    /**
+     * The options of a villainous choice, any of which may be chosen, even an impossible one (CR 701.55b). The prompt
+     * says what is being faced and, for a player who faces it several times, which time this is.
+     */
+    public void beginVillainousChoice(GameData gameData, UUID facingPlayerId, Card sourceCard,
+            com.github.laxika.magicalvibes.model.effect.ChooseOneEffect effect, int time, int times) {
+        beginChooseModeChoice(gameData, new ChoiceContext.ChooseModeChoice(sourceCard, facingPlayerId, effect,
+                null, false, List.of(), false),
+                " - Villainous choice" + (times > 1 ? " " + time + " of " + times : "") + ": choose one.");
+    }
+
     private void beginChooseModeChoice(GameData gameData, ChoiceContext.ChooseModeChoice ctx) {
+        var effect = ctx.effect();
+        beginChooseModeChoice(gameData, ctx, effect.variableModeCount()
+                ? effect.choicesRequired() == 0
+                ? " - Choose up to " + effect.choicesMax() + " modes, or Done."
+                : " - Choose one or more modes, or Done."
+                : effect.choicesRequired() > 1
+                ? " - Choose " + effect.choicesRequired() + " modes."
+                : " - Choose one.");
+    }
+
+    private void beginChooseModeChoice(GameData gameData, ChoiceContext.ChooseModeChoice ctx, String instruction) {
         UUID controllerId = ctx.controllerId();
         Card sourceCard = ctx.sourceCard();
         var effect = ctx.effect();
@@ -1122,13 +1144,6 @@ public class PlayerInputService {
                                 && !canRemoveCountersFromSource(gameData, sourcePermanentId, removal)))
                 .map(com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.ChooseOneOption::label)
                 .toList();
-        String instruction = effect.variableModeCount()
-                ? effect.choicesRequired() == 0
-                ? " - Choose up to " + effect.choicesMax() + " modes, or Done."
-                : " - Choose one or more modes, or Done."
-                : effect.choicesRequired() > 1
-                ? " - Choose " + effect.choicesRequired() + " modes."
-                : " - Choose one.";
         GameText prompt = GameText.builder().ref(FaceDownVisibility.ref(gameData, sourceCard)).text(instruction)
                 .build();
         List<ChoiceOption> options = optionLabels.stream()

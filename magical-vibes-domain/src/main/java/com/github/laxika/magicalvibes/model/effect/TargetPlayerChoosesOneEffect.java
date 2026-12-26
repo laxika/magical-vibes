@@ -6,7 +6,8 @@ import java.util.UUID;
 /**
  * Prompts the player carried by the stack entry to choose one of the supplied modal options. When
  * {@code villainousChoice} is set, the choice is "faces a villainous choice" so replacement effects
- * that repeat it (The Valeyard) apply.
+ * that repeat it (The Valeyard) apply: how often the player faces it is found as they reach it, and each time is a step
+ * of its own, the chosen option performed before they choose again (CR 701.55c).
  *
  * <p>With {@code players} ({@link #villainousChoiceFacedBy}) each of those players faces it, one at a time in APNAP
  * order, all of one player's chosen option performed before the next one chooses (CR 701.55d). "That player" and
@@ -19,11 +20,21 @@ import java.util.UUID;
  * @param targetsPlayer    whether the player who chooses is the effect's target
  * @param villainousChoice whether it is a villainous choice
  * @param players          who each face the villainous choice; {@code null} for the carried player
- * @param facingPlayerId   internal: the one of them facing it in this step; {@code null} on a card
+ * @param facing           internal: who faces it in this step, and which time; {@code null} on a card
  */
 public record TargetPlayerChoosesOneEffect(List<ChooseOneEffect.ChooseOneOption> options, boolean targetsPlayer,
-                                           boolean villainousChoice, PlayerSubject players, UUID facingPlayerId)
+                                           boolean villainousChoice, PlayerSubject players, Facing facing)
         implements CardEffect {
+
+    /**
+     * One player facing the villainous choice.
+     *
+     * @param playerId who faces it
+     * @param time     which of {@code times} this step is
+     * @param times    how often that player faces it; 0 until they reach it, when the replacements that repeat it apply
+     */
+    public record Facing(UUID playerId, int time, int times) {
+    }
 
     public TargetPlayerChoosesOneEffect(List<ChooseOneEffect.ChooseOneOption> options) {
         this(options, false, false, null, null);
@@ -55,9 +66,14 @@ public record TargetPlayerChoosesOneEffect(List<ChooseOneEffect.ChooseOneOption>
         }
     }
 
-    /** This villainous choice as {@code playerId}'s own step. */
+    /** This villainous choice as {@code playerId}'s own step, how often they face it not yet found. */
     public TargetPlayerChoosesOneEffect facedBy(UUID playerId) {
-        return new TargetPlayerChoosesOneEffect(options, false, true, null, playerId);
+        return facedBy(playerId, 0, 0);
+    }
+
+    /** This villainous choice as the {@code time}th of the {@code times} times {@code playerId} faces it. */
+    public TargetPlayerChoosesOneEffect facedBy(UUID playerId, int time, int times) {
+        return new TargetPlayerChoosesOneEffect(options, false, true, null, new Facing(playerId, time, times));
     }
 
     @Override

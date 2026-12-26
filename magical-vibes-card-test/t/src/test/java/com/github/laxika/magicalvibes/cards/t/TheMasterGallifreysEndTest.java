@@ -20,7 +20,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({TheMasterGallifreysEnd.class, CopperMyr.class, GrizzlyBears.class, Shock.class, AdricMathematicalGenius.class})
+@CardUsed({TheMasterGallifreysEnd.class, CopperMyr.class, GrizzlyBears.class, Shock.class, AdricMathematicalGenius.class, TheValeyard.class})
 class TheMasterGallifreysEndTest extends BaseCardTest {
 
     @Test
@@ -253,6 +253,24 @@ class TheMasterGallifreysEndTest extends BaseCardTest {
 
         harness.assertLife(player3, 16);
         harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("With The Valeyard the token is made for each time that option is chosen")
+    void valeyardMakesTwoTokens() {
+        harness.addToBattlefield(player1, new TheMasterGallifreysEnd());
+        harness.addToBattlefield(player1, new TheValeyard());
+        Permanent myr = harness.addToBattlefieldAndReturn(player1, new CopperMyr());
+
+        killWithShock(player2, myr);
+        acceptExile();
+        harness.handleListChoice(player2, TheMasterGallifreysEnd.CREATE_TOKEN_OPTION);
+        assertThat(findPermanents(player1, "Copper Myr")).hasSize(1);
+        harness.handleListChoice(player2, TheMasterGallifreysEnd.CREATE_TOKEN_OPTION);
+
+        assertThat(findPermanents(player1, "Copper Myr")).hasSize(2);
+        harness.assertLife(player2, 20);
+        assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
     private void acceptExile() {

@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import org.junit.jupiter.api.DisplayName;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -151,6 +152,29 @@ class TheValeyardTest extends BaseCardTest {
         chooseSycoraxDamage();
 
         harness.assertLife(player2, 17);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Discarding the hand twice draws one card fewer than that time's discard each time")
+    void eachDiscardCountsOnlyItsOwnCards() {
+        Forest last = new Forest();
+        harness.addToBattlefield(player1, new TheValeyard());
+        harness.setHand(player1, List.of(new SycoraxCommander()));
+        harness.setHand(player2, List.of(new Forest(), new Forest(), new Forest()));
+        harness.setLibrary(player2, List.of(new Forest(), new Forest(), last, new Forest()));
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleListChoice(player2, SycoraxCommander.DISCARD_OPTION);
+        harness.handleListChoice(player2, SycoraxCommander.DISCARD_OPTION);
+
+        assertThat(gd.playerHands.get(player2.getId())).containsExactly(last);
+        assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(5);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.g;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.k.K9MarkI;
+import com.github.laxika.magicalvibes.cards.t.TheValeyard;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -16,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({GreatIntelligencesPlan.class, Forest.class, K9MarkI.class})
+@CardUsed({GreatIntelligencesPlan.class, Forest.class, GrizzlyBears.class, K9MarkI.class, TheValeyard.class})
 class GreatIntelligencesPlanTest extends BaseCardTest {
 
     @Test
@@ -176,6 +177,29 @@ class GreatIntelligencesPlanTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "K-9, Mark I");
         assertThat(gd.pendingMayAbilities).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @DisplayName("With The Valeyard you may cast a spell from your hand for each time the opponent lets you")
+    void valeyardLetsTheControllerCastTwice() {
+        harness.addToBattlefield(player1, new TheValeyard());
+        harness.setLibrary(player1, List.of(new Forest(), new Forest(), new GrizzlyBears()));
+        harness.setHand(player2, List.of(new Forest()));
+        cast(new K9MarkI());
+
+        harness.handleListChoice(player2, GreatIntelligencesPlan.CAST_OPTION);
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
+                .isEqualTo(player2.getId());
+        harness.handleListChoice(player2, GreatIntelligencesPlan.CAST_OPTION);
+        harness.handleMayAbilityChosen(player1, true);
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
+        harness.assertOnBattlefield(player1, "K-9, Mark I");
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        harness.assertInGraveyard(player1, "Great Intelligence's Plan");
     }
 
     private void cast(K9MarkI... additionalHandCards) {

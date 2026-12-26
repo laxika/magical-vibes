@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.s.Shock;
-import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.cards.t.TheValeyard;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -20,7 +20,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({DavrosDalekCreator.class, GrizzlyBears.class, LightningBolt.class, Shock.class})
+@CardUsed({DavrosDalekCreator.class, GrizzlyBears.class, LightningBolt.class, Shock.class, TheValeyard.class})
 class DavrosDalekCreatorTest extends BaseCardTest {
 
     @Test
@@ -51,10 +51,10 @@ class DavrosDalekCreatorTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         assertThat(choice.options()).containsExactly(
-                ChoiceContext.VillainousChoice.DRAW,
-                ChoiceContext.VillainousChoice.DISCARD);
+                DavrosDalekCreator.DRAW_OPTION,
+                DavrosDalekCreator.DISCARD_OPTION);
 
-        harness.handleListChoice(player2, ChoiceContext.VillainousChoice.DRAW);
+        harness.handleListChoice(player2, DavrosDalekCreator.DRAW_OPTION);
 
         harness.assertInHand(player1, "Grizzly Bears");
         assertThat(gd.playerHands.get(player2.getId())).contains(opponentCard);
@@ -70,7 +70,7 @@ class DavrosDalekCreatorTest extends BaseCardTest {
 
         resolveEndStep();
 
-        harness.handleListChoice(player2, ChoiceContext.VillainousChoice.DISCARD);
+        harness.handleListChoice(player2, DavrosDalekCreator.DISCARD_OPTION);
         harness.handleCardChosen(player2, 0);
 
         harness.assertOnBattlefield(player1, "Dalek");
@@ -109,8 +109,8 @@ class DavrosDalekCreatorTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.options()).contains(ChoiceContext.VillainousChoice.DISCARD);
-        harness.handleListChoice(player2, ChoiceContext.VillainousChoice.DISCARD);
+        assertThat(choice.options()).contains(DavrosDalekCreator.DISCARD_OPTION);
+        harness.handleListChoice(player2, DavrosDalekCreator.DISCARD_OPTION);
 
         harness.assertOnBattlefield(player1, "Dalek");
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(undrawn);
@@ -132,7 +132,7 @@ class DavrosDalekCreatorTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Dalek");
-        harness.handleListChoice(player2, ChoiceContext.VillainousChoice.DRAW);
+        harness.handleListChoice(player2, DavrosDalekCreator.DRAW_OPTION);
         assertThat(gd.playerHands.get(player1.getId())).contains(drawn);
     }
 
@@ -153,7 +153,7 @@ class DavrosDalekCreatorTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard().getName().equals("Dalek"))).hasSize(1);
-        harness.handleListChoice(player2, ChoiceContext.VillainousChoice.DRAW);
+        harness.handleListChoice(player2, DavrosDalekCreator.DRAW_OPTION);
         harness.assertInHand(player1, "Grizzly Bears");
     }
 
@@ -185,6 +185,34 @@ class DavrosDalekCreatorTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         harness.assertNotOnBattlefield(player1, "Dalek");
         assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("With The Valeyard the opponent discards, then faces the choice again with nothing left to discard")
+    void valeyardRepeatsTheChoiceAfterTheDiscard() {
+        harness.addToBattlefield(player1, new DavrosDalekCreator());
+        harness.addToBattlefield(player1, new TheValeyard());
+        var drawn = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(drawn));
+        var discarded = new GrizzlyBears();
+        harness.setHand(player2, List.of(discarded));
+        dealThreeDamageToOpponent();
+
+        resolveEndStep();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).prompt().renderPublic())
+                .contains("Villainous choice 1 of 2");
+        harness.handleListChoice(player2, DavrosDalekCreator.DISCARD_OPTION);
+        harness.handleCardChosen(player2, 0);
+
+        assertThat(gd.playerGraveyards.get(player2.getId())).contains(discarded);
+        PendingInteraction.ColorChoice second =
+                gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(second.playerId()).isEqualTo(player2.getId());
+        assertThat(second.prompt().renderPublic()).contains("Villainous choice 2 of 2");
+        harness.handleListChoice(player2, DavrosDalekCreator.DISCARD_OPTION);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerHands.get(player1.getId())).doesNotContain(drawn);
     }
 
     private void dealThreeDamageToOpponent() {

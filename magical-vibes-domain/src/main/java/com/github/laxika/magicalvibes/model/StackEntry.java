@@ -660,8 +660,8 @@ public class StackEntry {
      */
     @Setter private UUID modeChooserId;
     /**
-     * The player facing the villainous choice being performed ({@code TargetPlayerChoosesOneEffect} faced by a named
-     * player, CR 701.55a), read by {@code Subjects.facingPlayer()} as the options' "that player" and "they"; kept apart
+     * The player facing the villainous choice being performed ({@code TargetPlayerChoosesOneEffect}, CR
+     * 701.55a), read by {@code Subjects.facingPlayer()} as the options' "that player" and "they"; kept apart
      * from the target so an option still reads the entry's target ("that creature"); {@code null} until one is faced.
      */
     @Setter private UUID facingPlayerId;

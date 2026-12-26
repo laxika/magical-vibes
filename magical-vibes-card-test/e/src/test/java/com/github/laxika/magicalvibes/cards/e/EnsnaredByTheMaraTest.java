@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.t.TheValeyard;
 import com.github.laxika.magicalvibes.cards.t.TheWarDoctor;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -12,10 +13,11 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import org.junit.jupiter.api.DisplayName;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({EnsnaredByTheMara.class, Forest.class, GrizzlyBears.class, TheWarDoctor.class})
+@CardUsed({EnsnaredByTheMara.class, Forest.class, GrizzlyBears.class, TheWarDoctor.class, TheValeyard.class})
 class EnsnaredByTheMaraTest extends BaseCardTest {
 
     @Test
@@ -167,6 +169,43 @@ class EnsnaredByTheMaraTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(firstLand, secondLand, spell);
         assertThat(doctor.getCounterCount(CounterType.TIME)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("With The Valeyard the second choice goes on from what is left of the library and counts only its own cards")
+    void valeyardSecondChoiceCountsOnlyItsOwnCards() {
+        harness.addToBattlefield(player1, new TheValeyard());
+        GrizzlyBears cast = new GrizzlyBears();
+        harness.setLibrary(player2, List.of(new Forest(), cast,
+                new GrizzlyBears(), new Forest(), new GrizzlyBears(), new Forest()));
+
+        cast();
+        harness.handleListChoice(player2, EnsnaredByTheMara.CAST_OPTION);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player2, EnsnaredByTheMara.DAMAGE_OPTION);
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 16);
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @DisplayName("With The Valeyard choosing the damage twice deals each four cards' own total")
+    void valeyardDamageTwiceCountsEachFourCards() {
+        harness.addToBattlefield(player1, new TheValeyard());
+        harness.setLibrary(player2, List.of(
+                new GrizzlyBears(), new Forest(), new GrizzlyBears(), new Forest(),
+                new GrizzlyBears(), new Forest(), new Forest(), new Forest()));
+
+        cast();
+        harness.handleListChoice(player2, EnsnaredByTheMara.DAMAGE_OPTION);
+        harness.assertLife(player2, 16);
+        harness.handleListChoice(player2, EnsnaredByTheMara.DAMAGE_OPTION);
+
+        harness.assertLife(player2, 14);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
     private void cast() {
