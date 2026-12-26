@@ -93,6 +93,19 @@ class PlayerInputServiceTest {
                 .isEqualTo(PLAYER1_ID);
     }
 
+    @Test
+    @DisplayName("Naming the card a stopped cast discards as a cost does not open a discard event")
+    void castCostDiscardChoiceDoesNotOpenDiscardEvent() {
+        gd.playerHands.get(PLAYER1_ID).add(createCreature("First card"));
+
+        svc.beginDiscardChoice(gd, PLAYER1_ID, 1, DiscardFollowUp.castCostChoice(
+                org.mockito.Mockito.mock(GameData.SpellCastReplay.class), null));
+
+        assertThat(gd.discardEventPlayerId).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class).playerId())
+                .isEqualTo(PLAYER1_ID);
+    }
+
     @org.mockito.Spy private CardViewFactory cardViewFactory = new CardViewFactory();
     @Mock private GameQueryService gameQueryService;
     @Mock private com.github.laxika.magicalvibes.service.cast.CastingCostService castingCostService;

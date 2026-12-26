@@ -1,7 +1,13 @@
 package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.s.ScroungingSkyray;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -105,5 +111,52 @@ class TormentingVoiceTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(2);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed(ScroungingSkyray.class)
+    @DisplayName("A discard asked for during casting triggers \"one or more cards\" abilities as the cost is paid")
+    void askedDiscardIsOneDiscardEventAsCostIsPaid() {
+        Permanent skyray = harness.addToBattlefieldAndReturn(player1, new ScroungingSkyray());
+        beginCastAndChooseDiscard();
+
+        assertThat(gd.stack).filteredOn(entry -> skyray.getId().equals(entry.getSourcePermanentId())).hasSize(1);
+        resolveAllTriggers();
+        assertThat(skyray.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("After a discard asked for during casting, the opponent can still discard to hand size in cleanup")
+    void opponentDiscardsInCleanupAfterAskedDiscard() {
+        beginCastAndChooseDiscard();
+        harness.passBothPriorities();
+        assertThat(gd.stack).isEmpty();
+
+        harness.setHand(player2, List.of(new Forest(), new Forest(), new Forest(), new Forest(),
+                new Forest(), new Forest(), new Forest(), new Forest()));
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.END_STEP);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class).playerId())
+                .isEqualTo(player2.getId());
+        harness.handleCardChosen(player2, 0);
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(7);
+        assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(1);
+    }
+
+    private void beginCastAndChooseDiscard() {
+        harness.setHand(player1, List.of(new TormentingVoice(), new Forest()));
+        harness.setLibrary(player1, List.of(new Forest(), new Forest()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.beginCast(player1, PlayCardRequest.forCard(0).build());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
+        harness.handleCardChosen(player1, 1);
+
+        harness.assertInGraveyard(player1, "Forest");
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() instanceof TormentingVoice);
     }
 }

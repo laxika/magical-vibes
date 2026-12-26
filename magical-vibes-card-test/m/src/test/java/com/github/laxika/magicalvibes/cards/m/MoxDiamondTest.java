@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.w.WallOfBlossoms;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -189,5 +190,27 @@ class MoxDiamondTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Mox Diamond");
         harness.assertLife(player2, 19);
+    }
+
+    @Test
+    @DisplayName("After declining the land discard, the opponent can still discard to hand size in cleanup")
+    void opponentDiscardsInCleanupAfterDecline() {
+        harness.setHand(player1, List.of(new MoxDiamond(), new VolrathsStronghold()));
+        harness.castArtifact(player1, 0);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, -1);
+
+        harness.setHand(player2, List.of(new WallOfBlossoms(), new WallOfBlossoms(), new WallOfBlossoms(),
+                new WallOfBlossoms(), new WallOfBlossoms(), new WallOfBlossoms(), new WallOfBlossoms(),
+                new WallOfBlossoms()));
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.END_STEP);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class).playerId())
+                .isEqualTo(player2.getId());
+        harness.handleCardChosen(player2, 0);
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(7);
     }
 }

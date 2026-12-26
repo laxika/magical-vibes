@@ -585,6 +585,7 @@ public class CardChoiceHandlerService {
             DiscardFollowUp followUp = discardChoice.followUp();
             if (followUp.entryRequest() != null) {
                 gameData.interaction.clearAwaitingInput();
+                gameData.finishDiscardEvent();
                 battlefieldEntryService.completeEntryCost(gameData, followUp.entryRequest(), false);
                 inputCompletionService.finish(gameData);
             } else {
@@ -672,6 +673,8 @@ public class CardChoiceHandlerService {
         discardChosenCards(gameData, player);
         if (followUp.entryRequest() != null) {
             gameData.interaction.clearAwaitingInput();
+            // The discard is over before the permanent enters, and its entry may stop for another choice.
+            gameData.finishDiscardEvent();
             battlefieldEntryService.completeEntryCost(gameData, followUp.entryRequest(), true);
             if (gameData.interaction.isAwaitingInput()) {
                 return;

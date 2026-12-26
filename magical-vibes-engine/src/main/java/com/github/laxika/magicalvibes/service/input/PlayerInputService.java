@@ -2676,6 +2676,8 @@ public class PlayerInputService {
         if (remainingCount > 0 && !validIndices.isEmpty()
                 && !followUp.targetOpponentsDiscardThenDraw()
                 && !followUp.eachPlayerQueue()
+                // Only names the card: the cast discards it, as its own event, when it pays its costs (CR 601.2h).
+                && followUp.castCostReplay() == null
                 && !playerId.equals(gameData.deferredDiscardChooserId)
                 && !(gameData.eachPlayerRummage.active && gameData.eachPlayerRummage.deferDiscards)) {
             gameData.beginDiscardEvent(playerId);
