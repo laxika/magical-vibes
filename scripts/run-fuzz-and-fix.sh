@@ -240,6 +240,37 @@ wait_for_exit() {
     return 0
 }
 
+# Rebases main onto origin/main and pushes it. Returns 1, with the local commits
+# intact and nothing pushed, if the fetch, the rebase or the push does not succeed.
+rebase_and_push() {
+    local attempt original_head
+    for attempt in 1 2 3; do
+        if ! git -C "$repository_root" fetch origin main; then
+            warn "Could not fetch origin/main."
+            return 1
+        fi
+
+        original_head="$(git -C "$repository_root" rev-parse HEAD)" || die "Could not determine the current Git commit."
+        if ! git -C "$repository_root" rebase --no-autostash refs/remotes/origin/main; then
+            # Fails harmlessly when the rebase was refused before it started.
+            git -C "$repository_root" rebase --abort > /dev/null 2>&1
+            if [[ "$(git -C "$repository_root" branch --show-current)" != "main" ||
+                "$(git -C "$repository_root" rev-parse HEAD)" != "$original_head" ]]; then
+                die "Could not restore main to $original_head after a failed rebase."
+            fi
+            warn "Could not rebase main onto origin/main."
+            return 1
+        fi
+
+        git -C "$repository_root" push origin main && return 0
+        warn "Pushing origin/main failed (attempt $attempt of 3)."
+    done
+    return 1
+}
+
+# True while a repair committed by this run has not reached origin/main.
+repairs_unpushed=false
+
 while true; do
     echo "Running $rounds Random AI fuzz games. Full output: $log_path"
 
@@ -259,6 +290,9 @@ while true; do
 
     if [[ $gradle_exit_code -eq 0 && $log_shows_success == true && $log_shows_failure == false ]]; then
         echo "PASS: all $rounds fuzz games completed successfully."
+        if [[ $repairs_unpushed == true ]] && ! rebase_and_push; then
+            warn "Earlier fuzz repairs are committed on the local main but not pushed; rebase and push them manually."
+        fi
         exit 0
     fi
 
@@ -382,14 +416,18 @@ EOF
 
     git -C "$repository_root" commit --file "$commit_message_path" || die "Could not commit the fuzz repair."
 
-    committed_head="$(git -C "$repository_root" rev-parse --short HEAD)"
-    echo "Committed fuzz repair as $committed_head. Pushing main to origin..."
+    echo "Committed fuzz repair as $(git -C "$repository_root" rev-parse --short HEAD). Rebasing onto origin/main and pushing..."
 
-    git -C "$repository_root" push origin main ||
-        die "The fuzz repair was committed as $committed_head, but pushing origin/main failed."
+    if rebase_and_push; then
+        repairs_unpushed=false
+        push_result="pushed to origin/main"
+    else
+        repairs_unpushed=true
+        push_result="not pushed; the next repair or a passing run retries"
+    fi
 
     starting_head="$(git -C "$repository_root" rev-parse HEAD)" ||
         die "Could not determine the repaired Git commit before starting another fuzz run."
 
-    echo "$agent_name repaired the fuzz failure, committed $committed_head, and pushed origin/main. Starting another fuzz run."
+    echo "$agent_name repaired the fuzz failure in $(git -C "$repository_root" rev-parse --short HEAD) ($push_result). Starting another fuzz run."
 done
