@@ -491,3 +491,11 @@ with them (CR 800.4a). `KarnRestartGameEffectHandler` rebuilds zones, draws a ha
 
 **Needs.** The players still in the game. Test: with three players, one concedes, another restarts the game with Karn Liberated; the new
 game has two players and none of the third's cards.
+
+## 36. What a player who left the game had isn't remembered
+
+**Found:** 2026-12-26, while folding the conditions about other players.
+
+"If defending player controls more lands than you" of an ability whose defending player has left the game should use the last known information about that player (CR 800.4i). A player never leaves
+`orderedPlayerIds` today, and once one does, `ConditionEvaluationService.playersInScope` and `AmountEvaluationService.playersInScope` take them for no such player: the condition isn't met and an amount is 0. Nothing records what
+they had. `ConditionEvaluationServicePlayerComparisonTest.playerWhoLeft` pins today's answer.

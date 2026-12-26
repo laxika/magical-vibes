@@ -304,6 +304,15 @@ entry today, so it is 0 then), rewrite the 17 cards and delete the three records
 
 ---
 
+## 123. Three conditions say "that player is the active player"
+
+**Found:** 2026-12-26, while folding the conditions about other players.
+
+`TargetPlayerIsActive`, `TargetPlayerIsActivePlayer` and `TargetPlayerTurn` are evaluated by the same line in `ConditionEvaluationService` (`ctx.targetId()` equals `gameData.activePlayerId`). Four cards use them
+(Price of Glory, Tataru Taru, Wedding Ring, Zurzoth); `TargetPlayerTurn` is also read for the player a static cast lock is judged for. Keep one.
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 
