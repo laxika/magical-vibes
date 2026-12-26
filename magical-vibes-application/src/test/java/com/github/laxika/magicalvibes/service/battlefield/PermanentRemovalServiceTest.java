@@ -846,6 +846,23 @@ class PermanentRemovalServiceTest {
             assertThat(gd.playerHands.get(player1Id)).containsExactly(tokenCard);
         }
 
+        @Test
+        @DisplayName("Token put into a library waits for state-based actions outside the library")
+        void tokenPutIntoLibraryWaitsForStateBasedActions() {
+            Card tokenCard = createCreature("Saproling");
+            tokenCard.setToken(true);
+            Permanent token = addPermanent(player1Id, tokenCard);
+            Card libraryCard = createCreature("Grizzly Bears");
+            gd.playerDecks.put(player1Id, new java.util.ArrayList<>(List.of(libraryCard)));
+
+            departureService.departNow(gd, DepartureBatch.moving(List.of(token), Destination.libraryToShuffle()),
+                    DepartureService.Hooks.NONE);
+
+            assertThat(gd.playerBattlefields.get(player1Id)).doesNotContain(token);
+            assertThat(gd.playerDecks.get(player1Id)).containsExactly(libraryCard);
+            assertThat(gd.tokensAwaitingCease).containsExactly(tokenCard);
+        }
+
     }
 
     @Nested

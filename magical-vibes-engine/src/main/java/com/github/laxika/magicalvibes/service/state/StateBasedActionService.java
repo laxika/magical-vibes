@@ -303,12 +303,12 @@ public class StateBasedActionService {
         List<Card> removedTokens = new ArrayList<>();
         Set<UUID> removedTokenIds = new HashSet<>();
 
-        for (Card card : gameData.effectMadeTokensAwaitingCease) {
+        for (Card card : gameData.tokensAwaitingCease) {
             if (removedTokenIds.add(card.getId())) {
                 removedTokens.add(card);
             }
         }
-        gameData.effectMadeTokensAwaitingCease.clear();
+        gameData.tokensAwaitingCease.clear();
         gameData.playerDecks.values().forEach(zone -> removeTokensFromZone(gameData, zone, removedTokens, removedTokenIds));
         gameData.playerHands.values().forEach(zone -> removeTokensFromZone(gameData, zone, removedTokens, removedTokenIds));
         gameData.playerGraveyards.values().forEach(zone -> removeTokensFromZone(gameData, zone, removedTokens, removedTokenIds));

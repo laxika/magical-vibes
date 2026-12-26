@@ -380,10 +380,11 @@ public class GameData {
     /** Card identities that were made tokens by a continuous effect and are awaiting zone cleanup. */
     public final Set<UUID> dynamicTokenCardIds = ConcurrentHashMap.newKeySet();
     /**
-     * Cards that were tokens only by a continuous effect as they left the battlefield for exile or a library. They are
-     * held here instead of in that zone until the next state-based check, when they cease to exist (CR 704.5d).
+     * Tokens that left the battlefield for a library, and cards that were tokens only by a continuous effect as they
+     * left it for exile or a library. They are held here instead of in that zone until the next state-based check,
+     * when they cease to exist (CR 704.5d).
      */
-    public final List<Card> effectMadeTokensAwaitingCease = new ArrayList<>();
+    public final List<Card> tokensAwaitingCease = new ArrayList<>();
     /**
      * Result of each player's most recent clash, keyed by the clashing player's id. Written by the
      * clash-source effect ({@code ClashEffect}) and read within the same spell/ability resolution by
