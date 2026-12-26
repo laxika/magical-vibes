@@ -1253,13 +1253,13 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                     gameData, aiPlayer.getId(), MCTS_BUDGET, spellRootActions);
 
             if (bestAction instanceof SimulationAction.BeginCast cast) {
-                if (cast.commandCardId() != null) return tryCastCommander(gameData);
-                SpellCastingPlan plan = buildSpellCastingPlan(gameData, cast.handOwnerId(), cast.handIndex(),
-                        chosenTarget(mctsEngine.lastBestLine()), false);
+                SpellCastingPlan plan = cast.commandCardId() != null
+                        ? buildCommanderCastingPlan(gameData, castCard(gameData, cast))
+                        : buildSpellCastingPlan(gameData, cast.handOwnerId(), cast.handIndex(), null, false);
                 if (plan == null) return false;
-                log.info("AI (Hard/MCTS): Casting {}{} in game {}", plan.card().getName(),
-                        plan.xValue() != null ? " (X=" + plan.xValue() + ")" : "", gameId);
-                return executeSpellCast(gameData, plan, "AI (Hard/MCTS)");
+                log.info("AI (Hard/MCTS): Casting {} in game {}", plan.card().getName(), gameId);
+                return beginSearchedCast(gameData, plan, cast.alternativeCostId(), mctsEngine.lastBestLine())
+                        || executeSpellCast(gameData, plan, "AI (Hard/MCTS)");
             }
 
             if (bestAction instanceof SimulationAction.BeginZoneCast(CastOption option)) {
@@ -1297,22 +1297,6 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
     private double zoneCastValue(GameData gameData, ZoneCast cast) {
         return zoneCastValue(gameData, cast,
                 spellEvaluator.estimateSpellValue(gameData, cast.spell(), aiPlayer.getId()));
-    }
-
-    /**
-     * The single target the search chose for the cast it picked: its answer to the cast's targets step, or
-     * {@code null} when that line names none (an untargeted spell, several targets, or a step the search never
-     * reached), leaving the target to the casting plan.
-     */
-    private static UUID chosenTarget(List<SimulationAction> line) {
-        for (SimulationAction action : line) {
-            if (action instanceof SimulationAction.AnswerCastStep answer
-                    && answer.step() == com.github.laxika.magicalvibes.model.CastStep.TARGETS
-                    && answer.answer() instanceof InteractionAnswer.PermanentChosen chosen) {
-                return chosen.permanentId();
-            }
-        }
-        return null;
     }
 
     /**

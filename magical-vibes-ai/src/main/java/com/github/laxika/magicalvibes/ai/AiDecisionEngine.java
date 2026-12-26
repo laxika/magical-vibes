@@ -75,7 +75,6 @@ import com.github.laxika.magicalvibes.networking.message.DeclareBlockersRequest;
 import com.github.laxika.magicalvibes.networking.message.KeepHandRequest;
 import com.github.laxika.magicalvibes.networking.message.MulliganRequest;
 import com.github.laxika.magicalvibes.networking.message.ActivateAbilityRequest;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.networking.message.TapPermanentRequest;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
@@ -188,11 +187,15 @@ public abstract class AiDecisionEngine {
 
     /**
      * {@code line}: the answers to its steps the search settled on, in the order the steps are asked;
-     * {@code announced}: what it announces, {@code null} for a cast whose steps decide that as they are asked;
+     * {@code announced}: what it announces, {@code null} for a cast whose steps decide that as they are asked, as they
+     * do once the line answered one otherwise than planned;
      * {@code stackSize}: how many objects were on the stack before it.
      */
     private record CastInProgress(CastOption option, Deque<SimulationAction.AnswerCastStep> line,
                                   CastAnnouncement announced, int stackSize) {
+        private CastInProgress unplanned() {
+            return new CastInProgress(option, line, null, stackSize);
+        }
     }
 
     /**
@@ -1165,14 +1168,9 @@ public abstract class AiDecisionEngine {
      *
      * @return true when the cast was made or is still being made; false when it was given up for this step
      */
-    protected boolean beginZoneCast(GameData gameData, ZoneCast cast, List<SimulationAction> line) {
-        Deque<SimulationAction.AnswerCastStep> answers = new ArrayDeque<>();
-        for (SimulationAction action : line) {
-            if (action instanceof SimulationAction.AnswerCastStep answer) {
-                answers.add(answer);
-            }
-        }
-        return beginCast(gameData, new CastInProgress(cast.option(), answers, null, gameData.stack.size()), null);
+    protected boolean beginZoneCast(GameData gameData, ZoneCast cast, List<SimulationAction.AnswerCastStep> line) {
+        return beginCast(gameData, new CastInProgress(cast.option(), new ArrayDeque<>(line), null,
+                gameData.stack.size()), () -> gameActions.beginCast(cast.option(), null));
     }
 
     /**
@@ -1184,17 +1182,7 @@ public abstract class AiDecisionEngine {
      * @return true when the cast was made or is still being made; false when it was given up for this step
      */
     protected boolean beginPlannedCast(GameData gameData, SpellCastingPlan plan) {
-        ChooseOneEffect modal = findChooseOneEffect(plan.card());
-        boolean chosenModes = modal != null && plan.xValue() != null;
-        List<UUID> targets = new ArrayList<>(plan.multiTargetIds() == null ? List.of() : plan.multiTargetIds());
-        if (plan.targetId() != null && !targets.contains(plan.targetId())) {
-            targets.addFirst(plan.targetId());
-        }
-        leaveOutTargetsBeyondEvidence(gameData, plan.card(), targets);
-        CastAnnouncement announced = new CastAnnouncement(
-                chosenModes ? modal.decodeModeIndices(plan.xValue()) : null,
-                chosenModes ? plan.modalXValue() : plan.xValue(), targets,
-                plan.damageAssignments(), chooseCastTimeCreatureType(gameData, plan.card(), targets));
+        CastAnnouncement announced = announcementOf(gameData, plan);
         if (beginPlannedCast(gameData, plan, announced)) {
             return true;
         }
@@ -1205,7 +1193,35 @@ public abstract class AiDecisionEngine {
 
     private boolean beginPlannedCast(GameData gameData, SpellCastingPlan plan, CastAnnouncement announced) {
         return beginCast(gameData, new CastInProgress(plan.option(), new ArrayDeque<>(), announced,
-                gameData.stack.size()), plan.alternativeCostId());
+                gameData.stack.size()), () -> gameActions.beginCast(plan.option(), plan.alternativeCostId()));
+    }
+
+    /**
+     * Begins the cast of {@code plan}'s card as the search began it, naming its alternative cost and no face, and
+     * answers its steps with the {@code line} the search settled on. The plan answers the steps the line doesn't, until
+     * the line departs from it.
+     *
+     * @return true when the cast was made or is still being made; false when it was given up, or the line is empty
+     */
+    protected boolean beginSearchedCast(GameData gameData, SpellCastingPlan plan, String alternativeCostId,
+                                        List<SimulationAction.AnswerCastStep> line) {
+        return !line.isEmpty() && beginCast(gameData, new CastInProgress(plan.option(), new ArrayDeque<>(line),
+                        announcementOf(gameData, plan), gameData.stack.size()),
+                () -> gameActions.beginCastAskingFace(plan.option(), alternativeCostId));
+    }
+
+    private CastAnnouncement announcementOf(GameData gameData, SpellCastingPlan plan) {
+        ChooseOneEffect modal = findChooseOneEffect(plan.card());
+        boolean chosenModes = modal != null && plan.xValue() != null;
+        List<UUID> targets = new ArrayList<>(plan.multiTargetIds() == null ? List.of() : plan.multiTargetIds());
+        if (plan.targetId() != null && !targets.contains(plan.targetId())) {
+            targets.addFirst(plan.targetId());
+        }
+        leaveOutTargetsBeyondEvidence(gameData, plan.card(), targets);
+        return new CastAnnouncement(
+                chosenModes ? modal.decodeModeIndices(plan.xValue()) : null,
+                chosenModes ? plan.modalXValue() : plan.xValue(), targets,
+                plan.damageAssignments(), chooseCastTimeCreatureType(gameData, plan.card(), targets));
     }
 
     private static boolean hasOptionalManaCost(GameData gameData, Card spell) {
@@ -1232,12 +1248,12 @@ public abstract class AiDecisionEngine {
     }
 
     /**
-     * Begins {@code cast}, whose choices the engine asks one by one (CR 601.2b-601.2h), and answers its questions until
-     * it is made, given up or waits for another player.
+     * Makes {@code cast}, begun by {@code begin}, whose choices the engine asks one by one (CR 601.2b-601.2h), and
+     * answers its questions until it is made, given up or waits for another player.
      */
-    private boolean beginCast(GameData gameData, CastInProgress cast, String alternativeCostId) {
+    private boolean beginCast(GameData gameData, CastInProgress cast, MessageHandlerAction begin) {
         castInProgress = cast;
-        send(() -> gameActions.beginCast(cast.option(), alternativeCostId));
+        send(begin);
         answerCastSteps(gameData);
         return settleCast(gameData);
     }
@@ -1355,16 +1371,23 @@ public abstract class AiDecisionEngine {
     private boolean answerCastStep(GameData gameData) {
         PendingInteraction active = gameData.interaction.activeInteraction();
         StoppedCastQuestion question = StoppedCastQuestion.of(gameData);
+        CastAnnouncement planned = castInProgress.announced();
+        InteractionAnswer plannedAnswer = planned == null ? null : planned.answer(question, active);
         InteractionAnswer answer = nextSearchedAnswer(question.step(), active);
-        if (answer == null) {
-            CastAnnouncement announced = castInProgress.announced() != null ? castInProgress.announced()
-                    : announcementOf(gameData, question.spell(gameData), active);
-            if (castInProgress.announced() != null && announced.missesTarget(question, active)) {
-                log.info("AI: Giving up a cast in game {}: its targets can't be chosen", gameId);
-                send(gameActions::cancelCast);
-                return true;
+        if (answer != null) {
+            if (question.step().equals(CastStep.FACE.name())
+                    || plannedAnswer != null && !answer.equals(plannedAnswer)) {
+                castInProgress = castInProgress.unplanned();
             }
+        } else if (planned == null) {
+            CastAnnouncement announced = announcementOf(gameData, question.spell(gameData), active);
             answer = announced == null ? null : announced.answer(question, active);
+        } else if (planned.missesTarget(question, active)) {
+            log.info("AI: Giving up a cast in game {}: its targets can't be chosen", gameId);
+            send(gameActions::cancelCast);
+            return true;
+        } else {
+            answer = plannedAnswer;
         }
         if (answer == null) {
             return false;
@@ -3451,7 +3474,7 @@ public abstract class AiDecisionEngine {
 
     /**
      * Internal record for modal spell casting: holds the selected mode encoding
-     * (used as xValue in PlayCardRequest), the legacy single target, any target-slot targets,
+     * (as {@link ChooseOneEffect#decodeModeIndices} reads it), the legacy single target, any target-slot targets,
      * any amount division announced for the selected mode, and the X announced beside the modes (CR 601.2b),
      * {@code null} for none, which is X = 0.
      */

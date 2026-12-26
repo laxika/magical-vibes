@@ -67,8 +67,7 @@ application → engine, websocket, ai (config @Imports)
   `scoreCast` and `instantWindowOpen`. A live cast from a graveyard, exile or a library top the AI can see is an option
   of `AiDecisionEngine.castableZoneCasts` (the engine's `visibleZoneCasts`), weighed against the hand's casts in one pass
   by its spell's value less what its permission takes beside mana (`ZoneCastValuation`) and begun with `beginZoneCast`;
-  the engine asks its steps, which Hard answers with the line its search settled on (`MCTSEngine.lastBestLine`) while
-  they offer it, and every AI else with the modes and targets a hand cast would plan. Hard times instants and flash cards
+  the engine asks its steps, answered with the modes and targets a hand cast would plan. Hard times instants and flash cards
   of every zone alike (`tryCastInstantWithTimingEvaluation`).
   **The live AI has one way to cast**: `AiGameActions.beginCast` begins a `CastOption` step by step, and the AI answers
   what the engine asks (`AiDecisionEngine.answerCastSteps`), so up front it names only an alternative cost. A cast from a
@@ -83,7 +82,9 @@ application → engine, websocket, ai (config @Imports)
   only one of these would pay (`AiCostPlanner.onlySeemsPayable` over `CastingCostService.leastPayment`). Policy of its own is an X of at
   least 1 and no larger than useful (`AiManaManager.calculateSmartX`);
   `CastAnnouncement` answers its modes, X, targets, division and creature type as planned, a cast whose planned target is
-  no longer offered being given up. Its costs are answered by `answerCastCost`, its payment by
+  no longer offered being given up. A cast Hard's search chose, from any zone, is answered first with the line the search
+  settled on (`MCTSEngine.lastBestLine`: face, modes, costs, X, targets), as far as each step offers its answer; the plan
+  answers the rest, and all of it when the cast is given up along the line. Its costs are answered by `answerCastCost`, its payment by
   `answerCastPayment`, any other step by the interaction strategies. `settleCast` alone decides whether a cast was made,
   is still being asked (also of an opponent) or was given up; one given up isn't begun again in the same step while the
   battlefield is the same (`wasGivenUp`). MCTS simulation

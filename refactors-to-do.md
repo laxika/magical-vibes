@@ -175,39 +175,6 @@ the records and cases. Update agent-docs that list them. Run the affected card t
 
 ---
 
-## 103. The live AI pre-fills whole cast requests instead of answering the cast session's steps
-
-**Status:** open · **Found:** 2026-12-21, refactors entry 79 (decision D1)
-
-**Problem.** Since entry 79 the live AI and `GameSimulator` pick every cost object through one `AiCostPlanner`, but
-they still reach it in two ways. The simulator begins a cast and answers its steps (`CastStepPolicy` →
-`AiCostPlanner.answer`). The live AI plans the whole cast up front in `AiDecisionEngine.buildSpellCastingPlan`,
-re-derives the X value, the modes and the cost arithmetic (delve and March counts, convoke sums, Torgaar reductions,
-targeting tax), and sends one filled-in `CastRequest`; `castStarted` then checks that the engine took it. Five of those
-pre-filled payments (reduction ids, evidence, single and multi discard, behold) are still keyed by
-`CastCosts.AdditionalSlot` instead of the cost part's key. Hard re-plans a cast that MCTS already chose instead of
-replaying MCTS's X, modes and costs.
-
-**Why it matters.** The AI's mana and count arithmetic is a second copy of what the cast session computes; a change to
-cost reduction or payment order reaches the simulator but not the live AI's planning. About 80 mocked `handlePlayCard`
-expectations in the AI tests pin the pre-fill shape.
-
-**Proposed direction.** The live AI begins the cast like the simulator and answers each step through
-`AiCostPlanner.answer` and `CastStepPolicy`'s target and payment answers; Hard replays the MCTS-chosen steps. Delete
-`buildSpellPlayCardRequest`'s cost fields, the AI's delve/March/convoke/reduction arithmetic and `castStarted`.
-Rewrite the mocked AI tests against the harness.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 103: move the live AI onto the cast session's steps. Read AGENTS.md,
-agent-docs/ARCHITECTURE.md (the magical-vibes-ai notes), agent-docs/architecture/casting-stack.md and the memory note on
-CI timeouts for Hard AI tests. List every AiDecisionEngine path that sends a filled-in CastRequest and every AI test that
-mocks handlePlayCard; propose the stage order and show me. Run only the touched AI test classes by FQCN. Don't commit.
-```
-
----
-
 ## 108. One Hard AI search iteration costs about 0.5 s of CPU, against the 18-28 ms its Javadoc assumes
 
 **Found:** 2026-12-24, while measuring the simulation copy (entry 92)

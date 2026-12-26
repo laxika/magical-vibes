@@ -152,10 +152,20 @@ public class AiGameActions {
      * when {@code null}; the engine asks for each of the cast's other choices in turn (CR 601.2b).
      */
     public void beginCast(CastOption option, String alternativeCostId) {
+        beginCast(option, CastOptionRequests.of(option, aiPlayer.getId()), alternativeCostId);
+    }
+
+    /** As {@link #beginCast} for a card in a hand or the command zone, but naming no face, so the cast asks it. */
+    public void beginCastAskingFace(CastOption option, String alternativeCostId) {
+        beginCast(option, CastOptionRequests.of(option, aiPlayer.getId()).toBuilder().prototyped(null).xValue(null)
+                        .build(),
+                alternativeCostId);
+    }
+
+    private void beginCast(CastOption option, PlayCardRequest request, String alternativeCostId) {
         GameData gameData = game();
         if (gameData == null) return;
         try {
-            PlayCardRequest request = CastOptionRequests.of(option, aiPlayer.getId());
             playCardRequestDispatchService.dispatchStepwise(gameData, aiPlayer,
                     alternativeCostId == null ? request : request.withAlternativeCostId(alternativeCostId));
         } catch (IllegalArgumentException | IllegalStateException e) {

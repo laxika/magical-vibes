@@ -988,7 +988,8 @@ public class GameSimulator {
      * The X values the search tries at an X step, all within its bounds: its largest, its least (1 rather than 0 when
      * more is possible, as {@link #enumerateCastableSpellsFromSource} assumes) and one between. A spell whose target
      * must have mana value X (Entrancing Melody) tries instead the mana values of the permanents in reach, the
-     * opponent's first, since any other X leaves it without a legal target (CR 601.2c).
+     * opponent's first and the greatest of those before the others, since any other X leaves it without a legal target
+     * (CR 601.2c).
      */
     private List<Integer> xValuesToTry(GameData gd, UUID playerId, Card spell, PendingInteraction.XValueChoice choice) {
         int least = choice.minValue();
@@ -997,6 +998,8 @@ public class GameSimulator {
         if (spell != null && AiUtils.hasManaValueEqualsXTarget(spell)) {
             UUID opponentId = getOpponentId(gd, playerId);
             List<Permanent> permanents = new ArrayList<>(gd.playerBattlefields.getOrDefault(opponentId, List.of()));
+            permanents.sort(Comparator.comparingInt(
+                    (Permanent permanent) -> gameQueryService.getPermanentManaValue(gd, permanent)).reversed());
             permanents.addAll(gd.playerBattlefields.getOrDefault(playerId, List.of()));
             for (Permanent permanent : permanents) {
                 int manaValue = gameQueryService.getPermanentManaValue(gd, permanent);

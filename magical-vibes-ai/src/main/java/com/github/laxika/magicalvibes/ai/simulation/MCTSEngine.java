@@ -216,7 +216,7 @@ public class MCTSEngine {
     // Diagnostics for the most recent search() call (benchmarking / logging).
     private int lastSearchIterations;
     private int lastSearchFailures;
-    private List<SimulationAction> lastBestLine = List.of();
+    private List<SimulationAction.AnswerCastStep> lastBestLine = List.of();
     private long lastSearchElapsedMs;
     private boolean lastSearchEarlyStopped;
 
@@ -366,12 +366,12 @@ public class MCTSEngine {
      * The cast-step answers the search settled on under {@code chosen}: from it, the most-visited child for as long as
      * that child answers a step of the MCTS player's cast, in order.
      */
-    private List<SimulationAction> castStepLine(MCTSNode chosen) {
-        List<SimulationAction> line = new ArrayList<>();
+    private List<SimulationAction.AnswerCastStep> castStepLine(MCTSNode chosen) {
+        List<SimulationAction.AnswerCastStep> line = new ArrayList<>();
         synchronized (treeLock) {
             MCTSNode node = chosen.mostVisitedChild();
-            while (node != null && node.action instanceof SimulationAction.AnswerCastStep) {
-                line.add(node.action);
+            while (node != null && node.action instanceof SimulationAction.AnswerCastStep answer) {
+                line.add(answer);
                 node = node.mostVisitedChild();
             }
         }
@@ -383,7 +383,7 @@ public class MCTSEngine {
      * chose under the action it returned, in the order the cast asks them: its X, its targets and its other branching
      * choices. Empty when that action began no cast, or the search never reached its steps.
      */
-    public List<SimulationAction> lastBestLine() {
+    public List<SimulationAction.AnswerCastStep> lastBestLine() {
         return lastBestLine;
     }
 
