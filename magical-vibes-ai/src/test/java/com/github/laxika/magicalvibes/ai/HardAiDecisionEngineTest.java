@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.l.LongstalkBrawl;
 import com.github.laxika.magicalvibes.cards.t.Terminate;
 import com.github.laxika.magicalvibes.cards.s.StandardBearer;
 import com.github.laxika.magicalvibes.cards.s.SublimeEpiphany;
@@ -4172,6 +4173,34 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(angel, bears);
+    }
+
+    @Test
+    @DisplayName("Hard AI casts Longstalk Brawl without the gift, choosing both creatures that fight")
+    void castsLongstalkBrawlWithBothTargetsWithoutGift() {
+        pinLibrariesAndHands();
+        harness.addToBattlefield(player2, new Forest());
+        Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        LongstalkBrawl brawl = new LongstalkBrawl();
+        harness.setHand(player2, List.of(brawl));
+        HardAiDecisionEngine ai = createHardAi(player2);
+        MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
+        Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
+                .thenReturn(new SimulationAction.BeginCast(0));
+        ai.setMctsEngine(mcts);
+        giveAiPriority(player2);
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard()).isSameAs(brawl);
+        assertThat(gd.stack.getFirst().getTargetIds()).containsExactly(giant.getId(), bears.getId());
+
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(bears);
+        assertThat(giant.getMarkedDamage()).isEqualTo(2);
     }
 
     @Test

@@ -852,7 +852,7 @@ class AiTargetSelector {
      * a group's mandatory targets cannot be satisfied. A group whose effects all wait on the
      * card's own alternative cost ({@link Card#isTargetGroupOnlyForAlternateCost}) gets no
      * targets: the AI doesn't pay such a cost, so the engine rejects any target in it. The AI never
-     * promises a gift either, so a group whose effects all wait on the gift gets no targets and the
+     * promises a gift either, so a group that exists only for the gift gets no targets and the
      * total stays within what the spell allows without the gift.
      */
     List<UUID> chooseMultiTargets(GameData gameData, Card card, UUID aiPlayerId) {
@@ -925,7 +925,7 @@ class AiTargetSelector {
             // targets only that gift asks for (Sazacap's Brew's "target creature you control").
             if (skippedTargetGroups.contains(st.getIndex())
                     || card.isTargetGroupOnlyForAlternateCost(st.getIndex())
-                    || isTargetGroupOnlyWhenGiftPromised(card, st.getIndex())) {
+                    || isTargetGroupOnlyWhenGiftPromised(card, st)) {
                 continue;
             }
             int effectiveMaxTargets = targetLegalityService.getEffectiveMaxTargetsForGroup(
@@ -1055,12 +1055,17 @@ class AiTargetSelector {
     }
 
     /**
-     * Whether every spell effect bound to the target group waits on the spell's gift having been
-     * promised. Those targets exist only for the gift, so a cast without it chooses none.
+     * Whether the target group exists only for the spell's gift, so a cast without it chooses none:
+     * every spell effect bound to it waits on the gift having been promised, and it needs no target
+     * otherwise. A group that needs one either way is still chosen, because another effect may use its
+     * target (Longstalk Brawl's creature you control gets a counter only with the gift, but always fights).
      */
-    private boolean isTargetGroupOnlyWhenGiftPromised(Card card, int groupIndex) {
+    private boolean isTargetGroupOnlyWhenGiftPromised(Card card, TargetGroup group) {
+        if (group.getMinTargets() > 0) {
+            return false;
+        }
         List<CardEffect> bound = card.getCastingCostsAndSpellEffects().stream()
-                .filter(effect -> card.isEffectBoundToTargetGroup(effect, groupIndex))
+                .filter(effect -> card.isEffectBoundToTargetGroup(effect, group.getIndex()))
                 .toList();
         return !bound.isEmpty() && bound.stream().allMatch(effect ->
                 effect instanceof ConditionalEffect conditional

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.l.LongstalkBrawl;
 import com.github.laxika.magicalvibes.cards.t.Terminate;
 import com.github.laxika.magicalvibes.cards.s.StandardBearer;
 import com.github.laxika.magicalvibes.cards.s.SublimeEpiphany;
@@ -4297,6 +4298,51 @@ class EasyAiDecisionEngineTest {
 
         assertThat(testGameData.playerBattlefields.get(human.getId()))
                 .doesNotContain(angel, bears);
+    }
+
+    @Test
+    @DisplayName("Easy AI casts Longstalk Brawl without the gift, choosing both creatures that fight")
+    void castsLongstalkBrawlWithBothTargetsWithoutGift() {
+        GameTestHarness testHarness = new GameTestHarness();
+        Player human = testHarness.getPlayer1();
+        Player testAiPlayer = testHarness.getPlayer2();
+        GameData testGameData = testHarness.getGameData();
+        testHarness.skipMulligan();
+        testHarness.clearMessages();
+
+        FakeConnection aiConn = new FakeConnection("ai-easy-gift-fight-test");
+        testHarness.getSessionManager().registerPlayer(aiConn, testAiPlayer.getId(), "Bob");
+        EasyAiDecisionEngine easyAi = new EasyAiDecisionEngine(
+                testGameData.id, testAiPlayer, testHarness.getGameRegistry(),
+                testHarness.getGameService(), testHarness.getGameQueryService(),
+                testHarness.getBlockLegalityService(), testHarness.getCombatAttackService(),
+                testHarness.getGameActionAvailabilityService(), testHarness.getCastingCostService(),
+                testHarness.getCastingPermissionService(), testHarness.getTargetValidationService(),
+                testHarness.getTargetLegalityService());
+
+        testHarness.addToBattlefield(testAiPlayer, new Forest());
+        Permanent giant = testHarness.addToBattlefieldAndReturn(testAiPlayer, new HillGiant());
+        Permanent bears = testHarness.addToBattlefieldAndReturn(human, new GrizzlyBears());
+        LongstalkBrawl brawl = new LongstalkBrawl();
+        testHarness.setHand(testAiPlayer, List.of(brawl));
+
+        testHarness.forceActivePlayer(testAiPlayer);
+        testHarness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        testHarness.clearPriorityPassed();
+        testGameData.status = GameStatus.RUNNING;
+        testGameData.interaction.clearAwaitingInput();
+        testGameData.stack.clear();
+
+        easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(testGameData.stack).hasSize(1);
+        assertThat(testGameData.stack.getFirst().getCard()).isSameAs(brawl);
+        assertThat(testGameData.stack.getFirst().getTargetIds()).containsExactly(giant.getId(), bears.getId());
+
+        testHarness.passBothPriorities();
+
+        assertThat(testGameData.playerBattlefields.get(human.getId())).doesNotContain(bears);
+        assertThat(giant.getMarkedDamage()).isEqualTo(2);
     }
 
     @Test

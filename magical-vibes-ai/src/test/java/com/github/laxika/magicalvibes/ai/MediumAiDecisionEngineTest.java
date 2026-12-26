@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.l.LongstalkBrawl;
 import com.github.laxika.magicalvibes.cards.t.Terminate;
 import com.github.laxika.magicalvibes.cards.s.StandardBearer;
 import com.github.laxika.magicalvibes.cards.s.SublimeEpiphany;
@@ -3750,6 +3751,39 @@ class MediumAiDecisionEngineTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(human.getId())).doesNotContain(angel, bears);
+    }
+
+    @Test
+    @DisplayName("Medium AI casts a Longstalk Brawl it values without the gift, choosing both creatures that fight")
+    void castsLongstalkBrawlWithBothTargetsWithoutGift() {
+        harness.addToBattlefield(aiPlayer, new Forest());
+        Permanent giant = harness.addToBattlefieldAndReturn(aiPlayer, new HillGiant());
+        Permanent bears = harness.addToBattlefieldAndReturn(human, new GrizzlyBears());
+        LongstalkBrawl brawl = new LongstalkBrawl();
+        harness.setHand(aiPlayer, List.of(brawl));
+        giveAiPriority();
+        // The spell evaluator values a fight at nothing, so the score is pinned to reach the cast itself.
+        MediumAiDecisionEngine fightingAi = new MediumAiDecisionEngine(gd.id, aiPlayer, harness.getGameRegistry(),
+                harness.getGameService(), harness.getGameQueryService(), harness.getBlockLegalityService(),
+                harness.getCombatAttackService(), harness.getGameActionAvailabilityService(),
+                harness.getCastingCostService(), harness.getCastingPermissionService(),
+                harness.getTargetValidationService(), harness.getTargetLegalityService()) {
+            @Override
+            protected double scoreCast(GameData gameData, Card card) {
+                return 1;
+            }
+        };
+
+        fightingAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard()).isSameAs(brawl);
+        assertThat(gd.stack.getFirst().getTargetIds()).containsExactly(giant.getId(), bears.getId());
+
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(human.getId())).doesNotContain(bears);
+        assertThat(giant.getMarkedDamage()).isEqualTo(2);
     }
 
     @Test

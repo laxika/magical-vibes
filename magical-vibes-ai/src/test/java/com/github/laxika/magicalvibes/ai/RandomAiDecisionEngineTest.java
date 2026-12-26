@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.l.LongstalkBrawl;
 import com.github.laxika.magicalvibes.cards.s.SublimeEpiphany;
 import com.github.laxika.magicalvibes.cards.k.Kianne;
 import com.github.laxika.magicalvibes.cards.s.SpikefieldCave;
@@ -4184,6 +4185,39 @@ class RandomAiDecisionEngineTest {
         assertThat(gameData.stack).singleElement().satisfies(entry -> {
             assertThat(entry.getCard().getId()).isEqualTo(epiphany.getId());
             assertThat(entry.getTargetId()).isEqualTo(flagbearer.getId());
+        });
+    }
+
+    @Test
+    @CardUsed({LongstalkBrawl.class, HillGiant.class, GrizzlyBears.class, Forest.class})
+    @DisplayName("Random AI casts Longstalk Brawl without the gift, choosing both creatures that fight")
+    void castsLongstalkBrawlWithBothTargetsWithoutGift() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player opponent = harness.getPlayer1();
+        Player aiPlayer = harness.getPlayer2();
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addToBattlefield(aiPlayer, new Forest());
+        Permanent giant = harness.addToBattlefieldAndReturn(aiPlayer, new HillGiant());
+        Permanent bears = harness.addToBattlefieldAndReturn(opponent, new GrizzlyBears());
+        LongstalkBrawl brawl = new LongstalkBrawl();
+        harness.setHand(aiPlayer, List.of(brawl));
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            createAlwaysActivateEngine(harness, aiPlayer).handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard().getId()).isEqualTo(brawl.getId());
+            assertThat(entry.getTargetIds()).containsExactly(giant.getId(), bears.getId());
         });
     }
 }

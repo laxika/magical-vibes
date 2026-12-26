@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
+import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.cards.l.LongstalkBrawl;
 import com.github.laxika.magicalvibes.cards.t.TimeWarp;
 import com.github.laxika.magicalvibes.cards.k.KissOfTheAmesha;
 import com.github.laxika.magicalvibes.cards.r.RewardTheFaithful;
@@ -1355,6 +1357,17 @@ class AiTargetSelectorTest {
 
             assertThat(targets).hasSize(1).doesNotContain(bears.getId());
             assertThat(gd.playerIds).contains(targets.getFirst());
+        }
+
+        @Test
+        @DisplayName("Longstalk Brawl picks both fighting creatures, though its first target's counter needs the gift")
+        void longstalkBrawlPicksBothFightersWithoutGift() {
+            Permanent giant = harness.addToBattlefieldAndReturn(aiPlayer, new HillGiant());
+            Permanent bears = harness.addToBattlefieldAndReturn(human, new GrizzlyBears());
+
+            List<UUID> targets = targetSelector.chooseMultiTargets(gd, new LongstalkBrawl(), aiPlayer.getId());
+
+            assertThat(targets).containsExactly(giant.getId(), bears.getId());
         }
 
         @Test
