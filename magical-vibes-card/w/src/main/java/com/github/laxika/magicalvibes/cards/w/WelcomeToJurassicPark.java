@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
-import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -48,9 +47,6 @@ public class WelcomeToJurassicPark extends Card {
                         List.of(CardSubtype.WALL), Set.of(Keyword.DEFENDER), null,
                         Set.of(CardType.CREATURE), Subjects.target(),
                         Duration.WHILE_SOURCE_CONTROLLED, chapterOneFilter).asArtifactCreature());
-        setSagaChapterTargetFilter(1, Set.of(chapterOneTarget));
-        setSagaChapterTargetGroups(1, List.of(
-                new SagaChapterTargetGroup(chapterOneTarget, 0, 99)));
         setMultiTargetConstraint(MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER);
 
         addTrigger(Triggers.chapter(2), new CreateTokenEffect(

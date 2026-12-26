@@ -33,9 +33,9 @@ public class TheWeatherseedTreaty extends Card {
                 List.of(CardSubtype.SAPROLING), Set.of(), Set.of()));
 
         BasicLandTypesAmongControlledLands domain = new BasicLandTypesAmongControlledLands();
-        addTrigger(Triggers.chapter(3),
-                BoostEffect.target(domain, domain),
-                new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.target()));
-        setSagaChapterTargetFilter(3, Set.of(TargetFilters.creatureYouControl()));
+        target(TargetFilters.creatureYouControl())
+                .addTrigger(Triggers.chapter(3),
+                        BoostEffect.target(domain, domain),
+                        new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.target()));
     }
 }

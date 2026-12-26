@@ -244,4 +244,16 @@ class TheAkroanWarTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
     }
+
+    @Test
+    @DisplayName("Chapter I must take a target while there is a creature: declining isn't offered (CR 603.3d)")
+    void chapterIMustTakeATarget() {
+        addSagaWithLore(0);
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new GiantSpider());
+
+        triggerNextChapter();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .containsExactly(creature.getId());
+    }
 }

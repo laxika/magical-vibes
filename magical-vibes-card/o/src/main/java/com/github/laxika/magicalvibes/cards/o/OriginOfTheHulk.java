@@ -30,16 +30,14 @@ public class OriginOfTheHulk extends Card {
                 Set.of(CardColor.GREEN, CardColor.WHITE), List.of(CardSubtype.CITIZEN)));
 
         // Chapter II: Put two +1/+1 counters on target creature you control.
-        addTrigger(Triggers.chapter(2),
-                new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 2));
-        setSagaChapterTargetFilter(2, Set.of(TargetFilters.creatureYouControl()));
-        setSagaChapterTargetRequired(2);
+        target(TargetFilters.creatureYouControl())
+                .addTrigger(Triggers.chapter(2),
+                        new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 2));
 
         // Chapter III: Target creature you control gets +3/+3 and gains trample until end of turn.
-        addTrigger(Triggers.chapter(3),
-                BoostEffect.target(3, 3),
-                new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.target()));
-        setSagaChapterTargetFilter(3, Set.of(TargetFilters.creatureYouControl()));
-        setSagaChapterTargetRequired(3);
+        target(TargetFilters.creatureYouControl())
+                .addTrigger(Triggers.chapter(3),
+                        BoostEffect.target(3, 3),
+                        new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.target()));
     }
 }

@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.effect.BecomeMonarchEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -31,12 +30,10 @@ public class OathOfEorl extends Card {
                 List.of(CardSubtype.HUMAN, CardSubtype.KNIGHT),
                 Set.of(Keyword.TRAMPLE, Keyword.HASTE), Set.of()));
 
-        addTrigger(Triggers.chapter(3),
-                new PutCountersEffect(CounterType.INDESTRUCTIBLE),
-                new BecomeMonarchEffect());
-        setSagaChapterTargetGroups(3, List.of(
-                new SagaChapterTargetGroup(new PermanentPredicateTargetFilter(
-                        new PermanentHasSubtypePredicate(CardSubtype.HUMAN),
-                        "Target must be a Human"), 0, 1)));
+        target(new PermanentPredicateTargetFilter(
+                new PermanentHasSubtypePredicate(CardSubtype.HUMAN), "Target must be a Human"), 0, 1)
+                .addTrigger(Triggers.chapter(3),
+                        new PutCountersEffect(CounterType.INDESTRUCTIBLE),
+                        new BecomeMonarchEffect());
     }
 }

@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NEO", collectorNumber = "57")
 public class InventiveIteration extends Card {
@@ -35,7 +34,6 @@ public class InventiveIteration extends Card {
                 "Target must be a creature or planeswalker.");
         target(creatureOrPlaneswalker, 0, 1)
                 .addTrigger(Triggers.chapter(1), ReturnToHandEffect.target());
-        setSagaChapterTargetFilter(1, Set.of(creatureOrPlaneswalker));
 
         var artifactInGraveyard = new GraveyardCardThreshold(1, new CardTypePredicate(CardType.ARTIFACT));
         // "If you can't, draw a card" is decided before the return, so the draw comes first and the

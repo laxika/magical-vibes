@@ -49,8 +49,11 @@ targets (`TriggerTargetLegality.nextTargetChoice`); if a group lacks them anyway
 - **An ability with no card to hold its group** (an emblem's, or a granted ability's "target
   opponent") names its filter itself: `new TriggeredAbility(…).withTargetFilter(filter)`. The
   constructor rejects it on a trigger whose reader doesn't honour it.
-- **Saga chapters** declare targets by chapter number: `setSagaChapterTargetFilter`,
-  `setSagaChapterTargetGroups`, `setSagaChapterTargetRequired`.
+- **Saga chapters** declare targets the same way, one group per chapter:
+  `target(filter, min, max).addTrigger(Triggers.chapter(n), …)`. A card's per-player constraint ("for each
+  player, up to one ...") is of the chapters with a group of several targets, not of one with a single target.
+- **A total mana value the targets may have together** is said by the effect (`AggregateManaValueTargetEffect`;
+  `GainControlOfTargetEffect.withinTotalManaValue(6)`).
 - **"Of defending player's choice"** combat targets: `setCombatTriggerTargetChosenByDefendingPlayer(true)`.
 
 ## Modes

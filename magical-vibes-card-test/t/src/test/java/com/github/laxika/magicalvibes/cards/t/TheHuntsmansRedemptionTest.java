@@ -95,13 +95,12 @@ class TheHuntsmansRedemptionTest extends BaseCardTest {
         addSaga(2);
 
         triggerChapter();
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).contains(first.getId(), second.getId(), third.getId());
-        assertThat(choice.validPermanentIds()).doesNotContain(land.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).contains(first.getId(), second.getId(), third.getId());
+        assertThat(choice.validIds()).doesNotContain(land.getId());
 
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, first)).isEqualTo(4);
@@ -236,7 +235,7 @@ class TheHuntsmansRedemptionTest extends BaseCardTest {
         Permanent saga = addSaga(2);
 
         triggerChapter();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(2);
@@ -254,8 +253,7 @@ class TheHuntsmansRedemptionTest extends BaseCardTest {
         addSaga(2);
 
         triggerChapter();
-        harness.handlePermanentChosen(player1, chosen.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(chosen.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, chosen)).isEqualTo(4);
@@ -279,8 +277,7 @@ class TheHuntsmansRedemptionTest extends BaseCardTest {
         addSaga(2);
 
         triggerChapter();
-        harness.handlePermanentChosen(player1, removed.getId());
-        harness.handlePermanentChosen(player1, remaining.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(removed.getId(), remaining.getId()));
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .destroyPermanentToGraveyard(gd, removed));
         harness.passBothPriorities();
@@ -304,9 +301,9 @@ class TheHuntsmansRedemptionTest extends BaseCardTest {
 
         triggerChapter();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).contains(legalCreature.getId())
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).contains(legalCreature.getId())
                 .doesNotContain(protectedCreature.getId());
     }
 

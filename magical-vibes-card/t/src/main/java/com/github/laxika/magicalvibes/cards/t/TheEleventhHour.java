@@ -36,10 +36,9 @@ public class TheEleventhHour extends Card {
                                 StaticAbility.of(new ReduceCastCostForMatchingSpellsEffect(
                                 new CardSubtypePredicate(CardSubtype.DOCTOR), 1, CostModificationScope.SELF)))));
 
-        addTrigger(Triggers.chapter(3), CreateTokenCopyOfTargetPermanentEffect.withNameAndCreatureSubtypeOverride(
-                "Prisoner Zero", List.of(CardSubtype.ALIEN), Set.of(CardSupertype.LEGENDARY)));
-        setSagaChapterTargetFilter(3, Set.of(
-                new PermanentPredicateTargetFilter(new PermanentIsCreaturePredicate(),
-                        "Target must be a creature")));
+        target(new PermanentPredicateTargetFilter(new PermanentIsCreaturePredicate(), "Target must be a creature"))
+                .addTrigger(Triggers.chapter(3),
+                        CreateTokenCopyOfTargetPermanentEffect.withNameAndCreatureSubtypeOverride(
+                                "Prisoner Zero", List.of(CardSubtype.ALIEN), Set.of(CardSupertype.LEGENDARY)));
     }
 }

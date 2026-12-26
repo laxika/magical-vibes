@@ -5,20 +5,13 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-
-import java.util.List;
 
 /**
  * Binding the Old Gods — {2}{B}{G} Enchantment — Saga
@@ -36,15 +29,9 @@ import java.util.List;
 public class BindingTheOldGods extends Card {
 
     public BindingTheOldGods() {
-        PermanentAllOfPredicate nonlandPermanentAnOpponentControls = new PermanentAllOfPredicate(List.of(
-                new PermanentNotPredicate(new PermanentIsLandPredicate()),
-                new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate())
-        ));
-
-        addTrigger(Triggers.chapter(1),
-                new DestroyTargetPermanentEffect(false, null, 0, nonlandPermanentAnOpponentControls));
-        setSagaChapterTargetGroups(1, List.of(
-                new SagaChapterTargetGroup(TargetFilters.nonlandPermanentAnOpponentControls(), 1, 1)));
+        target(TargetFilters.nonlandPermanentAnOpponentControls())
+                .addTrigger(Triggers.chapter(1),
+                        new DestroyTargetPermanentEffect());
 
         addTrigger(Triggers.chapter(2),
                 new SearchLibraryEffect(new CardSubtypePredicate(CardSubtype.FOREST),

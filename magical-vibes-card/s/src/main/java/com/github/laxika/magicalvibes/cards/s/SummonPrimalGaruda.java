@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FIN", collectorNumber = "37")
 @CardRegistration(set = "FIN", collectorNumber = "360")
@@ -35,33 +34,21 @@ public class SummonPrimalGaruda extends Card {
                 new PermanentNotPredicate(new PermanentIsSourceCardPredicate())
         ));
 
-        addTrigger(Triggers.chapter(1),
-                DealDamageEffect.toTargetCreature(4, tappedCreatureOpponentControls));
-        setSagaChapterTargetFilter(1, Set.of(
-                new PermanentPredicateTargetFilter(
-                        tappedCreatureOpponentControls,
-                        "Target must be a tapped creature an opponent controls")
-        ));
-        setSagaChapterTargetRequired(1);
+        target(new PermanentPredicateTargetFilter(
+                tappedCreatureOpponentControls, "Target must be a tapped creature an opponent controls"))
+                .addTrigger(Triggers.chapter(1),
+                        DealDamageEffect.toTargetCreature(4, tappedCreatureOpponentControls));
 
-        addTrigger(Triggers.chapter(2),
-                BoostEffect.target(1, 0, anotherCreatureYouControl),
-                new GrantKeywordEffect(Keyword.FLYING, Subjects.target(), anotherCreatureYouControl));
-        setSagaChapterTargetFilter(2, Set.of(
-                new PermanentPredicateTargetFilter(
-                        anotherCreatureYouControl,
-                        "Target must be another creature you control")
-        ));
-        setSagaChapterTargetRequired(2);
+        target(new PermanentPredicateTargetFilter(
+                anotherCreatureYouControl, "Target must be another creature you control"))
+                .addTrigger(Triggers.chapter(2),
+                        BoostEffect.target(1, 0, anotherCreatureYouControl),
+                        new GrantKeywordEffect(Keyword.FLYING, Subjects.target(), anotherCreatureYouControl));
 
-        addTrigger(Triggers.chapter(3),
-                BoostEffect.target(1, 0, anotherCreatureYouControl),
-                new GrantKeywordEffect(Keyword.FLYING, Subjects.target(), anotherCreatureYouControl));
-        setSagaChapterTargetFilter(3, Set.of(
-                new PermanentPredicateTargetFilter(
-                        anotherCreatureYouControl,
-                        "Target must be another creature you control")
-        ));
-        setSagaChapterTargetRequired(3);
+        target(new PermanentPredicateTargetFilter(
+                anotherCreatureYouControl, "Target must be another creature you control"))
+                .addTrigger(Triggers.chapter(3),
+                        BoostEffect.target(1, 0, anotherCreatureYouControl),
+                        new GrantKeywordEffect(Keyword.FLYING, Subjects.target(), anotherCreatureYouControl));
     }
 }

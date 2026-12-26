@@ -71,10 +71,10 @@ class ThePartingOfTheWaysTest extends BaseCardTest {
 
         advanceToNextChapter();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(artifact.getId(), player1.getId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
+                .containsExactly(artifact.getId())
                 .doesNotContain(creature.getId());
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(artifact);
@@ -176,10 +176,10 @@ class ThePartingOfTheWaysTest extends BaseCardTest {
 
         advanceToNextChapter();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactly(opposingArtifact.getId(), player1.getId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
+                .containsExactly(opposingArtifact.getId())
                 .doesNotContain(ownArtifact.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(ownArtifact).doesNotContain(saga);
@@ -194,7 +194,7 @@ class ThePartingOfTheWaysTest extends BaseCardTest {
         Permanent second = harness.addToBattlefieldAndReturn(player2, new SolRing());
 
         advanceToNextChapter();
-        harness.handlePermanentChosen(player1, first.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(second).doesNotContain(first);

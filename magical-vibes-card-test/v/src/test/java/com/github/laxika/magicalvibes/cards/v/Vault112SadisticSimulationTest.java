@@ -32,7 +32,7 @@ class Vault112SadisticSimulationTest extends BaseCardTest {
         Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
         triggerChapter();
-        harness.handlePermanentChosen(player1, bear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         harness.passBothPriorities();
 
         assertThat(bear.isTapped()).isTrue();
@@ -40,7 +40,7 @@ class Vault112SadisticSimulationTest extends BaseCardTest {
         assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(2);
 
         triggerChapter();
-        harness.handlePermanentChosen(player1, bear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         harness.passBothPriorities();
 
         assertThat(bear.getCounterCount(CounterType.STUN)).isEqualTo(2);
@@ -144,7 +144,7 @@ class Vault112SadisticSimulationTest extends BaseCardTest {
         Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
         triggerChapter();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(bear.isTapped()).isFalse();
@@ -159,7 +159,7 @@ class Vault112SadisticSimulationTest extends BaseCardTest {
         Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
         triggerChapter();
-        harness.handlePermanentChosen(player1, bear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(bear);
         harness.passBothPriorities();
 

@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.Set;
 
 @CardRegistration(set = "40K", collectorNumber = "121")
 public class TheFirstTyrannicWar extends Card {
@@ -19,11 +18,9 @@ public class TheFirstTyrannicWar extends Card {
         addTrigger(Triggers.chapter(1),
                 new PutCreatureFromHandOntoBattlefieldWithCountersIfManaCostHasXEffect(
                         new PermanentCount(new PermanentIsLandPredicate(), CountScope.CONTROLLER)));
-        addTrigger(Triggers.chapter(2), new DoubleCountersOnTargetPermanentEffect());
-        setSagaChapterTargetFilter(2, Set.of(TargetFilters.creatureYouControl()));
-        setSagaChapterTargetRequired(2);
-        addTrigger(Triggers.chapter(3), new DoubleCountersOnTargetPermanentEffect());
-        setSagaChapterTargetFilter(3, Set.of(TargetFilters.creatureYouControl()));
-        setSagaChapterTargetRequired(3);
+        target(TargetFilters.creatureYouControl())
+                .addTrigger(Triggers.chapter(2), new DoubleCountersOnTargetPermanentEffect());
+        target(TargetFilters.creatureYouControl())
+                .addTrigger(Triggers.chapter(3), new DoubleCountersOnTargetPermanentEffect());
     }
 }

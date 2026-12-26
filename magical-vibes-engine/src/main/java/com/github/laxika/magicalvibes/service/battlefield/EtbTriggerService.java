@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.battlefield;
 
 import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedUnlessEffect;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
@@ -20,7 +21,6 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.WaitingTrigger;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.DraftCardFromSpellbookToExileEffect;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
@@ -501,8 +501,9 @@ public class EtbTriggerService {
                 Math.min(stackSizeBefore, gameData.stack.size()), gameData.stack.size()));
         if (gameData.pendingInteractions.size() > queuedBefore) {
             gameData.pendingInteractions.stream().skip(queuedBefore)
-                    .filter(WaitingTrigger.class::isInstance).map(WaitingTrigger.class::cast)
-                    .map(WaitingTrigger::triggerRecord).filter(java.util.Objects::nonNull)
+                    .filter(PermanentChoiceContext.TriggerTargetChoice.class::isInstance)
+                    .map(PermanentChoiceContext.TriggerTargetChoice.class::cast)
+                    .map(PermanentChoiceContext.TriggerTargetChoice::triggerRecord)
                     .forEach(causedTriggers::add);
         }
         for (StackEntry causedTrigger : causedTriggers) {

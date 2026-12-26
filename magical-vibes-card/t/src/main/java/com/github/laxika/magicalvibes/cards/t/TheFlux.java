@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WHO", collectorNumber = "86")
 @CardRegistration(set = "WHO", collectorNumber = "691")
@@ -27,12 +26,8 @@ public class TheFlux extends Card {
     ));
 
     public TheFlux() {
-        addTrigger(Triggers.chapter(1), DealDamageEffect.toTargetCreature(4, OPPONENT_CREATURE));
-        setSagaChapterTargetFilter(1, Set.of(
-                new PermanentPredicateTargetFilter(OPPONENT_CREATURE,
-                        "Must target a creature an opponent controls")
-        ));
-        setSagaChapterTargetRequired(1);
+        target(new PermanentPredicateTargetFilter(OPPONENT_CREATURE, "Must target a creature an opponent controls"))
+                .addTrigger(Triggers.chapter(1), DealDamageEffect.toTargetCreature(4, OPPONENT_CREATURE));
 
         addTrigger(Triggers.chapter(2), new ExileTopCardMayPlayThisTurnEffect(false));
         addTrigger(Triggers.chapter(3), new ExileTopCardMayPlayThisTurnEffect(false));

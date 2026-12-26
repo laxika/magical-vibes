@@ -32,9 +32,9 @@ import java.util.Set;
 public class WakingTheTrolls extends Card {
 
     public WakingTheTrolls() {
-        addTrigger(Triggers.chapter(1),
-                new DestroyTargetPermanentEffect(new PermanentIsLandPredicate()));
-        setSagaChapterTargetFilter(1, Set.of(TargetFilters.land()));
+        target(TargetFilters.land())
+                .addTrigger(Triggers.chapter(1),
+                        new DestroyTargetPermanentEffect(new PermanentIsLandPredicate()));
 
         addTrigger(Triggers.chapter(2), ReturnCardFromGraveyardEffect.builder()
                 .destination(GraveyardChoiceDestination.BATTLEFIELD)
@@ -45,11 +45,11 @@ public class WakingTheTrolls extends Card {
 
         PermanentCount yourLands = new PermanentCount(new PermanentIsLandPredicate(), CountScope.CONTROLLER);
         PermanentCount targetLands = new PermanentCount(new PermanentIsLandPredicate(), CountScope.TARGET_PLAYER);
-        addTrigger(Triggers.chapter(3), new CreateTokenEffect(
-                new Max(new Fixed(0), new Sum(yourLands, new Scaled(targetLands, -1))),
-                "Troll Warrior", 4, 4, CardColor.GREEN,
-                List.of(CardSubtype.TROLL, CardSubtype.WARRIOR), Set.of(Keyword.TRAMPLE), Set.of()));
-        setSagaChapterTargetFilter(3, Set.of(new PlayerPredicateTargetFilter(
-                new PlayerRelationPredicate(PlayerRelation.OPPONENT), "Target must be an opponent")));
+        target(new PlayerPredicateTargetFilter(
+                new PlayerRelationPredicate(PlayerRelation.OPPONENT), "Target must be an opponent"))
+                .addTrigger(Triggers.chapter(3), new CreateTokenEffect(
+                        new Max(new Fixed(0), new Sum(yourLands, new Scaled(targetLands, -1))),
+                        "Troll Warrior", 4, 4, CardColor.GREEN,
+                        List.of(CardSubtype.TROLL, CardSubtype.WARRIOR), Set.of(Keyword.TRAMPLE), Set.of()));
     }
 }

@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.k;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
-import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.amount.CardsInHand;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
@@ -23,21 +22,19 @@ public class KangDynasty extends Card {
 
     public KangDynasty() {
         for (int chapter : List.of(1, 2)) {
-            addTrigger(Triggers.chapter(chapter),
-                    new TapPermanentsEffect(Subjects.target()),
-                    new GoadTargetCreatureUntilNextTurnEffect(),
-                    new RegisterDelayedWatchedCreaturesCombatDamageEffect(
-                            List.of(new DrawCardEffect()), true));
-            setSagaChapterTargetGroups(chapter, List.of(
-                    new SagaChapterTargetGroup(TargetFilters.creatureAnOpponentControls(), 0, 99)));
+            target(TargetFilters.creatureAnOpponentControls(), 0, 99)
+                    .addTrigger(Triggers.chapter(chapter),
+                            new TapPermanentsEffect(Subjects.target()),
+                            new GoadTargetCreatureUntilNextTurnEffect(),
+                            new RegisterDelayedWatchedCreaturesCombatDamageEffect(
+                                    List.of(new DrawCardEffect()), true));
         }
         setMultiTargetConstraint(MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER);
 
         CardsInHand cardsInHand = new CardsInHand(CountScope.CONTROLLER);
-        addTrigger(Triggers.chapter(3),
-                BoostEffect.target(cardsInHand, cardsInHand),
-                new MakeCreatureUnblockableEffect());
-        setSagaChapterTargetGroups(3, List.of(
-                new SagaChapterTargetGroup(TargetFilters.creatureYouControl(), 1, 1)));
+        target(TargetFilters.creatureYouControl())
+                .addTrigger(Triggers.chapter(3),
+                        BoostEffect.target(cardsInHand, cardsInHand),
+                        new MakeCreatureUnblockableEffect());
     }
 }

@@ -10,6 +10,8 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({SummonIxion.class, GrizzlyBears.class})
@@ -52,12 +54,11 @@ class SummonIxionTest extends BaseCardTest {
 
         triggerChapter();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(firstCreature.getId(), secondCreature.getId())
                 .doesNotContain(opponentCreature.getId());
-        harness.handlePermanentChosen(player1, firstCreature.getId());
-        harness.handlePermanentChosen(player1, secondCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(firstCreature.getId(), secondCreature.getId()));
         harness.passBothPriorities();
 
         assertThat(firstCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -75,8 +76,7 @@ class SummonIxionTest extends BaseCardTest {
 
         triggerChapter();
 
-        harness.handlePermanentChosen(player1, firstCreature.getId());
-        harness.handlePermanentChosen(player1, secondCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(firstCreature.getId(), secondCreature.getId()));
         harness.passBothPriorities();
 
         assertThat(firstCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -117,7 +117,7 @@ class SummonIxionTest extends BaseCardTest {
     void chapterIICanChooseZeroTargetsAndStillGainLife() {
         Permanent saga = addSagaWithLore(1);
         triggerChapter();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(saga.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -128,7 +128,7 @@ class SummonIxionTest extends BaseCardTest {
     void chapterIICanTargetSagaItselfOnlyOnce() {
         Permanent saga = addSagaWithLore(1);
         triggerChapter();
-        harness.handlePermanentChosen(player1, saga.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(saga.getId()));
         harness.passBothPriorities();
 
         assertThat(saga.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -140,8 +140,7 @@ class SummonIxionTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         addSagaWithLore(1);
         triggerChapter();
-        harness.handlePermanentChosen(player1, creature.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
 
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removePermanentToGraveyard(gd, creature));
@@ -155,8 +154,7 @@ class SummonIxionTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent saga = addSagaWithLore(1);
         triggerChapter();
-        harness.handlePermanentChosen(player1, creature.getId());
-        harness.handlePermanentChosen(player1, saga.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId(), saga.getId()));
 
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removePermanentToGraveyard(gd, creature));
@@ -176,7 +174,7 @@ class SummonIxionTest extends BaseCardTest {
         saga.setCounterCount(CounterType.LORE, 2);
 
         triggerChapter();
-        harness.handlePermanentChosen(player1, saga.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(saga.getId()));
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(saga);
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(opponentCreature.getCard());
         harness.passBothPriorities();

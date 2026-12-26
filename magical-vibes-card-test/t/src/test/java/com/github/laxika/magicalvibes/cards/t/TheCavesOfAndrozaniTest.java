@@ -31,15 +31,11 @@ class TheCavesOfAndrozaniTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validIds()).contains(first.getId(), second.getId(), player1.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).containsExactlyInAnyOrder(first.getId(), second.getId());
 
-        harness.handlePermanentChosen(player1, first.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .contains(second.getId(), player1.getId())
-                .doesNotContain(first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         harness.passBothPriorities();
 
         assertThat(first.getCounterCount(CounterType.STUN)).isEqualTo(2);
@@ -113,15 +109,11 @@ class TheCavesOfAndrozaniTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .contains(tapped.getId(), player1.getId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
+                .contains(tapped.getId())
                 .doesNotContain(untapped.getId());
-        if (targetCount == 1) {
-            harness.handlePermanentChosen(player1, tapped.getId());
-        }
-        if (gd.interaction.isAwaitingInput()) {
-            harness.handlePermanentChosen(player1, player1.getId());
-        }
+        harness.handleMultiplePermanentsChosen(player1, 
+                targetCount == 1 ? List.of(tapped.getId()) : List.of());
         harness.passBothPriorities();
 
         assertThat(tapped.getCounterCount(CounterType.STUN)).isEqualTo(2 * targetCount);
@@ -137,8 +129,7 @@ class TheCavesOfAndrozaniTest extends BaseCardTest {
         harness.castFromHand(player1, new TheCavesOfAndrozani(), "{3}{W}");
 
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         first.untap();
         harness.passBothPriorities();
 

@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
@@ -51,13 +50,9 @@ public class ThePhasingOfZhalfir extends Card {
     }
 
     private void addChapterPhaseOut(int chapter) {
-        addTrigger(Triggers.chapter(chapter), new PhaseOutTargetPermanentWhileSourceControlledEffect(
-                ANOTHER_NONLAND_PERMANENT));
-        setSagaChapterTargetGroups(chapter, List.of(new SagaChapterTargetGroup(
-                new PermanentPredicateTargetFilter(
-                        ANOTHER_NONLAND_PERMANENT,
-                        "Target must be another nonland permanent"),
-                1,
-                1)));
+        target(new PermanentPredicateTargetFilter(
+                ANOTHER_NONLAND_PERMANENT, "Target must be another nonland permanent"))
+                .addTrigger(Triggers.chapter(chapter), new PhaseOutTargetPermanentWhileSourceControlledEffect(
+                        ANOTHER_NONLAND_PERMANENT));
     }
 }

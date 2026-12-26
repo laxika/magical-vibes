@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -32,30 +31,24 @@ public class TheBearsOfLittjara extends Card {
                 "Shapeshifter", 2, 2, CardColor.BLUE,
                 List.of(CardSubtype.SHAPESHIFTER), Set.of(Keyword.CHANGELING), Set.of()));
 
-        addTrigger(Triggers.chapter(2),
-                SetBasePowerToughnessEffect.indefinitely(4, 4));
-        setSagaChapterTargetGroups(2, List.of(
-                new SagaChapterTargetGroup(new PermanentPredicateTargetFilter(
-                        new PermanentAllOfPredicate(List.of(
-                                new PermanentIsCreaturePredicate(),
-                                new PermanentHasSubtypePredicate(CardSubtype.SHAPESHIFTER),
-                                new PermanentControlledBySourceControllerPredicate())),
-                        "Target must be a Shapeshifter creature you control"),
-                        0, Integer.MAX_VALUE)
-        ));
+        target(new PermanentPredicateTargetFilter(
+                new PermanentAllOfPredicate(List.of(
+                        new PermanentIsCreaturePredicate(),
+                        new PermanentHasSubtypePredicate(CardSubtype.SHAPESHIFTER),
+                        new PermanentControlledBySourceControllerPredicate())),
+                "Target must be a Shapeshifter creature you control"), 0, 99)
+                .addTrigger(Triggers.chapter(2),
+                        SetBasePowerToughnessEffect.indefinitely(4, 4));
 
-        addTrigger(Triggers.chapter(3),
-                DealDamageEffect.toTargetCreatureOrPlaneswalker(new SourcePower())
-                        .dealtBy(Subjects.controlledBy(Subjects.you(), new PermanentAllOfPredicate(List.of(
-                                new PermanentIsCreaturePredicate(),
-                                new PermanentPowerAtLeastPredicate(4))))));
-        setSagaChapterTargetGroups(3, List.of(
-                new SagaChapterTargetGroup(new PermanentPredicateTargetFilter(
-                        new PermanentAnyOfPredicate(List.of(
-                                new PermanentIsCreaturePredicate(),
-                                new PermanentIsPlaneswalkerPredicate())),
-                        "Target must be a creature or planeswalker"),
-                        0, 1)
-        ));
+        target(new PermanentPredicateTargetFilter(
+                new PermanentAnyOfPredicate(List.of(
+                        new PermanentIsCreaturePredicate(),
+                        new PermanentIsPlaneswalkerPredicate())),
+                "Target must be a creature or planeswalker"), 0, 1)
+                .addTrigger(Triggers.chapter(3),
+                        DealDamageEffect.toTargetCreatureOrPlaneswalker(new SourcePower())
+                                .dealtBy(Subjects.controlledBy(Subjects.you(), new PermanentAllOfPredicate(List.of(
+                                        new PermanentIsCreaturePredicate(),
+                                        new PermanentPowerAtLeastPredicate(4))))));
     }
 }

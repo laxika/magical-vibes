@@ -38,10 +38,10 @@ class FallOfTheImpostorTest extends BaseCardTest {
         saga.setCounterCount(CounterType.LORE, previousLoreCount);
         beginNextChapter();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(legalCreature.getId()).doesNotContain(creature.getId());
-        harness.handlePermanentChosen(player1, legalCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(legalCreature.getId()));
         harness.passBothPriorities();
         assertThat(legalCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
@@ -51,7 +51,7 @@ class FallOfTheImpostorTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new BeskirShieldmate());
         harness.castFromHand(player1, new FallOfTheImpostor(), "{1}{G}{W}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -63,7 +63,7 @@ class FallOfTheImpostorTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new BeskirShieldmate());
         saga.setCounterCount(CounterType.LORE, 1);
         beginNextChapter();
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -115,7 +115,7 @@ class FallOfTheImpostorTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new BeskirShieldmate());
         harness.castFromHand(player1, new FallOfTheImpostor(), "{1}{G}{W}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -141,7 +141,7 @@ class FallOfTheImpostorTest extends BaseCardTest {
         assertThat(opponentChoice.playerId()).isEqualTo(player1.getId());
         assertThat(opponentChoice.validIds()).containsExactly(player2.getId());
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.SagaChapterPlayerTarget.class);
+                .isInstanceOf(PermanentChoiceContext.TriggerTargetChoice.class);
 
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();

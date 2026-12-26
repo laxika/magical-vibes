@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -31,16 +32,16 @@ public class Vault87ForcedEvolution extends Card {
                 new PermanentIsCreaturePredicate(),
                 new PermanentNotPredicate(new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.MUTANT)))
         ));
-        addTrigger(Triggers.chapter(1),
-                GainControlOfTargetEffect.withTargetPredicate(
-                        Duration.WHILE_SOURCE_ON_BATTLEFIELD, nonMutantCreature));
-        setSagaChapterTargetFilter(1, Set.of(TargetFilters.creature()));
+        target(new PermanentPredicateTargetFilter(nonMutantCreature, "Target must be a non-Mutant creature"))
+                .addTrigger(Triggers.chapter(1),
+                        GainControlOfTargetEffect.withTargetPredicate(
+                                Duration.WHILE_SOURCE_ON_BATTLEFIELD, nonMutantCreature));
 
-        addTrigger(Triggers.chapter(2),
-                new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1),
-                new GrantStaticEffectToPermanentsEffect(GrantSubtypeEffect.adds(CardSubtype.MUTANT),
-                        Subjects.target()));
-        setSagaChapterTargetFilter(2, Set.of(TargetFilters.creatureYouControl()));
+        target(TargetFilters.creatureYouControl())
+                .addTrigger(Triggers.chapter(2),
+                        new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1),
+                        new GrantStaticEffectToPermanentsEffect(GrantSubtypeEffect.adds(CardSubtype.MUTANT),
+                                Subjects.target()));
 
         addTrigger(Triggers.chapter(3), new DrawCardEffect(new GreatestPowerAmongControlled(
                 new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.MUTANT))

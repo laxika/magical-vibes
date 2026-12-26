@@ -70,7 +70,6 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiPredicate;
 import java.util.function.Predicate;
-import java.util.function.UnaryOperator;
 
 @Getter
 @InCopies(value = InCopies.Treatment.SHARED, why = "Frozen once it is in a game.")
@@ -1416,6 +1415,23 @@ public class Card {
     }
 
     /**
+     * The restriction between the targets of this card's triggered ability with {@code effects}. "For each player, up to
+     * one target creature that player controls" is one instruction with several targets, so an ability whose target
+     * groups each take one ("target Mutant fights another target creature named Fenric", The Curse of Fenric) has none.
+     */
+    public MultiTargetConstraint getMultiTargetConstraint(List<CardEffect> effects) {
+        if (multiTargetConstraint == null || !multiTargetConstraint.tiesTargetsToPlayers()) {
+            return multiTargetConstraint;
+        }
+        List<TargetGroup> groups = targetGroups.stream()
+                .filter(group -> effects.stream().anyMatch(effect -> isEffectBoundToTargetGroup(effect, group.getIndex())))
+                .toList();
+        return !groups.isEmpty() && groups.stream()
+                .allMatch(group -> Math.max(group.getMaxTargets(), group.getKickedMaxTargets()) <= 1)
+                ? null : multiTargetConstraint;
+    }
+
+    /**
      * Returns the target index for the given effect instance, or -1 if not mapped.
      */
     public int getEffectTargetIndex(CardEffect effect) {
@@ -1857,8 +1873,7 @@ public class Card {
      * Adds {@code ability} as it is, for an ability with several trigger conditions or simultaneous effects.
      * A Saga's
      * chapter ability ({@link ChapterTrigger}) joins the card's ability of the same chapter when it has one, since a
-     * Saga has one chapter ability per chapter number (CR 715.2b): its effects follow that ability's, and the chapter
-     * keeps its targets, or takes {@code ability}'s when it has none.
+     * Saga has one chapter ability per chapter number (CR 715.2b): its effects follow that ability's.
      */
     public void addTriggeredAbility(TriggeredAbility ability) {
         assertMutable();
@@ -1868,14 +1883,9 @@ public class Card {
                 ? indexOfChapterAbility(chapter) : -1;
         if (chapterIndex >= 0) {
             // A Saga has one chapter ability per chapter number (CR 715.2b), so a chapter's effects join it.
-            // Copy code re-adds a chapter ability whole or one effect at a time, each piece holding the chapter's
-            // targets: the chapter keeps its own targets, or takes the added ability's when it has none.
             TriggeredAbility chapterAbility = (TriggeredAbility) abilities.get(chapterIndex);
-            TriggeredAbility merged = chapterAbility.withEffects(concat(chapterAbility.effects(), ability.effects()));
-            if (chapterAbility.chapterTargets().equals(SagaChapterTargets.NONE)) {
-                merged = merged.withChapterTargets(ability.chapterTargets());
-            }
-            abilities.set(chapterIndex, merged);
+            abilities.set(chapterIndex,
+                    chapterAbility.withEffects(concat(chapterAbility.effects(), ability.effects())));
         } else {
             abilities.add(asItsOwnInstance(ability));
         }
@@ -2541,69 +2551,6 @@ public class Card {
             return backFaceCard;
         }
         return this;
-    }
-
-    /**
-     * Sets the filters of the single target of the Saga's chapter ability {@code chapter}. The chapter's effects must
-     * be added first, since the targets are held by its ability.
-     */
-    public void setSagaChapterTargetFilter(int chapter, Set<TargetFilter> filters) {
-        assertMutable();
-        changeChapterTargets(chapter, targets -> targets.withFilters(filters));
-    }
-
-    public Set<TargetFilter> getSagaChapterTargetFilters(int chapter) {
-        return chapterTargets(chapter).filters();
-    }
-
-    /**
-     * Marks the single target of the Saga's chapter ability {@code chapter} as mandatory: it must be chosen whenever a
-     * legal one exists. The chapter's effects must be added first.
-     */
-    public void setSagaChapterTargetRequired(int chapter) {
-        assertMutable();
-        changeChapterTargets(chapter, SagaChapterTargets::withRequired);
-    }
-
-    public boolean isSagaChapterTargetRequired(int chapter) {
-        return chapterTargets(chapter).required();
-    }
-
-    /**
-     * Sets the target groups of the Saga's chapter ability {@code chapter} when it has more than one target. The
-     * chapter's effects must be added first.
-     */
-    public void setSagaChapterTargetGroups(int chapter, List<SagaChapterTargetGroup> groups) {
-        assertMutable();
-        changeChapterTargets(chapter, targets -> targets.withGroups(groups));
-    }
-
-    public List<SagaChapterTargetGroup> getSagaChapterTargetGroups(int chapter) {
-        return chapterTargets(chapter).groups();
-    }
-
-    private SagaChapterTargets chapterTargets(int chapter) {
-        if (chapter < 1) {
-            return SagaChapterTargets.NONE;
-        }
-        ChapterTrigger trigger = new ChapterTrigger(chapter);
-        for (Ability ability : abilities) {
-            if (ability instanceof TriggeredAbility triggered && triggered.hasTrigger(trigger)) {
-                return triggered.chapterTargets();
-            }
-        }
-        return SagaChapterTargets.NONE;
-    }
-
-    private void changeChapterTargets(int chapter, UnaryOperator<SagaChapterTargets> change) {
-        int index = indexOfChapterAbility(new ChapterTrigger(chapter));
-        if (index < 0) {
-            throw new IllegalStateException("'" + name + "' has no chapter " + chapter
-                    + " ability to hold its targets; add the chapter's effects before its targets");
-        }
-        TriggeredAbility ability = (TriggeredAbility) abilities.get(index);
-        abilities.set(index, ability.withChapterTargets(change.apply(ability.chapterTargets())));
-        abilityIndex = null;
     }
 
     /** The index of this card's chapter ability {@code trigger} in {@link #abilities}, or -1 when it has none. */

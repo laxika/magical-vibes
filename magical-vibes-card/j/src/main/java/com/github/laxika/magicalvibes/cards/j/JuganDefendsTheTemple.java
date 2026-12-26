@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfAndReturnTransformedEffect;
@@ -36,10 +35,9 @@ public class JuganDefendsTheTemple extends Card {
                 )), false, false, false, 0, Set.of());
 
         addTrigger(Triggers.chapter(1), humanMonk);
-        addTrigger(Triggers.chapter(2),
-                new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1));
-        setSagaChapterTargetGroups(2,
-                List.of(new SagaChapterTargetGroup(TargetFilters.creature(), 0, 2)));
+        target(TargetFilters.creature(), 0, 2)
+                .addTrigger(Triggers.chapter(2),
+                        new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1));
         addTrigger(Triggers.chapter(3), new ExileSelfAndReturnTransformedEffect(true));
     }
 

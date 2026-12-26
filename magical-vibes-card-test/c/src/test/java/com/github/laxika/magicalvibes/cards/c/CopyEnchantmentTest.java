@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.v.Vault13DwellersJourney;
 import com.github.laxika.magicalvibes.cards.g.GrandEntrywayElegantRotunda;
 import com.github.laxika.magicalvibes.cards.a.AnimateDead;
 import com.github.laxika.magicalvibes.cards.a.AcademyDrake;
@@ -172,5 +173,26 @@ class CopyEnchantmentTest extends BaseCardTest {
 
         assertThat(copied.isRoomDoorUnlocked(0)).isTrue();
         assertThat(copied.isRoomDoorUnlocked(1)).isFalse();
+    }
+
+    @Test
+    @CardUsed(Vault13DwellersJourney.class)
+    @DisplayName("A copied Saga's chapter that targets another enchantment or creature can't target the copy itself")
+    void copiedSagaChapterCannotTargetItself() {
+        Permanent original = harness.addToBattlefieldAndReturn(player2, new Vault13DwellersJourney());
+        CopyEnchantment copy = new CopyEnchantment();
+        castCopyEnchantment(copy);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, original.getId());
+
+        // Its first lore counter, added after the draw step, triggers the copy's chapter I.
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DRAW);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
+                .contains(original.getId())
+                .doesNotContain(findCopy(copy).getId());
     }
 }

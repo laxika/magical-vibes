@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
@@ -2806,21 +2805,14 @@ public class StackEntry {
 
     /**
      * The constraint between this entry's targets that holds as it resolves: an ability's own, or else the card's, which
-     * is written for its spell and triggered abilities. A Saga's is that of its chapters with one group of several
-     * targets: a chapter with a single target, or with a group for each of its targets, isn't bound by it.
+     * is written for its spell and triggered abilities ({@link Card#getMultiTargetConstraint(List)}).
      */
     public MultiTargetConstraint targetConstraint() {
         if (multiTargetConstraint != null || card == null || entryType == StackEntryType.ACTIVATED_ABILITY) {
             return multiTargetConstraint;
         }
-        for (int chapter = 1; chapter <= card.getSagaFinalChapter(); chapter++) {
-            List<SagaChapterTargetGroup> groups = card.getSagaChapterTargetGroups(chapter);
-            if ((groups.size() > 1 || groups.size() == 1 && groups.getFirst().maxTargets() <= 1)
-                    && card.getTriggerEffects(Triggers.chapter(chapter)).equals(effectsToResolve)) {
-                return null;
-            }
-        }
-        return card.getMultiTargetConstraint();
+        return entryType == StackEntryType.TRIGGERED_ABILITY ? card.getMultiTargetConstraint(effectsToResolve)
+                : card.getMultiTargetConstraint();
     }
 
     /**

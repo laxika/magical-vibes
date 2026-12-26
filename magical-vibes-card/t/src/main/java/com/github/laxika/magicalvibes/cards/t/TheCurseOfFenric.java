@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
-import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -49,35 +48,29 @@ public class TheCurseOfFenric extends Card {
             new PermanentNamedPredicate("Fenric")));
 
     public TheCurseOfFenric() {
-        addTrigger(Triggers.chapter(1),
-                DestroyTargetPermanentEffect.eachTarget(),
-                new CreateTokenEffect("Mutant", 3, 3, CardColor.GREEN,
-                        List.of(CardSubtype.MUTANT),
-                        Set.of(com.github.laxika.magicalvibes.model.Keyword.DEATHTOUCH), Set.of())
-                        .withAmount(new AmountThisWay(StepKind.DESTROY).controlledByYou())
-                                .forController(Subjects.eachPlayer()));
-        setSagaChapterTargetGroups(1,
-                List.of(new SagaChapterTargetGroup(TargetFilters.creature(), 0, 99)));
+        target(TargetFilters.creature(), 0, 99)
+                .addTrigger(Triggers.chapter(1),
+                        DestroyTargetPermanentEffect.eachTarget(),
+                        new CreateTokenEffect("Mutant", 3, 3, CardColor.GREEN,
+                                List.of(CardSubtype.MUTANT),
+                                Set.of(com.github.laxika.magicalvibes.model.Keyword.DEATHTOUCH), Set.of())
+                                .withAmount(new AmountThisWay(StepKind.DESTROY).controlledByYou())
+                                        .forController(Subjects.eachPlayer()));
         setMultiTargetConstraint(MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER);
 
-        addTrigger(Triggers.chapter(2),
-                new SetNameEffect("Fenric", Subjects.target()),
-                new SetCardTypesEffect(Set.of(CardType.CREATURE), Subjects.target()),
-                new GrantStaticEffectToPermanentsEffect(
-                        GrantSubtypeEffect.becomes(CardSubtype.HORROR), Subjects.target()),
-                new GrantStaticEffectToPermanentsEffect(GrantSupertypeEffect.adds(CardSupertype.LEGENDARY),
-                        Subjects.target()),
-                new LosesAllAbilitiesEffect(Subjects.target(), Duration.PERMANENT),
-                new SetBasePowerToughnessEffect(6, 6, Subjects.target(), Duration.PERMANENT));
-        setSagaChapterTargetGroups(2,
-                List.of(new SagaChapterTargetGroup(new PermanentPredicateTargetFilter(
-                        NONTOKEN_CREATURE, "Target must be a nontoken creature"), 1, 1)));
+        target(new PermanentPredicateTargetFilter(NONTOKEN_CREATURE, "Target must be a nontoken creature"))
+                .addTrigger(Triggers.chapter(2),
+                        new SetNameEffect("Fenric", Subjects.target()),
+                        new SetCardTypesEffect(Set.of(CardType.CREATURE), Subjects.target()),
+                        new GrantStaticEffectToPermanentsEffect(
+                                GrantSubtypeEffect.becomes(CardSubtype.HORROR), Subjects.target()),
+                        new GrantStaticEffectToPermanentsEffect(GrantSupertypeEffect.adds(CardSupertype.LEGENDARY),
+                                Subjects.target()),
+                        new LosesAllAbilitiesEffect(Subjects.target(), Duration.PERMANENT),
+                        new SetBasePowerToughnessEffect(6, 6, Subjects.target(), Duration.PERMANENT));
 
-        addTrigger(Triggers.chapter(3), new FightTargetsEffect());
-        setSagaChapterTargetGroups(3, List.of(
-                new SagaChapterTargetGroup(new PermanentPredicateTargetFilter(
-                        MUTANT, "Target must be a Mutant"), 1, 1),
-                new SagaChapterTargetGroup(new PermanentPredicateTargetFilter(
-                        FENRIC_CREATURE, "Target must be a creature named Fenric"), 1, 1)));
+        target(new PermanentPredicateTargetFilter(MUTANT, "Target must be a Mutant"));
+        target(new PermanentPredicateTargetFilter(FENRIC_CREATURE, "Target must be a creature named Fenric"))
+                .addTrigger(Triggers.chapter(3), new FightTargetsEffect(2, 3));
     }
 }

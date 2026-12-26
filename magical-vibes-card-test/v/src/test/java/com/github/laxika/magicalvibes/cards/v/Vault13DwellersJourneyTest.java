@@ -32,13 +32,12 @@ class Vault13DwellersJourneyTest extends BaseCardTest {
         triggerChapter();
 
         harness.passBothPriorities();
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).containsExactlyInAnyOrder(ownCreature.getId(), opponentCreature.getId());
-        assertThat(choice.validPermanentIds()).doesNotContain(saga.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).containsExactlyInAnyOrder(ownCreature.getId(), opponentCreature.getId());
+        assertThat(choice.validIds()).doesNotContain(saga.getId());
 
-        harness.handlePermanentChosen(player1, ownCreature.getId());
-        harness.handlePermanentChosen(player1, opponentCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ownCreature.getId(), opponentCreature.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.exiledCards).extracting(entry -> entry.card().getId())
@@ -99,15 +98,10 @@ class Vault13DwellersJourneyTest extends BaseCardTest {
 
         triggerChapter();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, enchantment.getId());
-
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).contains(opponentCreature.getId());
-        assertThat(choice.validPermanentIds()).doesNotContain(ownCreature.getId());
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, ownCreature.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, 
+                List.of(enchantment.getId(), ownCreature.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handlePermanentChosen(player1, opponentCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(enchantment.getId(), opponentCreature.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.exiledCards).extracting(entry -> entry.card().getId())
@@ -122,7 +116,7 @@ class Vault13DwellersJourneyTest extends BaseCardTest {
 
         triggerChapter();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.exiledCards).isEmpty();
@@ -142,10 +136,10 @@ class Vault13DwellersJourneyTest extends BaseCardTest {
         triggerChapter();
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).contains(ownHexproof.getId());
-        assertThat(choice.validPermanentIds()).doesNotContain(opponentHexproof.getId(), shroud.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).contains(ownHexproof.getId());
+        assertThat(choice.validIds()).doesNotContain(opponentHexproof.getId(), shroud.getId());
     }
 
     @Test
@@ -155,7 +149,7 @@ class Vault13DwellersJourneyTest extends BaseCardTest {
 
         triggerChapter();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
         assertThat(findCardOnBattlefield(player2, creature.getCard().getId())).isNull();
 
@@ -173,7 +167,7 @@ class Vault13DwellersJourneyTest extends BaseCardTest {
 
         triggerChapter();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removePermanentToGraveyard(gd, saga));
         harness.passBothPriorities();
@@ -239,8 +233,7 @@ class Vault13DwellersJourneyTest extends BaseCardTest {
 
         triggerChapter();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, ownCreature.getId());
-        harness.handlePermanentChosen(player1, opponentCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ownCreature.getId(), opponentCreature.getId()));
         harness.passBothPriorities();
         assertThat(gd.exiledCards).hasSize(2);
 

@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -34,8 +33,6 @@ public class TheBrothersWar extends Card {
                 "Target must be a player.");
         target(anyPlayer, 2, 2).addTrigger(Triggers.chapter(2),
                 new TargetPlayersCreaturesMustAttackEachOtherUntilNextTurnEffect(0));
-        setSagaChapterTargetGroups(2,
-                List.of(new SagaChapterTargetGroup(anyPlayer, 2, 2)));
 
         var anyTarget = new AnyTargetPredicateTargetFilter(
                 new PermanentAnyOfPredicate(List.of(
@@ -53,8 +50,5 @@ public class TheBrothersWar extends Card {
         target(anyTarget).bindEffect(firstDamage);
         target(anyTarget).bindEffect(secondDamage);
         addSimultaneousTrigger(Triggers.chapter(3), firstDamage, secondDamage);
-        setSagaChapterTargetGroups(3, List.of(
-                new SagaChapterTargetGroup(anyTarget, 1, 1),
-                new SagaChapterTargetGroup(anyTarget, 1, 1)));
     }
 }

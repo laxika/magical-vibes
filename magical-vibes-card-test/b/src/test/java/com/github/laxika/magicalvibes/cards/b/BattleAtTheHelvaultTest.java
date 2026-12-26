@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BattleAtTheHelvault.class, GrizzlyBears.class, Forest.class, Naturalize.class,
         RayOfCommand.class})
@@ -36,14 +37,13 @@ class BattleAtTheHelvaultTest extends BaseCardTest {
 
         triggerChapter();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds())
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds())
                 .contains(ownBear.getId(), opponentBear.getId())
                 .doesNotContain(opponentForest.getId(), opponentSaga.getId());
 
-        harness.handlePermanentChosen(player1, ownBear.getId());
-        harness.handlePermanentChosen(player1, opponentBear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ownBear.getId(), opponentBear.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(ownBear);
@@ -55,7 +55,7 @@ class BattleAtTheHelvaultTest extends BaseCardTest {
 
         Permanent chapterTwoBear = addCreatureReady(player2, new GrizzlyBears());
         triggerChapter();
-        harness.handlePermanentChosen(player1, chapterTwoBear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(chapterTwoBear.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(chapterTwoBear);
@@ -71,8 +71,7 @@ class BattleAtTheHelvaultTest extends BaseCardTest {
         Permanent opponentBear = addCreatureReady(player2, new GrizzlyBears());
 
         triggerChapter();
-        harness.handlePermanentChosen(player1, ownBear.getId());
-        harness.handlePermanentChosen(player1, opponentBear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ownBear.getId(), opponentBear.getId()));
         harness.passBothPriorities();
 
         harness.forceActivePlayer(player2);
@@ -114,7 +113,7 @@ class BattleAtTheHelvaultTest extends BaseCardTest {
         Permanent opponentBear = addCreatureReady(player2, new GrizzlyBears());
 
         triggerChapter();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(saga, ownBear);
@@ -132,13 +131,10 @@ class BattleAtTheHelvaultTest extends BaseCardTest {
         Permanent ownBear = addCreatureReady(player1, new GrizzlyBears());
 
         triggerChapter();
-        harness.handlePermanentChosen(player1, firstBear.getId());
-
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).contains(ownBear.getId())
-                .doesNotContain(firstBear.getId(), secondBear.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, 
+                List.of(firstBear.getId(), secondBear.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(firstBear.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(secondBear).doesNotContain(firstBear);
@@ -151,12 +147,12 @@ class BattleAtTheHelvaultTest extends BaseCardTest {
         Permanent saga = addSaga(0);
         Permanent firstBear = addCreatureReady(player2, new GrizzlyBears());
         triggerChapter();
-        harness.handlePermanentChosen(player1, firstBear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(firstBear.getId()));
         harness.passBothPriorities();
 
         Permanent secondBear = addCreatureReady(player2, new GrizzlyBears());
         triggerChapter();
-        harness.handlePermanentChosen(player1, secondBear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(secondBear.getId()));
         harness.passBothPriorities();
 
         triggerChapter();
@@ -180,7 +176,7 @@ class BattleAtTheHelvaultTest extends BaseCardTest {
         harness.castFromHand(player1, new BattleAtTheHelvault(), "{4}{W}{W}");
         harness.passBothPriorities();
 
-        harness.handlePermanentChosen(player1, bear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Battle at the Helvault")
@@ -196,7 +192,7 @@ class BattleAtTheHelvaultTest extends BaseCardTest {
         Permanent opponentBear = addCreatureReady(player2, new GrizzlyBears());
 
         triggerChapter();
-        harness.handlePermanentChosen(player1, opponentBear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentBear.getId()));
         harness.setHand(player1, List.of(new Naturalize()));
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.castAndResolveInstant(player1, 0, saga.getId());
@@ -219,7 +215,7 @@ class BattleAtTheHelvaultTest extends BaseCardTest {
 
         Permanent secondSaga = addSaga(0);
         triggerChapter();
-        harness.handlePermanentChosen(player1, avacyn.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(avacyn.getId()));
         harness.passBothPriorities();
         assertThat(countPermanents(player1, "Avacyn")).isZero();
 
@@ -239,8 +235,7 @@ class BattleAtTheHelvaultTest extends BaseCardTest {
         Permanent opponentBear = addCreatureReady(player2, new GrizzlyBears());
 
         triggerChapter();
-        harness.handlePermanentChosen(player1, ownBear.getId());
-        harness.handlePermanentChosen(player1, opponentBear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ownBear.getId(), opponentBear.getId()));
         gainControlInResponse(opponentBear);
         harness.passBothPriorities();
 
@@ -258,7 +253,7 @@ class BattleAtTheHelvaultTest extends BaseCardTest {
         Permanent opponentBear = addCreatureReady(player2, new GrizzlyBears());
 
         triggerChapter();
-        harness.handlePermanentChosen(player1, opponentBear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentBear.getId()));
         gainControlInResponse(opponentBear);
         harness.passBothPriorities();
 

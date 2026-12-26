@@ -23,8 +23,9 @@ import java.util.Set;
 public class TheComingOfGalactus extends Card {
 
     public TheComingOfGalactus() {
-        addTrigger(Triggers.chapter(1), new DestroyTargetPermanentEffect(
-                new PermanentNotPredicate(new PermanentIsLandPredicate())));
+        target(TargetFilters.nonlandPermanent(), 0, 1)
+                .addTrigger(Triggers.chapter(1), new DestroyTargetPermanentEffect(
+                        new PermanentNotPredicate(new PermanentIsLandPredicate())));
         addTrigger(Triggers.chapter(2), new LoseLifeEffect(2, Subjects.eachOpponent()));
         addTrigger(Triggers.chapter(3), new LoseLifeEffect(2, Subjects.eachOpponent()));
 

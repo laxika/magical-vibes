@@ -44,12 +44,11 @@ class LeavesFromTheVineTest extends BaseCardTest {
 
         triggerChapter();
 
-        PendingInteraction.PermanentChoice firstChoice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice firstChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(firstChoice.validIds()).contains(first.getId(), second.getId())
                 .doesNotContain(opponent.getId());
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         harness.passBothPriorities();
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -139,7 +138,7 @@ class LeavesFromTheVineTest extends BaseCardTest {
         addSaga(1);
         triggerChapter();
 
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -152,11 +151,7 @@ class LeavesFromTheVineTest extends BaseCardTest {
         addSaga(1);
         triggerChapter();
 
-        harness.handlePermanentChosen(player1, first.getId());
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validIds()).doesNotContain(first.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId()));
         harness.passBothPriorities();
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);

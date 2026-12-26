@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -15,7 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateT
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WHO", collectorNumber = "99")
 @CardRegistration(set = "WHO", collectorNumber = "704")
@@ -38,8 +36,7 @@ public class CityOfDeath extends Card {
     private void addCopyChapter(int chapter) {
         var filter = new ControlledPermanentPredicateTargetFilter(
                 TARGET, "Target must be a non-Saga token you control.");
-        addTrigger(Triggers.chapter(chapter), new CreateTokenCopyOfTargetPermanentEffect());
-        setSagaChapterTargetFilter(chapter, Set.of(filter));
-        setSagaChapterTargetGroups(chapter, List.of(new SagaChapterTargetGroup(filter, 1, 1)));
+        target(filter)
+                .addTrigger(Triggers.chapter(chapter), new CreateTokenCopyOfTargetPermanentEffect());
     }
 }

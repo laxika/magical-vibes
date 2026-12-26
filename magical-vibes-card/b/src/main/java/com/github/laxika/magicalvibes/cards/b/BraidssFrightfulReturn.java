@@ -28,7 +28,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DMU", collectorNumber = "85")
 public class BraidssFrightfulReturn extends Card {
@@ -51,16 +50,14 @@ public class BraidssFrightfulReturn extends Card {
         var nonlandNontoken = new PermanentAllOfPredicate(List.of(
                 new PermanentNotPredicate(new PermanentIsLandPredicate()),
                 new PermanentNotPredicate(new PermanentIsTokenPredicate())));
-        addTrigger(Triggers.chapter(3), new MayEffect(
-                new SacrificePermanentsEffect(1, nonlandNontoken, Subjects.targetPlayer()),
-                "Have the targeted opponent sacrifice a nonland, nontoken permanent?",
-                SequenceEffect.of(
-                        new LoseLifeEffect(2, Subjects.targetPlayer()),
-                        new DrawCardEffect(1)),
-                MayChoicePlayer.TARGET_PLAYER));
-        setSagaChapterTargetFilter(3, Set.of(
-                new PlayerPredicateTargetFilter(
-                        new PlayerRelationPredicate(PlayerRelation.OPPONENT),
-                        "Target must be an opponent")));
+        target(new PlayerPredicateTargetFilter(
+                new PlayerRelationPredicate(PlayerRelation.OPPONENT), "Target must be an opponent"))
+                .addTrigger(Triggers.chapter(3), new MayEffect(
+                        new SacrificePermanentsEffect(1, nonlandNontoken, Subjects.targetPlayer()),
+                        "Have the targeted opponent sacrifice a nonland, nontoken permanent?",
+                        SequenceEffect.of(
+                                new LoseLifeEffect(2, Subjects.targetPlayer()),
+                                new DrawCardEffect(1)),
+                        MayChoicePlayer.TARGET_PLAYER));
     }
 }

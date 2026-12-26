@@ -33,10 +33,9 @@ public class WelcomeToSweettooth extends Card {
 
         PermanentCount foodsYouControl = new PermanentCount(
                 new PermanentHasSubtypePredicate(CardSubtype.FOOD), CountScope.CONTROLLER);
-        addTrigger(Triggers.chapter(3), new PutCountersEffect(
-                CounterType.PLUS_ONE_PLUS_ONE, new Sum(new Fixed(1), foodsYouControl)));
-        setSagaChapterTargetFilter(3, Set.of(TargetFilters.creatureYouControl()));
-        setSagaChapterTargetRequired(3);
+        target(TargetFilters.creatureYouControl())
+                .addTrigger(Triggers.chapter(3), new PutCountersEffect(
+                        CounterType.PLUS_ONE_PLUS_ONE, new Sum(new Fixed(1), foodsYouControl)));
     }
 
     private static CreateTokenEffect foodToken() {

@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.cards.f.FragmentOfKonda;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerGainsControlOfOwnedPermanentsMatchingEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfAndReturnTransformedEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
@@ -30,11 +29,9 @@ public class TheFallOfLordKonda extends Card {
                 new PermanentMinManaValuePredicate(4),
                 new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate())
         ));
-        addTrigger(Triggers.chapter(1), new ExileTargetPermanentEffect(chapterOneFilter));
-        setSagaChapterTargetGroups(1, List.of(
-                new SagaChapterTargetGroup(new PermanentPredicateTargetFilter(
-                        chapterOneFilter,
-                        "Target must be a creature an opponent controls with mana value 4 or greater"), 1, 1)));
+        target(new PermanentPredicateTargetFilter(
+                chapterOneFilter, "Target must be a creature an opponent controls with mana value 4 or greater"))
+                .addTrigger(Triggers.chapter(1), new ExileTargetPermanentEffect(chapterOneFilter));
 
         addTrigger(Triggers.chapter(2),
                 new EachPlayerGainsControlOfOwnedPermanentsMatchingEffect(new PermanentTruePredicate()));

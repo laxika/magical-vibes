@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
-import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
@@ -55,14 +54,12 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.VoteEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.WhimsOfTheFatesEffectHandler;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.MultiPermanentChoiceHandlerService;
-import com.github.laxika.magicalvibes.service.input.PermanentChoiceTriggerHandlerService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.spell.CastSessionService;
 import com.github.laxika.magicalvibes.service.spell.CastTargetSupport;
 import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
 import com.github.laxika.magicalvibes.service.trigger.StackedDividedDamageTriggerService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -413,21 +410,15 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
     @DisplayName("Trigger target groups")
     class TriggerTargets {
 
-        private TriggeredAbilityStackService triggeredAbilityStackService;
-        private TargetTriggers targetTriggers;
         private StackedDividedDamageTriggerService stackedDividedDamageTriggerService;
         private TriggerChoiceService triggerChoiceService;
         private TriggerTargetGroupContinuation continuation;
 
         @BeforeEach
         void setUp() {
-            triggeredAbilityStackService = mock(TriggeredAbilityStackService.class);
-            targetTriggers = mock(TargetTriggers.class);
             stackedDividedDamageTriggerService = mock(StackedDividedDamageTriggerService.class);
             triggerChoiceService = mock(TriggerChoiceService.class);
-            continuation = new TriggerTargetGroupContinuation(playerInputService,
-                    targetTriggers, provider(triggeredAbilityStackService),
-                    provider(stackedDividedDamageTriggerService), provider(triggerChoiceService));
+            continuation = new TriggerTargetGroupContinuation(provider(stackedDividedDamageTriggerService), provider(triggerChoiceService));
         }
 
         private PermanentChoiceContext.TriggerTargetChoice trigger() {
@@ -469,35 +460,6 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
 
             verify(triggerChoiceService).chooseTargets(gameData, context.pending().triggerRecord(), List.of());
             assertThat(epilogue).isEqualTo(Epilogue.FINISH);
-        }
-
-        @Test
-        @DisplayName("A Saga chapter's players finish its parked ability and end asking the next \"you may\"")
-        void sagaChapterPlayersFinishTheParkedAbility() {
-            StackEntry parked = mock(StackEntry.class);
-            StackEntry stacked = mock(StackEntry.class);
-            when(triggeredAbilityStackService.finishParked(eq(gameData), eq(parked), any())).thenReturn(stacked);
-
-            Epilogue epilogue = continuation.apply(gameData, alice,
-                    new MultiPermanentChoiceContext.SagaChapterTargetSelection(null, alice.getId(), List.of(), null,
-                            "I", 0, parked),
-                    List.of(bob.getId()));
-
-            verify(targetTriggers).checkTargetChoiceTriggers(gameData, stacked);
-            assertThat(epilogue).isEqualTo(Epilogue.FINISH);
-        }
-
-        @Test
-        @DisplayName("A Saga chapter's creatures go on to how its counters are distributed")
-        void sagaChapterCreaturesGoOnToTheDistribution() {
-            Epilogue epilogue = continuation.apply(gameData, alice,
-                    new MultiPermanentChoiceContext.SagaChapterCounterDistribution(null, alice.getId(), List.of(),
-                            null, "II", CounterType.PLUS_ONE_PLUS_ONE, 2, null),
-                    List.of(UUID.randomUUID()));
-
-            verify(playerInputService).beginSagaChapterCounterAssignmentChoice(eq(gameData), eq(alice.getId()),
-                    any(ChoiceContext.SagaChapterCounterAssignment.class));
-            assertThat(epilogue).isEqualTo(Epilogue.NONE);
         }
 
         @Test

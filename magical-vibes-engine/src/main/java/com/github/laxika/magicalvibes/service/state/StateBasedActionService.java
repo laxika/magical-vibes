@@ -22,8 +22,8 @@ import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.WaitingTrigger;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -734,9 +734,8 @@ public class StateBasedActionService {
 
     private static boolean hasWaitingChapter(GameData gameData, Permanent saga) {
         for (PendingInteraction pending : gameData.pendingInteractions) {
-            if (pending instanceof WaitingTrigger trigger && trigger.triggerRecord() != null
-                    && !trigger.triggerRecord().isReflexiveTrigger()
-                    && saga.getId().equals(trigger.triggerRecord().getSourcePermanentId())) {
+            if (pending instanceof PermanentChoiceContext.TriggerTargetChoice(StackEntry trigger)
+                    && !trigger.isReflexiveTrigger() && saga.getId().equals(trigger.getSourcePermanentId())) {
                 return true;
             }
         }

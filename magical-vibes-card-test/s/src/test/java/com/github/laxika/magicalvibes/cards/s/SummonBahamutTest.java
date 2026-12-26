@@ -29,12 +29,12 @@ class SummonBahamutTest extends BaseCardTest {
 
         advanceToNextChapter(0);
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(fountainPermanent.getId());
         assertThat(choice.validIds()).doesNotContain(forestPermanent.getId());
 
-        harness.handlePermanentChosen(player1, fountainPermanent.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(fountainPermanent.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Fountain of Youth");
@@ -80,7 +80,7 @@ class SummonBahamutTest extends BaseCardTest {
                 .findFirst().orElseThrow();
 
         assertThat(saga.getCounterCount(CounterType.LORE)).isEqualTo(1);
-        harness.handlePermanentChosen(player1, saga.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(saga.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Summon: Bahamut");
@@ -93,7 +93,7 @@ class SummonBahamutTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
         advanceToNextChapter();
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
@@ -107,7 +107,7 @@ class SummonBahamutTest extends BaseCardTest {
 
         for (int chapter = 1; chapter <= 2; chapter++) {
             advanceToNextChapter();
-            harness.handlePermanentChosen(player1, player1.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of());
             harness.passBothPriorities();
 
             assertThat(saga.getCounterCount(CounterType.LORE)).isEqualTo(chapter);

@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.Set;
 
 @CardRegistration(set = "WOE", collectorNumber = "139")
 public class KorvoldAndTheNobleThief extends Card {
@@ -18,9 +17,9 @@ public class KorvoldAndTheNobleThief extends Card {
     public KorvoldAndTheNobleThief() {
         addTrigger(Triggers.chapter(1), CreateTokenEffect.ofTreasureToken(1));
         addTrigger(Triggers.chapter(2), CreateTokenEffect.ofTreasureToken(1));
-        addTrigger(Triggers.chapter(3),
-                new ExileTopCardMayPlayThisTurnEffect(3, false).fromLibraryOf(Subjects.targetPlayer()));
-        setSagaChapterTargetFilter(3, Set.of(new PlayerPredicateTargetFilter(
-                new PlayerRelationPredicate(PlayerRelation.OPPONENT), "Target must be an opponent")));
+        target(new PlayerPredicateTargetFilter(
+                new PlayerRelationPredicate(PlayerRelation.OPPONENT), "Target must be an opponent"))
+                .addTrigger(Triggers.chapter(3),
+                        new ExileTopCardMayPlayThisTurnEffect(3, false).fromLibraryOf(Subjects.targetPlayer()));
     }
 }

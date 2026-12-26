@@ -42,20 +42,20 @@ public class GenesisOfTheDaleks extends Card {
         addTrigger(Triggers.chapter(3), DALEKS);
 
         // The life loss is a step after the destruction, so it counts the Daleks that died to it.
-        addTrigger(Triggers.chapter(4), TargetPlayerChoosesOneEffect.forTargetedPlayerVillainousChoice(List.of(
-                new ChooseOneEffect.ChooseOneOption(
-                        "Destroy all Dalek creatures and each of your opponents loses life equal to the total power"
-                                + " of Daleks that died this turn",
-                        List.of(DestroyTargetPermanentEffect.all(new PermanentAllOfPredicate(List.of(
+        target(new PlayerPredicateTargetFilter(
+                new PlayerRelationPredicate(PlayerRelation.OPPONENT), "Target must be an opponent"))
+                .addTrigger(Triggers.chapter(4), TargetPlayerChoosesOneEffect.forTargetedPlayerVillainousChoice(List.of(
+                        new ChooseOneEffect.ChooseOneOption(
+                                "Destroy all Dalek creatures and each of your opponents loses life equal to the total power"
+                                        + " of Daleks that died this turn",
+                                List.of(DestroyTargetPermanentEffect.all(new PermanentAllOfPredicate(List.of(
+                                                new PermanentIsCreaturePredicate(),
+                                                new PermanentHasSubtypePredicate(CardSubtype.DALEK)))),
+                                        new LoseLifeEffect(new CreatureSubtypeDeathPowerThisTurn(
+                                                CardSubtype.DALEK, CountScope.ANY_PLAYER), Subjects.eachOpponent()))),
+                        new ChooseOneEffect.ChooseOneOption("Destroy all non-Dalek creatures",
+                                DestroyTargetPermanentEffect.all(new PermanentAllOfPredicate(List.of(
                                         new PermanentIsCreaturePredicate(),
-                                        new PermanentHasSubtypePredicate(CardSubtype.DALEK)))),
-                                new LoseLifeEffect(new CreatureSubtypeDeathPowerThisTurn(
-                                        CardSubtype.DALEK, CountScope.ANY_PLAYER), Subjects.eachOpponent()))),
-                new ChooseOneEffect.ChooseOneOption("Destroy all non-Dalek creatures",
-                        DestroyTargetPermanentEffect.all(new PermanentAllOfPredicate(List.of(
-                                new PermanentIsCreaturePredicate(),
-                                new PermanentNotPredicate(new PermanentHasSubtypePredicate(CardSubtype.DALEK)))))))));
-        setSagaChapterTargetFilter(4, Set.of(new PlayerPredicateTargetFilter(
-                new PlayerRelationPredicate(PlayerRelation.OPPONENT), "Target must be an opponent")));
+                                        new PermanentNotPredicate(new PermanentHasSubtypePredicate(CardSubtype.DALEK)))))))));
     }
 }

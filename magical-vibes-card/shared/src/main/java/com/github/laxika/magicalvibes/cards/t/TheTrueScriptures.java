@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
-import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfAndReturnFrontEffect;
@@ -34,9 +33,8 @@ public class TheTrueScriptures extends Card {
                                 new PermanentIsPlaneswalkerPredicate())),
                         new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate()))),
                 "Target must be a creature or planeswalker an opponent controls.");
-        addTrigger(Triggers.chapter(1), DestroyTargetPermanentEffect.eachTarget());
-        setSagaChapterTargetGroups(1,
-                List.of(new SagaChapterTargetGroup(chapterOneTarget, 0, 99)));
+        target(chapterOneTarget, 0, 99)
+                .addTrigger(Triggers.chapter(1), DestroyTargetPermanentEffect.eachTarget());
         setMultiTargetConstraint(MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER);
 
         addTrigger(Triggers.chapter(2),

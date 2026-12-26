@@ -39,16 +39,15 @@ public class TheWitchsVanity extends Card {
             new PermanentMaxManaValuePredicate(2)));
 
     public TheWitchsVanity() {
-        addTrigger(Triggers.chapter(1), new DestroyTargetPermanentEffect(CHAPTER_I_TARGET));
-        setSagaChapterTargetFilter(1, Set.of(new PermanentPredicateTargetFilter(
-                CHAPTER_I_TARGET,
-                "Target must be a creature an opponent controls with mana value 2 or less")));
+        target(new PermanentPredicateTargetFilter(
+                CHAPTER_I_TARGET, "Target must be a creature an opponent controls with mana value 2 or less"))
+                .addTrigger(Triggers.chapter(1), new DestroyTargetPermanentEffect(CHAPTER_I_TARGET));
 
         addTrigger(Triggers.chapter(2), foodToken());
 
-        addTrigger(Triggers.chapter(3),
-                new CreateTokenAttachedToTargetEffect(wickedRoleToken()));
-        setSagaChapterTargetFilter(3, Set.of(TargetFilters.creatureYouControl()));
+        target(TargetFilters.creatureYouControl())
+                .addTrigger(Triggers.chapter(3),
+                        new CreateTokenAttachedToTargetEffect(wickedRoleToken()));
     }
 
     private static CreateTokenEffect foodToken() {

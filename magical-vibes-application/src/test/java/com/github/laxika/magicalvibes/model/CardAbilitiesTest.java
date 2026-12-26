@@ -30,7 +30,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -229,52 +228,55 @@ class CardAbilitiesTest {
     }
 
     @Test
-    void sagaChapterTargetsAreHeldByTheChapterAbility() {
-        SagaChapterTargetGroup group = new SagaChapterTargetGroup(TargetFilters.creatureAnOpponentControls(), 0, 1);
-        card.addTrigger(Triggers.chapter(1), DRAW_ONE);
-        card.setSagaChapterTargetFilter(1, Set.of(TargetFilters.creatureYouControl()));
-        card.setSagaChapterTargetRequired(1);
-        card.setSagaChapterTargetGroups(1, List.of(group));
-        card.addTrigger(Triggers.chapter(1), GAIN_ONE);
+    @DisplayName("Each chapter's target group is bound to that chapter's effects alone, on a runtime copy too")
+    void aChaptersTargetGroupIsBoundToItsEffects() {
+        CardEffect first = new DrawCardEffect(1);
+        CardEffect second = new DrawCardEffect(1);
+        card.target(TargetFilters.creatureYouControl()).addTrigger(Triggers.chapter(1), first);
+        card.target(TargetFilters.creature(), 0, 1).addTrigger(Triggers.chapter(2), second);
+        card.freeze();
 
-        TriggeredAbility chapter = (TriggeredAbility) card.getAbilities().getFirst();
-        assertThat(card.getAbilities()).hasSize(1);
-        assertThat(chapter.effects()).extracting(EffectRegistration::effect).containsExactly(DRAW_ONE, GAIN_ONE);
-        assertThat(chapter.chapterTargets()).isEqualTo(new SagaChapterTargets(
-                Set.of(TargetFilters.creatureYouControl()), List.of(group), true));
-        assertThat(card.getSagaChapterTargetFilters(1))
-                .containsExactly(TargetFilters.creatureYouControl());
-        assertThat(card.isSagaChapterTargetRequired(1)).isTrue();
-        assertThat(card.getSagaChapterTargetGroups(1)).containsExactly(group);
+        for (Card saga : List.of(card, card.createRuntimeCopy())) {
+            assertThat(saga.isEffectBoundToTargetGroup(first, 0)).isTrue();
+            assertThat(saga.isEffectBoundToTargetGroup(first, 1)).isFalse();
+            assertThat(saga.isEffectBoundToTargetGroup(second, 1)).isTrue();
+            assertThat(saga.getTargetGroups().get(1).getMinTargets()).isZero();
+        }
     }
 
     @Test
-    void aChapterWithoutTargetsHasNone() {
-        card.addTrigger(Triggers.chapter(1), DRAW_ONE);
+    @DisplayName("\"One for each player\" restricts the ability with several targets in a group, not one with one each")
+    void aPerPlayerConstraintIsOfTheAbilityWithSeveralTargetsInAGroup() {
+        CardEffect forEachPlayer = new DrawCardEffect(1);
+        CardEffect single = new DrawCardEffect(1);
+        card.setMultiTargetConstraint(MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER);
+        card.target(TargetFilters.creature(), 0, 99).addTrigger(Triggers.chapter(1), forEachPlayer);
+        card.target(TargetFilters.creature()).addTrigger(Triggers.chapter(2), single);
 
-        assertThat(card.getSagaChapterTargetFilters(1)).isEmpty();
-        assertThat(card.getSagaChapterTargetGroups(2)).isEmpty();
-        assertThat(card.isSagaChapterTargetRequired(1)).isFalse();
+        assertThat(card.getMultiTargetConstraint(List.of(forEachPlayer)))
+                .isEqualTo(MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER);
+        assertThat(card.getMultiTargetConstraint(List.of(single))).isNull();
     }
 
     @Test
-    void chapterTargetsNeedTheChapterEffectsFirst() {
-        assertThatThrownBy(() -> card.setSagaChapterTargetRequired(2))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("no chapter 2 ability");
+    @DisplayName("A relation between targets restricts every ability of the card, whatever its groups")
+    void aRelationBetweenTargetsIsOfEveryAbility() {
+        CardEffect single = new DrawCardEffect(1);
+        card.setMultiTargetConstraint(MultiTargetConstraint.SHARE_CARD_TYPE);
+        card.target(TargetFilters.creature()).addTrigger(Triggers.chapter(1), single);
+
+        assertThat(card.getMultiTargetConstraint(List.of(single))).isEqualTo(MultiTargetConstraint.SHARE_CARD_TYPE);
     }
 
     @Test
     void aRuntimeCopyHasTheSameAbilitiesAndChangesOnItsOwn() {
         card.addTrigger(Triggers.chapter(1), DRAW_ONE);
-        card.setSagaChapterTargetRequired(1);
         card.freeze();
 
         Card copy = card.createRuntimeCopy();
         copy.addTrigger(LOSES_CONTROL, GAIN_ONE);
 
         assertThat(copy.getAbilities()).startsWith(card.getAbilities().getFirst());
-        assertThat(copy.isSagaChapterTargetRequired(1)).isTrue();
         assertThat(copy.getTriggerEffects(LOSES_CONTROL)).containsExactly(GAIN_ONE);
         assertThat(card.getTriggerEffects(LOSES_CONTROL)).isEmpty();
         assertThat(card.getAbilities()).hasSize(1);

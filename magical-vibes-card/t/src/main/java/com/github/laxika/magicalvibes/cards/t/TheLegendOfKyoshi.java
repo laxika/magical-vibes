@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.cards.a.AvatarKyoshi;
 import com.github.laxika.magicalvibes.model.Card;
@@ -24,11 +25,11 @@ public class TheLegendOfKyoshi extends Card {
 
         addTrigger(Triggers.chapter(1),
                 new DrawCardEffect(new GreatestPowerAmongControlled()));
-        addTrigger(Triggers.chapter(2), SequenceEffect.of(
-                new EarthbendTargetLandEffect(new CardsInHand(CountScope.CONTROLLER)),
-                new GrantStaticEffectToPermanentsEffect(
-                        GrantSubtypeEffect.adds(CardSubtype.ISLAND), Subjects.target())));
-        setSagaChapterTargetRequired(2);
+        target(TargetFilters.landYouControl())
+                .addTrigger(Triggers.chapter(2), SequenceEffect.of(
+                        new EarthbendTargetLandEffect(new CardsInHand(CountScope.CONTROLLER)),
+                        new GrantStaticEffectToPermanentsEffect(
+                                GrantSubtypeEffect.adds(CardSubtype.ISLAND), Subjects.target())));
         addTrigger(Triggers.chapter(3), new ExileSelfAndReturnTransformedEffect(true));
     }
 

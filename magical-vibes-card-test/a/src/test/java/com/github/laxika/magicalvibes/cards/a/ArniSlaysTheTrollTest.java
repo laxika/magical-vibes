@@ -36,10 +36,10 @@ class ArniSlaysTheTrollTest extends BaseCardTest {
 
         harness.handlePermanentChosen(player1, giant.getId());
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .contains(bears.getId(), player1.getId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
+                .contains(bears.getId())
                 .doesNotContain(giant.getId());
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Hill Giant")).hasSize(1);
@@ -56,7 +56,7 @@ class ArniSlaysTheTrollTest extends BaseCardTest {
 
         Permanent giant = findPermanent(player1, "Hill Giant");
         harness.handlePermanentChosen(player1, giant.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Hill Giant")).hasSize(1);
@@ -77,7 +77,7 @@ class ArniSlaysTheTrollTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent bears = findPermanent(player1, "Grizzly Bears");
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
@@ -111,7 +111,7 @@ class ArniSlaysTheTrollTest extends BaseCardTest {
         harness.castFromHand(player1, new ArniSlaysTheTroll(), "{R}{G}");
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, giant.getId());
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         assertThat(giant.getMarkedDamage()).isEqualTo(2);
@@ -139,7 +139,7 @@ class ArniSlaysTheTrollTest extends BaseCardTest {
         harness.castFromHand(player1, new ArniSlaysTheTroll(), "{R}{G}");
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, giant.getId());
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
 
         harness.setHand(player1, List.of(new DemonBolt()));
         harness.addMana(player1, ManaColor.RED, 3);
@@ -159,7 +159,7 @@ class ArniSlaysTheTrollTest extends BaseCardTest {
         harness.castFromHand(player1, new ArniSlaysTheTroll(), "{R}{G}");
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, giant.getId());
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
 
         harness.setHand(player1, List.of(new DemonBolt()));
         harness.addMana(player1, ManaColor.RED, 3);
@@ -182,7 +182,7 @@ class ArniSlaysTheTrollTest extends BaseCardTest {
         harness.forceStep(TurnStep.DRAW);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
 
         harness.setHand(player1, List.of(new DemonBolt()));
         harness.addMana(player1, ManaColor.RED, 3);
@@ -206,7 +206,7 @@ class ArniSlaysTheTrollTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(bears.getId())
                 .doesNotContain(giant.getId(), saga.getId());
     }
@@ -222,9 +222,9 @@ class ArniSlaysTheTrollTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .contains(player1.getId(), bears.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
+                .contains(bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);

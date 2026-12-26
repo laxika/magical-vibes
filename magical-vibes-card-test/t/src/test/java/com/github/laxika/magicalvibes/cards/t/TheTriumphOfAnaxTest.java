@@ -12,6 +12,8 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({TheTriumphOfAnax.class, GrizzlyBears.class, HillGiant.class})
@@ -85,10 +87,10 @@ class TheTriumphOfAnaxTest extends BaseCardTest {
                 .doesNotContain(opposingCreature.getId());
         harness.handlePermanentChosen(player1, ownCreature.getId());
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .contains(opposingCreature.getId(), player1.getId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
+                .contains(opposingCreature.getId())
                 .doesNotContain(ownCreature.getId());
-        harness.handlePermanentChosen(player1, opposingCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opposingCreature.getId()));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Hill Giant");
@@ -106,7 +108,7 @@ class TheTriumphOfAnaxTest extends BaseCardTest {
 
         advanceToNextChapterTarget();
         harness.handlePermanentChosen(player1, ownCreature.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Hill Giant");
@@ -144,7 +146,7 @@ class TheTriumphOfAnaxTest extends BaseCardTest {
 
         advanceToNextChapterTarget();
         harness.handlePermanentChosen(player1, ownCreature.getId());
-        harness.handlePermanentChosen(player1, opposingCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opposingCreature.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(ownCreature);
         gd.playerBattlefields.get(player2.getId()).add(ownCreature);
         harness.passBothPriorities();
@@ -166,7 +168,7 @@ class TheTriumphOfAnaxTest extends BaseCardTest {
 
         advanceToNextChapterTarget();
         harness.handlePermanentChosen(player1, ownCreature.getId());
-        harness.handlePermanentChosen(player1, opposingCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opposingCreature.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(opposingCreature);
         gd.playerBattlefields.get(player1.getId()).add(opposingCreature);
         harness.passBothPriorities();

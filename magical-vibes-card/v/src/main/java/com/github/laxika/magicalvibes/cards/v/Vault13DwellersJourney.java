@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.v;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
-import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentUntilSourceLeavesEffect;
@@ -40,8 +39,6 @@ public class Vault13DwellersJourney extends Card {
         target(chapterOneTarget, 0, 99)
                 .addTrigger(Triggers.chapter(1),
                         new ExileTargetPermanentUntilSourceLeavesEffect());
-        setSagaChapterTargetGroups(1,
-                List.of(new SagaChapterTargetGroup(chapterOneTarget, 0, 99)));
 
         addTrigger(Triggers.chapter(2), new GainLifeEffect(2), new ScryEffect(2));
 

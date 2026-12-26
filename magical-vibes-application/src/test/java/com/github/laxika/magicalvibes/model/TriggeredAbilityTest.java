@@ -165,7 +165,6 @@ class TriggeredAbilityTest {
         assertThat(fromOne.limitKey()).isNotEqualTo(fromTwo.limitKey()).isNotEqualTo(ability.limitKey());
         assertThat(ability.withInstance("granted-by:one").limitKey()).isEqualTo(fromOne.limitKey());
         assertThat(fromOne.withEffects(ZOMBIE).instance()).isEqualTo("granted-by:one");
-        assertThat(fromOne.withChapterTargets(SagaChapterTargets.NONE)).isEqualTo(fromOne);
     }
 
     @Test

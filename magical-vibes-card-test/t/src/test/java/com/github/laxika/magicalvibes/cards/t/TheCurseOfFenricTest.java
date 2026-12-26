@@ -21,6 +21,8 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({TheCurseOfFenric.class, GrizzlyBears.class, ClockworkDroid.class, WitnessProtection.class})
@@ -35,13 +37,9 @@ class TheCurseOfFenricTest extends BaseCardTest {
 
         triggerChapter();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(ownCreature.getId(), opposingCreature.getId());
-        harness.handlePermanentChosen(player1, ownCreature.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .contains(opposingCreature.getId())
-                .doesNotContain(ownCreature.getId());
-        harness.handlePermanentChosen(player1, opposingCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ownCreature.getId(), opposingCreature.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(ownCreature);
@@ -111,7 +109,7 @@ class TheCurseOfFenricTest extends BaseCardTest {
         Permanent futureFenric = harness.addToBattlefieldAndReturn(player1, new ClockworkDroid());
 
         triggerChapter();
-        harness.handlePermanentChosen(player1, victim.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(victim.getId()));
         harness.passBothPriorities();
         Permanent mutant = mutants(player1).getFirst();
 
@@ -137,13 +135,13 @@ class TheCurseOfFenricTest extends BaseCardTest {
         Permanent saga = addSaga(0);
         Permanent victim = harness.addToBattlefieldAndReturn(player1, new ClockworkDroid());
         triggerChapter();
-        harness.handlePermanentChosen(player1, victim.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(victim.getId()));
         harness.passBothPriorities();
         Permanent originalMutant = mutants(player1).getFirst();
 
         saga.setCounterCount(CounterType.LORE, 0);
         triggerChapter();
-        harness.handlePermanentChosen(player1, originalMutant.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(originalMutant.getId()));
         harness.passBothPriorities();
 
         assertThat(mutants(player1)).hasSize(1).doesNotContain(originalMutant);
@@ -178,8 +176,7 @@ class TheCurseOfFenricTest extends BaseCardTest {
         Permanent victim = harness.addToBattlefieldAndReturn(player1, new ClockworkDroid());
         Permanent fenric = harness.addToBattlefieldAndReturn(player2, new ClockworkDroid());
         triggerChapter();
-        harness.handlePermanentChosen(player1, victim.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(victim.getId()));
         harness.passBothPriorities();
         Permanent mutant = mutants(player1).getFirst();
 
@@ -205,7 +202,7 @@ class TheCurseOfFenricTest extends BaseCardTest {
         addSaga(0);
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new ClockworkDroid());
         triggerChapter();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(creature);
@@ -241,5 +238,17 @@ class TheCurseOfFenricTest extends BaseCardTest {
         card.setToughness(2);
         card.setSubtypes(java.util.List.of(subtypes));
         return card;
+    }
+
+    @Test
+    @DisplayName("Chapter III is removed without a question while there is a Mutant but nothing named Fenric (CR 603.3d)")
+    void chapterIIIIsRemovedWithoutAFenric() {
+        addSaga(2);
+        harness.addToBattlefield(player1, creature("Mutant", CardSubtype.MUTANT));
+
+        triggerChapter();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
     }
 }

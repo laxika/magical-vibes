@@ -51,13 +51,18 @@ import java.util.Objects;
  *                           "each player gains control of the creature they chose" (each permanent to the player who
  *                           chose it, all in one control change); another player gains control only permanently,
  *                           until end of turn or while the source remains on the battlefield, with no rider
+ * @param maxTotalManaValue  the most mana value the targets may have together ("up to two target creatures with total
+ *                           mana value 6 or less"), or {@link #NO_MANA_VALUE_LIMIT}
  */
 public record GainControlOfTargetEffect(Duration duration, CardSubtype grantedSubtype,
                                         boolean tapWhenControlLost,
                                         PermanentPredicate targetPredicate, boolean opponentChoosesTarget,
                                         boolean maintainTargetPredicate, PermanentSubject subject,
-                                        PlayerSubject gainer)
-        implements ControlStealingEffect {
+                                        PlayerSubject gainer, int maxTotalManaValue)
+        implements ControlStealingEffect, AggregateManaValueTargetEffect {
+
+    /** A {@link #maxTotalManaValue()} that limits nothing. */
+    public static final int NO_MANA_VALUE_LIMIT = Integer.MAX_VALUE;
 
     public GainControlOfTargetEffect {
         Objects.requireNonNull(subject, "subject");
@@ -74,6 +79,9 @@ public record GainControlOfTargetEffect(Duration duration, CardSubtype grantedSu
         if (gainer instanceof PlayerSubject.ItsChooser && !(subject instanceof PermanentSubject.ThisWay)) {
             throw new IllegalArgumentException("Each chooser gains control of what they chose this way: " + subject);
         }
+        if (maxTotalManaValue != NO_MANA_VALUE_LIMIT && !(subject instanceof PermanentSubject.Target)) {
+            throw new IllegalArgumentException("Only targets have a total mana value limit: " + subject);
+        }
     }
 
     public GainControlOfTargetEffect(Duration duration, CardSubtype grantedSubtype,
@@ -81,7 +89,7 @@ public record GainControlOfTargetEffect(Duration duration, CardSubtype grantedSu
                                      boolean opponentChoosesTarget, boolean maintainTargetPredicate,
                                      PermanentSubject subject) {
         this(duration, grantedSubtype, tapWhenControlLost, targetPredicate, opponentChoosesTarget,
-                maintainTargetPredicate, subject, null);
+                maintainTargetPredicate, subject, null, NO_MANA_VALUE_LIMIT);
     }
 
     public GainControlOfTargetEffect(Duration duration, CardSubtype grantedSubtype,
@@ -144,7 +152,19 @@ public record GainControlOfTargetEffect(Duration duration, CardSubtype grantedSu
     /** The same control change, to {@code player} instead of the effect's controller. */
     public GainControlOfTargetEffect gainedBy(PlayerSubject player) {
         return new GainControlOfTargetEffect(duration, grantedSubtype, tapWhenControlLost, targetPredicate,
-                opponentChoosesTarget, maintainTargetPredicate, subject, Objects.requireNonNull(player, "player"));
+                opponentChoosesTarget, maintainTargetPredicate, subject, Objects.requireNonNull(player, "player"),
+                maxTotalManaValue);
+    }
+
+    /** The same control change, of targets with total mana value {@code maximum} or less. */
+    public GainControlOfTargetEffect withinTotalManaValue(int maximum) {
+        return new GainControlOfTargetEffect(duration, grantedSubtype, tapWhenControlLost, targetPredicate,
+                opponentChoosesTarget, maintainTargetPredicate, subject, gainer, maximum);
+    }
+
+    @Override
+    public boolean hasAggregateManaValueLimit() {
+        return maxTotalManaValue != NO_MANA_VALUE_LIMIT;
     }
 
     /** Who gains control. */

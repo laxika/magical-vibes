@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FIN", collectorNumber = "204")
 @CardRegistration(set = "FIN", collectorNumber = "373")
@@ -46,12 +45,10 @@ public class SummonTitan extends Card {
                 new PermanentNotPredicate(new PermanentIsSourcePermanentPredicate())
         ));
         PermanentCount yourLands = new PermanentCount(new PermanentIsLandPredicate(), CountScope.CONTROLLER);
-        addTrigger(Triggers.chapter(3),
-                BoostEffect.target(yourLands, yourLands, anotherCreatureYouControl),
-                new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.target()));
-        setSagaChapterTargetFilter(3, Set.of(
-                new PermanentPredicateTargetFilter(anotherCreatureYouControl,
-                        "Must target another creature you control")));
-        setSagaChapterTargetRequired(3);
+        target(new PermanentPredicateTargetFilter(
+                anotherCreatureYouControl, "Must target another creature you control"))
+                .addTrigger(Triggers.chapter(3),
+                        BoostEffect.target(yourLands, yourLands, anotherCreatureYouControl),
+                        new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.target()));
     }
 }

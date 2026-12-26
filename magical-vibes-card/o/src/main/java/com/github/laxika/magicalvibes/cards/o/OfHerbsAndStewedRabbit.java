@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -32,11 +31,10 @@ public class OfHerbsAndStewedRabbit extends Card {
 
     public OfHerbsAndStewedRabbit() {
         // Chapter I: Put a +1/+1 counter on up to one target creature, then create a Food token.
-        addTrigger(Triggers.chapter(1),
-                new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1),
-                CreateTokenEffect.ofFoodToken(1));
-        setSagaChapterTargetGroups(1, List.of(
-                new SagaChapterTargetGroup(TargetFilters.creature(), 0, 1)));
+        target(TargetFilters.creature(), 0, 1)
+                .addTrigger(Triggers.chapter(1),
+                        new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1),
+                        CreateTokenEffect.ofFoodToken(1));
 
         // Chapter II: Draw a card, then create a Food token.
         addTrigger(Triggers.chapter(2), new DrawCardEffect(), CreateTokenEffect.ofFoodToken(1));

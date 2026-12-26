@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.WaitingTrigger;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
@@ -122,8 +121,8 @@ public class TriggerBatchService {
             }
         }
         for (PendingInteraction pending : gameData.pendingInteractions) {
-            if (pending instanceof WaitingTrigger trigger && trigger.triggerRecord() != null) {
-                taken |= takeIntoBatch(trigger.triggerRecord(), onAbilityTriggering);
+            if (pending instanceof PermanentChoiceContext.TriggerTargetChoice(StackEntry trigger)) {
+                taken |= takeIntoBatch(trigger, onAbilityTriggering);
             }
         }
         return taken;
@@ -145,7 +144,7 @@ public class TriggerBatchService {
                     entry -> isBatchTriggerOf(entry, playerId))) {
                 return true;
             }
-            WaitingTrigger next;
+            PermanentChoiceContext.TriggerTargetChoice next;
             while ((next = nextWaiting(gameData, playerId)) != null) {
                 beginChoice(gameData, next);
                 if (gameData.interaction.isAwaitingInput()) {
@@ -160,9 +159,10 @@ public class TriggerBatchService {
         return entry.isInTriggerBatch() && entry.isUnorderedTrigger() && playerId.equals(entry.getControllerId());
     }
 
-    private static WaitingTrigger nextWaiting(GameData gameData, UUID playerId) {
+    private static PermanentChoiceContext.TriggerTargetChoice nextWaiting(GameData gameData, UUID playerId) {
         for (PendingInteraction pending : gameData.pendingInteractions) {
-            if (pending instanceof WaitingTrigger trigger && trigger.isInTriggerBatch()
+            if (pending instanceof PermanentChoiceContext.TriggerTargetChoice trigger
+                    && trigger.triggerRecord().isInTriggerBatch()
                     && playerId.equals(trigger.controllerId())) {
                 return trigger;
             }
@@ -172,19 +172,11 @@ public class TriggerBatchService {
 
     /**
      * Takes one step with {@code trigger}: it is asked, put on the stack or removed (CR 603.3d), or it waits with its
-     * next group of targets. Each kind's method takes the first of its kind, so {@code trigger} is moved there.
+     * next group of targets. {@code askNext} takes the first in the queue, so {@code trigger} is moved there.
      */
-    private void beginChoice(GameData gameData, WaitingTrigger trigger) {
-        PendingInteraction pending = (PendingInteraction) trigger;
-        gameData.pendingInteractions.removeFirstOccurrence(pending);
-        gameData.pendingInteractions.addFirst(pending);
-        switch (trigger) {
-            case PermanentChoiceContext.TriggerTargetChoice ignored -> triggerChoiceService.askNext(gameData);
-            case PermanentChoiceContext.SagaChapterTarget ignored ->
-                    triggeredAbilityQueueService.processNextSagaChapterTarget(gameData);
-            case PermanentChoiceContext.SagaChapterPlayerTarget ignored ->
-                    triggeredAbilityQueueService.processNextSagaChapterPlayerTarget(gameData);
-            default -> throw new IllegalStateException("No choice begins for " + trigger);
-        }
+    private void beginChoice(GameData gameData, PermanentChoiceContext.TriggerTargetChoice trigger) {
+        gameData.pendingInteractions.removeFirstOccurrence(trigger);
+        gameData.pendingInteractions.addFirst(trigger);
+        triggerChoiceService.askNext(gameData);
     }
 }

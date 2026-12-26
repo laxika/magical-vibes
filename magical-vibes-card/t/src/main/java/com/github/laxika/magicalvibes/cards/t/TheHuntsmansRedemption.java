@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -46,10 +45,9 @@ public class TheHuntsmansRedemption extends Card {
                                 LibrarySearchDestination.HAND))),
                 "Sacrifice a creature?"));
 
-        addTrigger(Triggers.chapter(3),
-                BoostEffect.target(2, 2),
-                new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.target()));
-        setSagaChapterTargetGroups(3, List.of(
-                new SagaChapterTargetGroup(TargetFilters.creature(), 0, 2)));
+        target(TargetFilters.creature(), 0, 2)
+                .addTrigger(Triggers.chapter(3),
+                        BoostEffect.target(2, 2),
+                        new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.target()));
     }
 }

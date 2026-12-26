@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "DMU", collectorNumber = "87")
 public class TheCrueltyOfGix extends Card {
@@ -33,12 +32,10 @@ public class TheCrueltyOfGix extends Card {
                 new CardTypePredicate(CardType.CREATURE),
                 new CardTypePredicate(CardType.PLANESWALKER)));
 
-        addTrigger(Triggers.chapter(1), new ChooseCardsFromTargetHandEffect(
-                1, List.of(), creatureOrPlaneswalker, HandChoiceDestination.DISCARD));
-        setSagaChapterTargetFilter(1, Set.of(
-                new PlayerPredicateTargetFilter(
-                        new PlayerRelationPredicate(PlayerRelation.OPPONENT),
-                        "Target must be an opponent")));
+        target(new PlayerPredicateTargetFilter(
+                new PlayerRelationPredicate(PlayerRelation.OPPONENT), "Target must be an opponent"))
+                .addTrigger(Triggers.chapter(1), new ChooseCardsFromTargetHandEffect(
+                        1, List.of(), creatureOrPlaneswalker, HandChoiceDestination.DISCARD));
 
         addTrigger(Triggers.chapter(2),
                 new SearchLibraryEffect(

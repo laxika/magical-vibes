@@ -36,7 +36,6 @@ import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegi
 import com.github.laxika.magicalvibes.service.spell.CastSessionService;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import com.github.laxika.magicalvibes.service.trigger.StackedDividedDamageTriggerService;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -421,7 +420,6 @@ class OutcomeCastAndStepChoiceContinuationsTest {
     @DisplayName("A division's amount")
     class Divisions {
 
-        private TriggeredAbilityStackService triggeredAbilityStackService;
         private TriggerChoiceService triggerChoiceService;
         private StackedDividedDamageTriggerService stackedDividedDamageTriggerService;
         private CounterAssignmentContinuation continuation;
@@ -430,11 +428,10 @@ class OutcomeCastAndStepChoiceContinuationsTest {
 
         @BeforeEach
         void setUp() {
-            triggeredAbilityStackService = mock(TriggeredAbilityStackService.class);
             stackedDividedDamageTriggerService = mock(StackedDividedDamageTriggerService.class);
             triggerChoiceService = mock(TriggerChoiceService.class);
             continuation = new CounterAssignmentContinuation(gameLogService, playerInputService,
-                    provider(triggeredAbilityStackService), provider(triggerChoiceService),
+                    provider(triggerChoiceService),
                     provider(stackedDividedDamageTriggerService), provider(mock(CastSessionService.class)),
                     provider(mock(com.github.laxika.magicalvibes.service.ability.AbilityActivationPipeline.class)));
         }

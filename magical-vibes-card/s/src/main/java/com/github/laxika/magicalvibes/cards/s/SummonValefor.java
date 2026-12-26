@@ -36,10 +36,10 @@ public class SummonValefor extends Card {
                 new ReturnToHandEffect(Subjects.thisWay(StepKind.CHOOSE)));
 
         for (int chapter : Set.of(2, 3, 4)) {
-            addTrigger(Triggers.chapter(chapter),
-                    new TapPermanentsEffect(Subjects.target()),
-                    new PutCountersEffect(CounterType.STUN));
-            setSagaChapterTargetFilter(chapter, Set.of(TargetFilters.creature()));
+            target(TargetFilters.creature(), 0, 1)
+                    .addTrigger(Triggers.chapter(chapter),
+                            new TapPermanentsEffect(Subjects.target()),
+                            new PutCountersEffect(CounterType.STUN));
         }
     }
 }

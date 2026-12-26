@@ -15,6 +15,8 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({TheComingOfGalactus.class, Forest.class, FountainOfYouth.class, GrizzlyBears.class, TrollAscetic.class})
@@ -27,10 +29,10 @@ class TheComingOfGalactusTest extends BaseCardTest {
 
         advanceToNextChapter();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validIds()).contains(player1.getId(), fountain.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).contains(fountain.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(saga);
@@ -45,11 +47,11 @@ class TheComingOfGalactusTest extends BaseCardTest {
 
         Permanent saga = findPermanent(player1, "The Coming of Galactus");
         assertThat(saga.getCounterCount(CounterType.LORE)).isEqualTo(1);
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(saga.getId());
 
-        harness.handlePermanentChosen(player1, saga.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(saga.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "The Coming of Galactus");
@@ -64,11 +66,11 @@ class TheComingOfGalactusTest extends BaseCardTest {
 
         advanceToNextChapter();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(controlledTroll.getId()).doesNotContain(opposingTroll.getId());
 
-        harness.handlePermanentChosen(player1, controlledTroll.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(controlledTroll.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(controlledTroll);
@@ -137,11 +139,11 @@ class TheComingOfGalactusTest extends BaseCardTest {
 
         advanceToNextChapter();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(fountain.getId()).doesNotContain(forest.getId());
 
-        harness.handlePermanentChosen(player1, fountain.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(fountain.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(forest).doesNotContain(fountain);

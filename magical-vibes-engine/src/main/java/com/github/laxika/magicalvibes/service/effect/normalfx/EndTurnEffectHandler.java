@@ -11,18 +11,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
 
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class EndTurnEffectHandler implements NormalEffectHandlerBean {
-
-    /** The choices the stack door queues for a triggered ability it holds until they are made. */
-    private static final List<Class<? extends PermanentChoiceContext>> STACK_DOOR_CHOICES = List.of(
-            PermanentChoiceContext.TriggerTargetChoice.class,
-            PermanentChoiceContext.SagaChapterTarget.class,
-            PermanentChoiceContext.SagaChapterPlayerTarget.class);
 
     private final TurnSupport turnSupport;
     private final GameLogService gameLogService;
@@ -37,7 +30,7 @@ public class EndTurnEffectHandler implements NormalEffectHandlerBean {
         // Rule 725.1a: Triggered abilities that haven't been put on the stack yet cease to exist, including those the
         // stack door holds while their controller would choose a mode or targets (Festering Goblin dying to Ultima).
         gameData.pendingMayAbilities.clear();
-        STACK_DOOR_CHOICES.forEach(gameData::clearPendingInteractions);
+        gameData.clearPendingInteractions(PermanentChoiceContext.TriggerTargetChoice.class);
 
         // Before the skip to cleanup, so the cleanup discard prompt sees the spell already in exile.
         turnSupport.exileStackEntries(gameData, entry, "end the turn");

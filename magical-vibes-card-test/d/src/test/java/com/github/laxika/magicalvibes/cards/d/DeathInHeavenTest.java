@@ -77,7 +77,7 @@ class DeathInHeavenTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(0);
 
         advanceToNextChapter();
-        harness.handleMultiplePermanentsChosen(player1, List.of(player1.getId()));
+        harness.handlePermanentChosen(player1, player1.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -160,9 +160,9 @@ class DeathInHeavenTest extends BaseCardTest {
     }
 
     private void chooseTargetPlayer() {
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)
-                .validPlayerIds()).contains(player2.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(player2.getId()));
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)
+                .validIds()).contains(player2.getId());
+        harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
     }
 

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
@@ -49,11 +48,10 @@ public class YotiaDeclaresWar extends Card {
                         DealDamageEffect.toTargetCreatureOrPlaneswalker(new EventValue()),
                         new AmountThisWay(StepKind.TAP))));
 
-        addTrigger(Triggers.chapter(3), new AnimatePermanentsEffect(
-                4, 4, List.of(), Set.of(), null, Set.of(), Subjects.target(),
-                Duration.UNTIL_END_OF_TURN).asArtifactCreature());
-        setSagaChapterTargetGroups(3, List.of(
-                new SagaChapterTargetGroup(new ControlledPermanentPredicateTargetFilter(
-                        new PermanentIsArtifactPredicate(), "Target must be an artifact you control"), 0, 1)));
+        target(new ControlledPermanentPredicateTargetFilter(
+                new PermanentIsArtifactPredicate(), "Target must be an artifact you control"), 0, 1)
+                .addTrigger(Triggers.chapter(3), new AnimatePermanentsEffect(
+                        4, 4, List.of(), Set.of(), null, Set.of(), Subjects.target(),
+                        Duration.UNTIL_END_OF_TURN).asArtifactCreature());
     }
 }

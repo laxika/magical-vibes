@@ -47,11 +47,11 @@ class OldFatSpiderCantSeeMeTest extends BaseCardTest {
 
         triggerChapter();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).containsExactly(sorcerer.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).containsExactly(sorcerer.getId());
 
-        harness.handlePermanentChosen(player1, sorcerer.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(sorcerer.getId()));
         harness.passBothPriorities();
 
         harness.setLife(player2, 20);
@@ -117,7 +117,7 @@ class OldFatSpiderCantSeeMeTest extends BaseCardTest {
         harness.setLife(player1, 20);
 
         triggerChapter();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         harness.activateAbility(player2, 0, null, player1.getId());
@@ -134,7 +134,7 @@ class OldFatSpiderCantSeeMeTest extends BaseCardTest {
         harness.setLife(player1, 20);
 
         triggerChapter();
-        harness.handlePermanentChosen(player1, sorcerer.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(sorcerer.getId()));
         harness.passBothPriorities();
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removePermanentToGraveyard(gd, saga));
@@ -152,7 +152,7 @@ class OldFatSpiderCantSeeMeTest extends BaseCardTest {
         harness.setLife(player1, 20);
 
         triggerChapter();
-        harness.handlePermanentChosen(player1, sorcerer.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(sorcerer.getId()));
         harness.passBothPriorities();
 
         harness.activateAbility(player2, 0, null, player1.getId());

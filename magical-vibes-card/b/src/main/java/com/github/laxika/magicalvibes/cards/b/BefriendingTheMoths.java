@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.cards.i.ImperialMoth;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfAndReturnTransformedEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -12,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 
 @CardRegistration(set = "NEO", collectorNumber = "4")
 public class BefriendingTheMoths extends Card {
@@ -25,11 +23,10 @@ public class BefriendingTheMoths extends Card {
     }
 
     private void addChapterEffects(int chapter) {
-        addTrigger(Triggers.chapter(chapter),
-                BoostEffect.target(1, 1),
-                new GrantKeywordEffect(Keyword.FLYING, Subjects.target()));
-        setSagaChapterTargetGroups(chapter, List.of(
-                new SagaChapterTargetGroup(TargetFilters.creatureYouControl(), 1, 1)));
+        target(TargetFilters.creatureYouControl())
+                .addTrigger(Triggers.chapter(chapter),
+                        BoostEffect.target(1, 1),
+                        new GrantKeywordEffect(Keyword.FLYING, Subjects.target()));
     }
 
     @Override

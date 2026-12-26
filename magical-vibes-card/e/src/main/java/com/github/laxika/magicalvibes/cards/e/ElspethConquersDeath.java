@@ -26,7 +26,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "THB", collectorNumber = "13")
 public class ElspethConquersDeath extends Card {
@@ -36,11 +35,9 @@ public class ElspethConquersDeath extends Card {
                 new PermanentMinManaValuePredicate(3),
                 new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate())
         ));
-        addTrigger(Triggers.chapter(1), new ExileTargetPermanentEffect(chapterOneFilter));
-        setSagaChapterTargetFilter(1, Set.of(
-                new PermanentPredicateTargetFilter(
-                        chapterOneFilter,
-                        "Target must be a permanent an opponent controls with mana value 3 or greater")));
+        target(new PermanentPredicateTargetFilter(
+                chapterOneFilter, "Target must be a permanent an opponent controls with mana value 3 or greater"))
+                .addTrigger(Triggers.chapter(1), new ExileTargetPermanentEffect(chapterOneFilter));
 
         addTrigger(Triggers.chapter(2), GrantStaticEffectToPlayerEffect.untilYourNextTurn(new IncreaseSpellCostEffect(
                 new CardNotPredicate(new CardTypePredicate(CardType.CREATURE)),

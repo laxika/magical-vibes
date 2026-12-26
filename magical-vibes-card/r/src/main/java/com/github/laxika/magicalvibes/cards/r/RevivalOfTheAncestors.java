@@ -29,12 +29,12 @@ public class RevivalOfTheAncestors extends Card {
         addTrigger(Triggers.chapter(1), new CreateTokenEffect(CardType.CREATURE, 3, "Spirit", 1, 1,
                 CardColor.WHITE, null, List.of(CardSubtype.SPIRIT), Set.of(), Set.of(), false, false,
                 List.of(), List.of(), false, false, false, 0, Set.of()));
-        addTrigger(Triggers.chapter(2),
-                DistributeCountersAmongTargetsEffect.chosenAmongTargetCreatures(
-                        CounterType.PLUS_ONE_PLUS_ONE, new Fixed(3), new PermanentAllOfPredicate(List.of(
-                                new PermanentIsCreaturePredicate(),
-                                new PermanentControlledBySourceControllerPredicate()))));
-        setSagaChapterTargetFilter(2, Set.of(TargetFilters.creatureYouControl()));
+        target(TargetFilters.creatureYouControl(), 1, 3)
+                .addTrigger(Triggers.chapter(2),
+                        DistributeCountersAmongTargetsEffect.chosenAmongTargetCreatures(
+                                CounterType.PLUS_ONE_PLUS_ONE, new Fixed(3), new PermanentAllOfPredicate(List.of(
+                                        new PermanentIsCreaturePredicate(),
+                                        new PermanentControlledBySourceControllerPredicate()))));
         addTrigger(Triggers.chapter(3), new GrantKeywordEffect(
                 Set.of(Keyword.TRAMPLE, Keyword.LIFELINK), Subjects.creaturesYouControl()));
     }

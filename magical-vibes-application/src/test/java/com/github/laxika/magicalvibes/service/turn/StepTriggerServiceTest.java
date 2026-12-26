@@ -35,7 +35,6 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
@@ -2549,25 +2548,6 @@ class StepTriggerServiceTest {
 
             // The chapter ability goes on the stack through the stack door (SagaChapterService's own route).
             verify(sagaChapterService).putChapterAbility(gd, perm, saga, player1Id, 2, false);
-        }
-
-        @Test
-        @DisplayName("Saga target groups trigger target selection for optional multi-target chapters")
-        void sagaTargetGroupsTriggerSelectionForOptionalChapter() {
-            Card saga = createSaga("Targeted Saga");
-            saga.addTrigger(Triggers.chapter(1),
-                    new MayEffect(new GainLifeEffect(1), "Gain life?"));
-            saga.setSagaChapterTargetGroups(1, List.of(
-                    new SagaChapterTargetGroup(new PermanentPredicateTargetFilter(
-                            new PermanentIsCreaturePredicate(), "Target must be a creature"), 1, 1)));
-            Permanent sagaPermanent = new Permanent(saga);
-            sagaPermanent.setCounterCount(CounterType.LORE, 0);
-            gd.playerBattlefields.get(player1Id).add(sagaPermanent);
-
-            sut.handlePrecombatMainTriggers(gd);
-
-            // The stack door parks the chapter for its target groups; the step begins the choices it queued.
-            verify(sagaChapterService).putChapterAbility(gd, sagaPermanent, saga, player1Id, 1, false);
         }
 
         @Test

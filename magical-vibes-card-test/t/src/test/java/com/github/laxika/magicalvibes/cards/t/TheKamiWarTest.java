@@ -64,11 +64,11 @@ class TheKamiWarTest extends BaseCardTest {
 
         advanceToNextChapter();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).containsExactlyInAnyOrder(ownPermanent.getId(), opposingPermanent.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).containsExactlyInAnyOrder(ownPermanent.getId(), opposingPermanent.getId());
 
-        harness.handlePermanentChosen(player1, opposingPermanent.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opposingPermanent.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
@@ -151,7 +151,7 @@ class TheKamiWarTest extends BaseCardTest {
         addSagaWithLore(1);
 
         advanceToNextChapter();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
         harness.handleCardChosen(player2, 0);
 
@@ -169,7 +169,7 @@ class TheKamiWarTest extends BaseCardTest {
         addSagaWithLore(1);
 
         advanceToNextChapter();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(target);
@@ -257,7 +257,7 @@ class TheKamiWarTest extends BaseCardTest {
         advanceToNextChapter();
         harness.addMana(player2, ManaColor.RED, 1);
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN,
-                () -> harness.handlePermanentChosen(player1, target.getId()));
+                () -> harness.handleMultiplePermanentsChosen(player1, List.of(target.getId())));
         harness.castInstant(player2, 0, target.getId());
         resolveAllTriggers();
 

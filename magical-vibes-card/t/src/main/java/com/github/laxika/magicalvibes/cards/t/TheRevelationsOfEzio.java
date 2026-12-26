@@ -25,7 +25,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ACR", collectorNumber = "31")
 public class TheRevelationsOfEzio extends Card {
@@ -36,11 +35,9 @@ public class TheRevelationsOfEzio extends Card {
                 new PermanentIsTappedPredicate(),
                 new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate())
         ));
-        addTrigger(Triggers.chapter(1), new DestroyTargetPermanentEffect(tappedOpponentCreature));
-        setSagaChapterTargetFilter(1, Set.of(
-                new PermanentPredicateTargetFilter(
-                        tappedOpponentCreature,
-                        "Target must be a tapped creature an opponent controls")));
+        target(new PermanentPredicateTargetFilter(
+                tappedOpponentCreature, "Target must be a tapped creature an opponent controls"))
+                .addTrigger(Triggers.chapter(1), new DestroyTargetPermanentEffect(tappedOpponentCreature));
 
         addTrigger(Triggers.chapter(2), new RegisterGlobalTriggeredAbilityEffect(
                 new TriggeredAbility(Triggers.creatureAttacks().withFilter(new PermanentAllOfPredicate(List.of(

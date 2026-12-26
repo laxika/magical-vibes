@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.trigger.pipeline;
 
+import com.github.laxika.magicalvibes.model.effect.ChooseOneAtRandomEffect;
+import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.TriggerChoices;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.model.AbilityZones;
@@ -1430,45 +1432,46 @@ class TriggeredAbilityStackServiceTest {
     }
 
     @Test
-    @DisplayName("A Saga chapter's own target filter parks its entry for the chapter's target choice")
-    void chapterTargetFilterParksForTheChapterChoice() {
+    @DisplayName("A Saga chapter with a target is parked for its choice like any other triggered ability")
+    void chapterTargetParksForTheOrdinaryChoice() {
         Card card = createCreature("Saga", 0, 0);
+        card.target(TargetFilters.creatureYouControl())
+                .addTrigger(Triggers.chapter(2), new PutCountersEffect(CounterType.SHIELD));
         Permanent saga = new Permanent(card);
-        var counter = new PutCountersEffect(CounterType.SHIELD);
-        var filter = com.github.laxika.magicalvibes.model.filter.TargetFilters.creatureYouControl();
-        var chapter = new TriggeredAbility(List.of(new com.github.laxika.magicalvibes.model.trigger.TriggerCondition(
-                Triggers.chapter(2))), TriggerOptions.DEFAULT,
-                List.of(new com.github.laxika.magicalvibes.model.EffectRegistration(counter)),
-                new com.github.laxika.magicalvibes.model.SagaChapterTargets(java.util.Set.of(filter), List.of(),
-                        false));
 
-        stackService.put(gd, new TriggeredAbilityRequest(chapter, card, saga, PLAYER1_ID, "chapter",
-                ConditionContext.forPermanent(saga, PLAYER1_ID), TriggeredAbilityRequest.TriggerRecord.NONE));
+        stackService.put(gd, new TriggeredAbilityRequest(card.getTriggeredAbilities().getFirst(), card, saga,
+                PLAYER1_ID, "chapter", ConditionContext.forPermanent(saga, PLAYER1_ID),
+                TriggeredAbilityRequest.TriggerRecord.NONE));
 
         assertThat(gd.stack).isEmpty();
-        var choice = gd.peekPendingInteraction(PermanentChoiceContext.SagaChapterTarget.class);
-        assertThat(choice.chapterName()).isEqualTo("II");
-        assertThat(choice.targetFilters()).containsExactly(filter);
-        assertThat(choice.triggerRecord().isParkedAtStackDoor()).isTrue();
-        assertThat(choice.triggerRecord().getSourcePermanentId()).isEqualTo(saga.getId());
+        assertThat(gd.pendingInteractions).singleElement()
+                .isInstanceOfSatisfying(PermanentChoiceContext.TriggerTargetChoice.class, choice -> {
+                    assertThat(choice.triggerRecord().isParkedAtStackDoor()).isTrue();
+                    assertThat(choice.triggerRecord().getSourcePermanentId()).isEqualTo(saga.getId());
+                });
     }
 
     @Test
-    @DisplayName("A Saga chapter whose target may be a player or a permanent takes the chapter's any-target filter")
-    void chapterAnyTargetTakesTheOrdinaryTargetChoice() {
+    @DisplayName("A mode chosen at random keeps its own target when its ability is held before going on the stack")
+    void aRandomModesTargetIsOnTheHeldEntry() {
         Card card = createCreature("Saga", 0, 0);
         Permanent saga = new Permanent(card);
-        var chapter = new TriggeredAbility(Triggers.chapter(1),
-                com.github.laxika.magicalvibes.model.effect.DealDamageEffect.toAnyTarget(2));
+        var filter = TargetFilters.creatureAnOpponentControls();
+        var chapter = new TriggeredAbility(Triggers.chapter(1), new ChooseOneAtRandomEffect(List.of(
+                new ChooseOneEffect.ChooseOneOption("Fight", List.of(new PutCountersEffect(CounterType.SHIELD)),
+                        filter, null, 0, 1, false, null))));
+        List<StackEntry> held = new ArrayList<>();
 
-        stackService.put(gd, new TriggeredAbilityRequest(chapter, card, saga, PLAYER1_ID, "chapter",
-                ConditionContext.forPermanent(saga, PLAYER1_ID), TriggeredAbilityRequest.TriggerRecord.NONE));
+        stackService.holding(gd, held, () -> stackService.put(gd, new TriggeredAbilityRequest(chapter, card, saga,
+                PLAYER1_ID, "chapter", ConditionContext.forPermanent(saga, PLAYER1_ID),
+                TriggeredAbilityRequest.TriggerRecord.NONE)));
 
-        assertThat(gd.stack).isEmpty();
-        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.SagaChapterTarget.class)).isFalse();
-        var choice = gd.peekPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class);
-        assertThat(choice.triggerRecord().getTargetFilter())
-                .isInstanceOf(com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter.class);
+        assertThat(held).singleElement().satisfies(entry ->
+                assertThat(entry.getCard().getTargetGroups()).singleElement().satisfies(group -> {
+                    assertThat(group.getFilter()).isEqualTo(filter);
+                    assertThat(group.getMinTargets()).isZero();
+                    assertThat(group.getMaxTargets()).isEqualTo(1);
+                }));
     }
 
     /** The request for {@code source}'s own "when this enters" ability, triggered by {@code source} entering. */

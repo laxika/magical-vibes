@@ -16,16 +16,14 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "THB", collectorNumber = "124")
 public class TheAkroanWar extends Card {
 
     public TheAkroanWar() {
-        addTrigger(Triggers.chapter(1),
-                new GainControlOfTargetEffect(Duration.WHILE_SOURCE_REMAINS));
-        setSagaChapterTargetFilter(1,
-                Set.of(TargetFilters.creature()));
+        target(TargetFilters.creature())
+                .addTrigger(Triggers.chapter(1),
+                        new GainControlOfTargetEffect(Duration.WHILE_SOURCE_REMAINS));
 
         addTrigger(Triggers.chapter(2), GrantStaticEffectToPlayerEffect.untilYourNextTurn(
                 new MustAttackEffect(Subjects.creaturesYourOpponentsControl())));

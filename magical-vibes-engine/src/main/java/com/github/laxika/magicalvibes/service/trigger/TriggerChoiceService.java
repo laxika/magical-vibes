@@ -206,7 +206,7 @@ public class TriggerChoiceService {
     }
 
     /** A runtime copy of {@code card} whose target groups are those of {@code modes}, in order. */
-    private static Card cardOfModes(Card card, List<ChooseOneEffect.ChooseOneOption> modes) {
+    public static Card cardOfModes(Card card, List<ChooseOneEffect.ChooseOneOption> modes) {
         Card copy = card.createRuntimeCopy();
         copy.clearRuntimeSpellTargets();
         copy.setCastTimeTargetFilter(null);
@@ -478,7 +478,7 @@ public class TriggerChoiceService {
                 entry.setTargetId(target);
                 entry.setTargetZone(zone);
                 if (others.isEmpty()) {
-                    entry.setMultiTargetConstraint(trigger.getCard().getMultiTargetConstraint());
+                    entry.setMultiTargetConstraint(entry.targetConstraint());
                 }
                 if (target != null && zone == null && targetFilter != null) {
                     entry.setTargetFilter(targetFilter);
@@ -490,7 +490,7 @@ public class TriggerChoiceService {
             entry.setTargetZone(targetIds.stream().anyMatch(id -> zoneOf(gameData, id) == Zone.STACK)
                     ? Zone.STACK : null);
             entry.setTargetCardIds(targetIds.stream().filter(id -> zoneOf(gameData, id) == Zone.GRAVEYARD).toList());
-            entry.setMultiTargetConstraint(trigger.getCard().getMultiTargetConstraint());
+            entry.setMultiTargetConstraint(entry.targetConstraint());
             entry.setTargetGroupSizes(groupSizes(trigger, instructions));
             if (!division.isEmpty()) {
                 entry.announceDamageAssignments(division);

@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -33,11 +32,11 @@ public class TheApprenticesFolly extends Card {
     ));
 
     public TheApprenticesFolly() {
-        addTrigger(Triggers.chapter(1), copyEffect());
-        setSagaChapterTargetGroups(1, List.of(copyTargetGroup()));
+        target(copyTarget())
+                .addTrigger(Triggers.chapter(1), copyEffect());
 
-        addTrigger(Triggers.chapter(2), copyEffect());
-        setSagaChapterTargetGroups(2, List.of(copyTargetGroup()));
+        target(copyTarget())
+                .addTrigger(Triggers.chapter(2), copyEffect());
 
         addTrigger(Triggers.chapter(3), new SacrificeSelfEffect(
                 Subjects.controlledBy(Subjects.you(), new PermanentHasSubtypePredicate(CardSubtype.REFLECTION))));
@@ -50,9 +49,8 @@ public class TheApprenticesFolly extends Card {
                 false, false, false, false, false, false, null, Set.of(Keyword.HASTE), true);
     }
 
-    private SagaChapterTargetGroup copyTargetGroup() {
-        TargetFilter targetFilter = new ControlledPermanentPredicateTargetFilter(
+    private static TargetFilter copyTarget() {
+        return new ControlledPermanentPredicateTargetFilter(
                 COPY_TARGET, "Target must be a nontoken creature you control without the same name as a token you control");
-        return new SagaChapterTargetGroup(targetFilter, 1, 1);
     }
 }

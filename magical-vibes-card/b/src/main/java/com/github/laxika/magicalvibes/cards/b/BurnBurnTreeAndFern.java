@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "HOB", collectorNumber = "90")
 public class BurnBurnTreeAndFern extends Card {
@@ -25,18 +24,15 @@ public class BurnBurnTreeAndFern extends Card {
         PermanentPredicate opponentCreature = new PermanentAllOfPredicate(List.of(
                 new PermanentIsCreaturePredicate(),
                 new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate())));
-        addTrigger(Triggers.chapter(1), DealDamageEffect.toTargetCreature(6, opponentCreature));
-        setSagaChapterTargetFilter(1, Set.of(
-                new PermanentPredicateTargetFilter(
-                        opponentCreature, "Target must be a creature an opponent controls")));
+        target(new PermanentPredicateTargetFilter(opponentCreature, "Target must be a creature an opponent controls"))
+                .addTrigger(Triggers.chapter(1), DealDamageEffect.toTargetCreature(6, opponentCreature));
 
         PermanentPredicate opponentArtifact = new PermanentAllOfPredicate(List.of(
                 new PermanentIsArtifactPredicate(),
                 new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate())));
-        addTrigger(Triggers.chapter(2), new DestroyTargetPermanentEffect(opponentArtifact));
-        setSagaChapterTargetFilter(2, Set.of(
-                new PermanentPredicateTargetFilter(
-                        opponentArtifact, "Target must be an artifact an opponent controls")));
+        target(new PermanentPredicateTargetFilter(
+                opponentArtifact, "Target must be an artifact an opponent controls"))
+                .addTrigger(Triggers.chapter(2), new DestroyTargetPermanentEffect(opponentArtifact));
 
         addTrigger(Triggers.chapter(3), new AwardManaEffect(ManaColor.RED));
         addTrigger(Triggers.chapter(4), new AwardManaEffect(ManaColor.RED));

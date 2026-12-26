@@ -37,9 +37,9 @@ class WelcomeToJurassicParkTest extends BaseCardTest {
 
         advanceToNextChapter();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(artifact.getId());
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, artifact)).isTrue();
@@ -73,7 +73,7 @@ class WelcomeToJurassicParkTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(0);
 
         advanceToNextChapter();
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.passBothPriorities();
 
         saga.setCounterCount(CounterType.LORE, 2);
@@ -128,10 +128,10 @@ class WelcomeToJurassicParkTest extends BaseCardTest {
 
         advanceToNextChapter();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(artifact.getId())
                 .doesNotContain(ownArtifact.getId(), creature.getId());
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, ownArtifact)).isFalse();
@@ -145,7 +145,7 @@ class WelcomeToJurassicParkTest extends BaseCardTest {
         addSagaWithLore(0);
 
         advanceToNextChapter();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, artifact)).isFalse();
@@ -157,7 +157,7 @@ class WelcomeToJurassicParkTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new MindStone());
         Permanent saga = addSagaWithLore(0);
         advanceToNextChapter();
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.passBothPriorities();
         assertThat(gqs.isCreature(gd, artifact)).isTrue();
 
@@ -269,10 +269,7 @@ class WelcomeToJurassicParkTest extends BaseCardTest {
         addSagaWithLore(0);
 
         advanceToNextChapter();
-        harness.handlePermanentChosen(player1, firstArtifact.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .contains(secondArtifact.getId());
-        harness.handlePermanentChosen(player1, secondArtifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(firstArtifact.getId(), secondArtifact.getId()));
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
 
         for (Permanent artifact : List.of(firstArtifact, secondArtifact)) {
@@ -293,8 +290,8 @@ class WelcomeToJurassicParkTest extends BaseCardTest {
 
         advanceToNextChapter();
 
-        harness.handlePermanentChosen(player1, firstArtifact.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
+        harness.handleMultiplePermanentsChosen(player1, List.of(firstArtifact.getId()));
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, firstArtifact)).isTrue();

@@ -55,42 +55,6 @@ public sealed interface MultiPermanentChoiceContext {
         }
     }
 
-    /** A Saga chapter's targets for its counters; {@code triggerRecord} is the entry the stack door parked. */
-    record SagaChapterCounterDistribution(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                                          UUID sourcePermanentId, String chapterName, CounterType counterType,
-                                          int total, StackEntry triggerRecord) implements MultiPermanentChoiceContext {
-
-        public SagaChapterCounterDistribution {
-            effects = List.copyOf(effects);
-        }
-
-
-        @Override
-        public SelectionCount selectionCount(int maxCount) {
-            return SelectionCount.atLeast(1, maxCount);
-        }
-    }
-
-    /**
-     * The controller selected any number of player targets for a Saga chapter; {@code triggerRecord} is the entry the
-     * stack door parked.
-     */
-    record SagaChapterTargetSelection(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                                      UUID sourcePermanentId, String chapterName, int minTargets,
-                                      StackEntry triggerRecord)
-            implements MultiPermanentChoiceContext {
-
-        public SagaChapterTargetSelection {
-            effects = List.copyOf(effects);
-        }
-
-
-        @Override
-        public SelectionCount selectionCount(int maxCount) {
-            return SelectionCount.atLeast(minTargets, maxCount);
-        }
-    }
-
     /**
      * The targets of one of a triggered ability's instructions with a variable number of them, or more than one ("up to one target creature",
      * "two target lands"), chosen together as it goes on the stack (CR 603.3d). Choosing none is an answer of its own.

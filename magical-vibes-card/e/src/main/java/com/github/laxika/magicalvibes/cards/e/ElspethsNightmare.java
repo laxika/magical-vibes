@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "THB", collectorNumber = "91")
 public class ElspethsNightmare extends Card {
@@ -32,25 +31,18 @@ public class ElspethsNightmare extends Card {
                 new PermanentPowerAtMostPredicate(2),
                 new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate())
         ));
-        addTrigger(Triggers.chapter(1), new DestroyTargetPermanentEffect(chapterOneFilter));
-        setSagaChapterTargetFilter(1, Set.of(
-                new PermanentPredicateTargetFilter(
-                        chapterOneFilter,
-                        "Target must be a creature an opponent controls with power 2 or less")));
-        setSagaChapterTargetRequired(1);
+        target(new PermanentPredicateTargetFilter(
+                chapterOneFilter, "Target must be a creature an opponent controls with power 2 or less"))
+                .addTrigger(Triggers.chapter(1), new DestroyTargetPermanentEffect(chapterOneFilter));
 
-        addTrigger(Triggers.chapter(2), new ChooseCardsFromTargetHandEffect(
-                1, List.of(CardType.CREATURE, CardType.LAND), HandChoiceDestination.DISCARD));
-        setSagaChapterTargetFilter(2, Set.of(
-                new PlayerPredicateTargetFilter(
-                        new PlayerRelationPredicate(PlayerRelation.OPPONENT),
-                        "Target must be an opponent")));
+        target(new PlayerPredicateTargetFilter(
+                new PlayerRelationPredicate(PlayerRelation.OPPONENT), "Target must be an opponent"))
+                .addTrigger(Triggers.chapter(2), new ChooseCardsFromTargetHandEffect(
+                        1, List.of(CardType.CREATURE, CardType.LAND), HandChoiceDestination.DISCARD));
 
-        addTrigger(Triggers.chapter(3),
-                new ExileCardsEffect(GraveyardExileScope.TARGET_PLAYER_ENTIRE));
-        setSagaChapterTargetFilter(3, Set.of(
-                new PlayerPredicateTargetFilter(
-                        new PlayerRelationPredicate(PlayerRelation.OPPONENT),
-                        "Target must be an opponent")));
+        target(new PlayerPredicateTargetFilter(
+                new PlayerRelationPredicate(PlayerRelation.OPPONENT), "Target must be an opponent"))
+                .addTrigger(Triggers.chapter(3),
+                        new ExileCardsEffect(GraveyardExileScope.TARGET_PLAYER_ENTIRE));
     }
 }

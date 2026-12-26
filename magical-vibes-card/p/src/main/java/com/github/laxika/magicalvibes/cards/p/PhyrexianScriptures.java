@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -33,9 +34,10 @@ public class PhyrexianScriptures extends Card {
     public PhyrexianScriptures() {
         // Chapter I: Put a +1/+1 counter on up to one target creature.
         // That creature becomes an artifact in addition to its other types (permanently).
-        addTrigger(Triggers.chapter(1),
-                new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1),
-                new AddCardTypeToTargetPermanentEffect(CardType.ARTIFACT, true));
+        target(TargetFilters.creature(), 0, 1)
+                .addTrigger(Triggers.chapter(1),
+                        new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1),
+                        new AddCardTypeToTargetPermanentEffect(CardType.ARTIFACT, true));
 
         // Chapter II: Destroy all nonartifact creatures
         addTrigger(Triggers.chapter(2), DestroyTargetPermanentEffect.all(

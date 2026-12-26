@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.Set;
 
 @CardRegistration(set = "MSH", collectorNumber = "203")
 public class ArmorWars extends Card {
@@ -39,12 +38,10 @@ public class ArmorWars extends Card {
                         new ReduceCastCostForMatchingSpellsEffect(new CardTypePredicate(CardType.ARTIFACT), 1,
                                 CostModificationScope.SELF)));
 
-        addTrigger(Triggers.chapter(3),
-                DealDamageEffect.to(Subjects.targetPlayer(),
-                        new GreatestManaValueAmongControlled(new PermanentIsArtifactPredicate())));
-        setSagaChapterTargetFilter(3, Set.of(
-                new PlayerPredicateTargetFilter(
-                        new PlayerRelationPredicate(PlayerRelation.OPPONENT),
-                        "Must target an opponent")));
+        target(new PlayerPredicateTargetFilter(
+                new PlayerRelationPredicate(PlayerRelation.OPPONENT), "Must target an opponent"))
+                .addTrigger(Triggers.chapter(3),
+                        DealDamageEffect.to(Subjects.targetPlayer(),
+                                new GreatestManaValueAmongControlled(new PermanentIsArtifactPredicate())));
     }
 }

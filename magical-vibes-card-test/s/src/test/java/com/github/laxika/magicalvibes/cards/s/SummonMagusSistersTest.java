@@ -12,8 +12,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -29,10 +29,8 @@ class SummonMagusSistersTest extends BaseCardTest {
         Permanent saga = harness.enterBattlefieldAndReturn(player1, new SummonMagusSisters());
 
         assertThat(saga.getCounterCount(CounterType.LORE)).isEqualTo(1);
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.validPermanentIds()).isNotEmpty();
+        assertThat(gd.interaction.activeInteraction()).isInstanceOfAny(
+                PendingInteraction.PermanentChoice.class, PendingInteraction.MultiPermanentChoice.class);
     }
 
     @Test
@@ -62,14 +60,12 @@ class SummonMagusSistersTest extends BaseCardTest {
 
             advanceToNextChapter();
 
-            PendingInteraction.PermanentChoice choice =
-                    gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-            assertThat(choice).isNotNull();
-            boolean counterMode = choice.validPermanentIds().contains(creature.getId());
+            boolean counterMode = !fightWasChosen();
             if (counterMode) {
-                assertThat(choice.validPlayerIds()).doesNotContain(player1.getId());
+                assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPlayerIds())
+                        .isEmpty();
             }
-            harness.handlePermanentChosen(player1, counterMode ? creature.getId() : opponent.getId());
+            chooseTarget(counterMode ? creature : opponent);
             harness.passBothPriorities();
 
             if (creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) == 3) {
@@ -104,12 +100,7 @@ class SummonMagusSistersTest extends BaseCardTest {
 
             advanceToNextChapter();
 
-            PendingInteraction.PermanentChoice choice =
-                    gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-            assertThat(choice).isNotNull();
-            UUID targetId = choice.validIds().contains(ownCreature.getId())
-                    ? ownCreature.getId() : opposingCreature.getId();
-            harness.handlePermanentChosen(player1, targetId);
+            chooseTarget(fightWasChosen() ? opposingCreature : ownCreature);
             harness.passBothPriorities();
 
             if (ownCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) - ownCountersBefore == 3) {
@@ -132,6 +123,19 @@ class SummonMagusSistersTest extends BaseCardTest {
         assertThat(modes).containsExactlyInAnyOrder("combine", "defense", "fight");
     }
 
+    /** The fight has "up to one" target, the other two modes exactly one: only the fight asks for a choice of several. */
+    private boolean fightWasChosen() {
+        return gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class) != null;
+    }
+
+    private void chooseTarget(Permanent target) {
+        if (fightWasChosen()) {
+            harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
+        } else {
+            harness.handlePermanentChosen(player1, target.getId());
+        }
+    }
+
     private void advanceToNextChapter() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DRAW);
@@ -149,10 +153,8 @@ class SummonMagusSistersTest extends BaseCardTest {
             assertThat(saga.getCounterCount(CounterType.LORE)).isEqualTo(chapter);
             assertThat(gd.playerBattlefields.get(player1.getId())).contains(saga);
 
-            PendingInteraction.PermanentChoice choice =
-                    gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-            if (choice != null) {
-                harness.handlePermanentChosen(player1, saga.getId());
+            if (gd.interaction.isAwaitingInput()) {
+                chooseTarget(saga);
             }
             harness.passBothPriorities();
 
@@ -175,11 +177,8 @@ class SummonMagusSistersTest extends BaseCardTest {
             Permanent opponent = harness.addToBattlefieldAndReturn(player2, new BirdsOfParadise());
 
             advanceToNextChapter();
-            PendingInteraction.PermanentChoice choice =
-                    gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-            assertThat(choice).isNotNull();
-            boolean fight = !choice.validPermanentIds().contains(saga.getId());
-            harness.handlePermanentChosen(player1, fight ? opponent.getId() : saga.getId());
+            boolean fight = fightWasChosen();
+            chooseTarget(fight ? opponent : saga);
             if (fight) {
                 gd.playerBattlefields.get(player1.getId()).remove(saga);
             }

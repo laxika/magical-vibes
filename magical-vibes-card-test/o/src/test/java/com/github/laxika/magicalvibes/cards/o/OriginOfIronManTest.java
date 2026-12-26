@@ -26,10 +26,10 @@ class OriginOfIronManTest extends BaseCardTest {
 
         triggerChapter();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(target.getId());
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isTrue();
@@ -42,7 +42,7 @@ class OriginOfIronManTest extends BaseCardTest {
         addSagaWithLore(0);
 
         triggerChapter();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isFalse();
@@ -91,7 +91,7 @@ class OriginOfIronManTest extends BaseCardTest {
         harness.setHand(player1, List.of(new BarrinsCodex()));
 
         triggerChapter();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         harness.performUntapStep(player2);

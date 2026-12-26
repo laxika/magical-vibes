@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
@@ -18,18 +17,17 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 
 @CardRegistration(set = "WHO", collectorNumber = "66")
 @CardRegistration(set = "WHO", collectorNumber = "671")
 public class DeathInHeaven extends Card {
 
     public DeathInHeaven() {
-        addTrigger(Triggers.chapter(1), millThenExileTargetPlayerGraveyard());
-        setSagaChapterTargetGroups(1, List.of(anyPlayerTargetGroup()));
+        target(anyPlayer())
+                .addTrigger(Triggers.chapter(1), millThenExileTargetPlayerGraveyard());
 
-        addTrigger(Triggers.chapter(2), millThenExileTargetPlayerGraveyard());
-        setSagaChapterTargetGroups(2, List.of(anyPlayerTargetGroup()));
+        target(anyPlayer())
+                .addTrigger(Triggers.chapter(2), millThenExileTargetPlayerGraveyard());
 
         addTrigger(Triggers.chapter(3),
                 ReturnAllCardsExiledWithSourceEffect.faceDownUnderControllerControl(
@@ -44,11 +42,8 @@ public class DeathInHeaven extends Card {
                         null, false, true, false));
     }
 
-    private SagaChapterTargetGroup anyPlayerTargetGroup() {
-        return new SagaChapterTargetGroup(
-                new PlayerPredicateTargetFilter(
-                        new PlayerRelationPredicate(PlayerRelation.ANY),
-                        "Target must be a player"),
-                1, 1);
+    private static PlayerPredicateTargetFilter anyPlayer() {
+        return new PlayerPredicateTargetFilter(
+                new PlayerRelationPredicate(PlayerRelation.ANY), "Target must be a player");
     }
 }

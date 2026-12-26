@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -35,11 +34,9 @@ public class LoveSongOfNightAndDay extends Card {
         addStaticEffect(new ReadAheadEffect(false));
 
         // Chapter I: You and target opponent each draw two cards.
-        addTrigger(Triggers.chapter(1), new DrawCardEffect(2), new DrawCardEffect(2, Subjects.targetPlayer()));
-        setSagaChapterTargetFilter(1, Set.of(
-                new PlayerPredicateTargetFilter(
-                        new PlayerRelationPredicate(PlayerRelation.OPPONENT),
-                        "Target must be an opponent")));
+        target(new PlayerPredicateTargetFilter(
+                new PlayerRelationPredicate(PlayerRelation.OPPONENT), "Target must be an opponent"))
+                .addTrigger(Triggers.chapter(1), new DrawCardEffect(2), new DrawCardEffect(2, Subjects.targetPlayer()));
 
         // Chapter II: Create a 1/1 white Bird creature token with flying.
         addTrigger(Triggers.chapter(2), new CreateTokenEffect(
@@ -47,9 +44,8 @@ public class LoveSongOfNightAndDay extends Card {
                 List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of()));
 
         // Chapter III: Put a +1/+1 counter on each of up to two target creatures.
-        addTrigger(Triggers.chapter(3),
-                new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1));
-        setSagaChapterTargetGroups(3, List.of(
-                new SagaChapterTargetGroup(TargetFilters.creature(), 0, 2)));
+        target(TargetFilters.creature(), 0, 2)
+                .addTrigger(Triggers.chapter(3),
+                        new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1));
     }
 }

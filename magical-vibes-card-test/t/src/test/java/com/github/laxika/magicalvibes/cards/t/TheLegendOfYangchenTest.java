@@ -249,4 +249,15 @@ class TheLegendOfYangchenTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
     }
+
+    @Test
+    @DisplayName("Chapter II can target only an opponent")
+    void chapterIICanTargetOnlyAnOpponent() {
+        addSaga(1);
+
+        advanceToNextChapter();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .containsExactly(player2.getId());
+    }
 }

@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.cards.p.PortraitOfMichiko;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
@@ -34,10 +33,6 @@ public class MichikosReignOfTruth extends Card {
         target(TargetFilters.creature()).addTrigger(Triggers.chapter(2),
                 BoostEffect.target(
                         artifactsAndEnchantmentsYouControl, artifactsAndEnchantmentsYouControl));
-        setSagaChapterTargetGroups(1, List.of(
-                new SagaChapterTargetGroup(TargetFilters.creature(), 1, 1)));
-        setSagaChapterTargetGroups(2, List.of(
-                new SagaChapterTargetGroup(TargetFilters.creature(), 1, 1)));
         addTrigger(Triggers.chapter(3), new ExileSelfAndReturnTransformedEffect(true));
     }
 

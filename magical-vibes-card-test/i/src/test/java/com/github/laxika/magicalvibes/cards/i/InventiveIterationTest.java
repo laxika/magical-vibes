@@ -34,7 +34,7 @@ class InventiveIterationTest extends BaseCardTest {
         addSaga(0);
 
         advanceToNextChapter();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         harness.assertInHand(player2, "Grizzly Bears");
@@ -122,7 +122,7 @@ class InventiveIterationTest extends BaseCardTest {
         addSaga(0);
 
         advanceToNextChapter();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
@@ -136,7 +136,7 @@ class InventiveIterationTest extends BaseCardTest {
         addSaga(0);
 
         advanceToNextChapter();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         harness.assertInHand(player2, "Tezzeret, Betrayer of Flesh");
@@ -319,7 +319,7 @@ class InventiveIterationTest extends BaseCardTest {
 
         harness.castFromHand(player1, new InventiveIteration(), "{3}{U}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         harness.assertInHand(player2, "Grizzly Bears");

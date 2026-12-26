@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.StepKind;
 
-import java.util.Set;
 
 @CardRegistration(set = "SPM", collectorNumber = "105")
 @CardRegistration(set = "SPM", collectorNumber = "226")
@@ -33,8 +32,8 @@ public class KravensLastHunt extends Card {
                         new QueueReflexiveAbilityEffect(DealDamageEffect.toTargetCreature(new GreatestPowerAmongCardsInGraveyard(
                                         new CardTypePredicate(CardType.CREATURE), CountScope.CONTROLLER))))));
 
-        addTrigger(Triggers.chapter(2), BoostEffect.target(2, 2));
-        setSagaChapterTargetFilter(2, Set.of(TargetFilters.creatureYouControl()));
+        target(TargetFilters.creatureYouControl())
+                .addTrigger(Triggers.chapter(2), BoostEffect.target(2, 2));
 
         addTrigger(Triggers.chapter(3), ReturnCardFromGraveyardEffect.builder()
                 .destination(GraveyardChoiceDestination.HAND)

@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentUntilSourceLeavesEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -17,7 +16,6 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FIC", collectorNumber = "27")
 @CardRegistration(set = "FIC", collectorNumber = "195")
@@ -29,22 +27,18 @@ public class SummonIxion extends Card {
     ));
 
     public SummonIxion() {
-        addTrigger(Triggers.chapter(1),
-                new ExileTargetPermanentUntilSourceLeavesEffect(false, OPPONENT_CREATURE));
-        setSagaChapterTargetFilter(1, Set.of(
-                new PermanentPredicateTargetFilter(OPPONENT_CREATURE,
-                        "Must target a creature an opponent controls")));
+        target(new PermanentPredicateTargetFilter(OPPONENT_CREATURE, "Must target a creature an opponent controls"))
+                .addTrigger(Triggers.chapter(1),
+                        new ExileTargetPermanentUntilSourceLeavesEffect(false, OPPONENT_CREATURE));
 
-        addTrigger(Triggers.chapter(2),
-                new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1),
-                new GainLifeEffect(2));
-        setSagaChapterTargetGroups(2, List.of(
-                new SagaChapterTargetGroup(TargetFilters.creatureYouControl(), 0, 2)));
+        target(TargetFilters.creatureYouControl(), 0, 2)
+                .addTrigger(Triggers.chapter(2),
+                        new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1),
+                        new GainLifeEffect(2));
 
-        addTrigger(Triggers.chapter(3),
-                new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1),
-                new GainLifeEffect(2));
-        setSagaChapterTargetGroups(3, List.of(
-                new SagaChapterTargetGroup(TargetFilters.creatureYouControl(), 0, 2)));
+        target(TargetFilters.creatureYouControl(), 0, 2)
+                .addTrigger(Triggers.chapter(3),
+                        new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1),
+                        new GainLifeEffect(2));
     }
 }

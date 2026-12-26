@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FIN", collectorNumber = "121")
 @CardRegistration(set = "FIN", collectorNumber = "365")
@@ -31,12 +30,8 @@ public class SummonPrimalOdin extends Card {
     ));
 
     public SummonPrimalOdin() {
-        addTrigger(Triggers.chapter(1), new DestroyTargetPermanentEffect(OPPONENT_CREATURE));
-        setSagaChapterTargetFilter(1, Set.of(
-                new PermanentPredicateTargetFilter(OPPONENT_CREATURE,
-                        "Must target a creature an opponent controls")
-        ));
-        setSagaChapterTargetRequired(1);
+        target(new PermanentPredicateTargetFilter(OPPONENT_CREATURE, "Must target a creature an opponent controls"))
+                .addTrigger(Triggers.chapter(1), new DestroyTargetPermanentEffect(OPPONENT_CREATURE));
 
         addTrigger(Triggers.chapter(2), new GrantEffectToTargetEffect(
                 new TriggeredAbility(Triggers.dealsCombatDamageToPlayer(), new ControllerLosesGameEffect(Subjects.triggeringPlayer())),

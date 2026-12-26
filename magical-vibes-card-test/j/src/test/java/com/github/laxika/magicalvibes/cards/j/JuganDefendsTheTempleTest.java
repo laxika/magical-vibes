@@ -43,11 +43,10 @@ class JuganDefendsTheTempleTest extends BaseCardTest {
         Permanent second = addCreatureReady(player1, new GrizzlyBears());
 
         advanceToNextChapter();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(first.getId(), second.getId());
 
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         harness.passBothPriorities();
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -126,7 +125,7 @@ class JuganDefendsTheTempleTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
 
         advanceToNextChapter();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -140,8 +139,7 @@ class JuganDefendsTheTempleTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player2, new GrizzlyBears());
 
         advanceToNextChapter();
-        harness.handlePermanentChosen(player1, creature.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -156,8 +154,7 @@ class JuganDefendsTheTempleTest extends BaseCardTest {
         Permanent second = addCreatureReady(player1, new GrizzlyBears());
 
         advanceToNextChapter();
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(first);
         gd.playerGraveyards.get(player1.getId()).add(first.getCard());
         harness.passBothPriorities();

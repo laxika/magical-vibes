@@ -38,7 +38,6 @@ public class AgeOfUltron extends Card {
                 "Target must be a nonartifact creature an opponent controls");
         target(nonartifactCreatureOpponentControls, 0, 99)
                 .addTrigger(Triggers.chapter(1), DestroyTargetPermanentEffect.eachTarget());
-        setSagaChapterTargetFilter(1, Set.of(nonartifactCreatureOpponentControls));
         setMultiTargetConstraint(MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER);
 
         addTrigger(Triggers.chapter(2), new CreateTokenEffect(

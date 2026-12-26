@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -28,23 +29,27 @@ public class TriumphOfGerrard extends Card {
 
     public TriumphOfGerrard() {
         // Chapter I: Put a +1/+1 counter on target creature you control with the greatest power
-        addTrigger(Triggers.chapter(1),
-                PutCountersEffect.withTargetRestriction(CounterType.PLUS_ONE_PLUS_ONE, 1, GREATEST_POWER));
+        target(greatestPower())
+                .addTrigger(Triggers.chapter(1),
+                        PutCountersEffect.withTargetRestriction(CounterType.PLUS_ONE_PLUS_ONE, 1, GREATEST_POWER));
 
         // Chapter II: Put a +1/+1 counter on target creature you control with the greatest power
-        addTrigger(Triggers.chapter(2),
-                PutCountersEffect.withTargetRestriction(CounterType.PLUS_ONE_PLUS_ONE, 1, GREATEST_POWER));
+        target(greatestPower())
+                .addTrigger(Triggers.chapter(2),
+                        PutCountersEffect.withTargetRestriction(CounterType.PLUS_ONE_PLUS_ONE, 1, GREATEST_POWER));
 
         // Chapter III: Target creature you control with the greatest power gains
         // flying, first strike, and lifelink until end of turn
-        addTrigger(Triggers.chapter(3), new GrantKeywordEffect(
-                Set.of(Keyword.FLYING, Keyword.FIRST_STRIKE, Keyword.LIFELINK),
-                Subjects.target(),
-                GREATEST_POWER
-        ));
+        target(greatestPower())
+                .addTrigger(Triggers.chapter(3), new GrantKeywordEffect(
+                        Set.of(Keyword.FLYING, Keyword.FIRST_STRIKE, Keyword.LIFELINK),
+                        Subjects.target(),
+                        GREATEST_POWER
+                ));
+    }
 
-        setSagaChapterTargetRequired(1);
-        setSagaChapterTargetRequired(2);
-        setSagaChapterTargetRequired(3);
+    private static PermanentPredicateTargetFilter greatestPower() {
+        return new PermanentPredicateTargetFilter(
+                GREATEST_POWER, "Target must be a creature you control with the greatest power");
     }
 }

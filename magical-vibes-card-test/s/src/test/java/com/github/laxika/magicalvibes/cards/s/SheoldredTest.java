@@ -71,7 +71,7 @@ class SheoldredTest extends BaseCardTest {
         advanceToNextChapter();
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(ownCreature);
 
@@ -229,7 +229,7 @@ class SheoldredTest extends BaseCardTest {
         saga.setCounterCount(CounterType.LORE, 0);
 
         advanceToNextChapter();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(creature);
@@ -266,8 +266,7 @@ class SheoldredTest extends BaseCardTest {
                     .findFirst().orElseThrow());
         }
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
-        harness.handlePermanentChosen(player1, target2.getId());
-        harness.handlePermanentChosen(player1, target3.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target2.getId(), target3.getId()));
         for (int i = 0; i < 6 && !gd.stack.isEmpty(); i++) {
             UUID priorityPlayer = gqs.getPriorityPlayerId(gd);
             harness.passPriority(players.stream().filter(p -> p.getId().equals(priorityPlayer))

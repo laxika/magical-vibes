@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -29,8 +28,8 @@ public class OriginOfThor extends Card {
                         null, List.of(new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE)))
                 .withTargetFilter(creatureYouControl));
 
-        addTrigger(Triggers.chapter(3), DealDamageEffect.to(Subjects.eachOpponent(), new SourcePower())
-                .dealtBy(Subjects.target()));
-        setSagaChapterTargetFilter(3, Set.of(creatureYouControl));
+        target(creatureYouControl)
+                .addTrigger(Triggers.chapter(3), DealDamageEffect.to(Subjects.eachOpponent(), new SourcePower())
+                        .dealtBy(Subjects.target()));
     }
 }

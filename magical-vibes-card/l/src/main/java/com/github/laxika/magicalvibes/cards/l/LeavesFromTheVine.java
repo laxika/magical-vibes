@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -30,10 +29,9 @@ public class LeavesFromTheVine extends Card {
     public LeavesFromTheVine() {
         addTrigger(Triggers.chapter(1), new MillEffect(3, Subjects.you()), foodToken());
 
-        addTrigger(Triggers.chapter(2),
-                new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE));
-        setSagaChapterTargetGroups(2, List.of(
-                new SagaChapterTargetGroup(TargetFilters.creatureYouControl(), 0, 2)));
+        target(TargetFilters.creatureYouControl(), 0, 2)
+                .addTrigger(Triggers.chapter(2),
+                        new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE));
 
         addTrigger(Triggers.chapter(3), new ConditionalEffect(
                 new GraveyardCardThreshold(1, new CardAnyOfPredicate(List.of(

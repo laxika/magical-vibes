@@ -34,21 +34,17 @@ public class KioraBestsTheSeaGod extends Card {
                 Set.of(Keyword.HEXPROOF), Set.of()));
 
         PermanentPredicate nonland = new PermanentNotPredicate(new PermanentIsLandPredicate());
-        addTrigger(Triggers.chapter(2),
-                new TapPermanentsEffect(Subjects.controlledBy(Subjects.targetPlayer(), nonland)),
-                new SkipNextUntapEffect(Subjects.controlledBy(Subjects.targetPlayer(), nonland)));
-        setSagaChapterTargetFilter(2, Set.of(
-                new PlayerPredicateTargetFilter(
-                        new PlayerRelationPredicate(PlayerRelation.OPPONENT),
-                        "Must target an opponent")));
+        target(new PlayerPredicateTargetFilter(
+                new PlayerRelationPredicate(PlayerRelation.OPPONENT), "Must target an opponent"))
+                .addTrigger(Triggers.chapter(2),
+                        new TapPermanentsEffect(Subjects.controlledBy(Subjects.targetPlayer(), nonland)),
+                        new SkipNextUntapEffect(Subjects.controlledBy(Subjects.targetPlayer(), nonland)));
 
         PermanentPredicate opponentPermanent = new PermanentNotPredicate(
                 new PermanentControlledBySourceControllerPredicate());
-        addTrigger(Triggers.chapter(3),
-                new GainControlOfTargetEffect(Duration.PERMANENT),
-                new UntapPermanentsEffect(Subjects.target()));
-        setSagaChapterTargetFilter(3, Set.of(
-                new PermanentPredicateTargetFilter(
-                        opponentPermanent, "Must target a permanent an opponent controls")));
+        target(new PermanentPredicateTargetFilter(opponentPermanent, "Must target a permanent an opponent controls"))
+                .addTrigger(Triggers.chapter(3),
+                        new GainControlOfTargetEffect(Duration.PERMANENT),
+                        new UntapPermanentsEffect(Subjects.target()));
     }
 }

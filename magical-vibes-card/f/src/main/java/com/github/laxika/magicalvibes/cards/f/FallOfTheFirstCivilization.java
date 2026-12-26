@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "ACR", collectorNumber = "4")
 public class FallOfTheFirstCivilization extends Card {
@@ -32,7 +31,6 @@ public class FallOfTheFirstCivilization extends Card {
                 .addTrigger(Triggers.chapter(1), SequenceEffect.of(
                         new DrawCardEffect(2),
                         new DrawCardEffect(2, Subjects.targetPlayer())));
-        setSagaChapterTargetFilter(1, Set.of(opponentFilter));
 
         var opponentArtifact = new PermanentAllOfPredicate(List.of(
                 new PermanentIsArtifactPredicate(),
@@ -42,8 +40,6 @@ public class FallOfTheFirstCivilization extends Card {
                 "Target must be an artifact an opponent controls.");
         target(opponentArtifactFilter)
                 .addTrigger(Triggers.chapter(2), new ExileTargetPermanentEffect(opponentArtifact));
-        setSagaChapterTargetFilter(2, Set.of(opponentArtifactFilter));
-        setSagaChapterTargetRequired(2);
 
         addTrigger(Triggers.chapter(3),
                 new EachPlayerChoosesPermanentsThenDestroyRestEffect(

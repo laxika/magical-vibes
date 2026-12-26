@@ -46,11 +46,11 @@ class CliveIfritsDominantTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent ifrit = findPermanent(player1, "Ifrit, Warden of Inferno");
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(target.getId()).doesNotContain(ifrit.getId());
 
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(ifrit.isTransformed()).isTrue();
@@ -66,7 +66,7 @@ class CliveIfritsDominantTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
@@ -136,9 +136,6 @@ class CliveIfritsDominantTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
-        if (gd.interaction.activeInteraction() instanceof PendingInteraction.PermanentChoice) {
-            harness.handlePermanentChosen(player1, player1.getId());
-        }
         harness.passBothPriorities();
 
         Permanent ifrit = findPermanent(player1, "Ifrit, Warden of Inferno");

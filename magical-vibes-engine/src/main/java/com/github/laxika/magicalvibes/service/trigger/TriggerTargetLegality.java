@@ -438,7 +438,8 @@ public class TriggerTargetLegality {
             return false;
         }
         together.add(id);
-        return targetLegalityService.checkMultiTargetConstraint(gameData, card.getMultiTargetConstraint(), together)
+        return targetLegalityService.checkMultiTargetConstraint(gameData,
+                card.getMultiTargetConstraint(trigger.getEffectsToResolve()), together)
                 .isEmpty();
     }
 
@@ -451,7 +452,7 @@ public class TriggerTargetLegality {
         List<TargetInstruction> instructions = instructionsOf(trigger);
         TriggerChoices with = choices.withTargets(targetIds);
         Optional<GameText> refusal = targetLegalityService.checkMultiTargetConstraint(gameData,
-                trigger.getCard().getMultiTargetConstraint(), with.allTargets());
+                trigger.getCard().getMultiTargetConstraint(trigger.getEffectsToResolve()), with.allTargets());
         if (refusal.isPresent()) {
             return refusal;
         }
@@ -480,7 +481,7 @@ public class TriggerTargetLegality {
      * controls"), as its card says; those with one of {@code ids} when it says so. {@code null} when it doesn't.
      */
     private Set<UUID> playersToTarget(GameData gameData, StackEntry trigger, List<UUID> ids) {
-        return switch (trigger.getCard().getMultiTargetConstraint()) {
+        return switch (trigger.getCard().getMultiTargetConstraint(trigger.getEffectsToResolve())) {
             case ONE_PER_PLAYER -> Set.copyOf(gameData.orderedPlayerIds);
             case ONE_PER_OPPONENT -> gameData.orderedPlayerIds.stream()
                     .filter(id -> !id.equals(trigger.getControllerId())).collect(Collectors.toSet());

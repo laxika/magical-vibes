@@ -81,12 +81,12 @@ class YotiaDeclaresWarTest extends BaseCardTest {
         addSagaWithLore(2);
 
         triggerChapter();
-        PendingInteraction.PermanentChoice targetChoice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(targetChoice.validPermanentIds()).contains(artifact.getId());
-        assertThat(targetChoice.validPermanentIds()).doesNotContain(opponentArtifact.getId());
+        PendingInteraction.MultiPermanentChoice targetChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(targetChoice.validIds()).contains(artifact.getId());
+        assertThat(targetChoice.validIds()).doesNotContain(opponentArtifact.getId());
 
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.isArtifact(gd, artifact)).isTrue();
@@ -110,7 +110,7 @@ class YotiaDeclaresWarTest extends BaseCardTest {
         addSagaWithLore(2);
 
         triggerChapter();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, artifact)).isFalse();
@@ -125,7 +125,7 @@ class YotiaDeclaresWarTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
         harness.handleListChoice(player1, "3");
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, artifact)).isEqualTo(4);
@@ -213,7 +213,7 @@ class YotiaDeclaresWarTest extends BaseCardTest {
         addSagaWithLore(2);
 
         triggerChapter();
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, artifact)).isEqualTo(5);

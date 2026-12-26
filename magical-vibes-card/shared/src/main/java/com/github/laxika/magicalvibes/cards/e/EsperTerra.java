@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.condition.PermanentMatches;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
@@ -53,20 +52,16 @@ public class EsperTerra extends Card {
     }
 
     private void addCopyChapter(int chapter) {
-        addTrigger(Triggers.chapter(chapter),
-                copyEnchantmentEffect(),
-                new ConditionalEffect(
-                        new PermanentMatches(Subjects.createdThisResolution(),
-                                new PermanentHasSubtypePredicate(CardSubtype.SAGA)),
-                        new ChooseNumberAtResolutionEffect(0, 3)),
-                new PutCountersEffect(Subjects.createdThisResolution(), CounterType.LORE, new XValue()),
-                new SacrificeCreatedPermanentsAtEndStepEffect(true));
-        setSagaChapterTargetGroups(chapter, List.of(new SagaChapterTargetGroup(
-                new PermanentPredicateTargetFilter(
-                        NONLEGENDARY_ENCHANTMENT_YOU_CONTROL,
-                        "Target must be a nonlegendary enchantment you control"),
-                1,
-                1)));
+        target(new PermanentPredicateTargetFilter(
+                NONLEGENDARY_ENCHANTMENT_YOU_CONTROL, "Target must be a nonlegendary enchantment you control"))
+                .addTrigger(Triggers.chapter(chapter),
+                        copyEnchantmentEffect(),
+                        new ConditionalEffect(
+                                new PermanentMatches(Subjects.createdThisResolution(),
+                                        new PermanentHasSubtypePredicate(CardSubtype.SAGA)),
+                                new ChooseNumberAtResolutionEffect(0, 3)),
+                        new PutCountersEffect(Subjects.createdThisResolution(), CounterType.LORE, new XValue()),
+                        new SacrificeCreatedPermanentsAtEndStepEffect(true));
     }
 
     private static CreateTokenCopyOfTargetPermanentEffect copyEnchantmentEffect() {

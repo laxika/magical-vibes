@@ -13,16 +13,15 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 public class ShivaWardenOfIce extends Card {
 
     public ShivaWardenOfIce() {
-        addTrigger(Triggers.chapter(1), new MakeCreatureUnblockableEffect());
-        setSagaChapterTargetFilter(1, Set.of(TargetFilters.creature()));
+        target(TargetFilters.creature())
+                .addTrigger(Triggers.chapter(1), new MakeCreatureUnblockableEffect());
 
-        addTrigger(Triggers.chapter(2), new MakeCreatureUnblockableEffect());
-        setSagaChapterTargetFilter(2, Set.of(TargetFilters.creature()));
+        target(TargetFilters.creature())
+                .addTrigger(Triggers.chapter(2), new MakeCreatureUnblockableEffect());
 
         addTrigger(Triggers.chapter(3),
                 new TapPermanentsEffect(

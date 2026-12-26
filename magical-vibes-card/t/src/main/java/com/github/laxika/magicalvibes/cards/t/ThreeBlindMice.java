@@ -25,17 +25,13 @@ public class ThreeBlindMice extends Card {
                 1, "Mouse", 1, 1, CardColor.WHITE,
                 List.of(CardSubtype.MOUSE), Set.of(), Set.of()));
 
-        addTrigger(Triggers.chapter(2), new CreateTokenCopyOfTargetPermanentEffect());
-        setSagaChapterTargetFilter(2, Set.of(
-                new ControlledPermanentPredicateTargetFilter(
-                        new PermanentIsTokenPredicate(), "Target must be a token you control")));
-        setSagaChapterTargetRequired(2);
+        target(new ControlledPermanentPredicateTargetFilter(
+                new PermanentIsTokenPredicate(), "Target must be a token you control"))
+                .addTrigger(Triggers.chapter(2), new CreateTokenCopyOfTargetPermanentEffect());
 
-        addTrigger(Triggers.chapter(3), new CreateTokenCopyOfTargetPermanentEffect());
-        setSagaChapterTargetFilter(3, Set.of(
-                new ControlledPermanentPredicateTargetFilter(
-                        new PermanentIsTokenPredicate(), "Target must be a token you control")));
-        setSagaChapterTargetRequired(3);
+        target(new ControlledPermanentPredicateTargetFilter(
+                new PermanentIsTokenPredicate(), "Target must be a token you control"))
+                .addTrigger(Triggers.chapter(3), new CreateTokenCopyOfTargetPermanentEffect());
 
         addTrigger(Triggers.chapter(4),
                 BoostEffect.creaturesYouControl(1, 1),

@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
@@ -31,16 +30,13 @@ public class TheCavesOfAndrozani extends Card {
                     new PermanentNotPredicate(new PermanentHasSubtypePredicate(CardSubtype.SAGA))));
 
     public TheCavesOfAndrozani() {
-        addTrigger(Triggers.chapter(1),
-                new PutCountersEffect(CounterType.STUN, 2));
-        setSagaChapterTargetGroups(1, List.of(new SagaChapterTargetGroup(
-                new PermanentPredicateTargetFilter(
-                        new PermanentAllOfPredicate(List.of(
-                                new PermanentIsCreaturePredicate(),
-                                new PermanentIsTappedPredicate())),
-                        "Target must be a tapped creature"),
-                0,
-                2)));
+        target(new PermanentPredicateTargetFilter(
+                new PermanentAllOfPredicate(List.of(
+                        new PermanentIsCreaturePredicate(),
+                        new PermanentIsTappedPredicate())),
+                "Target must be a tapped creature"), 0, 2)
+                .addTrigger(Triggers.chapter(1),
+                        new PutCountersEffect(CounterType.STUN, 2));
 
         addTrigger(Triggers.chapter(2),
                 EACH_NON_SAGA_PERMANENT);

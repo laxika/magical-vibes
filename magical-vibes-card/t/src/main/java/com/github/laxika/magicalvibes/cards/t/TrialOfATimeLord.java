@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WHO", collectorNumber = "29")
 @CardRegistration(set = "WHO", collectorNumber = "634")
@@ -44,10 +43,9 @@ public class TrialOfATimeLord extends Card {
     }
 
     private void addChapterExile(int chapter) {
-        addTrigger(Triggers.chapter(chapter), new ExileTargetPermanentUntilSourceLeavesEffect(
-                false, OPPONENT_NONTOKEN_CREATURE));
-        setSagaChapterTargetFilter(chapter, Set.of(new PermanentPredicateTargetFilter(
-                OPPONENT_NONTOKEN_CREATURE,
-                "Must target a nontoken creature an opponent controls")));
+        target(new PermanentPredicateTargetFilter(
+                OPPONENT_NONTOKEN_CREATURE, "Must target a nontoken creature an opponent controls"))
+                .addTrigger(Triggers.chapter(chapter), new ExileTargetPermanentUntilSourceLeavesEffect(
+                        false, OPPONENT_NONTOKEN_CREATURE));
     }
 }

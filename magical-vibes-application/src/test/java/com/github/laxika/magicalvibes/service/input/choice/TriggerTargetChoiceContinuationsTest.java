@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.trigger.StackedModalTriggerService;
 import com.github.laxika.magicalvibes.service.trigger.TriggerChoiceService;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -92,7 +91,7 @@ class TriggerTargetChoiceContinuationsTest {
             stackedModalTriggerService = mock(StackedModalTriggerService.class);
             triggerChoiceService = mock(TriggerChoiceService.class);
             continuation = new TriggerTargetChoiceContinuation(chosenTargetNames, triggeredAbilityQueueService,
-                    mock(TriggeredAbilityStackService.class), triggerChoiceService, stackedModalTriggerService,
+                    triggerChoiceService, stackedModalTriggerService,
                     gameQueryService, mock(GameLogService.class));
         }
 

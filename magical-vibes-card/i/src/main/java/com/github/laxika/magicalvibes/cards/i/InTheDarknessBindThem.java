@@ -38,7 +38,6 @@ public class InTheDarknessBindThem extends Card {
                         new UntapPermanentsEffect(Subjects.allTargets()),
                         new GrantKeywordEffect(Keyword.HASTE, Subjects.target()),
                         new RingTemptsYouEffect());
-        setSagaChapterTargetFilter(4, Set.of(target));
         setMultiTargetConstraint(MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER);
     }
 }

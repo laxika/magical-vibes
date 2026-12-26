@@ -24,13 +24,11 @@ import java.util.Set;
 public class Blink extends Card {
 
     public Blink() {
-        ShuffleTargetPermanentIntoLibraryEffect shuffleAndInvestigate =
-                new ShuffleTargetPermanentIntoLibraryEffect(
-                        CreateTokenEffect.ofClueToken(1), ThenEffectRecipient.TARGET_OWNER);
-        addTrigger(Triggers.chapter(1), shuffleAndInvestigate);
-        addTrigger(Triggers.chapter(3), shuffleAndInvestigate);
-        setSagaChapterTargetFilter(1, Set.of(TargetFilters.creature()));
-        setSagaChapterTargetFilter(3, Set.of(TargetFilters.creature()));
+        for (int chapter : List.of(1, 3)) {
+            target(TargetFilters.creature())
+                    .addTrigger(Triggers.chapter(chapter), new ShuffleTargetPermanentIntoLibraryEffect(
+                            CreateTokenEffect.ofClueToken(1), ThenEffectRecipient.TARGET_OWNER));
+        }
 
         CreateTokenEffect alienAngel = new CreateTokenEffect(
                 1,

@@ -75,11 +75,10 @@ class LoveSongOfNightAndDayTest extends BaseCardTest {
 
         triggerChapter();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(ownCreature.getId(), opponentCreature.getId());
-        harness.handlePermanentChosen(player1, ownCreature.getId());
-        harness.handlePermanentChosen(player1, opponentCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ownCreature.getId(), opponentCreature.getId()));
         harness.passBothPriorities();
 
         assertThat(ownCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -115,7 +114,7 @@ class LoveSongOfNightAndDayTest extends BaseCardTest {
         addSagaWithLore(2);
 
         triggerChapter();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -131,14 +130,10 @@ class LoveSongOfNightAndDayTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(2);
 
         triggerChapter();
-        PendingInteraction.PermanentChoice firstChoice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice firstChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(firstChoice.validIds()).doesNotContain(saga.getId());
-        harness.handlePermanentChosen(player1, chosen.getId());
-        PendingInteraction.PermanentChoice secondChoice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(secondChoice.validIds()).doesNotContain(chosen.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(chosen.getId()));
         harness.passBothPriorities();
 
         assertThat(chosen.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -154,8 +149,7 @@ class LoveSongOfNightAndDayTest extends BaseCardTest {
         addSagaWithLore(2);
 
         triggerChapter();
-        harness.handlePermanentChosen(player1, removed.getId());
-        harness.handlePermanentChosen(player1, remaining.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(removed.getId(), remaining.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(removed);
         harness.passBothPriorities();
 

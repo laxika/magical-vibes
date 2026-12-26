@@ -32,9 +32,9 @@ class GadwicksFirstDuelTest extends BaseCardTest {
 
         advanceToNextChapter();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)
                 .validIds()).contains(target.getId());
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         Permanent role = findPermanent(player1, "Cursed");
@@ -91,7 +91,7 @@ class GadwicksFirstDuelTest extends BaseCardTest {
         addSagaWithLore(0);
 
         advanceToNextChapter();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(countPermanents(player1, "Cursed")).isZero();
@@ -105,7 +105,7 @@ class GadwicksFirstDuelTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         addSagaWithLore(0);
         advanceToNextChapter();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         resolveAllTriggers();
         Permanent oldRole = findPermanent(player1, "Cursed");
 
@@ -114,7 +114,7 @@ class GadwicksFirstDuelTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castEnchantment(player1, 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Cursed")).hasSize(1);

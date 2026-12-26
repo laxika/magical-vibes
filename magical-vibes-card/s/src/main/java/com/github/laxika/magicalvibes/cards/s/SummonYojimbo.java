@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FIC", collectorNumber = "28")
 @CardRegistration(set = "FIC", collectorNumber = "196")
@@ -37,11 +36,9 @@ public class SummonYojimbo extends Card {
                         new PermanentIsTappedPredicate()))));
         PermanentPredicate chapterOneFilter = new PermanentAllOfPredicate(List.of(
                 opponentPermanent, artifactOrEnchantmentOrTappedCreature));
-        addTrigger(Triggers.chapter(1), new ExileTargetPermanentEffect(chapterOneFilter));
-        setSagaChapterTargetFilter(1, Set.of(
-                new PermanentPredicateTargetFilter(
-                        chapterOneFilter,
-                        "Target must be an artifact, enchantment, or tapped creature an opponent controls")));
+        target(new PermanentPredicateTargetFilter(
+                chapterOneFilter, "Target must be an artifact, enchantment, or tapped creature an opponent controls"))
+                .addTrigger(Triggers.chapter(1), new ExileTargetPermanentEffect(chapterOneFilter));
 
         addTrigger(Triggers.chapter(2),
                 GrantStaticEffectToPlayerEffect.untilYourNextTurn(RequirePaymentToAttackEffect.playerOnly(2)));

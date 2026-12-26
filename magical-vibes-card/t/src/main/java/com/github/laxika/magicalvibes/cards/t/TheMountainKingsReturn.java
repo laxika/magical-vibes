@@ -23,7 +23,6 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "HOB", collectorNumber = "22")
 public class TheMountainKingsReturn extends Card {
@@ -46,8 +45,8 @@ public class TheMountainKingsReturn extends Card {
                 .targetGraveyard(true)
                 .build());
 
-        addTrigger(Triggers.chapter(3),
-                new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1));
-        setSagaChapterTargetFilter(3, Set.of(TargetFilters.creature()));
+        target(TargetFilters.creature(), 0, 1)
+                .addTrigger(Triggers.chapter(3),
+                        new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1));
     }
 }

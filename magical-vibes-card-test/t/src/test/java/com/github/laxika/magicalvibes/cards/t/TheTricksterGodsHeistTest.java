@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({TheTricksterGodsHeist.class, RavenWings.class, GoldveinPick.class,
         Forest.class, AxgardCavalry.class, SnakeskinVeil.class, DepartTheRealm.class})
@@ -32,8 +33,7 @@ class TheTricksterGodsHeistTest extends BaseCardTest {
         addSaga(0);
 
         triggerChapter();
-        harness.handlePermanentChosen(player1, ownCreature.getId());
-        harness.handlePermanentChosen(player1, opposingCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ownCreature.getId(), opposingCreature.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
@@ -51,12 +51,11 @@ class TheTricksterGodsHeistTest extends BaseCardTest {
         addSaga(1);
 
         triggerChapter();
-        PendingInteraction.PermanentChoice firstChoice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(firstChoice.validPermanentIds()).contains(ownArtifact.getId(), opposingArtifact.getId())
+        PendingInteraction.MultiPermanentChoice firstChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(firstChoice.validIds()).contains(ownArtifact.getId(), opposingArtifact.getId())
                 .doesNotContain(basicLand.getId());
-        harness.handlePermanentChosen(player1, ownArtifact.getId());
-        harness.handlePermanentChosen(player1, opposingArtifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ownArtifact.getId(), opposingArtifact.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
@@ -85,8 +84,7 @@ class TheTricksterGodsHeistTest extends BaseCardTest {
         addSaga(0);
 
         triggerChapter();
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
         harness.passBothPriorities();
@@ -102,8 +100,7 @@ class TheTricksterGodsHeistTest extends BaseCardTest {
         addSaga(0);
 
         triggerChapter();
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
@@ -119,8 +116,7 @@ class TheTricksterGodsHeistTest extends BaseCardTest {
         addSaga(0);
 
         triggerChapter();
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         harness.setHand(player1, List.of(new DepartTheRealm()));
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -139,6 +135,7 @@ class TheTricksterGodsHeistTest extends BaseCardTest {
     @Test
     void chapterIExcludesOpposingHexproofCreaturesFromTargetSelection() {
         Permanent own = harness.addToBattlefieldAndReturn(player1, new AxgardCavalry());
+        Permanent other = harness.addToBattlefieldAndReturn(player1, new AxgardCavalry());
         Permanent opposing = harness.addToBattlefieldAndReturn(player2, new AxgardCavalry());
         harness.setHand(player2, List.of(new SnakeskinVeil()));
         harness.addMana(player2, ManaColor.GREEN, 1);
@@ -147,9 +144,9 @@ class TheTricksterGodsHeistTest extends BaseCardTest {
 
         triggerChapter();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).contains(own.getId()).doesNotContain(opposing.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).containsExactlyInAnyOrder(own.getId(), other.getId());
     }
 
     @Test
@@ -160,12 +157,15 @@ class TheTricksterGodsHeistTest extends BaseCardTest {
         Permanent saga = addSaga(1);
 
         triggerChapter();
-        harness.handlePermanentChosen(player1, artifact.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
+                .contains(artifact.getId(), otherArtifact.getId(), saga.getId())
+                .doesNotContain(creature.getId());
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, 
+                List.of(artifact.getId(), saga.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId(), otherArtifact.getId()));
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).contains(otherArtifact.getId())
-                .doesNotContain(artifact.getId(), saga.getId(), creature.getId());
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
     @Test
@@ -175,8 +175,7 @@ class TheTricksterGodsHeistTest extends BaseCardTest {
         addSaga(1);
 
         triggerChapter();
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
         harness.passBothPriorities();
@@ -210,5 +209,17 @@ class TheTricksterGodsHeistTest extends BaseCardTest {
         harness.forceStep(TurnStep.DRAW);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("Chapter I is removed without a question while there is only one creature it could target (CR 603.3d)")
+    void chapterIIsRemovedWithoutTwoTargets() {
+        harness.addToBattlefield(player1, new AxgardCavalry());
+        addSaga(0);
+
+        triggerChapter();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
     }
 }

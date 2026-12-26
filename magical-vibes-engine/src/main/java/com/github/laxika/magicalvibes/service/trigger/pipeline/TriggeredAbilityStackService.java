@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.trigger.pipeline;
 
+import com.github.laxika.magicalvibes.service.trigger.TriggerChoiceService;
 import com.github.laxika.magicalvibes.service.trigger.TriggerTargetLegality;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -8,7 +9,6 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
-import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.StackDoor;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -26,19 +26,13 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EntryFacts;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
-import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
-import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
-import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
-import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.rules.DepartedAttachments;
 import com.github.laxika.magicalvibes.model.rules.PermanentChangeEvent;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeEvent;
-import com.github.laxika.magicalvibes.model.trigger.ChapterTrigger;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.PermanentChangeTrigger;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
@@ -57,7 +51,6 @@ import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.trigger.StackedModalTriggerService;
 import com.github.laxika.magicalvibes.service.trigger.TriggerTargetCollector;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -380,15 +373,15 @@ public class TriggeredAbilityStackService extends StackDoor {
         return put(gameData, request, (effects, copies, randomMode) -> {
             Holding holding = HOLDING.get();
             if (holding != null && holding.gameData() == gameData) {
-                holdUnchosen(gameData, holding.triggers(), request, effects, copies);
+                holdUnchosen(gameData, holding.triggers(), request, effects, copies, randomMode);
                 return;
             }
             if (gameData.manaAbilityResolutionDepth > 0 || gameData.manaAbilityActivationDepth > 0) {
-                holdUnchosen(gameData, gameData.pendingManaAbilityTriggers, request, effects, copies);
+                holdUnchosen(gameData, gameData.pendingManaAbilityTriggers, request, effects, copies, randomMode);
                 return;
             }
             if (gameData.holdsTriggersForCopies()) {
-                holdUnchosen(gameData, gameData.triggersHeldForCopies, request, effects, copies);
+                holdUnchosen(gameData, gameData.triggersHeldForCopies, request, effects, copies, randomMode);
                 return;
             }
             int previousCopies = gameData.beginTriggeredAbilityCopies(copies);
@@ -435,9 +428,10 @@ public class TriggeredAbilityStackService extends StackDoor {
      * waits unchosen for {@link #putHeld}.
      */
     private static void holdUnchosen(GameData gameData, List<StackEntry> holding, TriggeredAbilityRequest request,
-                                     List<CardEffect> effects, int copies) {
+                                     List<CardEffect> effects, int copies,
+                                     ChooseOneEffect.ChooseOneOption randomMode) {
         for (int copy = 0; copy < copies; copy++) {
-            StackEntry entry = abilityEntry(gameData, request, effects);
+            StackEntry entry = abilityEntry(gameData, request, effects, randomMode);
             entry.setHeldUnchosen(true);
             holding.add(entry);
         }
@@ -455,7 +449,7 @@ public class TriggeredAbilityStackService extends StackDoor {
                                   Consumer<StackEntry> resolveAtOnce) {
         return put(gameData, request, (effects, copies, randomMode) -> {
             for (int copy = 0; copy < copies; copy++) {
-                StackEntry entry = abilityEntry(gameData, request, effects);
+                StackEntry entry = abilityEntry(gameData, request, effects, randomMode);
                 gameData.routeTriggeredAbility(() -> {
                     // A choice it asks as it resolves is the ability's own: the entry is its record.
                     handOff(gameData, entry);
@@ -477,7 +471,7 @@ public class TriggeredAbilityStackService extends StackDoor {
     public boolean holdForProducedMana(GameData gameData, TriggeredAbilityRequest request) {
         return put(gameData, request, (effects, copies, randomMode) -> {
             for (int copy = 0; copy < copies; copy++) {
-                StackEntry entry = abilityEntry(gameData, request, effects);
+                StackEntry entry = abilityEntry(gameData, request, effects, randomMode);
                 entry.setAwaitingProducedManaColor(true);
                 gameData.pendingManaAbilityTriggers.add(entry);
             }
@@ -515,7 +509,7 @@ public class TriggeredAbilityStackService extends StackDoor {
             int previousCopies = gameData.beginTriggeredAbilityCopies(copies);
             try {
                 gameData.routeTriggeredAbility(() -> {
-                    StackEntry entry = abilityEntry(gameData, request, effects);
+                    StackEntry entry = abilityEntry(gameData, request, effects, randomMode);
                     handOff(gameData, entry);
                     enqueue(gameData, entry);
                 });
@@ -927,17 +921,21 @@ public class TriggeredAbilityStackService extends StackDoor {
      */
     private void route(GameData gameData, TriggeredAbilityRequest request, List<CardEffect> effects,
                        ChooseOneEffect.ChooseOneOption randomMode) {
-        StackEntry entry = abilityEntry(gameData, request, effects);
-        if (parksForChapterTargets(gameData, request.ability(), entry, effects, randomMode)) {
-            return;
-        }
+        StackEntry entry = abilityEntry(gameData, request, effects, randomMode);
         routeEntry(gameData, entry, effects, request.ifContext(), request.sourcePermanent());
     }
 
-    /** {@code request}'s entry of {@code effects}, its record stamped. */
+    /**
+     * {@code request}'s entry of {@code effects}, its record stamped. A mode chosen at random ({@code randomMode}, or
+     * {@code null}) that declares its own targets ("this creature fights up to one target creature an opponent
+     * controls", Summon: Magus Sisters) puts them on the entry's card.
+     */
     private static StackEntry abilityEntry(GameData gameData, TriggeredAbilityRequest request,
-                                           List<CardEffect> effects) {
-        StackEntry entry = newTriggeredEntry(request.sourceCard(), request.controllerId(), request.description(),
+                                           List<CardEffect> effects, ChooseOneEffect.ChooseOneOption randomMode) {
+        Card card = randomMode == null || randomMode.targetFilter() == null && randomMode.targetFilters() == null
+                ? request.sourceCard()
+                : TriggerChoiceService.cardOfModes(request.sourceCard(), List.of(randomMode));
+        StackEntry entry = newTriggeredEntry(card, request.controllerId(), request.description(),
                 new ArrayList<>(effects), 0, null, request.entrySourcePermanentId(), null, null, null);
         entry.setOnceEachTurnActionKey(onceEachTurnActionKey(request.ability()));
         if (effects.stream().anyMatch(CardEffect::hasAbilityResolutionCondition)) {
@@ -985,78 +983,6 @@ public class TriggeredAbilityStackService extends StackDoor {
 
     private static boolean holds(Map<UUID, List<Card>> zone, UUID cardId) {
         return zone.values().stream().anyMatch(cards -> cards.stream().anyMatch(card -> card.getId().equals(cardId)));
-    }
-
-    /**
-     * Parks {@code entry}, a Saga chapter ability's, for the targets its chapter declares ({@link
-     * TriggeredAbility#chapterTargets()}: its groups, or the filters of its one target, whose "up to one" its controller
-     * may decline) or its effects choose, chosen as it goes on the stack (CR 603.3d); a mode chosen at random brings
-     * its own target ({@code randomMode}, Summon: Magus Sisters). A target that may be a player or a permanent, with no
-     * filter of the chapter's, takes the chapter's "any target" filter and the ordinary target choice; a mode
-     * announced as it triggers and graveyard cards take the ordinary choices too. Returns whether it parked the entry;
-     * the choice's handler finishes it ({@link #finishParked}).
-     */
-    private boolean parksForChapterTargets(GameData gameData, TriggeredAbility ability, StackEntry entry,
-                                                  List<CardEffect> effects,
-                                                  ChooseOneEffect.ChooseOneOption randomMode) {
-        ChapterTrigger chapter = ability.conditions().stream().map(TriggerCondition::trigger)
-                .filter(ChapterTrigger.class::isInstance).map(ChapterTrigger.class::cast).findFirst().orElse(null);
-        if (chapter == null || effects.size() == 1 && effects.getFirst().modesChosenAsItTriggers() != null) {
-            return false;
-        }
-        Set<TargetFilter> filters = new LinkedHashSet<>(ability.chapterTargets().filters());
-        List<SagaChapterTargetGroup> groups = ability.chapterTargets().groups();
-        if (randomMode != null && randomMode.targetFilter() != null) {
-            filters.add(randomMode.targetFilter());
-            groups = List.of(new SagaChapterTargetGroup(randomMode.targetFilter(), randomMode.minTargets(),
-                    randomMode.maxTargets()));
-        }
-        boolean player = effects.stream().anyMatch(effect -> effect.targetSpec().admits(TargetPredicate.Kind.PLAYER))
-                || filters.stream().anyMatch(PlayerPredicateTargetFilter.class::isInstance);
-        boolean permanent = effects.stream()
-                .anyMatch(effect -> effect.targetSpec().admits(TargetPredicate.Kind.PERMANENT)) || !groups.isEmpty();
-        Card card = entry.getCard();
-        // A chapter whose permanent filter is its own targets what the filter allows; otherwise a target that may be a
-        // player or a permanent takes the ordinary "any target" choice.
-        boolean playerFilter = filters.stream().anyMatch(PlayerPredicateTargetFilter.class::isInstance);
-        if (groups.isEmpty() && player && permanent && (filters.isEmpty() || playerFilter)) {
-            entry.setTargetFilter(chapterAnyTargetFilter(effects));
-            return false;
-        }
-        if (!player && !permanent) {
-            return false;
-        }
-        handOff(gameData, entry);
-        entry.setParkedAtStackDoor(true);
-        if (groups.isEmpty() && !permanent) {
-            gameData.queueInteraction(new PermanentChoiceContext.SagaChapterPlayerTarget(card,
-                    entry.getControllerId(), effects, entry.getSourcePermanentId(), chapter.numeral(), filters,
-                    entry));
-        } else {
-            gameData.queueInteraction(new PermanentChoiceContext.SagaChapterTarget(card, entry.getControllerId(),
-                    effects, entry.getSourcePermanentId(), chapter.numeral(), filters, groups, List.of(), 0,
-                    List.of(), entry));
-        }
-        return true;
-    }
-
-    /**
-     * The "target opponent or planeswalker" filter of a chapter ability whose target may be a player or a permanent: the
-     * permanent its effect may target, and the players of its effect's relation.
-     */
-    private static TargetFilter chapterAnyTargetFilter(List<CardEffect> effects) {
-        PermanentPredicate permanentPredicate = effects.stream()
-                .filter(effect -> effect.targetSpec().admits(TargetPredicate.Kind.PERMANENT))
-                .findFirst()
-                .flatMap(effect -> effect.targetSpec().targetPredicate().permanentRestriction())
-                .orElse(new PermanentTruePredicate());
-        PlayerRelation relation = effects.stream()
-                .filter(effect -> effect.targetSpec().admits(TargetPredicate.Kind.PLAYER))
-                .map(CardEffect::targetPlayerRelation)
-                .findFirst()
-                .orElse(PlayerRelation.ANY);
-        return new AnyTargetPredicateTargetFilter(permanentPredicate, new PlayerRelationPredicate(relation),
-                "target opponent or planeswalker");
     }
 
     /**

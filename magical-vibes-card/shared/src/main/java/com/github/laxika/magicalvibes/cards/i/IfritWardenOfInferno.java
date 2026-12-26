@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.effect.FightEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -22,14 +21,12 @@ import java.util.List;
 public class IfritWardenOfInferno extends Card {
 
     public IfritWardenOfInferno() {
-        addTrigger(Triggers.chapter(1), FightEffect.fightsTarget(Subjects.source()));
-        setSagaChapterTargetGroups(1, List.of(
-                new SagaChapterTargetGroup(new PermanentPredicateTargetFilter(
-                        new PermanentAllOfPredicate(List.of(
-                                new PermanentIsCreaturePredicate(),
-                                new PermanentNotPredicate(new PermanentIsSourcePermanentPredicate())
-                        )),
-                        "Target must be another creature"), 0, 1)));
+        target(new PermanentPredicateTargetFilter(
+                new PermanentAllOfPredicate(List.of(
+                        new PermanentIsCreaturePredicate(),
+                        new PermanentNotPredicate(new PermanentIsSourcePermanentPredicate()))),
+                "Target must be another creature"), 0, 1)
+                .addTrigger(Triggers.chapter(1), FightEffect.fightsTarget(Subjects.source()));
 
         addBrimstoneEffects(2);
         addBrimstoneEffects(3);

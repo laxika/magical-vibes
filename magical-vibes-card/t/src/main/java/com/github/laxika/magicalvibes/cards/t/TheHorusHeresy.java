@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
-import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -37,15 +36,11 @@ public class TheHorusHeresy extends Card {
         ));
 
         setMultiTargetConstraint(MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER);
-        addTrigger(Triggers.chapter(1),
-                GainControlOfTargetEffect.withTargetPredicate(
-                        Duration.WHILE_SOURCE_REMAINS, nonlegendaryCreatureOpponent));
-        setSagaChapterTargetGroups(1, List.of(
-                new SagaChapterTargetGroup(
-                        new PermanentPredicateTargetFilter(
-                                nonlegendaryCreatureOpponent,
-                                "Target must be a nonlegendary creature an opponent controls"),
-                        0, 99)));
+        target(new PermanentPredicateTargetFilter(
+                nonlegendaryCreatureOpponent, "Target must be a nonlegendary creature an opponent controls"), 0, 99)
+                .addTrigger(Triggers.chapter(1),
+                        GainControlOfTargetEffect.withTargetPredicate(
+                                Duration.WHILE_SOURCE_REMAINS, nonlegendaryCreatureOpponent));
 
         addTrigger(Triggers.chapter(2), new DrawCardEffect(new PermanentCount(
                 new PermanentAllOfPredicate(List.of(

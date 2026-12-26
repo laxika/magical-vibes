@@ -30,9 +30,9 @@ public class TheFirstIroanGames extends Card {
                 "Human Soldier", 1, 1, CardColor.WHITE,
                 List.of(CardSubtype.HUMAN, CardSubtype.SOLDIER), Set.of(), Set.of()));
 
-        addTrigger(Triggers.chapter(2),
-                new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 3));
-        setSagaChapterTargetFilter(2, Set.of(TargetFilters.creatureYouControl()));
+        target(TargetFilters.creatureYouControl())
+                .addTrigger(Triggers.chapter(2),
+                        new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 3));
 
         addTrigger(Triggers.chapter(3), new ConditionalEffect(
                 new ControlsPermanent(new PermanentAllOfPredicate(List.of(

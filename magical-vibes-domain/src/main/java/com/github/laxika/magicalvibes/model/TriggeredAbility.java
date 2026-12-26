@@ -50,8 +50,6 @@ import java.util.UUID;
  * @param options    the intervening "if", limit and multiplicity.
  * @param effects    the effects in the order they resolve, at least one. Effects marked simultaneous
  *                   happen at the same time as the effect before them, so the first one can't be.
- * @param chapterTargets the targets of a Saga chapter ability, or {@link SagaChapterTargets#NONE}.
- *                   The targets of other triggered abilities are still bound on the {@link Card}.
  * @param instance   which of several equal instances of the ability one object has this is (CR 113.2c: each
  *                   functions independently), or {@code null}: the granting permanent of an ability with a limit
  *                   that several permanents grant one permanent, so each instance keeps its own limit
@@ -75,15 +73,14 @@ import java.util.UUID;
  *                   The collector copies it to the stack entry ({@code StackEntry.getGainLink()}).
  */
 public record TriggeredAbility(List<TriggerCondition> conditions, TriggerOptions options,
-                               List<EffectRegistration> effects, SagaChapterTargets chapterTargets,
-                               String instance, UUID grantingPermanentId, TargetFilter targetFilter, String gainLink)
+                               List<EffectRegistration> effects, String instance, UUID grantingPermanentId,
+                               TargetFilter targetFilter, String gainLink)
         implements Ability {
 
     public TriggeredAbility {
         conditions = List.copyOf(Objects.requireNonNull(conditions, "conditions"));
         Objects.requireNonNull(options, "options");
         effects = List.copyOf(Objects.requireNonNull(effects, "effects"));
-        Objects.requireNonNull(chapterTargets, "chapterTargets");
         if (conditions.isEmpty()) {
             throw new IllegalArgumentException("A triggered ability needs at least one trigger condition");
         }
@@ -141,16 +138,15 @@ public record TriggeredAbility(List<TriggerCondition> conditions, TriggerOptions
 
     /** An ability of the object's own, with {@code targetFilter} as its own target filter. */
     public TriggeredAbility(List<TriggerCondition> conditions, TriggerOptions options,
-                            List<EffectRegistration> effects, SagaChapterTargets chapterTargets,
-                            String instance, UUID grantingPermanentId, TargetFilter targetFilter) {
-        this(conditions, options, effects, chapterTargets, instance, grantingPermanentId, targetFilter, null);
+                            List<EffectRegistration> effects, String instance, UUID grantingPermanentId,
+                            TargetFilter targetFilter) {
+        this(conditions, options, effects, instance, grantingPermanentId, targetFilter, null);
     }
 
     /** An ability without a target filter of its own, as {@code grantingPermanentId} granted it. */
     public TriggeredAbility(List<TriggerCondition> conditions, TriggerOptions options,
-                            List<EffectRegistration> effects, SagaChapterTargets chapterTargets,
-                            String instance, UUID grantingPermanentId) {
-        this(conditions, options, effects, chapterTargets, instance, grantingPermanentId, null);
+                            List<EffectRegistration> effects, String instance, UUID grantingPermanentId) {
+        this(conditions, options, effects, instance, grantingPermanentId, null);
     }
 
     /**
@@ -297,21 +293,14 @@ public record TriggeredAbility(List<TriggerCondition> conditions, TriggerOptions
 
     /** An ability that wasn't granted, as the instance {@code instance} of it. */
     public TriggeredAbility(List<TriggerCondition> conditions, TriggerOptions options,
-                            List<EffectRegistration> effects, SagaChapterTargets chapterTargets,
-                            String instance) {
-        this(conditions, options, effects, chapterTargets, instance, null);
+                            List<EffectRegistration> effects, String instance) {
+        this(conditions, options, effects, instance, null);
     }
 
     /** An ability that is one instance of its kind on its object. */
     public TriggeredAbility(List<TriggerCondition> conditions, TriggerOptions options,
-                            List<EffectRegistration> effects, SagaChapterTargets chapterTargets) {
-        this(conditions, options, effects, chapterTargets, null);
-    }
-
-    /** An ability that isn't a Saga chapter ability. */
-    public TriggeredAbility(List<TriggerCondition> conditions, TriggerOptions options,
                             List<EffectRegistration> effects) {
-        this(conditions, options, effects, SagaChapterTargets.NONE);
+        this(conditions, options, effects, null);
     }
 
     /** An ability with one trigger condition, which functions from {@code trigger}'s default zones. */
@@ -520,38 +509,33 @@ public record TriggeredAbility(List<TriggerCondition> conditions, TriggerOptions
 
     /** This ability with {@code effects} in place of its effects. */
     public TriggeredAbility withEffects(List<EffectRegistration> effects) {
-        return new TriggeredAbility(conditions, options, effects, chapterTargets, instance, grantingPermanentId, targetFilter, gainLink);
+        return new TriggeredAbility(conditions, options, effects, instance, grantingPermanentId, targetFilter, gainLink);
     }
 
     /** This ability with {@code options} in place of its own. */
     public TriggeredAbility withOptions(TriggerOptions options) {
-        return new TriggeredAbility(conditions, options, effects, chapterTargets, instance, grantingPermanentId, targetFilter, gainLink);
-    }
-
-    /** This ability with {@code chapterTargets} in place of its Saga chapter targets. */
-    public TriggeredAbility withChapterTargets(SagaChapterTargets chapterTargets) {
-        return new TriggeredAbility(conditions, options, effects, chapterTargets, instance, grantingPermanentId, targetFilter, gainLink);
+        return new TriggeredAbility(conditions, options, effects, instance, grantingPermanentId, targetFilter, gainLink);
     }
 
     /** This ability as granted by {@code grantingPermanentId} ({@link #grantingPermanentId()}). */
     public TriggeredAbility withGrantingPermanentId(UUID grantingPermanentId) {
-        return new TriggeredAbility(conditions, options, effects, chapterTargets, instance, grantingPermanentId, targetFilter, gainLink);
+        return new TriggeredAbility(conditions, options, effects, instance, grantingPermanentId, targetFilter, gainLink);
     }
 
     /** This ability with {@code targetFilter} as its own target filter ({@link #targetFilter()}). */
     public TriggeredAbility withTargetFilter(TargetFilter targetFilter) {
-        return new TriggeredAbility(conditions, options, effects, chapterTargets, instance, grantingPermanentId,
+        return new TriggeredAbility(conditions, options, effects, instance, grantingPermanentId,
                 targetFilter, gainLink);
     }
 
     /** This ability as gained through {@code gainLink} ({@link #gainLink()}). */
     public TriggeredAbility withGainLink(String gainLink) {
-        return new TriggeredAbility(conditions, options, effects, chapterTargets, instance, grantingPermanentId,
+        return new TriggeredAbility(conditions, options, effects, instance, grantingPermanentId,
                 targetFilter, gainLink);
     }
 
     /** This ability as the instance {@code instance} of it ({@link #instance()}). */
     public TriggeredAbility withInstance(String instance) {
-        return new TriggeredAbility(conditions, options, effects, chapterTargets, instance, grantingPermanentId, targetFilter, gainLink);
+        return new TriggeredAbility(conditions, options, effects, instance, grantingPermanentId, targetFilter, gainLink);
     }
 }

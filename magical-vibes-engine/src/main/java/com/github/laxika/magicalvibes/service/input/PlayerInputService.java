@@ -679,18 +679,6 @@ public class PlayerInputService {
                 new ArrayList<>(validCardIds), maxCount, context, prompt));
     }
 
-    public void beginSagaChapterCounterAssignmentChoice(
-            GameData gameData, UUID playerId, ChoiceContext.SagaChapterCounterAssignment context) {
-        int assigned = context.assignments().values().stream().mapToInt(Integer::intValue).sum();
-        int remaining = context.total() - assigned;
-        int remainingTargets = context.targetIds().size() - context.nextTargetIndex();
-        List<String> options = counterAssignmentOptions(remaining, remainingTargets, false);
-        GameText prompt = divisionPrompt(gameData, context.counterType(), false,
-                context.targetIds().get(context.nextTargetIndex()));
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                playerId, null, null, context, ChoiceOption.plain(options), prompt));
-    }
-
     /**
      * Asks how much of a division {@code targetId} gets, named so that the player knows which of the targets it is: of
      * {@code counterType} counters, or of damage dealt or prevented when that is {@code null}.

@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 public class TheGrandEvolution extends Card {
 
@@ -38,7 +37,6 @@ public class TheGrandEvolution extends Card {
                 .addTrigger(Triggers.chapter(2),
                         DistributeCountersAmongTargetsEffect.chosenAmongTargetCreatures(
                                 CounterType.PLUS_ONE_PLUS_ONE, new Fixed(7)));
-        setSagaChapterTargetFilter(2, Set.of(TargetFilters.creatureYouControl()));
 
         addTrigger(Triggers.chapter(3), SequenceEffect.of(
                 new GrantActivatedAbilityEffect(

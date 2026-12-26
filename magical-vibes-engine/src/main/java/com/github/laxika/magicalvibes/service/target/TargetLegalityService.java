@@ -2362,8 +2362,7 @@ public class TargetLegalityService {
     public MultiSpellTargetLegality newTargetLegality(GameData gameData, StackEntry entry) {
         List<StackEntry.TargetSlot> slots = entry.targetSlots();
         int listStart = !slots.isEmpty() && slots.getFirst().store() == StackEntry.TargetStore.PRIMARY ? 1 : 0;
-        MultiTargetConstraint constraint = entry.getEntryType() == StackEntryType.ACTIVATED_ABILITY
-                ? entry.getMultiTargetConstraint() : multiTargetConstraintForResolution(entry);
+        MultiTargetConstraint constraint = entry.targetConstraint();
         ConstraintPairs pairs = constraintPairs(constraint);
         return new MultiSpellTargetLegality(
                 (position, targetId) -> isLegalNewTarget(gameData, entry, position, targetId),
@@ -4109,13 +4108,6 @@ public class TargetLegalityService {
         return controllerId != null ? controllerId : gameQueryService.findGraveyardOwnerById(gameData, targetId);
     }
 
-    private MultiTargetConstraint multiTargetConstraintForResolution(StackEntry entry) {
-        if (entry.getMultiTargetConstraint() != null) {
-            return entry.getMultiTargetConstraint();
-        }
-        return entry.getCard() == null ? null : entry.getCard().getMultiTargetConstraint();
-    }
-
     /**
      * Whether the targets still legal on resolution all have the same toughness. Equal toughness is transitive, so
      * each is compared with the first.
@@ -4356,7 +4348,7 @@ public class TargetLegalityService {
                 }
             }
 
-            MultiTargetConstraint multiTargetConstraint = multiTargetConstraintForResolution(entry);
+            MultiTargetConstraint multiTargetConstraint = entry.targetConstraint();
             if (multiTargetConstraint == MultiTargetConstraint.ATTACHED_TO_FIRST_TARGET) {
                 Permanent firstTarget = declaredTargetIds.isEmpty()
                         ? null

@@ -12,6 +12,8 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({OriginOfCaptainAmerica.class, GrizzlyBears.class, SilhanaLedgewalker.class})
@@ -66,10 +68,10 @@ class OriginOfCaptainAmericaTest extends BaseCardTest {
 
         triggerNextChapter();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(target.getId());
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isTrue();
@@ -82,7 +84,7 @@ class OriginOfCaptainAmericaTest extends BaseCardTest {
         addSagaWithLore(2);
 
         triggerNextChapter();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isFalse();
@@ -131,7 +133,7 @@ class OriginOfCaptainAmericaTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(2);
 
         triggerNextChapter();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(saga);
         harness.passBothPriorities();
 
@@ -167,10 +169,10 @@ class OriginOfCaptainAmericaTest extends BaseCardTest {
 
         triggerNextChapter();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(legalTarget.getId()).doesNotContain(protectedCreature.getId());
-        harness.handlePermanentChosen(player1, legalTarget.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(legalTarget.getId()));
         harness.passBothPriorities();
 
         assertThat(legalTarget.isTapped()).isTrue();

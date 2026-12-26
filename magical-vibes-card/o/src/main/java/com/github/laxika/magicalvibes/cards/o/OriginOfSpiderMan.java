@@ -33,18 +33,18 @@ public class OriginOfSpiderMan extends Card {
                 1, "Spider", 2, 1, CardColor.GREEN,
                 List.of(CardSubtype.SPIDER), Set.of(Keyword.REACH), Set.of()));
 
-        addTrigger(Triggers.chapter(2),
-                new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1),
-                new GrantStaticEffectToPermanentsEffect(GrantSupertypeEffect.adds(CardSupertype.LEGENDARY),
-                        Subjects.target()),
-                new GrantStaticEffectToPermanentsEffect(GrantSubtypeEffect.adds(CardSubtype.SPIDER), Subjects.target()),
-                new GrantStaticEffectToPermanentsEffect(GrantSubtypeEffect.adds(CardSubtype.HERO), Subjects.target()));
-        setSagaChapterTargetFilter(2, Set.of(TargetFilters.creatureYouControl()));
-        setSagaChapterTargetRequired(2);
+        target(TargetFilters.creatureYouControl())
+                .addTrigger(Triggers.chapter(2),
+                        new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1),
+                        new GrantStaticEffectToPermanentsEffect(GrantSupertypeEffect.adds(CardSupertype.LEGENDARY),
+                                Subjects.target()),
+                        new GrantStaticEffectToPermanentsEffect(GrantSubtypeEffect.adds(CardSubtype.SPIDER),
+                                Subjects.target()),
+                        new GrantStaticEffectToPermanentsEffect(GrantSubtypeEffect.adds(CardSubtype.HERO),
+                                Subjects.target()));
 
-        addTrigger(Triggers.chapter(3),
-                new GrantKeywordEffect(Keyword.DOUBLE_STRIKE, Subjects.target()));
-        setSagaChapterTargetFilter(3, Set.of(TargetFilters.creatureYouControl()));
-        setSagaChapterTargetRequired(3);
+        target(TargetFilters.creatureYouControl())
+                .addTrigger(Triggers.chapter(3),
+                        new GrantKeywordEffect(Keyword.DOUBLE_STRIKE, Subjects.target()));
     }
 }

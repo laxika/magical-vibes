@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -24,8 +25,9 @@ import java.util.Set;
 public class GadwicksFirstDuel extends Card {
 
     public GadwicksFirstDuel() {
-        addTrigger(Triggers.chapter(1),
-                new CreateTokenAttachedToTargetEffect(cursedRoleToken(), PlayerRelation.ANY));
+        target(TargetFilters.creature(), 0, 1)
+                .addTrigger(Triggers.chapter(1),
+                        new CreateTokenAttachedToTargetEffect(cursedRoleToken(), PlayerRelation.ANY));
         addTrigger(Triggers.chapter(2), new ScryEffect(2));
         addTrigger(Triggers.chapter(3), RegisterDelayedControllerSpellCastTriggerEffect.nextThisTurn(
                 CardPredicateUtils.instantOrSorceryWithManaValueAtMost(3), List.of(new CopyTriggeringSpellEffect())));

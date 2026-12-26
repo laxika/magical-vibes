@@ -65,12 +65,12 @@ class OathOfEorlTest extends BaseCardTest {
 
         triggerNextChapter();
 
-        PendingInteraction.PermanentChoice targetChoice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(targetChoice.validPermanentIds()).contains(human.getId());
-        assertThat(targetChoice.validPermanentIds()).doesNotContain(nonHuman.getId());
+        PendingInteraction.MultiPermanentChoice targetChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(targetChoice.validIds()).contains(human.getId());
+        assertThat(targetChoice.validIds()).doesNotContain(nonHuman.getId());
 
-        harness.handlePermanentChosen(player1, human.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(human.getId()));
         harness.passBothPriorities();
 
         assertThat(human.getCounterCount(CounterType.INDESTRUCTIBLE)).isEqualTo(1);
@@ -121,7 +121,7 @@ class OathOfEorlTest extends BaseCardTest {
         gd.monarchPlayerId = player2.getId();
 
         triggerNextChapter();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(human.getCounterCount(CounterType.INDESTRUCTIBLE)).isZero();
@@ -136,7 +136,7 @@ class OathOfEorlTest extends BaseCardTest {
         gd.monarchPlayerId = player2.getId();
 
         triggerNextChapter();
-        harness.handlePermanentChosen(player1, human.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(human.getId()));
         harness.passBothPriorities();
 
         assertThat(human.getCounterCount(CounterType.INDESTRUCTIBLE)).isEqualTo(1);
@@ -155,11 +155,11 @@ class OathOfEorlTest extends BaseCardTest {
 
         triggerNextChapter();
 
-        PendingInteraction.PermanentChoice targetChoice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(targetChoice.validPermanentIds()).contains(legalHuman.getId());
-        assertThat(targetChoice.validPermanentIds()).doesNotContain(protectedHuman.getId());
-        harness.handlePermanentChosen(player1, legalHuman.getId());
+        PendingInteraction.MultiPermanentChoice targetChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(targetChoice.validIds()).contains(legalHuman.getId());
+        assertThat(targetChoice.validIds()).doesNotContain(protectedHuman.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(legalHuman.getId()));
         harness.passBothPriorities();
 
         assertThat(protectedHuman.getCounterCount(CounterType.INDESTRUCTIBLE)).isZero();
@@ -174,7 +174,7 @@ class OathOfEorlTest extends BaseCardTest {
         gd.monarchPlayerId = player2.getId();
 
         triggerNextChapter();
-        harness.handlePermanentChosen(player1, human.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(human.getId()));
         Permanent robe = harness.addToBattlefieldAndReturn(player1, new RobeOfMirrors());
         robe.setAttachedTo(human.getId());
         assertThat(gqs.hasKeyword(gd, human, Keyword.SHROUD)).isTrue();

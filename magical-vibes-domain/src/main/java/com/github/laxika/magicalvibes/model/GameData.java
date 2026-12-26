@@ -5934,7 +5934,7 @@ public class GameData {
     /** Whether anything but triggered abilities waiting to be put on the stack is queued. */
     public boolean hasPendingInteractionBesidesTriggers() {
         for (PendingInteraction interaction : pendingInteractions) {
-            if (!(interaction instanceof WaitingTrigger)) return true;
+            if (!(interaction instanceof PermanentChoiceContext.TriggerTargetChoice)) return true;
         }
         return false;
     }
@@ -5943,7 +5943,7 @@ public class GameData {
     public boolean hasWaitingTriggers() {
         if (!pendingInteractions.isEmpty()) {
             for (PendingInteraction interaction : pendingInteractions) {
-                if (interaction instanceof WaitingTrigger) return true;
+                if (interaction instanceof PermanentChoiceContext.TriggerTargetChoice) return true;
             }
         }
         for (int i = stack.size() - 1; i >= 0; i--) {

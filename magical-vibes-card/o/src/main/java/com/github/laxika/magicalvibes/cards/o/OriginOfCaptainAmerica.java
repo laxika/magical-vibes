@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.EquipActivatedAbility;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -26,12 +25,11 @@ public class OriginOfCaptainAmerica extends Card {
     public OriginOfCaptainAmerica() {
         // Chapter I: Put a +1/+1 counter on target creature you control. It gains first strike
         // and vigilance until end of turn.
-        addTrigger(Triggers.chapter(1),
-                new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE),
-                new GrantKeywordEffect(
-                        Set.of(Keyword.FIRST_STRIKE, Keyword.VIGILANCE), Subjects.target()));
-        setSagaChapterTargetGroups(1, List.of(
-                new SagaChapterTargetGroup(TargetFilters.creatureYouControl(), 1, 1)));
+        target(TargetFilters.creatureYouControl())
+                .addTrigger(Triggers.chapter(1),
+                        new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE),
+                        new GrantKeywordEffect(
+                                Set.of(Keyword.FIRST_STRIKE, Keyword.VIGILANCE), Subjects.target()));
 
         // Chapter II: Create a Sturdy Shield Equipment token.
         CreateTokenEffect sturdyShield = CreateTokenEffect.ofArtifactToken(
@@ -41,10 +39,9 @@ public class OriginOfCaptainAmerica extends Card {
                 sturdyShield.withTokenEffects(List.of(StaticAbility.of(new StaticBoostEffect(1, 2, Subjects.attachedCreature())))));
 
         // Chapter III: Tap up to one target creature and put a stun counter on it.
-        addTrigger(Triggers.chapter(3),
-                new TapPermanentsEffect(Subjects.target()),
-                new PutCountersEffect(CounterType.STUN));
-        setSagaChapterTargetGroups(3, List.of(
-                new SagaChapterTargetGroup(TargetFilters.creature(), 0, 1)));
+        target(TargetFilters.creature(), 0, 1)
+                .addTrigger(Triggers.chapter(3),
+                        new TapPermanentsEffect(Subjects.target()),
+                        new PutCountersEffect(CounterType.STUN));
     }
 }

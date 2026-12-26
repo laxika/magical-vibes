@@ -5,22 +5,17 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.filter.TargetFilter;
-import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.trigger.StackedModalTriggerService;
 import com.github.laxika.magicalvibes.service.trigger.TriggerChoiceKind;
 import com.github.laxika.magicalvibes.service.trigger.TriggerChoiceService;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -37,7 +32,6 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
 
     private final ChosenTargetNames chosenTargetNames;
     private final TriggeredAbilityQueueService triggeredAbilityQueueService;
-    private final TriggeredAbilityStackService triggeredAbilityStackService;
     private final TriggerChoiceService triggerChoiceService;
     private final StackedModalTriggerService stackedModalTriggerService;
     private final GameQueryService gameQueryService;
@@ -47,8 +41,6 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
     public Set<Class<? extends PermanentChoiceContext>> contextTypes() {
         return Set.of(PermanentChoiceContext.TriggerTargetChoice.class,
                 PermanentChoiceContext.DayNightTransformAttachment.class,
-                PermanentChoiceContext.SagaChapterTarget.class,
-                PermanentChoiceContext.SagaChapterPlayerTarget.class,
                 PermanentChoiceContext.StackedModalTriggerTarget.class,
                 PermanentChoiceContext.ModeChoosingOpponent.class);
     }
@@ -83,13 +75,6 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
                 triggeredAbilityQueueService.processNextDayNightTriggerTarget(gameData);
                 yield endUnlessAsking(gameData);
             }
-            case PermanentChoiceContext.SagaChapterTarget sct -> sct.targetGroups().isEmpty()
-                    ? finishSagaChapterTarget(gameData, chosenId, sct)
-                    : advanceSagaChapterMultiTarget(gameData, chosenId, sct);
-            case PermanentChoiceContext.SagaChapterPlayerTarget scpt -> {
-                finishSagaChapterPlayerTarget(gameData, chosenId, scpt);
-                yield Epilogue.FINISH;
-            }
             case PermanentChoiceContext.StackedModalTriggerTarget stackedModalTarget -> {
                 stackedModalTriggerService.recordTargetChosen(gameData, chosenId, stackedModalTarget);
                 yield Epilogue.FINISH;
@@ -117,83 +102,5 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
             gameLogService.append(gameData, GameLog.builder().card(permanent.getCard()).text(" attaches to ")
                     .text(chosenTargetNames.of(gameData, chosenId)).text(".").build());
         }
-    }
-
-    /**
-     * Finishes a Saga chapter ability with a single "up to one" target: the chosen permanent, or no target when its
-     * controller chose themselves (declined) or the target no longer exists.
-     */
-    private Epilogue finishSagaChapterTarget(GameData gameData, UUID chosenId,
-                                             PermanentChoiceContext.SagaChapterTarget sct) {
-        // If the player chose their own player ID, it means "skip" (up to one — chose zero)
-        boolean skipped = gameData.playerIdToName.containsKey(chosenId)
-                && chosenId.equals(sct.controllerId());
-
-        Permanent target = skipped ? null : gameQueryService.findPermanentById(gameData, chosenId);
-        if (skipped || target == null) {
-            // "Up to one" declined, or the target no longer exists: the ability goes on the stack with no target.
-            triggeredAbilityStackService.finishParked(gameData, sct.triggerRecord(),
-                    entry -> entry.setNonTargeting(false));
-            gameLogService.append(gameData, GameLog.builder().card(sct.sourceCard()).text("'s chapter "
-                    + sct.chapterName() + (skipped ? " targets no creature." : " target no longer exists.")).build());
-        } else {
-            TargetFilter chapterFilter = sct.targetFilters().isEmpty() ? null : sct.targetFilters().iterator().next();
-            triggeredAbilityStackService.finishParked(gameData, sct.triggerRecord(), entry -> {
-                entry.setTargetId(chosenId);
-                entry.setNonTargeting(false);
-                if (chapterFilter != null) {
-                    entry.setTargetFilter(chapterFilter);
-                }
-            });
-            GameText targetName = chosenTargetNames.of(gameData, chosenId);
-            gameLogService.append(gameData, GameLog.builder().card(sct.sourceCard())
-                    .text("'s chapter " + sct.chapterName() + " targets ").text(targetName).text(".").build());
-            log.info("Game {} - {} chapter {} targets {}", gameData.id, sct.sourceCard().getName(), sct.chapterName(),
-                    targetName);
-        }
-        return Epilogue.FINISH;
-    }
-
-    /**
-     * Adds {@code chosenId} to the current group of a Saga chapter ability with target groups (or closes the group when
-     * its controller chose themselves to skip an optional one), then asks for the next target or finishes the ability.
-     */
-    private Epilogue advanceSagaChapterMultiTarget(GameData gameData, UUID chosenId,
-                                                   PermanentChoiceContext.SagaChapterTarget sct) {
-        SagaChapterTargetGroup group = sct.targetGroups().get(sct.currentGroupIndex());
-        boolean skipped = group.minTargets() == 0
-                && gameData.playerIdToName.containsKey(chosenId)
-                && chosenId.equals(sct.controllerId());
-        List<UUID> chosenTargets = new ArrayList<>(sct.chosenTargetsSoFar());
-        if (!skipped) {
-            chosenTargets.add(chosenId);
-        }
-
-        boolean repeatVariableLastGroup = !skipped
-                && sct.targetGroups().size() == 1
-                && chosenTargets.size() < group.maxTargets();
-
-        gameData.pollPendingInteraction(PermanentChoiceContext.SagaChapterTarget.class);
-        gameData.queueInteractionFirst(sct.withProgress(chosenTargets,
-                repeatVariableLastGroup ? sct.currentGroupIndex() : sct.currentGroupIndex() + 1,
-                repeatVariableLastGroup
-                        ? sct.completedGroupTargetCounts()
-                        : sct.closeCurrentGroup(chosenTargets.size())));
-        return Epilogue.FINISH;
-    }
-
-    /** Finishes a Saga chapter ability the stack door parked for its target player. */
-    private void finishSagaChapterPlayerTarget(GameData gameData, UUID chosenId,
-                                               PermanentChoiceContext.SagaChapterPlayerTarget scpt) {
-        triggeredAbilityStackService.finishParked(gameData, scpt.triggerRecord(), entry -> {
-            entry.setTargetId(chosenId);
-            entry.setNonTargeting(false);
-        });
-
-        gameLogService.append(gameData, GameLog.builder().card(scpt.sourceCard())
-                .text("'s chapter " + scpt.chapterName() + " targets "
-                        + gameData.playerIdToName.get(chosenId) + ".").build());
-        log.info("Game {} - {} chapter {} targets player {}", gameData.id,
-                scpt.sourceCard().getName(), scpt.chapterName(), gameData.playerIdToName.get(chosenId));
     }
 }

@@ -35,12 +35,12 @@ class AgeOfUltronTest extends BaseCardTest {
 
         advanceToNextChapter();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(nonartifactCreature.getId());
         assertThat(choice.validIds()).doesNotContain(artifactCreature.getId());
 
-        harness.handlePermanentChosen(player1, nonartifactCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(nonartifactCreature.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(nonartifactCreature);
@@ -92,7 +92,7 @@ class AgeOfUltronTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
         advanceToNextChapter();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(creature);
@@ -107,10 +107,10 @@ class AgeOfUltronTest extends BaseCardTest {
 
         advanceToNextChapter();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(opposingCreature.getId()).doesNotContain(ownCreature.getId());
-        harness.handlePermanentChosen(player1, opposingCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opposingCreature.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(ownCreature);
@@ -125,7 +125,7 @@ class AgeOfUltronTest extends BaseCardTest {
         Permanent unchosen = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
         advanceToNextChapter();
-        harness.handlePermanentChosen(player1, chosen.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(chosen.getId()));
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.passBothPriorities();
@@ -162,7 +162,7 @@ class AgeOfUltronTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
         advanceToNextChapter();
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.addToBattlefield(player1, new MycosynthLattice());
         harness.passBothPriorities();
 
@@ -206,7 +206,7 @@ class AgeOfUltronTest extends BaseCardTest {
 
         harness.castFromHand(player1, new AgeOfUltron(), "{4}{B}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Age of Ultron").getCounterCount(CounterType.LORE)).isEqualTo(1);
@@ -235,7 +235,7 @@ class AgeOfUltronTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
         advanceToNextChapter();
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.setHand(player1, List.of(new RayOfCommand()));
         harness.addMana(player1, ManaColor.BLUE, 4);
         harness.castAndResolveInstant(player1, 0, creature.getId());

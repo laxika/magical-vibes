@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FIN", collectorNumber = "78")
 @CardRegistration(set = "FIN", collectorNumber = "362")
@@ -30,21 +29,15 @@ public class SummonShiva extends Card {
                 new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate())
         ));
 
-        addTrigger(Triggers.chapter(1),
-                new TapPermanentsEffect(Subjects.target()),
-                new PutCountersEffect(CounterType.STUN));
-        setSagaChapterTargetFilter(1, Set.of(
-                new PermanentPredicateTargetFilter(opponentCreature, "Must target a creature an opponent controls")
-        ));
-        setSagaChapterTargetRequired(1);
+        target(new PermanentPredicateTargetFilter(opponentCreature, "Must target a creature an opponent controls"))
+                .addTrigger(Triggers.chapter(1),
+                        new TapPermanentsEffect(Subjects.target()),
+                        new PutCountersEffect(CounterType.STUN));
 
-        addTrigger(Triggers.chapter(2),
-                new TapPermanentsEffect(Subjects.target()),
-                new PutCountersEffect(CounterType.STUN));
-        setSagaChapterTargetFilter(2, Set.of(
-                new PermanentPredicateTargetFilter(opponentCreature, "Must target a creature an opponent controls")
-        ));
-        setSagaChapterTargetRequired(2);
+        target(new PermanentPredicateTargetFilter(opponentCreature, "Must target a creature an opponent controls"))
+                .addTrigger(Triggers.chapter(2),
+                        new TapPermanentsEffect(Subjects.target()),
+                        new PutCountersEffect(CounterType.STUN));
 
         addTrigger(Triggers.chapter(3), new DrawCardEffect(new PermanentCount(
                 new PermanentAllOfPredicate(List.of(

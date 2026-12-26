@@ -1,10 +1,12 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
+import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
+import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
-import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.effect.ExchangeControlOfTargetPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
@@ -33,27 +35,21 @@ public class TheTricksterGodsHeist extends Card {
     public TheTricksterGodsHeist() {
         setMultiTargetConstraint(MultiTargetConstraint.SHARE_CARD_TYPE);
 
-        addTrigger(Triggers.chapter(1), new MayEffect(
-                new ExchangeControlOfTargetPermanentsEffect(CREATURE, false, false),
-                "Exchange control of the two target creatures?"));
-        setSagaChapterTargetGroups(1, List.of(
-                new SagaChapterTargetGroup(TargetFilters.creature(), 1, 1),
-                new SagaChapterTargetGroup(TargetFilters.creature(), 1, 1)
-        ));
+        target(TargetFilters.creature(), 2, 2)
+                .addTrigger(Triggers.chapter(1), new MayEffect(
+                        new ExchangeControlOfTargetPermanentsEffect(CREATURE, false, false),
+                        "Exchange control of the two target creatures?"));
 
-        addTrigger(Triggers.chapter(2), new MayEffect(
-                new ExchangeControlOfTargetPermanentsEffect(
-                        NONBASIC_NONCREATURE, false, false, false, false, false, false, true, null, false),
-                "Exchange control of the two target nonbasic, noncreature permanents?"));
-        setSagaChapterTargetGroups(2, List.of(
-                new SagaChapterTargetGroup(new PermanentPredicateTargetFilter(
-                        NONBASIC_NONCREATURE,
-                        "Target must be a nonbasic, noncreature permanent"), 1, 1),
-                new SagaChapterTargetGroup(new PermanentPredicateTargetFilter(
-                        NONBASIC_NONCREATURE,
-                        "Target must be a nonbasic, noncreature permanent"), 1, 1)
-        ));
+        target(new PermanentPredicateTargetFilter(
+                NONBASIC_NONCREATURE, "Target must be a nonbasic, noncreature permanent"), 2, 2)
+                .addTrigger(Triggers.chapter(2), new MayEffect(
+                        new ExchangeControlOfTargetPermanentsEffect(
+                                NONBASIC_NONCREATURE, false, false, false, false, false, false, true, null, true),
+                        "Exchange control of the two target nonbasic, noncreature permanents?"));
 
-        addTrigger(Triggers.chapter(3), new LoseLifeEffect(3, Subjects.targetPlayer()), new GainLifeEffect(3));
+        target(new PlayerPredicateTargetFilter(
+                new PlayerRelationPredicate(PlayerRelation.ANY), "Target must be a player"))
+                .addTrigger(Triggers.chapter(3),
+                        new LoseLifeEffect(3, Subjects.targetPlayer()), new GainLifeEffect(3));
     }
 }

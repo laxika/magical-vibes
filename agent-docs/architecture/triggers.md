@@ -585,14 +585,15 @@ Fells declares its groups with `CONTROLLED_BY_FIRST_TARGET`).
   Rooms, entry-caused triggers (Strict Proctor) and `PlanarTrigger` (command zone, CR 901.7) are matched by their
   `…Triggers` class.
 - Saga chapters: `ChapterTrigger` (`Triggers.chapter(n)`, CR 715.2b), no options. `Card.addTrigger` joins one chapter's
-  effects into one ability holding its targets (`setSagaChapterTargetFilter` / `Groups` / `Required`);
+  effects into one ability; a chapter's targets are the card's target groups its effects are bound to;
   `getSagaFinalChapter()` is the greatest (CR 715.2d). A Saga on the battlefield has the chapter abilities the layers
   leave it (`GameQueryService.sagaChapterAbilities` / `sagaFinalChapterNumber`: none once it lost its abilities), so
   one without any gets no lore counter (CR 715.3c), triggers nothing and isn't sacrificed (CR 704.5s). A Saga entering
   while an effect makes it lose all abilities (`losesAllAbilitiesByEffects`; not a CR 305.7 land type, which keeps
   intrinsic abilities) has no intrinsic "enters with a lore counter" ability (CR 715.3a, 614.12).
-  `SagaChapterService.triggerSagaChapter` and `StepTriggerService.handleSagaLoreCounters` read chapters; `putChapterAbility` calls `put`, one choosing targets
-  (`chapterTargets()`, its effects, a random mode's filter) parked with the chapter's choice. `FinalChapterTrigger`
+  `SagaChapterService.triggerSagaChapter` and `StepTriggerService.handleSagaLoreCounters` read chapters; `putChapterAbility` calls `put`, which parks one
+  choosing targets like any other ability. A mode chosen at random as an ability triggers puts its own target group on
+  the entry's card (`abilityEntry`), so a held one keeps it. `FinalChapterTrigger`
   (CR 715.2e) is matched by `SagaTriggers` (Saga's controller; its mana value as event value).
 - State triggers (`StateTrigger`, CR 603.8): `StateTriggerService` checks the state against
   `TriggerIndex.permanentAbilities`, the "if" as it triggers (CR 603.4), calls `put` and marks
@@ -776,7 +777,7 @@ as a value; use `StackEntryType.isAbility`.
 
 - Triggers go on the stack in batches (CR 603.3b). `TriggerBatchService` opens one (`GameData.triggerBatchOpen`,
   `StackEntry.inTriggerBatch`) with every waiting trigger, those on the stack without a choice and those queued with one
-  (`WaitingTrigger`); each player in APNAP order makes their choices, whatever the kinds. No state-based action is checked
+  (`PermanentChoiceContext.TriggerTargetChoice`); each player in APNAP order makes their choices, whatever the kinds. No state-based action is checked
   while it is open (CR 704.3). What triggers meanwhile (ward, "becomes the target") is the next batch, above the whole
   one, after a check of state-based actions. A waiting "you may" is asked before a batch opens. An ability that triggers
   on another ability triggering (`Trigger.triggersOnAbilityTriggering()`: Historian's Boon, Strict Proctor, Firebender

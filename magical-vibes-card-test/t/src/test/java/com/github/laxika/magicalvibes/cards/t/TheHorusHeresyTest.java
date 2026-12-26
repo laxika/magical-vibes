@@ -27,10 +27,10 @@ class TheHorusHeresyTest extends BaseCardTest {
 
         triggerChapter();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).contains(creature.getId()).doesNotContain(legendaryCreature.getId());
-        harness.handlePermanentChosen(player1, creature.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).contains(creature.getId()).doesNotContain(legendaryCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature);
@@ -52,7 +52,7 @@ class TheHorusHeresyTest extends BaseCardTest {
         Permanent stolenCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
         triggerChapter();
-        harness.handlePermanentChosen(player1, stolenCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(stolenCreature.getId()));
         harness.passBothPriorities();
 
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
@@ -162,7 +162,7 @@ class TheHorusHeresyTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
         triggerChapter();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(creature);
@@ -175,7 +175,7 @@ class TheHorusHeresyTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
         triggerChapter();
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.setHand(player1, List.of(new Naturalize()));
         harness.addMana(player1, com.github.laxika.magicalvibes.model.ManaColor.GREEN, 2);
         harness.castAndResolveInstant(player1, 0, saga.getId());

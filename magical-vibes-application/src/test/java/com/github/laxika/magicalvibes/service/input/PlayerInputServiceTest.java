@@ -653,23 +653,6 @@ class PlayerInputServiceTest {
     class CounterAssignmentChoices {
 
         @Test
-        @DisplayName("Saga distribution requires every remaining counter on the final target")
-        void sagaDistributionRequiresEveryRemainingCounterOnFinalTarget() {
-            UUID firstTargetId = UUID.randomUUID();
-            UUID finalTargetId = UUID.randomUUID();
-            ChoiceContext.SagaChapterCounterAssignment context =
-                    new ChoiceContext.SagaChapterCounterAssignment(
-                            createCard("Saga", CardType.ENCHANTMENT), PLAYER1_ID, List.of(),
-                            UUID.randomUUID(), "II", CounterType.PLUS_ONE_PLUS_ONE,
-                            List.of(firstTargetId, finalTargetId), Map.of(firstTargetId, 1), 7, 1, null);
-
-            svc.beginSagaChapterCounterAssignmentChoice(gd, PLAYER1_ID, context);
-
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
-                    .containsExactly("6");
-        }
-
-        @Test
         @DisplayName("Triggered distribution requires every remaining counter on the final target")
         void triggeredDistributionRequiresEveryRemainingCounterOnFinalTarget() {
             UUID firstTargetId = UUID.randomUUID();

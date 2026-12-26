@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
 import org.junit.jupiter.api.DisplayName;
+import java.util.List;
 import java.util.Set;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
@@ -48,9 +49,9 @@ class SummonValeforTest extends BaseCardTest {
 
         advanceToNextChapter();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(target.getId());
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isTrue();
@@ -92,7 +93,7 @@ class SummonValeforTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(startingLore);
 
         advanceToNextChapter();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(saga);
         harness.passBothPriorities();
@@ -114,7 +115,7 @@ class SummonValeforTest extends BaseCardTest {
         addSagaWithLore(startingLore);
 
         advanceToNextChapter();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isFalse();
@@ -127,7 +128,7 @@ class SummonValeforTest extends BaseCardTest {
         addSagaWithLore(1);
 
         advanceToNextChapter();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isTrue();

@@ -1,20 +1,18 @@
 package com.github.laxika.magicalvibes.model.trigger;
 
+import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.EffectRegistration;
-import com.github.laxika.magicalvibes.model.SagaChapterTargets;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.condition.ControllerTurn;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -82,28 +80,14 @@ class SagaTriggerTest {
     }
 
     @Test
-    void aChapterAddedAgainEffectByEffectKeepsItsTargets() {
-        SagaChapterTargets targets = SagaChapterTargets.NONE.withFilters(Set.of(TargetFilters.creature()));
-        TriggeredAbility tap = new TriggeredAbility(Triggers.chapter(1), DRAW).withChapterTargets(targets);
-        TriggeredAbility gain = new TriggeredAbility(Triggers.chapter(1), GAIN).withChapterTargets(targets);
+    @DisplayName("A chapter ability added one effect at a time is one ability with the effects in order")
+    void aChapterAddedAgainEffectByEffectIsOneAbility() {
         Card card = new Card();
-        card.addTriggeredAbility(tap);
-        card.addTriggeredAbility(gain);
+        card.addTriggeredAbility(new TriggeredAbility(Triggers.chapter(1), DRAW));
+        card.addTriggeredAbility(new TriggeredAbility(Triggers.chapter(1), GAIN));
 
-        assertThat(card.getTriggeredAbilities()).singleElement().satisfies(ability -> {
-            assertThat(ability.effects()).extracting(EffectRegistration::effect).containsExactly(DRAW, GAIN);
-            assertThat(ability.chapterTargets()).isEqualTo(targets);
-        });
-    }
-
-    @Test
-    void aChapterWithoutTargetsTakesTheTargetsOfAnAbilityAddedToIt() {
-        SagaChapterTargets targets = SagaChapterTargets.NONE.withFilters(Set.of(TargetFilters.creature()));
-        Card card = new Card();
-        card.addTrigger(Triggers.chapter(1), DRAW);
-        card.addTriggeredAbility(new TriggeredAbility(Triggers.chapter(1), GAIN).withChapterTargets(targets));
-
-        assertThat(card.getSagaChapterTargetFilters(1)).containsExactly(TargetFilters.creature());
+        assertThat(card.getTriggeredAbilities()).singleElement().satisfies(ability ->
+                assertThat(ability.effects()).extracting(EffectRegistration::effect).containsExactly(DRAW, GAIN));
     }
 
     @Test

@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 /**
  * Time of Ice — {3}{U} Enchantment — Saga
@@ -32,32 +31,24 @@ public class TimeOfIce extends Card {
     public TimeOfIce() {
         // Chapter I: Tap target creature an opponent controls.
         // It doesn't untap during its controller's untap step for as long as you control this Saga.
-        addTrigger(Triggers.chapter(1),
-                new TapPermanentsEffect(Subjects.target()),
-                DoesntUntapEffect.targetWhileSourceControlled());
-        setSagaChapterTargetFilter(1, Set.of(
-                new PermanentPredicateTargetFilter(
-                        new PermanentAllOfPredicate(List.of(
-                                new PermanentIsCreaturePredicate(),
-                                new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate()))),
-                        "Must target a creature an opponent controls"
-                )
-        ));
-        setSagaChapterTargetRequired(1);
+        target(new PermanentPredicateTargetFilter(
+                new PermanentAllOfPredicate(List.of(
+                        new PermanentIsCreaturePredicate(),
+                        new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate()))),
+                "Must target a creature an opponent controls"))
+                .addTrigger(Triggers.chapter(1),
+                        new TapPermanentsEffect(Subjects.target()),
+                        DoesntUntapEffect.targetWhileSourceControlled());
 
         // Chapter II: Same as chapter I
-        addTrigger(Triggers.chapter(2),
-                new TapPermanentsEffect(Subjects.target()),
-                DoesntUntapEffect.targetWhileSourceControlled());
-        setSagaChapterTargetFilter(2, Set.of(
-                new PermanentPredicateTargetFilter(
-                        new PermanentAllOfPredicate(List.of(
-                                new PermanentIsCreaturePredicate(),
-                                new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate()))),
-                        "Must target a creature an opponent controls"
-                )
-        ));
-        setSagaChapterTargetRequired(2);
+        target(new PermanentPredicateTargetFilter(
+                new PermanentAllOfPredicate(List.of(
+                        new PermanentIsCreaturePredicate(),
+                        new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate()))),
+                "Must target a creature an opponent controls"))
+                .addTrigger(Triggers.chapter(2),
+                        new TapPermanentsEffect(Subjects.target()),
+                        DoesntUntapEffect.targetWhileSourceControlled());
 
         // Chapter III: Return all tapped creatures to their owners' hands.
         addTrigger(Triggers.chapter(3), ReturnToHandEffect.allPermanentsMatching(

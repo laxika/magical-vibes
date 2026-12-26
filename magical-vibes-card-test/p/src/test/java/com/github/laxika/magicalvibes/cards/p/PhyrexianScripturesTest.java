@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.j.Juggernaut;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -63,7 +62,7 @@ class PhyrexianScripturesTest extends BaseCardTest {
         assertThat(creature).isNotNull();
 
         // Choose Primordial Wurm as target
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
 
         // Chapter I ability should now be on the stack
         assertThat(gd.stack).anyMatch(e -> e.getEntryType() == StackEntryType.TRIGGERED_ABILITY
@@ -97,7 +96,7 @@ class PhyrexianScripturesTest extends BaseCardTest {
         Permanent creature = findPermanent(player1, "Primordial Wurm");
         assertThat(creature).isNotNull();
 
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities(); // resolve chapter I
 
         // Simulate turn reset (what lasts until end of turn ends, not the rest)
@@ -127,7 +126,7 @@ class PhyrexianScripturesTest extends BaseCardTest {
 
     @Test
     @DisplayName("Chapter I skip option — choosing self as target skips effect")
-    void chapterISkipByChoosingPlayer() {
+    void chapterICanChooseNoTarget() {
         harness.addToBattlefield(player2, new PrimordialWurm());
         harness.setHand(player1, List.of(new PhyrexianScriptures()));
         harness.addMana(player1, ManaColor.BLACK, 2);
@@ -139,8 +138,7 @@ class PhyrexianScripturesTest extends BaseCardTest {
         GameData gd = harness.getGameData();
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
 
-        // Choose self (skip)
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
 
         // Chapter I ability on stack with no target
         assertThat(gd.stack).anyMatch(e -> e.getEntryType() == StackEntryType.TRIGGERED_ABILITY
@@ -267,12 +265,7 @@ class PhyrexianScripturesTest extends BaseCardTest {
     void chapterIRejectsOpposingHexproofCreature() {
         Permanent snapper = harness.addToBattlefieldAndReturn(player2, new ColdWaterSnapper());
         castScriptures();
-        if (gd.interaction.isAwaitingInput()) {
-            assertThat(gd.interaction.activeInteraction(
-                    PendingInteraction.PermanentChoice.class)
-                    .validIds()).doesNotContain(snapper.getId());
-            harness.handlePermanentChosen(player1, player1.getId());
-        }
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.passBothPriorities();
         assertThat(snapper.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gqs.isArtifact(gd, snapper)).isFalse();
@@ -283,7 +276,7 @@ class PhyrexianScripturesTest extends BaseCardTest {
     void chapterICanTargetOpponentCreature() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new PrimordialWurm());
         castScriptures();
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
         assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gqs.isArtifact(gd, creature)).isTrue();

@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "MSH", collectorNumber = "197")
 public class WorldWarHulk extends Card {
@@ -32,13 +31,13 @@ public class WorldWarHulk extends Card {
                                 new CardColorPredicate(CardColor.RED),
                                 new CardColorPredicate(CardColor.GREEN)))))));
 
-        addTrigger(Triggers.chapter(2),
-                new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 3));
-        setSagaChapterTargetFilter(2, Set.of(TargetFilters.creatureYouControl()));
+        target(TargetFilters.creatureYouControl())
+                .addTrigger(Triggers.chapter(2),
+                        new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 3));
 
-        addTrigger(Triggers.chapter(3),
-                DoubleSelfPowerToughnessEffect.ofTargetCreature(),
-                new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.target()));
-        setSagaChapterTargetFilter(3, Set.of(TargetFilters.creatureYouControl()));
+        target(TargetFilters.creatureYouControl())
+                .addTrigger(Triggers.chapter(3),
+                        DoubleSelfPowerToughnessEffect.ofTargetCreature(),
+                        new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.target()));
     }
 }

@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 public sealed interface PermanentChoiceContext extends PendingInteraction {
@@ -481,9 +480,9 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
      * its target, or its target (CR 603.3d). What is asked next, and of whom, follows from {@code triggerRecord}, the
      * ability's own entry the stack door parked, and from what was chosen for it so far ({@link TriggerChoices}).
      */
-    record TriggerTargetChoice(StackEntry triggerRecord) implements PermanentChoiceContext, WaitingTrigger {
+    record TriggerTargetChoice(StackEntry triggerRecord) implements PermanentChoiceContext {
 
-        @Override
+        /** The player who controls the ability, whose place in turn order is its place in its batch (CR 603.3b). */
         public UUID controllerId() {
             return triggerRecord.getControllerId();
         }
@@ -707,51 +706,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     record ExploitSacrifice(UUID controllerId, Card sourceCard, UUID sourcePermanentId,
                             boolean sourceStillOnBattlefield, Permanent sourcePermanent)
             implements PermanentChoiceContext {}
-
-    /**
-     * Saga chapter ability that targets a permanent (e.g. Phyrexian Scriptures chapter I), its targets the chapter's own
-     * ({@link SagaChapterTargets}). {@code targetFilters} restricts valid targets (e.g. "creature an opponent controls");
-     * null/empty = any creature. {@code triggerRecord} is the entry the stack door parked for the choice, which the
-     * answer finishes.
-     */
-    record SagaChapterTarget(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                             UUID sourcePermanentId, String chapterName,
-                             Set<TargetFilter> targetFilters,
-                             List<SagaChapterTargetGroup> targetGroups,
-                             List<UUID> chosenTargetsSoFar,
-                             int currentGroupIndex,
-                             List<Integer> completedGroupTargetCounts,
-                             StackEntry triggerRecord) implements PermanentChoiceContext, WaitingTrigger {
-
-        /** This choice with {@code chosenTargetsSoFar} chosen, at the group {@code currentGroupIndex}. */
-        public SagaChapterTarget withProgress(List<UUID> chosenTargetsSoFar, int currentGroupIndex,
-                                              List<Integer> completedGroupTargetCounts) {
-            return new SagaChapterTarget(sourceCard, controllerId, effects, sourcePermanentId, chapterName,
-                    targetFilters, targetGroups, chosenTargetsSoFar, currentGroupIndex, completedGroupTargetCounts,
-                    triggerRecord);
-        }
-
-        /**
-         * The per-group target counts once the current group is closed with {@code chosenTargetCount}
-         * targets chosen across all groups so far. Lets the chapter ability's flat target list be split
-         * back into its groups, so each target keeps its own group's filter.
-         */
-        public List<Integer> closeCurrentGroup(int chosenTargetCount) {
-            int completed = completedGroupTargetCounts.stream().mapToInt(Integer::intValue).sum();
-            List<Integer> counts = new java.util.ArrayList<>(completedGroupTargetCounts);
-            counts.add(chosenTargetCount - completed);
-            return List.copyOf(counts);
-        }
-    }
-
-    /**
-     * Saga chapter ability that targets a player, its filters the chapter's own; {@code triggerRecord} is the entry the
-     * stack door parked for the choice.
-     */
-    record SagaChapterPlayerTarget(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                                   UUID sourcePermanentId, String chapterName, Set<TargetFilter> targetFilters,
-                                   StackEntry triggerRecord)
-            implements PermanentChoiceContext, WaitingTrigger {}
 
     /** "Sacrifice a [permanent]. If you do, [effect]." (e.g. The First Eruption chapter III). */
     record SacrificePermanentThen(UUID controllerId, Card sourceCard, CardEffect thenEffect,

@@ -12,6 +12,8 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({ThePrincessTakesFlight.class, BesottedKnight.class})
@@ -23,9 +25,9 @@ class ThePrincessTakesFlightTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new BesottedKnight());
         addAndResolveSaga();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(target.getId());
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Besotted Knight");
@@ -60,7 +62,7 @@ class ThePrincessTakesFlightTest extends BaseCardTest {
     void chapterIIIReturnsExiledCreatureToItsOwner() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new BesottedKnight());
         addAndResolveSaga();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         Permanent saga = findPermanent(player1, "The Princess Takes Flight");
@@ -81,7 +83,7 @@ class ThePrincessTakesFlightTest extends BaseCardTest {
         harness.addToBattlefield(player2, new BesottedKnight());
         addAndResolveSaga();
 
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Besotted Knight");
@@ -128,13 +130,13 @@ class ThePrincessTakesFlightTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player2, new BesottedKnight());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new BesottedKnight());
         addAndResolveSaga();
-        harness.handlePermanentChosen(player1, first.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId()));
         harness.passBothPriorities();
 
         Permanent saga = findPermanent(player1, "The Princess Takes Flight");
         saga.setCounterCount(CounterType.LORE, 0);
         advanceToNextChapter();
-        harness.handlePermanentChosen(player1, second.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(second.getId()));
         harness.passBothPriorities();
         saga.setCounterCount(CounterType.LORE, 2);
         advanceToNextChapter();
@@ -150,7 +152,7 @@ class ThePrincessTakesFlightTest extends BaseCardTest {
     void leavingBeforeChapterIIIDoesNotReturnCreature() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new BesottedKnight());
         addAndResolveSaga();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         Permanent saga = findPermanent(player1, "The Princess Takes Flight");
@@ -169,7 +171,7 @@ class ThePrincessTakesFlightTest extends BaseCardTest {
     void chapterIIIReturnsCreatureAfterSourceLeaves() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new BesottedKnight());
         addAndResolveSaga();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
         Permanent saga = findPermanent(player1, "The Princess Takes Flight");
         saga.setCounterCount(CounterType.LORE, 2);

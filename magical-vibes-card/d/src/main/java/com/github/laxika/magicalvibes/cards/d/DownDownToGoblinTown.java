@@ -15,15 +15,14 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "HOB", collectorNumber = "65")
 public class DownDownToGoblinTown extends Card {
 
     public DownDownToGoblinTown() {
-        addTrigger(Triggers.chapter(1), new ChooseCardsFromTargetHandEffect(
-                1, List.of(CardType.LAND), HandChoiceDestination.DISCARD));
-        setSagaChapterTargetFilter(1, Set.of(opponentTargetFilter()));
+        target(opponentTargetFilter())
+                .addTrigger(Triggers.chapter(1), new ChooseCardsFromTargetHandEffect(
+                        1, List.of(CardType.LAND), HandChoiceDestination.DISCARD));
 
         addTrigger(Triggers.chapter(2), new AmassGoblinsEffect(1));
 
@@ -32,10 +31,10 @@ public class DownDownToGoblinTown extends Card {
     }
 
     private void addLifeDrainChapter(int chapter) {
-        addTrigger(Triggers.chapter(chapter),
-                new LoseLifeEffect(1, Subjects.targetPlayer()),
-                new GainLifeEffect(1));
-        setSagaChapterTargetFilter(chapter, Set.of(opponentTargetFilter()));
+        target(opponentTargetFilter())
+                .addTrigger(Triggers.chapter(chapter),
+                        new LoseLifeEffect(1, Subjects.targetPlayer()),
+                        new GainLifeEffect(1));
     }
 
     private static PlayerPredicateTargetFilter opponentTargetFilter() {

@@ -27,8 +27,8 @@ class KangDynastyTest extends BaseCardTest {
         int handSizeBeforeChapter = gd.playerHands.get(player1.getId()).size();
 
         advanceToNextChapter();
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, opponentCreature.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId()));
         harness.passBothPriorities();
 
         assertThat(opponentCreature.isTapped()).isTrue();
@@ -68,8 +68,8 @@ class KangDynastyTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
 
         advanceToNextChapter();
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, opponentCreature.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId()));
         harness.passBothPriorities();
 
         assertThat(opponentCreature.isTapped()).isTrue();
@@ -110,7 +110,7 @@ class KangDynastyTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
 
         advanceToNextChapter();
-        harness.handlePermanentChosen(player1, opponentCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.isGoaded(gd, opponentCreature)).isTrue();

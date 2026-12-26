@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.cards.s.SeshirosLivingLegacy;
 import com.github.laxika.magicalvibes.model.Card;
@@ -40,11 +41,12 @@ public class TalesOfMasterSeshiro extends Card {
     }
 
     private void addChapterEffects(int chapter, PermanentPredicate targetRestriction) {
-        addTrigger(Triggers.chapter(chapter),
-                PutCountersEffect.withTargetRestriction(
-                        CounterType.PLUS_ONE_PLUS_ONE, 1, targetRestriction),
-                new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.target(), targetRestriction));
-        setSagaChapterTargetRequired(chapter);
+        target(new PermanentPredicateTargetFilter(
+                targetRestriction, "Target must be a creature or Vehicle you control"))
+                .addTrigger(Triggers.chapter(chapter),
+                        PutCountersEffect.withTargetRestriction(
+                                CounterType.PLUS_ONE_PLUS_ONE, 1, targetRestriction),
+                        new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.target(), targetRestriction));
     }
 
     @Override

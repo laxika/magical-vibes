@@ -564,19 +564,6 @@ public sealed interface ChoiceContext {
 
     record CappedCounterAmountChoice(UUID sourcePermanentId) implements ChoiceContext {}
 
-    /** A Saga chapter's counter division; {@code triggerRecord} is the entry the stack door parked. */
-    record SagaChapterCounterAssignment(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                                         UUID sourcePermanentId, String chapterName, CounterType counterType,
-                                         List<UUID> targetIds, Map<UUID, Integer> assignments, int total,
-                                         int nextTargetIndex, StackEntry triggerRecord) implements ChoiceContext {
-
-        public SagaChapterCounterAssignment {
-            effects = List.copyOf(effects);
-            targetIds = List.copyOf(targetIds);
-            assignments = Map.copyOf(new java.util.LinkedHashMap<>(assignments));
-        }
-    }
-
     /**
      * Division before a spell or triggered ability is stacked; a null counter type denotes damage.
      * A non-null {@code stackEntryId} names a triggered ability already on the stack whose division

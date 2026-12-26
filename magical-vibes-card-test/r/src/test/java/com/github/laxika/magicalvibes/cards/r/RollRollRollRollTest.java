@@ -28,12 +28,12 @@ class RollRollRollRollTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         castSaga();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(creature.getId())
                 .doesNotContain(findPermanent(player2, "Grizzly Bears").getId());
 
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
@@ -56,10 +56,10 @@ class RollRollRollRollTest extends BaseCardTest {
 
         triggerChapter();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(land.getId())
                 .doesNotContain(saga.getId());
-        harness.handlePermanentChosen(player1, land.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(land.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(land);
@@ -73,7 +73,7 @@ class RollRollRollRollTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         castSaga();
 
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
@@ -90,7 +90,7 @@ class RollRollRollRollTest extends BaseCardTest {
         saga.setCounterCount(CounterType.LORE, initialLore);
 
         triggerChapter();
-        harness.handlePermanentChosen(player1, land.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(land.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Forest");
@@ -115,7 +115,7 @@ class RollRollRollRollTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         setOwnerAndController(creature, player2, player1);
         castSaga();
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
@@ -134,7 +134,7 @@ class RollRollRollRollTest extends BaseCardTest {
     void targetMustStillBeControlledAtResolution() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         castSaga();
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         setOwnerAndController(creature, player1, player2);
 
         harness.passBothPriorities();

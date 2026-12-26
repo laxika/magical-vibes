@@ -55,12 +55,12 @@ class InTheDarknessBindThemTest extends BaseCardTest {
 
         advanceToNextChapter();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).containsExactly(opponentCreature.getId());
-        assertThat(choice.validPermanentIds()).doesNotContain(ownCreature.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).containsExactly(opponentCreature.getId());
+        assertThat(choice.validIds()).doesNotContain(ownCreature.getId());
 
-        harness.handlePermanentChosen(player1, opponentCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).extracting(Permanent::getId)
@@ -118,7 +118,7 @@ class InTheDarknessBindThemTest extends BaseCardTest {
         addSagaWithLore(3);
 
         advanceToNextChapter();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(opponentCreature);
@@ -135,7 +135,7 @@ class InTheDarknessBindThemTest extends BaseCardTest {
         addSagaWithLore(3);
 
         advanceToNextChapter();
-        harness.handlePermanentChosen(player1, first.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId()));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(first);
@@ -152,7 +152,7 @@ class InTheDarknessBindThemTest extends BaseCardTest {
         harness.setHand(player2, List.of(new BeastWithin()));
 
         advanceToNextChapter();
-        harness.handlePermanentChosen(player1, opponentCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId()));
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
         harness.ensurePriority(player2);
