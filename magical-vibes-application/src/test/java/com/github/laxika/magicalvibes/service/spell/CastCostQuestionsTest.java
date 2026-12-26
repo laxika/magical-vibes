@@ -163,6 +163,21 @@ class CastCostQuestionsTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("A cast's payable costs list the sacrifice a permanent imposes (Drought) beside the spell's own costs")
+        void payableCostsListTheImposedSacrifice() {
+            harness.addToBattlefield(player2, new Drought());
+            Card thirst = inHand(new SorinsThirst());
+
+            assertThat(harness.getCastingCostService().payableCosts(gd, player1.getId(), thirst, PLAIN))
+                    .filteredOn(cost -> cost.key().equals(CastCosts.IMPOSED_SACRIFICE))
+                    .singleElement().satisfies(cost -> {
+                        assertThat(cost.action()).isEqualTo(CostAction.SACRIFICE);
+                        assertThat(cost.count()).isEqualTo(2);
+                    });
+            assertThat(harness.getCastingCostService().payableCosts(gd, player1.getId(), null, PLAIN)).isEmpty();
+        }
+
+        @Test
         @DisplayName("Sacrificing creatures to reduce a cost the mana pays offers any number that may be chosen")
         void reductionSacrificeOffersAnyNumber() {
             Card torgaar = inHand(new TorgaarFamineIncarnate());

@@ -3761,6 +3761,18 @@ public class CastingCostService {
                 additionalSpellCostService.peek(gameData, playerId, face).extractedCosts(), face);
     }
 
+    /**
+     * Every cost {@code playerId}'s cast of {@code face}, made with {@code choices}, may name objects for
+     * ({@link CastCosts#payableCosts}): the spell's own additional costs, those of its kicker, buyback and repeated
+     * payments, those a permanent imposes on it, and those of the alternative cost and the permission it uses. A pure
+     * read.
+     */
+    public List<CastCosts.PayableCost> payableCosts(GameData gameData, UUID playerId, Card face,
+                                                    CastCosts.CastChoices choices) {
+        return face == null ? List.of() : gameQueryService.withQueryScope(gameData,
+                () -> castCosts.payableCosts(gameData, playerId, face, choices));
+    }
+
     /** @see AdditionalSpellCostService#validDiscardCostIndices */
     public List<Integer> validDiscardCostIndices(GameData gameData, UUID playerId, Card card) {
         return additionalSpellCostService.validDiscardCostIndices(gameData, playerId, card);

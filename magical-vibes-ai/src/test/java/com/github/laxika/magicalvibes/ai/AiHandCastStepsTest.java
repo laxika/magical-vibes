@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.cards.a.ArcLightning;
 import com.github.laxika.magicalvibes.cards.b.BasalThrull;
 import com.github.laxika.magicalvibes.cards.b.Blaze;
 import com.github.laxika.magicalvibes.cards.c.CityOfBrass;
+import com.github.laxika.magicalvibes.cards.c.Corrupt;
 import com.github.laxika.magicalvibes.cards.c.CostlyPlunder;
 import com.github.laxika.magicalvibes.cards.c.CrystallineCrawler;
 import com.github.laxika.magicalvibes.cards.d.DanceOfTheManse;
@@ -19,6 +20,7 @@ import com.github.laxika.magicalvibes.cards.d.DesolationGiant;
 import com.github.laxika.magicalvibes.cards.d.DevastatingDreams;
 import com.github.laxika.magicalvibes.cards.d.Dismember;
 import com.github.laxika.magicalvibes.cards.d.Divination;
+import com.github.laxika.magicalvibes.cards.d.Drought;
 import com.github.laxika.magicalvibes.cards.e.EliminateTheCompetition;
 import com.github.laxika.magicalvibes.cards.e.Evangelize;
 import com.github.laxika.magicalvibes.cards.e.EvendoBrushrazer;
@@ -291,6 +293,27 @@ class AiHandCastStepsTest {
 
         cast(plunder);
         harness.assertInGraveyard(player1, "Llanowar Elves");
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @ParameterizedTest
+    @EnumSource
+    @CardUsed({Corrupt.class, Drought.class, Swamp.class, Mountain.class, HillGiant.class})
+    @DisplayName("Taps its only Swamp for mana before it sacrifices it to the cost Drought imposes")
+    void tapsTheSwampDroughtTakes(Difficulty difficulty) {
+        put(player2, new Drought());
+        put(player2, new HillGiant());
+        lands(5, Mountain::new);
+        Permanent swamp = put(player1, new Swamp());
+        Corrupt corrupt = new Corrupt();
+        hand(corrupt);
+
+        castPlanned(difficulty);
+
+        cast(corrupt);
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(swamp);
+        harness.assertInGraveyard(player1, "Swamp");
+        assertThat(tappedLands()).isEqualTo(5);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
     }
 

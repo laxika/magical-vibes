@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaDue;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -118,19 +119,22 @@ public final class AiCastPayment {
     }
 
     /**
-     * The permanents the cast {@code step} asks to pay sacrifices, exiles or returns to hand for a cost: they may give
-     * their mana first, as mana abilities are activated before costs are paid (CR 601.2g, 601.2h), unless one of their
-     * abilities sacrifices them itself.
+     * The permanents the cast {@code step} asks to pay sacrifices, exiles or returns to hand for any of its costs, its
+     * own or one a permanent imposes on it (Drought): they may give their mana first, as mana abilities are activated
+     * before costs are paid (CR 601.2g, 601.2h), unless one of their abilities sacrifices them itself.
      */
     private Set<UUID> givenUpUntapped(GameData gameData, UUID playerId, ChoiceContext.CastStepChoice step) {
-        if (step.face() == null) {
+        CastRequest request = step.cast().request();
+        if (step.face() == null || request.costPayments().isEmpty()) {
             return Set.of();
         }
-        Set<CostKey> givingUp = castingCostService.additionalCostParts(gameData, playerId, step.face()).stream()
+        CastCosts.CastChoices choices = new CastCosts.CastChoices(paidAlternativeCost(gameData, playerId, step),
+                step.cast().castSource(), request.kicked(), request.buyback(), request.repeatedAdditionalCosts());
+        Set<CostKey> givingUp = castingCostService.payableCosts(gameData, playerId, step.face(), choices).stream()
                 .filter(part -> part.action() == CostAction.SACRIFICE || part.action() == CostAction.EXILE_PERMANENT
                         || part.action() == CostAction.RETURN_TO_HAND)
                 .map(CastCosts.PayableCost::key).collect(Collectors.toSet());
-        return step.cast().request().costPayments().stream()
+        return request.costPayments().stream()
                 .filter(payment -> givingUp.contains(payment.key()))
                 .flatMap(payment -> payment.permanentIds().stream())
                 .filter(id -> {
@@ -140,6 +144,27 @@ public final class AiCastPayment {
                                     .anyMatch(SacrificeSelfCost.class::isInstance));
                 })
                 .collect(Collectors.toSet());
+    }
+
+    /**
+     * The alternative cost the cast {@code step} asks to pay is made for: the one it names, or the only one there is
+     * when it is forced to pay one and names none; {@code null} for none.
+     */
+    private HandAlternativeCost paidAlternativeCost(GameData gameData, UUID playerId,
+                                                    ChoiceContext.CastStepChoice step) {
+        GameData.SpellCastReplay cast = step.cast();
+        String named = cast.alternativeCostId();
+        if (named == null && !cast.request().forceAlternateCost()) {
+            return null;
+        }
+        return gameQueryService.handAlternativeCosts(gameData, playerId, step.face(), cast.request().xValue(),
+                        castZone(cast)).stream()
+                .filter(cost -> named == null || cost.id().equals(named)).findFirst().orElse(null);
+    }
+
+    private static Zone castZone(GameData.SpellCastReplay cast) {
+        return cast.castSource() != null ? cast.castSource().zone()
+                : cast.commandCastCardId() != null ? Zone.COMMAND : Zone.HAND;
     }
 
     private boolean covers(GameData gameData, UUID playerId, ManaDue due) {
@@ -164,9 +189,7 @@ public final class AiCastPayment {
         }
         GameData.SpellCastReplay cast = choice.castStep().cast();
         int x = Math.max(0, cast.request().xValue());
-        Zone zone = cast.castSource() != null ? cast.castSource().zone()
-                : cast.commandCastCardId() != null ? Zone.COMMAND : Zone.HAND;
-        int modifier = castingCostService.getCastCostModifier(gameData, playerId, face, x, zone);
+        int modifier = castingCostService.getCastCostModifier(gameData, playerId, face, x, castZone(cast));
         for (int symbols = choice.minValue(); symbols < spare; symbols++) {
             ManaCost paidWithMana = cost.withoutPhyrexianSymbols(symbols).withPhyrexianSymbolsSettled(0).getFirst();
             if (manaManager.canPay(gameData, playerId,

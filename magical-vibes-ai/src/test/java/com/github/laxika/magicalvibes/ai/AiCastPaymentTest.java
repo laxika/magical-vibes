@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.cards.f.Firebolt;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.s.SiegeWurm;
+import com.github.laxika.magicalvibes.cards.v.VeinfireBorderpost;
 import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastSource;
@@ -22,6 +23,7 @@ import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameStatus;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPaymentIntent;
@@ -250,5 +252,25 @@ class AiCastPaymentTest {
         harness.handleMultiplePermanentsChosen(player, List.of(bears.getId()));
 
         payAndExpect(6);
+    }
+
+    @Test
+    @DisplayName("A land an alternative cost returns to hand gives its mana for that cost first")
+    void tapsTheLandAnAlternativeCostReturns() {
+        mainPhaseWith(1, Swamp::new);
+        harness.setHand(player, List.of(new VeinfireBorderpost()));
+        harness.beginCast(player, PlayCardRequest.builder().cardIndex(0).alternateCost(true)
+                .alternativeCostId(HandAlternativeCost.PRINTED_ID).build());
+        PendingInteraction.ColorChoice payment = atPayment();
+
+        assertThat(castPayment.answerPayment(gd, player.getId(), payment, false, () -> true, tap()))
+                .isEqualTo(CastAnnouncer.PAY);
+        harness.getGameService().handleInteractionAnswer(gd, player,
+                new InteractionAnswer.ListOptionChosen(CastAnnouncer.PAY));
+
+        assertThat(gd.stack).hasSize(1);
+        harness.assertInHand(player, "Swamp");
+        harness.assertNotOnBattlefield(player, "Swamp");
+        assertThat(gd.playerManaPools.get(player.getId()).getTotal()).isZero();
     }
 }
