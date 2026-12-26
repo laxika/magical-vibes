@@ -91,6 +91,8 @@ import com.github.laxika.magicalvibes.cards.t.TorrentOfSouls;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.k.KolaghansCommand;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.a.AlphaMyr;
+import com.github.laxika.magicalvibes.cards.s.StormtideLeviathan;
 import com.github.laxika.magicalvibes.cards.m.Mulldrifter;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.cards.p.Plains;
@@ -3768,6 +3770,25 @@ class MediumAiDecisionEngineTest {
         assertThat(gd.stack).anyMatch(entry -> entry.getCard() == stoneglider);
         assertThat(gd.playerGraveyards.get(aiPlayer.getId())).containsExactly(lone);
         assertThat(gd.playerManaPools.get(aiPlayer.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @CardUsed({StormtideLeviathan.class, Mountain.class, AlphaMyr.class})
+    @DisplayName("Medium AI casts a {2} creature off two Mountains that are also Islands, but can't afford it off one")
+    void countsALandWithTwoBasicLandTypesAsOneMana() {
+        giveAiPriority();
+        harness.addToBattlefield(human, new StormtideLeviathan());
+        harness.addToBattlefield(aiPlayer, new Mountain());
+        AlphaMyr myr = new AlphaMyr();
+        harness.setHand(aiPlayer, List.of(myr));
+
+        assertThat(ai.canAffordSpell(gd, myr, ai.manaManager.buildVirtualManaPool(gd, aiPlayer.getId())))
+                .isFalse();
+
+        harness.addToBattlefield(aiPlayer, new Mountain());
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == myr);
     }
 
     private void giveAiRealPlains(int count) {

@@ -491,7 +491,7 @@ public class PotentialManaService {
         } else if (overriddenColor != null) {
             addManaToVirtualPool(virtual, gameData, perm, overriddenColor, 1, isCreature);
         } else if (!gameQueryService.intrinsicBasicLandManaColors(gameData, perm).isEmpty()) {
-            addIntrinsicBasicLandManaToVirtualPool(virtual, gameData, perm, isCreature);
+            addIntrinsicBasicLandManaToVirtualPool(virtual, gameData, playerId, perm, isCreature);
         } else {
             // Check activated mana abilities (dual lands, pain lands, utility lands)
             addActivatedManaAbilitiesToVirtualPool(perm.getCard(), virtual, isCreature, perm, gameData, playerId,
@@ -553,7 +553,7 @@ public class PotentialManaService {
                 } else if (overriddenColor != null) {
                     addManaToVirtualPool(virtual, gameData, perm, overriddenColor, 1, false);
                 } else if (!gameQueryService.intrinsicBasicLandManaColors(gameData, perm).isEmpty()) {
-                    addIntrinsicBasicLandManaToVirtualPool(virtual, gameData, perm, false);
+                    addIntrinsicBasicLandManaToVirtualPool(virtual, gameData, playerId, perm, false);
                 } else {
                     addActivatedManaAbilitiesToVirtualPool(perm.getCard(), virtual, false, perm, gameData, playerId);
                 }
@@ -761,7 +761,7 @@ public class PotentialManaService {
                 } else if (overriddenColors.size() > 1) {
                     // Multi-type land override prompts for a color — skip in the safe pool.
                 } else if (!gameQueryService.intrinsicBasicLandManaColors(gameData, perm).isEmpty()) {
-                    addIntrinsicBasicLandManaToVirtualPool(virtual, gameData, perm, isCreature);
+                    addIntrinsicBasicLandManaToVirtualPool(virtual, gameData, playerId, perm, isCreature);
                 } else {
                     // Skip activated mana abilities that would trigger a color choice
                     if (!wouldManaAbilityTriggerChoice(perm.getCard())) {
@@ -1396,11 +1396,18 @@ public class PotentialManaService {
                 && gameQueryService.hasEffectiveSupertype(gameData, permanent, CardSupertype.BASIC);
     }
 
-    private void addIntrinsicBasicLandManaToVirtualPool(VirtualManaPool virtual, GameData gameData,
+    /**
+     * Adds the mana of {@code permanent}'s basic land types: each type is a tap ability of its own (CR 305.6), so a
+     * land with several still makes the mana of only one of them.
+     */
+    private void addIntrinsicBasicLandManaToVirtualPool(VirtualManaPool virtual, GameData gameData, UUID playerId,
                                                          Permanent permanent, boolean isCreature) {
+        List<EnumMap<ManaColor, Integer>> options = new ArrayList<>();
         for (ManaColor color : gameQueryService.intrinsicBasicLandManaColors(gameData, permanent)) {
-            addManaToVirtualPool(virtual, gameData, permanent, color, 1, isCreature);
+            options.add(new EnumMap<>(Map.of(color, 1)));
         }
+        addOneActivationToVirtualPool(virtual, gameData, permanent, isCreature,
+                withEffectiveColors(gameData, playerId, permanent, options));
     }
 
 }

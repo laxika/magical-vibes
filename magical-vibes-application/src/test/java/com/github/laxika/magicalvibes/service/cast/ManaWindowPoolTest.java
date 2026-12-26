@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.service.cast;
 
 import com.github.laxika.magicalvibes.cards.m.Millstone;
+import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.s.StormtideLeviathan;
 import com.github.laxika.magicalvibes.cards.z.ZodiacGoat;
 import com.github.laxika.magicalvibes.cards.p.PriestOfYawgmoth;
 import com.github.laxika.magicalvibes.cards.h.Haruspex;
@@ -30,6 +32,8 @@ import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -39,7 +43,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({BloodPet.class, AshnodsAltar.class, GrizzlyBears.class, BirdsOfParadise.class, Spellbook.class,
         SimicSignet.class, UnknownShores.class, FireLitThicket.class, SkyshroudElf.class, BorosGuildgate.class,
         PriestOfTitania.class, Plains.class, Swamp.class, SpringjackPasture.class, PetalmaneBaku.class,
-        Haruspex.class, PriestOfYawgmoth.class, ZodiacGoat.class, Millstone.class})
+        Haruspex.class, PriestOfYawgmoth.class, ZodiacGoat.class, Millstone.class,
+        Mountain.class, StormtideLeviathan.class})
 class ManaWindowPoolTest extends BaseCardTest {
 
     private VirtualManaPool pool() {
@@ -226,6 +231,28 @@ class ManaWindowPoolTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Millstone());
 
         assertThat(canPay("{B}{B}")).isTrue();
+        assertThat(canPay("{3}")).isFalse();
+    }
+
+    @Test
+    @DisplayName("A basic land given a second basic land type pays for one mana of either color, never both")
+    void landWithTwoBasicLandTypesCountsOnce() {
+        harness.addToBattlefield(player2, new StormtideLeviathan());
+        harness.addToBattlefield(player1, new Mountain());
+
+        PotentialManaService service = GameTestEngineContext.get().getBean(PotentialManaService.class);
+        assertThat(List.of(pool(), service.buildVirtualManaPool(gd, player1.getId()),
+                service.buildLandOnlyVirtualManaPool(gd, player1.getId()),
+                service.buildSafeVirtualManaPool(gd, player1.getId()))).allSatisfy(pool -> {
+            assertThat(new ManaCost("{U}").canPay(pool)).isTrue();
+            assertThat(new ManaCost("{R}").canPay(pool)).isTrue();
+            assertThat(new ManaCost("{2}").canPay(pool)).isFalse();
+            assertThat(new ManaCost("{U}{R}").canPay(pool)).isFalse();
+        });
+
+        harness.addToBattlefield(player1, new Mountain());
+
+        assertThat(canPay("{U}{R}")).isTrue();
         assertThat(canPay("{3}")).isFalse();
     }
 }
