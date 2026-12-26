@@ -844,8 +844,6 @@ public class GameData {
             new ConcurrentHashMap<>();
     public final List<PendingMayAbility> pendingMayAbilities = new ObservedMayAbilityList();
     public PendingGemstoneCavernsChoice pendingGemstoneCavernsChoice;
-    /** Progress state for Whirlwind Denial's opponent-by-opponent pay-or-counter sequence. */
-    public final WhirlwindDenialState whirlwindDenial = new WhirlwindDenialState();
 
     /**
      * Draws waiting behind an open draw choice, in resolution order: the remaining draws of an instruction under way,
@@ -1088,12 +1086,8 @@ public class GameData {
     public final LifeBidState lifeBid = new LifeBidState();
     /** Progress state for Torment of Hailfire's "repeat X times: each opponent loses life unless…" flow. */
     public final TormentState torment = new TormentState();
-    /** Progress state for Forbidden Ritual's "sacrifice nontoken; opponent loses life unless…" loop. */
-    public final ForbiddenRitualState forbiddenRitual = new ForbiddenRitualState();
     /** Progress state for opponent-by-opponent villainous choices. */
     public final VillainousChoiceState villainousChoice = new VillainousChoiceState();
-    /** Progress state for Winter's Chill's per-target "may pay {1} or {2}" flow. */
-    public final WintersChillState wintersChill = new WintersChillState();
     /** Progress state for Forgotten Lore and Shrouded Lore's repeating graveyard-choice flow. */
     public final ForgottenLoreState forgottenLore = new ForgottenLoreState();
 

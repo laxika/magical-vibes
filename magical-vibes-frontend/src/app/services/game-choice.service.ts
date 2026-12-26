@@ -68,6 +68,7 @@ export class GameChoiceService {
     this.listChoices.set([]);
     this.listChoiceDisabled.set(new Set());
     this.listChoicePrompt = '';
+    this.listChoiceManaPayment = false;
     this.listChoiceSearchable = false;
     this.listChoiceSearchQuery.set('');
     // May ability
@@ -134,6 +135,8 @@ export class GameChoiceService {
    */
   listChoiceDisabled = signal(new Set<string>());
   listChoicePrompt = '';
+  /** Whether some of the options pay mana ("Pay {2}"), so mana sources may be tapped while choosing. */
+  listChoiceManaPayment = false;
   // When true the options are a large card-name list; render an autocomplete search box.
   listChoiceSearchable = false;
   listChoiceSearchQuery = signal('');
@@ -249,6 +252,7 @@ export class GameChoiceService {
         this.listChoices.set(msg.options ?? []);
         this.listChoiceDisabled.set(new Set(msg.disabledOptions ?? []));
         this.listChoicePrompt = msg.prompt;
+        this.listChoiceManaPayment = msg.manaPayment ?? false;
         this.listChoiceSearchable = msg.searchable ?? false;
         this.listChoiceSearchQuery.set('');
         break;
@@ -401,6 +405,7 @@ export class GameChoiceService {
     this.listChoices.set([]);
     this.listChoiceDisabled.set(new Set());
     this.listChoicePrompt = '';
+    this.listChoiceManaPayment = false;
     this.listChoiceSearchable = false;
     this.listChoiceSearchQuery.set('');
   }
@@ -623,7 +628,7 @@ export class GameChoiceService {
   /** Whether the prompt on screen asks for a mana payment, during which mana abilities may be activated (CR 605.3a). */
   get payingMana(): boolean {
     return this.awaitingXValueChoice || (this.awaitingMayAbility && this.mayAbilityManaCost != null)
-      || (this.choosingFromList && this.casting.payingForCast);
+      || (this.choosingFromList && (this.listChoiceManaPayment || this.casting.payingForCast));
   }
 
   canTapForMana(perm: Permanent): boolean {
@@ -635,10 +640,24 @@ export class GameChoiceService {
   }
 
   updateMayAbilityCanPay(manaPool: Record<string, number>): void {
-    if (!this.awaitingMayAbility || !this.mayAbilityManaCost) {
+    if (this.awaitingMayAbility && this.mayAbilityManaCost) {
+      this.mayAbilityCanPay = this.canPayFrom(this.mayAbilityManaCost, manaPool);
+    }
+  }
+
+  /** Greys out the options that pay mana ("Pay {2}") the pool can't pay yet. */
+  updateListChoicePayable(manaPool: Record<string, number>): void {
+    if (!this.choosingFromList || !this.listChoiceManaPayment) {
       return;
     }
-    const tokens = this.mayAbilityManaCost.match(/\{([^}]+)\}/g)?.map(t => t.slice(1, -1)) ?? [];
+    this.listChoiceDisabled.set(new Set(this.listChoices().filter(option => {
+      const manaCost = option.match(/^Pay ((?:\{[^}]+\})+)/)?.[1];
+      return manaCost != null && !this.canPayFrom(manaCost, manaPool);
+    })));
+  }
+
+  private canPayFrom(manaCost: string, manaPool: Record<string, number>): boolean {
+    const tokens = manaCost.match(/\{([^}]+)\}/g)?.map(t => t.slice(1, -1)) ?? [];
     const coloredNeeded: Record<string, number> = {};
     let genericNeeded = 0;
     let hasX = false;
@@ -656,8 +675,7 @@ export class GameChoiceService {
     // Check each colored requirement
     for (const [color, needed] of Object.entries(coloredNeeded)) {
       if ((manaPool[color] ?? 0) < needed) {
-        this.mayAbilityCanPay = false;
-        return;
+        return false;
       }
     }
 
@@ -666,7 +684,7 @@ export class GameChoiceService {
     const coloredSpent = Object.values(coloredNeeded).reduce((sum, v) => sum + v, 0);
     const remaining = totalAvailable - coloredSpent;
 
-    this.mayAbilityCanPay = hasX ? remaining > genericNeeded : remaining >= genericNeeded;
+    return hasX ? remaining > genericNeeded : remaining >= genericNeeded;
   }
 
   // ========== Graveyard choice ==========

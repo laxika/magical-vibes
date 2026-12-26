@@ -259,4 +259,22 @@ describe('GameChoiceService cast step prompts', () => {
     expect(service.payingMana).toBe(false);
     expect(service.canTapForMana(land)).toBe(false);
   });
+
+  it('lets mana sources be tapped for a list with an option that pays mana, greyed out until the pool can pay it', () => {
+    const { service, sent } = setup();
+    const land = { id: 'forest', tapped: false, summoningSick: false,
+      card: { type: 'LAND', activatedAbilities: [{ isManaAbility: true }] } } as unknown as Permanent;
+    service.handleInteractionPrompt(prompt({ shape: 'LIST_PICK', manaPayment: true,
+      options: ['Discard a card', 'Pay {2}', 'Lose 3 life'], disabledOptions: ['Pay {2}'] }));
+    expect(service.canTapForMana(land)).toBe(true);
+
+    service.updateListChoicePayable({ G: 1 });
+    service.chooseFromList('Pay {2}');
+    expect(sent.length).toBe(0);
+
+    service.updateListChoicePayable({ G: 2 });
+    service.chooseFromList('Pay {2}');
+    expect(sent[0].choice).toBe('Pay {2}');
+    expect(service.payingMana).toBe(false);
+  });
 });

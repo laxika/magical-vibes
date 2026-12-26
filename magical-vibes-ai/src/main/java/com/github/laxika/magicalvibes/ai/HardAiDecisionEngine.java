@@ -75,6 +75,7 @@ import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -3066,8 +3067,8 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
     // ===== Smart Choice Overrides =====
 
     /**
-     * The ransom {@code unless} asks for now: an any-of ransom ("sacrifice a nonland permanent or discard a card") is
-     * asked one alternative at a time, the one the waiting resolution's {@code UnlessAnswer} names.
+     * The ransom {@code unless} asks for in a yes/no question: of an any-of ransom ("sacrifice a nonland permanent or
+     * discard a card") the one way left to pay it, which the waiting resolution's {@code UnlessAnswer} names.
      */
     private static CostEffect askedRansom(GameData gameData, UnlessPaysEffect unless) {
         if (!(unless.ransom() instanceof AnyOfCost anyOf)) {
@@ -3075,8 +3076,8 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         }
         StackEntry entry = gameData.pendingEffectResolutionEntry;
         UnlessAnswer state = entry == null ? null : entry.unlessAnswer(gameData.pendingEffectResolutionIndex);
-        int asked = state == null ? 0 : Math.min(state.alternative(), anyOf.alternatives().size() - 1);
-        return anyOf.alternatives().get(asked);
+        return anyOf.alternatives().get(state == null || state.alternatives().isEmpty() ? 0
+                : state.alternatives().getFirst());
     }
 
     /**
@@ -3099,6 +3100,49 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             return spellEvaluator.estimateSpellValue(gameData, pending.sourceCard(), aiPlayer.getId());
         }
         return spellEvaluator.evaluateAbilityEffects(gameData, pending.effects(), aiPlayer.getId());
+    }
+
+    /**
+     * What accepting {@code pending} is worth to this AI after what it costs: {@code cost}, the mana it is charged, or
+     * else the {@code ransom} of an "unless" payment ({@code null} for none). Negative infinity when the mana can't be
+     * paid.
+     */
+    private double acceptanceValue(GameData gameData, PendingMayAbility pending, CostEffect ransom, ManaCost cost,
+                                   ManaPaidFor paidFor) {
+        double value = mayAbilityValue(gameData, pending);
+        // A ransom other than mana (life, damage, a sacrifice, a discard) costs what it takes; life or damage at or
+        // above the AI's life total is never paid. A mana ransom is weighed from the mana itself.
+        if (cost == null) {
+            return ransom != null && aiPlayer.getId().equals(pending.controllerId())
+                    ? value - spellEvaluator.ransomCost(gameData, ransom, aiPlayer.getId()) : value;
+        }
+        ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
+        if (!cost.canPay(virtualPool, manaManager.contextFor(gameData, aiPlayer.getId(), virtualPool, paidFor), 0)) {
+            return Double.NEGATIVE_INFINITY;
+        }
+        // Paying only has an opportunity cost when the mana competes with a spell the AI could otherwise cast; spare
+        // mana that would go unspent anyway is free.
+        return manaPaymentDeniesACast(gameData, cost.getManaValue(), virtualPool)
+                ? value - cost.getManaValue() * 1.5 : value;
+    }
+
+    /** The ways to pay {@code ransom} worth more to this AI than what they cost, the best first. */
+    @Override
+    protected List<ChoiceContext.RansomChoice.Alternative> waysWorthPaying(GameData gameData,
+                                                                           ChoiceContext.RansomChoice ransom) {
+        Map<ChoiceContext.RansomChoice.Alternative, Double> values = new LinkedHashMap<>();
+        for (ChoiceContext.RansomChoice.Alternative way : ransom.alternatives()) {
+            String manaCost = way.question().manaCost();
+            double value = acceptanceValue(gameData, way.question(), way.cost(),
+                    manaCost == null ? null : new ManaCost(manaCost), RESOLUTION_COST);
+            if (value > 0) {
+                values.put(way, value);
+            }
+        }
+        return values.entrySet().stream()
+                .sorted(Map.Entry.<ChoiceContext.RansomChoice.Alternative, Double>comparingByValue().reversed())
+                .map(Map.Entry::getKey)
+                .toList();
     }
 
     /** A cast stopped at its payment step is worth paying for when the spell is worth something to this AI. */
@@ -3140,39 +3184,13 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         }
 
         PendingMayAbility pending = gameData.pendingMayAbilities.getFirst();
-        double value = mayAbilityValue(gameData, pending);
-        // An "unless" ransom other than mana (life, damage, a sacrifice, a discard) costs what it takes; life or damage
-        // at or above the AI's life total is never paid. A mana ransom is weighed below from the mana itself.
-        if (pending.manaCost() == null || pending.manaCost().isEmpty()) {
-            for (CardEffect effect : pending.effects()) {
-                if (effect instanceof UnlessPaysEffect unless && aiPlayer.getId().equals(pending.controllerId())) {
-                    value -= spellEvaluator.ransomCost(gameData, askedRansom(gameData, unless), aiPlayer.getId());
-                }
-            }
-        }
-
-        // If the ability has a mana cost, factor that in — paying mana is a real cost. The question's own cost is the
-        // one accepting charges: a madness or miracle offer shows its cost increases and reductions.
+        CostEffect ransom = pending.effects().stream().filter(UnlessPaysEffect.class::isInstance).findFirst()
+                .map(effect -> askedRansom(gameData, (UnlessPaysEffect) effect)).orElse(null);
+        // The question's own cost is the one accepting charges: a madness or miracle offer shows its cost increases and
+        // reductions.
         ManaCost cost = mayChoice.manaCost() != null && !mayChoice.manaCost().isEmpty()
                 ? new ManaCost(mayChoice.manaCost()) : null;
-        if (cost != null) {
-            ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
-            if (!cost.canPay(virtualPool, manaManager.contextFor(gameData, aiPlayer.getId(), virtualPool,
-                    mayCostPaidFor(gameData)), 0)) {
-                // Can't afford it — decline
-                log.info("AI (Hard): Declining may ability '{}' (can't afford mana cost {}) in game {}",
-                        pending.description().renderPublic(), mayChoice.manaCost(), gameId);
-                send(() -> gameActions.answerInteraction(
-                        new InteractionAnswer.MayAbilityChosen(false)));
-                return;
-            }
-            // Paying only has an opportunity cost when the mana competes with a spell the
-            // AI could otherwise cast; spare mana that would go unspent anyway is free.
-            if (manaPaymentDeniesACast(gameData, cost.getManaValue(), virtualPool)) {
-                value -= cost.getManaValue() * 1.5;
-            }
-        }
-
+        double value = acceptanceValue(gameData, pending, ransom, cost, mayCostPaidFor(gameData));
         boolean accept = value > 0;
         if (accept && cost != null && !floatManaForMayCost(gameData)) {
             // The engine pays may-costs from the actual mana pool; when the cost could not
@@ -3263,7 +3281,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         PendingInteraction.ColorChoice colorChoice =
                 gameData.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         if (colorChoice == null || !aiPlayer.getId().equals(colorChoice.playerId())) {
-            choiceHandler.handleColorChoice(gameData);
+            super.handleListChoice(gameData);
             return;
         }
 
@@ -3293,7 +3311,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         }
 
         // All other list choices (color, card name, permanent type, etc.) — delegate to base handler
-        choiceHandler.handleColorChoice(gameData);
+        super.handleListChoice(gameData);
     }
 
     /**

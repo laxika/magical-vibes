@@ -58,8 +58,8 @@ class HighwayRobberyTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Declining the discard offers the sacrifice instead")
-    void decliningDiscardOffersSacrifice() {
+    @DisplayName("With a card to discard and a land, the land can be sacrificed instead")
+    void sacrificesTheLandInsteadOfDiscarding() {
         Forest inHand = new Forest();
         Forest drawnOne = new Forest();
         Forest drawnTwo = new Forest();
@@ -69,8 +69,7 @@ class HighwayRobberyTest extends BaseCardTest {
         addMana();
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        harness.handleMayAbilityChosen(player1, false);
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, "Sacrifice a land");
 
         assertThat(land).isNotIn(gd.playerBattlefields.get(player1.getId()));
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(inHand, drawnOne, drawnTwo);

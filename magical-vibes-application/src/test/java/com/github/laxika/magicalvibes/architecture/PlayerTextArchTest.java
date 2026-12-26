@@ -73,7 +73,6 @@ class PlayerTextArchTest {
      */
     private static final Map<String, String> ALLOWED_STRING_TEXT = Map.ofEntries(
             entry("RevealNextCardForLife#sourceName", INSTANT_OR_SORCERY),
-            entry("SacrificeAgain#sourceName", INSTANT_OR_SORCERY),
             entry("PutExiledPermanentOntoBattlefield#sourceName", INSTANT_OR_SORCERY),
             entry("CreaturePositionChoice#options", FIXED),
             entry("LegacyWordChoice#options", FIXED),
@@ -97,8 +96,6 @@ class PlayerTextArchTest {
             entry("AdditionalVoteChoice#sourceName", PUBLIC),
             entry("PrisonersDilemmaChoice#sourceName", INSTANT_OR_SORCERY),
             entry("ZndrsplatsJudgmentChoice#sourceName", INSTANT_OR_SORCERY),
-            entry("ForbiddenRitualPenaltyChoice#sourceCardName", INSTANT_OR_SORCERY),
-            entry("WintersChillPaymentChoice#sourceCardName", INSTANT_OR_SORCERY),
             entry("ForgottenLorePaymentChoice#sourceCardName", INSTANT_OR_SORCERY),
             entry("PutAttackingCreaturesOnLibrary#sourceCardName", INSTANT_OR_SORCERY),
             entry("PutPermanentsOnTopOfOwnersLibraries#sourceCardName", INSTANT_OR_SORCERY),

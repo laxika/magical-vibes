@@ -1,5 +1,12 @@
 package com.github.laxika.magicalvibes.service.interaction;
 
+import com.github.laxika.magicalvibes.model.text.ChoiceOption;
+import com.github.laxika.magicalvibes.model.effect.PayManaCost;
+import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
+import com.github.laxika.magicalvibes.model.PendingMayAbility;
+import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -87,6 +94,37 @@ class SpecializedInteractionProjectionTest {
         assertThat(question.shape()).isEqualTo(InteractionShape.ACCEPT_DECLINE);
         assertThat(question.prompt()).isEqualTo("Pay 1 life?");
         assertThat(question.canPay()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A list of ways to pay lets mana be made, and greys out the mana payment the pool can't cover yet")
+    void ransomListGreysOutTheManaItCannotCover() {
+        gameData.playerManaPools.put(controllerId, new ManaPool());
+        PendingInteraction.ColorChoice ransom = ransomList();
+
+        InteractionPromptMessage before = prompt(ransom);
+        gameData.playerManaPools.get(controllerId).add(ManaColor.GREEN, 2);
+        InteractionPromptMessage after = prompt(ransom);
+
+        assertThat(before.shape()).isEqualTo(InteractionShape.LIST_PICK);
+        assertThat(before.options()).containsExactly("Discard a card", "Pay {2}", "Lose 3 life");
+        assertThat(before.manaPayment()).isTrue();
+        assertThat(before.disabledOptions()).containsExactly("Pay {2}");
+        assertThat(after.disabledOptions()).isNullOrEmpty();
+    }
+
+    private PendingInteraction.ColorChoice ransomList() {
+        ChoiceContext.RansomChoice context = new ChoiceContext.RansomChoice(List.of(
+                new ChoiceContext.RansomChoice.Alternative(0, new DiscardCardTypeCost(null, null),
+                        new PendingMayAbility(card("Source"), controllerId, List.of(), GameText.plain("Discard a card?"))),
+                new ChoiceContext.RansomChoice.Alternative(1, new PayManaCost("{2}"),
+                        new PendingMayAbility(card("Source"), controllerId, List.of(), GameText.plain("Pay {2}?"), null,
+                                "{2}"))));
+        return new PendingInteraction.ColorChoice(controllerId, null, null, context, List.of(
+                new ChoiceOption("0", GameText.plain("Discard a card")),
+                new ChoiceOption("1", GameText.plain("Pay {2}")),
+                new ChoiceOption(ChoiceContext.RansomChoice.DECLINE, GameText.plain("Lose 3 life"))),
+                GameText.plain("Choose"));
     }
 
     @Test

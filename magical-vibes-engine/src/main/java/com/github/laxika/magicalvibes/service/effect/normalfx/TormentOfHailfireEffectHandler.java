@@ -109,24 +109,19 @@ public class TormentOfHailfireEffectHandler implements NormalEffectHandlerBean, 
                 state.deferred = true;
                 state.totalPasses = state.remainingIterations;
                 state.remainingIterations = 0;
-                state.remaining.addAll(torment.targeted()
-                        ? targetedPlayer(gameData, entry.getTargetId())
-                        : apnapOpponents(gameData, entry.getControllerId()));
+                state.remaining.addAll(apnapOpponents(gameData, entry.getControllerId()));
             }
             if (!torment.deferChoices() && torment.deferEachIteration() && state.remainingIterations > 0) {
                 // Every opponent chooses before the penalties of this repetition are applied; the next
                 // repetition starts once they have been.
                 state.deferred = true;
                 state.deferEachIteration = true;
-                state.targetedFlow = torment.targeted();
                 state.totalPasses = 1;
                 state.remainingIterations--;
-                state.remaining.addAll(torment.targeted()
-                        ? targetedPlayer(gameData, entry.getTargetId())
-                        : apnapOpponents(gameData, entry.getControllerId()));
+                state.remaining.addAll(apnapOpponents(gameData, entry.getControllerId()));
             }
             advance(gameData, entry, sourceName, lifeLoss, discardCount,
-                    torment.sacrificePredicate(), torment.targeted());
+                    torment.sacrificePredicate());
             return;
         }
 
@@ -140,14 +135,14 @@ public class TormentOfHailfireEffectHandler implements NormalEffectHandlerBean, 
                 return;
             }
             applyMode(gameData, entry, sourceName, lifeLoss, discardCount,
-                    state.currentOpponentId, mode, torment.sacrificePredicate(), torment.targeted());
+                    state.currentOpponentId, mode, torment.sacrificePredicate());
             return;
         }
 
         // Re-entry after a discard / sacrifice sub-choice completed — advance to the next opponent.
         gameData.deferredDiscardChooserId = null;
         advance(gameData, entry, sourceName, lifeLoss, discardCount,
-                torment.sacrificePredicate(), torment.targeted());
+                torment.sacrificePredicate());
     }
 
     /**
@@ -156,7 +151,7 @@ public class TormentOfHailfireEffectHandler implements NormalEffectHandlerBean, 
      * inline without a prompt; each new iteration refills the APNAP opponent queue.
      */
     private void advance(GameData gameData, StackEntry entry, String sourceName, int lifeLoss,
-            int discardCount, PermanentPredicate sacrificePredicate, boolean targeted) {
+            int discardCount, PermanentPredicate sacrificePredicate) {
         TormentState state = gameData.torment;
         UUID controllerId = entry.getControllerId();
         if (state.deferred) {
@@ -171,9 +166,7 @@ public class TormentOfHailfireEffectHandler implements NormalEffectHandlerBean, 
                     return;
                 }
                 state.remainingIterations--;
-                state.remaining.addAll(targeted
-                        ? targetedPlayer(gameData, entry.getTargetId())
-                        : apnapOpponents(gameData, controllerId));
+                state.remaining.addAll(apnapOpponents(gameData, controllerId));
                 if (state.remaining.isEmpty()) {
                     // No opponents to process this iteration.
                     continue;
@@ -305,7 +298,6 @@ public class TormentOfHailfireEffectHandler implements NormalEffectHandlerBean, 
         gameData.deathReplacementsCanRerunEffect = false;
         boolean nextIteration = state.deferEachIteration && state.remainingIterations > 0;
         int iterationsLeft = state.remainingIterations;
-        boolean targeted = state.targetedFlow;
         List<UUID> sacrifices = List.copyOf(state.chosenSacrifices);
         Map<UUID, Integer> lifeLosses = new LinkedHashMap<>(state.lifeLossCounts);
         gameData.deferredDiscardChooserId = null;
@@ -328,12 +320,9 @@ public class TormentOfHailfireEffectHandler implements NormalEffectHandlerBean, 
             state.active = true;
             state.deferred = true;
             state.deferEachIteration = true;
-            state.targetedFlow = targeted;
             state.totalPasses = 1;
             state.remainingIterations = iterationsLeft - 1;
-            state.remaining.addAll(targeted
-                    ? targetedPlayer(gameData, entry.getTargetId())
-                    : apnapOpponents(gameData, entry.getControllerId()));
+            state.remaining.addAll(apnapOpponents(gameData, entry.getControllerId()));
             advanceDeferred(gameData, entry, sourceName, lifeLoss, discardCount, sacrificePredicate);
         }
     }
@@ -343,14 +332,13 @@ public class TormentOfHailfireEffectHandler implements NormalEffectHandlerBean, 
      * (advancing on completion via the re-run); losing life applies immediately and continues.
      */
     private void applyMode(GameData gameData, StackEntry entry, String sourceName, int lifeLoss,
-            int discardCount, UUID opponentId, String mode, PermanentPredicate sacrificePredicate,
-            boolean targeted) {
+            int discardCount, UUID opponentId, String mode, PermanentPredicate sacrificePredicate) {
         if (sacrificeOption(sacrificePredicate).equals(mode)) {
             List<UUID> sacrificeableIds = sacrificeablePermanentIds(gameData, opponentId,
                     entry.getControllerId(), sacrificePredicate);
             if (sacrificeableIds.isEmpty()) {
                 advance(gameData, entry, sourceName, lifeLoss, discardCount,
-                        sacrificePredicate, targeted);
+                        sacrificePredicate);
                 return;
             }
             gameData.rerunCurrentEffectAfterInteraction = true;
@@ -365,7 +353,7 @@ public class TormentOfHailfireEffectHandler implements NormalEffectHandlerBean, 
             if (hand == null || hand.size() < discardCount) {
                 lifeSupport.applyLifeLoss(gameData, opponentId, lifeLoss, sourceName);
                 advance(gameData, entry, sourceName, lifeLoss, discardCount,
-                        sacrificePredicate, targeted);
+                        sacrificePredicate);
                 return;
             }
             gameData.discardCausedByOpponent = !opponentId.equals(entry.getControllerId());
@@ -376,7 +364,7 @@ public class TormentOfHailfireEffectHandler implements NormalEffectHandlerBean, 
                 // Defensive: the hand emptied out from under us — just continue.
                 lifeSupport.applyLifeLoss(gameData, opponentId, lifeLoss, sourceName);
                 advance(gameData, entry, sourceName, lifeLoss, discardCount,
-                        sacrificePredicate, targeted);
+                        sacrificePredicate);
             }
             return;
         }
@@ -384,7 +372,7 @@ public class TormentOfHailfireEffectHandler implements NormalEffectHandlerBean, 
         // "Lose N life": the player declined to sacrifice or discard.
         lifeSupport.applyLifeLoss(gameData, opponentId, lifeLoss, sourceName);
         advance(gameData, entry, sourceName, lifeLoss, discardCount,
-                sacrificePredicate, targeted);
+                sacrificePredicate);
     }
 
     private List<String> availableOptions(GameData gameData, UUID opponentId, UUID sourceControllerId,
@@ -442,10 +430,6 @@ public class TormentOfHailfireEffectHandler implements NormalEffectHandlerBean, 
 
     private String discardDescription(int discardCount) {
         return discardCount == 1 ? "a card" : discardCount + " cards";
-    }
-
-    private List<UUID> targetedPlayer(GameData gameData, UUID targetId) {
-        return targetId != null && gameData.playerIds.contains(targetId) ? List.of(targetId) : List.of();
     }
 
     /** Opponents of {@code controllerId} in APNAP order (active player first). */

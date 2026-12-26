@@ -466,7 +466,9 @@ public record UnlessPaysEffect(PlayerSubject payer, CostEffect ransom, CardEffec
      * step): one destroy or return event (CR 608.2c, 101.4). An object that left before it is asked about is skipped.
      * The objects may be the effect's targets ("for each opponent, choose up to one target creature that player
      * controls, then return that creature to its owner's hand unless its controller has you draw a card":
-     * {@code forEach(target(), controllerOf(target()), …)}), each target no longer legal skipped (CR 608.2b).
+     * {@code forEach(target(), controllerOf(target()), …)}), each target no longer legal skipped (CR 608.2b), or
+     * spells and abilities on the stack ({@code Subjects.spellsAndAbilitiesControlledBy}: "for each spell and ability
+     * your opponents control, counter it unless its controller pays {4}").
      * {@link #payingTogether()} makes every chosen payment after the last answer, before {@code effect} (Decoy
      * Gambit's ruling: every controller chooses, then you draw, then the creatures return together).
      *
@@ -569,8 +571,8 @@ public record UnlessPaysEffect(PlayerSubject payer, CostEffect ransom, CardEffec
 
     /**
      * The spell or ability the counter of {@code ifNotPaid} acts on ({@code Subjects.targetSpell()}, or
-     * {@code Subjects.triggeringSpell()} for a cast trigger's "counter that spell"), or {@code null} when it doesn't
-     * counter.
+     * {@code Subjects.triggeringSpell()} for a cast trigger's "counter that spell"; with {@link #forEach}, the unpaid
+     * ones), or {@code null} when it doesn't counter.
      */
     public PermanentSubject counteredSpell() {
         if (ifNotPaid instanceof CounterSpellEffect counter) {

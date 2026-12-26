@@ -279,8 +279,8 @@ public class SubjectResolutionService {
     }
 
     /**
-     * The controller of the permanent {@code permanentId} for a resolving effect: its current one, else the one it last
-     * had (CR 608.2h); {@code null} when neither is known.
+     * The controller of the permanent, or the spell or ability on the stack, {@code permanentId} for a resolving effect:
+     * its current one, else the one it last had (CR 608.2h); {@code null} when neither is known.
      */
     public UUID controllerOf(GameData gameData, StackEntry entry, CardEffect effect, UUID permanentId) {
         return controllerOf(new Context(gameData, entry, effect, null, entry.getControllerId()), permanentId);
@@ -2580,6 +2580,13 @@ public class SubjectResolutionService {
             case PermanentSubject.TargetSpell ignored -> List.of();
             case PermanentSubject.TargetAbilitySource abilitySource -> targetAbilitySourceIds(ctx, abilitySource);
             case PermanentSubject.TriggeringSpell ignored -> List.of();
+            case PermanentSubject.SpellsAndAbilities onStack -> {
+                List<UUID> controllers = players(ctx.gameData(), ctx.entry(), ctx.effect(), onStack.controllers());
+                yield ctx.gameData().stack.stream()
+                        .filter(object -> object != ctx.entry() && controllers.contains(object.getControllerId()))
+                        .map(StackEntry::getTargetableId)
+                        .toList();
+            }
             case PermanentSubject.Returned ignored -> listOf(returnedPermanentId(ctx));
             case PermanentSubject.ReturnedThisResolution ignored -> List.copyOf(ctx.entry().getReturnedPermanentIds());
             case PermanentSubject.ReturnedThisResolutionOrSource ignored -> ctx.entry().getReturnedPermanentIds().isEmpty()
@@ -3648,6 +3655,11 @@ public class SubjectResolutionService {
         UUID current = gameQueryService.findPermanentController(ctx.gameData(), permanentId);
         if (current != null || ctx.entry() == null) {
             return current;
+        }
+        for (StackEntry onStack : ctx.gameData().stack) {
+            if (onStack.isIdentifiedBy(permanentId)) {
+                return onStack.getControllerId();
+            }
         }
         UUID lastKnown = ctx.entry().lastKnownPermanentController(permanentId);
         if (lastKnown == null) {

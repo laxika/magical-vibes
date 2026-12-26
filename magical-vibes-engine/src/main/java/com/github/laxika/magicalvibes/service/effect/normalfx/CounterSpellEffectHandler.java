@@ -43,6 +43,11 @@ public class CounterSpellEffectHandler implements NormalEffectHandlerBean {
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         entry.recordStep(StepKind.COUNTER_SPELL, StepOutcome.NONE);
         CounterSpellEffect counter = (CounterSpellEffect) effect;
+        if (counter.spell() instanceof PermanentSubject.ThisWay) {
+            List<UUID> unpaid = subjectResolutionService.permanentIds(gameData, entry, effect, counter.spell());
+            gameData.rulesEvents.together(() -> counterEach(gameData, entry, unpaid, counter.destination()));
+            return;
+        }
         boolean triggeringSpell = counter.spell() instanceof PermanentSubject.TriggeringSpell;
         UUID targetCardId;
         if (triggeringSpell) {
@@ -56,7 +61,7 @@ public class CounterSpellEffectHandler implements NormalEffectHandlerBean {
             Card targeting = entry.getTargetingCard();
             boolean boundToGroup = targeting != null && targeting.hasEffectTargetIndex(effect);
             if (boundToGroup && groupTargets.size() > 1) {
-                counterEachTarget(gameData, entry, groupTargets, counter.destination());
+                counterEach(gameData, entry, groupTargets, counter.destination());
                 return;
             }
             if (targetCardId == null && groupTargets.size() == 1) {
@@ -93,12 +98,12 @@ public class CounterSpellEffectHandler implements NormalEffectHandlerBean {
     }
 
     /**
-     * "Counter up to N target spells": every spell or ability chosen for the effect's target group, each looked up
+     * "Counter up to N target spells", or every one nobody paid for: each of the {@code targetIds}, looked up
      * and countered on its own, so one that left the stack or can't be countered is skipped and the others are still
      * countered (CR 608.2b). Records every countered object in one COUNTER_SPELL outcome.
      */
-    private void counterEachTarget(GameData gameData, StackEntry entry, List<UUID> targetIds,
-                                   CounteredSpellDestination destination) {
+    private void counterEach(GameData gameData, StackEntry entry, List<UUID> targetIds,
+                             CounteredSpellDestination destination) {
         List<UUID> counteredIds = new ArrayList<>();
         List<UUID> controllers = new ArrayList<>();
         List<MovedCard> moved = new ArrayList<>();

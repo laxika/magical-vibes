@@ -191,8 +191,8 @@ import org.springframework.stereotype.Component;
  *   entry's {@code EXILE} step; a card that left can't be exiled, so the cost can't be paid. The resolving spell's own card
  *   ({@code Subjects.sourceObjectCard()}: "exile this spell") is exiled from the stack and keeps resolving
  *   (CR 608.2m); a copy has no card, so it can't pay.</li>
- *   <li>{@link AnyOfCost}: payable while any alternative is ({@link #canPay}); its caller asks and pays one
- *   alternative at a time.</li>
+ *   <li>{@link AnyOfCost}: payable while any alternative is ({@link #canPay}); its caller asks which
+ *   one and pays that.</li>
  *   <li>{@link AllOfCost}: payable while every part is; its caller checks {@link #canPayNow} and pays one part at a
  *   time (CR 601.2h).</li>
  *   <li>{@link SourceControllerDrawsCost}: the source's controller draws (the draw action, its replacements); payable

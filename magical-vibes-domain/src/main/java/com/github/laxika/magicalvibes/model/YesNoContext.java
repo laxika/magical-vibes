@@ -29,10 +29,6 @@ public sealed interface YesNoContext {
     record RevealNextCardForLife(String sourceName) implements YesNoContext {
     }
 
-    /** Whether to repeat the process kept in {@link GameData#forbiddenRitual}. */
-    record SacrificeAgain(String sourceName) implements YesNoContext {
-    }
-
     /** Whether to put the exiled permanent card {@code cardId} onto the battlefield and exile the next one. */
     record PutExiledPermanentOntoBattlefield(UUID cardId, String sourceName) implements YesNoContext {
     }

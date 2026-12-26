@@ -82,9 +82,7 @@ class ErosionTest extends BaseCardTest {
         int lifeBefore = gd.playerLifeTotals.get(player2.getId());
 
         harness.passBothPriorities(); // resolve trigger -> prompt
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description().renderPublic())
-                .isEqualTo("Pay {1}?");
-        harness.handleMayAbilityChosen(player2, true);
+        harness.handleListChoice(player2, "Pay {1}");
 
         harness.assertOnBattlefield(player2, "Oasis");
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore);
@@ -294,6 +292,7 @@ class ErosionTest extends BaseCardTest {
         advanceToUpkeep(player2);
         harness.passBothPriorities();
         harness.addToBattlefield(player2, new PlatinumEmperion());
+        harness.handleListChoice(player2, "Pay 1 life");
         harness.handleMayAbilityChosen(player2, true);
 
         assertDeathReplacementAskedWhileArborStays(arbor);
@@ -389,10 +388,7 @@ class ErosionTest extends BaseCardTest {
 
         advanceToUpkeep(player2);
         harness.passBothPriorities();
-        PendingInteraction.MayAbilityChoice asked;
-        while ((asked = gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)) != null) {
-            harness.handleMayAbilityChosen(player2, asked.description().renderPublic().contains("life"));
-        }
+        harness.handleListChoice(player2, "Pay 1 life");
 
         harness.assertOnBattlefield(player2, "Oasis");
         harness.assertLife(player2, lifeBefore - 1);

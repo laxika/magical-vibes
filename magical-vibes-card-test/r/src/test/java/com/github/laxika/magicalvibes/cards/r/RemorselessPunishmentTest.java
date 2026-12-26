@@ -1,10 +1,10 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.cards.l.LibraryOfLeng;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LilianaVess;
 import com.github.laxika.magicalvibes.cards.t.TajuruPreserver;
-import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -43,7 +43,7 @@ class RemorselessPunishmentTest extends BaseCardTest {
 
         cast();
 
-        harness.handleListChoice(player2, ChoiceContext.TormentPenaltyChoice.discard(2));
+        harness.handleMayAbilityChosen(player2, true);
         harness.handleCardChosen(player2, 0);
         harness.handleCardChosen(player2, 0);
 
@@ -62,9 +62,7 @@ class RemorselessPunishmentTest extends BaseCardTest {
 
         cast();
 
-        harness.handleListChoice(player2, ChoiceContext.TormentPenaltyChoice.sacrifice(
-                "a creature or planeswalker"));
-        harness.handlePermanentChosen(player2, harness.getPermanentId(player2, "Grizzly Bears"));
+        harness.handleMayAbilityChosen(player2, true);
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
         harness.assertOnBattlefield(player2, "Forest");
@@ -81,9 +79,7 @@ class RemorselessPunishmentTest extends BaseCardTest {
 
         cast();
 
-        harness.handleListChoice(player2, ChoiceContext.TormentPenaltyChoice.sacrifice(
-                "a creature or planeswalker"));
-        harness.handlePermanentChosen(player2, harness.getPermanentId(player2, "Liliana Vess"));
+        harness.handleMayAbilityChosen(player2, true);
 
         harness.assertNotOnBattlefield(player2, "Liliana Vess");
         assertThat(gd.getLife(player2.getId())).isEqualTo(15);
@@ -135,13 +131,13 @@ class RemorselessPunishmentTest extends BaseCardTest {
 
         cast();
 
-        harness.handleListChoice(player2, ChoiceContext.TormentPenaltyChoice.discard(2));
+        harness.handleMayAbilityChosen(player2, true);
         harness.handleCardChosen(player2, 0);
         harness.handleCardChosen(player2, 0);
         harness.assertLife(player2, 20);
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(third, fourth);
 
-        harness.handleListChoice(player2, ChoiceContext.TormentPenaltyChoice.discard(2));
+        harness.handleMayAbilityChosen(player2, true);
         harness.handleCardChosen(player2, 0);
         harness.handleCardChosen(player2, 0);
 
@@ -162,7 +158,7 @@ class RemorselessPunishmentTest extends BaseCardTest {
 
         cast();
 
-        harness.handleListChoice(player2, ChoiceContext.TormentPenaltyChoice.discard(2));
+        harness.handleMayAbilityChosen(player2, true);
         harness.handleCardChosen(player2, 0);
         harness.handleCardChosen(player2, 0);
 
@@ -184,11 +180,9 @@ class RemorselessPunishmentTest extends BaseCardTest {
 
         cast();
 
-        harness.handleListChoice(player2, ChoiceContext.TormentPenaltyChoice.sacrifice(
-                "a creature or planeswalker"));
-        harness.handlePermanentChosen(player2, harness.getPermanentId(player2, "Grizzly Bears"));
+        harness.handleListChoice(player2, "Sacrifice a creature or planeswalker");
         harness.assertLife(player2, 20);
-        harness.handleListChoice(player2, ChoiceContext.TormentPenaltyChoice.discard(2));
+        harness.handleMayAbilityChosen(player2, true);
         harness.handleCardChosen(player2, 0);
         harness.handleCardChosen(player2, 0);
 
@@ -220,5 +214,26 @@ class RemorselessPunishmentTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castAndResolveSorcery(player1, 0, player2.getId());
+    }
+
+    @Test
+    @CardUsed({RemorselessPunishment.class, Forest.class, GrizzlyBears.class, LibraryOfLeng.class})
+    @DisplayName("Library of Leng doesn't replace the discard, which is a cost (CR 118.12a)")
+    void discardIsACostForLibraryOfLeng() {
+        Forest first = new Forest();
+        Forest second = new Forest();
+        harness.addToBattlefield(player2, new LibraryOfLeng());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.setLife(player2, 20);
+        harness.setHand(player2, List.of(first, second));
+
+        cast();
+
+        harness.handleListChoice(player2, "Discard two cards");
+        harness.handleCardChosen(player2, 0);
+        harness.handleCardChosen(player2, 0);
+
+        assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(first, second);
+        harness.assertLife(player2, 20);
     }
 }

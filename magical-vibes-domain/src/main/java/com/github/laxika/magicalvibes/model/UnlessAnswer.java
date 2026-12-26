@@ -14,8 +14,8 @@ import java.util.UUID;
  * @param remainingPayers the players still to be asked, the one being asked first
  * @param paidPlayerIds   the players who chose to pay, in the order they were asked (CR 118.12: the choice, not what
  *                        happened); the branch for those who didn't reads them ({@code UnlessPaysEffect.eachUnless})
- * @param alternative     the any-of ransom's alternative the first remaining player is asked, by its place in Oracle
- *                        order (every earlier one declined or unpayable)
+ * @param alternatives    the any-of ransom's alternatives the first remaining player is asked to choose from, each by its
+ *                        place in Oracle order, the one they chose first once they did; empty before they are asked
  * @param payingPlayerId  the player paying the parts of an all-of ransom still to pay, or {@code null}
  * @param partsToPay      the parts of an all-of ransom still to pay once the part being paid (which asked) is done
  * @param choices         for a ransom paid together once everyone answered ({@code UnlessPaysEffect.payingTogether()}),
@@ -26,7 +26,8 @@ import java.util.UUID;
  *                        are then that object's
  * @param unpaidObjectIds for "for each [object] … unless", the objects already asked about that nobody paid for
  */
-public record UnlessAnswer(int effectIndex, List<UUID> remainingPayers, List<UUID> paidPlayerIds, int alternative,
+public record UnlessAnswer(int effectIndex, List<UUID> remainingPayers, List<UUID> paidPlayerIds,
+                           List<Integer> alternatives,
                            UUID payingPlayerId, List<CostEffect> partsToPay, List<Choice> choices,
                            List<UUID> remainingObjects, List<UUID> unpaidObjectIds) {
 
@@ -62,6 +63,7 @@ public record UnlessAnswer(int effectIndex, List<UUID> remainingPayers, List<UUI
 
     public UnlessAnswer {
         remainingPayers = List.copyOf(remainingPayers);
+        alternatives = List.copyOf(alternatives);
         paidPlayerIds = List.copyOf(paidPlayerIds);
         partsToPay = List.copyOf(partsToPay);
         choices = List.copyOf(choices);
@@ -69,15 +71,16 @@ public record UnlessAnswer(int effectIndex, List<UUID> remainingPayers, List<UUI
         unpaidObjectIds = List.copyOf(unpaidObjectIds);
     }
 
-    public UnlessAnswer(int effectIndex, List<UUID> remainingPayers, List<UUID> paidPlayerIds, int alternative,
+    public UnlessAnswer(int effectIndex, List<UUID> remainingPayers, List<UUID> paidPlayerIds,
+                           List<Integer> alternatives,
                         UUID payingPlayerId, List<CostEffect> partsToPay, List<Choice> choices) {
-        this(effectIndex, remainingPayers, paidPlayerIds, alternative, payingPlayerId, partsToPay, choices, List.of(),
+        this(effectIndex, remainingPayers, paidPlayerIds, alternatives, payingPlayerId, partsToPay, choices, List.of(),
                 List.of());
     }
 
     /** The state before anyone was asked: {@code payers} to ask, in APNAP order. */
     public static UnlessAnswer asking(int effectIndex, List<UUID> payers) {
-        return new UnlessAnswer(effectIndex, payers, List.of(), 0, null, List.of(), List.of());
+        return new UnlessAnswer(effectIndex, payers, List.of(), List.of(), null, List.of(), List.of());
     }
 
     /**
@@ -85,7 +88,7 @@ public record UnlessAnswer(int effectIndex, List<UUID> remainingPayers, List<UUI
      * first one's {@code payers} to ask, in APNAP order.
      */
     public static UnlessAnswer askingAbout(int effectIndex, List<UUID> objects, List<UUID> payers) {
-        return new UnlessAnswer(effectIndex, payers, List.of(), 0, null, List.of(), List.of(), objects, List.of());
+        return new UnlessAnswer(effectIndex, payers, List.of(), List.of(), null, List.of(), List.of(), objects, List.of());
     }
 
     /** The object being asked about ("for each [object] … unless"), or {@code null}. */
@@ -105,7 +108,7 @@ public record UnlessAnswer(int effectIndex, List<UUID> remainingPayers, List<UUI
             unpaid.add(currentObject());
         }
         List<UUID> rest = remainingObjects.isEmpty() ? List.of() : remainingObjects.subList(1, remainingObjects.size());
-        return new UnlessAnswer(effectIndex, payers, List.of(), 0, null, List.of(), choices, rest, unpaid);
+        return new UnlessAnswer(effectIndex, payers, List.of(), List.of(), null, List.of(), choices, rest, unpaid);
     }
 
     /** Whether a player chose to pay ("if a player does", CR 118.12). */
@@ -131,19 +134,34 @@ public record UnlessAnswer(int effectIndex, List<UUID> remainingPayers, List<UUI
     public UnlessAnswer answered(boolean paid) {
         return new UnlessAnswer(effectIndex, remainingPayers.isEmpty() ? List.of()
                 : remainingPayers.subList(1, remainingPayers.size()), paid ? withPaid(currentPayer()) : paidPlayerIds,
-                0, payingPlayerId, partsToPay,
-                choices, remainingObjects, unpaidObjectIds);
+                List.of(), payingPlayerId, partsToPay, choices, remainingObjects, unpaidObjectIds);
     }
 
-    /** The first remaining player is asked the any-of ransom's {@code next} alternative. */
-    public UnlessAnswer askingAlternative(int next) {
-        return new UnlessAnswer(effectIndex, remainingPayers, paidPlayerIds, next, payingPlayerId, partsToPay, choices,
+    /** The first remaining player is asked which of the any-of ransom's {@code payable} alternatives they pay. */
+    public UnlessAnswer offering(List<Integer> payable) {
+        return new UnlessAnswer(effectIndex, remainingPayers, paidPlayerIds, payable, payingPlayerId, partsToPay, choices,
                 remainingObjects, unpaidObjectIds);
+    }
+
+    /** The first remaining player chose to pay {@code alternative}, one of those they were offered: it comes first. */
+    public UnlessAnswer choosing(int alternative) {
+        List<Integer> next = new java.util.ArrayList<>(alternatives);
+        next.remove(Integer.valueOf(alternative));
+        next.addFirst(alternative);
+        return offering(next);
+    }
+
+    /**
+     * The first remaining player couldn't pay the alternative they chose (CR 118.3): they are asked for the others
+     * they were offered, or, with none left, didn't pay.
+     */
+    public UnlessAnswer withoutChosenAlternative() {
+        return alternatives.size() > 1 ? offering(alternatives.subList(1, alternatives.size())) : answered(false);
     }
 
     /** {@code payerId} still has {@code parts} of an all-of ransom to pay ({@code List.of()} once paid). */
     public UnlessAnswer paying(UUID payerId, List<CostEffect> parts) {
-        return new UnlessAnswer(effectIndex, remainingPayers, paidPlayerIds, alternative,
+        return new UnlessAnswer(effectIndex, remainingPayers, paidPlayerIds, alternatives,
                 parts.isEmpty() ? null : payerId, parts, choices, remainingObjects, unpaidObjectIds);
     }
 
@@ -154,7 +172,7 @@ public record UnlessAnswer(int effectIndex, List<UUID> remainingPayers, List<UUI
     public UnlessAnswer withChoice(UUID payerId, List<UUID> objectIds) {
         List<Choice> next = new java.util.ArrayList<>(choices);
         next.add(new Choice(payerId, objectIds, currentObject()));
-        return new UnlessAnswer(effectIndex, remainingPayers, withPaid(payerId), alternative, payingPlayerId, partsToPay,
+        return new UnlessAnswer(effectIndex, remainingPayers, withPaid(payerId), alternatives, payingPlayerId, partsToPay,
                 next, remainingObjects, unpaidObjectIds);
     }
 }

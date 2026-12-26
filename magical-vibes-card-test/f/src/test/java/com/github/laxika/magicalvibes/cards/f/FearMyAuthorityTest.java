@@ -43,8 +43,8 @@ class FearMyAuthorityTest extends BaseCardTest {
 
         resolveUpkeep();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
+        harness.handleListChoice(player1, "Discard a card");
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
         harness.handleCardChosen(player1, 0);
 
@@ -54,7 +54,7 @@ class FearMyAuthorityTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Declining the discard offers the 3 life payment, which keeps the scheme")
+    @DisplayName("With a card to discard, paying 3 life instead keeps the scheme")
     void controllerMayPayLifeToKeepScheme() {
         Permanent scheme = addScheme();
         harness.setHand(player1, List.of(new Shock()));
@@ -62,9 +62,7 @@ class FearMyAuthorityTest extends BaseCardTest {
 
         resolveUpkeep();
 
-        harness.handleMayAbilityChosen(player1, false);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, "Pay 3 life");
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(scheme);
         assertThat(gd.getLife(player1.getId())).isEqualTo(17);
@@ -80,8 +78,7 @@ class FearMyAuthorityTest extends BaseCardTest {
 
         resolveUpkeep();
 
-        harness.handleMayAbilityChosen(player1, false);
-        harness.handleMayAbilityChosen(player1, false);
+        payUnlessAlternative(player1, null);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(scheme);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(card);
@@ -152,7 +149,7 @@ class FearMyAuthorityTest extends BaseCardTest {
 
         resolveUpkeep();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
     }
 
     @Test
@@ -173,7 +170,7 @@ class FearMyAuthorityTest extends BaseCardTest {
         harness.setLife(player1, 20);
 
         resolveUpkeep();
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, "Discard a card");
         harness.handleCardChosen(player1, 0);
 
         assertThat(gd.faceDownCommandZoneCards).doesNotContain(scheme.getId());

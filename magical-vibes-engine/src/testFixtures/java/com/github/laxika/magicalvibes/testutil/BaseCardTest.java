@@ -202,6 +202,15 @@ public abstract class BaseCardTest {
     }
 
     protected void payUnlessAlternative(Player payer, String action) {
+        PendingInteraction.ColorChoice list = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        if (list != null && payer.getId().equals(list.playerId())
+                && list.context() instanceof ChoiceContext.RansomChoice) {
+            List<String> labels = harness.optionLabels(payer);
+            harness.handleListChoice(payer, action == null ? labels.getLast() : labels.stream()
+                    .filter(label -> label.startsWith(action)).findFirst()
+                    .orElseThrow(() -> new IllegalStateException(payer.getUsername() + " wasn't asked to " + action)));
+            return;
+        }
         PendingInteraction.MayAbilityChoice asked;
         while ((asked = gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)) != null
                 && payer.getId().equals(asked.playerId())) {

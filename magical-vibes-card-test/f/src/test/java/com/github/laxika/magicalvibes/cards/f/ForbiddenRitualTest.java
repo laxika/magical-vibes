@@ -1,10 +1,10 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.cards.l.LibraryOfLeng;
 import com.github.laxika.magicalvibes.cards.g.GravebaneZombie;
 import com.github.laxika.magicalvibes.cards.g.GriffinCanyon;
 import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
 import com.github.laxika.magicalvibes.cards.p.Python;
-import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -63,8 +63,7 @@ class ForbiddenRitualTest extends BaseCardTest {
         UUID canyonId = harness.addToBattlefieldAndReturn(player2, new GriffinCanyon()).getId();
         castAt(player2.getId());
 
-        harness.handleListChoice(player2, ChoiceContext.ForbiddenRitualPenaltyChoice.SACRIFICE);
-        harness.handlePermanentChosen(player2, canyonId);
+        harness.handleMayAbilityChosen(player2, true);
 
         harness.assertLife(player2, 20);
         harness.assertNotOnBattlefield(player2, "Griffin Canyon");
@@ -79,7 +78,7 @@ class ForbiddenRitualTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Python());
         castAt(player2.getId());
 
-        harness.handleListChoice(player2, ChoiceContext.ForbiddenRitualPenaltyChoice.DISCARD);
+        harness.handleMayAbilityChosen(player2, true);
         harness.handleCardChosen(player2, 0);
 
         harness.assertLife(player2, 20);
@@ -113,8 +112,8 @@ class ForbiddenRitualTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Python());
         castAt(player2.getId());
 
-        harness.handlePermanentChosen(player1, first);
-        harness.handleListChoice(player2, ChoiceContext.ForbiddenRitualPenaltyChoice.DISCARD);
+        harness.handleMultiplePermanentsChosen(player1, List.of(first));
+        harness.handleMayAbilityChosen(player2, true);
         harness.handleCardChosen(player2, 0);
         harness.handleMayAbilityChosen(player1, true);
 
@@ -132,7 +131,7 @@ class ForbiddenRitualTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Python());
         castAt(player2.getId());
 
-        harness.handlePermanentChosen(player1, first);
+        harness.handleMultiplePermanentsChosen(player1, List.of(first));
         harness.assertLife(player2, 18);
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
 
@@ -151,7 +150,7 @@ class ForbiddenRitualTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Python());
         castAt(player2.getId());
 
-        harness.handlePermanentChosen(player1, first);
+        harness.handleMultiplePermanentsChosen(player1, List.of(first));
         harness.assertLife(player2, 18);
 
         harness.handleMayAbilityChosen(player1, false);
@@ -199,8 +198,7 @@ class ForbiddenRitualTest extends BaseCardTest {
         UUID tokenId = harness.addToBattlefieldAndReturn(player2, token).getId();
         castAt(player2.getId());
 
-        harness.handleListChoice(player2, ChoiceContext.ForbiddenRitualPenaltyChoice.SACRIFICE);
-        harness.handlePermanentChosen(player2, tokenId);
+        harness.handleMayAbilityChosen(player2, true);
 
         harness.assertLife(player2, 20);
         harness.assertNotOnBattlefield(player2, "Python");
@@ -232,11 +230,10 @@ class ForbiddenRitualTest extends BaseCardTest {
         UUID land = harness.addToBattlefieldAndReturn(player2, new GriffinCanyon()).getId();
         castAt(player2.getId());
 
-        harness.handlePermanentChosen(player1, first);
-        harness.handleListChoice(player2, ChoiceContext.ForbiddenRitualPenaltyChoice.SACRIFICE);
-        harness.handlePermanentChosen(player2, land);
+        harness.handleMultiplePermanentsChosen(player1, List.of(first));
+        harness.handleListChoice(player2, "Sacrifice a permanent");
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleListChoice(player2, ChoiceContext.ForbiddenRitualPenaltyChoice.DISCARD);
+        harness.handleMayAbilityChosen(player2, true);
         harness.handleCardChosen(player2, 0);
 
         harness.assertLife(player2, 20);
@@ -258,8 +255,8 @@ class ForbiddenRitualTest extends BaseCardTest {
         Permanent zombie = harness.addToBattlefieldAndReturn(player1, new GravebaneZombie());
         castAt(player2.getId());
 
-        harness.handlePermanentChosen(player1, first);
-        harness.handleListChoice(player2, "Lose 2 life");
+        harness.handleMultiplePermanentsChosen(player1, List.of(first));
+        harness.handleMayAbilityChosen(player2, false);
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
@@ -271,10 +268,27 @@ class ForbiddenRitualTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId()).getFirst().getId()).isEqualTo(zombie.getCard().getId());
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(zombie);
-        harness.handleListChoice(player2, "Lose 2 life");
+        harness.handleMayAbilityChosen(player2, false);
 
         harness.assertLife(player2, 16);
         harness.assertInGraveyard(player1, "Forbidden Ritual");
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @CardUsed({ForbiddenRitual.class, Python.class, GriffinCanyon.class, LibraryOfLeng.class})
+    @DisplayName("Library of Leng doesn't replace the discard, which is a cost (CR 118.12a)")
+    void discardIsACostForLibraryOfLeng() {
+        harness.addToBattlefield(player2, new LibraryOfLeng());
+        harness.setHand(player2, List.of(new GriffinCanyon()));
+        harness.addToBattlefield(player1, new Python());
+        castAt(player2.getId());
+
+        harness.handleListChoice(player2, "Discard a card");
+        harness.handleCardChosen(player2, 0);
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        harness.assertInGraveyard(player2, "Griffin Canyon");
+        harness.assertLife(player2, 20);
     }
 }

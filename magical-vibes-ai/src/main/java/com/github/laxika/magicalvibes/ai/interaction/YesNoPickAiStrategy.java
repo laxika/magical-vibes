@@ -30,7 +30,6 @@ class YesNoPickAiStrategy implements AiInteractionStrategy<PendingInteraction.Ye
             case YesNoContext.PileToHand ignored -> true;
             case YesNoContext.PutExiledPermanentOntoBattlefield ignored -> true;
             case YesNoContext.RevealNextCardForLife ignored -> false;
-            case YesNoContext.SacrificeAgain ignored -> false;
             case YesNoContext.PayLifeToLookAtMore ignored -> false;
         };
         ctx.gameActions().answerInteraction(new InteractionAnswer.MayAbilityChosen(accepted));

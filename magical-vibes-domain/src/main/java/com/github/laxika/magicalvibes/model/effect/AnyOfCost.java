@@ -11,8 +11,8 @@ import java.util.Objects;
 /**
  * A cost paid by doing one of several things ("Ward—Discard a card or pay {2}"): the payer chooses one alternative and
  * pays it (CR 118.12a). An alternative they couldn't pay in full can't be chosen (CR 118.3, 608.2d), so the cost can be
- * paid while any alternative can. Asked as a resolution-time ransom, each alternative the payer can pay is one yes or
- * no question, in the order the text lists them; declining every one is not paying.
+ * paid while any alternative can. Asked as a resolution-time ransom, the alternatives the payer could pay are one
+ * list, in the order the text names them, with not paying last; a single one is a yes/no question.
  *
  * <p>As an additional cost to cast a spell ("As an additional cost to cast this spell, [A] or [B]", CR 118.8,
  * {@code Card.addCastingCost}), the caster announces which alternative they pay (CR 601.2b), that alternative is part of

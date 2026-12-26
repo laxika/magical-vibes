@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.w.WintersChill;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SourceControllerDrawsCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -56,6 +57,13 @@ class TargetPolarityClassifierTest {
                     .payingTogether();
 
             assertThat(classifier.classify(null, bounce, UUID.randomUUID())).isEqualTo(TargetPolarity.HARMFUL_REMOVAL);
+        }
+
+        @Test
+        @DisplayName("Winter's Chill, whose {1} payment prevents the damage of the creature instead, is removal")
+        void destroyedAtEndOfCombatUnlessPaidIsRemoval() {
+            assertThat(classifier.classifyCard(null, new WintersChill(), UUID.randomUUID()))
+                    .isEqualTo(TargetPolarity.HARMFUL_REMOVAL);
         }
     }
 }

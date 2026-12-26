@@ -19,7 +19,7 @@ import java.util.UUID;
  */
 public sealed interface PermanentSubject permits PermanentSubject.Source, PermanentSubject.Target, PermanentSubject.AllTargets,
         PermanentSubject.Attached, PermanentSubject.AttachedOrSource, PermanentSubject.AttachedAtTrigger, PermanentSubject.Triggering, PermanentSubject.TriggeringAll, PermanentSubject.TriggeringOrSource, PermanentSubject.TriggeringCard,
-        PermanentSubject.TargetSpell, PermanentSubject.TargetAbilitySource, PermanentSubject.TriggeringSpell, PermanentSubject.Returned,
+        PermanentSubject.TargetSpell, PermanentSubject.TargetAbilitySource, PermanentSubject.TriggeringSpell, PermanentSubject.SpellsAndAbilities, PermanentSubject.Returned,
         PermanentSubject.ReturnedThisResolution, PermanentSubject.ReturnedThisResolutionOrSource,
         PermanentSubject.ExiledThisResolution, PermanentSubject.Granter,
         PermanentSubject.Named, PermanentSubject.ControlledBy, PermanentSubject.OwnedBy, PermanentSubject.AttachmentsOf, PermanentSubject.BlockersOf, PermanentSubject.BlockedBy, PermanentSubject.AttachedTo,
@@ -266,6 +266,28 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
 
         @Override
         public boolean needsStackEntry() {
+            return true;
+        }
+    }
+
+    /**
+     * "Each spell and ability your opponents control": the spells and abilities on the stack {@code controllers} control
+     * as the effect is applied, the resolving one left out. They are no permanents, so it names none on the
+     * battlefield; the objects {@link UnlessPaysEffect#forEach} asks about.
+     */
+    record SpellsAndAbilities(PlayerSubject controllers) implements PermanentSubject {
+
+        public SpellsAndAbilities {
+            Objects.requireNonNull(controllers, "controllers");
+        }
+
+        @Override
+        public boolean needsStackEntry() {
+            return true;
+        }
+
+        @Override
+        public boolean isSet() {
             return true;
         }
     }

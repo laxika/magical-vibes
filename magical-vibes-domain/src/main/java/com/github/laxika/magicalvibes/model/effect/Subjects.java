@@ -240,6 +240,14 @@ public final class Subjects {
         return new PermanentSubject.TargetAbilitySource(filter);
     }
 
+    /**
+     * "Each spell and ability {@code controllers} control", for {@link UnlessPaysEffect#forEach}: those on the stack as
+     * the effect is applied, not the resolving one.
+     */
+    public static PermanentSubject spellsAndAbilitiesControlledBy(PlayerSubject controllers) {
+        return new PermanentSubject.SpellsAndAbilities(controllers);
+    }
+
     /** "That spell or ability", for {@link #controllerOf}: the spell or ability the trigger event was about. */
     public static PermanentSubject triggeringSpell() {
         return TRIGGERING_SPELL;

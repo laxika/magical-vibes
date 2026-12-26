@@ -312,18 +312,19 @@ public class InteractionPromptProjectionRegistry {
      */
     private InteractionPromptMessage projectMayAbilityChoice(
             GameData gameData, PendingInteraction.MayAbilityChoice interaction, UUID recipientId) {
-        boolean canPay = true;
-        if (interaction.manaCost() != null) {
-            ManaCost cost = new ManaCost(interaction.manaCost());
-            ManaPool pool = gameData.playerManaPools.get(interaction.playerId());
-            ManaPaidFor paidFor = gameData.pendingMayAbilities.isEmpty() ? new ManaPaidFor.ResolutionCost()
-                    : MayAbilityHandlerService.paidFor(gameData, interaction.playerId(),
-                    gameData.pendingMayAbilities.getFirst());
-            canPay = MayAbilityHandlerService.mayCostPayable(cost, pool, ManaSpendRules.contextFor(manaSpendRules,
-                    gameData, interaction.playerId(), pool, paidFor));
-        }
+        boolean canPay = interaction.manaCost() == null || manaInPool(gameData, interaction.playerId(),
+                interaction.manaCost(), gameData.pendingMayAbilities.isEmpty() ? new ManaPaidFor.ResolutionCost()
+                        : MayAbilityHandlerService.paidFor(gameData, interaction.playerId(),
+                        gameData.pendingMayAbilities.getFirst()));
         return InteractionPromptMessage.acceptDecline(
                 interaction.description().renderFor(recipientId), canPay, interaction.manaCost());
+    }
+
+    /** Whether {@code playerId}'s mana pool can pay {@code manaCost} now, for {@code paidFor}. */
+    private boolean manaInPool(GameData gameData, UUID playerId, String manaCost, ManaPaidFor paidFor) {
+        ManaPool pool = gameData.playerManaPools.get(playerId);
+        return MayAbilityHandlerService.mayCostPayable(new ManaCost(manaCost), pool,
+                ManaSpendRules.contextFor(manaSpendRules, gameData, playerId, pool, paidFor));
     }
 
     private InteractionPromptMessage projectSearchLibraryAndOrGraveyardChoice(
@@ -453,7 +454,8 @@ public class InteractionPromptProjectionRegistry {
      * The choice as {@code recipientId} reads it: the prompt and each option label rendered for that player, so a
      * face-down object is named only to a recipient who may look at it (CR 708.5, 708.6). The labels come from
      * {@link ChoiceOption#labelsFor}, the same rendering {@code GameService} maps the recipient's answer back with;
-     * card names that can't be chosen are left out after rendering, so the labels shown stay those it maps.
+     * card names that can't be chosen are left out after rendering, so the labels shown stay those it maps. A way to pay
+     * mana the player's pool can't pay yet is greyed out, as a "you may pay" question's "yes" is.
      */
     private InteractionPromptMessage projectColorChoice(
             GameData gameData, PendingInteraction.ColorChoice interaction, UUID recipientId) {
@@ -471,11 +473,19 @@ public class InteractionPromptProjectionRegistry {
                 disabled.add(labels.get(i));
             }
         }
-        return InteractionPromptMessage.listPick(
+        if (interaction.context() instanceof ChoiceContext.RansomChoice ransom) {
+            ransom.alternatives().stream()
+                    .filter(way -> way.question().manaCost() != null && !manaInPool(gameData, interaction.playerId(),
+                            way.question().manaCost(), new ManaPaidFor.ResolutionCost()))
+                    .forEach(way -> disabled.add(labels.get(keys.indexOf(way.key()))));
+        }
+        InteractionPromptMessage prompt = InteractionPromptMessage.listPick(
                 options,
                 interaction.prompt().renderFor(recipientId),
                 isCardNameChoice(interaction.context()),
                 disabled);
+        return interaction.context() instanceof ChoiceContext.RansomChoice ransom && ransom.asksForMana()
+                ? prompt.payingMana() : prompt;
     }
 
     private InteractionPromptMessage projectRevealedHandChoice(

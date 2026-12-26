@@ -492,8 +492,7 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
         advanceToUpkeep(player1);
         resolveAllTriggers();
 
-        harness.handleMayAbilityChosen(player1, false);
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, "Pay 3 life");
 
         assertMasteryAsked(player1);
         harness.assertLife(player1, 20);

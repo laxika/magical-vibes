@@ -1,9 +1,14 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardsCost;
+import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfLibraryCost;
 import com.github.laxika.magicalvibes.model.effect.FlipCoinsCost;
@@ -61,6 +66,7 @@ import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.WaterbendCost;
+import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
@@ -72,11 +78,13 @@ import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
+import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -94,8 +102,9 @@ import org.springframework.stereotype.Component;
  * once each turn" (CR 603.2h): once its action was taken this turn, the payment can't be made again, and a paid answer
  * takes it.
  *
- * <p>An any-of ransom ("discard a card or pay {2}") is asked one alternative at a time, in its order, skipping those
- * the payer couldn't pay; declining one asks the next, and declining every one is not paying. An all-of ransom ("pay
+ * <p>An any-of ransom ("discard a card or pay {2}") a payer could pay in more than one way is one question with a list
+ * ({@link ChoiceContext.RansomChoice}): each alternative they could pay and not paying, named by what it brings; with
+ * one way left to pay it is that way's yes/no question. An all-of ransom ("pay
  * {1} and discard a card") is one question; accepted, it is paid only when every part can be paid from what the payer
  * has (CR 601.2h, 118.3), the mana first, then the other parts in Oracle order, a part that asks finishing before the
  * next is paid ({@link UnlessAnswer#partsToPay}).
@@ -141,30 +150,33 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final ResolutionCostPaymentService costPayment;
+    private final InteractionHandlerRegistry interactionHandlerRegistry;
 
     @Autowired
     public UnlessPaysEffectHandler(SubjectResolutionService subjectResolutionService,
                                    AmountEvaluationService amountEvaluationService,
                                    GameQueryService gameQueryService, GameLogService gameLogService,
-                                   ResolutionCostPaymentService costPayment) {
+                                   ResolutionCostPaymentService costPayment,
+                                   InteractionHandlerRegistry interactionHandlerRegistry) {
         this.subjectResolutionService = subjectResolutionService;
         this.amountEvaluationService = amountEvaluationService;
         this.gameQueryService = gameQueryService;
         this.gameLogService = gameLogService;
         this.costPayment = costPayment;
+        this.interactionHandlerRegistry = interactionHandlerRegistry;
     }
 
     /**
      * A handler outside a Spring context, paying through a {@link ResolutionCostPaymentService} of its own, which pays
      * the costs that have a handler through {@code costHandlerRegistry}: that one counts only the mana in the payer's
-     * pool, as it has no mana abilities to look at.
+     * pool, as it has no mana abilities to look at. It asks no list question.
      */
     public UnlessPaysEffectHandler(SubjectResolutionService subjectResolutionService,
                                    AmountEvaluationService amountEvaluationService,
                                    GameQueryService gameQueryService, GameLogService gameLogService,
                                    LifeSupport lifeSupport, CostHandlerRegistry costHandlerRegistry) {
         this(subjectResolutionService, amountEvaluationService, gameQueryService, gameLogService,
-                new ResolutionCostPaymentService(gameQueryService, lifeSupport, costHandlerRegistry));
+                new ResolutionCostPaymentService(gameQueryService, lifeSupport, costHandlerRegistry), null);
     }
 
     /**
@@ -264,7 +276,7 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
 
     /**
      * Asks the first remaining payer of {@code effect}, the payer list {@link #nextStep} prepared (APNAP order, every
-     * payer who has no way at all to pay left out).
+     * payer who has no way at all to pay left out): yes or no to the one way they could pay, or which of several.
      */
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
@@ -279,9 +291,7 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
         }
         UUID payerId = state.currentPayer();
         List<Ransom> alternatives = alternatives(gameData, entry, unless, payerId, state.currentObject());
-        int asked = Math.min(state.alternative(), alternatives.size() - 1);
-        Ransom ransom = alternatives.get(asked);
-        if (ransom.cost() instanceof PayXManaCost xCost) {
+        if (alternatives.getFirst().cost() instanceof PayXManaCost xCost) {
             // The X is chosen while paying (CR 107.3f): one number, 0 not paying; mana abilities may be activated
             // meanwhile (CR 605.3a). The answer resumes this resolution, which reads it in nextStep.
             GameText.ObjectRef source = FaceDownVisibility.ref(gameData, entry);
@@ -290,18 +300,69 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
                     .text(". Choose X (0 = don't pay).").build(), GameText.of(source));
             return;
         }
-        StackEntry spell = spellAskedAbout(gameData, entry, unless);
         UUID object = state.currentObject();
-        GameText prompt = unless.prompt() != null && alternatives.size() == 1 ? GameText.plain(unless.prompt())
-                : GameText.builder().text(ransom.action()).append(suffix(gameData, entry, unless, spell))
-                .append(objectSuffix(gameData, entry, unless, object)).text("?").build();
-        gameData.resolvingMayEffectFromStack = true;
-        gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
-                entry.getCard(), payerId, List.of(unless), prompt,
-                object != null ? object : spell == null ? entry.getTargetId() : spell.getTargetableId(),
-                ransom.manaCost(),
-                entry.getSourcePermanentId(), 0, ransom.life(), null, null, null,
-                entry.getSourcePermanentSnapshot(), entry.getControllerId()));
+        StackEntry spell = spellAskedAbout(gameData, entry, unless, object);
+        GameText about = GameText.builder().append(suffix(gameData, entry, unless, spell))
+                .append(spell != null ? GameText.empty() : objectSuffix(gameData, entry, unless,
+                        object != null ? object : entry.getBoundTargetId())).build();
+        UUID aboutId = object != null ? object : spell == null ? entry.getTargetId() : spell.getTargetableId();
+        List<ChoiceContext.RansomChoice.Alternative> offered = new ArrayList<>();
+        for (int place : state.alternatives()) {
+            Ransom ransom = alternatives.get(place);
+            GameText prompt = unless.prompt() != null && alternatives.size() == 1 ? GameText.plain(unless.prompt())
+                    : GameText.builder().text(ransom.action()).append(about).text("?").build();
+            offered.add(new ChoiceContext.RansomChoice.Alternative(place, ransom.cost(), new PendingMayAbility(
+                    entry.getCard(), payerId, List.of(unless), prompt, aboutId, ransom.manaCost(),
+                    entry.getSourcePermanentId(), 0, ransom.life(), null, null, null,
+                    entry.getSourcePermanentSnapshot(), entry.getControllerId())));
+        }
+        if (offered.size() == 1) {
+            gameData.resolvingMayEffectFromStack = true;
+            gameData.pendingMayAbilities.addFirst(offered.getFirst().question());
+            return;
+        }
+        ChoiceContext.RansomChoice choice = new ChoiceContext.RansomChoice(offered);
+        List<ChoiceOption> options = new ArrayList<>();
+        offered.forEach(way -> options.add(new ChoiceOption(way.key(),
+                GameText.plain(alternatives.get(way.place()).action()))));
+        options.add(new ChoiceOption(ChoiceContext.RansomChoice.DECLINE,
+                notPayingLabel(gameData, entry, unless, payerId, spell)));
+        gameData.rerunCurrentEffectAfterInteraction = true;
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(payerId, null, null, choice,
+                options, GameText.builder().ref(FaceDownVisibility.ref(gameData, entry)).text(": choose what to do")
+                .append(about).text(".").build()));
+    }
+
+    /**
+     * Not paying an any-of ransom, named by what it brings the payer ("Lose 3 life"), so the list reads as the choice
+     * it is; "Don't pay" where nothing happens to them or their spell, or what does has no short name.
+     */
+    private GameText notPayingLabel(GameData gameData, StackEntry entry, UnlessPaysEffect unless, UUID payerId,
+                                    StackEntry spell) {
+        if (unless.counters() && spell != null) {
+            return GameText.builder().text("Let ").ref(FaceDownVisibility.ref(gameData, spell))
+                    .text(" be countered").build();
+        }
+        return switch (unless.ifNotPaid()) {
+            case LoseLifeEffect lose when happensTo(gameData, entry, unless, lose.player(), payerId) ->
+                    GameText.plain("Lose " + amountEvaluationService.evaluate(gameData, lose.amount(),
+                            amountContext(gameData, entry)) + " life");
+            case DealDamageEffect damage when happensTo(gameData, entry, unless, damage.players(), payerId) ->
+                    GameText.plain("Be dealt " + amountEvaluationService.evaluate(gameData, damage.damage(),
+                            amountContext(gameData, entry)) + " damage");
+            case SacrificeSelfEffect self when self.subject() instanceof PermanentSubject.Source ->
+                    GameText.builder().text("Sacrifice ").ref(FaceDownVisibility.ref(gameData, entry)).build();
+            case DrawCardEffect draw when draw.amount() instanceof Fixed(int cards)
+                    && !payerId.equals(entry.getControllerId()) && draw.player() instanceof PlayerSubject.You ->
+                    GameText.plain("Have " + gameData.playerIdToName.get(entry.getControllerId()) + " draw "
+                            + (cards == 1 ? "a card" : cards + " cards"));
+            case null, default -> GameText.plain("Don't pay");
+        };
+    }
+
+    private boolean happensTo(GameData gameData, StackEntry entry, UnlessPaysEffect unless, PlayerSubject players,
+                              UUID payerId) {
+        return players != null && subjectResolutionService.players(gameData, entry, unless, players).contains(payerId);
     }
 
     /**
@@ -354,12 +415,12 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
         while (true) {
             while (state.currentPayer() != null) {
                 UUID head = state.currentPayer();
-                int payable = actionTaken || !gameData.playerIds.contains(head) ? -1
-                        : firstPayable(gameData, entry, head,
+                List<Integer> payable = actionTaken || !gameData.playerIds.contains(head) ? List.of()
+                        : payable(gameData, entry, head,
                         alternatives(gameData, entry, unless, head, state.currentObject()),
-                        state.alternative(), unless.paidTogether() ? state.choices() : List.of());
-                if (payable >= 0) {
-                    state = state.askingAlternative(payable);
+                        state.alternatives(), unless.paidTogether() ? state.choices() : List.of());
+                if (!payable.isEmpty()) {
+                    state = state.offering(payable);
                     break;
                 }
                 state = state.answered(false);
@@ -513,7 +574,8 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
 
     /**
      * Whether the object asked about left before its turn came: a permanent no longer on the battlefield that no earlier
-     * step of the resolution removed (one that did is asked about as it last existed), a card no longer where the
+     * step of the resolution removed (one that did is asked about as it last existed), a spell or ability no longer on
+     * the stack, a card no longer where the
      * subject found it (CR 400.7); nothing is done to it (CR 608.2h).
      */
     private boolean objectGone(GameData gameData, StackEntry entry, UnlessPaysEffect unless, UUID objectId) {
@@ -522,6 +584,7 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
                     .noneMatch(located -> located.card().getId().equals(objectId));
         }
         return gameQueryService.findPermanentById(gameData, objectId) == null
+                && spellOnStack(gameData, objectId) == null
                 && !entry.getResolutionResults().removedThisResolution(objectId);
     }
 
@@ -576,7 +639,8 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
     }
 
     /**
-     * " for Lantern Kami": the object "for each [object] … unless" asks about, as a reference, so the payer the
+     * " for Lantern Kami": the object "for each [object] … unless" asks about, or the target a "for each of those
+     * creatures" repetition is about ({@code RepeatEffect.forEachTarget}), as a reference, so the payer the
      * question is sent to reads a face-down permanent's name only if they may look at it (CR 708.5); a card by its
      * name, as the cards it asks about are revealed ({@link UnlessPaysEffect#forEachCard}).
      */
@@ -630,8 +694,8 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
         if (onceEachTurnActionTaken(gameData, entry)) {
             return true;
         }
-        return payers.stream().noneMatch(payerId -> firstPayable(gameData, entry, payerId,
-                alternatives(gameData, entry, unless, payerId, null), 0) >= 0);
+        return payers.stream().allMatch(payerId -> payable(gameData, entry, payerId,
+                alternatives(gameData, entry, unless, payerId, null), List.of(), List.of()).isEmpty());
     }
 
     /**
@@ -663,14 +727,21 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
      * is nothing left to pay for.
      */
     private List<UUID> payers(GameData gameData, StackEntry entry, UnlessPaysEffect unless) {
-        if ((unless.counters() || unless.retargets()) && spellAskedAbout(gameData, entry, unless) == null) {
+        if ((unless.counters() || unless.retargets()) && !unless.asksForEachObject()
+                && spellAskedAbout(gameData, entry, unless, null) == null) {
             return null;
         }
         return subjectResolutionService.players(gameData, entry, unless, unless.payer());
     }
 
-    /** The spell or ability the counter or the retarget of {@code unless} acts on, while it is on the stack. */
-    private StackEntry spellAskedAbout(GameData gameData, StackEntry entry, UnlessPaysEffect unless) {
+    /**
+     * The spell or ability the counter or the retarget of {@code unless} acts on, while it is on the stack: the
+     * {@code object} asked about for "each spell and ability … unless".
+     */
+    private StackEntry spellAskedAbout(GameData gameData, StackEntry entry, UnlessPaysEffect unless, UUID object) {
+        if (object != null) {
+            return unless.counters() ? spellOnStack(gameData, object) : null;
+        }
         PermanentSubject spell = unless.counters() ? unless.counteredSpell()
                 : unless.retargets() ? Subjects.targetSpell() : null;
         return spell == null ? null : subjectResolutionService.spellOnStack(gameData, entry, spell);
@@ -705,22 +776,19 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
                 .orElse(entry.getTriggeringSpellSnapshot());
     }
 
-    private int firstPayable(GameData gameData, StackEntry entry, UUID payerId, List<Ransom> alternatives,
-                             int from) {
-        return firstPayable(gameData, entry, payerId, alternatives, from, List.of());
-    }
-
     /**
-     * The first alternative from {@code from} that {@code payerId} could pay, or -1. A draw ransom is judged after the
-     * draws the {@code chosen} payments together already commit its controller to (CR 608.2d, 121.3: "you can't draw
-     * more than one card each turn" lets only one opponent have you draw).
+     * The places of the {@code alternatives} that {@code payerId} could pay, of those still {@code offered} to them
+     * (empty before they were asked: every one). A draw ransom is judged after the draws the {@code chosen} payments
+     * together already commit its controller to (CR 608.2d, 121.3: "you can't draw more than one card each turn" lets
+     * only one opponent have you draw).
      */
-    private int firstPayable(GameData gameData, StackEntry entry, UUID payerId, List<Ransom> alternatives,
-                             int from, List<UnlessAnswer.Choice> chosen) {
-        for (int i = Math.max(0, from); i < alternatives.size(); i++) {
-            Ransom ransom = alternatives.get(i);
-            if (ransom.unpayable() || !costPayment.couldPossiblyPay(gameData, payerId, ransom.cost(),
-                    entry.getCard(), entry)) {
+    private List<Integer> payable(GameData gameData, StackEntry entry, UUID payerId, List<Ransom> alternatives,
+                                  List<Integer> offered, List<UnlessAnswer.Choice> chosen) {
+        List<Integer> payable = new ArrayList<>();
+        for (int place = 0; place < alternatives.size(); place++) {
+            Ransom ransom = alternatives.get(place);
+            if (!offered.isEmpty() && !offered.contains(place) || ransom.unpayable()
+                    || !costPayment.couldPossiblyPay(gameData, payerId, ransom.cost(), entry.getCard(), entry)) {
                 continue;
             }
             if (ransom.cost() instanceof SourceControllerDrawsCost draw && !chosen.isEmpty()
@@ -728,9 +796,9 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
                     draw.count() * UnlessAnswer.paymentCount(chosen))) {
                 continue;
             }
-            return i;
+            payable.add(place);
         }
-        return -1;
+        return payable;
     }
 
     /**
@@ -1142,13 +1210,14 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
     }
 
     /**
-     * {@code player}'s answer to {@code ability}, the question {@link #resolve} asked for the resolution waiting in
+     * {@code player}'s answer to {@code ability}, the question {@link #resolve} asked (or that of the alternative chosen
+     * from its list, the first of {@link UnlessAnswer#alternatives}) for the resolution waiting in
      * {@code gameData.pendingEffectResolutionEntry}. Accepted, the choice to pay is recorded on that entry and the
      * ransom paid: at once (the mana from their pool, {B} with 2 life under K'rrik when the mana falls short, then the
      * life; a random discard; poison counters; the damage), or by a prompt whose completion resumes the resolution
      * (the card to discard, the permanents to sacrifice, the creature to blight, the evidence, the waterbend taps).
-     * Declined, or accepted without the resources (CR 118.3), the next alternative of an any-of ransom is asked, else
-     * the choice not to pay is recorded. Paying life is losing it (CR 119.4): a Lich's Duel Mastery sacrifice it would
+     * Accepted without the resources (CR 118.3), the other alternatives they were offered of an any-of ransom are asked
+     * about; with none left, or declined, the choice not to pay is recorded. Paying life is losing it (CR 119.4): a Lich's Duel Mastery sacrifice it would
      * cause has its death replacements chosen first (CR 616.1), and the answer is then completed again.
      *
      * @return {@code true} when the resolution goes on now, {@code false} while a prompt finishes the payment
@@ -1167,8 +1236,7 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
                     + ability.description().renderPublic());
         }
         List<Ransom> alternatives = alternatives(gameData, entry, unless, player.getId(), state.currentObject());
-        int asked = Math.min(state.alternative(), alternatives.size() - 1);
-        Ransom ransom = alternatives.get(asked);
+        Ransom ransom = alternatives.get(state.alternatives().getFirst());
         if (ransom.manaOrLife()) {
             // The mana and life as the question carried them: the payer may have tapped for it while asked.
             ransom = Ransom.ofManaAndLife(ability.manaCost(), ransom.xCost(), ability.additionalLifeCost(),
@@ -1229,18 +1297,17 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
                 return true;
             }
         }
-        if (spell != null && unless.counters() && !counterable(gameData, spell, ability)) {
-            gameLogService.append(gameData, GameLog.textCardText(
-                    player.getUsername() + " declines to " + ransom.declined() + ". ", spell.getCard(),
-                    " cannot be countered."));
+        String outcome = accepted ? " can't " + ransom.declined()
+                : " declines to " + state.alternatives().stream().map(place -> alternatives.get(place).declined())
+                .collect(Collectors.joining(" or "));
+        if (!accepted && spell != null && unless.counters() && !counterable(gameData, spell, ability)) {
+            gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + outcome + ". ",
+                    spell.getCard(), " cannot be countered."));
         } else {
-            gameLogService.append(gameData, GameLog.text(
-                    player.getUsername() + " declines to " + ransom.declined() + "."));
+            gameLogService.append(gameData, GameLog.text(player.getUsername() + outcome + "."));
         }
-        log.info("Game {} - {} declines to {} ({})", gameData.id, player.getUsername(), ransom.declined(),
-                ability.sourceCard().getName());
-        entry.setUnlessAnswer(asked + 1 < alternatives.size() ? state.askingAlternative(asked + 1)
-                : state.answered(false));
+        log.info("Game {} - {}{} ({})", gameData.id, player.getUsername(), outcome, ability.sourceCard().getName());
+        entry.setUnlessAnswer(accepted ? state.withoutChosenAlternative() : state.answered(false));
         return true;
     }
 

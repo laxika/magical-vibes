@@ -4,9 +4,21 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.SpellCastTimingRestriction;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
-import com.github.laxika.magicalvibes.model.effect.WintersChillEffect;
+import com.github.laxika.magicalvibes.model.condition.AmountComparison;
+import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentAtEndOfCombatEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.PayManaCost;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.RepeatEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSupertypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
@@ -31,7 +43,8 @@ public class WintersChill extends Card {
                 )),
                 CountScope.CONTROLLER));
 
-        // Choose X target attacking creatures. For each, its controller may pay {1} or {2}…
+        // For each of X target attacking creatures, its controller may pay {1} or {2}. If they don't, it is
+        // destroyed at end of combat; if they pay only {1}, all combat damage to and by it this combat is prevented.
         targetExactlyX(new PermanentPredicateTargetFilter(
                 new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
@@ -39,6 +52,15 @@ public class WintersChill extends Card {
                 )),
                 "Targets must be attacking creatures"
         ), 100)
-                .addSpellEffect(new WintersChillEffect());
+                .addSpellEffect(RepeatEffect.forEachTarget(new UnlessPaysEffect(
+                        Subjects.controllerOf(Subjects.target()),
+                        AnyOfCost.of(new PayManaCost("{2}"), new PayManaCost("{1}")),
+                        new DestroyTargetPermanentAtEndOfCombatEffect(),
+                        new ConditionalEffect(AmountComparison.atMost(new AmountThisWay(StepKind.PAY_MANA), 1),
+                                SequenceEffect.of(
+                                        PreventDamageEffect.allCombatToTargetCreatures()
+                                                .lasting(Duration.UNTIL_END_OF_COMBAT),
+                                        PreventDamageEffect.allCombatByTargetCreatures()
+                                                .lasting(Duration.UNTIL_END_OF_COMBAT))))));
     }
 }

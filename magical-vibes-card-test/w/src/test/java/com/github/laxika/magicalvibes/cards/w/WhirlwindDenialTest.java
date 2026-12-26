@@ -168,4 +168,43 @@ class WhirlwindDenialTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
     }
+
+    @Test
+    @DisplayName("An ability whose controller could pay but declines is countered")
+    void declinedAbilityIsCountered() {
+        castDenialOnOmensTrigger();
+
+        harness.handleMayAbilityChosen(player2, false);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        harness.assertOnBattlefield(player2, "Omen of the Sea");
+    }
+
+    @Test
+    @DisplayName("An ability whose controller pays {4} stays on the stack, and the {4} is spent")
+    void paidAbilityStaysAndTheManaIsSpent() {
+        castDenialOnOmensTrigger();
+
+        for (int i = 0; i < 4; i++) {
+            harness.tapPermanent(player2, i);
+        }
+        harness.handleMayAbilityChosen(player2, true);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
+    }
+
+    /** Player 1's Whirlwind Denial resolves over the enters trigger of player 2's Omen, whose controller has four Islands. */
+    private void castDenialOnOmensTrigger() {
+        for (int i = 0; i < 4; i++) {
+            harness.addToBattlefield(player2, new Island());
+        }
+        harness.castFromHand(player2, new OmenOfTheSea(), "{1}{U}");
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+        harness.castFromHand(player1, new WhirlwindDenial(), "{2}{U}");
+        harness.passBothPriorities();
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+    }
 }

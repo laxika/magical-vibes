@@ -525,7 +525,8 @@ public class SpellEvaluator {
         if (branch == null) {
             return 0;
         }
-        if (unless.forEach() != null) {
+        // A spell or ability asked about ("each spell your opponents control") is countered: worth what that branch is.
+        if (unless.forEach() != null && !unless.counters()) {
             Permanent object = gameQueryService.findPermanentById(gameData, pending.targetCardId());
             double factor = branch instanceof ReturnToHandEffect ? 0.6 : 1.0;
             return object == null ? 0 : factor * permanentValueTo(gameData, object, payerId);

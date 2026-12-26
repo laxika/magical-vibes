@@ -11,7 +11,9 @@ import java.util.Objects;
  * <p>{@code spell} names what is countered: {@link Subjects#targetSpell()} (the default, a benign spell target), or
  * {@link Subjects#triggeringSpell()} for a cast trigger's "counter that spell" / "counter [this spell]" without a
  * target ({@link #triggeringSpell()}: "any player may discard three cards. If a player does, counter Phantasmagorian").
- * A triggering spell that has left the stack is not countered (CR 701.6a, 608.2b).
+ * A triggering spell that has left the stack is not countered (CR 701.6a, 608.2b). It is
+ * {@code Subjects.thisWay(StepKind.CHOOSE)} for "counter each spell and ability … unless its controller pays": those
+ * nobody paid for ({@link UnlessPaysEffect#forEach}), countered at the same time, not targeted.
  */
 public record CounterSpellEffect(CounteredSpellDestination destination, PermanentSubject spell)
         implements CounterSpellingEffect {
@@ -19,7 +21,8 @@ public record CounterSpellEffect(CounteredSpellDestination destination, Permanen
     public CounterSpellEffect {
         Objects.requireNonNull(destination, "destination");
         Objects.requireNonNull(spell, "spell");
-        if (!(spell instanceof PermanentSubject.TargetSpell) && !(spell instanceof PermanentSubject.TriggeringSpell)) {
+        if (!(spell instanceof PermanentSubject.TargetSpell) && !(spell instanceof PermanentSubject.TriggeringSpell)
+                && !(spell instanceof PermanentSubject.ThisWay)) {
             throw new IllegalArgumentException("Not a spell subject: " + spell);
         }
     }
@@ -39,7 +42,7 @@ public record CounterSpellEffect(CounteredSpellDestination destination, Permanen
 
     @Override
     public TargetSpec targetSpec() {
-        return spell instanceof PermanentSubject.TriggeringSpell
-                ? TargetSpec.NONE : TargetSpec.benign(TargetPredicates.spellOnStack());
+        return spell instanceof PermanentSubject.TargetSpell
+                ? TargetSpec.benign(TargetPredicates.spellOnStack()) : TargetSpec.NONE;
     }
 }

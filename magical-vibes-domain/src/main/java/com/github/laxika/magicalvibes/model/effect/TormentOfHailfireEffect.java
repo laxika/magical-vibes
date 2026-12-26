@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  *                           nonland permanents
  * @param discardCount     cards required for the discard alternative
  * @param dynamicIterations resolution-time pass count when no fixed count is supplied
- * @param targeted         whether to process the stack entry's target instead of each opponent
  * @param deferChoices     whether every opponent makes all of their choices first, never picking the same
  *                         permanent or card twice, and the sacrifices, discards and life loss then happen
  *                         together (Rottenmouth Viper)
@@ -31,80 +30,69 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  */
 public record TormentOfHailfireEffect(int lifeLoss, Integer fixedIterations,
                                       PermanentPredicate sacrificePredicate, int discardCount,
-                                      boolean targeted, DynamicAmount dynamicIterations,
+                                      DynamicAmount dynamicIterations,
                                       boolean deferChoices, boolean deferEachIteration) implements CardEffect {
 
     public TormentOfHailfireEffect(int lifeLoss, Integer fixedIterations,
                                    PermanentPredicate sacrificePredicate, int discardCount,
-                                   boolean targeted, DynamicAmount dynamicIterations,
+                                   DynamicAmount dynamicIterations,
                                    boolean deferChoices) {
-        this(lifeLoss, fixedIterations, sacrificePredicate, discardCount, targeted, dynamicIterations,
+        this(lifeLoss, fixedIterations, sacrificePredicate, discardCount, dynamicIterations,
                 deferChoices, false);
     }
 
     public TormentOfHailfireEffect(int lifeLoss, Integer fixedIterations,
                                    PermanentPredicate sacrificePredicate, int discardCount,
-                                   boolean targeted, DynamicAmount dynamicIterations) {
-        this(lifeLoss, fixedIterations, sacrificePredicate, discardCount, targeted, dynamicIterations,
+                                   DynamicAmount dynamicIterations) {
+        this(lifeLoss, fixedIterations, sacrificePredicate, discardCount, dynamicIterations,
                 false, false);
     }
 
     /** Uses the stack entry's {@code xValue} as the iteration count (Torment of Hailfire). */
     public TormentOfHailfireEffect(int lifeLoss) {
-        this(lifeLoss, null, null, 1, false, null);
+        this(lifeLoss, null, null, 1, null);
     }
 
     /** Uses a custom permanent filter for the sacrifice option. */
     public TormentOfHailfireEffect(int lifeLoss, PermanentPredicate sacrificePredicate) {
-        this(lifeLoss, null, sacrificePredicate, 1, false, null);
+        this(lifeLoss, null, sacrificePredicate, 1, null);
     }
 
     /** Compatibility constructor for a fixed iteration count and sacrifice filter. */
     public TormentOfHailfireEffect(int lifeLoss, Integer fixedIterations,
                                    PermanentPredicate sacrificePredicate) {
-        this(lifeLoss, fixedIterations, sacrificePredicate, 1, false, null);
+        this(lifeLoss, fixedIterations, sacrificePredicate, 1, null);
     }
 
     public TormentOfHailfireEffect(int lifeLoss, Integer fixedIterations,
                                    DynamicAmount dynamicIterations) {
-        this(lifeLoss, fixedIterations, null, 1, false, dynamicIterations);
+        this(lifeLoss, fixedIterations, null, 1, dynamicIterations);
     }
 
     public TormentOfHailfireEffect(int lifeLoss, Integer fixedIterations,
                                    PermanentPredicate sacrificePredicate, DynamicAmount dynamicIterations) {
-        this(lifeLoss, fixedIterations, sacrificePredicate, 1, false, dynamicIterations);
+        this(lifeLoss, fixedIterations, sacrificePredicate, 1, dynamicIterations);
     }
 
     /** One pass over each opponent (Nicol Bolas, the Deceiver +3). */
     public static TormentOfHailfireEffect once(int lifeLoss) {
-        return new TormentOfHailfireEffect(lifeLoss, 1, null, 1, false, null);
+        return new TormentOfHailfireEffect(lifeLoss, 1, null, 1, null);
     }
 
     /** One pass over each opponent with a custom sacrifice filter. */
     public static TormentOfHailfireEffect once(int lifeLoss, PermanentPredicate sacrificePredicate) {
-        return new TormentOfHailfireEffect(lifeLoss, 1, sacrificePredicate, 1, false, null);
-    }
-
-    /** Fixed repeated process against the spell's target, with a configurable discard count. */
-    public static TormentOfHailfireEffect targeted(int lifeLoss, int iterations, int discardCount,
-                                                   PermanentPredicate sacrificePredicate) {
-        return new TormentOfHailfireEffect(lifeLoss, iterations, sacrificePredicate, discardCount, true, null);
+        return new TormentOfHailfireEffect(lifeLoss, 1, sacrificePredicate, 1, null);
     }
 
     /** The same process, with all choices made before any sacrifice, discard or life loss happens. */
     public TormentOfHailfireEffect deferringChoices() {
         return new TormentOfHailfireEffect(lifeLoss, fixedIterations, sacrificePredicate, discardCount,
-                targeted, dynamicIterations, true);
+                dynamicIterations, true);
     }
 
     /** The same process, with all opponents choosing before any penalty of each repetition is applied. */
     public TormentOfHailfireEffect deferringChoicesEachIteration() {
         return new TormentOfHailfireEffect(lifeLoss, fixedIterations, sacrificePredicate, discardCount,
-                targeted, dynamicIterations, false, true);
-    }
-
-    @Override
-    public TargetSpec targetSpec() {
-        return targeted ? TargetSpec.harmful(TargetPredicates.player()) : TargetSpec.NONE;
+                dynamicIterations, false, true);
     }
 }

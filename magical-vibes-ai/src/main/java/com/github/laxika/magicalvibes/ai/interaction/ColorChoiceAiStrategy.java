@@ -447,45 +447,6 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
             return;
         }
 
-        if (context instanceof ChoiceContext.ForbiddenRitualPenaltyChoice) {
-            // Same victim heuristics as Torment of Hailfire (any permanent, not only nonland).
-            List<String> options = interaction.keys();
-            String loseLife = options.stream()
-                    .filter(o -> !o.equals(ChoiceContext.ForbiddenRitualPenaltyChoice.SACRIFICE)
-                            && !o.equals(ChoiceContext.ForbiddenRitualPenaltyChoice.DISCARD))
-                    .findFirst()
-                    .orElse(options.getLast());
-            String chosen;
-            if (gameData.getLife(aiPlayerId) > 6) {
-                chosen = loseLife;
-            } else if (options.contains(ChoiceContext.ForbiddenRitualPenaltyChoice.DISCARD)) {
-                chosen = ChoiceContext.ForbiddenRitualPenaltyChoice.DISCARD;
-            } else if (options.contains(ChoiceContext.ForbiddenRitualPenaltyChoice.SACRIFICE)) {
-                chosen = ChoiceContext.ForbiddenRitualPenaltyChoice.SACRIFICE;
-            } else {
-                chosen = loseLife;
-            }
-            log.info("AI: Choosing \"{}\" for Forbidden Ritual in game {}", chosen, gameId);
-            answerWith(ctx, interaction, chosen);
-            return;
-        }
-
-        if (context instanceof ChoiceContext.WintersChillPaymentChoice) {
-            // Save own attackers: prefer pay {2}, then {1}, then nothing.
-            List<String> options = interaction.keys();
-            String chosen;
-            if (options.contains(ChoiceContext.WintersChillPaymentChoice.PAY_TWO)) {
-                chosen = ChoiceContext.WintersChillPaymentChoice.PAY_TWO;
-            } else if (options.contains(ChoiceContext.WintersChillPaymentChoice.PAY_ONE)) {
-                chosen = ChoiceContext.WintersChillPaymentChoice.PAY_ONE;
-            } else {
-                chosen = ChoiceContext.WintersChillPaymentChoice.PAY_NOTHING;
-            }
-            log.info("AI: Choosing \"{}\" for Winter's Chill in game {}", chosen, gameId);
-            answerWith(ctx, interaction, chosen);
-            return;
-        }
-
         if (context instanceof ChoiceContext.AllLandsProduceChosenColorChoice) {
             // Hall of Gemstone locks our own lands too, so pick the color our hand needs most
             // rather than the usual "hose the opponent" heuristic.

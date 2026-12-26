@@ -205,6 +205,13 @@ public record InteractionPromptMessage(
                 null, null, null, null);
     }
 
+    /** This list pick with options that pay mana ("Pay {2}"), for which mana abilities may be activated (CR 605.3a). */
+    public InteractionPromptMessage payingMana() {
+        return new InteractionPromptMessage(type, shape, prompt, cardIndices, cards, cardIds, permanentIds, playerIds,
+                options, maxCount, declinable, canPay, manaCost, cardName, allGraveyards, searchable, disabledOptions,
+                minCount, true, scrycastCardIndices, cast);
+    }
+
     public static InteractionPromptMessage acceptDecline(String prompt, boolean canPay,
                                                          String manaCost) {
         return of(InteractionShape.ACCEPT_DECLINE, prompt, null, null, null, null, null, null,

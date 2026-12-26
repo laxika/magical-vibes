@@ -89,8 +89,7 @@ class OsseousSticktwisterTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
         resolveTrigger();
-        harness.handleMayAbilityChosen(player2, false);
-        harness.handleMayAbilityChosen(player2, false);
+        payUnlessAlternative(player2, null);
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(18);
         assertThat(gd.getLife(player1.getId())).isEqualTo(22);
@@ -99,16 +98,15 @@ class OsseousSticktwisterTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("An opponent who declines the sacrifice is still offered the discard")
-    void decliningSacrificeStillAllowsDiscard() {
+    @DisplayName("An opponent who could sacrifice may discard instead")
+    void discardsInsteadOfSacrificing() {
         harness.addToBattlefield(player1, new OsseousSticktwister());
         enableDelirium();
         harness.setHand(player2, List.of(new Shock()));
         harness.addToBattlefield(player2, new GrizzlyBears());
 
         resolveTrigger();
-        harness.handleMayAbilityChosen(player2, false);
-        harness.handleMayAbilityChosen(player2, true);
+        harness.handleListChoice(player2, "Discard a card");
         harness.handleCardChosen(player2, 0);
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");

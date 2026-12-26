@@ -1,5 +1,10 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
+import com.github.laxika.magicalvibes.service.input.MayAbilityHandlerService;
+import com.github.laxika.magicalvibes.model.effect.PayManaCost;
+import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
+import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.UnlessAnswer;
 import com.github.laxika.magicalvibes.service.replacement.HeldMoveService;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import com.github.laxika.magicalvibes.testutil.TestDepartures;
@@ -18,7 +23,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.GameService;
 import com.github.laxika.magicalvibes.service.battlefield.CreaturePositioningSupport;
@@ -97,13 +101,6 @@ class ListChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("Records a Forbidden Ritual penalty on its progress state")
-        void forbiddenRitual() {
-            assertRecorded(new ChoiceContext.ForbiddenRitualPenaltyChoice(alice.getId(), "Source"),
-                    ChoiceContext.ForbiddenRitualPenaltyChoice.SACRIFICE, gd -> gd.forbiddenRitual.chosenMode);
-        }
-
-        @Test
         @DisplayName("Records an each-player sacrifice-or-discard pick on its progress state")
         void eachPlayerSacrificeOrDiscard() {
             assertRecorded(new ChoiceContext.EachPlayerSacrificeOrDiscardChoice(alice.getId(), "Source"),
@@ -119,17 +116,56 @@ class ListChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("Records a Winter's Chill payment on its progress state")
-        void wintersChill() {
-            assertRecorded(new ChoiceContext.WintersChillPaymentChoice(alice.getId(), UUID.randomUUID(), "Source"),
-                    ChoiceContext.WintersChillPaymentChoice.PAY_ONE, gd -> gd.wintersChill.chosenMode);
-        }
-
-        @Test
         @DisplayName("Records a Forgotten Lore repeat payment on its progress state")
         void forgottenLore() {
             assertRecorded(new ChoiceContext.ForgottenLorePaymentChoice(alice.getId(), "Source", "{G}"),
                     ChoiceContext.ForgottenLorePaymentChoice.DECLINE, gd -> gd.forgottenLore.chosenMode);
+        }
+    }
+
+    @Nested
+    @DisplayName("Ransom choice")
+    class RansomChoice {
+
+        private final MayAbilityHandlerService mayAbilityHandlerService = mock(MayAbilityHandlerService.class);
+        private final PendingMayAbility discard = question("Discard a card?");
+        private final PendingMayAbility pay = question("Pay {2}?");
+        private final ChoiceContext.RansomChoice ransom = new ChoiceContext.RansomChoice(List.of(
+                new ChoiceContext.RansomChoice.Alternative(0, new DiscardCardTypeCost(null, null), discard),
+                new ChoiceContext.RansomChoice.Alternative(1, new PayManaCost("{2}"), pay)));
+        private StackEntry entry;
+
+        private PendingMayAbility question(String text) {
+            return new PendingMayAbility(new Card(), UUID.randomUUID(), List.of(), GameText.plain(text));
+        }
+
+        private Epilogue answered(String key) {
+            entry = com.github.laxika.magicalvibes.testutil.TestStackDoor.triggered(new Card(), alice.getId(), "Source", List.of());
+            entry.setUnlessAnswer(UnlessAnswer.asking(0, List.of(alice.getId())).offering(List.of(0, 1)));
+            gameData.pendingEffectResolutionEntry = entry;
+            gameData.pendingEffectResolutionIndex = 0;
+            @SuppressWarnings("unchecked")
+            ObjectProvider<MayAbilityHandlerService> provider = mock(ObjectProvider.class);
+            when(provider.getObject()).thenReturn(mayAbilityHandlerService);
+            return new RansomChoiceContinuation(provider).apply(gameData, alice, ransom,
+                    answer(ransom, List.of("0", "1", ChoiceContext.RansomChoice.DECLINE), key));
+        }
+
+        @Test
+        @DisplayName("The way picked is asked about first and its question accepted")
+        void picksAWay() {
+            assertThat(answered("1")).isEqualTo(Epilogue.NONE);
+
+            assertThat(entry.unlessAnswer(0).alternatives()).containsExactly(1, 0);
+            verify(mayAbilityHandlerService).completeResolutionTimeMayChoiceAgain(gameData, alice, true, pay);
+        }
+
+        @Test
+        @DisplayName("Paying in no way declines")
+        void declines() {
+            assertThat(answered(ChoiceContext.RansomChoice.DECLINE)).isEqualTo(Epilogue.NONE);
+
+            verify(mayAbilityHandlerService).completeResolutionTimeMayChoiceAgain(gameData, alice, false, discard);
         }
     }
 

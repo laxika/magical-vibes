@@ -176,7 +176,7 @@ class ThickSkinnedGoblinTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Declining the {0} alternative, the payer may still pay the echo cost itself: a card is discarded and "
+    @DisplayName("Instead of the {0} alternative, the payer may pay the echo cost itself: a card is discarded and "
             + "the permanent stays (its ruling)")
     void mayPayThePrintedEchoCostInsteadOfZero() {
         harness.addToBattlefield(player1, new ThickSkinnedGoblin());
@@ -186,12 +186,7 @@ class ThickSkinnedGoblinTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description().renderPublic())
-                .endsWith("Pay {0}?");
-        harness.handleMayAbilityChosen(player1, false);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description().renderPublic())
-                .isEqualTo("Discard a card?");
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, "Discard a card");
         harness.handleCardChosen(player1, 0);
 
         harness.assertOnBattlefield(player1, "Deepcavern Imp");

@@ -28,10 +28,7 @@ class EmberwildeDjinnTest extends BaseCardTest {
         int lifeBefore = gd.playerLifeTotals.get(player2.getId());
 
         harness.passBothPriorities();
-        // The alternatives are asked one at a time in Oracle order, the mana first.
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description().renderPublic())
-                .contains("{R}{R}");
-        harness.handleMayAbilityChosen(player2, true);
+        harness.handleListChoice(player2, "Pay {R}{R}");
 
         assertThat(controls(player2, djinnId)).isTrue();
         assertThat(controls(player1, djinnId)).isFalse();
@@ -114,7 +111,7 @@ class EmberwildeDjinnTest extends BaseCardTest {
 
         harness.addMana(player2, ManaColor.RED, 2);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player2, true);
+        harness.handleListChoice(player2, "Pay {R}{R}");
 
         assertThat(controls(player1, returned.getId())).isTrue();
         assertThat(controls(player2, returned.getId())).isFalse();
@@ -122,7 +119,7 @@ class EmberwildeDjinnTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Declining {R}{R} asks for the 2 life next, even while enough red mana is available")
+    @DisplayName("The 2 life can be paid even while enough red mana is available")
     void canChooseLifeInsteadOfAvailableMana() {
         UUID djinnId = harness.addToBattlefieldAndReturn(player1, new EmberwildeDjinn()).getId();
         advanceToUpkeep(player2);
@@ -132,12 +129,7 @@ class EmberwildeDjinnTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description().renderPublic())
-                .contains("{R}{R}");
-        harness.handleMayAbilityChosen(player2, false);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description().renderPublic())
-                .contains("2 life");
-        harness.handleMayAbilityChosen(player2, true);
+        harness.handleListChoice(player2, "Pay 2 life");
 
         assertThat(controls(player2, djinnId)).isTrue();
         harness.assertLife(player2, lifeBefore - 2);

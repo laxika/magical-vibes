@@ -4322,4 +4322,22 @@ class SubjectResolutionServiceTest extends BaseCardTest {
         assertThat(gqs.staticSubjectNames(gd, null, player1.getId(), player1.getId(), own, bothFixed)).isTrue();
         assertThat(gqs.staticSubjectNames(gd, null, player1.getId(), player2.getId(), theirs, bothFixed)).isTrue();
     }
+
+    @Test
+    @DisplayName("Each spell and ability your opponents control: theirs on the stack, and the players who control them")
+    void spellsAndAbilitiesOnTheStack() {
+        StackEntry resolving = entry(player1, null, null);
+        StackEntry own = entry(player1, null, null);
+        StackEntry ability = entry(player2, null, null);
+        StackEntry spell = new StackEntry(com.github.laxika.magicalvibes.model.StackEntryType.INSTANT_SPELL,
+                new Shock(), player2.getId(), "Shock", List.of());
+        gd.stack.add(spell);
+        PermanentSubject theirs = Subjects.spellsAndAbilitiesControlledBy(eachOpponent());
+
+        assertThat(subjects.permanentIds(gd, resolving, EFFECT, theirs))
+                .containsExactlyInAnyOrder(ability.getTargetableId(), spell.getTargetableId())
+                .doesNotContain(own.getTargetableId());
+        assertThat(permanents(resolving, theirs)).isEmpty();
+        assertThat(players(resolving, controllerOf(theirs))).containsExactly(player2.getId());
+    }
 }

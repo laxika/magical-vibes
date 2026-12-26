@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardNameAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseSubtypeForSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
@@ -1834,19 +1835,38 @@ public sealed interface ChoiceContext {
     }
 
     /**
-     * Forbidden Ritual: the targeted opponent chooses one of "sacrifice a permanent", "discard a
-     * card", or "lose N life" for one cycle. Offered options are pruned to what the player can do
-     * (life is always offered); lands are legal sacrifices (unlike {@link TormentPenaltyChoice}).
-     * The "lose life" label is dynamic ({@code "Lose N life"}), so a chosen value that is neither
-     * {@link #SACRIFICE} nor {@link #DISCARD} means the life-loss outcome. Answered by
-     * {@code ChosenModeContinuation}.
+     * "[Do X] unless [a player sacrifices a permanent or discards a card]" (CR 118.12a) for a payer who could pay in more
+     * than one way: which of the {@code alternatives} they pay, or {@link #DECLINE} for none. Answered by
+     * {@code RansomChoiceContinuation}.
      */
-    record ForbiddenRitualPenaltyChoice(UUID affectedPlayerId, String sourceCardName) implements ChoiceContext {
+    record RansomChoice(List<Alternative> alternatives) implements ChoiceContext {
 
-        public static final String SACRIFICE = "Sacrifice a permanent";
-        public static final String DISCARD = "Discard a card";
+        /** The option key of paying in no way. */
+        public static final String DECLINE = "DECLINE";
+
+        /**
+         * One way the payer could pay.
+         *
+         * @param place    its place among the ransom's alternatives, in Oracle order
+         * @param cost     the cost as it is paid now, every amount read
+         * @param question the yes/no question this alternative would be alone, whose answer pays it
+         */
+        public record Alternative(int place, CostEffect cost, PendingMayAbility question) {
+
+            public String key() {
+                return Integer.toString(place);
+            }
+        }
+
+        public RansomChoice {
+            alternatives = List.copyOf(alternatives);
+        }
+
+        /** Whether one of them is paid with mana, so the payer may activate mana abilities while asked (CR 605.3a). */
+        public boolean asksForMana() {
+            return alternatives.stream().anyMatch(way -> way.question().manaCost() != null);
+        }
     }
-
 
     /**
      * Each-player discard-or-sacrifice effect: the affected player chooses to sacrifice a permanent
@@ -1865,20 +1885,6 @@ public sealed interface ChoiceContext {
 
         public static final String DISCARD = "Discard a card";
         public static final String DRAW = "You draw a card";
-    }
-
-    /**
-     * Winter's Chill: the controller of {@code targetPermanentId} chooses pay {2}, pay {1}, or pay
-     * nothing for that attacking creature. Offered options are pruned to what the player can
-     * afford from their mana pool; "Pay nothing" is always offered. Answered by
-     * {@code ChosenModeContinuation}.
-     */
-    record WintersChillPaymentChoice(UUID affectedPlayerId, UUID targetPermanentId, String sourceCardName)
-            implements ChoiceContext {
-
-        public static final String PAY_TWO = "Pay {2}";
-        public static final String PAY_ONE = "Pay {1}";
-        public static final String PAY_NOTHING = "Pay nothing";
     }
 
     /**

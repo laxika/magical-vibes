@@ -49,7 +49,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.model.YesNoContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
@@ -498,9 +497,9 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 4);
         harness.castSorcery(player1, 0, player2.getId());
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, python.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(python.getId()));
 
-        harness.handleListChoice(player2, "Lose 2 life");
+        harness.handleMayAbilityChosen(player2, false);
 
         assertMasteryAskedLibraryOrExile();
         harness.assertLife(player2, 20);
@@ -510,9 +509,6 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
 
         assertMasteryExiled(mastery);
         harness.assertLife(player2, 20);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.YesNoPick.class).context())
-                .isInstanceOf(YesNoContext.SacrificeAgain.class);
-
         harness.handleMayAbilityChosen(player1, false);
 
         harness.assertOnBattlefield(player1, "Leyline of the Void");
@@ -767,9 +763,7 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.RED, 2);
         harness.passBothPriorities();
 
-        // One question per alternative in Oracle order: {R}{R} is declined, then 2 life chosen.
-        harness.handleMayAbilityChosen(player2, false);
-        harness.handleMayAbilityChosen(player2, true);
+        harness.handleListChoice(player2, "Pay 2 life");
 
         assertMasteryAskedLibraryOrExile();
         harness.assertLife(player2, 20);

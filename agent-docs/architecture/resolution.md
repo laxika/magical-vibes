@@ -32,7 +32,8 @@ Why: hand-rolled payments forgot the tax-paid event (Tax Taker), judged life by 
 
 ### An "unless" payer's choice is kept on the resolving entry (CR 118.12, 101.4)
 Every player the payer subject names is asked in APNAP order, every one even after another paid; the answers, the players left and an all-of ransom's parts still to pay live on the waiting entry (`StackEntry.unlessAnswer`), and `UnlessPaysEffectHandler.nextStep` picks the branch once nobody is left, the players who chose to pay then the entry's accepted players (the branch for those who didn't, `UnlessPaysEffect.eachUnless`).
-Owner: `UnlessPaysEffectHandler`, `UnlessAnswer`.
+A ransom that can be paid in more than one way ("unless they sacrifice a permanent or discard a card") is one list of the ways that player could pay plus not paying; with one way left it is a yes/no question.
+Owner: `UnlessPaysEffectHandler`, `UnlessAnswer`, `ChoiceContext.RansomChoice`.
 Why: a global flag could be taken by another question answered during the payment's own choice.
 
 ## Coin flips (Krark's Thumb)

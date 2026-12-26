@@ -1,5 +1,11 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
+import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.CostEffect;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -9,6 +15,7 @@ import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.UnlessAnswer;
 import com.github.laxika.magicalvibes.model.amount.XValue;
@@ -32,6 +39,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -978,5 +986,102 @@ class UnlessPaysEffectHandlerTest {
         assertThat(entry.getXValue()).isZero();
         assertThat(gd.playerManaPools.get(player1Id).getTotal()).isEqualTo(2);
         assertThat(entry.unlessAnswer(0).currentPayer()).isEqualTo(player1Id);
+    }
+
+    private final ResolutionCostPaymentService costPayment =
+            org.mockito.Mockito.mock(ResolutionCostPaymentService.class);
+    private final InteractionHandlerRegistry interactionHandlerRegistry =
+            org.mockito.Mockito.mock(InteractionHandlerRegistry.class);
+
+    private static final DiscardCardTypeCost DISCARD = new DiscardCardTypeCost(null, null);
+    private static final PayManaCost PAY_TWO = new PayManaCost("{2}");
+    private static final com.github.laxika.magicalvibes.model.effect.PayLifeCost PAY_LIFE =
+            new com.github.laxika.magicalvibes.model.effect.PayLifeCost(new Fixed(3));
+
+    /** Player 1 loses 3 life unless they discard a card, pay {2} or pay 3 life; those {@code payable} they could pay. */
+    private StackEntry anyOfEntry(CostEffect... payable) {
+        handler = new UnlessPaysEffectHandler(subjectResolutionService, amountEvaluationService, gameQueryService,
+                gameLogService, costPayment, interactionHandlerRegistry);
+        UnlessPaysEffect effect = UnlessPaysEffect.unlessPays(Subjects.triggeringPlayer(),
+                com.github.laxika.magicalvibes.model.effect.AnyOfCost.of(DISCARD, PAY_TWO, PAY_LIFE),
+                new com.github.laxika.magicalvibes.model.effect.LoseLifeEffect(3, Subjects.triggeringPlayer()));
+        Card scarabs = new Card();
+        scarabs.setName("Torment of Scarabs");
+        StackEntry entry = TestStackDoor.triggered(scarabs, player2Id, scarabs.getName(), List.of(effect));
+        entry.setResolvingEffectIndex(0);
+        lenient().when(subjectResolutionService.players(gd, entry, effect, Subjects.triggeringPlayer()))
+                .thenReturn(List.of(player1Id));
+        lenient().when(amountEvaluationService.evaluate(eq(gd), eq(new Fixed(3)), any())).thenReturn(3);
+        for (CostEffect cost : payable) {
+            lenient().when(costPayment.couldPossiblyPay(eq(gd), eq(player1Id),
+                    argThat(asked -> asked != null && asked.getClass() == cost.getClass()), any(), any())).thenReturn(true);
+        }
+        gd.pendingEffectResolutionEntry = entry;
+        gd.pendingEffectResolutionIndex = 0;
+        return entry;
+    }
+
+    private static UnlessPaysEffect unlessOf(StackEntry entry) {
+        return (UnlessPaysEffect) entry.getEffectsToResolve().getFirst();
+    }
+
+    @Test
+    @DisplayName("An any-of ransom payable in more than one way is asked once: the payable ways and what not paying brings")
+    void anyOfRansomIsOneList() {
+        StackEntry entry = anyOfEntry(DISCARD, PAY_LIFE);
+
+        handler.resolve(gd, entry, unlessOf(entry));
+
+        assertThat(gd.pendingMayAbilities).isEmpty();
+        assertThat(gd.rerunCurrentEffectAfterInteraction).isTrue();
+        ArgumentCaptor<PendingInteraction> asked = ArgumentCaptor.forClass(PendingInteraction.class);
+        verify(interactionHandlerRegistry).begin(eq(gd), asked.capture());
+        PendingInteraction.ColorChoice list = (PendingInteraction.ColorChoice) asked.getValue();
+        assertThat(list.playerId()).isEqualTo(player1Id);
+        assertThat(list.options()).containsExactly("Discard a card", "Pay 3 life", "Lose 3 life");
+        assertThat(((ChoiceContext.RansomChoice) list.context()).asksForMana()).isFalse();
+    }
+
+    @Test
+    @DisplayName("An any-of ransom payable in one way only is that way's yes/no question")
+    void anyOfRansomWithOnePayableWayIsYesOrNo() {
+        StackEntry entry = anyOfEntry(PAY_TWO);
+
+        handler.resolve(gd, entry, unlessOf(entry));
+
+        assertThat(gd.pendingMayAbilities).singleElement().satisfies(question -> {
+            assertThat(question.description().renderPublic()).isEqualTo("Pay {2}?");
+            assertThat(question.manaCost()).isEqualTo("{2}");
+        });
+        org.mockito.Mockito.verifyNoInteractions(interactionHandlerRegistry);
+    }
+
+    @Test
+    @DisplayName("A chosen way the payer can't pay after all leaves the other ways to choose from (CR 118.3)")
+    void unpayableChoiceLeavesTheOtherWays() {
+        gd.playerIdToName.put(player1Id, "Player1");
+        StackEntry entry = anyOfEntry(DISCARD, PAY_TWO, PAY_LIFE);
+        when(costPayment.pay(any(), any(), any(), any())).thenReturn(ResolutionCostPaymentService.Outcome.NOT_PAID);
+        handler.nextStep(gd, entry, unlessOf(entry), 0);
+        entry.setUnlessAnswer(entry.unlessAnswer(0).choosing(1));
+
+        handler.answer(gd, new Player(player1Id, "Player1"), true, new PendingMayAbility(entry.getCard(), player1Id,
+                List.of(unlessOf(entry)), GameText.plain("Pay {2}?"), null, "{2}"), unlessOf(entry));
+
+        assertThat(entry.unlessAnswer(0).alternatives()).containsExactly(0, 2);
+        assertThat(handler.nextStep(gd, entry, unlessOf(entry), 0)).isEqualTo(UnlessPaysEffectHandler.Step.ASK);
+    }
+
+    @Test
+    @DisplayName("Declining the list is not paying, with no further question")
+    void decliningTheListIsNotPaying() {
+        gd.playerIdToName.put(player1Id, "Player1");
+        StackEntry entry = anyOfEntry(DISCARD, PAY_TWO);
+        handler.nextStep(gd, entry, unlessOf(entry), 0);
+
+        handler.answer(gd, new Player(player1Id, "Player1"), false, new PendingMayAbility(entry.getCard(), player1Id,
+                List.of(unlessOf(entry)), GameText.plain("Discard a card?")), unlessOf(entry));
+
+        assertThat(handler.nextStep(gd, entry, unlessOf(entry), 0)).isEqualTo(UnlessPaysEffectHandler.Step.NOT_PAID);
     }
 }

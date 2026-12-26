@@ -6,14 +6,12 @@ import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.YesNoContext;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AdNauseamSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileTopCardMayPutPermanentSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ForbiddenRitualEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LimDulsVaultSupport;
@@ -36,7 +34,6 @@ import java.util.Set;
 public class RepeatProcessContinuation implements YesNoChoiceContinuation<YesNoContext> {
 
     private final AdNauseamSupport adNauseamSupport;
-    private final ForbiddenRitualEffectHandler forbiddenRitualEffectHandler;
     private final ExileTopCardMayPutPermanentSupport exileTopCardMayPutPermanentSupport;
     private final GraveyardReturnSupport graveyardReturnSupport;
     private final BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
@@ -47,7 +44,7 @@ public class RepeatProcessContinuation implements YesNoChoiceContinuation<YesNoC
 
     @Override
     public Set<Class<? extends YesNoContext>> contextTypes() {
-        return Set.of(YesNoContext.RevealNextCardForLife.class, YesNoContext.SacrificeAgain.class,
+        return Set.of(YesNoContext.RevealNextCardForLife.class,
                 YesNoContext.PutExiledPermanentOntoBattlefield.class, YesNoContext.PayLifeToLookAtMore.class);
     }
 
@@ -62,10 +59,6 @@ public class RepeatProcessContinuation implements YesNoChoiceContinuation<YesNoC
         boolean askedAgain = switch (context) {
             case YesNoContext.RevealNextCardForLife reveal ->
                     revealNextCard(gameData, player, reveal.sourceName(), accepted);
-            case YesNoContext.SacrificeAgain sacrifice -> {
-                sacrificeAgain(gameData, player, sacrifice.sourceName(), accepted);
-                yield false;
-            }
             case YesNoContext.PutExiledPermanentOntoBattlefield put ->
                     putOntoBattlefield(gameData, player, put, accepted);
             case YesNoContext.PayLifeToLookAtMore look -> {
@@ -85,25 +78,6 @@ public class RepeatProcessContinuation implements YesNoChoiceContinuation<YesNoC
         }
         adNauseamSupport.revealTopCardAndLoseLife(gameData, player.getId(), sourceName);
         return adNauseamSupport.beginRepeatPromptIfPossible(gameData, player.getId(), sourceName);
-    }
-
-    /**
-     * The question parked the resolution past the effect. Going on at the effect starts the next sacrifice as the
-     * resolution step, which asks a lone permanent's CR 616.1 question before it leaves, and the penalty choices it
-     * starts re-enter the effect from there.
-     */
-    private void sacrificeAgain(GameData gameData, Player player, String sourceName, boolean accepted) {
-        StackEntry entry = gameData.pendingEffectResolutionEntry;
-        if (accepted && entry != null) {
-            gameData.pendingEffectResolutionIndex = entry.getResolvingEffectIndex();
-            gameData.forbiddenRitual.repeatAccepted = true;
-            return;
-        }
-        if (!accepted) {
-            gameLogService.append(gameData, GameLog.text(
-                    player.getUsername() + " stops repeating (" + sourceName + ")."));
-        }
-        forbiddenRitualEffectHandler.finish(gameData, gameData.forbiddenRitual);
     }
 
     private boolean putOntoBattlefield(GameData gameData, Player player,

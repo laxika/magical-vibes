@@ -78,8 +78,7 @@ class ZoyowaLavaTongueTest extends BaseCardTest {
 
         resolveTrigger();
 
-        harness.handleMayAbilityChosen(player2, false);
-        harness.handleMayAbilityChosen(player2, false);
+        harness.handleListChoice(player2, "Be dealt 3 damage");
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(17);
         harness.assertOnBattlefield(player2, "Panicked Altisaur");
@@ -187,8 +186,8 @@ class ZoyowaLavaTongueTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("An opponent may decline to discard and choose a land to sacrifice")
-    void opponentChoosesLandAfterDecliningDiscard() {
+    @DisplayName("An opponent with a card to discard may choose a land to sacrifice instead")
+    void opponentChoosesLandInsteadOfDiscarding() {
         harness.addToBattlefield(player1, new ZoyowaLavaTongue());
         descend(player1);
         harness.setHand(player2, List.of(new Abrade()));
@@ -197,8 +196,7 @@ class ZoyowaLavaTongueTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new PanickedAltisaur());
 
         resolveTrigger();
-        harness.handleMayAbilityChosen(player2, false);
-        harness.handleMayAbilityChosen(player2, true);
+        harness.handleListChoice(player2, "Sacrifice a permanent");
         harness.handlePermanentChosen(player2, land.getId());
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(20);

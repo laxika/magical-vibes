@@ -82,11 +82,9 @@ class TitaniaRuggedRumblerTest extends BaseCardTest {
 
         harness.castInstant(player2, 0, titania.getId());
         harness.passBothPriorities();
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
 
-        // Oracle order: the discard is offered first, then the {2}.
-        harness.handleMayAbilityChosen(player2, false);
-        harness.handleMayAbilityChosen(player2, true);
+        harness.handleListChoice(player2, "Pay {2}");
         harness.passBothPriorities();
 
         assertThat(titania.getMarkedDamage()).isEqualTo(2);
@@ -140,13 +138,11 @@ class TitaniaRuggedRumblerTest extends BaseCardTest {
 
         harness.castInstant(player2, 0, titania.getId());
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player2, false);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).manaCost())
-                .isEqualTo("{2}");
+        assertThat(harness.optionLabels(player2)).contains("Pay {2}");
         harness.tapPermanent(player2, 0);
         harness.tapPermanent(player2, 1);
-        harness.handleMayAbilityChosen(player2, true);
+        harness.handleListChoice(player2, "Pay {2}");
         harness.passBothPriorities();
 
         assertThat(titania.getMarkedDamage()).isEqualTo(2);
@@ -237,7 +233,7 @@ class TitaniaRuggedRumblerTest extends BaseCardTest {
 
         harness.castInstant(player2, 0, titania.getId());
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player2, true);
+        harness.handleListChoice(player2, "Discard a card");
         harness.handleCardChosen(player2, 0);
         harness.passBothPriorities();
 
@@ -260,9 +256,7 @@ class TitaniaRuggedRumblerTest extends BaseCardTest {
         harness.activateAbility(player2, 0, 0, null, titania.getId());
         harness.assertInGraveyard(player2, "Captain America's Shield");
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player2, false);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        harness.handleMayAbilityChosen(player2, false);
+        payUnlessAlternative(player2, null);
 
         assertThat(titania.getMarkedDamage()).isZero();
         harness.assertInHand(player2, "Forest");
@@ -296,8 +290,7 @@ class TitaniaRuggedRumblerTest extends BaseCardTest {
 
         harness.activateAbility(player2, 0, 0, null, titania.getId());
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player2, false);
-        harness.handleMayAbilityChosen(player2, true);
+        harness.handleListChoice(player2, "Pay {2}");
 
         assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();
         harness.passBothPriorities();

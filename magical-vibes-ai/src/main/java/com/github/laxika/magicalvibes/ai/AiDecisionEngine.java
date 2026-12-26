@@ -136,7 +136,7 @@ public abstract class AiDecisionEngine {
      */
     private static final int MAX_ATTACKER_DECLARATION_PASSES = 8;
     /** A cost paid while a spell or ability resolves. */
-    private static final ManaPaidFor RESOLUTION_COST = new ManaPaidFor.ResolutionCost();
+    protected static final ManaPaidFor RESOLUTION_COST = new ManaPaidFor.ResolutionCost();
 
     protected final UUID gameId;
     protected final Player aiPlayer;
@@ -627,9 +627,8 @@ public abstract class AiDecisionEngine {
                 || mayChoice.manaCost() == null || mayChoice.manaCost().isEmpty()) {
             return true;
         }
-        ManaCost cost = new ManaCost(mayChoice.manaCost());
         ManaPaidFor paidFor = mayCostPaidFor(gameData);
-        if (cost.hasX()) {
+        if (new ManaCost(mayChoice.manaCost()).hasX()) {
             int spare = spareManaForPayment(gameData);
             if (spare > 0) {
                 manaManager.tapLandsForCost(gameData, aiPlayer.getId(), "{" + spare + "}", 0,
@@ -637,9 +636,13 @@ public abstract class AiDecisionEngine {
             }
             return gameData.playerManaPools.get(aiPlayer.getId()).getTotal() > 0;
         }
-        manaManager.tapLandsForCost(gameData, aiPlayer.getId(), mayChoice.manaCost(), 0,
-                manaTapAction(), true, paidFor);
-        return cost.canPay(gameData.playerManaPools.get(aiPlayer.getId()),
+        return floatMana(gameData, mayChoice.manaCost(), paidFor);
+    }
+
+    /** Taps this AI's mana sources for {@code manaCost}, a cost with no {X}; whether its pool can pay it then. */
+    private boolean floatMana(GameData gameData, String manaCost, ManaPaidFor paidFor) {
+        manaManager.tapLandsForCost(gameData, aiPlayer.getId(), manaCost, 0, manaTapAction(), true, paidFor);
+        return new ManaCost(manaCost).canPay(gameData.playerManaPools.get(aiPlayer.getId()),
                 manaManager.contextFor(gameData, aiPlayer.getId(), paidFor), 0);
     }
 
@@ -705,7 +708,42 @@ public abstract class AiDecisionEngine {
     }
 
     protected void handleListChoice(GameData gameData) {
+        PendingInteraction.ColorChoice choice =
+                gameData.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        if (choice != null && choice.context() instanceof ChoiceContext.RansomChoice ransom
+                && aiPlayer.getId().equals(choice.playerId())) {
+            answerRansomChoice(gameData, ransom);
+            return;
+        }
         choiceHandler.handleColorChoice(gameData);
+    }
+
+    /**
+     * Answers which way to pay an "unless" payment ({@link ChoiceContext.RansomChoice}): the first of
+     * {@link #waysWorthPaying} whose mana, if it takes any, could be floated (CR 605.3a), else none; none when another
+     * player already paid it.
+     */
+    private void answerRansomChoice(GameData gameData, ChoiceContext.RansomChoice ransom) {
+        List<ChoiceContext.RansomChoice.Alternative> ways =
+                com.github.laxika.magicalvibes.service.effect.normalfx.UnlessPaysEffectHandler
+                        .anotherPlayerAlreadyPaid(gameData) ? List.of() : waysWorthPaying(gameData, ransom);
+        String answer = ways.stream()
+                .filter(way -> way.question().manaCost() == null
+                        || floatMana(gameData, way.question().manaCost(), RESOLUTION_COST))
+                .findFirst()
+                .map(ChoiceContext.RansomChoice.Alternative::key)
+                .orElse(ChoiceContext.RansomChoice.DECLINE);
+        log.info("AI: Answering {} to an unless payment in game {}", answer, gameId);
+        send(() -> gameActions.answerInteraction(new InteractionAnswer.ListOptionChosen(answer)));
+    }
+
+    /**
+     * The ways to pay {@code ransom} this AI would take, the best first: every one in the order it is offered, as this
+     * AI accepts any "may".
+     */
+    protected List<ChoiceContext.RansomChoice.Alternative> waysWorthPaying(GameData gameData,
+                                                                           ChoiceContext.RansomChoice ransom) {
+        return ransom.alternatives();
     }
 
     /**

@@ -60,7 +60,6 @@ import com.github.laxika.magicalvibes.cards.p.PowerLeak;
 import com.github.laxika.magicalvibes.cards.r.RagingGoblin;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredIsland;
 import com.github.laxika.magicalvibes.cards.w.WintersChill;
-import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -359,7 +358,7 @@ class TaxTakerTest extends BaseCardTest {
             harness.addMana(player2, ManaColor.COLORLESS, 1);
 
             harness.passBothPriorities();
-            harness.handleMayAbilityChosen(player2, true);
+            harness.handleListChoice(player2, "Pay {1}");
             resolveAllTriggers();
 
             assertThat(countPermanents(player1, "Treasure")).isOne();
@@ -429,10 +428,7 @@ class TaxTakerTest extends BaseCardTest {
 
             harness.castInstant(player2, 0, titania.getId());
             harness.passBothPriorities();
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-            // Oracle order: the discard is offered first, then the {2}.
-            harness.handleMayAbilityChosen(player2, false);
-            harness.handleMayAbilityChosen(player2, true);
+            harness.handleListChoice(player2, "Pay {2}");
             resolveAllTriggers();
 
             assertThat(countPermanents(player1, "Treasure")).isEqualTo(2);
@@ -517,7 +513,7 @@ class TaxTakerTest extends BaseCardTest {
             harness.castInstantForX(player1, 0, 1, List.of(attacker.getId()));
 
             harness.passBothPriorities();
-            harness.handleListChoice(player2, ChoiceContext.WintersChillPaymentChoice.PAY_TWO);
+            harness.handleListChoice(player2, "Pay {2}");
             resolveAllTriggers();
 
             assertThat(countPermanents(player1, "Treasure")).isEqualTo(2);

@@ -101,6 +101,29 @@ class CounterSpellEffectHandlerTest {
     }
 
     @Test
+    @DisplayName("Counters each spell and ability an earlier step named, and none of the others")
+    void countersEachObjectNamedThisWay() {
+        StackEntry unpaid = instantSpellEntry(createInstantCard("Unpaid"), player1Id, null);
+        StackEntry unpaidAbility = com.github.laxika.magicalvibes.testutil.TestStackDoor.triggered(
+                createCreatureCard("Ability source"), player1Id, "Ability", List.of());
+        StackEntry paid = instantSpellEntry(createInstantCard("Paid"), player1Id, null);
+        gd.stack.addAll(List.of(unpaid, unpaidAbility, paid));
+        StackEntry counter = counterSpellEntry(createInstantCard("Counter"), player2Id, null);
+        CounterSpellEffect effect = new CounterSpellEffect(CounteredSpellDestination.GRAVEYARD,
+                com.github.laxika.magicalvibes.model.effect.Subjects.thisWay(
+                        com.github.laxika.magicalvibes.model.StepKind.CHOOSE));
+        org.mockito.Mockito.when(subjectResolutionService.permanentIds(gd, counter, effect, effect.spell()))
+                .thenReturn(List.of(unpaid.getTargetableId(), unpaidAbility.getTargetableId()));
+
+        counterSpellHandler.resolve(gd, counter, effect);
+
+        assertThat(gd.stack).containsExactly(paid);
+        assertThat(counter.getResolutionResults().outcome(com.github.laxika.magicalvibes.model.StepKind.COUNTER_SPELL)
+                .objectIds()).hasSize(2);
+        verify(graveyardService).putSpellIntoGraveyard(gd, unpaid, false);
+    }
+
+    @Test
     void libraryTopCounterExilesFlashbackSpell() {
         Card spell = createInstantCard("Flashback spell");
         StackEntry target = instantSpellEntry(spell, player1Id, null);

@@ -575,6 +575,7 @@ export class GameComponent implements OnInit, OnDestroy {
     if (this.choice.awaitingMayAbility) {
       this.choice.updateMayAbilityCanPay(state.manaPool);
     }
+    this.choice.updateListChoicePayable(state.manaPool);
     this.searchTaxCost.set(state.searchTaxCost ?? 0);
 
     // Switch to stack tab when stack is non-empty

@@ -5,8 +5,8 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.testutil.Prevention;
 import com.github.laxika.magicalvibes.cards.b.BalduvianBears;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredIsland;
-import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -38,7 +38,7 @@ class WintersChillTest extends BaseCardTest {
 
         harness.passBothPriorities();
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
-        harness.handleListChoice(player2, ChoiceContext.WintersChillPaymentChoice.PAY_NOTHING);
+        harness.handleMayAbilityChosen(player2, false);
 
         boolean stillScheduled = DelayedPermanentMoves.waiting(gd).stream()
                 .anyMatch(a -> a.permanentId().equals(attacker.getId())
@@ -62,7 +62,7 @@ class WintersChillTest extends BaseCardTest {
 
         harness.passBothPriorities();
         stopAtDeclareBlockers();
-        harness.handleListChoice(player2, ChoiceContext.WintersChillPaymentChoice.PAY_ONE);
+        harness.handleMayAbilityChosen(player2, true);
 
         assertThat(Prevention.combatDamagePrevented(gd)).contains(attacker.getId());
         assertThat(Prevention.preventedFromDealingCombat(gd)).contains(attacker.getId());
@@ -81,7 +81,7 @@ class WintersChillTest extends BaseCardTest {
 
         harness.passBothPriorities();
         stopAtDeclareBlockers();
-        harness.handleListChoice(player2, ChoiceContext.WintersChillPaymentChoice.PAY_ONE);
+        harness.handleMayAbilityChosen(player2, true);
 
         prepareDeclareBlockers(player2);
         int blockerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(blocker);
@@ -103,7 +103,7 @@ class WintersChillTest extends BaseCardTest {
 
         harness.passBothPriorities();
         stopAtDeclareBlockers();
-        harness.handleListChoice(player2, ChoiceContext.WintersChillPaymentChoice.PAY_ONE);
+        harness.handleMayAbilityChosen(player2, true);
         assertThat(Prevention.combatDamagePrevented(gd)).contains(attacker.getId());
         assertThat(Prevention.preventedFromDealingCombat(gd)).contains(attacker.getId());
 
@@ -123,7 +123,7 @@ class WintersChillTest extends BaseCardTest {
         castAtDeclareAttackers(1, List.of(attacker.getId()));
 
         harness.passBothPriorities();
-        harness.handleListChoice(player2, ChoiceContext.WintersChillPaymentChoice.PAY_TWO);
+        harness.handleListChoice(player2, "Pay {2}");
 
         assertThat(Prevention.combatDamagePrevented(gd)).doesNotContain(attacker.getId());
         assertThat(Prevention.preventedFromDealingCombat(gd)).doesNotContain(attacker.getId());
@@ -142,15 +142,36 @@ class WintersChillTest extends BaseCardTest {
 
         harness.passBothPriorities();
         stopAtDeclareBlockers();
-        harness.handleListChoice(player2, ChoiceContext.WintersChillPaymentChoice.PAY_ONE);
+        harness.handleListChoice(player2, "Pay {1}");
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
-        harness.handleListChoice(player2, ChoiceContext.WintersChillPaymentChoice.PAY_TWO);
+        harness.handleListChoice(player2, "Pay {2}");
 
         assertThat(Prevention.combatDamagePrevented(gd)).contains(firstAttacker.getId())
                 .doesNotContain(secondAttacker.getId());
         assertThat(Prevention.preventedFromDealingCombat(gd)).contains(firstAttacker.getId())
                 .doesNotContain(secondAttacker.getId());
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.COLORLESS)).isZero();
+    }
+
+    @Test
+    @DisplayName("A controller who can pay either way is asked once, with a list that names the creature")
+    void asksOnceWithBothPaymentsForTheCreature() {
+        Permanent attacker = addAttacker(player2);
+        addSnowLand(player1);
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
+        castAtDeclareAttackers(1, List.of(attacker.getId()));
+
+        harness.passBothPriorities();
+        stopAtDeclareBlockers();
+
+        assertThat(harness.optionLabels(player2)).containsExactly("Pay {2}", "Pay {1}", "Don't pay");
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).prompt().renderFor(player2.getId()))
+                .contains(attacker.getCard().getName());
+
+        harness.handleListChoice(player2, "Don't pay");
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(DelayedPermanentMoves.waiting(gd)).hasSize(1);
     }
 
     @Test
@@ -325,7 +346,7 @@ class WintersChillTest extends BaseCardTest {
         harness.passBothPriorities();
         stopAtDeclareBlockers();
         gs.tapPermanent(gd, player2, gd.playerBattlefields.get(player2.getId()).indexOf(forest));
-        harness.handleListChoice(player2, ChoiceContext.WintersChillPaymentChoice.PAY_ONE);
+        harness.handleListChoice(player2, "Pay {1}");
 
         assertThat(forest.isTapped()).isTrue();
         assertThat(Prevention.combatDamagePrevented(gd)).contains(attacker.getId());
@@ -346,7 +367,7 @@ class WintersChillTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         gs.activateAbility(gd, player2, gd.playerBattlefields.get(player2.getId()).indexOf(bloodPet),
                 null, null, null, null);
-        harness.handleListChoice(player2, ChoiceContext.WintersChillPaymentChoice.PAY_ONE);
+        harness.handleListChoice(player2, "Pay {1}");
 
         harness.assertInGraveyard(player2, "Blood Pet");
         assertThat(Prevention.combatDamagePrevented(gd)).contains(attacker.getId());

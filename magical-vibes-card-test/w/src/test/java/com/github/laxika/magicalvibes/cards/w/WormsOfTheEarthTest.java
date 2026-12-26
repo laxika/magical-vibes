@@ -95,8 +95,8 @@ class WormsOfTheEarthTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
+        payUnlessAlternative(player1, "Sacrifice");
         answerForcedPick(player1);
         harness.handleMayAbilityChosen(player2, false);
 
@@ -114,7 +114,7 @@ class WormsOfTheEarthTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
+        payUnlessAlternative(player1, "Sacrifice");
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
         List<java.util.UUID> forestIds = findPermanents(player1, "Forest").stream()
@@ -146,7 +146,7 @@ class WormsOfTheEarthTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Declining both upkeep choices leaves Worms of the Earth in play")
+    @DisplayName("Choosing neither upkeep payment leaves Worms of the Earth in play")
     void decliningBothChoicesKeepsIt() {
         harness.addToBattlefield(player1, new WormsOfTheEarth());
         harness.addToBattlefield(player1, new Forest());
@@ -155,9 +155,8 @@ class WormsOfTheEarthTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        harness.handleMayAbilityChosen(player1, false);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        harness.handleMayAbilityChosen(player1, false);
+        assertThat(harness.optionLabels(player1)).hasSize(3);
+        payUnlessAlternative(player1, null);
 
         harness.assertOnBattlefield(player1, "Worms of the Earth");
         harness.assertLife(player1, 20);
@@ -172,8 +171,7 @@ class WormsOfTheEarthTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, false);
-        harness.handleMayAbilityChosen(player1, false);
+        payUnlessAlternative(player1, null);
 
         assertThat(gd.interaction.activeInteraction())
                 .isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -196,8 +194,7 @@ class WormsOfTheEarthTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, false);
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, harness.optionLabels(player1).get(1));
         harness.handleMayAbilityChosen(player2, false);
 
         harness.assertLife(player1, 15);
@@ -213,7 +210,7 @@ class WormsOfTheEarthTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
+        payUnlessAlternative(player1, "Sacrifice");
         answerForcedPick(player1);
 
         assertDeathReplacementAskedWhileLandsStay(arbor);
@@ -233,7 +230,7 @@ class WormsOfTheEarthTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
+        payUnlessAlternative(player1, "Sacrifice");
         harness.handleMultiplePermanentsChosen(player1,
                 List.of(arbor.getId(), findPermanents(player1, "Forest").getFirst().getId()));
 
@@ -260,7 +257,7 @@ class WormsOfTheEarthTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
+        payUnlessAlternative(player1, "Sacrifice");
         answerForcedPick(player1);
 
         harness.handleListChoice(player1, MAGEMARK_RETURN);
