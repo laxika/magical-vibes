@@ -177,8 +177,10 @@ class ArcRunnerTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(arcRunner);
 
-        harness.passBothPriorities();
+        // Stay in the end step: Ray of Command's control ends in the cleanup step.
+        harness.withAutoStop(TurnStep.END_STEP, harness::passBothPriorities);
 
+        assertThat(gd.stack).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(arcRunner);
         harness.assertNotInGraveyard(player2, "Arc Runner");
     }

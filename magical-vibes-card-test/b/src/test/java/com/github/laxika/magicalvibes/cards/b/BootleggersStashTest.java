@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -98,6 +99,7 @@ class BootleggersStashTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Grants the Treasure ability to itself while it is a land")
     void stashGrantsTreasureAbilityToItselfWhenItIsALand() {
         harness.addToBattlefield(player1, new AshayaSoulOfTheWild());
         Permanent march = harness.addToBattlefieldAndReturn(player1, new MarchOfTheMachines());
@@ -105,7 +107,8 @@ class BootleggersStashTest extends BaseCardTest {
         stash.setSummoningSick(false);
 
         assertThat(gqs.isLand(gd, stash)).isTrue();
-        harness.activateAbility(player1, 2, 1, null, null);
+        // The granted ability comes before the mana ability of the Forest type.
+        harness.activateAbility(player1, 2, 0, null, null);
 
         assertThat(stash.isTapped()).isTrue();
         assertThat(gd.stack).hasSize(1);
