@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.u;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.AttackingCreaturesTotalPowerAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ManifestTopCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.TurnOwnCreatureFaceUpEffect;
@@ -27,7 +27,7 @@ public class UginsMastery extends Card {
                                 new CardTypePredicate(CardType.CREATURE)))),
                 new ManifestTopCardEffect());
         addTrigger(Triggers.youAttack(),
-                TriggerOptions.DEFAULT.withEventCondition(new AttackingCreaturesTotalPowerAtLeast(6)),
+                TriggerOptions.DEFAULT.withEventCondition(Conditions.attackersTotalPowerAtLeast(6)),
                 new MayEffect(new TurnOwnCreatureFaceUpEffect(), "Turn a face-down creature you control face up?"));
     }
 }

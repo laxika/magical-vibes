@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
-import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.NoteAmountEffect;
@@ -32,7 +32,7 @@ public class MoltenImpact extends Card {
                 new PermanentAnyOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(), new PermanentIsPlaneswalkerPredicate())),
                 new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate())));
-        addSpellEffect(new ConditionalEffect(new EventValueAtLeast(1), SequenceEffect.of(
+        addSpellEffect(new ConditionalEffect(Conditions.eventValueAtLeast(1), SequenceEffect.of(
                 new NoteAmountEffect(new EventValue()),
                 RegisterDelayedControllerSpellCastTriggerEffect.boon(
                         new CardAnyOfPredicate(List.of(

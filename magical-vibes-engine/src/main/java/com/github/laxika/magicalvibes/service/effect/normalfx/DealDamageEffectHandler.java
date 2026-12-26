@@ -13,7 +13,7 @@ import com.github.laxika.magicalvibes.model.SaturatingMath;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
-import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -377,7 +377,7 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
 
     private boolean readsExcessDamage(CardEffect effect) {
         if (effect instanceof ConditionalEffect conditional) {
-            return conditional.condition() instanceof EventValueAtLeast
+            return Conditions.compares(conditional.condition(), amountEvaluationService::referencesEventValue)
                     || readsExcessDamage(conditional.wrapped());
         }
         if (effect instanceof LookAtTopCardsEffect look) {

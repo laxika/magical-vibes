@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.condition.AllConditions;
-import com.github.laxika.magicalvibes.model.condition.ColorSpentToCast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -20,8 +20,8 @@ public class MythosOfVadrok extends Card {
         addSpellEffect(DealDividedDamageEffect.chosenAmongTargetCreaturesAndPlaneswalkers(5));
         addSpellEffect(new ConditionalEffect(
                 new AllConditions(List.of(
-                        new ColorSpentToCast(ManaColor.WHITE),
-                        new ColorSpentToCast(ManaColor.BLUE))),
+                        Conditions.spentToCast(ManaColor.WHITE),
+                        Conditions.spentToCast(ManaColor.BLUE))),
                 new LockTargetPermanentEffect(true, true, true,
                         Duration.UNTIL_YOUR_NEXT_TURN,
                         TargetPredicates.creatureOrPlaneswalker())));

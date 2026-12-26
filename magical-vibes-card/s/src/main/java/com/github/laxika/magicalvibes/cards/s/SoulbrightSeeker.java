@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.NthAbilityResolutionThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.BeholdCost;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -27,7 +27,7 @@ public class SoulbrightSeeker extends Card {
                 "{R}",
                 List.of(
                         new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.target()),
-                        new ConditionalEffect(new NthAbilityResolutionThisTurn(3),
+                        new ConditionalEffect(Conditions.nthResolutionThisTurn(3),
                                 new AwardManaEffect(ManaColor.RED, 4))
                 ),
                 "{R}: Target creature you control gains trample until end of turn. If this is the third time this ability has resolved this turn, add {R}{R}{R}{R}.",

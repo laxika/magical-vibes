@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.RepeatedAdditionalCostCount;
-import com.github.laxika.magicalvibes.model.condition.RepeatedAdditionalCostPaid;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
@@ -29,7 +29,7 @@ public class Thunderheads extends Card {
                 List.of(CardSubtype.WEIRD), Set.of(Keyword.DEFENDER, Keyword.FLYING), Set.of(),
                 false, false, List.of(), List.of(), false, true, false, 0, Set.of()));
         addTrigger(Triggers.youCastThisSpell(),
-                TriggerOptions.DEFAULT.withInterveningIf(new RepeatedAdditionalCostPaid("{2}{U}")),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.additionalCostPaid("{2}{U}")),
                 new CopyTriggeringSpellEffect().withCopies(new RepeatedAdditionalCostCount("{2}{U}")));
     }
 }

@@ -5,8 +5,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SpellManaSpentAtLeast;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.OpponentsCantCastSpellsMatchingPredicateEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -32,7 +32,7 @@ public class LaviniaAzoriusRenegade extends Card {
                 new CardNotPredicate(new CardManaValueAtMostAmountPredicate(
                         new PermanentCount(new PermanentIsLandPredicate(), CountScope.TARGET_PLAYER)))))));
         addTrigger(Triggers.opponentCastsSpell().anySpell(),
-                TriggerOptions.DEFAULT.withInterveningIf(new NotCondition(new SpellManaSpentAtLeast(1))),
+                TriggerOptions.DEFAULT.withInterveningIf(new NotCondition(Conditions.manaSpentOnThatSpellAtLeast(1))),
                 new CounterSpellEffect());
     }
 }

@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.i;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardGreatestManaValueCardEffect;
@@ -16,6 +16,7 @@ public class IntrudersInquisition extends Card {
         target(TargetFilters.creatureAnOpponentControls())
                 .addSpellEffect(DealDamageEffect.bite())
                 .addSpellEffect(new ConditionalEffect(
-                        new EventValueAtLeast(1), DiscardGreatestManaValueCardEffect.forTargetPermanentController()));
+                        Conditions.eventValueAtLeast(1),
+                                DiscardGreatestManaValueCardEffect.forTargetPermanentController()));
     }
 }

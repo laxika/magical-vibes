@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import org.junit.jupiter.api.BeforeEach;
 
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -28,6 +27,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.amount.XValue;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -287,7 +287,7 @@ class DealDamageEffectHandlerTest extends AbstractDamageHandlerTest {
             Card source = createCard("Vikya, Scorching Stalwart");
             Permanent bears = addPermanent(player2Id, createCreature("Grizzly Bears", 2, 2));
             StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, source, player1Id, source.getName(),
-                    List.of(new ConditionalEffect(new EventValueAtLeast(1), new DrawCardEffect())));
+                    List.of(new ConditionalEffect(Conditions.eventValueAtLeast(1), new DrawCardEffect())));
             entry.setTargetId(bears.getId());
             stubDamagePreventable();
             stubDamageFromSourceNotPrevented();
@@ -307,7 +307,7 @@ class DealDamageEffectHandlerTest extends AbstractDamageHandlerTest {
             Card source = createCard("Vikya, Scorching Stalwart");
             Permanent bears = addPermanent(player2Id, createCreature("Grizzly Bears", 2, 2));
             StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, source, player1Id, source.getName(),
-                    List.of(new ConditionalEffect(new EventValueAtLeast(1), new DrawCardEffect())));
+                    List.of(new ConditionalEffect(Conditions.eventValueAtLeast(1), new DrawCardEffect())));
             entry.setTargetId(player2Id);
             stubCreatureDamageCore(bears, 2);
             stubPlayerDamageCore(player2Id);
@@ -329,7 +329,7 @@ class DealDamageEffectHandlerTest extends AbstractDamageHandlerTest {
             Card burnCard = createCard("Torch the Witness");
             Permanent bears = addPermanent(player2Id, createCreature("Grizzly Bears", 2, 2));
             StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, burnCard, player1Id,
-                    burnCard.getName(), List.of(new ConditionalEffect(new EventValueAtLeast(1),
+                    burnCard.getName(), List.of(new ConditionalEffect(Conditions.eventValueAtLeast(1),
                             CreateTokenEffect.ofClueToken(1))));
             entry.setTargetId(bears.getId());
             DealDamageEffect effect = DealDamageEffect.toTargetCreature(3);

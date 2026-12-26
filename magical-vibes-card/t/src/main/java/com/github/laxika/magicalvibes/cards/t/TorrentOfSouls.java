@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.ColorSpentToCast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -32,7 +32,7 @@ public class TorrentOfSouls extends Card {
         target(new GraveyardCardPredicateTargetFilter(
                 new CardTypePredicate(CardType.CREATURE), GraveyardSearchScope.CONTROLLERS_GRAVEYARD), 0, 1)
                 .addSpellEffect(new ConditionalEffect(
-                new ColorSpentToCast(ManaColor.BLACK),
+                Conditions.spentToCast(ManaColor.BLACK),
                 ReturnCardFromGraveyardEffect.builder()
                         .destination(GraveyardChoiceDestination.BATTLEFIELD)
                         .filter(new CardTypePredicate(CardType.CREATURE))
@@ -46,10 +46,10 @@ public class TorrentOfSouls extends Card {
                 new PlayerRelationPredicate(PlayerRelation.ANY),
                 "Target must be a player"))
                 .addSpellEffect(new ConditionalEffect(
-                        new ColorSpentToCast(ManaColor.RED),
+                        Conditions.spentToCast(ManaColor.RED),
                         BoostEffect.creaturesTargetPlayerControls(2, 0)))
                 .addSpellEffect(new ConditionalEffect(
-                        new ColorSpentToCast(ManaColor.RED),
+                        Conditions.spentToCast(ManaColor.RED),
                         new GrantKeywordEffect(Keyword.HASTE, Subjects.creaturesTargetPlayerControls())));
     }
 }

@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.XValue;
-import com.github.laxika.magicalvibes.model.condition.SpellXAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
@@ -22,7 +22,7 @@ public class FinaleOfGlory extends Card {
                 new XValue(), "Soldier", 2, 2, CardColor.WHITE,
                 List.of(CardSubtype.SOLDIER), Set.of(Keyword.VIGILANCE), Set.of()));
         addSpellEffect(new ConditionalEffect(
-                new SpellXAtLeast(10),
+                Conditions.xAtLeast(10),
                 new CreateTokenEffect(new XValue(), "Angel", 4, 4, CardColor.WHITE,
                         List.of(CardSubtype.ANGEL), Set.of(Keyword.FLYING, Keyword.VIGILANCE), Set.of())));
     }

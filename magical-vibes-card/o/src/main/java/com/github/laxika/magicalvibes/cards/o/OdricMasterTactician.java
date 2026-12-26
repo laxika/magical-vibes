@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.o;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.MinimumAttackers;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ChooseBlockersThisCombatEffect;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -23,7 +23,7 @@ public class OdricMasterTactician extends Card {
         // First strike is loaded from Scryfall keywords.
         // Odric + 3 others = 4 attackers total; Triggers.attacks() ensures Odric himself is attacking.
         addTrigger(Triggers.attacks(),
-                TriggerOptions.DEFAULT.withEventCondition(new MinimumAttackers(4)),
+                TriggerOptions.DEFAULT.withEventCondition(Conditions.attackersAtLeast(4)),
                 new ChooseBlockersThisCombatEffect());
     }
 }

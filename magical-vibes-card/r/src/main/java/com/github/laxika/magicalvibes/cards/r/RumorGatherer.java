@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.NthAbilityResolutionThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -18,8 +18,8 @@ public class RumorGatherer extends Card {
         addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.ANOTHER_YOU_CONTROL),
                 SequenceEffect.of(
                         new ConditionalEffect(
-                                new NotCondition(new NthAbilityResolutionThisTurn(2)), new ScryEffect(1)),
+                                new NotCondition(Conditions.nthResolutionThisTurn(2)), new ScryEffect(1)),
                         new ConditionalEffect(
-                                new NthAbilityResolutionThisTurn(2), new DrawCardEffect(1))));
+                                Conditions.nthResolutionThisTurn(2), new DrawCardEffect(1))));
     }
 }

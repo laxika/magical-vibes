@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.PutOpponentOwnedExiledCardIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
@@ -18,6 +18,6 @@ public class MurkStrider extends Card {
         target(TargetFilters.creature()).addTrigger(Triggers.enters(ObjectRelation.THIS),
                 SequenceEffect.of(
                         new PutOpponentOwnedExiledCardIntoGraveyardEffect(),
-                        new ConditionalEffect(new EventValueAtLeast(1), ReturnToHandEffect.target())));
+                        new ConditionalEffect(Conditions.eventValueAtLeast(1), ReturnToHandEffect.target())));
     }
 }

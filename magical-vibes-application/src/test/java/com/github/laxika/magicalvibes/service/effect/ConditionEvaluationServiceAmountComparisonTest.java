@@ -14,10 +14,14 @@ import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.FixedIfCondition;
+import com.github.laxika.magicalvibes.model.amount.ManaSpentToCast;
+import com.github.laxika.magicalvibes.model.amount.PermanentCount;
+import com.github.laxika.magicalvibes.model.amount.TotalPowerOfControlledCreatures;
 import com.github.laxika.magicalvibes.model.amount.TreasureManaSpentToActivate;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.condition.AmountComparison;
 import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,6 +36,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
 
 /** {@link AmountComparison} as {@link ConditionEvaluationService} judges it in each kind of context. */
@@ -124,6 +129,47 @@ class ConditionEvaluationServiceAmountComparisonTest {
         assertThat(service.isMet(gd, AmountComparison.atLeast(new EventValue(), 5), context, 5)).isTrue();
         assertThat(met(AmountComparison.atLeast(new EventValue(), 5), context.withEventValue(5))).isTrue();
         assertThat(met(AmountComparison.atLeast(new EventValue(), 5), context)).isFalse();
+    }
+
+    @Test
+    @DisplayName("As an attack ability triggers its attackers are those attacking now, on the stack those it recorded")
+    void declaredAttackers() {
+        UUID opponentId = UUID.randomUUID();
+        UUID planeswalkerId = UUID.randomUUID();
+        source.setAttacking(true);
+        source.setAttackTarget(opponentId);
+        Permanent other = new Permanent(new Card());
+        other.setAttacking(true);
+        other.setAttackTarget(planeswalkerId);
+        gd.playerBattlefields.put(controllerId, new ArrayList<>(List.of(source, other, new Permanent(new Card()))));
+        lenient().when(predicateEvaluationService.matchesPermanentPredicate(any(Permanent.class), any(), any()))
+                .thenReturn(true);
+        lenient().when(gameQueryService.getEffectivePower(gd, source)).thenReturn(2);
+        lenient().when(gameQueryService.findPermanentById(gd, other.getId())).thenReturn(other);
+        lenient().when(gameQueryService.getEffectivePower(gd, other)).thenReturn(3);
+        DynamicAmount attackers = PermanentCount.declaredAttackers(new PermanentTruePredicate());
+        DynamicAmount power = TotalPowerOfControlledCreatures.declaredAttackers(null);
+        ConditionContext context = ConditionContext.forPermanent(source, controllerId);
+
+        assertThat(met(AmountComparison.exactly(attackers, 2), context)).isTrue();
+        assertThat(met(AmountComparison.exactly(attackers, 1), context.withAttackedTargetId(opponentId))).isTrue();
+        assertThat(met(AmountComparison.exactly(power, 5), context)).isTrue();
+        assertThat(met(AmountComparison.exactly(power, 3), context.withAttackedTargetId(planeswalkerId))).isTrue();
+        entry.setAttackingPermanentSnapshots(List.of(other));
+        assertThat(met(AmountComparison.exactly(attackers, 1), ConditionContext.forStackEntry(entry))).isTrue();
+        assertThat(met(AmountComparison.exactly(power, 3), ConditionContext.forStackEntry(entry))).isTrue();
+    }
+
+    @Test
+    @DisplayName("As a cast trigger is judged the mana spent is the triggering spell's, not that of the ability's source")
+    void manaSpentOnTheTriggeringSpell() {
+        StackEntry spell = new StackEntry(StackEntryType.INSTANT_SPELL, new Card(), controllerId, "Spell", List.of(), 0);
+        spell.setManaSpentToCast(1);
+        source.setManaSpentToCast(6);
+        ConditionContext context = ConditionContext.forPermanent(source, controllerId);
+
+        assertThat(met(AmountComparison.exactly(new ManaSpentToCast(), 6), context)).isTrue();
+        assertThat(met(AmountComparison.exactly(new ManaSpentToCast(), 1), context.withTriggeringSpell(spell))).isTrue();
     }
 
     @Test

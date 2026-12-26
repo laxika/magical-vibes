@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
-import com.github.laxika.magicalvibes.model.condition.HasAttacker;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardMayPlayThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -30,7 +29,7 @@ public class NeyaliSunsVanguard extends Card {
         addStaticEffect(new GrantKeywordEffect(
                 Keyword.DOUBLE_STRIKE, Subjects.creaturesYouControl(), attackingToken));
         addTrigger(Triggers.youAttackPlayer(),
-                TriggerOptions.DEFAULT.withEventCondition(new HasAttacker(new PermanentIsTokenPredicate())),
+                TriggerOptions.DEFAULT.withEventCondition(Conditions.attackedWith(new PermanentIsTokenPredicate())),
                 new ExileTopCardMayPlayThisTurnEffect(1, false)
                         .until(Duration.PERMANENT)
                         .playableOnlyIf(Conditions.attackedWithCreaturesThisTurnAtLeast(1,

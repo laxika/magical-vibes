@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.XValue;
-import com.github.laxika.magicalvibes.model.condition.SpellXAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
@@ -37,6 +37,6 @@ public class DanceOfTheManse extends Card {
         addSpellEffect(new ReturnTargetCardsFromGraveyardToBattlefieldEffect(
                 eligibleCard, new XValue()).withEntryAnimation(
                 new AnimatePermanentsEffect(4, 4, List.of(), Set.of(), null, Set.of(),
-                        Subjects.target(), Duration.PERMANENT), new SpellXAtLeast(6)));
+                        Subjects.target(), Duration.PERMANENT), Conditions.xAtLeast(6)));
     }
 }

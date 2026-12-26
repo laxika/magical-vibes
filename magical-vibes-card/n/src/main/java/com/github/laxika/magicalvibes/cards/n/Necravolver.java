@@ -7,8 +7,8 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.Kicked;
-import com.github.laxika.magicalvibes.model.condition.RepeatedAdditionalCostPaid;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
@@ -32,10 +32,10 @@ public class Necravolver extends Card {
                 EnterWithAbilityEffect.of(Keyword.TRAMPLE)));
 
         addStaticEffect(new ConditionalEffect(
-                new RepeatedAdditionalCostPaid("{W}"),
+                Conditions.additionalCostPaid("{W}"),
                 new EnterWithCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new Fixed(1))));
         addStaticEffect(new ConditionalEffect(
-                new RepeatedAdditionalCostPaid("{W}"),
+                Conditions.additionalCostPaid("{W}"),
                 EnterWithAbilityEffect.of(new TriggeredAbility(Triggers.dealsDamage(),
                         new GainLifeEffect(new EventValue())))));
     }

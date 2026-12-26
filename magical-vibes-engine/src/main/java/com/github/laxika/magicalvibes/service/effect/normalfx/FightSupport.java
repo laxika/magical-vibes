@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardPersistentManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -116,7 +116,7 @@ public class FightSupport {
 
     private boolean referencesExcessDamage(CardEffect effect) {
         if (effect instanceof ConditionalEffect conditional
-                && conditional.condition() instanceof EventValueAtLeast) {
+                && Conditions.compares(conditional.condition(), amountEvaluationService::referencesEventValue)) {
             return true;
         }
         return effect instanceof AwardPersistentManaEffect mana

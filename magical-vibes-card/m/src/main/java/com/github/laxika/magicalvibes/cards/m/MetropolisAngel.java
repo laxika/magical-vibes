@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.HasAttacker;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasCountersPredicate;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
@@ -15,7 +15,7 @@ public class MetropolisAngel extends Card {
     public MetropolisAngel() {
         addTrigger(Triggers.youAttack(),
                 TriggerOptions.DEFAULT.withEventCondition(
-                        new HasAttacker(new PermanentHasCountersPredicate(CounterType.ANY))),
+                        Conditions.attackedWith(new PermanentHasCountersPredicate(CounterType.ANY))),
                 new DrawCardEffect());
     }
 }

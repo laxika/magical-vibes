@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
-import com.github.laxika.magicalvibes.model.condition.ColorSpentToCast;
 import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.condition.TriggeringCardMatches;
 import com.github.laxika.magicalvibes.model.condition.TriggeringCardManaValueIsUncrossedChosenDigit;
@@ -21,7 +20,6 @@ import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.TriggeringSpellMatches;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.condition.TargetPermanentMatches;
-import com.github.laxika.magicalvibes.model.condition.SnowManaSpentToCast;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.condition.OpponentAttacksWithAtLeastCreatures;
@@ -368,11 +366,7 @@ public class EffectResolutionService {
 
             // Conditional wrapper: its condition is judged as the effect resolves (an intervening "if" again, CR 603.4)
             if (effect instanceof ConditionalEffect conditional) {
-                boolean evaluatedWhenEtbTriggered = entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY
-                        && (conditional.condition() instanceof ColorSpentToCast
-                        || conditional.condition() instanceof SnowManaSpentToCast);
-                if (!evaluatedWhenEtbTriggered
-                        && !isConditionMet(gameData, entry, conditional.condition(), conditionContext)) {
+                if (!isConditionMet(gameData, entry, conditional.condition(), conditionContext)) {
                     gameLogService.append(gameData, GameLog.cardThen(entry.getCard(),
                             "'s " + conditional.conditionName() + " ability does nothing ("
                                     + conditional.conditionNotMetReason() + ")."));
@@ -739,7 +733,7 @@ public class EffectResolutionService {
         if (copySupport != null) copySupport.flushDeferredGraveyardCastCopies(gameData);
         entry.setResolvingEffectTargetGroup(null);
         // Cast-time mana snapshots (colors and kinds of mana spent) live until resolution truly finishes.
-        // They must survive an async pause (e.g. a "you may" that re-runs a ColorSpentToCast
+        // They must survive an async pause (e.g. a "you may" that re-runs a color-spent
         // ConditionalEffect on resume, like Cankerous Thirst); StackResolutionService only clears
         // them when resolution is not paused, so clear here once the effect loop has fully drained.
         // A spell copy shares its original's card id, so its snapshots stay until the original resolves; the permanent a

@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.o;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.NthAbilityResolutionThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -28,15 +28,15 @@ public class OmnathLocusOfCreation extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new DrawCardEffect());
 
         addTrigger(Triggers.enters(Triggers.LAND, ObjectRelation.YOU_CONTROL), new ConditionalEffect(
-                new NthAbilityResolutionThisTurn(1), new GainLifeEffect(4)),
+                Conditions.nthResolutionThisTurn(1), new GainLifeEffect(4)),
                 new ConditionalEffect(
-                new NthAbilityResolutionThisTurn(2), SequenceEffect.of(
+                Conditions.nthResolutionThisTurn(2), SequenceEffect.of(
                         new AwardManaEffect(ManaColor.RED),
                         new AwardManaEffect(ManaColor.GREEN),
                         new AwardManaEffect(ManaColor.WHITE),
                         new AwardManaEffect(ManaColor.BLUE))),
                 new ConditionalEffect(
-                new NthAbilityResolutionThisTurn(3), SequenceEffect.simultaneous(
+                Conditions.nthResolutionThisTurn(3), SequenceEffect.simultaneous(
                         DealDamageEffect.to(Subjects.eachOpponent(), 4),
                         DealDamageEffect.toEach(
                                 Subjects.controlledBy(Subjects.eachPlayer(),

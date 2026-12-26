@@ -6,8 +6,8 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
-import com.github.laxika.magicalvibes.model.condition.HasAttacker;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -31,7 +31,7 @@ public class TeoSpiritedGlider extends Card {
     public TeoSpiritedGlider() {
         addTrigger(Triggers.youAttack(),
                 TriggerOptions.DEFAULT.withEventCondition(
-                        new HasAttacker(new PermanentHasKeywordPredicate(Keyword.FLYING))),
+                        Conditions.attackedWith(new PermanentHasKeywordPredicate(Keyword.FLYING))),
                 SequenceEffect.of(
                         new DrawCardEffect(1),
                         new DiscardEffect(1, Subjects.you()),

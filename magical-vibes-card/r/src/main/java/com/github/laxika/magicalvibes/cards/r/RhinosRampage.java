@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -35,7 +35,7 @@ public class RhinosRampage extends Card {
                 new PermanentNotPredicate(new PermanentIsCreaturePredicate()),
                 new PermanentMaxManaValuePredicate(3)));
         addSpellEffect(new ConditionalEffect(
-                new EventValueAtLeast(1),
+                Conditions.eventValueAtLeast(1),
                 new QueueReflexiveAbilityEffect(SequenceEffect.upToOneTarget(new DestroyTargetPermanentEffect(artifact)))));
     }
 }

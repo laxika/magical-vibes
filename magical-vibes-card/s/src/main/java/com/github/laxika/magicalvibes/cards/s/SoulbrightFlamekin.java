@@ -4,12 +4,12 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.NthAbilityResolutionThisTurn;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
@@ -30,7 +30,7 @@ public class SoulbrightFlamekin extends Card {
                 "{2}",
                 List.of(
                         new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.target()),
-                        new ConditionalEffect(new NthAbilityResolutionThisTurn(3),
+                        new ConditionalEffect(Conditions.nthResolutionThisTurn(3),
                                 new MayEffect(new AwardManaEffect(ManaColor.RED, 8), "Add {R}{R}{R}{R}{R}{R}{R}{R}?"))
                 ),
                 "{2}: Target creature gains trample until end of turn. If this is the third time this ability has resolved this turn, you may add {R}{R}{R}{R}{R}{R}{R}{R}.",

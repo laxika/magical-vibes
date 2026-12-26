@@ -6,8 +6,8 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.AnyOf;
-import com.github.laxika.magicalvibes.model.condition.ColorSpentToCast;
 import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 
@@ -17,7 +17,7 @@ public class HengeWalker extends Card {
     public HengeWalker() {
         addStaticEffect(new ConditionalEffect(
                 new AnyOf(ManaColor.COLORS.stream()
-                        .<Condition>map(color -> new ColorSpentToCast(color, 3))
+                        .<Condition>map(color -> Conditions.spentToCastAtLeast(3, color))
                         .toList()),
                 new EnterWithCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new Fixed(1))));
     }

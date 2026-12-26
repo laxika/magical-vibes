@@ -2090,7 +2090,7 @@ public class BattlefieldPlacementService {
                 new AmountContext(controllerId, permanent, null, xValue, 0, false, null,
                         repeatedAdditionalCosts == null ? List.of() : repeatedAdditionalCosts, sourceCard,
                         sourceStackEntry, null, null, 0, 0, List.of(), false, convokeCreatureCount,
-                        List.of(), null, null));
+                        List.of(), null, null, null, null));
         entryCounters.add(enterWith.type(), count);
     }
 

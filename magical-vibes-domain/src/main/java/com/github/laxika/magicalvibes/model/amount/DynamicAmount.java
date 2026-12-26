@@ -71,7 +71,6 @@ public sealed interface DynamicAmount permits
         DevotionToChosenColor,
         Devotion,
         OpponentsControllingPermanentMatching,
-        ColorManaPairsSpentToCast,
         ColorsSpentToCast,
         ColorsSpentToActivate,
         ColorsAmongControlledPermanents,
@@ -179,6 +178,7 @@ public sealed interface DynamicAmount permits
         LifeLostThisTurn,
         LowestLifeTotalAmongPlayers,
         LeastAmongPlayers,
+        ManaOfColorSpentToCast,
         ManaSpentToCast,
         TreasureManaSpentToCast,
         TreasureManaSpentToActivate,
@@ -289,4 +289,18 @@ public sealed interface DynamicAmount permits
      * Whether evaluating this amount requires the source ability's resolution count to be tracked.
      */
     default boolean requiresAbilityResolutionCount() { return false; }
+
+    /**
+     * Whether this amount, read for a trigger event as it happened, can't change afterwards: the event's value, its
+     * number of attackers. An intervening "if" that compares such amounts is an
+     * {@link com.github.laxika.magicalvibes.model.condition.EventFactCondition event fact}, judged once.
+     */
+    default boolean isEventFact() { return false; }
+
+    /**
+     * Whether this amount was fixed as the permanent it is about was cast: the mana spent, the costs paid. A condition
+     * that compares such amounts is an {@link com.github.laxika.magicalvibes.model.condition.EntryFactCondition entry
+     * fact}, judged as the permanent's own enters ability triggers.
+     */
+    default boolean isEntryFact() { return false; }
 }

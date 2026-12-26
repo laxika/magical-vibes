@@ -3,8 +3,8 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.RepeatedAdditionalCostCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.Kicked;
-import com.github.laxika.magicalvibes.model.condition.RepeatedAdditionalCostPaid;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
@@ -27,7 +27,7 @@ public class ArchangelOfWrath extends Card {
 
         targetWithDynamicCount(new RepeatedAdditionalCostCount("{R}"), null, 1)
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
-                        TriggerOptions.DEFAULT.withInterveningIf(new RepeatedAdditionalCostPaid("{R}")),
+                        TriggerOptions.DEFAULT.withInterveningIf(Conditions.additionalCostPaid("{R}")),
                         DealDamageEffect.toAnyTarget(2));
     }
 }

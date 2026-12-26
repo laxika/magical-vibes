@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
-import com.github.laxika.magicalvibes.model.condition.HasAttacker;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
@@ -23,7 +22,7 @@ public class SoaringThoughtThief extends Card {
                         new PermanentHasSubtypePredicate(CardSubtype.ROGUE))));
         addTrigger(Triggers.youAttack(),
                 TriggerOptions.DEFAULT.withEventCondition(
-                        new HasAttacker(new PermanentHasSubtypePredicate(CardSubtype.ROGUE))),
+                        Conditions.attackedWith(new PermanentHasSubtypePredicate(CardSubtype.ROGUE))),
                 new MillEffect(2, Subjects.eachOpponent()));
     }
 }

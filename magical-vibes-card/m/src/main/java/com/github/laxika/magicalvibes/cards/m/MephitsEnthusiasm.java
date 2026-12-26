@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.NoteAmountEffect;
@@ -31,7 +31,7 @@ public class MephitsEnthusiasm extends Card {
         target(new PermanentPredicateTargetFilter(
                 creatureOrPlaneswalker, "Target must be a creature or planeswalker"))
                 .addSpellEffect(DealDamageEffect.toTargetCreatureOrPlaneswalker(4));
-        addSpellEffect(new ConditionalEffect(new EventValueAtLeast(1), SequenceEffect.of(
+        addSpellEffect(new ConditionalEffect(Conditions.eventValueAtLeast(1), SequenceEffect.of(
                 new NoteAmountEffect(new EventValue()),
                 RegisterDelayedControllerSpellCastTriggerEffect.boon(new CardTypePredicate(CardType.CREATURE),
                         List.of(PerpetuallyBoostCardEffect.toCards(Subjects.cardsOf(Subjects.triggeringSpell()),

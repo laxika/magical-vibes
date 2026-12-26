@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryAndOrGraveyardForCardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.amount.XValue;
-import com.github.laxika.magicalvibes.model.condition.SpellXAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardMaxManaValueXPredicate;
@@ -30,10 +30,10 @@ public class FinaleOfDevastation extends Card {
                         new CardTypePredicate(CardType.CREATURE),
                         new CardMaxManaValueXPredicate()))));
         addSpellEffect(new ConditionalEffect(
-                new SpellXAtLeast(10),
+                Conditions.xAtLeast(10),
                 BoostEffect.creaturesYouControl(new XValue(), new XValue())));
         addSpellEffect(new ConditionalEffect(
-                new SpellXAtLeast(10),
+                Conditions.xAtLeast(10),
                 new GrantKeywordEffect(Keyword.HASTE, Subjects.creaturesYouControl())));
     }
 }

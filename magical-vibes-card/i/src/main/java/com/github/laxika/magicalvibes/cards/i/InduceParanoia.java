@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.TargetSpellManaValue;
-import com.github.laxika.magicalvibes.model.condition.ColorSpentToCast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
@@ -18,7 +18,7 @@ public class InduceParanoia extends Card {
         // so the mill that follows reads the countered spell's last known values.
         addSpellEffect(new CounterSpellEffect());
         addSpellEffect(new ConditionalEffect(
-                new ColorSpentToCast(ManaColor.BLACK),
+                Conditions.spentToCast(ManaColor.BLACK),
                 new MillEffect(new TargetSpellManaValue(), Subjects.controllerOf(Subjects.targetSpell()))));
     }
 }

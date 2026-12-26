@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.cards.d.DeadlyDancer;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ExactlyAttackers;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -16,7 +16,7 @@ public class AlluringSuitor extends Card {
         setBackFaceCard(new DeadlyDancer());
 
         addTrigger(Triggers.youAttack(),
-                TriggerOptions.DEFAULT.withEventCondition(new ExactlyAttackers(2)),
+                TriggerOptions.DEFAULT.withEventCondition(Conditions.attackersExactly(2)),
                 new TransformSelfEffect());
     }
 

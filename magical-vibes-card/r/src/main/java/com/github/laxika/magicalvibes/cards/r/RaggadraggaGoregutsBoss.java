@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.r;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.SpellManaSpentAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
@@ -34,7 +34,7 @@ public class RaggadraggaGoregutsBoss extends Card {
                 new UntapPermanentsEffect(Subjects.triggering()));
 
         target(TargetFilters.creature()).addTrigger(Triggers.youCastSpell().anySpell(),
-                TriggerOptions.DEFAULT.withInterveningIf(new SpellManaSpentAtLeast(7)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.manaSpentOnThatSpellAtLeast(7)),
                 new UntapPermanentsEffect(Subjects.target()),
                 BoostEffect.target(7, 7),
                 new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.target()));

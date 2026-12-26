@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
-import com.github.laxika.magicalvibes.model.condition.AttackingCreaturesTotalPowerAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.AdditionalCombatPhaseEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -34,7 +34,7 @@ public class DesertWereWorm extends Card {
         // "Whenever you attack with creatures with total power 12 or greater for the first time each turn": the
         // total power is the event condition, "for the first time each turn" counts the player's attacks.
         addTrigger(Triggers.youAttack(),
-                TriggerOptions.DEFAULT.withEventCondition(new AttackingCreaturesTotalPowerAtLeast(12))
+                TriggerOptions.DEFAULT.withEventCondition(Conditions.attackersTotalPowerAtLeast(12))
                         .withLimit(TriggerLimit.FIRST_TIME_EACH_TURN),
                 SequenceEffect.of(
                         new UntapPermanentsEffect(Subjects.controlledBy(Subjects.eachPlayer(),

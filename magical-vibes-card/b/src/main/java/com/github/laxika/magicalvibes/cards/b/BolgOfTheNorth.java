@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
-import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AmassGoblinsEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -36,7 +36,7 @@ public class BolgOfTheNorth extends Card {
 
         CardEffect damageAndAmass = SequenceEffect.of(
                 DealDamageEffect.toTargetCreature(AmountThisWay.sacrificedPower(), anotherCreature),
-                new ConditionalEffect(new EventValueAtLeast(1),
+                new ConditionalEffect(Conditions.eventValueAtLeast(1),
                         new AmassGoblinsEffect(new EventValue())));
 
         addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(

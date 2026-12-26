@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.w;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.PutOpponentOwnedExiledCardIntoGraveyardEffect;
@@ -18,7 +18,7 @@ public class WastelandStrangler extends Card {
         target(TargetFilters.creature()).addTrigger(Triggers.enters(ObjectRelation.THIS),
                 SequenceEffect.of(
                         new PutOpponentOwnedExiledCardIntoGraveyardEffect(),
-                        new ConditionalEffect(new EventValueAtLeast(1),
+                        new ConditionalEffect(Conditions.eventValueAtLeast(1),
                                 BoostEffect.target(-3, -3))));
     }
 }

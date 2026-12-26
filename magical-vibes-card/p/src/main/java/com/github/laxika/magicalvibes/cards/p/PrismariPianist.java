@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -32,9 +32,9 @@ public class PrismariPianist extends Card {
                 3, "Elemental", 1, 1, CardColor.BLUE, Set.of(CardColor.BLUE, CardColor.RED),
                 List.of(CardSubtype.ELEMENTAL));
         List<CardEffect> magecraft = List.of(
-                new ConditionalEffect(new EventValueAtLeast(5),
+                new ConditionalEffect(Conditions.eventValueAtLeast(5),
                         threeElementals),
-                new ConditionalEffect(new NotCondition(new EventValueAtLeast(5)),
+                new ConditionalEffect(new NotCondition(Conditions.eventValueAtLeast(5)),
                         oneElemental));
 
         // Whenever you cast an instant or sorcery spell, create a 1/1 blue and red Elemental

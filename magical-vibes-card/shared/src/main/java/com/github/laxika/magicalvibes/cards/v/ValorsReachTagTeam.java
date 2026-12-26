@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.condition.AllConditions;
-import com.github.laxika.magicalvibes.model.condition.MinimumMatchingAttackers;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.SourceIsAttacking;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -31,7 +31,7 @@ public class ValorsReachTagTeam extends Card {
                         new TriggeredAbility(Triggers.youAttack(), TriggerOptions.DEFAULT.withEventCondition(
                                 new AllConditions(List.of(
                                         new SourceIsAttacking(),
-                                        new MinimumMatchingAttackers(2, new PermanentAllOfPredicate(List.of(
+                                        Conditions.attackedWithAtLeast(2, new PermanentAllOfPredicate(List.of(
                                                 new PermanentIsCreaturePredicate(),
                                                 new PermanentIsTokenPredicate())))))),
                                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE))),

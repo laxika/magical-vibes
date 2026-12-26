@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -36,6 +36,6 @@ public class OrbitalPlunge extends Card {
 
     public OrbitalPlunge() {
         addSpellEffect(DealDamageEffect.toTargetCreature(6));
-        addSpellEffect(new ConditionalEffect(new EventValueAtLeast(1), LANDER));
+        addSpellEffect(new ConditionalEffect(Conditions.eventValueAtLeast(1), LANDER));
     }
 }

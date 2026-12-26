@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
-import com.github.laxika.magicalvibes.model.condition.SpellXAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -45,6 +45,6 @@ public class FinaleOfPromise extends Card {
                 .exilingInsteadOfGraveyard();
         CastCardEffect castAndCopy = cast.copyingEach(2);
         target(new GraveyardCardPredicateTargetFilter(filter, GraveyardSearchScope.CONTROLLERS_GRAVEYARD), 0, 1)
-                .addSpellEffect(new ConditionalReplacementEffect(new SpellXAtLeast(10), cast, castAndCopy));
+                .addSpellEffect(new ConditionalReplacementEffect(Conditions.xAtLeast(10), cast, castAndCopy));
     }
 }

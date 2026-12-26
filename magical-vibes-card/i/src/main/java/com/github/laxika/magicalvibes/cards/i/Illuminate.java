@@ -3,8 +3,8 @@ package com.github.laxika.magicalvibes.cards.i;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.XValue;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.Kicked;
-import com.github.laxika.magicalvibes.model.condition.RepeatedAdditionalCostPaid;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -26,7 +26,7 @@ public class Illuminate extends Card {
                 .addSpellEffect(DealDamageEffect.toTargetCreature(new XValue()))
                 .addSpellEffect(new ConditionalEffect(new Kicked(),
                         DealDamageEffect.to(Subjects.controllerOf(Subjects.target()), new XValue())));
-        addSpellEffect(new ConditionalEffect(new RepeatedAdditionalCostPaid("{3}{U}"),
+        addSpellEffect(new ConditionalEffect(Conditions.additionalCostPaid("{3}{U}"),
                 new DrawCardEffect(new XValue())));
     }
 }

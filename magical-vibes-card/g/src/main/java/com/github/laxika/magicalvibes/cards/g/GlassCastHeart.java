@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.HasAttacker;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
@@ -32,7 +32,7 @@ public class GlassCastHeart extends Card {
         // Whenever one or more Vampires you control attack, create a Blood token.
         addTrigger(Triggers.youAttack(),
                 TriggerOptions.DEFAULT.withEventCondition(
-                        new HasAttacker(new PermanentHasSubtypePredicate(CardSubtype.VAMPIRE))),
+                        Conditions.attackedWith(new PermanentHasSubtypePredicate(CardSubtype.VAMPIRE))),
                 CreateTokenEffect.ofBloodToken(1));
 
         // {B}, {T}, Pay 1 life: Create a 1/1 white and black Vampire creature token with lifelink.

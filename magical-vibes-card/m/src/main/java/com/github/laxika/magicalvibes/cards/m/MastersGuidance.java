@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
-import com.github.laxika.magicalvibes.model.condition.MinimumMatchingAttackers;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -31,7 +30,7 @@ public class MastersGuidance extends Card {
 
         target(TargetFilters.attackingCreature(), 0, 2)
                 .addTrigger(Triggers.youAttack(),
-                        TriggerOptions.DEFAULT.withEventCondition(new MinimumMatchingAttackers(2, legendaryCreature)),
+                        TriggerOptions.DEFAULT.withEventCondition(Conditions.attackedWithAtLeast(2, legendaryCreature)),
                         new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE));
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),

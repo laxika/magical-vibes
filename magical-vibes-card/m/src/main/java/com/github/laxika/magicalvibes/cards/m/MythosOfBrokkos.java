@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.AllConditions;
-import com.github.laxika.magicalvibes.model.condition.ColorSpentToCast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardsFromControllerGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
@@ -20,8 +20,8 @@ public class MythosOfBrokkos extends Card {
     public MythosOfBrokkos() {
         addSpellEffect(new ConditionalEffect(
                 new AllConditions(List.of(
-                        new ColorSpentToCast(ManaColor.BLUE),
-                        new ColorSpentToCast(ManaColor.BLACK))),
+                        Conditions.spentToCast(ManaColor.BLUE),
+                        Conditions.spentToCast(ManaColor.BLACK))),
                 new SearchLibraryEffect(null, LibrarySearchDestination.GRAVEYARD)));
         addSpellEffect(new ReturnCardsFromControllerGraveyardToHandEffect(
                 new CardIsPermanentPredicate(), new Fixed(2)));

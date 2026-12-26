@@ -92,7 +92,7 @@ import java.util.Objects;
  *                                          player kinds the permanent that dealt the trigger event's damage
  * @param alwaysUnpreventable               "the damage can't be prevented" (CR 615.12), for this one damage event
  * @param unpreventableWhen                 when met as it resolves, this damage can't be prevented (CR 615.12):
- *                                          Banefire's {@code SpellXAtLeast(5)}; {@code null} for none
+ *                                          Banefire's {@code Conditions.xAtLeast(5)}; {@code null} for none
  * @param cantBeRedirectedWhenUnpreventable damage made unpreventable by {@code unpreventableWhen} also can't be
  *                                          redirected (Lava Burst)
  * @param cantRegenerate                    a creature dealt damage this way can't be regenerated this turn

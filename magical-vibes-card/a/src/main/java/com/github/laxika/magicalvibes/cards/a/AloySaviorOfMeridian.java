@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.GreatestPowerAmongControlled;
-import com.github.laxika.magicalvibes.model.condition.HasAttacker;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DiscoverEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
@@ -23,7 +23,7 @@ public class AloySaviorOfMeridian extends Card {
                 new PermanentIsArtifactPredicate(),
                 new PermanentIsAttackingPredicate()));
         addTrigger(Triggers.youAttack(),
-                TriggerOptions.DEFAULT.withEventCondition(new HasAttacker(new PermanentIsArtifactPredicate())),
+                TriggerOptions.DEFAULT.withEventCondition(Conditions.attackedWith(new PermanentIsArtifactPredicate())),
                 new DiscoverEffect(new GreatestPowerAmongControlled(artifactAttacker, true, true)));
     }
 }

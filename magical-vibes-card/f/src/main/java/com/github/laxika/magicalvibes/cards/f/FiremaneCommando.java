@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.AttackedTargetIsOpponent;
-import com.github.laxika.magicalvibes.model.condition.MinimumAttackers;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.OpponentAttacksWithAtLeastCreatures;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -23,11 +23,11 @@ public class FiremaneCommando extends Card {
 
     public FiremaneCommando() {
         addTrigger(Triggers.youAttack(),
-                TriggerOptions.DEFAULT.withEventCondition(new MinimumAttackers(2)),
+                TriggerOptions.DEFAULT.withEventCondition(Conditions.attackersAtLeast(2)),
                 new DrawCardEffect());
         addTrigger(Triggers.playerAttacks(),
                 TriggerOptions.DEFAULT.withEventCondition(
-                        new AllOf(List.of(new MinimumAttackers(2), new AttackedTargetIsOpponent()))),
+                        new AllOf(List.of(Conditions.attackersAtLeast(2), new AttackedTargetIsOpponent()))),
                 new ConditionalEffect(new NotCondition(new OpponentAttacksWithAtLeastCreatures(1, false)), new DrawCardEffect(1, Subjects.triggeringPlayer())));
     }
 }

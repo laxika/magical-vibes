@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.XValue;
-import com.github.laxika.magicalvibes.model.condition.SpellXAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordToChosenCreatureUntilEndOfTurnEffect;
@@ -28,7 +28,7 @@ public class VisionQuest extends Card {
                 new ManaValueBound(false, 0),
                 new EnterWithCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new XValue())));
         addSpellEffect(new ConditionalEffect(
-                new SpellXAtLeast(4),
+                Conditions.xAtLeast(4),
                 new GrantKeywordToChosenCreatureUntilEndOfTurnEffect(Keyword.HASTE, null, true)));
     }
 }

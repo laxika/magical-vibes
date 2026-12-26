@@ -20,7 +20,7 @@ import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.SourceCardPower;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
-import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -76,7 +76,7 @@ class DealDamageEffectTest extends BaseCardTest {
 
         resolveDealtBy(nighthawk, giant.getId(),
                 DealDamageEffect.toAnyTarget(new Fixed(3)).byTriggeringPermanent(),
-                new ConditionalEffect(new EventValueAtLeast(2), new GainLifeEffect(5)));
+                new ConditionalEffect(Conditions.eventValueAtLeast(2), new GainLifeEffect(5)));
 
         assertThat(giant.getMarkedDamage()).isEqualTo(3);
         assertThat(gd.getLife(player1.getId())).isEqualTo(28);

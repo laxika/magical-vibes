@@ -7,10 +7,10 @@ import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.SpellManaSpentAtLeast;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -36,6 +36,6 @@ public class DelugeVirtuoso extends Card {
                                 new CardTypePredicate(CardType.SORCERY)
                         ))),
                 BoostEffect.self(1, 1),
-                new ConditionalEffect(new SpellManaSpentAtLeast(5), BoostEffect.self(1, 1)));
+                new ConditionalEffect(Conditions.manaSpentOnThatSpellAtLeast(5), BoostEffect.self(1, 1)));
     }
 }

@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
-import com.github.laxika.magicalvibes.model.condition.MinimumMatchingAttackers;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.SourceRoomDoorUnlocked;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -50,7 +50,7 @@ public class DollmakersShopPorcelainGallery extends Card {
                 new GrantTriggeredAbilityEffect(
                         new TriggeredAbility(Triggers.youAttackPlayer(),
                                 TriggerOptions.DEFAULT.withEventCondition(
-                                        new MinimumMatchingAttackers(1, nonToyCreature)),
+                                        Conditions.attackedWith(nonToyCreature)),
                                 toyToken),
                         Subjects.source())));
 

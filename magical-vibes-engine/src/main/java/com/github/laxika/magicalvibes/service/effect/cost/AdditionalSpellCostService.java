@@ -51,7 +51,7 @@ import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantOffspringToCreatureSpellsEffect;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.condition.RepeatedAdditionalCostPaid;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -753,7 +753,7 @@ public class AdditionalSpellCostService {
                             gameData.perpetualStaticEffects(card.getId()), cost)
                     + earlierGrants.merge(cost, 1, Integer::sum) - 1;
             abilities.add(new TriggeredAbility(Triggers.enters(ObjectRelation.THIS),
-                    TriggerOptions.DEFAULT.withInterveningIf(new RepeatedAdditionalCostPaid(cost, instance)),
+                    TriggerOptions.DEFAULT.withInterveningIf(Conditions.additionalCostPaid(cost, instance)),
                     CreateTokenCopyOfTargetPermanentEffect.offspringCopy()));
         }
         return abilities;

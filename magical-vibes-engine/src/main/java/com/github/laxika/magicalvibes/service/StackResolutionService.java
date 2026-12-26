@@ -1139,7 +1139,7 @@ public class StackResolutionService {
         // Only clear cast-time mana snapshots when resolution finished synchronously. If it paused
         // for player input (pendingEffectResolutionEntry set), the snapshots must survive until the
         // resumed resolution drains — EffectResolutionService clears them at that point. Clearing
-        // now would break a ColorSpentToCast condition re-checked on a "you may" resume. The permanent a spell became
+        // now would break a color-spent condition re-checked on a "you may" resume. The permanent a spell became
         // still reads them.
         if (entry.getCard() != null && !entry.isCopy() && !entry.getEntryType().isPermanentSpell()
                 && gameData.pendingEffectResolutionEntry == null) {
@@ -1283,7 +1283,7 @@ public class StackResolutionService {
 
     /**
      * Emits the {@link SpellEvent.AbilityResolved} of an activated or triggered ability as it resolves, which
-     * "if this is the third time this ability has resolved this turn" ({@code NthAbilityResolutionThisTurn}) and
+     * "if this is the third time this ability has resolved this turn" ({@code Conditions.nthResolutionThisTurn}) and
      * Bronze Cudgels' "where X is the number of times this ability has resolved this turn" count. Emitted at resolution
      * (not activation), so copies of the ability count but activations countered on the stack do not; fizzled abilities
      * never reach this point. Emitted before effect dispatch so the count includes the current resolution, and only

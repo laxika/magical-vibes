@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.MinimumAttackers;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -27,7 +27,7 @@ public class CaptainAmericaSkybound extends Card {
                 new PermanentIsAttackingPredicate()));
 
         addTrigger(Triggers.attacks(),
-                TriggerOptions.DEFAULT.withEventCondition(new MinimumAttackers(3)),
+                TriggerOptions.DEFAULT.withEventCondition(Conditions.attackersAtLeast(3)),
                 SequenceEffect.of(
                         PutCountersEffect.onEach(CounterType.PLUS_ONE_PLUS_ONE, 1, attackingCreature),
                         new GrantKeywordEffect(

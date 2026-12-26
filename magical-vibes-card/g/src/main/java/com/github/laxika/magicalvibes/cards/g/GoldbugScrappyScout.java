@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
-import com.github.laxika.magicalvibes.model.condition.MinimumMatchingAttackers;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.NotControllerTurn;
 import com.github.laxika.magicalvibes.model.condition.SourceIsAttacking;
@@ -35,8 +35,7 @@ public class GoldbugScrappyScout extends Card {
         addTrigger(Triggers.youAttack(), TriggerOptions.DEFAULT.withEventCondition(
                 new AllOf(List.of(
                         new SourceIsAttacking(),
-                        new MinimumMatchingAttackers(1,
-                                new PermanentHasSubtypePredicate(CardSubtype.HUMAN))))),
+                        Conditions.attackedWith(new PermanentHasSubtypePredicate(CardSubtype.HUMAN))))),
                 SequenceEffect.of(new DrawCardEffect(), new TransformSelfEffect()));
     }
 }

@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.SpellTarget;
-import com.github.laxika.magicalvibes.model.condition.ColorSpentToCast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardsFromTargetHandEffect;
 import com.github.laxika.magicalvibes.model.effect.HandChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
@@ -45,11 +45,11 @@ public class Deceit extends Card {
                 )),
                 "Target must be another nonland permanent"), 0, 1);
         bounceTarget.addTrigger(Triggers.enters(ObjectRelation.THIS),
-                TriggerOptions.DEFAULT.withInterveningIf(new ColorSpentToCast(ManaColor.BLUE, 2)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.spentToCastAtLeast(2, ManaColor.BLUE)),
                 ReturnToHandEffect.target());
 
         playerTarget.addTrigger(Triggers.enters(ObjectRelation.THIS),
-                TriggerOptions.DEFAULT.withInterveningIf(new ColorSpentToCast(ManaColor.BLACK, 2)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.spentToCastAtLeast(2, ManaColor.BLACK)),
                 new ChooseCardsFromTargetHandEffect(1, List.of(CardType.LAND), HandChoiceDestination.DISCARD));
     }
 }

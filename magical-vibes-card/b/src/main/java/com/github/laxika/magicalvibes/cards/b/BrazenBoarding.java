@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
-import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureCardsEffect;
@@ -47,10 +47,10 @@ public class BrazenBoarding extends Card {
                 "Target must be a creature or planeswalker"))
                 .addSpellEffect(DealDamageEffect.toTargetCreatureOrPlaneswalker(4))
                 .addSpellEffect(new ConditionalEffect(
-                        new EventValueAtLeast(1), SequenceEffect.of(
-                                new ConditionalEffect(new EventValueAtLeast(4),
+                        Conditions.eventValueAtLeast(1), SequenceEffect.of(
+                                new ConditionalEffect(Conditions.eventValueAtLeast(4),
                                         ConjureCardsEffect.named("XLN", "217", ConjureDestination.ontoBattlefield())),
-                                new ConditionalEffect(new NotCondition(new EventValueAtLeast(4)),
+                                new ConditionalEffect(new NotCondition(Conditions.eventValueAtLeast(4)),
                                         new ConjureRandomCardFromSpellbookWithManaValueToBattlefieldEffect(
                                                 SPELLBOOK, new EventValue())))));
     }

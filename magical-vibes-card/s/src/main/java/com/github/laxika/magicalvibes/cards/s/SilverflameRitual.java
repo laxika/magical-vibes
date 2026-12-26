@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.ColorSpentToCast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -18,7 +18,7 @@ public class SilverflameRitual extends Card {
     public SilverflameRitual() {
         addSpellEffect(PutCountersEffect.onEachYouControl(CounterType.PLUS_ONE_PLUS_ONE, 1, new PermanentIsCreaturePredicate()));
         addSpellEffect(new ConditionalEffect(
-                new ColorSpentToCast(ManaColor.WHITE, 3),
+                Conditions.spentToCastAtLeast(3, ManaColor.WHITE),
                 new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.otherCreaturesYouControl())));
     }
 }

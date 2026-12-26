@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.SpellTarget;
-import com.github.laxika.magicalvibes.model.condition.NthAbilityResolutionThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -35,7 +35,7 @@ public class MsBumbleflower extends Card {
                 new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1);
         GrantKeywordEffect flying = new GrantKeywordEffect(Keyword.FLYING, Subjects.target());
         ConditionalEffect secondResolutionDraw = new ConditionalEffect(
-                new NthAbilityResolutionThisTurn(2), new DrawCardEffect(2));
+                Conditions.nthResolutionThisTurn(2), new DrawCardEffect(2));
 
         registerEffectTargetIndex(opponentDraw, playerTarget.getIndex());
         registerEffectTargetIndex(counter, creatureTarget.getIndex());

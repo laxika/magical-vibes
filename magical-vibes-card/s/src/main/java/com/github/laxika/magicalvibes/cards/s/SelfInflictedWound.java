@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -33,7 +33,7 @@ public class SelfInflictedWound extends Card {
                         1, greenOrWhiteCreature, Subjects.targetPlayer())
                         .withRecordedSacrificeCount())
                 .addSpellEffect(new ConditionalEffect(
-                        new EventValueAtLeast(1),
+                        Conditions.eventValueAtLeast(1),
                         new LoseLifeEffect(2, Subjects.targetPlayer())));
     }
 }

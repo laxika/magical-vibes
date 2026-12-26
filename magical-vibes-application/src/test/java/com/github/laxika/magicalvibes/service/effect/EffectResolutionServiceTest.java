@@ -24,11 +24,8 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.condition.ControlsAnotherPermanent;
-import com.github.laxika.magicalvibes.model.condition.ColorSpentToCast;
-import com.github.laxika.magicalvibes.model.condition.SnowManaSpentToCast;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
@@ -224,34 +221,6 @@ class EffectResolutionServiceTest {
         verify(secondHandler, never()).resolve(any(), any(), any());
         assertThat(gd.pendingEffectResolutionEntry).isSameAs(entry);
         assertThat(gd.pendingEffectResolutionIndex).isOne();
-    }
-
-    @Test
-    @DisplayName("An ETB color-spent condition already accepted at trigger time resolves its effect")
-    void etbColorSpentConditionIsNotRecheckedAfterCastSnapshotClears() {
-        Card card = createCard("Color-spent creature");
-        CardEffect wrapped = new DrawCardEffect();
-        CardEffect conditional = new ConditionalEffect(new ColorSpentToCast(ManaColor.BLUE, 2), wrapped);
-        StackEntry entry = createTriggeredEntry(card, player1Id, List.of(conditional), UUID.randomUUID());
-        EffectHandler handler = stubHandler(wrapped);
-
-        effectResolutionService.resolveEffects(gd, entry);
-
-        verify(handler).resolve(gd, entry, wrapped);
-    }
-
-    @Test
-    @DisplayName("An ETB snow-mana condition already accepted at trigger time resolves its effect")
-    void etbSnowManaConditionIsNotRecheckedAfterCastSnapshotClears() {
-        Card card = createCard("Snow-mana creature");
-        CardEffect wrapped = new DrawCardEffect();
-        CardEffect conditional = new ConditionalEffect(new SnowManaSpentToCast(), wrapped);
-        StackEntry entry = createTriggeredEntry(card, player1Id, List.of(conditional), UUID.randomUUID());
-        EffectHandler handler = stubHandler(wrapped);
-
-        effectResolutionService.resolveEffects(gd, entry);
-
-        verify(handler).resolve(gd, entry, wrapped);
     }
 
     @Test

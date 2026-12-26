@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.NthAbilityResolutionThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -22,7 +22,7 @@ public class InnerFlameIgniter extends Card {
                 false,
                 "{2}{R}",
                 List.of(BoostEffect.creaturesYouControl(1, 0),
-                        new ConditionalEffect(new NthAbilityResolutionThisTurn(3),
+                        new ConditionalEffect(Conditions.nthResolutionThisTurn(3),
                                 new GrantKeywordEffect(Keyword.FIRST_STRIKE, Subjects.creaturesYouControl(),
                                         Duration.UNTIL_END_OF_TURN))),
                 "{2}{R}: Creatures you control get +1/+0 until end of turn. If this is the third time this ability has resolved this turn, creatures you control gain first strike until end of turn."

@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
-import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscoverEffect;
@@ -24,7 +24,7 @@ public class ContestOfClaws extends Card {
         target(TargetFilters.creature())
                 .addSpellEffect(DealDamageEffect.bite())
                 .addSpellEffect(new ConditionalEffect(
-                        new EventValueAtLeast(1),
+                        Conditions.eventValueAtLeast(1),
                         new DiscoverEffect(new EventValue())));
     }
 }

@@ -4,7 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.amount.ColorManaPairsSpentToCast;
+import com.github.laxika.magicalvibes.model.amount.Divided;
+import com.github.laxika.magicalvibes.model.amount.ManaOfColorSpentToCast;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -26,7 +27,7 @@ public class ClayChampion extends Card {
     public ClayChampion() {
         addStaticEffect(new EnterWithCountersEffect(
                 CounterType.PLUS_ONE_PLUS_ONE,
-                new Scaled(new ColorManaPairsSpentToCast(ManaColor.GREEN), 3)));
+                new Scaled(new Divided(new ManaOfColorSpentToCast(ManaColor.GREEN), 2), 3)));
 
         PermanentPredicate otherCreatureYouControl = new PermanentAllOfPredicate(List.of(
                 new PermanentIsCreaturePredicate(),
@@ -39,6 +40,6 @@ public class ClayChampion extends Card {
         ), 0, 2).addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new PutCountersEffect(
                         CounterType.PLUS_ONE_PLUS_ONE,
-                        new ColorManaPairsSpentToCast(ManaColor.WHITE)));
+                        new Divided(new ManaOfColorSpentToCast(ManaColor.WHITE), 2)));
     }
 }

@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.MinimumAttackers;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.LibrarySelectionFollowUp;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
@@ -39,6 +39,7 @@ public class ArthurMarigoldKnight extends Card {
                 0,
                 LibrarySelectionFollowUp.enteringAttacking(
                         new ReturnTargetPermanentToHandAtEndOfCombatEffect(Subjects.searched())));
-        addTrigger(Triggers.attacks(), TriggerOptions.DEFAULT.withEventCondition(new MinimumAttackers(2)), ability);
+        addTrigger(Triggers.attacks(), TriggerOptions.DEFAULT.withEventCondition(Conditions.attackersAtLeast(2)),
+                ability);
     }
 }

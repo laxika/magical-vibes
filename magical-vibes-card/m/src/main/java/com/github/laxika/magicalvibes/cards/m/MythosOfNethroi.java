@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.condition.AllConditions;
 import com.github.laxika.magicalvibes.model.condition.AnyOf;
-import com.github.laxika.magicalvibes.model.condition.ColorSpentToCast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.TargetPermanentMatches;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
@@ -22,8 +22,8 @@ public class MythosOfNethroi extends Card {
                 new AnyOf(List.of(
                         new TargetPermanentMatches(new PermanentIsCreaturePredicate()),
                         new AllConditions(List.of(
-                                new ColorSpentToCast(ManaColor.GREEN),
-                                new ColorSpentToCast(ManaColor.WHITE)))
+                                Conditions.spentToCast(ManaColor.GREEN),
+                                Conditions.spentToCast(ManaColor.WHITE)))
                 )),
                 new DestroyTargetPermanentEffect()));
     }

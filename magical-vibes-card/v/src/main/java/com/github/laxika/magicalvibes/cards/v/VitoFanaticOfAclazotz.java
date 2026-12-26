@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.NthAbilityResolutionThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
@@ -29,11 +29,11 @@ public class VitoFanaticOfAclazotz extends Card {
                         new PermanentNotPredicate(new PermanentIsSourceCardPredicate()),
                         ObjectRelation.ANOTHER_YOU_CONTROL),
                 new SequenceEffect(List.of(
-                                new ConditionalEffect(new NthAbilityResolutionThisTurn(1),
+                                new ConditionalEffect(Conditions.nthResolutionThisTurn(1),
                                         new GainLifeEffect(2)),
-                                new ConditionalEffect(new NthAbilityResolutionThisTurn(2),
+                                new ConditionalEffect(Conditions.nthResolutionThisTurn(2),
                                         new LoseLifeEffect(2, Subjects.eachOpponent())),
-                                new ConditionalEffect(new NthAbilityResolutionThisTurn(3),
+                                new ConditionalEffect(Conditions.nthResolutionThisTurn(3),
                                         new CreateTokenEffect(
                                                 1, "Vampire Demon", 4, 3, CardColor.WHITE,
                                                 Set.of(CardColor.WHITE, CardColor.BLACK),

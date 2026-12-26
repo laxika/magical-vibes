@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.MinimumAttackers;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -22,7 +22,7 @@ public class ChivalricAlliance extends Card {
 
     public ChivalricAlliance() {
         addTrigger(Triggers.youAttack(),
-                TriggerOptions.DEFAULT.withEventCondition(new MinimumAttackers(2)),
+                TriggerOptions.DEFAULT.withEventCondition(Conditions.attackersAtLeast(2)),
                 new DrawCardEffect());
 
         addActivatedAbility(new ActivatedAbility(

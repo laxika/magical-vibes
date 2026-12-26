@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.RepeatedAdditionalCostCount;
-import com.github.laxika.magicalvibes.model.condition.RepeatedAdditionalCostPaid;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
@@ -22,7 +22,7 @@ public class ShatteringSpree extends Card {
         addCastingCost(new RepeatableAdditionalManaCost(List.of("{R}")));
         target(TargetFilters.artifact()).addSpellEffect(new DestroyTargetPermanentEffect());
         addTrigger(Triggers.youCastThisSpell(),
-                TriggerOptions.DEFAULT.withInterveningIf(new RepeatedAdditionalCostPaid("{R}")),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.additionalCostPaid("{R}")),
                 new CopyTriggeringSpellEffect().withCopies(new RepeatedAdditionalCostCount("{R}")));
     }
 }

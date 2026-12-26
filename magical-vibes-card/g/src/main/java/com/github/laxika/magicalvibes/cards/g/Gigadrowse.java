@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.RepeatedAdditionalCostCount;
-import com.github.laxika.magicalvibes.model.condition.RepeatedAdditionalCostPaid;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -22,7 +22,7 @@ public class Gigadrowse extends Card {
         target(TargetFilters.permanent())
                 .addSpellEffect(new TapPermanentsEffect(Subjects.target()));
         addTrigger(Triggers.youCastThisSpell(),
-                TriggerOptions.DEFAULT.withInterveningIf(new RepeatedAdditionalCostPaid("{U}")),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.additionalCostPaid("{U}")),
                 new CopyTriggeringSpellEffect().withCopies(new RepeatedAdditionalCostCount("{U}")));
     }
 }

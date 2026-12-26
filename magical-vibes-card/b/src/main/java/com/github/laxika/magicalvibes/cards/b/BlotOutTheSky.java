@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.XValue;
-import com.github.laxika.magicalvibes.model.condition.SpellXAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
@@ -48,7 +48,7 @@ public class BlotOutTheSky extends Card {
                 new PermanentNotPredicate(new PermanentIsCreaturePredicate()),
                 new PermanentNotPredicate(new PermanentIsLandPredicate())));
         addSpellEffect(new ConditionalEffect(
-                new SpellXAtLeast(6),
+                Conditions.xAtLeast(6),
                 DestroyTargetPermanentEffect.all(noncreatureNonland)));
     }
 }

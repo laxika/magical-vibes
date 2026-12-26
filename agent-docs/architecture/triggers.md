@@ -844,7 +844,7 @@ Matchers record the event whatever the effects are; effects read it as they reso
   `ReturnCardFromGraveyardEffect.requiresManaValueEqualsX` / `AtMostX`) is chosen with it as X. An effect's own filter
   by it (`PermanentManaValueEqualsTriggeringSpellPredicate`, `CardManaValueEqualsTriggeringSpellPredicate`: the Kirins)
   is bound on resolution by `AmountEvaluationService.bindTriggeringSpellManaValue`. A cast trigger's X is the spell's.
-- `ManaSpentToCast`, `SpellManaSpentAtLeast`, `SpellCreatureManaSpentAtLeast`, `SpellManaSpentGreaterThanSourcePower`
+- `ManaSpentToCast`, `Conditions.manaSpentOnThatSpellAtLeast`, `SpellCreatureManaSpentAtLeast`, `SpellManaSpentGreaterThanSourcePower`
   read `StackEntry.manaSpentToCast` / `creatureManaSpentToCast` (0 for an uncast copy, CR 707.10) from the snapshot or
   `ConditionContext.triggeringSpell`; `ColorsSpentToCast` reads `colorsSpentToCast` (CR 608.2h).
 - `CopyTriggeringSpellEffect` (`permanentSpellCopiesAreTokens()`, `withGrantedKeywords`, `withoutSupertypes`,

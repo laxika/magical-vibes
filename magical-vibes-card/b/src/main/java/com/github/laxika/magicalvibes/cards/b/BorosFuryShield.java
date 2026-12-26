@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.TargetPower;
-import com.github.laxika.magicalvibes.model.condition.ColorSpentToCast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -34,7 +34,7 @@ public class BorosFuryShield extends Card {
         ))
                 .addSpellEffect(PreventDamageEffect.allCombatByTargetCreatures())
                 .addSpellEffect(new ConditionalEffect(
-                        new ColorSpentToCast(ManaColor.RED),
+                        Conditions.spentToCast(ManaColor.RED),
                         DealDamageEffect.to(Subjects.controllerOf(Subjects.target()), new TargetPower())
                 ));
     }

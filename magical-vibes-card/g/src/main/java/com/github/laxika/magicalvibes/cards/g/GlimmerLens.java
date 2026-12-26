@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.EquipActivatedAbility;
-import com.github.laxika.magicalvibes.model.condition.MinimumMatchingAttackers;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.LivingWeaponEffect;
@@ -27,7 +27,7 @@ public class GlimmerLens extends Card {
                         List.of(CardSubtype.REBEL), Set.of(), Set.of())));
         addTrigger(Triggers.attacks(),
                 TriggerOptions.DEFAULT.withEventCondition(
-                        new MinimumMatchingAttackers(2, new PermanentIsCreaturePredicate())),
+                        Conditions.attackedWithAtLeast(2, new PermanentIsCreaturePredicate())),
                 new DrawCardEffect());
         addActivatedAbility(new EquipActivatedAbility("{1}{W}"));
     }

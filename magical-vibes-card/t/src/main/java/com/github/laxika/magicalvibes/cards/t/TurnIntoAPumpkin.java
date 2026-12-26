@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.ColorSpentToCast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -24,7 +24,7 @@ public class TurnIntoAPumpkin extends Card {
                 .addSpellEffect(ReturnToHandEffect.target());
         addSpellEffect(new DrawCardEffect(1));
         addSpellEffect(new ConditionalEffect(
-                new ColorSpentToCast(ManaColor.BLUE, 3), foodToken()));
+                Conditions.spentToCastAtLeast(3, ManaColor.BLUE), foodToken()));
     }
 
     private static CreateTokenEffect foodToken() {

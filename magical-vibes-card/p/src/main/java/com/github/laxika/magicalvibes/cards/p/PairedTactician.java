@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.HasAttacker;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -20,7 +20,7 @@ public class PairedTactician extends Card {
 
     public PairedTactician() {
         addTrigger(Triggers.attacks(), TriggerOptions.DEFAULT.withEventCondition(
-                new HasAttacker(new PermanentAllOfPredicate(List.of(
+                Conditions.attackedWith(new PermanentAllOfPredicate(List.of(
                         new PermanentHasSubtypePredicate(CardSubtype.WARRIOR),
                         new PermanentNotPredicate(new PermanentIsSourcePermanentPredicate()))))),
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE));

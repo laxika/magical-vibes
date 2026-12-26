@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.ColorSpentToCast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
@@ -43,11 +43,11 @@ public class Wistfulness extends Card {
                 )),
                 "Target must be an artifact or enchantment an opponent controls"
         ), 0, 1).addTrigger(Triggers.enters(ObjectRelation.THIS),
-                TriggerOptions.DEFAULT.withInterveningIf(new ColorSpentToCast(ManaColor.GREEN, 2)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.spentToCastAtLeast(2, ManaColor.GREEN)),
                 new ExileTargetPermanentEffect());
 
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                TriggerOptions.DEFAULT.withInterveningIf(new ColorSpentToCast(ManaColor.BLUE, 2)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.spentToCastAtLeast(2, ManaColor.BLUE)),
                 SequenceEffect.of(new DrawCardEffect(2), new DiscardEffect(1, Subjects.you())));
     }
 }

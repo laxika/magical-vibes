@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
-import com.github.laxika.magicalvibes.model.condition.HasAttacker;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -28,7 +28,7 @@ public class AmazingAlliance extends Card {
                 new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY)));
         addTrigger(Triggers.youAttack(),
                 TriggerOptions.DEFAULT.withEventCondition(
-                        new HasAttacker(new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY))),
+                        Conditions.attackedWith(new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY))),
                 new GainLifeEffect(new PermanentCount(attackingLegendary, CountScope.CONTROLLER, false, true)));
     }
 }

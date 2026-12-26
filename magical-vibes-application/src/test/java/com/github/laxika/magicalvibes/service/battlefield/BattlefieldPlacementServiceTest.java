@@ -33,7 +33,6 @@ import com.github.laxika.magicalvibes.model.amount.LandsEnteredBattlefieldThisTu
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.condition.Kicked;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SpellXAtLeast;
 import com.github.laxika.magicalvibes.model.condition.Raid;
 import com.github.laxika.magicalvibes.model.effect.CantHaveCountersEffect;
 import com.github.laxika.magicalvibes.model.rules.CounterHistory;
@@ -1206,7 +1205,7 @@ class BattlefieldPlacementServiceTest {
         card.setName("X-dependent Permanent");
         card.setType(CardType.ARTIFACT);
         card.addStaticEffect(new ConditionalReplacementEffect(
-                new NotCondition(new SpellXAtLeast(3)), new EntersTappedEffect()));
+                new NotCondition(Conditions.xAtLeast(3)), new EntersTappedEffect()));
 
         Permanent enteringAtTwo = new Permanent(card);
         putPermanentOntoBattlefield(service, gd, player1Id, enteringAtTwo, 2, false);

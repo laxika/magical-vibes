@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
-import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.PlaneswalkEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -27,7 +27,7 @@ public class Pompeii extends Card {
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), eruptionCounter);
 
         addTrigger(Triggers.youRollOneOrMoreDice(),
-                TriggerOptions.DEFAULT.withEventCondition(new NotCondition(new EventValueAtLeast(1))),
+                TriggerOptions.DEFAULT.withEventCondition(new NotCondition(Conditions.eventValueAtLeast(1))),
                 SequenceEffect.of(new ScryEffect(2), eruptionCounter));
 
         addTrigger(Triggers.chaosEnsues(), SequenceEffect.of(

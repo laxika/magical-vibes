@@ -1,9 +1,9 @@
 package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.SkipNextUntapEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
@@ -16,6 +16,6 @@ public class EntanglingTrap extends Card {
     public EntanglingTrap() {
         target(TargetFilters.creatureAnOpponentControls()).addTrigger(Triggers.youClash(),
                 new TapPermanentsEffect(Subjects.target()),
-                new ConditionalEffect(new EventValueAtLeast(1), new SkipNextUntapEffect(Subjects.target())));
+                new ConditionalEffect(Conditions.eventValueAtLeast(1), new SkipNextUntapEffect(Subjects.target())));
     }
 }

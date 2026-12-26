@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.effect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import lombok.With;
 
 import java.util.List;
 import java.util.UUID;
@@ -51,7 +52,10 @@ import java.util.UUID;
  *                          "that land", "other than it"
  * @param gainLink          the gain the ability came through, {@code null} for one of its source's own: which of the
  *                          source's choices it reads (CR 607.5a)
+ * @param triggeringSpell   the spell a cast trigger is about, as it was cast; {@code null} for none
+ * @param attackedTargetId  the player, planeswalker or battle an attack event names as attacked, {@code null} for none
  */
+@With
 public record AmountContext(
         UUID controllerId,
         Permanent sourcePermanent,
@@ -72,7 +76,9 @@ public record AmountContext(
         int convokeCreatureCount,
         List<UUID> targetIds,
         UUID triggeringPermanentId,
-        String gainLink
+        String gainLink,
+        StackEntry triggeringSpell,
+        UUID attackedTargetId
 ) {
 
     public AmountContext(UUID controllerId, Permanent sourcePermanent, UUID targetPermanentId,
@@ -86,7 +92,9 @@ public record AmountContext(
                 chosenPermanentPowerAtTrigger, triggeringPermanentPowerAtTrigger, sacrificedPower,
                 sacrificedToughness, targetCardIds, madness, 0, List.of(),
                 stackEntry == null ? null : stackEntry.getTriggeringPermanentId(),
-                stackEntry == null ? null : stackEntry.getGainLink());
+                stackEntry == null ? null : stackEntry.getGainLink(),
+                stackEntry == null ? null : stackEntry.getTriggeringSpellSnapshot(),
+                stackEntry == null ? null : stackEntry.getAttackedTargetId());
     }
 
     /** Backward-compatible full context constructor for contexts that are not madness casts. */
@@ -131,30 +139,6 @@ public record AmountContext(
                 chosenPermanentId, List.of(), null);
     }
 
-    /**
-     * The same context re-pointed at another player, for effects that evaluate one amount once per
-     * player ("each player's life total becomes the number of creatures <em>they</em> control").
-     * Player-relative scopes ({@code CountScope.CONTROLLER}) then read that player.
-     */
-    public AmountContext withControllerId(UUID otherControllerId) {
-        return new AmountContext(otherControllerId, sourcePermanent, targetPermanentId, xValue,
-                eventValue, staticEvaluation, chosenPermanentId, repeatedAdditionalCosts, sourceCard,
-                stackEntry,
-                chosenPermanentPowerAtTrigger, triggeringPermanentPowerAtTrigger,
-                sacrificedPower, sacrificedToughness, targetCardIds, madness, convokeCreatureCount,
-                targetIds, triggeringPermanentId, gainLink);
-    }
-
-    /** Re-points target-relative amounts at a resolved player or permanent. */
-    public AmountContext withTargetPermanentId(UUID otherTargetPermanentId) {
-        return new AmountContext(controllerId, sourcePermanent, otherTargetPermanentId, xValue,
-                eventValue, staticEvaluation, chosenPermanentId, repeatedAdditionalCosts, sourceCard,
-                stackEntry,
-                chosenPermanentPowerAtTrigger, triggeringPermanentPowerAtTrigger,
-                sacrificedPower, sacrificedToughness, targetCardIds, madness, convokeCreatureCount,
-                targetIds, triggeringPermanentId, gainLink);
-    }
-
     /** Adds the complete flat target selection used while activating a multi-target ability. */
     public AmountContext withTargetIds(List<UUID> selectedTargetIds) {
         return new AmountContext(controllerId, sourcePermanent, targetPermanentId, xValue,
@@ -162,7 +146,7 @@ public record AmountContext(
                 stackEntry, chosenPermanentPowerAtTrigger, triggeringPermanentPowerAtTrigger,
                 sacrificedPower, sacrificedToughness, targetCardIds, madness, convokeCreatureCount,
                 selectedTargetIds == null ? List.of() : List.copyOf(selectedTargetIds),
-                triggeringPermanentId, gainLink);
+                triggeringPermanentId, gainLink, triggeringSpell, attackedTargetId);
     }
 
     /** Context for resolving an effect on a stack entry (stack resolution time). */
@@ -178,7 +162,8 @@ public record AmountContext(
                 entry.getTargetCardIds() == null ? List.of() : List.copyOf(entry.getTargetCardIds()),
                 entry.isMadness(), entry.getConvokeCreatureIds().size(),
                 entry.getTargetIds() == null ? List.of() : List.copyOf(entry.getTargetIds()),
-                entry.getTriggeringPermanentId(), entry.getGainLink());
+                entry.getTriggeringPermanentId(), entry.getGainLink(), entry.getTriggeringSpellSnapshot(),
+                entry.getAttackedTargetId());
     }
 
     /**
@@ -197,7 +182,8 @@ public record AmountContext(
                 entry == null || entry.getTargetCardIds() == null ? List.of() : List.copyOf(entry.getTargetCardIds()),
                 condition.madness(), entry == null ? 0 : entry.getConvokeCreatureIds().size(),
                 entry == null || entry.getTargetIds() == null ? List.of() : List.copyOf(entry.getTargetIds()),
-                condition.triggeringPermanentId(), condition.gainLink());
+                condition.triggeringPermanentId(), condition.gainLink(), condition.triggeringSpell(),
+                condition.attackedTargetId());
     }
 
     /**
@@ -265,7 +251,7 @@ public record AmountContext(
     /** Cast-time context that also records whether the spell is being cast using madness. */
     public static AmountContext forCasting(UUID castingPlayerId, int xValue, boolean madness) {
         return new AmountContext(castingPlayerId, null, null, xValue, 0, false, null,
-                List.of(), null, null, null, null, 0, 0, List.of(), madness, 0, List.of(), null, null);
+                List.of(), null, null, null, null, 0, 0, List.of(), madness, 0, List.of(), null, null, null, null);
     }
 
     /** Cast-time context for a spell whose source card is still in a zone being counted. */
@@ -283,7 +269,7 @@ public record AmountContext(
                 staticEvaluation, chosenPermanentId, repeatedAdditionalCosts, card, stackEntry,
                 chosenPermanentPowerAtTrigger, triggeringPermanentPowerAtTrigger, sacrificedPower,
                 sacrificedToughness, targetCardIds, madness, convokeCreatureCount, targetIds,
-                triggeringPermanentId, gainLink);
+                triggeringPermanentId, gainLink, triggeringSpell, attackedTargetId);
     }
 
     /** This context of {@code entry}, whose step results "that many" and "the exiled creature's power" read. */
@@ -292,6 +278,8 @@ public record AmountContext(
                 staticEvaluation, chosenPermanentId, repeatedAdditionalCosts, sourceCard, entry,
                 chosenPermanentPowerAtTrigger, triggeringPermanentPowerAtTrigger, sacrificedPower,
                 sacrificedToughness, targetCardIds, madness, convokeCreatureCount, targetIds,
-                entry == null ? null : entry.getTriggeringPermanentId(), entry == null ? null : entry.getGainLink());
+                entry == null ? null : entry.getTriggeringPermanentId(), entry == null ? null : entry.getGainLink(),
+                entry == null ? null : entry.getTriggeringSpellSnapshot(),
+                entry == null ? null : entry.getAttackedTargetId());
     }
 }

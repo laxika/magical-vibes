@@ -6,8 +6,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.Kicked;
-import com.github.laxika.magicalvibes.model.condition.RepeatedAdditionalCostPaid;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
@@ -30,9 +30,9 @@ public class Anavolver extends Card {
         addStaticEffect(new ConditionalEffect(new Kicked(), EnterWithAbilityEffect.of(Keyword.FLYING)));
 
         addStaticEffect(new ConditionalEffect(
-                new RepeatedAdditionalCostPaid("{B}"),
+                Conditions.additionalCostPaid("{B}"),
                 new EnterWithCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new Fixed(1))));
-        addStaticEffect(new ConditionalEffect(new RepeatedAdditionalCostPaid("{B}"),
+        addStaticEffect(new ConditionalEffect(Conditions.additionalCostPaid("{B}"),
                 EnterWithAbilityEffect.of(
                         new ActivatedAbility(false, null,
                                 List.of(new PayLifeCost(3), new RegenerateEffect()),

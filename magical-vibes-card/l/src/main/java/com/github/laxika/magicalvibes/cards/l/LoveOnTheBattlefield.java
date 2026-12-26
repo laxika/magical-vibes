@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.condition.ExactlyAttackers;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -23,7 +23,7 @@ public class LoveOnTheBattlefield extends Card {
         // The two attackers are fixed when the trigger fires: Subjects.triggeringAttackers() reads the entry's
         // attacking creatures, so a creature that left combat before resolution still gains first strike.
         addTrigger(Triggers.youAttack(),
-                TriggerOptions.DEFAULT.withEventCondition(new ExactlyAttackers(2)),
+                TriggerOptions.DEFAULT.withEventCondition(Conditions.attackersExactly(2)),
                 new GrantKeywordEffect(Keyword.FIRST_STRIKE, Subjects.triggeringAttackers()),
                 new DrawCardEffect(1),
                 GrantEffectToTargetEffect.untilEndOfCombat(

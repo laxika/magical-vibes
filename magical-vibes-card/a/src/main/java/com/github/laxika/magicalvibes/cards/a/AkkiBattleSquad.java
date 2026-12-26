@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.HasAttacker;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AdditionalCombatPhaseEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -26,7 +26,7 @@ public class AkkiBattleSquad extends Card {
                 new PermanentIsModifiedPredicate()));
         addTrigger(Triggers.youAttack(),
                 TriggerOptions.DEFAULT.withEventCondition(
-                        new HasAttacker(modifiedCreature)).withLimit(TriggerLimit.ONCE_EACH_TURN),
+                        Conditions.attackedWith(modifiedCreature)).withLimit(TriggerLimit.ONCE_EACH_TURN),
                 SequenceEffect.of(
                         new UntapPermanentsEffect(Subjects.controlledBy(Subjects.you(), modifiedCreature)),
                         new AdditionalCombatPhaseEffect(1)));

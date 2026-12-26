@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.XValue;
-import com.github.laxika.magicalvibes.model.condition.SpellXAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
@@ -31,7 +31,7 @@ public class MartialCoup extends Card {
 
         // If X is 5 or more, destroy all other creatures (the Soldier tokens just made are spared).
         addSpellEffect(new ConditionalEffect(
-                new SpellXAtLeast(5),
+                Conditions.xAtLeast(5),
                 DestroyTargetPermanentEffect.sparingPermanentsCreatedThisResolution(new PermanentIsCreaturePredicate())));
     }
 }

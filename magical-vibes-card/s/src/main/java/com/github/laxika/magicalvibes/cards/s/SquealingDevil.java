@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.ColorSpentToCast;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -15,6 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerPaysAnyManaEffect.Resource;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerPaysAnyManaEffect;
 
@@ -27,6 +27,6 @@ public class SquealingDevil extends Card {
                 new ConditionalEffect(new HappenedThisWay(StepKind.PAY_MANA),
                         BoostEffect.target(AmountThisWay.manaPaid(), new Fixed(0)))));
         addTrigger(Triggers.enters(ObjectRelation.THIS), new ConditionalEffect(
-                new NotCondition(new ColorSpentToCast(ManaColor.BLACK)), new SacrificeSelfEffect()));
+                new NotCondition(Conditions.spentToCast(ManaColor.BLACK)), new SacrificeSelfEffect()));
     }
 }

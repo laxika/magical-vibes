@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.condition.NthAbilityResolutionThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
@@ -23,10 +23,10 @@ public class VictorValgavothsSeneschal extends Card {
 
     public VictorValgavothsSeneschal() {
         SequenceEffect eerie = SequenceEffect.of(
-                new ConditionalEffect(new NthAbilityResolutionThisTurn(1), new SurveilEffect(2)),
-                new ConditionalEffect(new NthAbilityResolutionThisTurn(2),
+                new ConditionalEffect(Conditions.nthResolutionThisTurn(1), new SurveilEffect(2)),
+                new ConditionalEffect(Conditions.nthResolutionThisTurn(2),
                         new DiscardEffect(1, Subjects.eachOpponent())),
-                new ConditionalEffect(new NthAbilityResolutionThisTurn(3),
+                new ConditionalEffect(Conditions.nthResolutionThisTurn(3),
                         ReturnCardFromGraveyardEffect.builder()
                                 .destination(GraveyardChoiceDestination.BATTLEFIELD)
                                 .source(GraveyardSearchScope.ALL_GRAVEYARDS)

@@ -5,8 +5,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.Kicked;
-import com.github.laxika.magicalvibes.model.condition.RepeatedAdditionalCostPaid;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
@@ -28,9 +28,9 @@ public class Cetavolver extends Card {
                 EnterWithAbilityEffect.of(Keyword.FIRST_STRIKE)));
 
         addStaticEffect(new ConditionalEffect(
-                new RepeatedAdditionalCostPaid("{G}"),
+                Conditions.additionalCostPaid("{G}"),
                 new EnterWithCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new Fixed(1))));
-        addStaticEffect(new ConditionalEffect(new RepeatedAdditionalCostPaid("{G}"),
+        addStaticEffect(new ConditionalEffect(Conditions.additionalCostPaid("{G}"),
                 EnterWithAbilityEffect.of(Keyword.TRAMPLE)));
     }
 }

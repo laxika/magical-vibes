@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.HasAttacker;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.OpponentAttacksWithAtLeastCreatures;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
@@ -30,7 +30,7 @@ public class Archnemesis extends Card {
         ));
         addTrigger(Triggers.youAttackPlayer(),
                 TriggerOptions.DEFAULT.withEventCondition(
-                        new HasAttacker(new PermanentIsAttackingEnchantedPlayerPredicate())),
+                        Conditions.attackedWith(new PermanentIsAttackingEnchantedPlayerPredicate())),
                 SequenceEffect.of(
                                 new LoseLifeEffect(2, Subjects.defendingPlayer()),
                                 new DrawCardEffect(1),

@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.u;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.PutTwoOpponentOwnedExiledCardsIntoGraveyardEffect;
@@ -34,6 +34,6 @@ public class UlamogsNullifier extends Card {
         )).addTrigger(Triggers.enters(ObjectRelation.THIS),
                 SequenceEffect.of(
                         new PutTwoOpponentOwnedExiledCardsIntoGraveyardEffect(),
-                        new ConditionalEffect(new EventValueAtLeast(2), new CounterSpellEffect())));
+                        new ConditionalEffect(Conditions.eventValueAtLeast(2), new CounterSpellEffect())));
     }
 }

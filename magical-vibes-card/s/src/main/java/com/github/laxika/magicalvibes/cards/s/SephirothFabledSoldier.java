@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.NthAbilityResolutionThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
@@ -60,7 +60,7 @@ public class SephirothFabledSoldier extends Card {
                 SequenceEffect.of(
                         DRAIN,
                         new ConditionalEffect(
-                                new NthAbilityResolutionThisTurn(4),
+                                Conditions.nthResolutionThisTurn(4),
                                 new TransformSelfEffect())));
     }
 

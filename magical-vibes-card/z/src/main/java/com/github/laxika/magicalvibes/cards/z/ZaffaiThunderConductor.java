@@ -5,11 +5,11 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ChoosePlayerAtRandomEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -36,8 +36,8 @@ public class ZaffaiThunderConductor extends Card {
         // Magecraft is a single trigger: scry 1, then the mana-value-gated Elemental and damage, in order.
         List<CardEffect> magecraft = List.of(
                 new ScryEffect(1),
-                new ConditionalEffect(new EventValueAtLeast(5), ELEMENTAL_TOKEN),
-                new ConditionalEffect(new EventValueAtLeast(10), SequenceEffect.of(
+                new ConditionalEffect(Conditions.eventValueAtLeast(5), ELEMENTAL_TOKEN),
+                new ConditionalEffect(Conditions.eventValueAtLeast(10), SequenceEffect.of(
                         new ChoosePlayerAtRandomEffect(Subjects.eachOpponent()),
                         DealDamageEffect.to(Subjects.playersThisWay(StepKind.CHOOSE), 10))));
 

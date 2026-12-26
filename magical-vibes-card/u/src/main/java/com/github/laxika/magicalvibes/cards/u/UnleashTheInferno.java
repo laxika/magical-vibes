@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.u;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
@@ -40,7 +40,7 @@ public class UnleashTheInferno extends Card {
                 new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate()),
                 new PermanentManaValueAtMostEventValuePredicate()));
         addSpellEffect(new ConditionalEffect(
-                new EventValueAtLeast(1),
+                Conditions.eventValueAtLeast(1),
                 new QueueReflexiveAbilityEffect(
                         new DestroyTargetPermanentEffect(artifactOrEnchantmentOpponentControls))));
     }

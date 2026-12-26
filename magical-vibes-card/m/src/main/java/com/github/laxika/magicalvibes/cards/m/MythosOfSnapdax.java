@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.condition.AllConditions;
-import com.github.laxika.magicalvibes.model.condition.ColorSpentToCast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
@@ -29,8 +29,8 @@ public class MythosOfSnapdax extends Card {
 
         addSpellEffect(new ConditionalReplacementEffect(
                 new AllConditions(List.of(
-                        new ColorSpentToCast(ManaColor.BLACK),
-                        new ColorSpentToCast(ManaColor.RED))),
+                        Conditions.spentToCast(ManaColor.BLACK),
+                        Conditions.spentToCast(ManaColor.RED))),
                 ChoosePermanentsEffect.eachChoosesOneOfEach(Subjects.eachPlayer(), nonland, label, types),
                 ChoosePermanentsEffect.oneOfEachForEach(Subjects.eachPlayer(), nonland, label, types)));
         addSpellEffect(new SacrificeSelfEffect(Subjects.except(nonland, Subjects.thisWay(StepKind.CHOOSE)),

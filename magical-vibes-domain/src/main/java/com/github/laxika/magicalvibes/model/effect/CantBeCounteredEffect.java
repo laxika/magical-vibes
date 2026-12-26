@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.condition.Condition;
  * <p>A {@code null} {@code condition} means the spell is always uncounterable (Carnage Tyrant,
  * Combust, …). A non-null condition makes it uncounterable only while that condition holds,
  * evaluated against the spell's stack entry — e.g. Banefire's "If X is 5 or more" uses
- * {@code new SpellXAtLeast(5)}.
+ * {@code Conditions.xAtLeast(5)}.
  */
 public record CantBeCounteredEffect(Condition condition) implements CardEffect {
 

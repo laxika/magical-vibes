@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StaticAbility;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
@@ -25,7 +26,6 @@ import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.ExilePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.GrantOffspringToCreatureSpellsEffect;
-import com.github.laxika.magicalvibes.model.condition.RepeatedAdditionalCostPaid;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
@@ -418,7 +418,7 @@ class AdditionalSpellCostServiceTest {
 
             assertThat(svc.grantedOffspringEntryAbilities(gd, playerId, creature)).singleElement()
                     .satisfies(ability -> assertThat(ability.options().interveningIf())
-                            .isEqualTo(new RepeatedAdditionalCostPaid("{2}", 2)));
+                            .isEqualTo(Conditions.additionalCostPaid("{2}", 2)));
         }
 
         @Test
@@ -433,7 +433,7 @@ class AdditionalSpellCostServiceTest {
 
             assertThat(svc.grantedOffspringEntryAbilities(gd, playerId, creature))
                     .extracting(ability -> ability.options().interveningIf())
-                    .containsExactly(new RepeatedAdditionalCostPaid("{2}", 1), new RepeatedAdditionalCostPaid("{2}", 2));
+                    .containsExactly(Conditions.additionalCostPaid("{2}", 1), Conditions.additionalCostPaid("{2}", 2));
         }
     }
 

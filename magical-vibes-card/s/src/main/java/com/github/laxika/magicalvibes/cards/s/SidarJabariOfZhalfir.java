@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.condition.AnyOf;
-import com.github.laxika.magicalvibes.model.condition.HasAttacker;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.SourceCardInCommandZone;
 import com.github.laxika.magicalvibes.model.condition.SourceCardOnBattlefield;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -39,7 +39,7 @@ public class SidarJabariOfZhalfir extends Card {
                 new AnyOf(List.of(new SourceCardInCommandZone(), new SourceCardOnBattlefield())),
                 attackEffect);
         TriggerOptions withKnights = TriggerOptions.DEFAULT.withEventCondition(
-                new HasAttacker(new PermanentHasSubtypePredicate(CardSubtype.KNIGHT)));
+                Conditions.attackedWith(new PermanentHasSubtypePredicate(CardSubtype.KNIGHT)));
 
         addTrigger(Triggers.youAttack(), withKnights, eminenceGate);
         addTrigger(new TriggerCondition(Triggers.youAttack(), AbilityZones.COMMAND), withKnights, eminenceGate);

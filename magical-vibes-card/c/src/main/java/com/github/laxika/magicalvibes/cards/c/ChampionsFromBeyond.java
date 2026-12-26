@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.XValue;
-import com.github.laxika.magicalvibes.model.condition.MinimumAttackers;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -28,11 +28,11 @@ public class ChampionsFromBeyond extends Card {
                 List.of(CardSubtype.HERO), Set.of(), Set.of()));
 
         addTrigger(Triggers.youAttack(),
-                TriggerOptions.DEFAULT.withEventCondition(new MinimumAttackers(4)),
+                TriggerOptions.DEFAULT.withEventCondition(Conditions.attackersAtLeast(4)),
                 SequenceEffect.of(new ScryEffect(2), new DrawCardEffect(1)));
 
         addTrigger(Triggers.youAttack(),
-                TriggerOptions.DEFAULT.withEventCondition(new MinimumAttackers(8)),
+                TriggerOptions.DEFAULT.withEventCondition(Conditions.attackersAtLeast(8)),
                 BoostEffect.each(Subjects.triggeringAttackers(), 4, 4));
     }
 }

@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -45,6 +45,6 @@ public class HenryWuInGenGeneticist extends Card {
                         .withFilter(new CardNotPredicate(new CardSubtypePredicate(CardSubtype.HUMAN))),
                 SequenceEffect.of(
                         new DrawCardEffect(1),
-                        new ConditionalEffect(new EventValueAtLeast(3), CreateTokenEffect.ofTreasureToken(1))));
+                        new ConditionalEffect(Conditions.eventValueAtLeast(3), CreateTokenEffect.ofTreasureToken(1))));
     }
 }

@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ExactlyAttackers;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
@@ -16,7 +16,7 @@ public class CreepyPuppeteer extends Card {
 
     public CreepyPuppeteer() {
         addTrigger(Triggers.attacks(),
-                TriggerOptions.DEFAULT.withInterveningIf(new ExactlyAttackers(2)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.attackersExactly(2)),
                 new MayEffect(
                         new SetBasePowerToughnessEffect(4, 3,
                                 Subjects.except(Subjects.triggeringAttackers(), Subjects.source()),

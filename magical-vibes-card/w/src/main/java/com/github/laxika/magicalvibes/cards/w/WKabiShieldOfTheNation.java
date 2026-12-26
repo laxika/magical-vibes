@@ -5,8 +5,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
-import com.github.laxika.magicalvibes.model.condition.HasAttacker;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
@@ -25,7 +25,7 @@ public class WKabiShieldOfTheNation extends Card {
     public WKabiShieldOfTheNation() {
         addTrigger(Triggers.youAttack(),
                 TriggerOptions.DEFAULT
-                        .withEventCondition(new HasAttacker(new PermanentIsCommanderPredicate(true)))
+                        .withEventCondition(Conditions.attackedWith(new PermanentIsCommanderPredicate(true)))
                         .withInterveningIf(new ControlsPermanent(new PermanentAllOfPredicate(List.of(
                                 new PermanentIsArtifactPredicate(),
                                 new PermanentMinManaValuePredicate(4))))),

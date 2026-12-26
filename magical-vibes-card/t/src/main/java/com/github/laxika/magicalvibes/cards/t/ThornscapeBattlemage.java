@@ -3,8 +3,8 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.RepeatedAdditionalCostCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.Kicked;
-import com.github.laxika.magicalvibes.model.condition.RepeatedAdditionalCostPaid;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
@@ -32,7 +32,7 @@ public class ThornscapeBattlemage extends Card {
 
         targetWithDynamicCount(new RepeatedAdditionalCostCount("{W}"), TargetFilters.artifact(), 1)
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
-                        TriggerOptions.DEFAULT.withInterveningIf(new RepeatedAdditionalCostPaid("{W}")),
+                        TriggerOptions.DEFAULT.withInterveningIf(Conditions.additionalCostPaid("{W}")),
                         new DestroyTargetPermanentEffect());
     }
 }

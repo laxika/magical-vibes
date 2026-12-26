@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
-import com.github.laxika.magicalvibes.model.condition.MinimumAttackers;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
@@ -33,7 +32,7 @@ public class SentinelSarahLyons extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.ANY),
                 "Target must be a player")).addTrigger(Triggers.attacks(),
-                        TriggerOptions.DEFAULT.withEventCondition(new MinimumAttackers(3)),
+                        TriggerOptions.DEFAULT.withEventCondition(Conditions.attackersAtLeast(3)),
                         DealDamageEffect.to(Subjects.targetPlayer(),
                                 new PermanentCount(new PermanentIsArtifactPredicate(), CountScope.CONTROLLER)));
     }

@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.TriggeringSpellXValue;
-import com.github.laxika.magicalvibes.model.condition.SpellXAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
@@ -24,7 +24,7 @@ public class Exterminate extends Card {
         target(TargetFilters.creature()).addSpellEffect(new DestroyTargetPermanentEffect())
                 .addSpellEffect(new LoseLifeEffect(3, Subjects.controllerOf(Subjects.target())));
         addTrigger(Triggers.youCastThisSpell(),
-                TriggerOptions.DEFAULT.withInterveningIf(new SpellXAtLeast(1)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.xAtLeast(1)),
                 new CopyTriggeringSpellEffect().withCopies(new TriggeringSpellXValue()));
     }
 }

@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.r;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.MinimumAttackers;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureCardNamedIntoHandEffect;
 import com.github.laxika.magicalvibes.model.trigger.TriggerLimit;
@@ -17,7 +17,7 @@ public class RubyCollector extends Card {
 
     public RubyCollector() {
         addTrigger(Triggers.youAttack(),
-                TriggerOptions.DEFAULT.withEventCondition(new MinimumAttackers(3)).withLimit(TriggerLimit.ONCE),
+                TriggerOptions.DEFAULT.withEventCondition(Conditions.attackersAtLeast(3)).withLimit(TriggerLimit.ONCE),
                 new ConjureCardNamedIntoHandEffect("LEA", "264", false));
 
         addActivatedAbility(new ActivatedAbility(

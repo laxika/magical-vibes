@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.amount.XValue;
-import com.github.laxika.magicalvibes.model.condition.SpellXAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
@@ -36,7 +36,7 @@ public class ShatterskullSmashing extends Card {
                 new ChooseOneEffect.ChooseOneOption(
                         "Shatterskull Smashing deals X damage divided as you choose among up to two target creatures and/or planeswalkers",
                         List.of(new ConditionalReplacementEffect(
-                                new SpellXAtLeast(6),
+                                Conditions.xAtLeast(6),
                                 dividedDamage(new XValue()),
                                 dividedDamage(new Scaled(new XValue(), 2)))),
                         targetFilter, null, 0, 2, false, null),

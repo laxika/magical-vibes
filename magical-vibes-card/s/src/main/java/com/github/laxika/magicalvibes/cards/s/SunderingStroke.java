@@ -4,7 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.ColorSpentToCast;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -15,7 +16,7 @@ import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 public class SunderingStroke extends Card {
 
     public SunderingStroke() {
-        ColorSpentToCast threshold = new ColorSpentToCast(ManaColor.RED, 7);
+        Condition threshold = Conditions.spentToCastAtLeast(7, ManaColor.RED);
 
         target(1, 3)
                 .addSpellEffect(new ConditionalEffect(

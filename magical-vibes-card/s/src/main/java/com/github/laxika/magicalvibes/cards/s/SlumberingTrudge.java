@@ -7,8 +7,8 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.amount.XValue;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SpellXAtLeast;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
@@ -20,6 +20,6 @@ public class SlumberingTrudge extends Card {
         addStaticEffect(new EnterWithCountersEffect(
                 CounterType.STUN, new Sum(new Fixed(3), new Scaled(new XValue(), -1))));
         addStaticEffect(new ConditionalReplacementEffect(
-                new NotCondition(new SpellXAtLeast(3)), new EntersTappedEffect()));
+                new NotCondition(Conditions.xAtLeast(3)), new EntersTappedEffect()));
     }
 }

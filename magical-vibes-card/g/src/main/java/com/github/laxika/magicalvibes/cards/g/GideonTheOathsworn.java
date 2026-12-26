@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.MinimumMatchingAttackers;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -38,7 +38,7 @@ public class GideonTheOathsworn extends Card {
                 new PermanentControlledBySourceControllerPredicate()));
 
         addTrigger(Triggers.youAttack(),
-                TriggerOptions.DEFAULT.withEventCondition(new MinimumMatchingAttackers(2, nonGideonCreature)),
+                TriggerOptions.DEFAULT.withEventCondition(Conditions.attackedWithAtLeast(2, nonGideonCreature)),
                 PutCountersEffect.onEach(CounterType.PLUS_ONE_PLUS_ONE, 1, nonGideonAttacker));
 
         addActivatedAbility(new ActivatedAbility(

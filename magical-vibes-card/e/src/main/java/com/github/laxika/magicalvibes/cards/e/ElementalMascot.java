@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.e;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.SpellManaSpentAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -29,7 +29,8 @@ public class ElementalMascot extends Card {
                                 new CardTypePredicate(CardType.SORCERY)
                         ))),
                 BoostEffect.self(1, 0),
-                new ConditionalEffect(new SpellManaSpentAtLeast(5), new ExileTopCardMayPlayThisTurnEffect(1, false)
+                new ConditionalEffect(Conditions.manaSpentOnThatSpellAtLeast(5),
+                        new ExileTopCardMayPlayThisTurnEffect(1, false)
                         .until(Duration.UNTIL_END_OF_YOUR_NEXT_TURN)));
     }
 }

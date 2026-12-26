@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.HasAttacker;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.SuspectEffect;
 import com.github.laxika.magicalvibes.model.effect.SurveilEffect;
@@ -33,7 +33,7 @@ public class ClandestineMeddler extends Card {
                 new SuspectEffect(Subjects.target()));
 
         addTrigger(Triggers.youAttack(),
-                TriggerOptions.DEFAULT.withEventCondition(new HasAttacker(new PermanentIsSuspectedPredicate())),
+                TriggerOptions.DEFAULT.withEventCondition(Conditions.attackedWith(new PermanentIsSuspectedPredicate())),
                 new SurveilEffect(1));
     }
 }

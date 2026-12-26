@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.condition.Kicked;
-import com.github.laxika.magicalvibes.model.condition.RepeatedAdditionalCostPaid;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
@@ -66,7 +66,7 @@ public class PerpetuallyGrantOffspringEffectHandler implements NormalEffectHandl
                             gameData.perpetualStaticEffects(card.getId()), cost);
             gameData.grantPerpetualAbility(card.getId(), new StaticAbility(
                     List.of(RepeatableAdditionalManaCost.singlePayment(List.of(cost))), AbilityZones.STACK));
-            paid = new RepeatedAdditionalCostPaid(cost, instance);
+            paid = Conditions.additionalCostPaid(cost, instance);
         }
         gameData.grantPerpetualAbility(card.getId(), new TriggeredAbility(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(paid), CreateTokenCopyOfTargetPermanentEffect.offspringCopy()));

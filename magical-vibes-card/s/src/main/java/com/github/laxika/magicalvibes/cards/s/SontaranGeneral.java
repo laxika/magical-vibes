@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
-import com.github.laxika.magicalvibes.model.condition.MinimumAttackers;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.GoadTargetCreatureUntilNextTurnEffect;
@@ -24,7 +24,7 @@ public class SontaranGeneral extends Card {
         setMultiTargetConstraint(MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER);
         target(TargetFilters.creatureAnOpponentControls(), 0, 99)
                 .addTrigger(Triggers.attacks(),
-                        TriggerOptions.DEFAULT.withEventCondition(new MinimumAttackers(3)),
+                        TriggerOptions.DEFAULT.withEventCondition(Conditions.attackersAtLeast(3)),
                         SequenceEffect.of(
                                 new GoadTargetCreatureUntilNextTurnEffect(),
                                 ApplyRuleToPermanentEffect.untilEndOfTurn(new CantBlockEffect(), Subjects.target())));

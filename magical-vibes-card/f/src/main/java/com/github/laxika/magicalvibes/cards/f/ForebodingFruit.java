@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.ColorSpentToCast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -29,7 +29,7 @@ public class ForebodingFruit extends Card {
         )).addSpellEffect(new DrawCardEffect(2, Subjects.targetPlayerDeclaredElsewhere()))
                 .addSpellEffect(new LoseLifeEffect(2, Subjects.targetPlayer()));
         addSpellEffect(new ConditionalEffect(
-                new ColorSpentToCast(ManaColor.BLACK, 3), foodToken()));
+                Conditions.spentToCastAtLeast(3, ManaColor.BLACK), foodToken()));
     }
 
     private static CreateTokenEffect foodToken() {

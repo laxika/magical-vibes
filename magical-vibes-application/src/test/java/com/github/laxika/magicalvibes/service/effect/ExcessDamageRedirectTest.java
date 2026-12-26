@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
-import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -79,7 +79,7 @@ class ExcessDamageRedirectTest extends BaseCardTest {
         Prevention.preventNext(gd, player2.getId(), 5);
 
         resolve(bears.getId(), DealDamageEffect.toTargetCreature(5).excessToControllerInstead(),
-                new ConditionalEffect(new EventValueAtLeast(3), new GainLifeEffect(7)));
+                new ConditionalEffect(Conditions.eventValueAtLeast(3), new GainLifeEffect(7)));
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
         harness.assertLife(player2, 20);

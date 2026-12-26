@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.NthAbilityResolutionThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -23,7 +23,7 @@ public class SizzlingSoloist extends Card {
                         SequenceEffect.of(
                                 ApplyRuleToPermanentEffect.untilEndOfTurn(new CantBlockEffect(), Subjects.target()),
                                 new ConditionalEffect(
-                                        new NthAbilityResolutionThisTurn(2),
+                                        Conditions.nthResolutionThisTurn(2),
                                         new ApplyRuleToPermanentEffect(
                                                 new MustAttackEffect(), Subjects.target(),
                                                 Duration.DURING_AFFECTED_CONTROLLERS_NEXT_COMBAT).asHarmful())));

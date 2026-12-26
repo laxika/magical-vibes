@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.l;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.MinimumAttackers;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.GrantCanBeBlockedOnlyByFilterToOwnCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -22,7 +22,7 @@ public class LegionLoyalist extends Card {
 
     public LegionLoyalist() {
         addTrigger(Triggers.attacks(),
-                TriggerOptions.DEFAULT.withEventCondition(new MinimumAttackers(3)),
+                TriggerOptions.DEFAULT.withEventCondition(Conditions.attackersAtLeast(3)),
                 SequenceEffect.of(
                         new GrantKeywordEffect(Set.of(Keyword.FIRST_STRIKE, Keyword.TRAMPLE), Subjects.creaturesYouControl()),
                         new GrantCanBeBlockedOnlyByFilterToOwnCreaturesEffect(

@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.SourceIntensity;
-import com.github.laxika.magicalvibes.model.condition.SpellManaSpentAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.IntensifySourceCardEffect;
@@ -28,7 +28,8 @@ public class SummitfestClosingCeremony extends Card {
     public SummitfestClosingCeremony() {
         setStartingIntensity(3);
 
-        TriggerOptions fiveManaSpent = TriggerOptions.DEFAULT.withInterveningIf(new SpellManaSpentAtLeast(5));
+        TriggerOptions fiveManaSpent = TriggerOptions.DEFAULT.withInterveningIf(
+                Conditions.manaSpentOnThatSpellAtLeast(5));
         addTrigger(new TriggerCondition(Triggers.youCastSpell().withFilter(INSTANT_OR_SORCERY), AbilityZones.GRAVEYARD),
                 fiveManaSpent,
                 new IntensifySourceCardEffect(1));

@@ -1,9 +1,9 @@
 package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
-import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ClashEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastAnySpellFromHandWithoutPayingManaCostEffect;
@@ -21,7 +21,7 @@ public class MarvoDeepOperative extends Card {
 
         // Whenever you win a clash, draw a card. Then you may cast a spell from your hand with
         // mana value 8 or less without paying its mana cost.
-        addTrigger(Triggers.youClash(), TriggerOptions.DEFAULT.withEventCondition(new EventValueAtLeast(1)),
+        addTrigger(Triggers.youClash(), TriggerOptions.DEFAULT.withEventCondition(Conditions.eventValueAtLeast(1)),
                 SequenceEffect.of(
                         new DrawCardEffect(1),
                         new MayCastAnySpellFromHandWithoutPayingManaCostEffect(

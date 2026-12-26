@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.ColorSpentToCast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CanBeBlockedOnlyByFilterEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
@@ -16,7 +16,7 @@ public class GarenbrigPaladin extends Card {
 
     public GarenbrigPaladin() {
         addStaticEffect(new ConditionalEffect(
-                new ColorSpentToCast(ManaColor.GREEN, 3),
+                Conditions.spentToCastAtLeast(3, ManaColor.GREEN),
                 new EnterWithCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new Fixed(1))));
         addStaticEffect(new CanBeBlockedOnlyByFilterEffect(
                 new PermanentPowerAtLeastPredicate(3),

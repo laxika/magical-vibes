@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.SpellTarget;
-import com.github.laxika.magicalvibes.model.condition.ColorSpentToCast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardsFromTargetHandEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.HandChoiceDestination;
@@ -31,13 +31,13 @@ public class RiversGrasp extends Card {
 
         // If {U} was spent to cast this spell, return up to one target creature to its owner's hand.
         creatureTarget.addSpellEffect(new ConditionalEffect(
-                new ColorSpentToCast(ManaColor.BLUE),
+                Conditions.spentToCast(ManaColor.BLUE),
                 ReturnToHandEffect.target()));
 
         // If {B} was spent to cast this spell, target player reveals their hand, you choose a
         // nonland card from it, then that player discards that card.
         playerTarget.addSpellEffect(new ConditionalEffect(
-                new ColorSpentToCast(ManaColor.BLACK),
+                Conditions.spentToCast(ManaColor.BLACK),
                 new ChooseCardsFromTargetHandEffect(1, List.of(CardType.LAND), HandChoiceDestination.DISCARD)));
     }
 }

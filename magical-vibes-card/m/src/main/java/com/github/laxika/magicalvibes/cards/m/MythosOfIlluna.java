@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.condition.AllConditions;
-import com.github.laxika.magicalvibes.model.condition.ColorSpentToCast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.SourceIsCreature;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
@@ -31,8 +31,8 @@ public class MythosOfIlluna extends Card {
 
         target(TargetFilters.permanent()).addSpellEffect(new ConditionalReplacementEffect(
                 new AllConditions(List.of(
-                        new ColorSpentToCast(ManaColor.RED),
-                        new ColorSpentToCast(ManaColor.GREEN))),
+                        Conditions.spentToCast(ManaColor.RED),
+                        Conditions.spentToCast(ManaColor.GREEN))),
                 new CreateTokenCopyOfTargetPermanentEffect(), enhancedCopy));
         target(TargetFilters.creatureAnOpponentControls(), 0, 1)
                 .addTrigger(Triggers.enters(ObjectRelation.THIS), ifCreature, fightEffect);

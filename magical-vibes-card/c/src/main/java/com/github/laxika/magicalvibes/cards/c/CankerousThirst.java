@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.SpellTarget;
-import com.github.laxika.magicalvibes.model.condition.ColorSpentToCast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -22,13 +22,13 @@ public class CankerousThirst extends Card {
 
         // If {B} was spent to cast this spell, you may have target creature get -3/-3 until end of turn.
         shrinkTarget.addSpellEffect(new ConditionalEffect(
-                new ColorSpentToCast(ManaColor.BLACK),
+                Conditions.spentToCast(ManaColor.BLACK),
                 new MayEffect(BoostEffect.target(-3, -3),
                         "Have target creature get -3/-3 until end of turn?")));
 
         // If {G} was spent to cast this spell, you may have target creature get +3/+3 until end of turn.
         pumpTarget.addSpellEffect(new ConditionalEffect(
-                new ColorSpentToCast(ManaColor.GREEN),
+                Conditions.spentToCast(ManaColor.GREEN),
                 new MayEffect(BoostEffect.target(3, 3),
                         "Have target creature get +3/+3 until end of turn?")));
     }

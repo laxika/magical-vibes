@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.MinimumAttackers;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
@@ -23,7 +23,7 @@ public class FrontlineMedic extends Card {
 
     public FrontlineMedic() {
         addTrigger(Triggers.attacks(),
-                TriggerOptions.DEFAULT.withEventCondition(new MinimumAttackers(3)),
+                TriggerOptions.DEFAULT.withEventCondition(Conditions.attackersAtLeast(3)),
                 new GrantKeywordEffect(Keyword.INDESTRUCTIBLE, Subjects.creaturesYouControl()));
 
         addActivatedAbility(new ActivatedAbility(

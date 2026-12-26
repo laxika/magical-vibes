@@ -3,7 +3,8 @@ package com.github.laxika.magicalvibes.cards.u;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.AttackingCreaturesTotalPowerAtLeast;
+import com.github.laxika.magicalvibes.model.amount.TotalPowerOfControlledCreatures;
+import com.github.laxika.magicalvibes.model.condition.AmountComparison;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.NotControllerTurn;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -25,7 +26,7 @@ public class UltraMagnusArmoredCarrier extends Card {
                 Subjects.creaturesYouControl(),
                 new PermanentIsAttackingPredicate()),
                 new ConditionalEffect(
-                new AttackingCreaturesTotalPowerAtLeast(8),
+                AmountComparison.atLeast(new TotalPowerOfControlledCreatures(new PermanentIsAttackingPredicate()), 8),
                 new TransformSelfEffect()));
     }
 }

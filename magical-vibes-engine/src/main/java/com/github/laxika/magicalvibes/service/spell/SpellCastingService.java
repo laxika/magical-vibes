@@ -5529,7 +5529,7 @@ public class SpellCastingService {
         java.util.EnumMap<ManaColor, Integer> convergeSnapshot = needsConvergeValue(gameData, card)
                 ? gameData.playerManaPools.get(playerId).getColoredManaTotals() : null;
         // Keep the distinct colored payment available to spell-cast triggers such as
-        // Magmablood Archaic, even when the spell itself has no ColorSpentToCast condition.
+        // Magmablood Archaic, even when the spell itself has no condition on a color spent.
         java.util.EnumMap<ManaColor, Integer> colorsSpentSnapshot =
                 gameData.playerManaPools.get(playerId).getAllManaTotals();
         int alternateCostSacrificedToughness = usingAlternateCost

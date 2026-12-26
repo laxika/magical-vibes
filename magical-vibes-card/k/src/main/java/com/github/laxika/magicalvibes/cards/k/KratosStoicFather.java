@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.ControllerExperienceCounters;
-import com.github.laxika.magicalvibes.model.condition.HasAttacker;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ExperienceCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -21,7 +21,7 @@ public class KratosStoicFather extends Card {
     public KratosStoicFather() {
         addTrigger(Triggers.youAttack(),
                 TriggerOptions.DEFAULT.withEventCondition(
-                        new HasAttacker(new PermanentHasSubtypePredicate(CardSubtype.GOD))),
+                        Conditions.attackedWith(new PermanentHasSubtypePredicate(CardSubtype.GOD))),
                 new ExperienceCountersEffect(1));
 
         addTrigger(Triggers.dies(new PermanentHasSubtypePredicate(CardSubtype.GOD), ObjectRelation.ANY),

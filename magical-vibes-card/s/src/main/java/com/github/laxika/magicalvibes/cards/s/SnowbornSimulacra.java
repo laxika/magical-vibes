@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.condition.SpellXAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureCardsEffect;
@@ -24,7 +24,7 @@ public class SnowbornSimulacra extends Card {
         targetExactlyX(new PermanentPredicateTargetFilter(nontoken, "Targets must be nontoken permanents"), 100)
                 .addSpellEffect(ConjureCardsEffect.duplicateOfTarget(nontoken, ConjureDestination.intoHand()));
         addSpellEffect(new PerpetuallyGrantAnyColorManaToCastEffect(Subjects.cardsThisWay(StepKind.CONJURE)));
-        addSpellEffect(new ConditionalEffect(new SpellXAtLeast(5), SequenceEffect.of(
+        addSpellEffect(new ConditionalEffect(Conditions.xAtLeast(5), SequenceEffect.of(
                 ChooseCardEffect.upTo(Subjects.cardsThisWay(StepKind.CONJURE), 1,
                         "one of the conjured cards to put onto the battlefield"),
                 new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE)))));

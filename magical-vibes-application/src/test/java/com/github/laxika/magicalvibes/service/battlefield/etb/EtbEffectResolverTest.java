@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.condition.CastForMadnessCost;
 import com.github.laxika.magicalvibes.model.condition.CastFromZone;
 import com.github.laxika.magicalvibes.model.condition.CollectEvidenceCostPaid;
-import com.github.laxika.magicalvibes.model.condition.ColorSpentToCast;
 import com.github.laxika.magicalvibes.model.condition.ControlsAnotherPermanent;
 import com.github.laxika.magicalvibes.model.condition.Kicked;
 import com.github.laxika.magicalvibes.model.condition.Metalcraft;
@@ -25,6 +24,7 @@ import com.github.laxika.magicalvibes.model.condition.WasCast;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.EntryFacts;
 import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
@@ -163,11 +163,11 @@ class EtbEffectResolverTest {
     }
 
     @Test
-    @DisplayName("ColorSpentToCast: snapshots the cast-time result into the ETB trigger")
+    @DisplayName("The color spent to cast it: snapshots the cast-time result into the ETB trigger")
     void colorSpentToCastConditional() {
         DrawCardEffect wrapped = new DrawCardEffect(1);
         ConditionalEffect twoWhite = new ConditionalEffect(
-                new ColorSpentToCast(com.github.laxika.magicalvibes.model.ManaColor.WHITE, 2), wrapped);
+                Conditions.spentToCastAtLeast(2, com.github.laxika.magicalvibes.model.ManaColor.WHITE), wrapped);
         java.util.EnumMap<com.github.laxika.magicalvibes.model.ManaColor, Integer> spent =
                 new java.util.EnumMap<>(com.github.laxika.magicalvibes.model.ManaColor.class);
 

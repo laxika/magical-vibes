@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.MinimumAttackers;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DiscardRandomCardCost;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
@@ -24,7 +24,7 @@ public class GalliaOfTheEndlessDance extends Card {
         addStaticEffect(new StaticBoostEffect(1, 1, Set.of(Keyword.HASTE), Subjects.otherCreaturesYouControl(),
                 new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.SATYR))));
         addTrigger(Triggers.youAttack(),
-                TriggerOptions.DEFAULT.withEventCondition(new MinimumAttackers(3)),
+                TriggerOptions.DEFAULT.withEventCondition(Conditions.attackersAtLeast(3)),
                 UnlessPaysEffect.youMayPay(new DiscardRandomCardCost(), new DrawCardEffect(2)));
     }
 }

@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.SpellManaSpentAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.MakeCreatureUnblockableEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
@@ -19,7 +19,7 @@ public class Sahagin extends Card {
         // Whenever you cast a noncreature spell, if at least four mana was spent to cast it,
         // put a +1/+1 counter on this creature and it can't be blocked this turn.
         addTrigger(Triggers.youCastSpell().withFilter(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))),
-                TriggerOptions.DEFAULT.withInterveningIf(new SpellManaSpentAtLeast(4)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.manaSpentOnThatSpellAtLeast(4)),
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE),
                 MakeCreatureUnblockableEffect.self());
     }

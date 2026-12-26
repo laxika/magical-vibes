@@ -3,8 +3,8 @@ package com.github.laxika.magicalvibes.cards.r;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SpellManaSpentAtLeast;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayersCantGainLifeEffect;
@@ -24,7 +24,7 @@ public class RoilingVortex extends Card {
                 DealDamageEffect.to(Subjects.triggeringPlayer(), 1));
 
         addTrigger(Triggers.playerCastsSpell().anySpell(),
-                TriggerOptions.DEFAULT.withInterveningIf(new NotCondition(new SpellManaSpentAtLeast(1))),
+                TriggerOptions.DEFAULT.withInterveningIf(new NotCondition(Conditions.manaSpentOnThatSpellAtLeast(1))),
                 DealDamageEffect.to(Subjects.triggeringPlayer(), 5));
 
         addActivatedAbility(new ActivatedAbility(

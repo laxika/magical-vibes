@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.ColorSpentToCast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
@@ -30,7 +30,7 @@ public class SeedSpark extends Card {
         )).addSpellEffect(new DestroyTargetPermanentEffect());
 
         addSpellEffect(new ConditionalEffect(
-                new ColorSpentToCast(ManaColor.GREEN),
+                Conditions.spentToCast(ManaColor.GREEN),
                 new CreateTokenEffect(2, "Saproling", 1, 1, CardColor.GREEN,
                         List.of(CardSubtype.SAPROLING), Set.of(), Set.of())));
     }

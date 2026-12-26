@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.v;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.NthAbilityResolutionThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -19,7 +19,7 @@ public class VenomConnoisseur extends Card {
                 SequenceEffect.of(
                         new GrantKeywordEffect(Keyword.DEATHTOUCH, Subjects.source()),
                         new ConditionalEffect(
-                                new NthAbilityResolutionThisTurn(2),
+                                Conditions.nthResolutionThisTurn(2),
                                 new GrantKeywordEffect(Keyword.DEATHTOUCH, Subjects.creaturesYouControl()))));
     }
 }

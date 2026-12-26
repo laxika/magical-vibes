@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.w;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.MinimumMatchingAttackers;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -29,7 +29,7 @@ public class WhirlwindKillerCyclone extends Card {
                 "Target must be a creature the defending player controls"))
                 .addTrigger(Triggers.youAttackPlayer(),
                         TriggerOptions.DEFAULT.withEventCondition(
-                                new MinimumMatchingAttackers(1, new PermanentAllOfPredicate(List.of(
+                                Conditions.attackedWith(new PermanentAllOfPredicate(List.of(
                                         new PermanentIsCreaturePredicate(),
                                         new PermanentEnteredBattlefieldThisTurnPredicate())))),
                         ApplyRuleToPermanentEffect.untilEndOfTurn(new CantBlockEffect(), Subjects.target()));

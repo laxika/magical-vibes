@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.NthAbilityResolutionThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DoublePlusOneCountersOnTargetCreatureEffect;
@@ -21,10 +21,10 @@ public class ScythecatCub extends Card {
         target(TargetFilters.creatureYouControl())
                 .addTrigger(Triggers.enters(Triggers.LAND, ObjectRelation.YOU_CONTROL),
                         new ConditionalEffect(
-                                new NotCondition(new NthAbilityResolutionThisTurn(2)),
+                                new NotCondition(Conditions.nthResolutionThisTurn(2)),
                                 new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1)),
                         new ConditionalEffect(
-                                new NthAbilityResolutionThisTurn(2),
+                                Conditions.nthResolutionThisTurn(2),
                                 new DoublePlusOneCountersOnTargetCreatureEffect()));
     }
 }

@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.condition.MinimumMatchingAttackers;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerIsActive;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -38,7 +38,7 @@ public class ZurzothChaosRider extends Card {
 
         addTrigger(Triggers.youAttackPlayer(),
                 TriggerOptions.DEFAULT.withEventCondition(
-                        new MinimumMatchingAttackers(1, new PermanentHasSubtypePredicate(CardSubtype.DEVIL))),
+                        Conditions.attackedWith(new PermanentHasSubtypePredicate(CardSubtype.DEVIL))),
                 SequenceEffect.of(
                         new DrawCardEffect(),
                         new DrawCardEffect(1, Subjects.defendingPlayer()),

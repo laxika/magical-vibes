@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.u;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.ColorSpentToCast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
@@ -16,13 +16,13 @@ public class UnnervingAssault extends Card {
         // Creatures your opponents control get -1/-0 until end of turn if {U} was spent to cast this
         // spell (opponents' creatures = every creature not controlled by this spell's controller).
         addSpellEffect(new ConditionalEffect(
-                new ColorSpentToCast(ManaColor.BLUE),
+                Conditions.spentToCast(ManaColor.BLUE),
                 BoostEffect.allCreatures(-1, 0,
                         new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate()))));
 
         // Creatures you control get +1/+0 until end of turn if {R} was spent to cast this spell.
         addSpellEffect(new ConditionalEffect(
-                new ColorSpentToCast(ManaColor.RED),
+                Conditions.spentToCast(ManaColor.RED),
                 BoostEffect.creaturesYouControl(1, 0)));
     }
 }

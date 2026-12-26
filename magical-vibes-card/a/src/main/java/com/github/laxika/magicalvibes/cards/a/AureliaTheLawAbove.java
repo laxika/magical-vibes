@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.MinimumAttackers;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
@@ -18,10 +18,10 @@ public class AureliaTheLawAbove extends Card {
 
     public AureliaTheLawAbove() {
         addTrigger(Triggers.playerAttacks(),
-                TriggerOptions.DEFAULT.withEventCondition(new MinimumAttackers(3)),
+                TriggerOptions.DEFAULT.withEventCondition(Conditions.attackersAtLeast(3)),
                 new DrawCardEffect());
         addTrigger(Triggers.playerAttacks(),
-                TriggerOptions.DEFAULT.withEventCondition(new MinimumAttackers(5)),
+                TriggerOptions.DEFAULT.withEventCondition(Conditions.attackersAtLeast(5)),
                 SequenceEffect.of(
                         DealDamageEffect.to(Subjects.eachOpponent(), 3),
                         new GainLifeEffect(3)));

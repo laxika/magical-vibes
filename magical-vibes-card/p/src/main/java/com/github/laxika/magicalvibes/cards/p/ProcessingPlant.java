@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.OracleData;
-import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.AwardManaOfColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -58,9 +58,9 @@ public class ProcessingPlant extends Card {
 
         addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(
                 new PutOpponentOwnedExiledCardIntoGraveyardEffect(),
-                new ConditionalEffect(new EventValueAtLeast(1),
+                new ConditionalEffect(Conditions.eventValueAtLeast(1),
                         new UntapPermanentsEffect(Subjects.source())),
-                new ConditionalEffect(new NotCondition(new EventValueAtLeast(1)),
+                new ConditionalEffect(new NotCondition(Conditions.eventValueAtLeast(1)),
                         ExileTopCardOfOwnLibraryEffect.of(Subjects.eachOpponent()))));
 
         addActivatedAbility(new ActivatedAbility(

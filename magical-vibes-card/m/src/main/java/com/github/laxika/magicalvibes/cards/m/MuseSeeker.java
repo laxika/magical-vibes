@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.SpellManaSpentAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -28,7 +28,7 @@ public class MuseSeeker extends Card {
                                 new CardTypePredicate(CardType.SORCERY)
                         ))),
                 new ConditionalReplacementEffect(
-                        new SpellManaSpentAtLeast(5),
+                        Conditions.manaSpentOnThatSpellAtLeast(5),
                         SequenceEffect.of(new DrawCardEffect(1), new DiscardEffect(1, Subjects.you())),
                         new DrawCardEffect()
                 ));

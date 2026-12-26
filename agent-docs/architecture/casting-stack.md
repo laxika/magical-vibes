@@ -341,7 +341,7 @@ Owner: `GameData`, `PerpetuallyGrantOffspringEffectHandler`, `AdditionalSpellCos
 Why: the grant used to be a runtime copy of the hand card, which a spell copy copied (CR 707.2) and no other zone's cast path read.
 
 ### A statically granted offspring is an instance of its own in every zone (CR 702.175b, 400.7b)
-`GrantOffspringToCreatureSpellsEffect` (Zinnia) is never a kicker: `AdditionalSpellCostService.extractAndRemove(gameData, ...)` adds a one-payment `RepeatableAdditionalManaCost` per granting ability after the card's own and perpetual ones (`grantedOffspringCosts`), and `SpellEvents.cast` gives the spell `grantedOffspringEntryAbilities` as persistent-on-entry abilities, each with intervening-if `RepeatedAdditionalCostPaid(cost, instance)` numbered after the card's own and perpetual single-payment options of that mana (`RepeatableAdditionalManaCost.singlePaymentOptionCount`).
+`GrantOffspringToCreatureSpellsEffect` (Zinnia) is never a kicker: `AdditionalSpellCostService.extractAndRemove(gameData, ...)` adds a one-payment `RepeatableAdditionalManaCost` per granting ability after the card's own and perpetual ones (`grantedOffspringCosts`), and `SpellEvents.cast` gives the spell `grantedOffspringEntryAbilities` as persistent-on-entry abilities, each with intervening-if `Conditions.additionalCostPaid(cost, instance)` numbered after the card's own and perpetual single-payment options of that mana (`RepeatableAdditionalManaCost.singlePaymentOptionCount`).
 Owner: `AdditionalSpellCostService`, `SpellEvents`.
 Why: the grant used to be a kicker on the hand cast's runtime copy, so a card with a kicker got no second instance and no other zone offered it.
 

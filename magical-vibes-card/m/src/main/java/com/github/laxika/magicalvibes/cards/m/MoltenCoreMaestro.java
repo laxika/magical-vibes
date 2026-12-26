@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
-import com.github.laxika.magicalvibes.model.condition.SpellManaSpentAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -31,7 +31,7 @@ public class MoltenCoreMaestro extends Card {
                                 new CardTypePredicate(CardType.SORCERY)
                         ))),
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE),
-                new ConditionalEffect(new SpellManaSpentAtLeast(5),
+                new ConditionalEffect(Conditions.manaSpentOnThatSpellAtLeast(5),
                         new AwardManaEffect(ManaColor.RED, new SourcePower())));
     }
 }

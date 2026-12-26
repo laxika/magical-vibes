@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.NthAbilityResolutionThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -24,13 +24,13 @@ public class SaintTraftAndRemKarolus extends Card {
     public SaintTraftAndRemKarolus() {
         addTrigger(Triggers.becomesTapped(),
                 SequenceEffect.of(
-                        new ConditionalEffect(new NthAbilityResolutionThisTurn(1),
+                        new ConditionalEffect(Conditions.nthResolutionThisTurn(1),
                                 new CreateTokenEffect("Human", 1, 1, CardColor.RED,
                                         List.of(CardSubtype.HUMAN), Set.of(), Set.of())),
-                        new ConditionalEffect(new NthAbilityResolutionThisTurn(2),
+                        new ConditionalEffect(Conditions.nthResolutionThisTurn(2),
                                 new CreateTokenEffect("Spirit", 1, 1, CardColor.BLUE,
                                         List.of(CardSubtype.SPIRIT), Set.of(Keyword.FLYING), Set.of())),
-                        new ConditionalEffect(new NthAbilityResolutionThisTurn(3),
+                        new ConditionalEffect(Conditions.nthResolutionThisTurn(3),
                                 new CreateTokenEffect("Angel", 4, 4, CardColor.WHITE,
                                         List.of(CardSubtype.ANGEL), Set.of(Keyword.FLYING), Set.of()))));
 

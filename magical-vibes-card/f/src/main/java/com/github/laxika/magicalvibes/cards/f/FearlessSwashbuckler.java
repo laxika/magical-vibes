@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
-import com.github.laxika.magicalvibes.model.condition.HasAttacker;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -30,8 +30,8 @@ public class FearlessSwashbuckler extends Card {
         addTrigger(Triggers.youAttack(),
                 TriggerOptions.DEFAULT.withInterveningIf(
                         new AllOf(List.of(
-                                        new HasAttacker(new PermanentHasSubtypePredicate(CardSubtype.PIRATE)),
-                                        new HasAttacker(new PermanentHasSubtypePredicate(CardSubtype.VEHICLE))
+                                        Conditions.attackedWith(new PermanentHasSubtypePredicate(CardSubtype.PIRATE)),
+                                        Conditions.attackedWith(new PermanentHasSubtypePredicate(CardSubtype.VEHICLE))
                                 ))),
                 SequenceEffect.of(new DrawCardEffect(3), new DiscardEffect(2, Subjects.you())));
     }

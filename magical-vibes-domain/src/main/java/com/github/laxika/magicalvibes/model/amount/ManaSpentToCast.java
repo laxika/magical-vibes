@@ -9,8 +9,8 @@ package com.github.laxika.magicalvibes.model.amount;
  * converge) are not overwritten by the mana-spent snapshot.
  *
  * <p>On a spell-cast trigger it is "the amount of mana spent to cast that spell" (Aetherflux Conduit, Chandra, Dressed to
- * Kill's emblem, Tellah): what the triggering spell recorded as it became cast, read from the entry's snapshot of it as
- * the ability resolves, the same once the spell has left the stack; 0 for a copy that wasn't cast (CR 707.10).
+ * Kill's emblem, Tellah): what the triggering spell recorded as it became cast, the same as the ability triggers and
+ * once the spell has left the stack; 0 for a copy that wasn't cast (CR 707.10).
  */
 public record ManaSpentToCast() implements DynamicAmount {
 }

@@ -4,8 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.SourceCardInGraveyard;
-import com.github.laxika.magicalvibes.model.condition.SpellManaSpentAtLeast;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
@@ -41,7 +41,7 @@ public class PhoenixOfIteration extends Card {
         return List.of(
                 PerpetuallyBoostCardEffect.toCards(Subjects.sourceObjectCard(), 1, 1),
                 new ConditionalEffect(
-                        new SpellManaSpentAtLeast(5),
+                        Conditions.manaSpentOnThatSpellAtLeast(5),
                         new MayEffect(
                                 SequenceEffect.of(
                                         new ExileTargetPermanentEffect(Subjects.source()),

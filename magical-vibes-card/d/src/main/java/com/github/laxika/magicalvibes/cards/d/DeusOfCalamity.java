@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledByTriggeringPlayerPredicate;
@@ -20,7 +20,7 @@ public class DeusOfCalamity extends Card {
         // Trample is auto-loaded from Scryfall.
         // Whenever this creature deals 6 or more damage to an opponent, destroy target land that player controls.
         addTrigger(Triggers.dealsDamageToOpponent(),
-                TriggerOptions.DEFAULT.withEventCondition(new EventValueAtLeast(6)),
+                TriggerOptions.DEFAULT.withEventCondition(Conditions.eventValueAtLeast(6)),
                 new DestroyTargetPermanentEffect(new PermanentAllOfPredicate(List.of(
                         new PermanentIsLandPredicate(),
                         new PermanentControlledByTriggeringPlayerPredicate()))));

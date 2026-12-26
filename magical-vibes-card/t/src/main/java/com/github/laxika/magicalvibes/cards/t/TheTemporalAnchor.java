@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.effect.AllowCastFromCardsExiledWithS
 import com.github.laxika.magicalvibes.model.effect.ExileBottomCardsToSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
-import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -16,7 +16,7 @@ public class TheTemporalAnchor extends Card {
 
     public TheTemporalAnchor() {
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), new ScryEffect(2));
-        addTrigger(Triggers.youScry(), TriggerOptions.DEFAULT.withEventCondition(new EventValueAtLeast(1)),
+        addTrigger(Triggers.youScry(), TriggerOptions.DEFAULT.withEventCondition(Conditions.eventValueAtLeast(1)),
                 new ExileBottomCardsToSourceEffect(new EventValue()));
         addStaticEffect(new AllowCastFromCardsExiledWithSourceEffect(
                 false, null, false, true, 0, null, false, false, false));

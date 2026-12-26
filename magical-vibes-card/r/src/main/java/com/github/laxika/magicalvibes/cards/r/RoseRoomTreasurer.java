@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.condition.AnyOf;
-import com.github.laxika.magicalvibes.model.condition.NthAbilityResolutionThisTurn;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -16,6 +15,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerPaysAnyManaEffect.Resource;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerPaysAnyManaEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -29,15 +29,15 @@ public class RoseRoomTreasurer extends Card {
         addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.ANOTHER_YOU_CONTROL),
                 SequenceEffect.of(
                         new ConditionalEffect(
-                                new NthAbilityResolutionThisTurn(1),
+                                Conditions.nthResolutionThisTurn(1),
                                 CreateTokenEffect.ofTreasureToken(1)),
                         new ConditionalEffect(
-                                new NthAbilityResolutionThisTurn(2),
+                                Conditions.nthResolutionThisTurn(2),
                                 CreateTokenEffect.ofTreasureToken(1)),
                         new ConditionalEffect(
                                 new NotCondition(new AnyOf(List.of(
-                                        new NthAbilityResolutionThisTurn(1),
-                                        new NthAbilityResolutionThisTurn(2)))),
+                                        Conditions.nthResolutionThisTurn(1),
+                                        Conditions.nthResolutionThisTurn(2)))),
                                 new MayEffect(SequenceEffect.of(
                                         EachPlayerPaysAnyManaEffect.byYou(Resource.X_MANA),
                                         QueueReflexiveAbilityEffect.withEventValue(

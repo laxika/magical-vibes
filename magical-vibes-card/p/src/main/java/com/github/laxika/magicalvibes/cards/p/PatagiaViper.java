@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.ColorSpentToCast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -25,6 +25,6 @@ public class PatagiaViper extends Card {
                 new CreateTokenEffect(2, "Snake", 1, 1, null,
                         Set.of(CardColor.GREEN, CardColor.BLUE), List.of(CardSubtype.SNAKE)));
         addTrigger(Triggers.enters(ObjectRelation.THIS), new ConditionalEffect(
-                new NotCondition(new ColorSpentToCast(ManaColor.BLUE)), new SacrificeSelfEffect()));
+                new NotCondition(Conditions.spentToCast(ManaColor.BLUE)), new SacrificeSelfEffect()));
     }
 }

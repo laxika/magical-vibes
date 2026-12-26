@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.condition.ColorSpentToCast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -22,7 +22,7 @@ public class RepelIntruders extends Card {
     public RepelIntruders() {
         // Create two 1/1 white Kithkin Soldier creature tokens if {W} was spent to cast this spell.
         addSpellEffect(new ConditionalEffect(
-                new ColorSpentToCast(ManaColor.WHITE),
+                Conditions.spentToCast(ManaColor.WHITE),
                 new CreateTokenEffect(
                         2, "Kithkin Soldier", 1, 1, CardColor.WHITE,
                         List.of(CardSubtype.KITHKIN, CardSubtype.SOLDIER),
@@ -33,7 +33,7 @@ public class RepelIntruders extends Card {
                 new StackEntryTypeInPredicate(Set.of(StackEntryType.CREATURE_SPELL)),
                 "Target must be a creature spell."
         ), 0, 1).addSpellEffect(new ConditionalEffect(
-                new ColorSpentToCast(ManaColor.BLUE),
+                Conditions.spentToCast(ManaColor.BLUE),
                 new CounterSpellEffect()));
     }
 }

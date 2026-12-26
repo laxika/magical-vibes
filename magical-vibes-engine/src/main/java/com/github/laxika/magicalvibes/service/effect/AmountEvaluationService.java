@@ -88,7 +88,6 @@ import com.github.laxika.magicalvibes.model.amount.ChosenCreatureOrRevealedCardP
 import com.github.laxika.magicalvibes.model.amount.ChosenCreatureOrWarpedCardPower;
 import com.github.laxika.magicalvibes.model.amount.ChosenNumberOnSource;
 import com.github.laxika.magicalvibes.model.amount.ChosenPermanentPower;
-import com.github.laxika.magicalvibes.model.amount.ColorManaPairsSpentToCast;
 import com.github.laxika.magicalvibes.model.amount.ColorManaSymbolsAmongControlledPermanents;
 import com.github.laxika.magicalvibes.model.amount.DevotionToChosenColor;
 import com.github.laxika.magicalvibes.model.amount.Devotion;
@@ -213,6 +212,7 @@ import com.github.laxika.magicalvibes.model.amount.LastDiscardedCardManaValue;
 import com.github.laxika.magicalvibes.model.amount.LifeGainedThisTurn;
 import com.github.laxika.magicalvibes.model.amount.LifeLostThisTurn;
 import com.github.laxika.magicalvibes.model.amount.LowestLifeTotalAmongPlayers;
+import com.github.laxika.magicalvibes.model.amount.ManaOfColorSpentToCast;
 import com.github.laxika.magicalvibes.model.amount.ManaSpentToCast;
 import com.github.laxika.magicalvibes.model.amount.MatchingCardsInHand;
 import com.github.laxika.magicalvibes.model.amount.MatchingCardsInLibrary;
@@ -369,6 +369,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -506,13 +507,12 @@ public class AmountEvaluationService {
                     ctx.sourcePermanent() == null || ctx.sourcePermanent().getWebSlingingReturnedCreatureManaValue() == null
                             ? 0 : ctx.sourcePermanent().getWebSlingingReturnedCreatureManaValue();
             // A cast trigger's "the amount of mana spent to cast that spell" is what the triggering spell recorded as it
-            // became cast, read from the entry's snapshot of it as the ability resolves (the same once the spell has left
-            // the stack, CR 608.2h), independently of the mana spent on the permanent that owns the ability. Another
+            // became cast, the same as the ability triggers and once the spell has left the stack (CR 608.2h),
+            // independently of the mana spent on the permanent that owns the ability. Another
             // triggered ability about a card (a self-cast trigger) still reads its X.
             case ManaSpentToCast ignored ->
-                    ctx.stackEntry() != null && ctx.stackEntry().getEntryType() == StackEntryType.TRIGGERED_ABILITY
-                            && ctx.stackEntry().getTriggeringSpellSnapshot() != null
-                            ? ctx.stackEntry().getTriggeringSpellSnapshot().manaSpentToCastThisSpell()
+                    ctx.triggeringSpell() != null
+                            ? ctx.triggeringSpell().manaSpentToCastThisSpell()
                             : ctx.stackEntry() != null && ctx.stackEntry().getTriggeringCardId() != null
                             ? ctx.xValue()
                             : ctx.sourcePermanent() != null
@@ -724,8 +724,8 @@ public class AmountEvaluationService {
                     gameData.chosenSpellColor == null ? 0 : gameQueryService.getDevotion(
                             gameData, ctx.controllerId(),
                             Set.of(ManaColor.valueOf(gameData.chosenSpellColor.name())));
-            case ColorManaPairsSpentToCast c ->
-                    manaSpentOnCast(gameData, ctx).ofColor(c.color()) / 2;
+            case ManaOfColorSpentToCast c ->
+                    manaSpentOnCast(gameData, ctx).ofColor(c.color());
             // A cast trigger's "for each color of mana spent to cast that spell" (Magmablood Archaic) reads the colors
             // the triggering spell recorded as it was cast: from the spell on the stack, else as it last existed there.
             case ColorsSpentToCast ignored ->
@@ -2238,12 +2238,40 @@ public class AmountEvaluationService {
 
     private int countPermanents(GameData gameData, PermanentCount count, AmountContext ctx) {
         if (count.declaredAttackersOnly()) {
-            return ctx.stackEntry() == null ? 0 : (int) ctx.stackEntry().getAttackingPermanentSnapshots().stream()
-                    .filter(attacker -> count.filter() == null || predicateEvaluationService.matchesPermanentPredicate(
-                            attacker, count.filter(), FilterContext.empty().withSourceControllerId(ctx.controllerId())))
-                    .count();
+            return (int) declaredAttackers(gameData, count.filter(), ctx).count();
         }
         return countPermanents(gameData, count, ctx, false);
+    }
+
+    /**
+     * The declared attackers of the amount's controller matching {@code filter}: those the ability on the stack
+     * recorded, else, as an attack ability triggers, the creatures attacking now, only those attacking the player or planeswalker
+     * its event names when it names one ("whenever you attack a player").
+     */
+    private Stream<Permanent> declaredAttackers(GameData gameData, PermanentPredicate filter, AmountContext ctx) {
+        if (ctx.stackEntry() != null) {
+            FilterContext recorded = FilterContext.empty().withSourceControllerId(ctx.controllerId());
+            return ctx.stackEntry().getAttackingPermanentSnapshots().stream().filter(attacker -> filter == null
+                    || predicateEvaluationService.matchesPermanentPredicate(attacker, filter, recorded));
+        }
+        if (ctx.controllerId() == null) {
+            return Stream.empty();
+        }
+        FilterContext filterContext = countedPermanentContext(gameData, ctx);
+        return gameData.playerBattlefields.getOrDefault(ctx.controllerId(), List.of()).stream()
+                .filter(Permanent::isAttacking)
+                .filter(attacker -> ctx.attackedTargetId() == null
+                        || ctx.attackedTargetId().equals(attacker.getAttackTarget()))
+                .filter(attacker -> matchesCountedPermanent(attacker, filter, filterContext));
+    }
+
+    /** The power of each of the {@link #declaredAttackers}, as it last was for one that left the battlefield. */
+    private IntStream powersOfDeclaredAttackers(GameData gameData, PermanentPredicate filter, AmountContext ctx) {
+        return declaredAttackers(gameData, filter, ctx).mapToInt(attacker -> {
+            Permanent current = gameQueryService.findPermanentById(gameData, attacker.getId());
+            return current == null ? attacker.getLastKnownPower() : gameQueryService.getEffectivePower(gameData,
+                    current);
+        });
     }
 
     private int countUnlockedRoomDoors(GameData gameData, UnlockedRoomDoorsCount amount,
@@ -3746,16 +3774,7 @@ public class AmountEvaluationService {
     private int totalPowerOfControlledCreatures(
             GameData gameData, TotalPowerOfControlledCreatures amount, AmountContext ctx) {
         if (amount.declaredAttackersOnly()) {
-            if (ctx.stackEntry() == null) return 0;
-            return ctx.stackEntry().getAttackingPermanentSnapshots().stream()
-                    .filter(attacker -> amount.filter() == null
-                            || predicateEvaluationService.matchesPermanentPredicate(attacker, amount.filter(),
-                            FilterContext.empty().withSourceControllerId(ctx.controllerId())))
-                    .mapToInt(attacker -> {
-                        Permanent current = gameQueryService.findPermanentById(gameData, attacker.getId());
-                        return current == null ? attacker.getLastKnownPower()
-                                : gameQueryService.getEffectivePower(gameData, current);
-                    }).sum();
+            return powersOfDeclaredAttackers(gameData, amount.filter(), ctx).sum();
         }
         if (ctx.controllerId() == null) return 0;
         List<Permanent> battlefield = gameData.playerBattlefields.get(ctx.controllerId());
@@ -3774,15 +3793,7 @@ public class AmountEvaluationService {
     private int greatestPowerAmongControlled(
             GameData gameData, GreatestPowerAmongControlled amount, AmountContext ctx) {
         if (amount.declaredAttackersOnly()) {
-            if (ctx.stackEntry() == null) return 0;
-            java.util.OptionalInt greatest = ctx.stackEntry().getAttackingPermanentSnapshots().stream()
-                    .filter(attacker -> amount.filter() == null || predicateEvaluationService.matchesPermanentPredicate(
-                            attacker, amount.filter(), FilterContext.empty().withSourceControllerId(ctx.controllerId())))
-                    .mapToInt(attacker -> {
-                        Permanent current = gameQueryService.findPermanentById(gameData, attacker.getId());
-                        return current == null ? attacker.getLastKnownPower()
-                                : gameQueryService.getEffectivePower(gameData, current);
-                    }).max();
+            java.util.OptionalInt greatest = powersOfDeclaredAttackers(gameData, amount.filter(), ctx).max();
             return greatest.isEmpty() ? 0 : amount.floorAtZero() ? Math.max(0, greatest.getAsInt()) : greatest.getAsInt();
         }
         List<Permanent> battlefield = gameData.playerBattlefields.get(ctx.controllerId());

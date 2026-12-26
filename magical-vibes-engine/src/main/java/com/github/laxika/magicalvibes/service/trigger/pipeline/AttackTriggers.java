@@ -601,7 +601,7 @@ public class AttackTriggers {
                     .filter(attacker -> attackedId.equals(attack.targetOf(attacker))).count();
             for (Permanent permanent : List.copyOf(gameData.playerBattlefields.getOrDefault(playerId, List.of()))) {
                 ConditionContext context = ConditionContext.forPermanent(permanent, playerId)
-                        .withTargetId(attackedId).withXValue(count);
+                        .withTargetId(attackedId).withAttackedTargetId(attackedId).withXValue(count);
                 for (TriggeredAbility ability : abilities(gameData, permanent, watched)) {
                     requireNoFilterLimitOrMultiplicity(ability, watched, Zone.BATTLEFIELD);
                     if (!eventConditionMet(gameData, ability, context)) {

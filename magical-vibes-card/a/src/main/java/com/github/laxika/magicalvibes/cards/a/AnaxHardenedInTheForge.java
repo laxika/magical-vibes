@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.amount.Devotion;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.FixedIfCondition;
-import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
@@ -28,7 +28,7 @@ import java.util.Set;
 public class AnaxHardenedInTheForge extends Card {
 
     private static final CreateTokenEffect SATYR_TOKEN = new CreateTokenEffect(
-            new FixedIfCondition(new EventValueAtLeast(4), 2, 1), "Satyr", 1, 1,
+            new FixedIfCondition(Conditions.eventValueAtLeast(4), 2, 1), "Satyr", 1, 1,
             CardColor.RED, List.of(CardSubtype.SATYR), Set.of(), Set.of())
             .withTokenEffects(List.of(StaticAbility.of(new CantBlockEffect())));
 

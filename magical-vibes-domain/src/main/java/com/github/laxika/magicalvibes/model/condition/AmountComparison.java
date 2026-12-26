@@ -66,6 +66,6 @@ public record AmountComparison(DynamicAmount amount, Comparison comparison, Dyna
     private static String words(DynamicAmount amount) {
         return amount instanceof Fixed fixed ? String.valueOf(fixed.value())
                 : amount.getClass().getSimpleName().replaceFirst("^Controller", "")
-                .replaceAll("(?<=[a-z])(?=[A-Z])", " ").toLowerCase();
+                .replaceAll("(?<=[a-z])(?=[A-Z])|(?<=^X)(?=V)", " ").toLowerCase();
     }
 }

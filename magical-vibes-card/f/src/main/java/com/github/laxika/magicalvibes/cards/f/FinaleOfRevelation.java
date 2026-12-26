@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.XValue;
-import com.github.laxika.magicalvibes.model.condition.SpellXAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -23,7 +23,7 @@ public class FinaleOfRevelation extends Card {
 
     public FinaleOfRevelation() {
         addSpellEffect(new ConditionalReplacementEffect(
-                new SpellXAtLeast(10),
+                Conditions.xAtLeast(10),
                 new DrawCardEffect(new XValue()),
                 SequenceEffect.of(
                         new ShuffleGraveyardIntoLibraryEffect(false),

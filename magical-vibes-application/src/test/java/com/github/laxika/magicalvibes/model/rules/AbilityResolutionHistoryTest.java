@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.model.rules;
 
-import com.github.laxika.magicalvibes.model.condition.NthAbilityResolutionThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.SurveilEffect;
@@ -16,7 +16,7 @@ class AbilityResolutionHistoryTest {
 
     private final UUID controller = UUID.randomUUID();
     private final UUID source = UUID.randomUUID();
-    private final CardEffect counted = new ConditionalEffect(new NthAbilityResolutionThisTurn(2), new SurveilEffect(1));
+    private final CardEffect counted = new ConditionalEffect(Conditions.nthResolutionThisTurn(2), new SurveilEffect(1));
     private final CardEffect uncounted = new SurveilEffect(1);
 
     @Test

@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
-import com.github.laxika.magicalvibes.model.condition.HasAttacker;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -28,7 +27,7 @@ public class HiredClaw extends Card {
                 "Target must be an opponent"
         )).addTrigger(Triggers.youAttack(),
                 TriggerOptions.DEFAULT.withEventCondition(
-                        new HasAttacker(new PermanentHasSubtypePredicate(CardSubtype.LIZARD))),
+                        Conditions.attackedWith(new PermanentHasSubtypePredicate(CardSubtype.LIZARD))),
                 DealDamageEffect.to(Subjects.targetPlayer(), 1));
 
         addActivatedAbility(new ActivatedAbility(

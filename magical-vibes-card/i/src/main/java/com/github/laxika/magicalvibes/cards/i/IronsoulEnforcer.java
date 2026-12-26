@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.AttacksAlone;
-import com.github.laxika.magicalvibes.model.condition.HasAttacker;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
@@ -36,7 +36,7 @@ public class IronsoulEnforcer extends Card {
         // so each Enforcer you control triggers separately when a commander attacks alone.
         addTrigger(Triggers.youAttack(),
                 TriggerOptions.DEFAULT.withEventCondition(
-                        new AllOf(List.of(new AttacksAlone(), new HasAttacker(thisCreatureOrCommander)))),
+                        new AllOf(List.of(new AttacksAlone(), Conditions.attackedWith(thisCreatureOrCommander)))),
                 returnArtifact);
     }
 }

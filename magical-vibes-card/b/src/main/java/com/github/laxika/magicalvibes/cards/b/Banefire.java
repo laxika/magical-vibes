@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.XValue;
-import com.github.laxika.magicalvibes.model.condition.SpellXAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CantBeCounteredEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 
@@ -16,9 +16,9 @@ public class Banefire extends Card {
 
     public Banefire() {
         // If X is 5 or more, this spell can't be countered (checked while it is on the stack).
-        addStaticEffect(new CantBeCounteredEffect(new SpellXAtLeast(5)));
+        addStaticEffect(new CantBeCounteredEffect(Conditions.xAtLeast(5)));
 
         // Banefire deals X damage to any target; if X is 5 or more, that damage can't be prevented.
-        addSpellEffect(DealDamageEffect.toAnyTarget(new XValue()).unpreventableWhen(new SpellXAtLeast(5)));
+        addSpellEffect(DealDamageEffect.toAnyTarget(new XValue()).unpreventableWhen(Conditions.xAtLeast(5)));
     }
 }

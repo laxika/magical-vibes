@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.amount.TreasureManaSpentToActivate;
-import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -32,13 +32,13 @@ public class MrHousePresidentAndCEO extends Card {
                 List.of(CardSubtype.ROBOT), Set.of(), Set.of(CardType.ARTIFACT));
 
         addTrigger(Triggers.youRollDie(),
-                TriggerOptions.DEFAULT.withEventCondition(new EventValueAtLeast(4)),
+                TriggerOptions.DEFAULT.withEventCondition(Conditions.eventValueAtLeast(4)),
                 SequenceEffect.of(
                         new ConditionalEffect(
-                                new NotCondition(new EventValueAtLeast(6)),
+                                new NotCondition(Conditions.eventValueAtLeast(6)),
                                 robot),
                         new ConditionalEffect(
-                                new EventValueAtLeast(6),
+                                Conditions.eventValueAtLeast(6),
                                 robot.withSimultaneousTokens(
                                         List.of(CreateTokenEffect.ofTreasureToken(1))))));
 

@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.amount.Comparison;
 import com.github.laxika.magicalvibes.model.amount.TargetCardsManaValueSum;
 import com.github.laxika.magicalvibes.model.amount.TotalPowerOfControlledCreatures;
 import com.github.laxika.magicalvibes.model.condition.AmountComparison;
-import com.github.laxika.magicalvibes.model.condition.HasAttacker;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -25,7 +25,7 @@ public class VulpineHarvester extends Card {
     public VulpineHarvester() {
         addTrigger(Triggers.youAttack(),
                 TriggerOptions.DEFAULT.withEventCondition(
-                        new HasAttacker(new PermanentHasSubtypePredicate(CardSubtype.PHYREXIAN))),
+                        Conditions.attackedWith(new PermanentHasSubtypePredicate(CardSubtype.PHYREXIAN))),
                 // Any artifact card can be the target; its mana value is compared as the ability resolves.
                 new ConditionalEffect(new AmountComparison(new TargetCardsManaValueSum(true), Comparison.AT_MOST,
                         TotalPowerOfControlledCreatures.declaredAttackers(

@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.XValue;
-import com.github.laxika.magicalvibes.model.condition.ColorSpentToCast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 
@@ -14,12 +14,12 @@ public class DawnglowInfusion extends Card {
     public DawnglowInfusion() {
         // Gain X life if {G} was spent to cast this spell...
         addSpellEffect(new ConditionalEffect(
-                new ColorSpentToCast(ManaColor.GREEN),
+                Conditions.spentToCast(ManaColor.GREEN),
                 new GainLifeEffect(new XValue())));
 
         // ...and X life if {W} was spent to cast this spell (both if {G}{W} was spent).
         addSpellEffect(new ConditionalEffect(
-                new ColorSpentToCast(ManaColor.WHITE),
+                Conditions.spentToCast(ManaColor.WHITE),
                 new GainLifeEffect(new XValue())));
     }
 }

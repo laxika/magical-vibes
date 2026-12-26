@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.cards.m.MetzaliTowerOfTriumph;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.MinimumMatchingAttackers;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
@@ -49,7 +49,7 @@ public class PathOfMettle extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 DealDamageEffect.toEach(Subjects.controlledBy(Subjects.eachPlayer(), CREATURE_WITHOUT_SPEED), 1));
         addTrigger(Triggers.youAttack(),
-                TriggerOptions.DEFAULT.withEventCondition(new MinimumMatchingAttackers(2, FAST_CREATURE)),
+                TriggerOptions.DEFAULT.withEventCondition(Conditions.attackedWithAtLeast(2, FAST_CREATURE)),
                 new TransformSelfEffect());
     }
 

@@ -131,7 +131,6 @@ import com.github.laxika.magicalvibes.model.filter.StackEntryTypeInPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardKeywordPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.condition.SpellXAtLeast;
 import com.github.laxika.magicalvibes.model.effect.CantBeCounteredEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DamageDoesNotCauseLifeLossEffect;
@@ -2825,7 +2824,7 @@ class GameQueryServiceTest {
             Card banefire = new Card();
             banefire.setName("Banefire");
             banefire.setType(CardType.SORCERY);
-            banefire.addStaticEffect(new CantBeCounteredEffect(new SpellXAtLeast(5)));
+            banefire.addStaticEffect(new CantBeCounteredEffect(Conditions.xAtLeast(5)));
             gd.stack.add(new StackEntry(StackEntryType.SORCERY_SPELL, banefire, player1Id,
                     "Banefire", new ArrayList<>()));
             return banefire;

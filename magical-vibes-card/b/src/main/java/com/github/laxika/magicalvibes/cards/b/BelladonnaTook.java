@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.NthAbilityResolutionThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
@@ -21,9 +21,9 @@ public class BelladonnaTook extends Card {
     public BelladonnaTook() {
         addTrigger(new TriggerCondition(Triggers.enters(Triggers.TOKEN, ObjectRelation.YOU_CONTROL)),
                 TriggerOptions.DEFAULT, SequenceEffect.of(
-                new ConditionalEffect(new NthAbilityResolutionThisTurn(1), new GainLifeEffect(1)),
-                new ConditionalEffect(new NthAbilityResolutionThisTurn(2), new DrawCardEffect(1)),
-                new ConditionalEffect(new NthAbilityResolutionThisTurn(3),
+                new ConditionalEffect(Conditions.nthResolutionThisTurn(1), new GainLifeEffect(1)),
+                new ConditionalEffect(Conditions.nthResolutionThisTurn(2), new DrawCardEffect(1)),
+                new ConditionalEffect(Conditions.nthResolutionThisTurn(3),
                         PutCountersEffect.onEachYouControl(CounterType.PLUS_ONE_PLUS_ONE, 1, new PermanentIsCreaturePredicate()))
         ));
     }

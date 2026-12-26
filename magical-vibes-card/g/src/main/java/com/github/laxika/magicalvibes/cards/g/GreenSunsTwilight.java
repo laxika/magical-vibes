@@ -6,8 +6,8 @@ import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.amount.XValue;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SpellXAtLeast;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsRevealTwoTypesToHandThenRestEffect;
 
@@ -18,11 +18,11 @@ public class GreenSunsTwilight extends Card {
         DynamicAmount lookCount = new Sum(new XValue(), new Fixed(1));
 
         addSpellEffect(new ConditionalEffect(
-                new NotCondition(new SpellXAtLeast(5)),
+                new NotCondition(Conditions.xAtLeast(5)),
                 LookAtTopCardsRevealTwoTypesToHandThenRestEffect
                         .creatureAndLandRequiredRestOnBottomRandom(lookCount, false)));
         addSpellEffect(new ConditionalEffect(
-                new SpellXAtLeast(5),
+                Conditions.xAtLeast(5),
                 LookAtTopCardsRevealTwoTypesToHandThenRestEffect
                         .creatureAndLandRequiredRestOnBottomRandom(lookCount, true)));
     }

@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.AttackingCreaturesTotalPowerAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.DoubleSelfPowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
@@ -17,7 +17,7 @@ public class TargNar extends Card {
 
     public TargNar() {
         addTrigger(Triggers.attacks(),
-                TriggerOptions.DEFAULT.withInterveningIf(new AttackingCreaturesTotalPowerAtLeast(6)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.attackersTotalPowerAtLeast(6)),
                 BoostEffect.creaturesYouControl(1, 0, new PermanentIsAttackingPredicate()));
 
         addActivatedAbility(new ActivatedAbility(

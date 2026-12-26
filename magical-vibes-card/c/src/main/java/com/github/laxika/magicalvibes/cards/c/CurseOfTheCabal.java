@@ -9,12 +9,12 @@ import com.github.laxika.magicalvibes.model.MayChoicePlayer;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.Divided;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutTimeCountersOnSuspendedCardEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
-import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
 import com.github.laxika.magicalvibes.model.condition.SourceCardSuspended;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
@@ -54,7 +54,7 @@ public class CurseOfTheCabal extends Card {
                         SequenceEffect.of(
                                 new SacrificePermanentsEffect(1, allPermanents, Subjects.activePlayer())
                                         .withRecordedSacrificeCount(),
-                                new ConditionalEffect(new EventValueAtLeast(1),
+                                new ConditionalEffect(Conditions.eventValueAtLeast(1),
                                         new PutTimeCountersOnSuspendedCardEffect(2))),
                         "Sacrifice a permanent?",
                         null,

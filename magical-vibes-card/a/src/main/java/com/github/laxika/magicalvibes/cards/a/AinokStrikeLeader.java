@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.condition.AnyOf;
-import com.github.laxika.magicalvibes.model.condition.HasAttacker;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokensAttackingEachOpponentEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -31,8 +31,8 @@ public class AinokStrikeLeader extends Card {
         addTrigger(Triggers.youAttack(),
                 TriggerOptions.DEFAULT.withEventCondition(
                         new AnyOf(List.of(
-                                        new HasAttacker(new PermanentIsSourcePermanentPredicate()),
-                                        new HasAttacker(new PermanentAllOfPredicate(List.of(
+                                        Conditions.attackedWith(new PermanentIsSourcePermanentPredicate()),
+                                        Conditions.attackedWith(new PermanentAllOfPredicate(List.of(
                                                 new PermanentIsCommanderPredicate(),
                                                 new PermanentOwnedBySourceControllerPredicate())))
                                 ))),

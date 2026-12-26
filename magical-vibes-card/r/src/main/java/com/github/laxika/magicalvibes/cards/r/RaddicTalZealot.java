@@ -3,9 +3,10 @@ package com.github.laxika.magicalvibes.cards.r;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.condition.MinimumAttackingCreaturesOfSubtype;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DraftCardFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftFromSpellbookEffect;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -33,7 +34,8 @@ public class RaddicTalZealot extends Card {
 
     public RaddicTalZealot() {
         addTrigger(Triggers.youAttack(),
-                TriggerOptions.DEFAULT.withEventCondition(new MinimumAttackingCreaturesOfSubtype(1, CardSubtype.KNIGHT)),
+                TriggerOptions.DEFAULT.withEventCondition(
+                        Conditions.attackedWith(new PermanentHasSubtypePredicate(CardSubtype.KNIGHT))),
                 new DraftCardFromSpellbookEffect(SPELLBOOK));
     }
 }

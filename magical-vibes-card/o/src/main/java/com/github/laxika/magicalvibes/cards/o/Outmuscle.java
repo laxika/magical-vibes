@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.ColorSpentToCast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.FightTargetsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -20,7 +20,7 @@ public class Outmuscle extends Card {
         target(TargetFilters.creatureYouControl())
                 .addSpellEffect(new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1))
                 .addSpellEffect(new ConditionalEffect(
-                        new ColorSpentToCast(ManaColor.GREEN, 3),
+                        Conditions.spentToCastAtLeast(3, ManaColor.GREEN),
                         new GrantKeywordEffect(Keyword.INDESTRUCTIBLE, Subjects.target())));
         target(TargetFilters.creatureAnOpponentControls())
                 .addSpellEffect(new FightTargetsEffect());

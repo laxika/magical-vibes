@@ -11,4 +11,10 @@ package com.github.laxika.magicalvibes.model.amount;
  * whereas {@code EventValue} carries the numeric result of the event that triggered the ability.
  */
 public record EventValue() implements DynamicAmount {
+
+    /** The event already happened, so this is what it is however long the ability waits. */
+    @Override
+    public boolean isEventFact() {
+        return true;
+    }
 }

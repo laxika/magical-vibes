@@ -1,9 +1,10 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.AbilityZones;
+import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.EntryFactCondition;
-import com.github.laxika.magicalvibes.model.condition.NthAbilityResolutionThisTurn;
 
 /**
  * A generic conditional wrapper around a {@link CardEffect} that only applies when the
@@ -36,7 +37,7 @@ public record ConditionalEffect(Condition condition, CardEffect wrapped)
 
     @Override
     public boolean hasAbilityResolutionCondition() {
-        return condition instanceof NthAbilityResolutionThisTurn
+        return Conditions.compares(condition, DynamicAmount::requiresAbilityResolutionCount)
                 || wrapped.hasAbilityResolutionCondition();
     }
 

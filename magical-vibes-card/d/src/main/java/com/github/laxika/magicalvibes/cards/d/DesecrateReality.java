@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaValueParity;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.ColorSpentToCast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardsFromControllerGraveyardToBattlefieldEffect;
@@ -36,7 +36,7 @@ public class DesecrateReality extends Card {
                 .addSpellEffect(new ExileTargetPermanentEffect());
 
         addSpellEffect(new ConditionalEffect(
-                new ColorSpentToCast(ManaColor.COLORLESS, 3),
+                Conditions.spentToCastAtLeast(3, ManaColor.COLORLESS),
                 new ReturnCardsFromControllerGraveyardToBattlefieldEffect(
                         new CardAllOfPredicate(List.of(
                                 new CardIsPermanentPredicate(),

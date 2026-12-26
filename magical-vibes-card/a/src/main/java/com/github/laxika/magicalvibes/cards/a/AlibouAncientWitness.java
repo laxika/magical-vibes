@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
-import com.github.laxika.magicalvibes.model.condition.HasAttacker;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
@@ -41,7 +41,7 @@ public class AlibouAncientWitness extends Card {
                 CountScope.CONTROLLER));
 
         addTrigger(Triggers.youAttack(),
-                TriggerOptions.DEFAULT.withEventCondition(new HasAttacker(artifactCreature)),
+                TriggerOptions.DEFAULT.withEventCondition(Conditions.attackedWith(artifactCreature)),
                 SequenceEffect.of(DealDamageEffect.toAnyTarget(tappedArtifacts), new ScryEffect(tappedArtifacts)));
     }
 }

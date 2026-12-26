@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.ColorSpentToCast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.CantBeBlockedEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -21,6 +21,6 @@ public class AzoriusHerald extends Card {
         addStaticEffect(new CantBeBlockedEffect());
         addTrigger(Triggers.enters(ObjectRelation.THIS), new GainLifeEffect(4));
         addTrigger(Triggers.enters(ObjectRelation.THIS), new ConditionalEffect(
-                new NotCondition(new ColorSpentToCast(ManaColor.BLUE)), new SacrificeSelfEffect()));
+                new NotCondition(Conditions.spentToCast(ManaColor.BLUE)), new SacrificeSelfEffect()));
     }
 }

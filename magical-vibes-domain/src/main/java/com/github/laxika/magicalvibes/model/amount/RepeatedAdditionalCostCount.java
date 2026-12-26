@@ -10,4 +10,9 @@ package com.github.laxika.magicalvibes.model.amount;
  * Evaluates to 0 outside a stack entry (e.g. AI estimation).
  */
 public record RepeatedAdditionalCostCount(String manaCost) implements DynamicAmount {
+
+    @Override
+    public boolean isEntryFact() {
+        return true;
+    }
 }

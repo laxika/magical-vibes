@@ -27,32 +27,40 @@ import com.github.laxika.magicalvibes.model.amount.Devotion;
 import com.github.laxika.magicalvibes.model.amount.DistinctManaValuesAmongCardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.DistinctPermanentNamesCount;
 import com.github.laxika.magicalvibes.model.amount.Divided;
+import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.EnchantedPermanentPower;
+import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.HalvedRoundedUp;
 import com.github.laxika.magicalvibes.model.amount.LandsPlayedThisTurn;
 import com.github.laxika.magicalvibes.model.amount.LifeGainedThisTurn;
 import com.github.laxika.magicalvibes.model.amount.LifeLostThisTurn;
+import com.github.laxika.magicalvibes.model.amount.ManaOfColorSpentToCast;
+import com.github.laxika.magicalvibes.model.amount.ManaSpentToCast;
 import com.github.laxika.magicalvibes.model.amount.MatchingCardsInHand;
 import com.github.laxika.magicalvibes.model.amount.MatchingCardsInLibrary;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.amount.PermanentsEnteredBattlefieldThisTurn;
 import com.github.laxika.magicalvibes.model.amount.PermanentsSacrificedThisTurn;
 import com.github.laxika.magicalvibes.model.amount.PoisonCounters;
+import com.github.laxika.magicalvibes.model.amount.RepeatedAdditionalCostCount;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
 import com.github.laxika.magicalvibes.model.amount.SpellsCastThisTurn;
 import com.github.laxika.magicalvibes.model.amount.StartingLifeTotal;
 import com.github.laxika.magicalvibes.model.amount.Sum;
+import com.github.laxika.magicalvibes.model.amount.TimesSourceAbilityResolvedThisTurn;
 import com.github.laxika.magicalvibes.model.amount.TokensCreatedThisTurn;
 import com.github.laxika.magicalvibes.model.amount.TotalPowerOfControlledCreatures;
 import com.github.laxika.magicalvibes.model.amount.TotalToughnessOfControlledCreatures;
 import com.github.laxika.magicalvibes.model.amount.TurnsTakenByController;
+import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * The conditions cards word as "you have N or more ..." or "there are N or more ... on this", each an
@@ -441,6 +449,77 @@ public final class Conditions {
         return AmountComparison.atLeast(new CardsLeftGraveyardThisTurn(null, CountScope.CONTROLLER), minimum);
     }
 
+    /**
+     * The value of the trigger event, or the one an earlier step of the resolution left, is {@code minimum} or more:
+     * "3 or more damage", "if excess damage was dealt this way".
+     */
+    public static Condition eventValueAtLeast(int minimum) {
+        return AmountComparison.atLeast(new EventValue(), minimum);
+    }
+
+    /** "If X is [minimum] or more". */
+    public static Condition xAtLeast(int minimum) {
+        return AmountComparison.atLeast(new XValue(), minimum);
+    }
+
+    /** "If [minimum] or more mana was spent to cast that spell", of a cast trigger. */
+    public static Condition manaSpentOnThatSpellAtLeast(int minimum) {
+        return AmountComparison.atLeast(new ManaSpentToCast(), minimum);
+    }
+
+    /** "If {G} was spent to cast this spell". */
+    public static Condition spentToCast(ManaColor color) {
+        return spentToCastAtLeast(1, color);
+    }
+
+    /** "If at least [minimum] [color] mana was spent to cast this spell". */
+    public static Condition spentToCastAtLeast(int minimum, ManaColor color) {
+        return AmountComparison.atLeast(new ManaOfColorSpentToCast(color), minimum);
+    }
+
+    /** The additional cost {@code manaCost}, which can be paid more than once or beside others, was paid. */
+    public static Condition additionalCostPaid(String manaCost) {
+        return additionalCostPaid(manaCost, 1);
+    }
+
+    /** The repeatable additional cost {@code manaCost} was paid {@code times} times or more. */
+    public static Condition additionalCostPaid(String manaCost, int times) {
+        return AmountComparison.atLeast(new RepeatedAdditionalCostCount(manaCost), times);
+    }
+
+    /** "If this is the [nth] time this ability has resolved this turn". */
+    public static Condition nthResolutionThisTurn(int nth) {
+        return AmountComparison.exactly(new TimesSourceAbilityResolvedThisTurn(), nth);
+    }
+
+    /**
+     * "[minimum] or more creatures" of an attack event, "this creature and at least two other creatures": the number of
+     * attackers an attack event carries as its X.
+     */
+    public static Condition attackersAtLeast(int minimum) {
+        return AmountComparison.atLeast(new XValue(), minimum);
+    }
+
+    /** "Exactly [number] creatures" of an attack event. */
+    public static Condition attackersExactly(int number) {
+        return AmountComparison.exactly(new XValue(), number);
+    }
+
+    /** "With one or more [matching] creatures" of your attack event. */
+    public static Condition attackedWith(PermanentPredicate filter) {
+        return attackedWithAtLeast(1, filter);
+    }
+
+    /** "With [minimum] or more [matching] creatures" of your attack event. */
+    public static Condition attackedWithAtLeast(int minimum, PermanentPredicate filter) {
+        return AmountComparison.atLeast(PermanentCount.declaredAttackers(filter), minimum);
+    }
+
+    /** "If you attacked with creatures with total power [minimum] or greater this combat" of your attack event. */
+    public static Condition attackersTotalPowerAtLeast(int minimum) {
+        return AmountComparison.atLeast(TotalPowerOfControlledCreatures.declaredAttackers(null), minimum);
+    }
+
     /** "An opponent ...": at least one opponent meets {@code condition}. */
     public static Condition anOpponent(Condition condition) {
         return new PlayerMeets(CountScope.OPPONENTS, false, condition);
@@ -469,5 +548,17 @@ public final class Conditions {
     /** "Defending player ...": the player attacked, or who would be, meets {@code condition}. */
     public static Condition defendingPlayer(Condition condition) {
         return new PlayerMeets(CountScope.DEFENDING_PLAYER, false, condition);
+    }
+
+    /** Whether {@code condition}, or one it is made of, compares an amount that {@code which} accepts. */
+    public static boolean compares(Condition condition, Predicate<DynamicAmount> which) {
+        return switch (condition) {
+            case AmountComparison compared -> which.test(compared.amount()) || which.test(compared.other());
+            case NotCondition not -> compares(not.inner(), which);
+            case AllOf all -> all.conditions().stream().anyMatch(part -> compares(part, which));
+            case AllConditions all -> all.conditions().stream().anyMatch(part -> compares(part, which));
+            case AnyOf any -> any.conditions().stream().anyMatch(part -> compares(part, which));
+            case null, default -> false;
+        };
     }
 }

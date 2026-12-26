@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
-import com.github.laxika.magicalvibes.model.condition.ColorSpentToCast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -23,12 +23,12 @@ public class BatwingBrume extends Card {
     public BatwingBrume() {
         // Prevent all combat damage that would be dealt this turn if {W} was spent to cast this spell.
         addSpellEffect(new ConditionalEffect(
-                new ColorSpentToCast(ManaColor.WHITE),
+                Conditions.spentToCast(ManaColor.WHITE),
                 PreventDamageEffect.allCombat()));
 
         // Each player loses 1 life for each attacking creature they control if {B} was spent to cast this spell.
         addSpellEffect(new ConditionalEffect(
-                new ColorSpentToCast(ManaColor.BLACK),
+                Conditions.spentToCast(ManaColor.BLACK),
                 new LoseLifeEffect(new PermanentCount(new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(), new PermanentIsAttackingPredicate())),
                         CountScope.CONTROLLER), Subjects.eachPlayer())));

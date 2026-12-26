@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.rules.AbilityResolutionHistory;
 import com.github.laxika.magicalvibes.model.rules.ActivationHistory;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.model.rules.BlockHistory;
@@ -80,7 +79,6 @@ import com.github.laxika.magicalvibes.model.condition.TargetPermanentAttackedTar
 import com.github.laxika.magicalvibes.model.condition.AttacksAlone;
 import com.github.laxika.magicalvibes.model.condition.AttackedTargetMatches;
 import com.github.laxika.magicalvibes.model.condition.AttackedWithCommanderThisTurn;
-import com.github.laxika.magicalvibes.model.condition.AttackingCreaturesTotalPowerAtLeast;
 import com.github.laxika.magicalvibes.model.condition.AttackingCreaturesGreaterThanSourceCounters;
 import com.github.laxika.magicalvibes.model.condition.AttacksEnchantedPlayer;
 import com.github.laxika.magicalvibes.model.condition.AttackingPlayerIsOpponent;
@@ -115,7 +113,6 @@ import com.github.laxika.magicalvibes.model.condition.ChosenPlayerControlsPerman
 import com.github.laxika.magicalvibes.model.condition.ChosenColorStrictlyMostCommonAmongOpponentNontokens;
 import com.github.laxika.magicalvibes.model.condition.CollectEvidenceCostPaid;
 import com.github.laxika.magicalvibes.model.condition.ColorMostCommonAmongAllPermanents;
-import com.github.laxika.magicalvibes.model.condition.ColorSpentToCast;
 import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.condition.ControllerCastSpellFromGraveyardOrActivatedGraveyardAbilityThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerAndEnchantedPlayerAttackEachOther;
@@ -227,8 +224,6 @@ import com.github.laxika.magicalvibes.model.condition.EnteredFromZone;
 import com.github.laxika.magicalvibes.model.condition.Equipped;
 import com.github.laxika.magicalvibes.model.condition.EquippedCreatureDidntDealCombatDamageToCreatureThisTurn;
 import com.github.laxika.magicalvibes.model.condition.EquippedCreatureHasAtLeastEquipment;
-import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
-import com.github.laxika.magicalvibes.model.condition.ExactlyAttackers;
 import com.github.laxika.magicalvibes.model.condition.ExtraTurn;
 import com.github.laxika.magicalvibes.model.condition.FaceDownCreatureEnteredThisTurn;
 import com.github.laxika.magicalvibes.model.condition.FaceDownPermanentEnteredThisTurn;
@@ -237,17 +232,13 @@ import com.github.laxika.magicalvibes.model.condition.Freerunning;
 import com.github.laxika.magicalvibes.model.condition.FullParty;
 import com.github.laxika.magicalvibes.model.condition.GiantWizardOrSpellDealtDamageToTargetThisTurn;
 import com.github.laxika.magicalvibes.model.condition.GiftPromised;
-import com.github.laxika.magicalvibes.model.condition.HasAttacker;
 import com.github.laxika.magicalvibes.model.condition.ImprintedCardMatches;
 import com.github.laxika.magicalvibes.model.condition.ImprintedCardNameMatchesEnteringPermanent;
 import com.github.laxika.magicalvibes.model.condition.IsNight;
 import com.github.laxika.magicalvibes.model.condition.Kicked;
 import com.github.laxika.magicalvibes.model.condition.MaxSpeed;
 import com.github.laxika.magicalvibes.model.condition.Metalcraft;
-import com.github.laxika.magicalvibes.model.condition.MinimumAttackers;
 import com.github.laxika.magicalvibes.model.condition.MinimumAttackersThisCombat;
-import com.github.laxika.magicalvibes.model.condition.MinimumAttackingCreaturesOfSubtype;
-import com.github.laxika.magicalvibes.model.condition.MinimumMatchingAttackers;
 import com.github.laxika.magicalvibes.model.condition.Morbid;
 import com.github.laxika.magicalvibes.model.condition.NoMonarch;
 import com.github.laxika.magicalvibes.model.condition.NoSpellsCastLastTurn;
@@ -256,7 +247,6 @@ import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.PlayerMeets;
 import com.github.laxika.magicalvibes.model.condition.NotControllerTurn;
 import com.github.laxika.magicalvibes.model.condition.NotKicked;
-import com.github.laxika.magicalvibes.model.condition.NthAbilityResolutionThisTurn;
 import com.github.laxika.magicalvibes.model.condition.OilCounterEventThisTurn;
 import com.github.laxika.magicalvibes.model.condition.OpponentAttacksPlaneswalker;
 import com.github.laxika.magicalvibes.model.condition.PlaneswalkedToPlaneThisTurn;
@@ -287,7 +277,6 @@ import com.github.laxika.magicalvibes.model.condition.PutCounterCostPaid;
 import com.github.laxika.magicalvibes.model.condition.PutCounterOnCreatureThisTurn;
 import com.github.laxika.magicalvibes.model.condition.PutCounterOnSourceThisTurn;
 import com.github.laxika.magicalvibes.model.condition.Raid;
-import com.github.laxika.magicalvibes.model.condition.RepeatedAdditionalCostPaid;
 import com.github.laxika.magicalvibes.model.condition.CasualtyCostPaid;
 import com.github.laxika.magicalvibes.model.condition.RevealCardFromHandCostPaid;
 import com.github.laxika.magicalvibes.model.condition.SacrificedCardMatches;
@@ -360,11 +349,9 @@ import com.github.laxika.magicalvibes.model.condition.SourceWasBlockedThisTurn;
 import com.github.laxika.magicalvibes.model.condition.SourceWasCrewedBySubtypeThisTurn;
 import com.github.laxika.magicalvibes.model.condition.SourceWasSecondSpellCastThisTurn;
 import com.github.laxika.magicalvibes.model.condition.SpellCreatureManaSpentAtLeast;
-import com.github.laxika.magicalvibes.model.condition.SpellManaSpentAtLeast;
 import com.github.laxika.magicalvibes.model.condition.SpellManaSpentGreaterThanSourcePower;
 import com.github.laxika.magicalvibes.model.condition.SpellManaSpentGreaterThanSourceToughness;
 import com.github.laxika.magicalvibes.model.condition.SpellManaValueEqualsSourceCounters;
-import com.github.laxika.magicalvibes.model.condition.SpellXAtLeast;
 import com.github.laxika.magicalvibes.model.condition.TargetGraveyardCardManaValueAtLeast;
 import com.github.laxika.magicalvibes.model.condition.TargetGraveyardCardMatches;
 import com.github.laxika.magicalvibes.model.condition.TargetGraveyardCardManaValueEqualsStepAmount;
@@ -705,9 +692,6 @@ public class ConditionEvaluationService {
                 Permanent source = sourcePermanent(gameData, ctx);
                 yield ctx.alternateCost() || (source != null && source.isAlternateCost());
             }
-            case RepeatedAdditionalCostPaid c ->
-                    ctx.repeatedAdditionalCosts().stream().filter(c.manaCost()::equals).count()
-                            >= c.minimumPayments();
             case CastForMadnessCost ignored ->
                     ctx.madness();
             case CastForProwlCost ignored ->
@@ -738,8 +722,6 @@ public class ConditionEvaluationService {
             case Enchanted ignored ->
                     isSourceEnchanted(gameData, ctx);
             case ExtraTurn ignored -> gameData.isExtraTurn();
-            case EventValueAtLeast c ->
-                    (eventValue != null ? eventValue : ctx.eventValue()) >= c.minimum();
             case AmountComparison c -> amountComparison(gameData, c, ctx, eventValue);
             case PlayerMeets c -> playerMeets(gameData, c, ctx, eventValue);
             case FaceDownCreatureEnteredThisTurn ignored ->
@@ -1009,8 +991,6 @@ public class ConditionEvaluationService {
                     countAttackingCreatures(gameData, ctx.controllerId()) == 1;
             case AttacksPlayerAlone ignored ->
                     attacksPlayerAlone(gameData, ctx);
-            case AttackingCreaturesTotalPowerAtLeast c ->
-                    totalPowerOfAttackingCreatures(gameData, ctx.controllerId()) >= c.threshold();
             case AttackingCreaturesGreaterThanSourceCounters c -> {
                 Permanent source = sourcePermanent(gameData, ctx);
                 yield source != null
@@ -1081,14 +1061,8 @@ public class ConditionEvaluationService {
                             && ctx.controllerId().equals(gameData.activePlayerId);
             case FirstCombatPhase ignored ->
                     gameData.isFirstCombatPhase();
-            case ExactlyAttackers c ->
-                    ctx.xValue() == c.attackerCount();
-            case MinimumAttackers c ->
-                    ctx.xValue() >= c.minimumAttackers();
             case MinimumAttackersThisCombat c ->
                     CombatHistory.attackerCount(gameData.turnHistory()) >= c.minimumAttackers();
-            case MinimumMatchingAttackers c ->
-                    countMatchingAttackers(gameData, ctx, c.predicate()) >= c.minimum();
             case OpponentAttacksWithAtLeastCreatures c ->
                     countOpponentAttackersAtControllerOrPlaneswalkers(gameData, ctx, c.includePlaneswalkers())
                             >= c.minimum();
@@ -1102,10 +1076,6 @@ public class ConditionEvaluationService {
                     attackersHaveSourceChosenNumber(gameData, ctx);
             case PlayerAttacksNotController ignored ->
                     playerAttacksNotController(gameData, ctx);
-            case MinimumAttackingCreaturesOfSubtype c ->
-                    countAttackingCreaturesOfSubtype(gameData, ctx.controllerId(), c.subtype()) >= c.minimum();
-            case HasAttacker c ->
-                    hasMatchingAttacker(gameData, ctx, c.predicate());
             case TotalPermanentCountEven ignored ->
                     totalPermanentCount(gameData) % 2 == 0;
             case NoSpellsCastLastTurn ignored ->
@@ -1268,9 +1238,6 @@ public class ConditionEvaluationService {
                     activationCountThisTurn(gameData, ctx, c.abilityIndex()) >= c.threshold();
             // Exact equality: "if this is the Nth time this ability has resolved this turn"
             // fires on the exact n-th resolution and never on a later one.
-            case NthAbilityResolutionThisTurn c ->
-                    ctx.sourcePermanentId() != null && AbilityResolutionHistory.countedResolutions(
-                            gameData.turnHistory(), ctx.sourcePermanentId()) == c.n();
             case PutCounterOnCreatureThisTurn ignored ->
                     CounterHistory.putCountersOnCreature(gameData.turnHistory(), ctx.controllerId());
             case PutCounterOnSourceThisTurn c -> {
@@ -1327,8 +1294,6 @@ public class ConditionEvaluationService {
                                     && !departure.causeControllerId().equals(ctx.controllerId()));
             // "If at least N mana (from creatures) was spent to cast it": what the triggering spell recorded as it became
             // cast, the same as the ability triggers and as it resolves, once the spell has left the stack too.
-            case SpellManaSpentAtLeast c ->
-                    ctx.triggeringSpell() != null && ctx.triggeringSpell().manaSpentToCastThisSpell() >= c.minMana();
             case SpellCreatureManaSpentAtLeast c ->
                     ctx.triggeringSpell() != null
                             && ctx.triggeringSpell().creatureManaSpentToCastThisSpell() >= c.minMana();
@@ -1354,8 +1319,6 @@ public class ConditionEvaluationService {
                         && ctx.triggeringSpell().manaSpentToCastThisSpell()
                         > gameQueryService.getEffectiveToughness(gameData, source);
             }
-            case SpellXAtLeast c ->
-                    ctx.xValue() >= c.minX();
             case TargetManaValueAtMostControllerGraveyardCount ignored ->
                     targetManaValueAtMostControllerGraveyardCount(gameData, ctx);
             case TargetGraveyardCardManaValueAtMost c ->
@@ -1365,8 +1328,6 @@ public class ConditionEvaluationService {
             case TargetGraveyardCardMatches c -> targetGraveyardCardMatches(gameData, ctx, c);
             case TargetGraveyardCardManaValueEqualsStepAmount c ->
                     targetGraveyardCardManaValueEqualsStepAmount(gameData, ctx, c.kind());
-            case ColorSpentToCast c ->
-                    manaSpentOnCast(gameData, ctx).ofColor(c.color()) >= c.minimumAmount();
             case SnowManaSpentToCast ignored ->
                     manaSpentOnCast(gameData, ctx).snow() > 0;
             case TreasureManaSpentToCast ignored ->
@@ -3621,28 +3582,6 @@ public class ConditionEvaluationService {
         return attackersAtPlayer == 1;
     }
 
-    private int totalPowerOfAttackingCreatures(GameData gameData, UUID controllerId) {
-        if (controllerId == null) return 0;
-        List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
-        if (battlefield == null) return 0;
-        return battlefield.stream()
-                .filter(Permanent::isAttacking)
-                .filter(permanent -> gameQueryService.isCreature(gameData, permanent))
-                .mapToInt(permanent -> gameQueryService.getEffectivePower(gameData, permanent))
-                .sum();
-    }
-
-    private long countAttackingCreaturesOfSubtype(GameData gameData, UUID controllerId, CardSubtype subtype) {
-        if (controllerId == null) return 0;
-        List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
-        if (battlefield == null) return 0;
-        return battlefield.stream()
-                .filter(Permanent::isAttacking)
-                .filter(p -> gameQueryService.isCreature(gameData, p))
-                .filter(p -> gameQueryService.effectiveCreatureSubtypes(gameData, p).contains(subtype))
-                .count();
-    }
-
     /**
      * True if any creature is attacking {@code playerId} themselves (the attack target is the
      * player, not a planeswalker they control). Qasali Ambusher's "a creature is attacking you".
@@ -3658,42 +3597,6 @@ public class ConditionEvaluationService {
             }
         }
         return false;
-    }
-
-    private boolean hasMatchingAttacker(GameData gameData, ConditionContext ctx, PermanentPredicate predicate) {
-        if (ctx.controllerId() == null) return false;
-        List<Permanent> battlefield = gameData.playerBattlefields.get(ctx.controllerId());
-        if (battlefield == null) return false;
-        return battlefield.stream()
-                .filter(Permanent::isAttacking)
-                .filter(p -> attackTargetMatchesContext(gameData, battlefield, ctx, p))
-                .anyMatch(p -> matchesPermanent(gameData, p, predicate, ctx));
-    }
-
-    private long countMatchingAttackers(GameData gameData, ConditionContext ctx,
-                                        PermanentPredicate predicate) {
-        if (ctx.controllerId() == null) return 0;
-        List<Permanent> battlefield = gameData.playerBattlefields.get(ctx.controllerId());
-        if (battlefield == null) return 0;
-        return battlefield.stream()
-                .filter(Permanent::isAttacking)
-                .filter(p -> attackTargetMatchesContext(gameData, battlefield, ctx, p))
-                .filter(p -> matchesPermanent(gameData, p, predicate, ctx))
-                .count();
-    }
-
-    /**
-     * Restricts attackers to those aimed at the context's target when it is a player or a permanent
-     * (a planeswalker) that one of the controller's creatures is attacking; any other target leaves
-     * the attacking group unrestricted.
-     */
-    private static boolean attackTargetMatchesContext(GameData gameData, List<Permanent> battlefield,
-                                                      ConditionContext ctx, Permanent attacker) {
-        UUID targetId = ctx.targetId();
-        if (targetId == null) return true;
-        boolean targetIsDefender = gameData.playerIds.contains(targetId)
-                || battlefield.stream().anyMatch(p -> p.isAttacking() && targetId.equals(p.getAttackTarget()));
-        return !targetIsDefender || targetId.equals(attacker.getAttackTarget());
     }
 
     private long countOpponentAttackingCreatures(GameData gameData, ConditionContext ctx) {

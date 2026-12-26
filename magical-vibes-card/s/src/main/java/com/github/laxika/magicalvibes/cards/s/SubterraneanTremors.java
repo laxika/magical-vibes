@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.XValue;
-import com.github.laxika.magicalvibes.model.condition.SpellXAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -25,10 +25,10 @@ public class SubterraneanTremors extends Card {
         addSpellEffect(DealDamageEffect.toEachCreature(new XValue(),
                 new PermanentNotPredicate(new PermanentHasKeywordPredicate(Keyword.FLYING))));
         addSpellEffect(new ConditionalEffect(
-                new SpellXAtLeast(4),
+                Conditions.xAtLeast(4),
                 DestroyTargetPermanentEffect.all(new PermanentIsArtifactPredicate())));
         addSpellEffect(new ConditionalEffect(
-                new SpellXAtLeast(8),
+                Conditions.xAtLeast(8),
                 new CreateTokenEffect("Lizard", 8, 8, CardColor.RED,
                         List.of(CardSubtype.LIZARD), Set.of(), Set.of())));
     }

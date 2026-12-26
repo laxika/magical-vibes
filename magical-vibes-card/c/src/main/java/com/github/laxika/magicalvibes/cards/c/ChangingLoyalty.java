@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.RepeatedAdditionalCostCount;
-import com.github.laxika.magicalvibes.model.condition.RepeatedAdditionalCostPaid;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnEnchantedCreatureToBattlefieldOnDeathEffect;
@@ -27,7 +27,7 @@ public class ChangingLoyalty extends Card {
                 new ReturnEnchantedCreatureToBattlefieldOnDeathEffect(true));
 
         addTrigger(Triggers.youCastThisSpell(),
-                TriggerOptions.DEFAULT.withInterveningIf(new RepeatedAdditionalCostPaid("{2}")),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.additionalCostPaid("{2}")),
                 new CopyTriggeringSpellEffect().permanentSpellCopiesAreTokens()
                         .withCopies(new RepeatedAdditionalCostCount("{2}")));
     }

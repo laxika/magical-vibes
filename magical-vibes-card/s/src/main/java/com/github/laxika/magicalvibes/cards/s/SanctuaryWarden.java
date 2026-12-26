@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -47,7 +47,7 @@ public class SanctuaryWarden extends Card {
         CardEffect removeCounterAndReward = new MayEffect(
                 SequenceEffect.of(
                         new RemoveCounterFromChosenOwnPermanentEffect(COUNTERED_CREATURE_OR_PLANESWALKER),
-                        new ConditionalEffect(new EventValueAtLeast(1), drawAndCreateCitizen)),
+                        new ConditionalEffect(Conditions.eventValueAtLeast(1), drawAndCreateCitizen)),
                 "Remove a counter from a creature or planeswalker you control?");
         addTrigger(Triggers.enters(ObjectRelation.THIS), removeCounterAndReward);
         addTrigger(Triggers.attacks(), removeCounterAndReward);

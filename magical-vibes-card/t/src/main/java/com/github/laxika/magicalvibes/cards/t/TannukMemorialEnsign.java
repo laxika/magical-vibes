@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.NthAbilityResolutionThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -16,6 +16,6 @@ public class TannukMemorialEnsign extends Card {
     public TannukMemorialEnsign() {
         addTrigger(Triggers.enters(Triggers.LAND, ObjectRelation.YOU_CONTROL),
                 DealDamageEffect.to(Subjects.eachOpponent(), 1),
-                new ConditionalEffect(new NthAbilityResolutionThisTurn(2), new DrawCardEffect(1)));
+                new ConditionalEffect(Conditions.nthResolutionThisTurn(2), new DrawCardEffect(1)));
     }
 }

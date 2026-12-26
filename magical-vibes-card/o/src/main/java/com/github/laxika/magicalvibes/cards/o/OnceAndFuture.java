@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.ColorSpentToCast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnUpToOneOfEachFilterFromGraveyardToDestinationsEffect;
@@ -22,7 +22,7 @@ public class OnceAndFuture extends Card {
         List<String> targetDescriptions = List.of("card", "other card");
 
         addSpellEffect(new ConditionalReplacementEffect(
-                new ColorSpentToCast(ManaColor.GREEN, 3),
+                Conditions.spentToCastAtLeast(3, ManaColor.GREEN),
                 new ReturnUpToOneOfEachFilterFromGraveyardToDestinationsEffect(
                         filters,
                         List.of(GraveyardChoiceDestination.HAND,

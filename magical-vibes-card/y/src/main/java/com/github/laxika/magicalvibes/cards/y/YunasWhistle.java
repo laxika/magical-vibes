@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
-import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
@@ -26,7 +26,7 @@ public class YunasWhistle extends Card {
         addSpellEffect(SequenceEffect.of(
                 RevealUntilCardPredicateRestOnBottomRandomEffect.toHandRecordingManaValue(
                         new CardTypePredicate(CardType.CREATURE)),
-                new ConditionalEffect(new EventValueAtLeast(1), new QueueReflexiveAbilityEffect(
+                new ConditionalEffect(Conditions.eventValueAtLeast(1), new QueueReflexiveAbilityEffect(
                         new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new EventValue(),
                                 null,
                                 new PermanentAllOfPredicate(List.of(

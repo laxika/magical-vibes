@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.amount.RepeatedAdditionalCostCount;
 import com.github.laxika.magicalvibes.model.condition.Kicked;
-import com.github.laxika.magicalvibes.model.condition.RepeatedAdditionalCostPaid;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
@@ -26,6 +25,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import java.util.List;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 
 @CardRegistration(set = "PLC", collectorNumber = "124")
 public class AnaBattlemage extends Card {
@@ -47,7 +47,7 @@ public class AnaBattlemage extends Card {
                         new PermanentNotPredicate(new PermanentIsTappedPredicate())
                 )), "Target must be an untapped creature"), 1)
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
-                        TriggerOptions.DEFAULT.withInterveningIf(new RepeatedAdditionalCostPaid("{1}{B}")),
+                        TriggerOptions.DEFAULT.withInterveningIf(Conditions.additionalCostPaid("{1}{B}")),
                         SequenceEffect.of(new TapPermanentsEffect(Subjects.target()),
                                 DealDamageEffect.to(Subjects.controllerOf(Subjects.target()),
                                         new SourcePower()).dealtBy(Subjects.target())));

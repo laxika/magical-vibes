@@ -20,7 +20,7 @@ import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.RepeatedAdditionalCostCount;
-import com.github.laxika.magicalvibes.model.condition.RepeatedAdditionalCostPaid;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.SpellManaValueEqualsSourceCounters;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -396,7 +396,7 @@ public class SpellTriggers {
                             .noneMatch(effect -> countsReplicatePayments(effect, replicateCost)))
                     .filter(replicateCost -> spellEntry != null
                             && spellEntry.getRepeatedAdditionalCosts().contains(replicateCost))
-                    .map(replicateCost -> new ConditionalEffect(new RepeatedAdditionalCostPaid(replicateCost),
+                    .map(replicateCost -> new ConditionalEffect(Conditions.additionalCostPaid(replicateCost),
                             new CopyTriggeringSpellEffect().withCopies(new RepeatedAdditionalCostCount(replicateCost))))
                     .forEach(abilities::add);
         }

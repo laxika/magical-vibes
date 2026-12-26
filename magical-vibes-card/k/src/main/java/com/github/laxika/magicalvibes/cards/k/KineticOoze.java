@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.FixedIfCondition;
 import com.github.laxika.magicalvibes.model.amount.XValue;
-import com.github.laxika.magicalvibes.model.condition.SpellXAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DoublePlusOneCountersOnTargetCreatureEffect;
@@ -48,14 +48,14 @@ public class KineticOoze extends Card {
         PermanentPredicate otherCreature = new PermanentAllOfPredicate(List.of(
                 new PermanentIsCreaturePredicate(),
                 new PermanentNotPredicate(new PermanentIsSourceCardPredicate())));
-        var conditional = new ConditionalEffect(new SpellXAtLeast(10),
+        var conditional = new ConditionalEffect(Conditions.xAtLeast(10),
                                 new DoublePlusOneCountersOnTargetCreatureEffect());
-        targetUpTo(new FixedIfCondition(new SpellXAtLeast(10), Integer.MAX_VALUE, 0),
+        targetUpTo(new FixedIfCondition(Conditions.xAtLeast(10), Integer.MAX_VALUE, 0),
                 new PermanentPredicateTargetFilter(otherCreature, "Targets must be other creatures"), Integer.MAX_VALUE)
                 .bindEffect(conditional);
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 destroyTargetPermanent,
-                new ConditionalEffect(new SpellXAtLeast(5), new DrawCardEffect()),
+                new ConditionalEffect(Conditions.xAtLeast(5), new DrawCardEffect()),
                 conditional);
     }
 }
