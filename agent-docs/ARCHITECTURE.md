@@ -71,11 +71,19 @@ application → engine, websocket, ai (config @Imports)
   they offer it, and every AI else with the modes and targets a hand cast would plan. Hard times instants and flash cards
   of every zone alike (`tryCastInstantWithTimingEvaluation`).
   **The live AI has one way to cast**: `AiGameActions.beginCast` begins a `CastOption` step by step, and the AI answers
-  what the engine asks (`AiDecisionEngine.answerCastSteps`), so it names no cost and no payment up front. A cast from a
+  what the engine asks (`AiDecisionEngine.answerCastSteps`), so up front it names only an alternative cost. A cast from a
   hand (its own, or another player's under Sen Triplets) or the command zone is planned by `buildSpellCastingPlan` /
   `buildCommanderCastingPlan` into a `SpellCastingPlan` (Hard's burn-to-face fills one in itself) and begun by
-  `beginPlannedCast`; `CastAnnouncement` answers its modes, X, targets, division and creature type as planned, a cast
-  whose planned target is no longer offered being given up. Its costs are answered by `answerCastCost`, its payment by
+  `beginPlannedCast`. The AI computes no price: `ai.cost.CastCostChoice`, shared with the simulator, asks the engine
+  whether a card can be cast and paid for (`CastLegality`, `CastingCostService.castPayable` for the modes, X and targets
+  planned) and picks the cost named, the mana cost before the alternative costs the AI is willing to pay (not morph,
+  evoke for mana, emerge, dash...); the largest X is `CastingCostService.greatestX`. One thing the engine's answers leave
+  to the AI, how it pays: a pool holds the mana of every option of a source, and of the permanents convoke and improvise
+  tap, and the engine lets the last life go for Phyrexian mana. So `CastCostChoice` refuses a cost, and lowers an X, that
+  only one of these would pay (`AiCostPlanner.onlySeemsPayable` over `CastingCostService.leastPayment`). Policy of its own is an X of at
+  least 1 and no larger than useful (`AiManaManager.calculateSmartX`);
+  `CastAnnouncement` answers its modes, X, targets, division and creature type as planned, a cast whose planned target is
+  no longer offered being given up. Its costs are answered by `answerCastCost`, its payment by
   `answerCastPayment`, any other step by the interaction strategies. `settleCast` alone decides whether a cast was made,
   is still being asked (also of an opponent) or was given up; one given up isn't begun again in the same step while the
   battlefield is the same (`wasGivenUp`). MCTS simulation

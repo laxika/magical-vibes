@@ -170,6 +170,7 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
@@ -3886,7 +3887,7 @@ class MediumAiDecisionEngineTest {
         AlphaMyr myr = new AlphaMyr();
         harness.setHand(aiPlayer, List.of(myr));
 
-        assertThat(ai.canAffordSpell(gd, myr, ai.manaManager.buildVirtualManaPool(gd, aiPlayer.getId())))
+        assertThat(ai.isSpellCastable(gd, myr, ai.manaManager.buildVirtualManaPool(gd, aiPlayer.getId())))
                 .isFalse();
 
         harness.addToBattlefield(aiPlayer, new Mountain());
@@ -3937,12 +3938,10 @@ class MediumAiDecisionEngineTest {
         harness.setHand(aiPlayer, List.of(gale));
 
         harness.setLife(aiPlayer, 2);
-        assertThat(ai.manaManager.calculateMaxAffordableX(gd, aiPlayer.getId(), gale,
-                ai.manaManager.buildVirtualManaPool(gd, aiPlayer.getId()), 0)).isEqualTo(2);
+        assertThat(ai.greatestX(gd, gale, Zone.HAND, null, List.of())).isEqualTo(2);
 
         harness.setLife(aiPlayer, 3);
-        assertThat(ai.manaManager.calculateMaxAffordableX(gd, aiPlayer.getId(), gale,
-                ai.manaManager.buildVirtualManaPool(gd, aiPlayer.getId()), 0)).isEqualTo(3);
+        assertThat(ai.greatestX(gd, gale, Zone.HAND, null, List.of())).isEqualTo(3);
     }
 
     @Test

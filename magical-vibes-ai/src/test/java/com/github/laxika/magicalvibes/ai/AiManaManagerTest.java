@@ -26,7 +26,6 @@ import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.MatchingCardsInHand;
-import com.github.laxika.magicalvibes.model.amount.PlayersInGame;
 import com.github.laxika.magicalvibes.model.effect.AddManaOnEnchantedLandTapEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
@@ -2314,7 +2313,8 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(1), eq(0));
 
-            manager.tapCreaturesForCost(gd, player1Id, "{G}", 0, action, CAST);
+            manager.tapCreaturesForCostExcluding(gd, player1Id, new ManaCost("{G}"), 0, action, Set.of(),
+                    CAST);
 
             // Index 1 because the land is at index 0
             verify(action).tap(1, 0);
@@ -2326,7 +2326,8 @@ class AiManaManagerTest {
             gd.playerManaPools.get(player1Id).add(ManaColor.GREEN, 1, ManaProvenance.of(ManaSourceTrait.CREATURE));
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapCreaturesForCost(gd, player1Id, "{G}", 0, action, CAST);
+            manager.tapCreaturesForCostExcluding(gd, player1Id, new ManaCost("{G}"), 0, action, Set.of(),
+                    CAST);
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -2341,7 +2342,8 @@ class AiManaManagerTest {
             gd.playerBattlefields.get(player1Id).add(perm);
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapCreaturesForCost(gd, player1Id, "{G}", 0, action, CAST);
+            manager.tapCreaturesForCostExcluding(gd, player1Id, new ManaCost("{G}"), 0, action, Set.of(),
+                    CAST);
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -2357,7 +2359,8 @@ class AiManaManagerTest {
             when(gameQueryService.isSummoningSickForTapCost(gd, perm, player1Id)).thenReturn(true);
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapCreaturesForCost(gd, player1Id, "{G}", 0, action, CAST);
+            manager.tapCreaturesForCostExcluding(gd, player1Id, new ManaCost("{G}"), 0, action, Set.of(),
+                    CAST);
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -2373,7 +2376,8 @@ class AiManaManagerTest {
             when(gameQueryService.canActivateManaAbility(gd, perm)).thenReturn(false);
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapCreaturesForCost(gd, player1Id, "{G}", 0, action, CAST);
+            manager.tapCreaturesForCostExcluding(gd, player1Id, new ManaCost("{G}"), 0, action, Set.of(),
+                    CAST);
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -2384,7 +2388,8 @@ class AiManaManagerTest {
             gd.playerBattlefields.remove(player1Id);
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapCreaturesForCost(gd, player1Id, "{G}", 0, action, CAST);
+            manager.tapCreaturesForCostExcluding(gd, player1Id, new ManaCost("{G}"), 0, action, Set.of(),
+                    CAST);
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -2402,7 +2407,8 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(0), any());
 
-            manager.tapCreaturesForCost(gd, player1Id, "{1}{G}", 0, action, CAST);
+            manager.tapCreaturesForCostExcluding(gd, player1Id, new ManaCost("{1}{G}"), 0, action, Set.of(),
+                    CAST);
 
             verify(action).tap(eq(0), any());
             verify(action, never()).tap(eq(1), any());
@@ -2423,7 +2429,8 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(any(int.class), any());
 
-            manager.tapCreaturesForCost(gd, player1Id, "{G}{G}", 0, action, CAST);
+            manager.tapCreaturesForCostExcluding(gd, player1Id, new ManaCost("{G}{G}"), 0, action, Set.of(),
+                    CAST);
 
             verify(action).tap(eq(0), any());
             verify(action).tap(eq(1), any());
@@ -2444,7 +2451,8 @@ class AiManaManagerTest {
             xSpell.setManaCost("{X}{R}");
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapLandsForXSpell(gd, player1Id, xSpell, 2, 0, action, CAST);
+            manager.tapLandsForXSpellExcluding(gd, player1Id, xSpell, xSpell.getParsedManaCost(), 2, 0, action,
+                    Set.of(), CAST);
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -2465,7 +2473,8 @@ class AiManaManagerTest {
             }).when(action).tap(any(int.class), eq(0));
 
             // xValue=1, so total cost is {1}{R} = 2 mana
-            manager.tapLandsForXSpell(gd, player1Id, xSpell, 1, 0, action, CAST);
+            manager.tapLandsForXSpellExcluding(gd, player1Id, xSpell, xSpell.getParsedManaCost(), 1, 0, action,
+                    Set.of(), CAST);
 
             verify(action).tap(0, 0);
             verify(action).tap(1, 0);
@@ -2488,7 +2497,8 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(any(int.class), eq(0));
 
-            manager.tapLandsForXSpell(gd, player1Id, xSpell, 2, -1, action, CAST);
+            manager.tapLandsForXSpellExcluding(gd, player1Id, xSpell, xSpell.getParsedManaCost(), 2, -1, action,
+                    Set.of(), CAST);
 
             verify(action).tap(0, 0);
             verify(action).tap(1, 0);
@@ -2511,7 +2521,8 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(0), eq(0));
 
-            manager.tapLandsForXSpell(gd, player1Id, xSpell, 1, 0, action, CAST);
+            manager.tapLandsForXSpellExcluding(gd, player1Id, xSpell, xSpell.getParsedManaCost(), 1, 0, action,
+                    Set.of(), CAST);
 
             verify(action).tap(0, 0);
         }
@@ -2524,7 +2535,8 @@ class AiManaManagerTest {
             xSpell.setManaCost("{X}{R}");
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapLandsForXSpell(gd, player1Id, xSpell, 1, 0, action, CAST);
+            manager.tapLandsForXSpellExcluding(gd, player1Id, xSpell, xSpell.getParsedManaCost(), 1, 0, action,
+                    Set.of(), CAST);
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -2546,7 +2558,8 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(0), any());
 
-            manager.tapLandsForXSpell(gd, player1Id, xSpell, 2, 0, action, CAST);
+            manager.tapLandsForXSpellExcluding(gd, player1Id, xSpell, xSpell.getParsedManaCost(), 2, 0, action,
+                    Set.of(), CAST);
 
             verify(action).tap(eq(0), any());
             verify(action, never()).tap(eq(1), any());
@@ -2572,7 +2585,8 @@ class AiManaManagerTest {
             }).when(action).tap(any(int.class), any());
 
             // xValue=2, so total cost is {2}{R} = 3 mana
-            manager.tapLandsForXSpell(gd, player1Id, xSpell, 2, 0, action, CAST);
+            manager.tapLandsForXSpellExcluding(gd, player1Id, xSpell, xSpell.getParsedManaCost(), 2, 0, action,
+                    Set.of(), CAST);
 
             verify(action).tap(eq(0), any());
             verify(action).tap(eq(1), any());
@@ -2594,7 +2608,8 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(1), eq(0));
 
-            manager.tapLandsForXSpell(gd, player1Id, xSpell, 0, 0, action, CAST);
+            manager.tapLandsForXSpellExcluding(gd, player1Id, xSpell, xSpell.getParsedManaCost(), 0, 0, action,
+                    Set.of(), CAST);
 
             // Sphere at index 0 skipped, Mountain at index 1 tapped
             verify(action, never()).tap(eq(0), any());
@@ -2613,13 +2628,11 @@ class AiManaManagerTest {
 
             VirtualManaPool virtualPool = manager.buildVirtualManaPool(gd, player1Id);
             assertThat(virtualPool.getTotal()).isEqualTo(3);
-            assertThat(manager.calculateMaxAffordableX(gd, player1Id, xSpell, virtualPool, 0)).isEqualTo(1);
 
             channeler.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 0);
             denyActivation(channeler); // the counter its cost removes is gone
             virtualPool = manager.buildVirtualManaPool(gd, player1Id);
             assertThat(virtualPool.getTotal()).isEqualTo(2);
-            assertThat(manager.calculateMaxAffordableX(gd, player1Id, xSpell, virtualPool, 0)).isZero();
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
             lenient().doAnswer(invocation -> {
@@ -2627,7 +2640,8 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(any(int.class), eq(0));
 
-            manager.tapLandsForXSpell(gd, player1Id, xSpell, 1, 0, action, CAST);
+            manager.tapLandsForXSpellExcluding(gd, player1Id, xSpell, xSpell.getParsedManaCost(), 1, 0, action,
+                    Set.of(), CAST);
 
             verify(action, never()).tap(eq(0), any());
             verify(action).tap(1, 0);
@@ -2649,7 +2663,8 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(1), eq(0));
 
-            manager.tapLandsForXSpell(gd, player1Id, xSpell, 0, 0, action, CAST);
+            manager.tapLandsForXSpellExcluding(gd, player1Id, xSpell, xSpell.getParsedManaCost(), 0, 0, action,
+                    Set.of(), CAST);
 
             // Mox Opal at index 0 skipped, Mountain at index 1 tapped
             verify(action, never()).tap(eq(0), any());
@@ -2657,154 +2672,23 @@ class AiManaManagerTest {
         }
     }
 
-    // ── calculateMaxAffordableX ─────────────────────────────────────
-
-    @Nested
-    @DisplayName("calculateMaxAffordableX")
-    class CalculateMaxAffordableX {
-
-        @Test
-        @DisplayName("calculates max X from pool")
-        void calculatesMaxX() {
-            ManaPool pool = new ManaPool();
-            pool.add(ManaColor.RED, 5);
-
-            Card card = new Card();
-            card.setManaCost("{X}{R}");
-
-            // {X}{R} with 5R: pay 1R for the colored cost, 4 left for X
-            int maxX = manager.calculateMaxAffordableX(gd, player1Id, card, pool, 0);
-            assertThat(maxX).isEqualTo(4);
-        }
-
-        @Test
-        @DisplayName("subtracts cost modifier")
-        void subtractsCostModifier() {
-            ManaPool pool = new ManaPool();
-            pool.add(ManaColor.RED, 5);
-
-            Card card = new Card();
-            card.setManaCost("{X}{R}");
-
-            int maxX = manager.calculateMaxAffordableX(gd, player1Id, card, pool, 1);
-            assertThat(maxX).isEqualTo(3);
-        }
-
-        @Test
-        @DisplayName("applies a generic cost modifier once for repeated X symbols")
-        void repeatedXUsesGenericModifierOnce() {
-            ManaPool pool = new ManaPool();
-            pool.add(ManaColor.BLUE, 8);
-
-            Card card = new Card();
-            card.setManaCost("{X}{X}{U}{U}");
-
-            int maxX = manager.calculateMaxAffordableX(gd, player1Id, card, pool, -1);
-
-            assertThat(maxX).isEqualTo(3);
-        }
-
-        @Test
-        @DisplayName("never returns negative")
-        void neverNegative() {
-            ManaPool pool = new ManaPool();
-            pool.add(ManaColor.RED, 1);
-
-            Card card = new Card();
-            card.setManaCost("{X}{R}");
-
-            int maxX = manager.calculateMaxAffordableX(gd, player1Id, card, pool, 5);
-            assertThat(maxX).isGreaterThanOrEqualTo(0);
-        }
-
-        @Test
-        @DisplayName("handles X color restriction")
-        void handlesXColorRestriction() {
-            ManaPool pool = new ManaPool();
-            pool.add(ManaColor.RED, 3);
-            pool.add(ManaColor.GREEN, 2);
-
-            Card card = new Card();
-            card.setManaCost("{X}");
-            card.setXColorRestriction(ManaColor.RED);
-
-            // With red restriction, only red mana can be used for X
-            int maxX = manager.calculateMaxAffordableX(gd, player1Id, card, pool, 0);
-            assertThat(maxX).isEqualTo(3);
-        }
-
-        @Test
-        @DisplayName("accounts for hybrid symbols")
-        void accountsForHybridSymbols() {
-            ManaPool pool = new ManaPool();
-            pool.add(ManaColor.BLUE, 2);
-            pool.add(ManaColor.GREEN, 1);
-
-            Card card = new Card();
-            card.setManaCost("{X}{G/U}{G/U}");
-
-            int maxX = manager.calculateMaxAffordableX(gd, player1Id, card, pool, 0);
-
-            assertThat(maxX).isEqualTo(1);
-        }
-    }
-
-    // ── calculateSmartX ─────────────────────────────────────────────
-
-    @Nested
+        @Nested
     @DisplayName("calculateSmartX")
     class CalculateSmartX {
 
         @Test
-        @DisplayName("returns 0 when maxX is 0")
-        void zeroWhenNoMana() {
-            ManaPool pool = new ManaPool();
-            pool.add(ManaColor.RED, 1);
-
-            Card card = new Card();
-            card.setManaCost("{X}{R}");
-
-            int x = manager.calculateSmartX(gd, card, null, pool, 0);
-            assertThat(x).isZero();
-        }
-
-        @Test
         @DisplayName("returns maxX when no target")
         void maxXWhenNoTarget() {
-            ManaPool pool = new ManaPool();
-            pool.add(ManaColor.RED, 5);
-
             Card card = new Card();
-            card.setManaCost("{X}{R}");
 
-            int x = manager.calculateSmartX(gd, card, null, pool, 0);
+            int x = manager.calculateSmartX(gd, card, null, 4);
             assertThat(x).isEqualTo(4);
-        }
-
-        @Test
-        @DisplayName("caps X at the number of players in the game")
-        void capsAtPlayersInGame() {
-            gd.orderedPlayerIds.add(UUID.randomUUID());
-            ManaPool pool = new ManaPool();
-            pool.add(ManaColor.GREEN, 5);
-
-            Card card = new Card();
-            card.setManaCost("{X}{G}");
-            card.setXValueCap(new PlayersInGame());
-
-            int x = manager.calculateSmartX(gd, player1Id, card, null, pool, 0);
-
-            assertThat(x).isEqualTo(2);
         }
 
         @Test
         @DisplayName("caps X at creature toughness when targeting creature")
         void capsAtToughness() {
-            ManaPool pool = new ManaPool();
-            pool.add(ManaColor.RED, 10);
-
             Card card = new Card();
-            card.setManaCost("{X}{R}");
 
             Card targetCard = createCreature("Bear", 2, 3, CardColor.GREEN);
             Permanent target = new Permanent(targetCard);
@@ -2814,18 +2698,14 @@ class AiManaManagerTest {
             when(gameQueryService.isCreature(gd, target)).thenReturn(true);
             when(gameQueryService.getEffectiveToughness(gd, target)).thenReturn(3);
 
-            int x = manager.calculateSmartX(gd, card, target.getId(), pool, 0);
+            int x = manager.calculateSmartX(gd, card, target.getId(), 9);
             assertThat(x).isEqualTo(3);
         }
 
         @Test
         @DisplayName("uses maxX if target toughness exceeds available mana")
         void usesMaxXIfToughnessExceedsMana() {
-            ManaPool pool = new ManaPool();
-            pool.add(ManaColor.RED, 3);
-
             Card card = new Card();
-            card.setManaCost("{X}{R}");
 
             Card targetCard = createCreature("Dragon", 5, 10, CardColor.RED);
             Permanent target = new Permanent(targetCard);
@@ -2835,7 +2715,7 @@ class AiManaManagerTest {
             when(gameQueryService.isCreature(gd, target)).thenReturn(true);
             when(gameQueryService.getEffectiveToughness(gd, target)).thenReturn(10);
 
-            int x = manager.calculateSmartX(gd, card, target.getId(), pool, 0);
+            int x = manager.calculateSmartX(gd, card, target.getId(), 2);
             // maxX = 2, toughness = 10, so X = min(10, 2) = 2
             assertThat(x).isEqualTo(2);
         }
@@ -2843,11 +2723,7 @@ class AiManaManagerTest {
         @Test
         @DisplayName("matches mana value for requiresManaValueEqualsX spells")
         void matchesManaValueForGraveyardReturn() {
-            ManaPool pool = new ManaPool();
-            pool.add(ManaColor.BLACK, 5);
-
             Card card = new Card();
-            card.setManaCost("{X}{B}");
             card.addSpellEffect(ReturnCardFromGraveyardEffect.builder()
                     .destination(GraveyardChoiceDestination.BATTLEFIELD)
                     .targetGraveyard(true)
@@ -2861,7 +2737,7 @@ class AiManaManagerTest {
             when(gameQueryService.findCardInGraveyardById(gd, graveyardCreature.getId()))
                     .thenReturn(graveyardCreature);
 
-            int x = manager.calculateSmartX(gd, card, graveyardCreature.getId(), pool, 0);
+            int x = manager.calculateSmartX(gd, card, graveyardCreature.getId(), 4);
             // Bear has mana value 2, so X should be 2
             assertThat(x).isEqualTo(2);
         }
@@ -2869,11 +2745,7 @@ class AiManaManagerTest {
         @Test
         @DisplayName("returns 0 for requiresManaValueEqualsX when mana value exceeds maxX")
         void returnsZeroWhenManaValueExceedsMaxX() {
-            ManaPool pool = new ManaPool();
-            pool.add(ManaColor.BLACK, 2);
-
             Card card = new Card();
-            card.setManaCost("{X}{B}");
             card.addSpellEffect(ReturnCardFromGraveyardEffect.builder()
                     .destination(GraveyardChoiceDestination.BATTLEFIELD)
                     .targetGraveyard(true)
@@ -2887,7 +2759,7 @@ class AiManaManagerTest {
             when(gameQueryService.findCardInGraveyardById(gd, expensiveCreature.getId()))
                     .thenReturn(expensiveCreature);
 
-            int x = manager.calculateSmartX(gd, card, expensiveCreature.getId(), pool, 0);
+            int x = manager.calculateSmartX(gd, card, expensiveCreature.getId(), 1);
             // Dragon has mana value 6, maxX = 1, so X = 0
             assertThat(x).isZero();
         }
@@ -2895,27 +2767,19 @@ class AiManaManagerTest {
         @Test
         @DisplayName("returns maxX when target is not a creature")
         void maxXWhenTargetNotCreature() {
-            ManaPool pool = new ManaPool();
-            pool.add(ManaColor.RED, 5);
-
             Card card = new Card();
-            card.setManaCost("{X}{R}");
 
             UUID targetId = UUID.randomUUID();
             when(gameQueryService.findPermanentById(gd, targetId)).thenReturn(null);
 
-            int x = manager.calculateSmartX(gd, card, targetId, pool, 0);
+            int x = manager.calculateSmartX(gd, card, targetId, 4);
             assertThat(x).isEqualTo(4);
         }
 
         @Test
         @DisplayName("returns maxX when target permanent exists but is not a creature")
         void maxXWhenTargetIsNonCreaturePermanent() {
-            ManaPool pool = new ManaPool();
-            pool.add(ManaColor.RED, 5);
-
             Card card = new Card();
-            card.setManaCost("{X}{R}");
 
             Card artifactCard = new Card();
             artifactCard.setName("Sol Ring");
@@ -2926,18 +2790,14 @@ class AiManaManagerTest {
             when(gameQueryService.findPermanentById(gd, target.getId())).thenReturn(target);
             when(gameQueryService.isCreature(gd, target)).thenReturn(false);
 
-            int x = manager.calculateSmartX(gd, card, target.getId(), pool, 0);
+            int x = manager.calculateSmartX(gd, card, target.getId(), 4);
             assertThat(x).isEqualTo(4);
         }
 
         @Test
         @DisplayName("requiresManaValueEqualsX falls through when graveyard card not found")
         void requiresManaValueEqualsXGraveyardCardNotFound() {
-            ManaPool pool = new ManaPool();
-            pool.add(ManaColor.BLACK, 5);
-
             Card card = new Card();
-            card.setManaCost("{X}{B}");
             card.addSpellEffect(ReturnCardFromGraveyardEffect.builder()
                     .destination(GraveyardChoiceDestination.BATTLEFIELD)
                     .targetGraveyard(true)
@@ -2949,7 +2809,7 @@ class AiManaManagerTest {
             // After break, falls through to findPermanentById which also returns null → maxX
             when(gameQueryService.findPermanentById(gd, fakeTargetId)).thenReturn(null);
 
-            int x = manager.calculateSmartX(gd, card, fakeTargetId, pool, 0);
+            int x = manager.calculateSmartX(gd, card, fakeTargetId, 4);
             assertThat(x).isEqualTo(4);
         }
     }

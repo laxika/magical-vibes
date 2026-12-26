@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.ai.simulation.HeadlessSimulationContext;
 import com.github.laxika.magicalvibes.ai.simulation.MCTSEngine;
 import com.github.laxika.magicalvibes.cards.s.SiegeWurm;
 import com.github.laxika.magicalvibes.cards.s.SolRing;
+import com.github.laxika.magicalvibes.cards.a.AgadeemsAwakening;
 import com.github.laxika.magicalvibes.cards.f.FenHauler;
 import com.github.laxika.magicalvibes.cards.a.ApexHawks;
 import com.github.laxika.magicalvibes.cards.a.ArcLightning;
@@ -12,6 +13,7 @@ import com.github.laxika.magicalvibes.cards.b.Blaze;
 import com.github.laxika.magicalvibes.cards.c.CityOfBrass;
 import com.github.laxika.magicalvibes.cards.c.CostlyPlunder;
 import com.github.laxika.magicalvibes.cards.c.CrystallineCrawler;
+import com.github.laxika.magicalvibes.cards.d.DanceOfTheManse;
 import com.github.laxika.magicalvibes.cards.d.DefilerOfVigor;
 import com.github.laxika.magicalvibes.cards.d.DesolationGiant;
 import com.github.laxika.magicalvibes.cards.d.DevastatingDreams;
@@ -458,6 +460,25 @@ class AiHandCastStepsTest {
 
     @ParameterizedTest
     @EnumSource
+    @CardUsed({AgadeemsAwakening.class, GrizzlyBears.class, Swamp.class})
+    @DisplayName("Plays the land a modal double-faced card's mode stands for when its spell can't be paid for")
+    void playsTheLandFaceItsModeChooses(Difficulty difficulty) {
+        lands(1, Swamp::new);
+        harness.setGraveyard(player1, List.of(new GrizzlyBears()));
+        AgadeemsAwakening awakening = new AgadeemsAwakening();
+        hand(awakening);
+
+        ai = create(difficulty);
+        assertThat(ai.isSpellCastable(gd, awakening, ai.manaManager.buildVirtualManaPool(gd, player1.getId()))).isTrue();
+
+        castPlanned(difficulty);
+
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2);
+    }
+
+    @ParameterizedTest
+    @EnumSource
     @CardUsed({FenHauler.class, SolRing.class, Ornithopter.class, Swamp.class})
     @DisplayName("Taps for improvise the artifact that makes no mana, so the other one's mana pays too")
     void improvisesWithTheArtifactThatMakesNoMana(Difficulty difficulty) {
@@ -617,5 +638,22 @@ class AiHandCastStepsTest {
 
         put(player2, new HillGiant());
         assertThat(ai.wasGivenUp(gd, shock)).isFalse();
+    }
+
+    @ParameterizedTest
+    @EnumSource
+    @CardUsed({DanceOfTheManse.class, Plains.class, Island.class, GrizzlyBears.class, Ornithopter.class})
+    @DisplayName("Doesn't plan a spell that returns up to X cards when its graveyard has none for it")
+    void doesNotReturnNothing(Difficulty difficulty) {
+        lands(2, Plains::new);
+        lands(2, Island::new);
+        hand(new DanceOfTheManse());
+        ai = create(difficulty);
+
+        harness.setGraveyard(player1, List.of(new GrizzlyBears()));
+        assertThat(ai.buildSpellCastingPlan(gd, 0, null, false)).isNull();
+
+        harness.setGraveyard(player1, List.of(new GrizzlyBears(), new Ornithopter()));
+        assertThat(ai.buildSpellCastingPlan(gd, 0, null, false).xValue()).isEqualTo(2);
     }
 }

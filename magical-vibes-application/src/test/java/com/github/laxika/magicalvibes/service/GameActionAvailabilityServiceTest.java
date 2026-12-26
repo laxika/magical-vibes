@@ -55,6 +55,7 @@ import com.github.laxika.magicalvibes.networking.service.GameLogViewFactory;
 import com.github.laxika.magicalvibes.networking.service.PermanentViewFactory;
 import com.github.laxika.magicalvibes.networking.service.StackEntryViewFactory;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.cast.CastCandidate;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.cast.CostModificationSupport;
@@ -128,6 +129,7 @@ class GameActionAvailabilityServiceTest {
                 .thenAnswer(invocation -> ((java.util.function.Supplier<?>)
                         invocation.getArgument(1)).get());
         lenient().when(gameQueryService.computeStaticBonus(any(), any())).thenReturn(NO_BONUS);
+        lenient().when(validTargetService.hasRequiredGraveyardCardTargets(any(), any(), any(), any())).thenReturn(true);
         lenient().when(gameQueryService.asTextChanged(any(), any(), org.mockito.ArgumentMatchers.<List<com.github.laxika.magicalvibes.model.effect.CardEffect>>any()))
                 .thenAnswer(invocation -> invocation.getArgument(2));
         com.github.laxika.magicalvibes.service.cast.ActiveStaticEffectStubs.stub(
@@ -692,15 +694,14 @@ class GameActionAvailabilityServiceTest {
             ManaPool pool = new ManaPool();
             pool.add(com.github.laxika.magicalvibes.model.ManaColor.GREEN);
 
+            CastCandidate inHand = new CastCandidate(player1Id, front, Zone.HAND);
             assertThat(svc.isCardPlayable(gd, player1Id, front, pool, 0)).isTrue();
-            assertThat(svc.isFrontFaceCastable(gd, player1Id, front, pool, 0)).isFalse();
-            assertThat(svc.isFrontFaceCastableFrom(gd, player1Id, front, Zone.HAND, player1Id, pool, 0)).isFalse();
+            assertThat(svc.isCastableAsItself(gd, inHand, pool, 0)).isFalse();
 
             pool.add(com.github.laxika.magicalvibes.model.ManaColor.GREEN, 2);
 
-            assertThat(svc.isFrontFaceCastable(gd, player1Id, front, pool, 0)).isTrue();
-            assertThat(svc.isFrontFaceCastable(gd, player1Id, front, pool, 1)).isFalse();
-            assertThat(svc.isFrontFaceCastableFrom(gd, player1Id, front, Zone.HAND, player1Id, pool, 0)).isTrue();
+            assertThat(svc.isCastableAsItself(gd, inHand, pool, 0)).isTrue();
+            assertThat(svc.isCastableAsItself(gd, inHand, pool, 1)).isFalse();
         }
 
         @Test
@@ -974,13 +975,13 @@ class GameActionAvailabilityServiceTest {
             gd.playerManaPools.get(player1Id).add(com.github.laxika.magicalvibes.model.ManaColor.GREEN);
 
             assertThat(svc.getPlayableCommanders(gd, player1Id)).containsExactly(commander);
-            assertThat(svc.isCardPlayableFrom(gd, player1Id, commander, Zone.COMMAND, player1Id,
+            assertThat(svc.isCastableAsItself(gd, new CastCandidate(player1Id, commander, Zone.COMMAND),
                     gd.playerManaPools.get(player1Id), 0)).isTrue();
 
             gd.commanderTaxByCardId.put(commander.getId(), 2);
 
             assertThat(svc.getPlayableCommanders(gd, player1Id)).isEmpty();
-            assertThat(svc.isCardPlayableFrom(gd, player1Id, commander, Zone.COMMAND, player1Id,
+            assertThat(svc.isCastableAsItself(gd, new CastCandidate(player1Id, commander, Zone.COMMAND),
                     gd.playerManaPools.get(player1Id), 0)).isFalse();
             assertThat(gd.commandCastPlayerId).isNull();
             assertThat(gd.commandCastCardId).isNull();

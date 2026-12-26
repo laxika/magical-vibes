@@ -12,6 +12,8 @@ import com.github.laxika.magicalvibes.ai.simulation.SimulationAction;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.ai.cost.CostValuation;
 import com.github.laxika.magicalvibes.service.cast.CastOption;
+import com.github.laxika.magicalvibes.service.spell.CastCostQuestions;
+import com.github.laxika.magicalvibes.service.spell.CastCosts;
 import com.github.laxika.magicalvibes.service.spell.CostCandidates;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -554,9 +556,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
 
         if (!heldInstants.isEmpty()) {
             Card card = hand.get(best.handIndex);
-            int costModifier = castingCostService.getCastCostModifier(
-                    gameData, aiPlayer.getId(), card);
-            int spellCost = Math.max(0, gameData.manaValueOf(card) + costModifier);
+            int spellCost = handCastMana(gameData, card);
             int totalMana = virtualPool.getTotal();
 
             // Value of skipping the spell: greedily fit the most valuable instants
@@ -1135,9 +1135,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             };
 
             double heldValue = baseValue * multiplier;
-            int modifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card);
-            int effectiveCost = Math.max(0, gameData.manaValueOf(card) + modifier);
-            candidates.add(new HeldInstantCandidate(card, heldValue, effectiveCost));
+            candidates.add(new HeldInstantCandidate(card, heldValue, handCastMana(gameData, card)));
         }
 
         candidates.sort(Comparator.comparingDouble(HeldInstantCandidate::heldValue).reversed());
@@ -1164,8 +1162,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             if (!isSpellCastable(gameData, card, virtualPool)) continue;
             double value = spellEvaluator.estimateSpellValue(gameData, card, aiPlayer.getId());
             if (value > 0) {
-                int costModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card);
-                candidates.add(new SpellCandidate(Math.max(0, gameData.manaValueOf(card) + costModifier), value));
+                candidates.add(new SpellCandidate(handCastMana(gameData, card), value));
             }
         }
         for (ZoneCast cast : castableZoneCasts(gameData, virtualPool, false)) {
@@ -1217,9 +1214,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             // MCTS would wastefully simulate the spell when no targets can be hit.
             if ((hasPermanentManaValueEqualsXTarget(card) || hasPermanentManaValueAtMostXTarget(card))
                     && gameData.manaCostOf(card).hasX()) {
-                int costModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card);
-                int maxX = manaManager.calculateMaxAffordableX(gameData, aiPlayer.getId(), card, virtualPool, costModifier);
-                maxX = manaManager.clampByXValueCap(gameData, aiPlayer.getId(), card, maxX);
+                int maxX = greatestX(gameData, card, Zone.HAND, null, null);
                 if (maxX <= 0 || targetSelector.findValidPermanentTargetsForManaValueX(
                         gameData, card, aiPlayer.getId(), maxX).isEmpty()) {
                     continue;
@@ -1249,9 +1244,6 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                             gameData, aiPlayer.getId()).stream()
                     .filter(action -> action instanceof SimulationAction.BeginCast cast
                             && !wasGivenUp(gameData, castCard(gameData, cast))
-                            && !paysOnlyByTappingTwice(gameData, cast)
-                            && !paysOnlyWithLastLife(gameData, cast)
-                            && !paysOnlyWithOvercountedMana(gameData, cast)
                             || action instanceof SimulationAction.BeginZoneCast zoneCast
                             && !wasGivenUp(gameData, zoneCast.option())
                             || action instanceof SimulationAction.PassPriority)
@@ -1289,26 +1281,6 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         }
 
         return false;
-    }
-
-    /** {@link #paysOnlyByTappingTwice(GameData, Card, Zone, int)} for a cast from the AI's hand or command zone. */
-    private boolean paysOnlyByTappingTwice(GameData gameData, SimulationAction.BeginCast cast) {
-        return cast.handOwnerId() == null && paysOnlyByTappingTwice(gameData, castCard(gameData, cast),
-                cast.commandCardId() != null ? Zone.COMMAND : Zone.HAND, 0);
-    }
-
-    /** {@link #paysOnlyWithLastLife(GameData, Card, ManaPool, Zone, int)} for such a cast. */
-    private boolean paysOnlyWithLastLife(GameData gameData, SimulationAction.BeginCast cast) {
-        return cast.handOwnerId() == null && paysOnlyWithLastLife(gameData, castCard(gameData, cast),
-                manaManager.buildVirtualManaPool(gameData, aiPlayer.getId()),
-                cast.commandCardId() != null ? Zone.COMMAND : Zone.HAND, 0);
-    }
-
-    /** {@link #paysOnlyWithOvercountedMana(GameData, Card, ManaPool, Zone, int)} for such a cast. */
-    private boolean paysOnlyWithOvercountedMana(GameData gameData, SimulationAction.BeginCast cast) {
-        return cast.handOwnerId() == null && paysOnlyWithOvercountedMana(gameData, castCard(gameData, cast),
-                manaManager.buildVirtualManaPool(gameData, aiPlayer.getId()),
-                cast.commandCardId() != null ? Zone.COMMAND : Zone.HAND, 0);
     }
 
     /** The card {@code cast} casts in the real game. */
@@ -1356,7 +1328,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             if (index >= ownerHand.size()) continue;
             Card card = ownerHand.get(index);
             if (card.hasType(CardType.LAND) || isInstantSpeedCard(card) || gameData.baseManaCostOf(card) == null) continue;
-            if (castableOnlyAsOtherFace(gameData, card, ownerId)) continue;
+            if (!isCastableFromHandOf(gameData, card, ownerId)) continue;
             count++;
         }
         return count;
@@ -1408,15 +1380,10 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                 if (hasCardDrawEtb(card)) {
                     value += 0.5;
                 }
-                int costMod = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card);
-                int effectiveCost = Math.max(0, gameData.manaValueOf(card) + costMod);
-                ManaCost cost = gameData.manaCostOf(card);
-                if (!cost.canPayWithConvoke(virtualPool, spellContext(gameData, virtualPool, card, 0), costMod,
-                        List.of())) {
-                    effectiveCost = Math.max(0,
-                            effectiveCost - countUntappedConvokeCreatures(gameData, card));
-                }
-                candidates.add(new CastCandidate(i, null, value, effectiveCost));
+                CastCostQuestions.ConvokeCandidates convoke = castingCostService.convokeCandidates(gameData,
+                        aiPlayer.getId(), card.getId(), new CastCosts.CastChoices(null, null, false, false), 0);
+                candidates.add(new CastCandidate(i, null, value, Math.max(0, handCastMana(gameData, card)
+                        - (convoke == null ? 0 : convoke.minimum()))));
             }
         }
 
@@ -2765,12 +2732,11 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             int damage = raceEvaluator.getBurnToFaceDamage(burnCard);
             log.info("AI (Hard): Burn-to-face lethal! Casting {} for {} damage in game {}",
                     burnCard.getName(), damage, gameId);
-            SpellCastingPlan plan = new SpellCastingPlan(
+            SpellCastingPlan plan = payablePlan(gameData,
                     handOption(burnCard, cardIndex, aiPlayer.getId(), false), burnCard, opponentId, null,
-                    raceEvaluator.burnToFaceMode(burnCard),
-                    EffectResolution.needsDamageDistribution(burnCard) ? Map.of(opponentId, damage) : null,
-                    alternativeCostToName(gameData, burnCard, null, 0));
-            if (beginPlannedCast(gameData, plan)) {
+                    raceEvaluator.burnToFaceMode(burnCard), null,
+                    EffectResolution.needsDamageDistribution(burnCard) ? Map.of(opponentId, damage) : null);
+            if (plan != null && beginPlannedCast(gameData, plan)) {
                 return true;
             }
             log.warn("AI (Hard): Burn-to-face lethal cast failed in game {}", gameId);
@@ -2933,9 +2899,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             if (damage <= 0) continue;
             if (!isSpellCastable(gameData, card, virtualPool)) continue;
 
-            int costModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card);
-            int effectiveCost = Math.max(0, gameData.manaValueOf(card) + costModifier);
-            candidates.add(new BurnCandidate(card, damage, effectiveCost));
+            candidates.add(new BurnCandidate(card, damage, handCastMana(gameData, card)));
         }
 
         if (candidates.isEmpty()) return 0;
@@ -2981,9 +2945,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             if (boost <= 0) continue;
             if (!isSpellCastable(gameData, card, virtualPool)) continue;
 
-            int costModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card);
-            int effectiveCost = Math.max(0, gameData.manaValueOf(card) + costModifier);
-            candidates.add(new PumpCandidate(boost, effectiveCost));
+            candidates.add(new PumpCandidate(boost, handCastMana(gameData, card)));
         }
 
         if (candidates.isEmpty()) return List.of();

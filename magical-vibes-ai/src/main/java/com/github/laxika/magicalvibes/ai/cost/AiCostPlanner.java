@@ -37,6 +37,7 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.ConvokePaymentSupport;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
+import com.github.laxika.magicalvibes.service.spell.CastCostQuestions;
 import com.github.laxika.magicalvibes.service.spell.CastCosts;
 import com.github.laxika.magicalvibes.service.spell.CostCandidates;
 import com.github.laxika.magicalvibes.service.spell.StoppedCastQuestion;
@@ -51,7 +52,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -275,25 +275,39 @@ public final class AiCostPlanner {
     }
 
     /**
-     * Whether {@code playerId}'s cast of {@code spell} from {@code zone}, which they can't pay with mana alone, only
-     * seems payable by counting a permanent twice: tapped for the spell's convoke or improvise and for its own mana
-     * (CR 702.51a, 702.126a). {@code cost}, without an {X}, and {@code additionalGeneric} more generic mana are the
-     * total cost. False when the spell has neither ability, or something else must be what makes it payable.
+     * Whether {@code pool}, holding the mana of every source {@code playerId} has, and the permanents they could tap for
+     * convoke or improvise seem to pay for their cast of {@code spell}, while the AI's payment of it would fail:
+     * a permanent would be tapped for its mana and for the spell both (CR 702.51a, 702.126a), a source would give the
+     * mana of more than one of its options, or the AI's last life would go for Phyrexian mana
+     * ({@link AiManaManager#withinSpareLife}). {@code owed} and {@code additionalGeneric} more generic mana are the
+     * total cost. False when something else must be what makes it payable.
+     *
+     * @param hypothetical whether {@code pool} holds mana of sources that aren't on the battlefield yet, so that only
+     *                     the life is judged
      */
-    public boolean paysOnlyByTappingTwice(GameData gameData, UUID playerId, Card spell, ManaCost cost,
-                                          int additionalGeneric, Zone zone) {
-        Set<Keyword> keywords = Stream.of(Keyword.CONVOKE, Keyword.IMPROVISE)
-                .filter(keyword -> spell.getKeywords().contains(keyword)
-                        || gameQueryService.hasSpellCastingAbilityGrant(gameData, playerId, spell, keyword, zone))
-                .collect(Collectors.toUnmodifiableSet());
-        if (keywords.isEmpty() || spell.isRequiresNoMana()) {
+    boolean onlySeemsPayable(GameData gameData, UUID playerId, Card spell, CastCostQuestions.LeastPayment owed,
+                             int additionalGeneric, ManaPool pool, boolean hypothetical) {
+        int generic = owed.additionalGeneric() + additionalGeneric;
+        Map<UUID, Set<ManaColor>> helpers = convokeHelpers(gameData, playerId, owed.keywords());
+        if (!paysWithTaps(gameData, playerId, spell, owed.mana(), generic, pool, helpers.values())) {
             return false;
         }
-        Map<UUID, Set<ManaColor>> helpers = convokeHelpers(gameData, playerId, keywords);
-        ManaPool everySource = manaManager.buildVirtualManaPool(gameData, playerId);
-        return !paysWithTaps(gameData, playerId, spell, cost, additionalGeneric, everySource, List.of())
-                && paysWithTaps(gameData, playerId, spell, cost, additionalGeneric, everySource, helpers.values())
-                && tapsBesideMana(gameData, playerId, spell, cost, additionalGeneric, helpers) == null;
+        return manaManager.withinSpareLife(gameData, playerId, owed.mana()).stream().noneMatch(cost -> hypothetical
+                ? paysWithTaps(gameData, playerId, spell, cost, generic, pool, helpers.values())
+                : paysWithMana(gameData, playerId, spell, cost, generic, pool)
+                || !helpers.isEmpty() && tapsBesideMana(gameData, playerId, spell, cost, generic, helpers) != null);
+    }
+
+    /**
+     * Whether the mana sources of {@code playerId}, all of whose mana {@code pool} holds, pay the cost of {@code spell}:
+     * by the plan the payment step looks for when {@code pool} counts a source once for each of its options.
+     */
+    private boolean paysWithMana(GameData gameData, UUID playerId, Card spell, ManaCost cost, int additionalGeneric,
+                                 ManaPool pool) {
+        return pool.getFlexibleOvercount() > 0
+                ? manaManager.canPay(gameData, playerId,
+                manaManager.dueFor(gameData, playerId, spell, cost, 0, additionalGeneric), Set.of())
+                : paysWithTaps(gameData, playerId, spell, cost, additionalGeneric, pool, List.of());
     }
 
     /**
@@ -412,12 +426,9 @@ public final class AiCostPlanner {
         if (spell == null || position == null) {
             return null;
         }
-        List<Object> ownSides = spell.getCastingCosts().stream().filter(AnyOfCost.class::isInstance)
-                .flatMap(cost -> ((AnyOfCost) cost).alternatives().stream()).map(Object.class::cast).toList();
+        List<Object> ownSides = ownSides(spell);
         List<CastCosts.PayableCost> parts = castingCostService.additionalCostParts(gameData, playerId, spell);
-        int lifeForMana = parts.stream().map(CastCosts.PayableCost::cost)
-                .filter(cost -> cost instanceof PayLifeCost && !ownSides.contains(cost))
-                .mapToInt(cost -> ((PayLifeCost) cost).amount() instanceof Fixed fixed ? fixed.value() : 0).sum();
+        boolean takesLastLife = !manaForLastLife(gameData, playerId, spell, parts).isEmpty();
         String best = null;
         int bestRank = Integer.MAX_VALUE;
         for (CastCosts.PayableCost part : parts) {
@@ -430,7 +441,7 @@ public final class AiCostPlanner {
                             && Integer.valueOf(part.key().alternative()).equals(step.answers().get(offered)))
                     .findFirst().orElse(null);
             int rank = switch (part.cost()) {
-                case PayLifeCost life -> ownSides.contains(life) || gameData.getLife(playerId) <= lifeForMana ? 4 : 0;
+                case PayLifeCost life -> ownSides.contains(life) || takesLastLife ? 4 : 0;
                 case DiscardCardTypeCost ignored -> 1;
                 case PayManaCost ignored -> 3;
                 case null, default -> 2;
@@ -441,6 +452,35 @@ public final class AiCostPlanner {
             }
         }
         return best;
+    }
+
+    /**
+     * The mana sides an AI pays of the costs permanents add to {@code spell}, of those {@code parts} lists, that take
+     * life or mana (the Defilers), when the life they offer to take together would be its last; empty when it pays
+     * the life.
+     */
+    static List<CostKey> manaForLastLife(GameData gameData, UUID playerId, Card spell,
+                                         List<CastCosts.PayableCost> parts) {
+        List<Object> ownSides = ownSides(spell);
+        Set<Integer> offers = new HashSet<>();
+        int life = 0;
+        for (CastCosts.PayableCost part : parts) {
+            if (part.cost() instanceof PayLifeCost cost && part.key().choosesAlternative()
+                    && !ownSides.contains(cost)) {
+                offers.add(part.key().part());
+                life += cost.amount() instanceof Fixed fixed ? fixed.value() : 0;
+            }
+        }
+        return offers.isEmpty() || gameData.getLife(playerId) > life ? List.of() : parts.stream()
+                .filter(part -> part.cost() instanceof PayManaCost && part.key().choosesAlternative()
+                        && offers.contains(part.key().part()))
+                .map(CastCosts.PayableCost::key).toList();
+    }
+
+    /** The sides of the "[A] or [B]" costs {@code spell} has itself. */
+    private static List<Object> ownSides(Card spell) {
+        return spell.getCastingCosts().stream().filter(AnyOfCost.class::isInstance)
+                .flatMap(cost -> ((AnyOfCost) cost).alternatives().stream()).map(Object.class::cast).toList();
     }
 
     /** The key of the creature type {@link #chooseCreatureType} picks among those {@code choice} offers. */
@@ -534,7 +574,7 @@ public final class AiCostPlanner {
      * lists ({@link com.github.laxika.magicalvibes.service.spell.CastCostQuestions#costChoices}) the casting cost at
      * the key's position; {@code null} when it has none.
      */
-    public Object costRecord(GameData gameData, UUID playerId, Card spell, CostKey key) {
+    private Object costRecord(GameData gameData, UUID playerId, Card spell, CostKey key) {
         CastCosts.PayableCost part = payableCost(gameData, playerId, spell, key);
         if (part != null) {
             return part.cost();

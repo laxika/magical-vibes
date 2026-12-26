@@ -97,6 +97,7 @@ import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.service.spell.CastCostQuestions;
 import com.github.laxika.magicalvibes.service.spell.CastCosts;
 import com.github.laxika.magicalvibes.service.spell.CostCandidates;
@@ -111,6 +112,7 @@ import java.util.HashSet;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.ToIntFunction;
@@ -148,6 +150,10 @@ public class CastingCostService {
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private CastCostQuestions castCostQuestions;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private CastAnnouncer castAnnouncer;
 
     /**
      * All cost-modifying static effects currently on the battlefield, in the command zone, in
@@ -2689,7 +2695,8 @@ public class CastingCostService {
                 ConvokePaymentSupport.choose(each, payingPool, context, afterDelve, helpers) != null);
     }
 
-    private boolean hasCastKeyword(GameData gameData, UUID playerId, Card spell, Keyword keyword, Zone sourceZone) {
+    /** Whether {@code playerId}'s cast of {@code spell} from {@code sourceZone} has {@code keyword}, its own or granted. */
+    public boolean hasCastKeyword(GameData gameData, UUID playerId, Card spell, Keyword keyword, Zone sourceZone) {
         return spell.getKeywords().contains(keyword)
                 || gameQueryService.hasSpellCastingAbilityGrant(gameData, playerId, spell, keyword, sourceZone);
     }
@@ -3812,6 +3819,41 @@ public class CastingCostService {
     }
 
     /**
+     * Whether {@code pool}, the mana {@code playerId} has or could make, pays the total cost of their cast of
+     * {@code card} from {@code zone} as {@code request} announces it, paying {@code alternative} rather than the mana
+     * cost unless it is {@code null} ({@link CastCostQuestions#payableFrom}): its modes, X and targets are those
+     * {@code request} names. Whether the objects {@code alternative} takes are there is the caller's to check
+     * ({@link #canPayHandAlternativeCost}). A pure read.
+     */
+    public boolean castPayable(GameData gameData, UUID playerId, Card card, Zone zone, CastRequest request,
+                               HandAlternativeCost alternative, ManaPool pool) {
+        return gameQueryService.withQueryScope(gameData, () -> castCostQuestions.payableFrom(gameData, playerId,
+                costingCast(card, zone, request, alternative), pool));
+    }
+
+    /**
+     * The least mana that cast could take ({@link CastCostQuestions#leastPayment}); {@code null} for one that takes none
+     * whatever its price. A pure read.
+     */
+    public CastCostQuestions.LeastPayment leastPayment(GameData gameData, UUID playerId, Card card, Zone zone,
+                                                       CastRequest request, HandAlternativeCost alternative) {
+        return gameQueryService.withQueryScope(gameData, () -> castCostQuestions.leastPayment(gameData, playerId,
+                costingCast(card, zone, request, alternative)));
+    }
+
+    /**
+     * The greatest X {@code playerId} could announce for their cast of {@code card} from {@code zone} as {@code request}
+     * announces it so far, paying its mana cost from {@code pool}, or whatever its price when {@code pool} is
+     * {@code null} ({@link CastAnnouncer#greatestX}): empty for a cast without an X, -1 when it can't be paid with any.
+     * A pure read.
+     */
+    public OptionalInt greatestX(GameData gameData, UUID playerId, Card card, Zone zone, CastRequest request,
+                                 ManaPool pool) {
+        return gameQueryService.withQueryScope(gameData, () -> castAnnouncer.greatestX(gameData, playerId,
+                costingCast(card, zone, request, null), pool));
+    }
+
+    /**
      * The cast {@link CastCostQuestions} judges for {@code playerId}'s cast of the card {@code castCardId} with
      * {@code choices} and X {@code xValue}: from the hand the card is in, else from their graveyard or command zone,
      * as itself, paying its mana cost unless {@code choices} names an alternative cost.
@@ -3840,12 +3882,16 @@ public class CastingCostService {
         if (card == null) {
             throw new IllegalArgumentException("Card " + castCardId + " is not in a zone it may be cast from");
         }
-        CastRequest request = CastRequest.forCard(castCardId).xValue(xValue).kicked(choices.kicked())
+        return costingCast(card, zone, CastRequest.forCard(castCardId).xValue(xValue).kicked(choices.kicked())
                 .buyback(choices.buyback())
                 .repeatedAdditionalCosts(choices.repeatedPayments() == null ? List.of() : choices.repeatedPayments())
-                .build();
-        return new CastCostQuestions.Cast(zone, card, card, request, choices.alternativeCost() == null,
-                choices.alternativeCost() == null ? null : manaOf(choices.alternativeCost()),
-                choices.alternativeCost());
+                .build(), choices.alternativeCost());
+    }
+
+    /** The cast of {@code card} from {@code zone} as {@code request} announces it, for {@code alternative} if not null. */
+    private static CastCostQuestions.Cast costingCast(Card card, Zone zone, CastRequest request,
+                                                      HandAlternativeCost alternative) {
+        return new CastCostQuestions.Cast(zone, card, card, request, alternative == null,
+                alternative == null ? null : manaOf(alternative), alternative);
     }
 }

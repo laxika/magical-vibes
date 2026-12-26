@@ -413,7 +413,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         gd.addFloatingEffect(com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect.onPlayer("Sen Triplets",
                 null, player1.getId(), new com.github.laxika.magicalvibes.model.effect.SenTripletsUpkeepEffect(),
                 player2.getId(), com.github.laxika.magicalvibes.model.effect.Duration.UNTIL_END_OF_TURN));
-        SimulationAction.BeginCast pick = new SimulationAction.BeginCast(0, null, player2.getId());
+        SimulationAction.BeginCast pick = new SimulationAction.BeginCast(0, null, player2.getId(), null);
         HardAiDecisionEngine ai = Mockito.spy(createHardAi(player1));
         Mockito.doReturn(false).when(ai).tryPlayFromOpponentHand(any());
         MCTSEngine mcts = Mockito.mock(MCTSEngine.class);

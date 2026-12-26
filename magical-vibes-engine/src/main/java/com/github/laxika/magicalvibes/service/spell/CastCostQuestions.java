@@ -44,6 +44,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Takes;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
 import com.github.laxika.magicalvibes.model.effect.BeholdAndExileCost;
 import com.github.laxika.magicalvibes.model.effect.BeholdCost;
 import com.github.laxika.magicalvibes.model.effect.BuybackEffect;
@@ -52,6 +53,7 @@ import com.github.laxika.magicalvibes.model.effect.CasualtyCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseCreatureOrRevealCreatureCardCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseCreatureOrWarpedCardCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseCreatureTypeCost;
+import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.DelveCost;
@@ -85,6 +87,7 @@ import com.github.laxika.magicalvibes.service.cast.ConvokePaymentSupport;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
+import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
@@ -638,11 +641,8 @@ public class CastCostQuestions {
      * take off its total cost: they are chosen once X is announced, so they let X go beyond the mana (the March cycle).
      */
     int handExileReduction(GameData gameData, UUID playerId, Cast cast) {
-        return cast.face().getCastingCosts().stream()
-                .filter(ExileCardFromHandCost.class::isInstance).map(ExileCardFromHandCost.class::cast)
-                .mapToInt(exile -> exile.genericReductionPerCard() * additionalSpellCostService.costCardCandidates(
-                        gameData, playerId, cast.physicalCard().getId(), exile).size())
-                .sum();
+        return additionalSpellCostService.maximumHandExileReduction(gameData, playerId, cast.face(),
+                cast.physicalCard().getId());
     }
 
     /** How many counters the cost {@code part} removes in all, X announced by now; 0 for a cost that removes none. */
@@ -1119,7 +1119,7 @@ public class CastCostQuestions {
         UUID castCardId = cast.physicalCard().getId();
         List<Card> candidates = cardsNamedForNoOther(gameData.playerGraveyards.getOrDefault(playerId, List.of()),
                 castCardId, cast.request(), key, CostPayment::graveyardCardIndices);
-        TotalCost total = totalCost(gameData, playerId, cast, "");
+        TotalCost total = totalCost(gameData, playerId, cast, "", false);
         int most = Math.min(candidates.size(), castingCostService.maximumDelveReduction(gameData, playerId, face,
                 total.mana(), total.additionalGeneric() + total.x() * total.mana().getXSymbolCount()));
         if (most <= 0) {
@@ -1150,7 +1150,7 @@ public class CastCostQuestions {
         if (keywords.isEmpty()) {
             return null;
         }
-        TotalCost total = totalCost(gameData, playerId, cast, "");
+        TotalCost total = totalCost(gameData, playerId, cast, "", false);
         ManaCost cost = total.manaWithoutX();
         int additionalGeneric = total.genericWithX();
         int generic = Math.max(0, cost.getGenericCost() + additionalGeneric);
@@ -1330,7 +1330,7 @@ public class CastCostQuestions {
         }
         CastRequest request = cast.request();
         CastSource source = gameData.castSourceOf(playerId);
-        TotalCost total = totalCost(gameData, playerId, cast, "");
+        TotalCost total = totalCost(gameData, playerId, cast, "", false);
         ManaSpendContext context = spendContext(gameData, playerId, manaToPay(gameData, playerId, face), face,
                 source == null ? null : source.resolution());
         ManaPaidFor.Spell paidFor = ManaPaidFor.Spell.of(face, request.kicked(), total.x())
@@ -1376,7 +1376,7 @@ public class CastCostQuestions {
      */
     boolean totalPayable(GameData gameData, UUID playerId, Cast cast, String extraMana, int reduction) {
         CastSource source = gameData.castSourceOf(playerId);
-        TotalCost total = totalCost(gameData, playerId, cast, extraMana);
+        TotalCost total = totalCost(gameData, playerId, cast, extraMana, false);
         ManaPool potential = manaToPay(gameData, playerId, cast.face());
         ManaSpendContext context = spendContext(gameData, playerId, potential, cast.face(),
                 source == null ? null : source.resolution());
@@ -1391,6 +1391,126 @@ public class CastCostQuestions {
                 .map(tapped -> convokeColors(gameData, tapped, keywords)).toList();
         return !helpers.isEmpty() && ConvokePaymentSupport.choose(total.manaWithoutX(), potential, context,
                 total.genericWithX() - reduction, helpers) != null;
+    }
+
+    /**
+     * Whether {@code pool} could pay the total cost of {@code cast} as announced so far ({@link #totalCost}, CR 601.2f,
+     * 601.2h), with all that may still take a part of it off or pay it instead: the hand cards, creatures and counters
+     * its own costs let its caster give up, delve, convoke and improvise. A mana side of an additional cost it hasn't
+     * announced is owed when nothing else could pay that cost ({@link #unannouncedMana}). Not payable without a mana
+     * cost (CR 118.6), unless something else is paid instead of it, nor when its caster doesn't have the life its
+     * targets cost (CR 119.4). A cast whose mode chooses a modal double-faced card's back face is priced as that face
+     * (CR 712.8c), and one that chooses a land plays it, which costs nothing (CR 305.1).
+     */
+    public boolean payableFrom(GameData gameData, UUID playerId, Cast announced, ManaPool pool) {
+        Cast cast = withFaceChosen(announced);
+        Card face = cast.face();
+        if (face != announced.face() && face.hasType(CardType.LAND)) {
+            return true;
+        }
+        Zone zone = cast.zone() == null ? Zone.HAND : cast.zone();
+        if (paidManaCost(gameData, playerId, cast) == null && ownManaCost(gameData, playerId, cast) == null
+                || face.getAdditionalLifeCostPerTarget() * chosenTargets(cast.request()).size()
+                > gameData.getLife(playerId)) {
+            return false;
+        }
+        TotalCost total = leastTotalCost(gameData, playerId, cast);
+        if (face.getXColorRestrictions() != null && total.x() > 0) {
+            return total.mana().canPay(pool, spendContext(gameData, playerId, pool, face, null), total.x(),
+                    face.getXColorRestrictions(), total.additionalGeneric());
+        }
+        return castingCostService.canPayTotalMana(gameData, playerId, asChosen(gameData, playerId, cast),
+                total.manaWithoutX(), total.genericWithX(), pool, zone);
+    }
+
+    /**
+     * The least the total cost of {@code cast} could come to, its unannounced costs still open: less what its hand
+     * cards, creatures and counters could take off, and evidence collected when it can be.
+     */
+    private TotalCost leastTotalCost(GameData gameData, UUID playerId, Cast cast) {
+        TotalCost total = totalCost(gameData, playerId, cast, unannouncedMana(gameData, playerId, cast),
+                castingCostService.canPayCollectEvidenceCost(gameData, playerId, cast.face()));
+        return new TotalCost(total.mana(), total.x(), total.additionalGeneric()
+                - handExileReduction(gameData, playerId, cast) - greatestOwnReduction(gameData, playerId, cast.face()));
+    }
+
+    /**
+     * What a cast's total cost asks for in mana: {@code mana} without an {X}, and {@code additionalGeneric} more generic
+     * mana, of which permanents tapped for {@code keywords}, those of convoke and improvise the spell has, may pay a part.
+     */
+    public record LeastPayment(Set<Keyword> keywords, ManaCost mana, int additionalGeneric) {
+    }
+
+    /**
+     * The least the mana of the total cost of {@code cast} as announced so far could come to once cards are delved
+     * ({@link #payableFrom}): {@code null} for a spell no mana can be spent on, and for a land its mode chooses.
+     */
+    public LeastPayment leastPayment(GameData gameData, UUID playerId, Cast announced) {
+        Cast cast = withFaceChosen(announced);
+        Card face = cast.face();
+        if (face.isRequiresNoMana() || face.hasType(CardType.LAND)) {
+            return null;
+        }
+        TotalCost total = leastTotalCost(gameData, playerId, cast);
+        ManaCost mana = total.manaWithoutX();
+        int generic = total.genericWithX();
+        generic -= castingCostService.maximumDelveReduction(gameData, playerId, face, mana, generic);
+        return new LeastPayment(tappingKeywords(gameData, playerId, cast),
+                gameQueryService.canPayBlackManaWithLife(gameData, playerId) ? mana.withBlackManaAsPhyrexian() : mana,
+                generic);
+    }
+
+    /** {@code cast} of its card's back face when its mode is the one that chooses it ({@link CastAnnouncer#selectsFace}). */
+    private static Cast withFaceChosen(Cast cast) {
+        Card card = cast.physicalCard();
+        return cast.face() != card || cast.request().isOpen(CastStep.MODES) || cast.request().xValue() != 1
+                || !CastAnnouncer.selectsFace(card) ? cast
+                : new Cast(cast.zone(), card, card.createRuntimeCopyWithFace(card.getBackFaceCard()), cast.request(),
+                cast.paysManaCost(), cast.price(), cast.alternative());
+    }
+
+    /** The most the creatures {@code face} lets its caster sacrifice and the counters it lets them remove take off its cost. */
+    private int greatestOwnReduction(GameData gameData, UUID playerId, Card face) {
+        int sacrifices = face.getStaticEffects().stream()
+                .filter(SacrificeCreaturesForCostReductionEffect.class::isInstance)
+                .map(SacrificeCreaturesForCostReductionEffect.class::cast)
+                .mapToInt(reduction -> reduction.reductionPerCreature() * (int) gameData.playerBattlefields
+                        .getOrDefault(playerId, List.of()).stream()
+                        .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(gameData, permanent,
+                                reduction.filter())
+                                && gameQueryService.canChooseToSacrificeForCosts(gameData, permanent)).count())
+                .sum();
+        return sacrifices + additionalSpellCostService.maximumRemoveCountersForCostReduction(gameData, playerId, face);
+    }
+
+    /**
+     * The mana sides of the additional costs of {@code cast} that mana may pay instead of what else they ask ("[A] or
+     * pay {N}", "behold a [subtype] or pay {N}"), of each it hasn't announced and nothing else could pay now
+     * (CR 118.3, 601.2b).
+     */
+    private String unannouncedMana(GameData gameData, UUID playerId, Cast cast) {
+        StringBuilder mana = new StringBuilder();
+        List<CostEffect> costs = cast.face().getCastingCosts();
+        for (int position = 0; position < costs.size(); position++) {
+            List<? extends CostEffect> others;
+            String side;
+            if (costs.get(position) instanceof AnyOfCost anyOf
+                    && !CastAnnouncer.announcesSide(cast.request(), position)) {
+                others = anyOf.alternatives().stream().filter(other -> !(other instanceof PayManaCost)).toList();
+                side = anyOf.alternatives().stream().filter(PayManaCost.class::isInstance).map(PayManaCost.class::cast)
+                        .map(PayManaCost::manaCost).findFirst().orElse(null);
+            } else if (costs.get(position) instanceof BeholdCost behold) {
+                others = List.of(behold);
+                side = behold.alternativeManaCost();
+            } else {
+                continue;
+            }
+            if (side != null && others.stream().noneMatch(other -> additionalSpellCostService.alternativeSatisfiable(
+                    gameData, playerId, cast.face(), other, false))) {
+                mana.append(side);
+            }
+        }
+        return mana.toString();
     }
 
     /** Which of convoke and improvise the spell of {@code cast} has. */
@@ -1419,16 +1539,17 @@ public class CastCostQuestions {
     /**
      * The mana of the total cost of {@code cast} as announced so far, with {@code extraMana} more to pay (CR 601.2f): its
      * mana cost or the price or alternative cost paid instead, its kicker, its buyback, its repeated costs, the mana
-     * side it announced of an "[A] or [B]" cost, the cards spliced onto it, the escalate or entwine mana its modes owe
-     * and what further targets cost, with the changes its targets make and the cost changes that apply, a minimum total
-     * cost among them.
+     * side it announced of an "[A] or [B]" cost, the cards spliced onto it, the escalate, entwine, spree or tiered mana
+     * its modes owe and what further targets cost, with the changes its targets make and the cost changes that apply, a minimum total
+     * cost among them; {@code evidenceCollected} whether a change for collected evidence does.
      */
-    private TotalCost totalCost(GameData gameData, UUID playerId, Cast cast, String extraMana) {
-        Card face = cast.face();
+    private TotalCost totalCost(GameData gameData, UUID playerId, Cast cast, String extraMana,
+                                boolean evidenceCollected) {
+        Card face = asChosen(gameData, playerId, cast);
         CastRequest request = cast.request();
-        int x = CastAnnouncer.announcedX(cast.physicalCard(), face, request);
+        int x = CastAnnouncer.announcedX(cast.physicalCard(), cast.face(), request);
         String price = paidManaCost(gameData, playerId, cast);
-        String ownManaCost = price != null ? price : gameData.baseManaCostOf(face);
+        String ownManaCost = price != null ? price : ownManaCost(gameData, playerId, cast);
         KickerEffect kicker = request.kicked() ? gameData.kickerOf(face) : null;
         BuybackEffect buyback = request.buyback() ? CastCosts.buybackOf(face) : null;
         int furtherTargets = Math.max(0, request.targetIds().size() - 1);
@@ -1438,19 +1559,20 @@ public class CastCostQuestions {
                 ? castingCostService.buybackManaCost(gameData, playerId, face, buyback) : "")
                 + String.join("", request.repeatedAdditionalCosts()) + eitherOrMana(gameData, playerId, face, request)
                 + spliceMana(gameData, playerId, face, request)
-                + escalateMana(face, request) + (perTargetMana == null ? "" : perTargetMana.repeat(furtherTargets))
+                + escalateMana(face, request) + ExileFreeCastQueueSupport.modeCostMana(cast.face().getCastingCosts(),
+                chosenModes(gameData, playerId, cast)) + (perTargetMana == null ? "" : perTargetMana.repeat(furtherTargets))
                 + extraMana;
-        List<UUID> targets = !request.targetIds().isEmpty() ? request.targetIds()
-                : request.targetId() != null ? List.of(request.targetId()) : List.of();
+        List<UUID> targets = chosenTargets(request);
+        List<UUID> besideTarget = request.targetId() == null ? targets : request.targetIds();
         int targetChange = castingCostService.getTargetingSpellCostModifier(gameData, playerId, face,
-                request.targetId(), request.targetIds())
-                + castingCostService.getTargetingStackEntryTax(gameData, request.targetId(), request.targetIds())
+                request.targetId(), besideTarget)
+                + castingCostService.getTargetingStackEntryTax(gameData, request.targetId(), besideTarget)
                 + face.getAdditionalCostPerExtraTarget() * furtherTargets
                 - castingCostService.computeTargetBasedCostReduction(gameData, playerId, face, targets);
         // The additional costs' mana counts toward a minimum total cost, but is priced as mana of its own.
         int additionalManaValue = new ManaCost(additionalMana).getManaValue();
         int change = castingCostService.getTotalCostChange(gameData, playerId, face, x, cast.zone(), request.kicked(),
-                false, price, targetChange + additionalManaValue) - additionalManaValue
+                evidenceCollected, price, targetChange + additionalManaValue) - additionalManaValue
                 - namedReduction(gameData, playerId, cast);
         String mana = (ownManaCost == null ? "" : ownManaCost) + additionalMana;
         ManaCost total = castingCostService.applyColoredManaCostReductions(gameData, playerId, face,
@@ -1463,6 +1585,36 @@ public class CastCostQuestions {
             }
         }
         return new TotalCost(total, x, change);
+    }
+
+    private static List<UUID> chosenTargets(CastRequest request) {
+        return !request.targetIds().isEmpty() ? request.targetIds()
+                : request.targetId() != null ? List.of(request.targetId())
+                : request.damageAssignments() != null ? List.copyOf(request.damageAssignments().keySet()) : List.of();
+    }
+
+    /** The modes {@code cast} has announced of its modal spell, none while they are open or for any other spell. */
+    private static List<Integer> chosenModes(GameData gameData, UUID playerId, Cast cast) {
+        ChooseOneEffect modal = cast.request().isOpen(CastStep.MODES) ? null : CastAnnouncer.modalOf(cast.face());
+        return modal == null ? List.of() : CastAnnouncer.modalAsCast(gameData, cast.face(), modal,
+                gameData.castSourceOf(playerId)).selectedModes(cast.request().xValue()).orElse(List.of());
+    }
+
+    /**
+     * What {@code cast} is cast as once its modes are announced: the half of a split card or the face of a modal
+     * double-faced card its mode chose (CR 709.3a, 712.8c), else its face.
+     */
+    private static Card asChosen(GameData gameData, UUID playerId, Cast cast) {
+        return chosenModes(gameData, playerId, cast).isEmpty() ? cast.face()
+                : SpellCastingService.selectedModeTimingCharacteristics(cast.face(), cast.request().xValue());
+    }
+
+    /** The mana cost of {@code cast}'s spell, or of its one mode with a cost of its own; {@code null} for none. */
+    private static String ownManaCost(GameData gameData, UUID playerId, Cast cast) {
+        List<Integer> modes = chosenModes(gameData, playerId, cast);
+        String ofMode = modes.size() != 1 ? null
+                : CastAnnouncer.modalOf(cast.face()).options().get(modes.getFirst()).manaCost();
+        return ofMode != null ? ofMode : gameData.baseManaCostOf(cast.face());
     }
 
     /** The permanents {@code cast} names to sacrifice for the alternative cost it pays. */

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.target;
 
+import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.testutil.PrintedCharacteristics;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTruePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
@@ -117,6 +118,7 @@ import java.util.function.Supplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.doReturn;
@@ -620,6 +622,25 @@ class TargetLegalityServiceTest {
             assertThat(sut.hasRequiredGraveyardCardTargets(gd, source, effects, player1Id)).isFalse();
 
             gd.playerGraveyards.get(player2Id).add(createCreature("Foreign", CardColor.GREEN));
+
+            assertThat(sut.hasRequiredGraveyardCardTargets(gd, source, effects, player1Id)).isTrue();
+        }
+
+        @Test
+        @DisplayName("Two cards returned that must share a creature type need such a pair in their controller's graveyard")
+        void sharedCreatureTypeNeedsAPair() {
+            Card source = createCreature("Source", CardColor.BLACK);
+            CardPredicate creature = new CardTypePredicate(CardType.CREATURE);
+            List<CardEffect> effects = List.of(
+                    ReturnTargetCardsFromGraveyardToHandEffect.exactlyTwoSharingCreatureType(creature));
+            Card first = createCreature("First", CardColor.GREEN);
+            Card second = createCreature("Second", CardColor.GREEN);
+            when(gameQueryService.targetableGraveyardCards(gd, player1Id, player1Id)).thenReturn(List.of(first, second));
+            when(predicateEvaluationService.matchesCardPredicate(any(), eq(creature), isNull(), eq(gd))).thenReturn(true);
+
+            assertThat(sut.hasRequiredGraveyardCardTargets(gd, source, effects, player1Id)).isFalse();
+
+            when(gameQueryService.shareCreatureType(gd, first, second)).thenReturn(true);
 
             assertThat(sut.hasRequiredGraveyardCardTargets(gd, source, effects, player1Id)).isTrue();
         }

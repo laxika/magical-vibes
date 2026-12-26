@@ -1597,8 +1597,7 @@ class AiDecisionEngineTest {
         var plan = ai.prepareModalSpellCast(gd, potion);
 
         assertThat(plan).isNotNull();
-        assertThat(ai.announcedModalXValue(potion, plan.modeIndex())).isEqualTo(3);
-        assertThat(ai.paidXValue(potion, plan.modeIndex())).isEqualTo(3);
+        assertThat(plan.modalXValue()).isEqualTo(3);
     }
 
     @Test
@@ -1612,8 +1611,7 @@ class AiDecisionEngineTest {
         var plan = ai.prepareModalSpellCast(gd, potion);
 
         assertThat(plan).isNotNull();
-        assertThat(ai.announcedModalXValue(potion, plan.modeIndex())).isNull();
-        assertThat(ai.paidXValue(potion, plan.modeIndex())).isZero();
+        assertThat(plan.modalXValue()).isNull();
     }
 
     @Test
@@ -1632,7 +1630,7 @@ class AiDecisionEngineTest {
         assertThat(plan).isNotNull();
         assertThat(plan.modeIndex()).isZero();
         assertThat(plan.targetIds()).containsExactlyInAnyOrder(first.getId(), second.getId());
-        assertThat(ai.announcedModalXValue(intervention, plan.modeIndex())).isEqualTo(2);
+        assertThat(plan.modalXValue()).isEqualTo(2);
     }
 
     @Test
@@ -1654,7 +1652,7 @@ class AiDecisionEngineTest {
 
         assertThat(plan).isNotNull();
         assertThat(plan.targetIds()).containsExactly(untaxed.getId());
-        assertThat(ai.announcedModalXValue(intervention, plan.modeIndex())).isEqualTo(1);
+        assertThat(plan.modalXValue()).isEqualTo(1);
     }
 
     @Test
@@ -3145,6 +3143,7 @@ class AiDecisionEngineTest {
             giveAiPriority();
             Shock shock = new Shock();
             harness.setHand(aiPlayer, List.of(shock));
+            harness.addMana(aiPlayer, ManaColor.RED, 1);
 
             AiDecisionEngine.SpellCastingPlan plan = ai.buildSpellCastingPlan(gd, 0, null, false);
 
@@ -3172,7 +3171,7 @@ class AiDecisionEngineTest {
             harness.setHand(aiPlayer, List.of(bears));
             AiDecisionEngine.SpellCastingPlan plan = new AiDecisionEngine.SpellCastingPlan(
                     AiDecisionEngine.handOption(bears, 0, aiPlayer.getId(), false), bears, null, null, null, null,
-                    null);
+                    null, null);
 
             assertThat(ai.beginPlannedCast(gd, plan)).isFalse();
             assertThat(gd.playerHands.get(aiPlayer.getId())).containsExactly(bears);
@@ -3266,7 +3265,7 @@ class AiDecisionEngineTest {
             harness.addToBattlefield(human, new GrizzlyBears());
             AiDecisionEngine.SpellCastingPlan plan = new AiDecisionEngine.SpellCastingPlan(
                     AiDecisionEngine.handOption(shock, 0, aiPlayer.getId(), false), shock, human.getId(), null, null,
-                    null, null);
+                    null, null, null);
 
             assertThat(ai.beginPlannedCast(gd, plan)).isTrue();
             assertThat(gd.stack).hasSize(1);

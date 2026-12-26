@@ -13,11 +13,13 @@ import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockAloneEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.MustBeBlockedByAllCreaturesEffect;
+import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
 import com.github.laxika.magicalvibes.service.GameService;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.networking.message.ActivateAbilityRequest;
@@ -32,6 +34,8 @@ import com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService;
 import com.github.laxika.magicalvibes.service.combat.block.BlockLegalityService;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
+import java.util.Collection;
+import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -527,23 +531,11 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                 }
             }
 
-            // Check targeting tax (e.g. Kopala, Warden of Waves)
-            int targetingTax = computeTargetingTax(gameData, card, targetId, multiTargetIds);
-            if (targetingTax > 0 && !castingCostService.hasTargetBasedCostIncrease(card)
-                    && !canAffordSpell(gameData, card, virtualPool, targetingTax)) {
-                telemetry.recordSkip("spell: targeting tax unaffordable", card.getName());
-                continue; // Can't afford with targeting tax, try next spell
-            }
-
             // Calculate X value (for modal spells, xValue is the mode index)
-            ManaCost castCost = new ManaCost(card.getManaCost());
+            boolean ownX = modalPlan == null && gameData.manaCostOf(card).hasX();
             Integer xValue = modalPlan != null ? modalPlan.modeIndex() : null;
-            if (castCost.hasX() && xValue == null) {
-                int costModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card) + targetingTax;
-                int maxX = manaManager.calculateMaxAffordableX(gameData, aiPlayer.getId(), card, virtualPool, costModifier);
-                maxX = manaManager.clampByXValueCap(gameData, aiPlayer.getId(), card, maxX);
-                maxX = Math.min(maxX, getMaxXForGraveyardRequirements(gameData, card, targetId));
-                maxX = Math.min(maxX, getMaxXForDiscardCost(gameData, card));
+            if (ownX) {
+                int maxX = greatestX(gameData, card, Zone.HAND, targetId, multiTargetIds);
                 if (maxX <= 0) {
                     telemetry.recordSkip("spell: X cost unaffordable", card.getName());
                     continue;
@@ -616,7 +608,6 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                 if (selection.damageAssignments() != null) {
                     damageAssignments = selection.damageAssignments();
                 }
-                targetingTax = computeTargetingTax(gameData, card, null, multiTargetIds);
             } else if (xValue != null && targetSelector.hasOnlyGroupedGraveyardTargets(card)) {
                 multiTargetIds = targetSelector.chooseMultiTargets(
                         gameData, card, aiPlayer.getId(), xValue);
@@ -626,23 +617,21 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                 }
             }
 
-            if (!canAffordSelectedSpellTarget(
-                    gameData, card, virtualPool, targetId, multiTargetIds, targetingTax, xValue)) {
+            SpellCastingPlan plan = payablePlan(gameData, handOption(card, cardIndex, aiPlayer.getId(), false), card,
+                    targetId, multiTargetIds, xValue, modalPlan != null ? modalPlan.modalXValue() : null,
+                    damageAssignments);
+            if (plan == null) {
                 telemetry.recordSkip("spell: selected target unaffordable", card.getName());
                 continue;
             }
 
-            if (xValue != null && castCost.hasX() && modalPlan == null
-                    && isCastingRestrictedAtX(gameData, card, xValue)) {
+            if (ownX && isCastingRestrictedAtX(gameData, card, xValue)) {
                 telemetry.recordSkip("spell: chosen X barred by a casting restriction", card.getName());
                 continue;
             }
 
             log.info("Random AI: Casting {}{} in game {}", card.getName(),
                     xValue != null ? " (X=" + xValue + ")" : "", gameId);
-            SpellCastingPlan plan = new SpellCastingPlan(
-                    handOption(card, cardIndex, aiPlayer.getId(), false), card, targetId, multiTargetIds, xValue,
-                    damageAssignments, alternativeCostToName(gameData, card, xValue, targetingTax));
             boolean cast = beginPlannedCast(gameData, plan);
 
             // Game may have ended while paying costs (e.g. Manabarbs killing the caster
@@ -696,7 +685,10 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
     }
 
     private List<UUID> findRandomTargets(GameData gameData, Card card) {
-        return targetSelector.findLegalSingleSpellTargets(gameData, card, aiPlayer.getId());
+        ValidTargetsResponse legal = targetSelector.validTargetService().computeValidTargetsForSpell(
+                gameData, card, aiPlayer.getId(), List.of(), null, false);
+        return Stream.of(legal.validPermanentIds(), legal.validPlayerIds(), legal.validGraveyardCardIds())
+                .flatMap(Collection::stream).toList();
     }
 
     // ===== Combat: Random Attackers =====

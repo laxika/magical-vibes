@@ -27,6 +27,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PrototypeCast;
@@ -107,6 +108,7 @@ import java.util.LinkedHashMap;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -775,7 +777,7 @@ public class CastAnnouncer {
      * (CR 700.2): a split card's halves (CR 709.3) or both fused (CR 702.102a), a Room's doors among them (CR 709.5d),
      * or a modal double-faced card's faces (CR 712.8b).
      */
-    static boolean modesChooseCharacteristics(Card card) {
+    public static boolean modesChooseCharacteristics(Card card) {
         return SplitCards.isSplitCard(card) || card.getRoomDoorManaCosts().size() == 2 || selectsFace(card);
     }
 
@@ -863,70 +865,23 @@ public class CastAnnouncer {
                     request, paysManaCost, price, alternative));
         }
         if (request.isOpen(CastStep.X)) {
-            // A split card's cost is that of the half chosen (CR 709.3a, 709.3b).
-            Card costed = physicalCard.isWholeSplitCard() && face == physicalCard
-                    ? SpellCastingService.selectedModeTimingCharacteristics(face, request.xValue()) : face;
-            ManaCost manaCost = gameData.manaCostOf(costed);
-            // A modal spell's X, and a modal double-faced card's back face's, is announced beside the X that
-            // selects its modes or its face.
-            boolean modalX = modalOf(face) != null || physicalCard.isModalDoubleFaced() && face != physicalCard;
-            boolean paysOwnX = paysManaCost && manaCost != null && manaCost.hasX();
-            String xCost = paysOwnX ? gameData.baseManaCostOf(costed)
-                    : SpellCastingService.priceIncludesX(price) ? price : null;
-            // An X only in an additional cost ("pay X life") is announced whatever pays the mana cost (CR 107.3a);
-            // one also in a mana cost that isn't paid is 0 (CR 107.3b).
-            XBounds costX = additionalCostX(gameData, playerId, physicalCard, face);
-            boolean asksCostX = xCost == null && costX != null && (manaCost == null || !manaCost.hasX());
-            CastCostQuestions.Cast costing = new CastCostQuestions.Cast(zone, physicalCard, face, request,
-                    paysManaCost, price, alternative);
-            // The X of a cost its permission has it pay is its X whatever its mana cost has (CR 107.3a).
-            XBounds permissionX = castCostQuestions.permissionX(gameData, playerId, costing, permissionCosts);
-            // A kicker with {X} has its X announced when it is paid, whatever pays the mana cost (CR 107.3a).
-            KickerEffect xKicker = xCost == null && request.kicked() ? kickerWithX(gameData, face) : null;
-            if (xCost != null || asksCostX || xKicker != null || permissionX != null) {
-                int minimum = Math.max(0, Math.max(face.getMinimumXValue(),
-                        xCost == null || paysOwnX ? 0 : priceMinimumX(gameData)));
-                int maximum = Math.min(xTargetCap(gameData, playerId, face, request.kicked()),
-                        xValueCap(gameData, playerId, face));
-                if (xCost != null) {
-                    maximum = Math.min(maximum, maxX(gameData, playerId, zone, physicalCard, costed, xCost,
-                            request.kicked(), request.repeatedAdditionalCosts(),
-                            castCostQuestions.harmonizeReduction(gameData, playerId, costing, permissionCosts)
-                                    + castCostQuestions.handExileReduction(gameData, playerId, costing)));
-                }
-                if (xKicker != null) {
-                    maximum = Math.min(maximum, kickerMaxX(gameData, playerId, zone, physicalCard, face, xKicker,
-                            request.repeatedAdditionalCosts()));
-                }
-                if (permissionX != null) {
-                    minimum = Math.max(minimum, permissionX.minimum());
-                    maximum = Math.min(maximum, permissionX.maximum());
-                }
-                if (costX != null) {
-                    minimum = Math.max(minimum, costX.minimum());
-                    maximum = Math.min(maximum, costX.maximum());
-                }
-                maximum = Math.min(maximum, waterbendXCap(gameData, playerId, physicalCard, face, request,
-                        paysManaCost, price, alternative));
-                maximum = Math.min(maximum, exactlyXDivisionCap(gameData, playerId, face, request.kicked()));
-                if (maximum > minimum) {
-                    CastRequest asked = request;
-                    int least = minimum;
-                    int most = maximum;
-                    boolean lifeX = costX != null && costX.life();
-                    String xMana = xCost != null ? xCost : xKicker != null ? xKicker.cost() : null;
-                    Map<String, Integer> answers = Map.of(ChoiceContext.CastStepChoice.MODAL_X, modalX ? 1 : 0);
-                    throw new CastStepStop(asked, cast -> interactionHandlerRegistry.begin(gameData,
-                            new PendingInteraction.XValueChoice(playerId, least, most,
-                                    GameText.builder().text("Choose a value for X to cast ")
-                                            .ref(FaceDownVisibility.ref(gameData, face)).text(".").build(),
-                                    GameText.of(FaceDownVisibility.ref(gameData, face)),
-                                    xMana != null, xMana, null, null, lifeX, null,
-                                    new ChoiceContext.CastStepChoice(cast, CastStep.X, face, answers, List.of()))));
-                }
-                request = withX(request, minimum, modalX);
-            } else {
+            XQuestion question = xQuestion(gameData, playerId, new CastCostQuestions.Cast(zone, physicalCard, face,
+                    request, paysManaCost, price, alternative), permissionCosts,
+                    potentialManaService.buildManaWindowPool(gameData, playerId));
+            if (question == null) {
                 request = request.answering(CastStep.X);
+            } else if (question.most() > question.least()) {
+                CastRequest asked = request;
+                Map<String, Integer> answers = Map.of(ChoiceContext.CastStepChoice.MODAL_X, question.modalX() ? 1 : 0);
+                throw new CastStepStop(asked, cast -> interactionHandlerRegistry.begin(gameData,
+                        new PendingInteraction.XValueChoice(playerId, question.least(), question.most(),
+                                GameText.builder().text("Choose a value for X to cast ")
+                                        .ref(FaceDownVisibility.ref(gameData, face)).text(".").build(),
+                                GameText.of(FaceDownVisibility.ref(gameData, face)),
+                                question.mana() != null, question.mana(), null, null, question.life(), null,
+                                new ChoiceContext.CastStepChoice(cast, CastStep.X, face, answers, List.of()))));
+            } else {
+                request = withX(request, question.least(), question.modalX());
             }
         }
         if (request.isOpen(CastStep.PHYREXIAN)) {
@@ -1493,16 +1448,13 @@ public class CastAnnouncer {
      * untapped artifact or creature its caster could tap, which pay only the waterbend's generic mana (CR 701.67b),
      * and one for each generic mana their mana and mana abilities could pay beside the rest of the cast's cost.
      */
-    private int waterbendXCap(GameData gameData, UUID playerId, Card physicalCard, Card face, CastRequest request,
-                              boolean paysManaCost, String price, HandAlternativeCost alternative) {
+    private int waterbendXCap(GameData gameData, UUID playerId, CastCostQuestions.Cast cast) {
         int most = Integer.MAX_VALUE;
-        for (CostEffect cost : face.getCastingCosts()) {
+        for (CostEffect cost : cast.face().getCastingCosts()) {
             if (cost instanceof WaterbendCost waterbend && waterbend.scalesWithX()) {
                 int taps = additionalSpellCostService.costPermanentCandidates(gameData, playerId, waterbend).size();
                 int mana = potentialManaService.buildManaWindowPool(gameData, playerId).getTotalAllMana();
                 int generic = 0;
-                CastCostQuestions.Cast cast = new CastCostQuestions.Cast(null, physicalCard, face, request,
-                        paysManaCost, price, alternative);
                 while (generic < mana && castCostQuestions.totalPayable(gameData, playerId, cast,
                         "{" + (generic + 1) + "}", 0)) {
                     generic++;
@@ -2575,6 +2527,96 @@ public class CastAnnouncer {
     }
 
     /**
+     * The X a cast announces (CR 601.2b): from {@code least} to {@code most}, paid as part of {@code mana} ({@code null}
+     * for an X that isn't mana) or in life when {@code life}, and announced beside the X that selects the spell's modes
+     * or face when {@code modalX}. A {@code most} below {@code least} leaves only {@code least}.
+     */
+    private record XQuestion(int least, int most, boolean modalX, String mana, boolean life) {
+    }
+
+    /**
+     * The X {@code cast} announces, its mana paid from {@code pool} or whatever its price when that is {@code null};
+     * {@code null} when it announces none. As announced so far: a player named as its target before X is announced
+     * bounds it too.
+     */
+    private XQuestion xQuestion(GameData gameData, UUID playerId, CastCostQuestions.Cast cast,
+                                List<CastCosts.PayableCost> permissionCosts, ManaPool pool) {
+        Zone zone = cast.zone();
+        Card physicalCard = cast.physicalCard();
+        Card face = cast.face();
+        CastRequest request = cast.request();
+        // A split card's cost is that of the half chosen (CR 709.3a, 709.3b).
+        Card costed = physicalCard.isWholeSplitCard() && face == physicalCard
+                ? SpellCastingService.selectedModeTimingCharacteristics(face, request.xValue()) : face;
+        ManaCost manaCost = gameData.manaCostOf(costed);
+        // A modal spell's X, and a modal double-faced card's back face's, is announced beside the X that
+        // selects its modes or its face.
+        boolean modalX = modalOf(face) != null || physicalCard.isModalDoubleFaced() && face != physicalCard;
+        boolean paysOwnX = cast.paysManaCost() && manaCost != null && manaCost.hasX();
+        String xCost = paysOwnX ? gameData.baseManaCostOf(costed)
+                : SpellCastingService.priceIncludesX(cast.price()) ? cast.price() : null;
+        // An X only in an additional cost ("pay X life") is announced whatever pays the mana cost (CR 107.3a);
+        // one also in a mana cost that isn't paid is 0 (CR 107.3b).
+        XBounds costX = additionalCostX(gameData, playerId, physicalCard, face);
+        boolean asksCostX = xCost == null && costX != null && (manaCost == null || !manaCost.hasX());
+        // The X of a cost its permission has it pay is its X whatever its mana cost has (CR 107.3a).
+        XBounds permissionX = castCostQuestions.permissionX(gameData, playerId, cast, permissionCosts);
+        // A kicker with {X} has its X announced when it is paid, whatever pays the mana cost (CR 107.3a).
+        KickerEffect xKicker = xCost == null && request.kicked() ? kickerWithX(gameData, face) : null;
+        if (xCost == null && !asksCostX && xKicker == null && permissionX == null) {
+            return null;
+        }
+        int minimum = Math.max(0, Math.max(face.getMinimumXValue(),
+                xCost == null || paysOwnX ? 0 : priceMinimumX(gameData)));
+        int maximum = Math.min(xTargetCap(gameData, playerId, face, request), xValueCap(gameData, playerId, face));
+        if (xCost != null && pool != null) {
+            maximum = Math.min(maximum, maxX(gameData, playerId, zone, physicalCard, costed, xCost, request.kicked(),
+                    request.repeatedAdditionalCosts(),
+                    castCostQuestions.harmonizeReduction(gameData, playerId, cast, permissionCosts)
+                            + castCostQuestions.handExileReduction(gameData, playerId, cast), pool));
+        }
+        if (xKicker != null && pool != null) {
+            maximum = Math.min(maximum, kickerMaxX(gameData, playerId, zone, physicalCard, face, xKicker,
+                    request.repeatedAdditionalCosts(), pool));
+        }
+        if (permissionX != null) {
+            minimum = Math.max(minimum, permissionX.minimum());
+            maximum = Math.min(maximum, permissionX.maximum());
+        }
+        if (costX != null) {
+            minimum = Math.max(minimum, costX.minimum());
+            maximum = Math.min(maximum, costX.maximum());
+        }
+        maximum = Math.min(maximum, waterbendXCap(gameData, playerId, cast));
+        maximum = Math.min(maximum, exactlyXDivisionCap(gameData, playerId, face, request.kicked()));
+        return new XQuestion(minimum, maximum, modalX,
+                xCost != null ? xCost : xKicker != null ? xKicker.cost() : null, costX != null && costX.life());
+    }
+
+    /**
+     * The greatest X {@code cast}, a cast of a card in a hand or the command zone, could announce with its total cost
+     * for the targets it names paid from {@code pool} ({@link CastCostQuestions#payableFrom}), or whatever that costs
+     * when {@code pool} is {@code null}: at most what its X step would offer. Empty for a cast that announces no X, -1
+     * when it may announce none.
+     */
+    public OptionalInt greatestX(GameData gameData, UUID playerId, CastCostQuestions.Cast cast, ManaPool pool) {
+        XQuestion question = xQuestion(gameData, playerId, cast, List.of(), pool);
+        if (question == null) {
+            return OptionalInt.empty();
+        }
+        if (pool == null) {
+            return OptionalInt.of(question.most() < question.least() ? -1 : question.most());
+        }
+        int x = Math.max(question.least(), question.most());
+        while (x >= question.least() && !castCostQuestions.payableFrom(gameData, playerId,
+                cast.with(withX(cast.request(), x, question.modalX())), pool)) {
+            // Only mana makes a smaller X cheaper.
+            x = question.mana() == null ? -1 : x - 1;
+        }
+        return OptionalInt.of(x < question.least() ? -1 : x);
+    }
+
+    /**
      * The least and the most X may be for the X in {@code face}'s additional costs (CR 107.3a), or {@code null} when
      * none has one: the life its caster could pay for "pay X life" (none when they can't pay life, CR 119.4, 119.8),
      * a "choose a number" cost's range, the cards of its caster's graveyard or hand, the card cast aside, that "exile X
@@ -2627,7 +2669,7 @@ public class CastAnnouncer {
                 gameData, face.getXValueCap(), AmountContext.forCasting(playerId, 0, face)));
     }
 
-    private static boolean announcesSide(CastRequest request, int position) {
+    static boolean announcesSide(CastRequest request, int position) {
         return request.costPayments().stream().anyMatch(payment -> payment.key().group() == CostKey.Group.ADDITIONAL
                 && payment.key().part() == position && payment.key().choosesAlternative());
     }
@@ -2878,7 +2920,8 @@ public class CastAnnouncer {
         if (kickerWithX(gameData, face) == kicker) {
             String price = paidPrice(gameData, face, source, physicalCard.getId());
             return (price == null || price.isEmpty() || !new ManaCost(price).hasX())
-                    && kickerMaxX(gameData, playerId, zone, physicalCard, face, kicker, List.of())
+                    && kickerMaxX(gameData, playerId, zone, physicalCard, face, kicker, List.of(),
+                    potentialManaService.buildManaWindowPool(gameData, playerId))
                     >= Math.max(0, face.getMinimumXValue());
         }
         if (!kicker.hasManaCost()) {
@@ -2944,10 +2987,11 @@ public class CastAnnouncer {
     /**
      * The greatest X its caster's mana could pay for {@code xCost}, {@code face}'s mana cost or the price paid instead,
      * with its kicker when it is kicked and the payments of its repeatable additional costs announced,
-     * {@code repeatedPayments}.
+     * {@code repeatedPayments}, from {@code potential}: X in the colors the card lets it be paid in ("Spend only black
+     * mana on X").
      */
     private int maxX(GameData gameData, UUID playerId, Zone zone, Card physicalCard, Card face, String xCost,
-                     boolean kicked, List<String> repeatedPayments, int laterReduction) {
+                     boolean kicked, List<String> repeatedPayments, int laterReduction, ManaPool potential) {
         KickerEffect kicker = kicked ? gameData.kickerOf(face) : null;
         String cost = xCost + (kicker != null && kicker.hasManaCost() ? kicker.cost() : "")
                 + String.join("", repeatedPayments);
@@ -2956,9 +3000,10 @@ public class CastAnnouncer {
         int tax = castingCostService.getCastCostModifier(gameData, playerId, costed(physicalCard, face), 0, zone)
                 - (source == null || source.resolution() == null ? 0 : source.resolution().priceXReduction())
                 - laterReduction;
-        ManaPool potential = potentialManaService.buildManaWindowPool(gameData, playerId);
-        return new ManaCost(cost).calculateMaxX(potential, castCostQuestions.spendContext(gameData, playerId,
-                potential, face, kicked, source == null ? null : source.resolution()), tax);
+        ManaSpendContext context = castCostQuestions.spendContext(gameData, playerId, potential, face, kicked,
+                source == null ? null : source.resolution());
+        return face.getXColorRestrictions() == null ? new ManaCost(cost).calculateMaxX(potential, context, tax)
+                : new ManaCost(cost).calculateMaxX(potential, context, face.getXColorRestrictions(), tax);
     }
 
     /**
@@ -2982,12 +3027,11 @@ public class CastAnnouncer {
      * names, each color at most once when it says so (Emblazoned Golem); -1 when not even X 0 could be paid.
      */
     private int kickerMaxX(GameData gameData, UUID playerId, Zone zone, Card physicalCard, Card face,
-                           KickerEffect kicker, List<String> repeatedPayments) {
+                           KickerEffect kicker, List<String> repeatedPayments, ManaPool potential) {
         CastSource source = gameData.castSourceOf(playerId);
         ManaCost cost = new ManaCost(paidMana(gameData, face, false, source, physicalCard.getId()) + kicker.cost()
                 + String.join("", repeatedPayments));
         int tax = castingCostService.getCastCostModifier(gameData, playerId, costed(physicalCard, face), 0, zone);
-        ManaPool potential = potentialManaService.buildManaWindowPool(gameData, playerId);
         var context = castCostQuestions.spendContext(gameData, playerId, potential, face, true,
                 source == null ? null : source.resolution());
         if (!kicker.hasXColorRestriction()) {
@@ -3007,14 +3051,15 @@ public class CastAnnouncer {
     /**
      * The most X can be when {@code face} has exactly X targets ("Return X target creature cards from your graveyard to
      * the battlefield", "Exile X target creatures you control"): the number of legal targets, so the X announced leaves
-     * a legal set of targets (CR 601.2c). Unbounded for any other spell.
+     * a legal set of targets (CR 601.2c); of a player {@code request} already names, the cards in their graveyard.
+     * Unbounded for any other spell.
      */
-    private int xTargetCap(GameData gameData, UUID playerId, Card face, boolean kicked) {
+    private int xTargetCap(GameData gameData, UUID playerId, Card face, CastRequest request) {
         if (face.getTargetGroups().size() == 1 && face.getTargetGroups().getFirst().isExactlyXScaled()) {
-            return legalTargetCount(gameData, playerId, face, 1, kicked);
+            return legalTargetCount(gameData, playerId, face, 1, request.kicked());
         }
         return targetLegalityService.greatestXOfTargetGraveyardCards(gameData, face,
-                face.getCastingCostsAndSpellEffects(), playerId).orElse(Integer.MAX_VALUE);
+                face.getCastingCostsAndSpellEffects(), playerId, request.targetId()).orElse(Integer.MAX_VALUE);
     }
 
     /** Whether {@code cardId} is a card in a graveyard. */

@@ -4,6 +4,9 @@ import com.github.laxika.magicalvibes.cards.l.LongstalkBrawl;
 import com.github.laxika.magicalvibes.cards.t.Terminate;
 import com.github.laxika.magicalvibes.cards.s.StandardBearer;
 import com.github.laxika.magicalvibes.cards.s.SublimeEpiphany;
+import com.github.laxika.magicalvibes.cards.i.Incinerate;
+import com.github.laxika.magicalvibes.cards.k.KopalaWardenOfWaves;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.cards.s.SpikefieldCave;
@@ -29,7 +32,6 @@ import com.github.laxika.magicalvibes.model.effect.MustBlockEachCombatEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
-import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
 import com.github.laxika.magicalvibes.testutil.TestCards;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -3381,15 +3383,19 @@ class EasyAiDecisionEngineTest {
         @Test
         @DisplayName("Easy AI doesn't choose a hand-exile alternate cost its targets' tax leaves unpayable")
         void skipsAlternateCostItsTargetingTaxMakesUnpayable() {
+            giveAiPriorityLocal();
+            testHarness.addToBattlefield(human, new KopalaWardenOfWaves());
             Pyrokinesis pyrokinesis = new Pyrokinesis();
-            testHarness.setHand(aiTestPlayer, List.of(pyrokinesis, new LightningBolt()));
+            testHarness.setHand(aiTestPlayer, List.of(pyrokinesis, new Incinerate()));
 
-            assertThat(easyAi.shouldUseAlternateHandCast(testGd, pyrokinesis, null, 0)).isTrue();
-            assertThat(easyAi.shouldUseAlternateHandCast(testGd, pyrokinesis, null, 2)).isFalse();
+            assertThat(easyAi.isSpellCastable(testGd, pyrokinesis, new ManaPool())).isTrue();
+            assertThat(easyAi.buildSpellCastingPlan(testGd, 0, null, false)).isNull();
 
-            testHarness.addMana(aiTestPlayer, ManaColor.COLORLESS, 2);
+            testHarness.addToBattlefield(aiTestPlayer, new Island());
+            testHarness.addToBattlefield(aiTestPlayer, new Island());
 
-            assertThat(easyAi.shouldUseAlternateHandCast(testGd, pyrokinesis, null, 2)).isTrue();
+            assertThat(easyAi.buildSpellCastingPlan(testGd, 0, null, false).alternativeCostId())
+                    .isEqualTo(HandAlternativeCost.PRINTED_ID);
         }
 
         @Test

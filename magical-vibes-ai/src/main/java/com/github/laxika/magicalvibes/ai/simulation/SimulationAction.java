@@ -15,14 +15,16 @@ import java.util.UUID;
 public sealed interface SimulationAction {
 
     /**
-     * Begins casting a spell, naming only the card and the zone it is cast from: {@code handIndex} indexes the acting
-     * player's own hand, unless {@code commandCardId} names a commander cast from the command zone or
-     * {@code handOwnerId} names the other player whose hand the card is cast from (Sen Triplets). Every choice of the
-     * cast is then asked by the engine's cast session, step by step (CR 601.2b-601.2h), and answered by
-     * {@link AnswerCastStep} or by the simulator's policy.
+     * Begins casting a spell, naming only the card, the zone it is cast from and the cost it pays: {@code handIndex}
+     * indexes the acting player's own hand, unless {@code commandCardId} names a commander cast from the command zone
+     * or {@code handOwnerId} names the other player whose hand the card is cast from (Sen Triplets);
+     * {@code alternativeCostId} is {@code null} for the mana cost. Every other choice of the cast is then asked by the
+     * engine's cast session, step by step (CR 601.2b-601.2h), and answered by {@link AnswerCastStep} or by the
+     * simulator's policy.
      */
-    record BeginCast(int handIndex, UUID commandCardId, UUID handOwnerId) implements SimulationAction {
-        public BeginCast(int handIndex) { this(handIndex, null, null); }
+    record BeginCast(int handIndex, UUID commandCardId, UUID handOwnerId, String alternativeCostId)
+            implements SimulationAction {
+        public BeginCast(int handIndex) { this(handIndex, null, null, null); }
     }
 
     /**

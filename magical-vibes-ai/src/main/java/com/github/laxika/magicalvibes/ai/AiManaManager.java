@@ -602,18 +602,6 @@ public class AiManaManager {
         return -1;
     }
 
-    void tapCreaturesForCost(GameData gameData, UUID aiPlayerId, String manaCostStr, int costModifier, ManaTapAction action,
-                             ManaPaidFor paidFor) {
-        tapCreaturesForCostExcluding(gameData, aiPlayerId, manaCostStr, costModifier, action, Set.of(), paidFor);
-    }
-
-    void tapCreaturesForCostExcluding(GameData gameData, UUID aiPlayerId, String manaCostStr,
-                                      int costModifier, ManaTapAction action,
-                                      Set<UUID> excludedPermanentIds, ManaPaidFor paidFor) {
-        tapCreaturesForCostExcluding(gameData, aiPlayerId, new ManaCost(manaCostStr),
-                costModifier, action, excludedPermanentIds, paidFor);
-    }
-
     void tapCreaturesForCostExcluding(GameData gameData, UUID aiPlayerId, ManaCost cost,
                                       int costModifier, ManaTapAction action,
                                       Set<UUID> excludedPermanentIds, ManaPaidFor paidFor) {
@@ -658,19 +646,6 @@ public class AiManaManager {
                 return;
             }
         }
-    }
-
-    void tapLandsForXSpell(GameData gameData, UUID aiPlayerId, Card card, int xValue, int costModifier, ManaTapAction action,
-                           ManaPaidFor paidFor) {
-        tapLandsForXSpellExcluding(gameData, aiPlayerId, card, gameData.manaCostOf(card), xValue,
-                costModifier, action, Set.of(), paidFor);
-    }
-
-    void tapLandsForXSpellExcluding(GameData gameData, UUID aiPlayerId, Card card,
-                                    String manaCostString, int xValue, int costModifier,
-                                    ManaTapAction action, Set<UUID> excludedPermanentIds, ManaPaidFor paidFor) {
-        tapLandsForXSpellExcluding(gameData, aiPlayerId, card, new ManaCost(manaCostString),
-                xValue, costModifier, action, excludedPermanentIds, paidFor);
     }
 
     /**
@@ -1286,29 +1261,11 @@ public class AiManaManager {
         return false;
     }
 
-    /** The largest X {@code playerId} can pay from {@code pool} to cast {@code card}, on top of {@code costModifier}. */
-    public int calculateMaxAffordableX(GameData gameData, UUID playerId, Card card, ManaPool pool, int costModifier) {
-        return calculateMaxAffordableX(gameData, playerId, card, gameData.manaCostOf(card), pool,
-                contextFor(gameData, playerId, pool, new ManaPaidFor.Spell(card)), costModifier);
-    }
-
-    /**
-     * The largest X {@code pool} pays for {@code cost}, an {X} spell's cost, on top of {@code costModifier}, in the
-     * payment {@code context}, leaving mana for the Phyrexian symbols the AI doesn't pay with life
-     * ({@link #withinSpareLife}).
-     */
-    int calculateMaxAffordableX(GameData gameData, UUID playerId, Card card, ManaCost cost, ManaPool pool,
-                                ManaSpendContext context, int costModifier) {
-        return withinSpareLife(gameData, playerId, cost).stream()
-                .mapToInt(payable -> calculateMaxAffordableX(card, payable, pool, context, costModifier))
-                .max().orElse(0);
-    }
-
     /**
      * The costs {@code cost} comes to with as much of its Phyrexian mana paid with life as the AI is willing to: never
      * its last life ({@link AiCastPayment#phyrexianLifeSymbols}), which the engine lets it pay (CR 119.4).
      */
-    List<ManaCost> withinSpareLife(GameData gameData, UUID playerId, ManaCost cost) {
+    public List<ManaCost> withinSpareLife(GameData gameData, UUID playerId, ManaCost cost) {
         if (!cost.hasPhyrexianMana()) {
             return List.of(cost);
         }
@@ -1316,27 +1273,12 @@ public class AiManaManager {
                 ? gameData.getLife(playerId) - 1 : 0);
     }
 
-    /** The largest X {@code pool} pays for {@code cost}, its Phyrexian symbols left out. */
-    private static int calculateMaxAffordableX(Card card, ManaCost cost, ManaPool pool, ManaSpendContext context,
-                                       int costModifier) {
-        if (card.getXColorRestrictions() != null) {
-            return cost.calculateMaxX(pool, context, card.getXColorRestrictions(), costModifier);
-        }
-        return cost.calculateMaxX(pool, context, costModifier);
-    }
-
-    int calculateSmartX(GameData gameData, Card card, UUID targetId, ManaPool virtualPool, int costModifier) {
-        return calculateSmartX(gameData, gameData.activePlayerId, card, targetId, virtualPool, costModifier);
-    }
-
-    int calculateSmartX(GameData gameData, UUID castingPlayerId, Card card, UUID targetId,
-            ManaPool virtualPool, int costModifier) {
-        int maxX = calculateMaxAffordableX(gameData, castingPlayerId, card, virtualPool, costModifier);
-        maxX = clampByXValueCap(gameData, castingPlayerId, card, maxX);
-        if (maxX <= 0) {
-            return 0;
-        }
-
+    /**
+     * The X of at most {@code maxX}, the most its caster can pay for, worth announcing for {@code card} at
+     * {@code targetId}: the mana value of the graveyard card it must equal, 0 when that is out of reach, a creature
+     * target's toughness, else all of it.
+     */
+    int calculateSmartX(GameData gameData, Card card, UUID targetId, int maxX) {
         // For requiresManaValueEqualsX spells (e.g. Postmortem Lunge), X must match the
         // graveyard target's mana value — pick X = target's mana value if affordable.
         if (targetId != null) {
@@ -1361,16 +1303,6 @@ public class AiManaManager {
         }
 
         return maxX;
-    }
-
-    /** Applies a card's cast-time X ceiling ("X can't be greater than …") to AI X selection. */
-    public int clampByXValueCap(GameData gameData, UUID playerId, Card card, int maxX) {
-        if (card.getXValueCap() == null || maxX <= 0 || playerId == null) {
-            return maxX;
-        }
-        int cap = amountEvaluationService.evaluate(gameData, card.getXValueCap(),
-                AmountContext.forCasting(playerId, maxX, card));
-        return Math.min(maxX, cap);
     }
 
     /**

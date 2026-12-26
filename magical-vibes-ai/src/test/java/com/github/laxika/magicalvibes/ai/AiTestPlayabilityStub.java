@@ -14,6 +14,8 @@ import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -27,6 +29,7 @@ import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastOption;
+import com.github.laxika.magicalvibes.service.cast.CastCandidate;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
@@ -34,6 +37,7 @@ import com.github.laxika.magicalvibes.service.spell.CastCosts;
 import org.mockito.Mockito;
 
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.UUID;
 import java.util.function.Supplier;
 
@@ -49,7 +53,8 @@ import static org.mockito.ArgumentMatchers.anyInt;
  *       {@code isCardPlayable} answer ({@link #installLegalHandCasts}).</li>
  *   <li>{@link GameActionAvailabilityService#isCardPlayable} — plain affordability against the passed pool
  *       plus the test's stubbed cast-cost modifier, and the creature-mana requirement; and
- *       {@link GameActionAvailabilityService#isCardPlayableFrom}, the same answer for a named zone.</li>
+ *       {@link GameActionAvailabilityService#isCastableAsItself}, the same answer: these suites stage no other
+ *       face.</li>
  *   <li>{@link CastingCostService#canPayAdditionalSpellCosts} — non-mana additional-cost
  *       satisfiability (sacrifice / graveyard-exile) computed from the board, mirroring the real
  *       engine query so tests that stage an unpayable sacrifice cost still see the AI decline.</li>
@@ -58,6 +63,8 @@ import static org.mockito.ArgumentMatchers.anyInt;
  *   <li>{@link CastingCostService#costCandidates} — for each of those parts that takes permanents, the caster's
  *       permanents of the kind its cost consumes; for a discard, the caster's other hand cards; for a graveyard
  *       exile, their graveyard cards of its type ({@link #costCandidates}).</li>
+ *   <li>{@link CastingCostService#castPayable} and {@link CastingCostService#greatestX} — the card's mana cost with X,
+ *       the test's cost modifiers and its X costs' cards against the passed pool; no alternative cost.</li>
  * </ul>
  */
 final class AiTestPlayabilityStub {
@@ -135,22 +142,68 @@ final class AiTestPlayabilityStub {
                     }
                     return !card.isRequiresCreatureMana() || cost.canPayCreatureOnly(pool, ManaSpendContext.NONE, modifier);
                 });
-        // These suites stage no other face, so the front face is castable when the card is playable.
-        Mockito.lenient().when(actionAvailabilityService.isFrontFaceCastable(
-                        any(GameData.class), any(UUID.class), any(Card.class), any(ManaPool.class), anyInt()))
-                .thenAnswer(inv -> actionAvailabilityService.isCardPlayable(inv.getArgument(0), inv.getArgument(1),
-                        inv.getArgument(2), inv.getArgument(3), inv.getArgument(4)));
+        Mockito.lenient().when(castingCostService.castPayable(any(GameData.class), any(UUID.class), any(Card.class),
+                        any(Zone.class), any(CastRequest.class), any(), any(ManaPool.class)))
+                .thenAnswer(inv -> inv.getArgument(5) == null && payable(castingCostService, inv.getArgument(0),
+                        inv.getArgument(1), inv.getArgument(2), inv.getArgument(4), null, inv.getArgument(6)));
+        Mockito.lenient().when(castingCostService.greatestX(any(GameData.class), any(UUID.class), any(Card.class),
+                        any(Zone.class), any(CastRequest.class), any()))
+                .thenAnswer(inv -> greatestX(castingCostService, inv.getArgument(0), inv.getArgument(1),
+                        inv.getArgument(2), inv.getArgument(4), inv.getArgument(5)));
         // The same answer for a card judged from a named hand or the command zone.
-        Mockito.lenient().when(actionAvailabilityService.isFrontFaceCastableFrom(any(GameData.class), any(UUID.class),
-                        any(Card.class), any(com.github.laxika.magicalvibes.model.Zone.class), any(UUID.class),
-                        any(ManaPool.class), anyInt()))
-                .thenAnswer(inv -> actionAvailabilityService.isCardPlayable(inv.getArgument(0), inv.getArgument(1),
-                        inv.getArgument(2), inv.getArgument(5), inv.getArgument(6)));
-        Mockito.lenient().when(actionAvailabilityService.isCardPlayableFrom(any(GameData.class), any(UUID.class),
-                        any(Card.class), any(com.github.laxika.magicalvibes.model.Zone.class), any(UUID.class),
-                        any(ManaPool.class), anyInt()))
-                .thenAnswer(inv -> actionAvailabilityService.isCardPlayable(inv.getArgument(0), inv.getArgument(1),
-                        inv.getArgument(2), inv.getArgument(5), inv.getArgument(6)));
+        Mockito.lenient().when(actionAvailabilityService.isCastableAsItself(any(GameData.class),
+                        any(CastCandidate.class), any(ManaPool.class), anyInt()))
+                .thenAnswer(inv -> {
+                    CastCandidate candidate = inv.getArgument(1);
+                    return actionAvailabilityService.isCardPlayable(inv.getArgument(0), candidate.playerId(),
+                            candidate.face(), inv.getArgument(2), inv.getArgument(3));
+                });
+    }
+
+    /**
+     * Whether {@code pool} pays {@code card}'s mana cost for {@code request}, with X {@code x} unless that is
+     * {@code null}, the suite's cost modifier and its targets' tax.
+     */
+    private static boolean payable(CastingCostService castingCostService, GameData gameData, UUID playerId, Card card,
+                                   CastRequest request, Integer x, ManaPool pool) {
+        ManaCost cost = castingCostService.applyColoredManaCostReductions(gameData, playerId, card,
+                new ManaCost(card.getManaCost()));
+        boolean modal = card.getCastingCostsAndSpellEffects().stream().anyMatch(ChooseOneEffect.class::isInstance);
+        int announced = x != null ? x : !modal ? request.xValue()
+                : request.modalXValue() == null ? 0 : request.modalXValue();
+        int modifier = castingCostService.getCastCostModifier(gameData, playerId, card)
+                + castingCostService.getTargetingSpellCostModifier(gameData, playerId, card, request.targetId(),
+                request.targetIds());
+        return cost.canPay(pool, ManaSpendContext.NONE, cost.hasX() ? announced : 0, modifier)
+                && (!card.isRequiresCreatureMana() || cost.canPayCreatureOnly(pool, ManaSpendContext.NONE, modifier));
+    }
+
+    /** The greatest X {@code pool} pays for and the graveyard or hand cards of {@code card}'s X cost allow. */
+    private static OptionalInt greatestX(CastingCostService castingCostService, GameData gameData, UUID playerId,
+                                         Card card, CastRequest request, ManaPool pool) {
+        int most = Integer.MAX_VALUE;
+        boolean costX = false;
+        for (CardEffect cost : card.getCastingCosts()) {
+            if (cost instanceof DiscardXCardsCost) {
+                costX = true;
+                most = Math.min(most, gameData.playerHands.getOrDefault(playerId, List.of()).size() - 1);
+            } else if (cost instanceof ExileCardsFromGraveyardCost exile && exile.xForm()) {
+                costX = true;
+                most = (int) Math.min(most, gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
+                        .filter(c -> exile.requiredType() == null || c.hasType(exile.requiredType())).count());
+            }
+        }
+        if (!new ManaCost(card.getManaCost()).hasX()) {
+            return costX ? OptionalInt.of(most) : OptionalInt.empty();
+        }
+        if (pool == null) {
+            return OptionalInt.of(most);
+        }
+        int x = Math.min(most, pool.getTotal());
+        while (x >= 0 && !payable(castingCostService, gameData, playerId, card, request, x, pool)) {
+            x--;
+        }
+        return OptionalInt.of(x);
     }
 
     /**

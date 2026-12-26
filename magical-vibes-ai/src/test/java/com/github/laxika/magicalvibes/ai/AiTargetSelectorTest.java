@@ -50,7 +50,6 @@ import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.g.GoblinBarrage;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
-import com.github.laxika.magicalvibes.cards.g.GroundSeal;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.k.KarnsTemporalSundering;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
@@ -83,7 +82,6 @@ import com.github.laxika.magicalvibes.cards.s.SplendidAgony;
 import com.github.laxika.magicalvibes.cards.s.Stun;
 import com.github.laxika.magicalvibes.cards.s.SynchronizedStrike;
 import com.github.laxika.magicalvibes.cards.w.WildGrowth;
-import com.github.laxika.magicalvibes.cards.w.WinterBlast;
 import com.github.laxika.magicalvibes.cards.w.WizardsLightning;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -113,7 +111,6 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardFromOpponentGraveyardOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.RegenerateEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.SkipNextUntapEffect;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
@@ -369,18 +366,6 @@ class AiTargetSelectorTest {
         UUID target = targetSelector.chooseTarget(gd, damageSpell, aiPlayer.getId());
 
         assertThat(target).isEqualTo(ownElves.getId());
-    }
-
-    @Test
-    @DisplayName("Non-kicked Goblin Barrage targets only creatures")
-    void nonKickedGoblinBarrageExcludesKickerPlayerTarget() {
-        Permanent opponentCreature = harness.addToBattlefieldAndReturn(human, new GrizzlyBears());
-
-        List<UUID> targets = targetSelector.findLegalSingleSpellTargets(
-                gd, new GoblinBarrage(), aiPlayer.getId());
-
-        assertThat(targets).containsExactly(opponentCreature.getId());
-        assertThat(targets).doesNotContain(aiPlayer.getId(), human.getId());
     }
 
     // ===== chooseTarget: bounce removal =====
@@ -962,26 +947,6 @@ class AiTargetSelectorTest {
                 gd, new NurglesConscription(), aiPlayer.getId());
 
         assertThat(results).isEmpty();
-    }
-
-    @Test
-    @DisplayName("findValidGraveyardReturnTargets returns no cards while Ground Seal is on the battlefield")
-    void findValidGraveyardReturnTargets_emptyWhenGraveyardsCannotBeTargeted() {
-        harness.addToBattlefield(human, new GroundSeal());
-        Card firstCreature = makeGraveyardCard("First creature", CardType.CREATURE);
-        Card secondCreature = makeGraveyardCard("Second creature", CardType.CREATURE);
-        harness.setGraveyard(aiPlayer, List.of(firstCreature, secondCreature));
-
-        Card spell = new Card();
-        spell.setName("Return spell");
-        spell.setType(CardType.SORCERY);
-        ReturnTargetCardsFromGraveyardToHandEffect effect =
-                ReturnTargetCardsFromGraveyardToHandEffect.exactly(
-                        new CardTypePredicate(CardType.CREATURE), 2);
-        spell.addSpellEffect(effect);
-
-        assertThat(targetSelector.findValidGraveyardReturnTargets(
-                gd, spell, aiPlayer.getId(), effect)).isEmpty();
     }
 
     // =====================================================================
@@ -1663,40 +1628,6 @@ class AiTargetSelectorTest {
             assertThat(damageAssignments).containsExactlyEntriesOf(Map.of(human.getId(), 5));
             assertThat(otherTargets.targetId()).isEqualTo(human.getId());
             assertThat(otherTargets.targetIds()).isEmpty();
-        }
-
-        @Test
-        @DisplayName("A permanent-only spell whose untap scope allows players still rejects a player target")
-        void multiTargetUntapScopeDoesNotMakePlayersTargetable() {
-            harness.addToBattlefield(aiPlayer, new GrizzlyBears());
-            SynchronizedStrike card = new SynchronizedStrike();
-
-            // The no-op PLAYER_OR_PERMANENT spec on the untap scope puts PLAYER in the allowed set…
-            assertThat(targetSelector.computeBaseAllowedTargets(card)).contains(TargetType.PLAYER);
-            // …but neither player is a target the engine would accept for this cast.
-            assertThat(targetSelector.isValidPlayerTarget(gd, card, aiPlayer.getId(), aiPlayer.getId())).isFalse();
-            assertThat(targetSelector.isValidPlayerTarget(gd, card, human.getId(), aiPlayer.getId())).isFalse();
-        }
-
-        @Test
-        @DisplayName("Winter Blast legal targets exclude players")
-        void winterBlastLegalTargetsExcludePlayers() {
-            Permanent creature = harness.addToBattlefieldAndReturn(human, new GrizzlyBears());
-
-            List<UUID> targets = targetSelector.findLegalSingleSpellTargets(
-                    gd, new WinterBlast(), aiPlayer.getId());
-
-            assertThat(targets).containsExactly(creature.getId());
-            assertThat(targets).doesNotContain(aiPlayer.getId(), human.getId());
-        }
-
-        @Test
-        @DisplayName("A genuine any-target spell still accepts both players")
-        void anyTargetSpellAcceptsPlayers() {
-            WizardsLightning card = new WizardsLightning();
-
-            assertThat(targetSelector.isValidPlayerTarget(gd, card, human.getId(), aiPlayer.getId())).isTrue();
-            assertThat(targetSelector.isValidPlayerTarget(gd, card, aiPlayer.getId(), aiPlayer.getId())).isTrue();
         }
 
         @Test

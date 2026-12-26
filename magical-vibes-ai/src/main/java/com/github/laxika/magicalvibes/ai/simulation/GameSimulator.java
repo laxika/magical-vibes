@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.ai.simulation;
 
 import com.github.laxika.magicalvibes.ai.cost.AiCostPlanner;
+import com.github.laxika.magicalvibes.ai.cost.CastCostChoice;
 import com.github.laxika.magicalvibes.ai.cost.CostValuation;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -43,6 +44,7 @@ import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.networking.message.BeginCastRequest;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
+import com.github.laxika.magicalvibes.service.cast.CastCandidate;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
@@ -145,6 +147,7 @@ public class GameSimulator {
     private final ValidTargetService validTargetService;
     private final PlayCardRequestDispatchService castDispatch;
     private final CastStepPolicy castStepPolicy;
+    private final CastCostChoice castCosts;
 
     GameSimulator(GameService gameService,
                   GameQueryService gameQueryService,
@@ -177,11 +180,13 @@ public class GameSimulator {
         this.combatBlockService = combatBlockService;
         this.castingPermissionService = castingPermissionService;
         this.castDispatch = new PlayCardRequestDispatchService(gameService);
+        AiCostPlanner costPlanner = new AiCostPlanner(gameQueryService, castingCostService, manaManager,
+                CostValuation.byValue(spellEvaluator));
+        this.castCosts = new CastCostChoice(gameQueryService, actionAvailabilityService, castingCostService,
+                costPlanner, false);
         this.castStepPolicy = new CastStepPolicy(gameService, gameQueryService,
                 new AiCastPayment(manaManager, gameQueryService, castingCostService),
-                polarityClassifier, sizeGatedRemovalPump,
-                new AiCostPlanner(gameQueryService, castingCostService, manaManager,
-                        CostValuation.byValue(spellEvaluator)));
+                polarityClassifier, sizeGatedRemovalPump, costPlanner);
     }
 
 
@@ -585,26 +590,16 @@ public class GameSimulator {
             if (card.hasType(CardType.INSTANT)) continue;
             // Policy: costless alternate-cast cards stay out of the search's scope.
             if (gd.baseManaCostOf(card) == null) continue;
-            boolean hasX = gd.manaCostOf(card).hasX();
-            // Legality/affordability is the engine's call: isCastableFrom covers mana
-            // (every cost modifier / alternative-cost route, requiresCreatureMana),
-            // timing, spell limits, target availability, ExileN and legendary-sorcery
-            // rules. X>=1 stays AI policy — passed as the extra generic requirement,
-            // mirroring AiDecisionEngine.canAffordSpell.
-            int minXPolicy = hasX ? 1 : 0;
             if (commanderId != null && !commanderId.equals(card.getId())) continue;
-            if (!AiUtils.isCastableFrom(actionAvailabilityService, gd, playerId, card, zone, zoneOwnerId,
-                    virtualPool, minXPolicy)) {
-                continue;
-            }
-            // Non-mana additional costs (sacrifice / graveyard-exile) must be payable.
-            if (!castingCostService.canPayAdditionalSpellCosts(gd, playerId, card, virtualPool, zone)) {
-                continue;
-            }
+            // The same castability, and the same cost named, as the live AI's.
+            Optional<CastCostChoice.PaidCost> cost = castCosts.beforeChoices(gd,
+                    new CastCandidate(playerId, card, zone, zoneOwnerId), virtualPool, 0);
+            if (cost.isEmpty()) continue;
             if (isDeadCast(gd, playerId, card)) {
                 continue;
             }
-            castable.add(new SimulationAction.BeginCast(i, commanderId, handOwnerId));
+            castable.add(new SimulationAction.BeginCast(i, commanderId, handOwnerId,
+                    cost.get().alternativeCostId()));
         }
         return castable;
     }
@@ -919,10 +914,10 @@ public class GameSimulator {
         }
     }
 
-    /** The request that begins {@code cast}: the card, the zone it is cast from and nothing else (CR 601.2a). */
+    /** The request that begins {@code cast}: the card, the zone it is cast from and the cost it names (CR 601.2a, 601.2b). */
     private static BeginCastRequest beginCastRequest(SimulationAction.BeginCast cast) {
         return new BeginCastRequest(cast.handIndex(), cast.handOwnerId(), null, null, null, null,
-                cast.commandCardId(), null, null, null, null, null, null, null);
+                cast.commandCardId(), cast.alternativeCostId(), null, null, null, null, null, null);
     }
 
     /**

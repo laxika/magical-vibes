@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.model.CardNames;
+import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.rules.BlockHistory;
 import com.github.laxika.magicalvibes.model.rules.CombatHistory;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -52,7 +53,6 @@ import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.PutCardFromOpponentGraveyardOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
 import com.github.laxika.magicalvibes.model.TargetType;
@@ -161,16 +161,6 @@ class AiTargetSelector {
      */
     ValidTargetService validTargetService() {
         return validTargetService;
-    }
-
-    List<UUID> findLegalSingleSpellTargets(GameData gameData, Card card, UUID controllerId) {
-        ValidTargetsResponse response = validTargetService.computeValidTargetsForSpell(
-                gameData, card, controllerId, List.of(), null, false);
-        List<UUID> targets = new ArrayList<>();
-        targets.addAll(response.validPermanentIds());
-        targets.addAll(response.validPlayerIds());
-        targets.addAll(response.validGraveyardCardIds());
-        return targets;
     }
 
     /**
@@ -661,6 +651,19 @@ class AiTargetSelector {
             return chooseTarget(gameData, card, aiPlayerId) != null;
         }
         return true;
+    }
+
+    /**
+     * Whether a spell with X returning "up to" a number of target cards from its caster's graveyard to the battlefield
+     * finds one with this X, as the AI doesn't cast it for nothing. True for any other spell.
+     */
+    boolean findsCardsToReturn(GameData gameData, Card card, UUID aiPlayerId, int xValue) {
+        return card.getSpellEffects().stream()
+                .filter(ReturnTargetCardsFromGraveyardToBattlefieldEffect.class::isInstance)
+                .map(ReturnTargetCardsFromGraveyardToBattlefieldEffect.class::cast)
+                .allMatch(returned -> gameQueryService.targetableGraveyardCards(gameData, aiPlayerId, aiPlayerId)
+                        .stream().anyMatch(candidate -> predicateEvaluationService.matchesCardPredicate(candidate,
+                                returned.filter(), card.getId(), gameData, aiPlayerId, null, null, xValue)));
     }
 
     /**
@@ -1391,20 +1394,6 @@ class AiTargetSelector {
                 && !gameQueryService.effectiveCreatureSubtypes(gameData, target).isEmpty();
     }
 
-    /**
-     * Player-side counterpart of {@link #isValidPermanentTarget}: true when {@code card} could be
-     * cast targeting {@code playerTargetId}, judged by the very check the cast path runs
-     * ({@code TargetLegalityService.checkSpellTargeting}) — hexproof/shroud, protection, player
-     * predicates and the {@code @ValidatesTarget} validators.
-     *
-     * <p>An allowed-target set that merely <em>includes</em> players is not enough to offer one: a
-     * live multi-target scope declares the no-op {@code PLAYER_OR_PERMANENT} spec (Synchronized
-     * Strike's untap), so its permanent-only spell looks player-targetable until this check runs.
-     */
-    boolean isValidPlayerTarget(GameData gameData, Card card, UUID playerTargetId, UUID aiPlayerId) {
-        return targetLegalityService.checkSpellTargeting(gameData, card, playerTargetId, null, aiPlayerId).isEmpty();
-    }
-
     boolean isValidModalTarget(GameData gameData, Card card, List<CardEffect> modeEffects,
                                UUID targetId, UUID aiPlayerId) {
         return targetLegalityService.checkSpellTargeting(
@@ -1578,31 +1567,6 @@ class AiTargetSelector {
             }
         }
         return List.of();
-    }
-
-    /**
-     * Returns the controller's graveyard cards that can participate in a
-     * {@link ReturnTargetCardsFromGraveyardToHandEffect} choice. These effects use the engine's
-     * special cast-time graveyard choice flow and therefore do not expose an ordinary graveyard
-     * {@code TargetSpec}.
-     */
-    List<Card> findValidGraveyardReturnTargets(GameData gameData, Card card, UUID aiPlayerId,
-                                               ReturnTargetCardsFromGraveyardToHandEffect effect) {
-        if (!gameQueryService.canGraveyardCardsBeTargeted(gameData)) {
-            return List.of();
-        }
-        List<Card> candidates = gameData.playerGraveyards.getOrDefault(aiPlayerId, List.of()).stream()
-                .filter(candidate -> predicateEvaluationService.matchesCardPredicate(
-                        candidate, effect.filter(), card.getId(), gameData))
-                .toList();
-        if (!effect.requireSharedCreatureType()) {
-            return candidates;
-        }
-        return candidates.stream()
-                .filter(candidate -> candidates.stream().anyMatch(other ->
-                        !candidate.getId().equals(other.getId())
-                                && gameQueryService.shareCreatureType(gameData, candidate, other)))
-                .toList();
     }
 
     private List<Card> getGraveyardCandidates(GameData gameData, GraveyardSearchScope scope,

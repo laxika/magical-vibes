@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.HandCastCardCharacteristicsService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.service.spell.CastCosts;
 import com.github.laxika.magicalvibes.service.spell.SplitCards;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
@@ -272,18 +273,6 @@ public class CastLegality {
     }
 
     /**
-     * Whether {@code candidate}'s card could be cast as its front face now from its zone, judged as
-     * {@link #cardAvailable} judges it: a card only its Adventure, Omen, prototype or modal double-faced back face
-     * could be cast or played with isn't.
-     */
-    public boolean frontFaceCastable(GameData gameData, CastCandidate candidate, ManaPool pool,
-                                     int additionalGenericCost) {
-        return waysFromItsZone(gameData, candidate,
-                isInItsHand(gameData, candidate), pool, 0, additionalGenericCost,
-                buildSpellPlayabilityContext(gameData, candidate.playerId())).get(CastOption.Face.FRONT) == Way.CAST;
-    }
-
-    /**
      * Whether {@code candidate}'s card exactly as given could be cast or played some way now: any of its faces, but
      * not the characteristics a static effect would have it cast with, nor the "discard a card" additional cost. The
      * cast asks it to choose between a card's printed characteristics and those it is cast "as though" it had.
@@ -294,24 +283,63 @@ public class CastLegality {
                 additionalGenericCost, buildSpellPlayabilityContext(gameData, candidate.playerId())).isEmpty();
     }
 
+    /**
+     * Whether a cast of {@code card} that names no face is cast as its {@code face}: the front face, or the back face
+     * of a modal double-faced card whose spell chooses it by a mode ({@link CastAnnouncer#selectsFace}). An Adventure,
+     * an Omen, a prototype, a face-down cast and any other back face have to be named.
+     */
+    public static boolean isCastAsItself(Card card, CastOption.Face face) {
+        return face == CastOption.Face.FRONT || face == CastOption.Face.BACK && CastAnnouncer.selectsFace(card);
+    }
+
+    /**
+     * {@link #cardAvailable} for a cast of {@code candidate}'s card that names no face ({@link #isCastAsItself}),
+     * whatever cost it pays. A back face chosen by a mode may be a land, which that cast plays.
+     */
+    public boolean castableAsItself(GameData gameData, CastCandidate candidate, ManaPool pool,
+                                    int additionalGenericCost) {
+        return castableAsItself(gameData, candidate, pool, additionalGenericCost, true);
+    }
+
+    /** {@link #castableAsItself} by a cast that names no alternative cost either (CR 601.2b, 118.9a). */
+    public boolean castableNamingNoCost(GameData gameData, CastCandidate candidate, ManaPool pool,
+                                        int additionalGenericCost) {
+        return castableAsItself(gameData, candidate, pool, additionalGenericCost, false);
+    }
+
+    private boolean castableAsItself(GameData gameData, CastCandidate candidate, ManaPool pool,
+                                     int additionalGenericCost, boolean namedCosts) {
+        return waysFromItsZone(gameData, candidate, isInItsHand(gameData, candidate), pool, 0, additionalGenericCost,
+                buildSpellPlayabilityContext(gameData, candidate.playerId(), namedCosts)).keySet().stream()
+                .anyMatch(face -> isCastAsItself(candidate.face(), face));
+    }
+
     /** How a face may be used now: not at all, cast as a spell, or played as a land. */
     private enum Way { NONE, CAST, PLAY_LAND }
 
-    /** Per-player values shared by every card's availability check; computed once per scan. */
+    /**
+     * Per-player values shared by every card's availability check; computed once per scan. {@code namedCosts}: whether
+     * the alternative costs a cast has to announce count as ways of paying.
+     */
     private record SpellPlayabilityContext(boolean isActivePlayer, boolean isMainPhase, boolean stackEmpty,
                                            Set<String> forbiddenCardNames,
                                            CastingCostService.CostModifierSnapshot costSnapshot,
-                                           List<Permanent> battlefield) {
+                                           List<Permanent> battlefield, boolean namedCosts) {
     }
 
     private SpellPlayabilityContext buildSpellPlayabilityContext(GameData gameData, UUID playerId) {
+        return buildSpellPlayabilityContext(gameData, playerId, true);
+    }
+
+    private SpellPlayabilityContext buildSpellPlayabilityContext(GameData gameData, UUID playerId,
+                                                                 boolean namedCosts) {
         if (gameData.wordOfCommandCastingCard && playerId.equals(gameData.wordOfCommandControlledPlayerId)) {
             // The chosen card is played during Word of Command's resolution, ignoring timing (CR 608.2g).
             return new SpellPlayabilityContext(
                     true, true, true,
                     castingPermissionService.getForbiddenCardNames(gameData, playerId),
                     castingCostService.buildCostModifierSnapshot(gameData, playerId),
-                    gameData.playerBattlefields.get(playerId));
+                    gameData.playerBattlefields.get(playerId), namedCosts);
         }
         return new SpellPlayabilityContext(
                 playerId.equals(gameData.activePlayerId),
@@ -319,7 +347,7 @@ public class CastLegality {
                 gameData.stack.isEmpty(),
                 castingPermissionService.getForbiddenCardNames(gameData, playerId),
                 castingCostService.buildCostModifierSnapshot(gameData, playerId),
-                gameData.playerBattlefields.get(playerId));
+                gameData.playerBattlefields.get(playerId), namedCosts);
     }
 
     /** Whether {@code candidate}'s card is in the hand it is cast from. */
@@ -448,13 +476,13 @@ public class CastLegality {
                     ? Way.CAST : Way.NONE;
         }
         return castableAsSpell(gameData, candidate, pool, extraConvokeMana, additionalGenericCost, ctx)
-                && targetsAvailable(gameData, candidate, pool, additionalGenericCost)
-                && additionalCostsPayable(gameData, candidate, pool, extraConvokeMana == 0)
+                && targetsAvailable(gameData, candidate, pool, additionalGenericCost, ctx.namedCosts())
+                && additionalCostsPayable(gameData, candidate, pool, extraConvokeMana == 0, ctx.namedCosts())
                 ? Way.CAST : Way.NONE;
     }
 
     private boolean targetsAvailable(GameData gameData, CastCandidate candidate, ManaPool pool,
-                                     int additionalGenericCost) {
+                                     int additionalGenericCost, boolean namedCosts) {
         UUID playerId = candidate.playerId();
         Card card = candidate.face();
         ManaSpendContext spendContext = spellContext(gameData, playerId, pool, card, candidate.zone());
@@ -488,19 +516,14 @@ public class CastLegality {
                         || validTargetService.hasValidTargetsForSpell(
                         gameData, card, playerId, maxXValue, true);
             }
-            if (!hasValidTarget && !alternativeCostHasTarget(gameData, candidate, pool, maxXValue)) {
+            if (!hasValidTarget
+                    && !(namedCosts && alternativeCostHasTarget(gameData, candidate, pool, maxXValue))) {
                 return false;
             }
         }
 
         // MTG rule 601.2c: "two target creature cards in your graveyard" can't be cast without two there to target.
-        CardSubject.TargetGraveyardCards graveyardTargets = EffectResolution.targetGraveyardCards(targetingSpellEffects);
-        if (graveyardTargets != null && graveyardTargets.minTargets() > 0
-                && !validTargetService.hasRequiredGraveyardCardTargets(gameData, card, targetingSpellEffects, playerId)) {
-            return false;
-        }
-
-        return true;
+        return validTargetService.hasRequiredGraveyardCardTargets(gameData, card, targetingSpellEffects, playerId);
     }
 
     /**
@@ -525,7 +548,7 @@ public class CastLegality {
      * pay mana for instead ("[A] or pay {N}"), can be paid (CR 601.2b).
      */
     private boolean additionalCostsPayable(GameData gameData, CastCandidate candidate, ManaPool pool,
-                                           boolean manaCostFromPool) {
+                                           boolean manaCostFromPool, boolean namedCosts) {
         UUID playerId = candidate.playerId();
         Card card = candidate.face();
         // MTG rule 601.2b: can't cast if additional cost requiring N graveyard cards can't be paid
@@ -548,17 +571,17 @@ public class CastLegality {
         }
 
         return card.getCastingCosts().stream().allMatch(cost ->
-                payableWithMana(gameData, candidate, cost, pool, manaCostFromPool));
+                payableWithMana(gameData, candidate, cost, pool, manaCostFromPool, namedCosts));
     }
 
     /**
      * Whether {@code cost}, when mana may pay it instead of what else it asks ("[A] or pay {N}", "behold a [subtype] or
      * pay {N}"), can be paid either way, the mana together with the spell's mana cost from {@code pool} (CR 118.3,
      * 601.2f); any other cost counts as payable. A spell whose mana cost isn't all paid from the pool ({@code
-     * manaCostFromPool}), or that an alternative cost may be paid for, is judged as it is cast.
+     * manaCostFromPool}), or, when {@code namedCosts}, that an alternative cost may be paid for, is judged as it is cast.
      */
     private boolean payableWithMana(GameData gameData, CastCandidate candidate, CostEffect cost, ManaPool pool,
-                                    boolean manaCostFromPool) {
+                                    boolean manaCostFromPool, boolean namedCosts) {
         UUID playerId = candidate.playerId();
         Card card = candidate.face();
         PayManaCost mana = switch (cost) {
@@ -578,7 +601,8 @@ public class CastLegality {
                 : castingCostService.canPayAdditionalSpellCost(gameData, playerId, card, cost);
         return payableOtherwise
                 || castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, card, candidate.zone())
-                || !gameQueryService.handAlternativeCosts(gameData, playerId, card, null, candidate.zone()).isEmpty();
+                || namedCosts && !gameQueryService.handAlternativeCosts(gameData, playerId, card, null,
+                candidate.zone()).isEmpty();
     }
 
     /** {@code playerId}'s payment from {@code pool} for casting {@code card} from {@code sourceZone}: the restricted mana units it meets. */
@@ -776,7 +800,8 @@ public class CastLegality {
     /**
      * Whether some way of paying for {@code candidate} is affordable from {@code pool} (CR 601.2f-h): its mana cost or
      * a fused split card's mode with every cost change, an alternative cost, convoke, improvise, delve, a cost
-     * reduction a sacrifice, a counter removal or a legal target choice gives.
+     * reduction a sacrifice, a counter removal, hand cards exiled or a legal target choice gives; without the
+     * alternative costs when {@code ctx} counts none.
      */
     private boolean affordable(GameData gameData, CastCandidate candidate, ManaPool pool, int extraConvokeMana,
                                int additionalGenericCost, SpellPlayabilityContext ctx) {
@@ -809,18 +834,21 @@ public class CastLegality {
         // Of a split card each half is judged for the free cast by itself (CR 709.3a).
         if ((SplitCards.castableHalvesOrWhole(card).stream().anyMatch(half ->
                 castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, half, candidate.zone()))
-                || castingCostService.canPayCollectEvidenceAlternativeCost(gameData, playerId, card))
+                || ctx.namedCosts()
+                && castingCostService.canPayCollectEvidenceAlternativeCost(gameData, playerId, card))
                 && affordableWithoutOwnMana(gameData, playerId, card, candidate.zone(), pool, changeOutsideModifiers)) {
             return true;
         }
-        if (castingCostService.canPayHandDiscardAlternativeCost(gameData, playerId, card, pool, candidate.zone())) {
+        if (ctx.namedCosts() && castingCostService.canPayHandDiscardAlternativeCost(gameData, playerId, card, pool,
+                candidate.zone())) {
             return true;
         }
         if (gameData.baseManaCostOf(card) == null) {
             // Card with no mana cost but has alternate cost (e.g. some future cards)
-            return castingCostService.canPayAlternateHandCast(gameData, playerId, card, pool, candidate.zone())
+            return ctx.namedCosts()
+                    && (castingCostService.canPayAlternateHandCast(gameData, playerId, card, pool, candidate.zone())
                     || castingCostService.canPayGrantedWebSlingingCost(
-                            gameData, playerId, card, pool, additionalGenericCost, candidate.zone());
+                            gameData, playerId, card, pool, additionalGenericCost, candidate.zone()));
         }
 
         // A split card with fuse offers several mutually exclusive costs (each half, plus the fused
@@ -828,7 +856,8 @@ public class CastLegality {
         List<ManaCost> candidateCosts = castableCosts(gameData, card, ctx.forbiddenCardNames());
         boolean collectEvidenceCostPaid = castingCostService.canPayCollectEvidenceCost(gameData, playerId, card);
         int additionalCost = castingCostService.getTotalCostChange(gameData, playerId, card, ctx.costSnapshot(), 0,
-                candidate.zone(), collectEvidenceCostPaid, null, changeOutsideModifiers);
+                candidate.zone(), collectEvidenceCostPaid, null, changeOutsideModifiers)
+                - additionalSpellCostService.maximumHandExileReduction(gameData, playerId, card, card.getId());
         int permanentCostChangeOutsideModifiers = changeOutsideModifiers;
         int delveReduction = castingCostService.maximumDelveReduction(
                 gameData, playerId, card, 0, additionalCost);
@@ -962,6 +991,9 @@ public class CastLegality {
             return true;
         }
 
+        if (!ctx.namedCosts()) {
+            return false;
+        }
         // Check non-zero alternative cost from battlefield (e.g. Jodah)
         if (castingCostService.findAffordableAlternativeCostSelection(gameData, playerId, card, paymentPool,
                 paid -> castingCostService.getTotalCostChange(gameData, playerId, card, ctx.costSnapshot(), 0,
@@ -1307,7 +1339,7 @@ public class CastLegality {
         return graveyardTimingAllows(gameData, playerId, spell, filtered != null && filtered.permission().sneak())
                 && graveyardRouteAffordable(gameData, playerId, graveyard, graveyardCard, card, castHalf, permission,
                 filtered, pool)
-                && targetsAvailable(gameData, candidate, pool, 0);
+                && targetsAvailable(gameData, candidate, pool, 0, true);
     }
 
     /**
@@ -1836,7 +1868,7 @@ public class CastLegality {
                 && !castingPermissionService.flashTimingRequiresAlternateCast(gameData, playerId, face)
                 && exileRouteAffordable(gameData, playerId, cardId, face, foretold ? foretoldCost : null,
                 flashforward, paysItsCosts, scan, pool, ctx)
-                && targetsAvailable(gameData, candidate, pool, 0);
+                && targetsAvailable(gameData, candidate, pool, 0, true);
     }
 
     /**
@@ -2086,9 +2118,9 @@ public class CastLegality {
                 || !castingPermissionService.flashTimingRequiresAlternateCast(gameData, playerId, face))
                 && libraryTopRouteAffordable(gameData, playerId, topCard, face, faceDown, freePlay, lifePermission,
                 costPermission, flashGrant, pool, ctx)
-                && targetsAvailable(gameData, candidate, pool, 0)
+                && targetsAvailable(gameData, candidate, pool, 0, true)
                 && (faceDown || additionalCostsPayable(gameData, candidate, pool,
-                !freePlay && !lifePermission));
+                !freePlay && !lifePermission, true));
     }
 
     /**

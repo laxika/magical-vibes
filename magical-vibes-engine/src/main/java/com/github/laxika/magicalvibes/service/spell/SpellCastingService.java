@@ -1571,49 +1571,6 @@ public class SpellCastingService {
         }
     }
 
-    private void validateGraveyardReturnTargets(
-            GameData gameData, UUID playerId, Card card,
-            ReturnTargetCardsFromGraveyardToHandEffect effect, boolean kicked, boolean giftPromised) {
-        int requiredTargets = effect.minTargets();
-        int targetGroupIndex = card.getEffectTargetIndex(effect);
-        if (targetGroupIndex >= 0 && targetGroupIndex < card.getTargetGroups().size()) {
-            TargetGroup targetGroup = card.getTargetGroups().get(targetGroupIndex);
-            if (targetGroup.getFilter() instanceof GraveyardCardPredicateTargetFilter) {
-                int groupMinTargets = giftPromised
-                        ? targetGroup.getGiftPromisedMinTargets()
-                        : kicked ? targetGroup.getKickedMinTargets() : targetGroup.getMinTargets();
-                requiredTargets = Math.max(requiredTargets, groupMinTargets);
-            }
-        }
-        if (requiredTargets <= 0 && !effect.requireSharedCreatureType()) {
-            return;
-        }
-        List<Card> matchingCards = gameQueryService.targetableGraveyardCards(gameData, playerId, playerId).stream()
-                .filter(graveyardCard -> predicateEvaluationService.matchesCardPredicate(
-                        graveyardCard, effect.filter(), null, gameData))
-                .toList();
-        if (matchingCards.size() < requiredTargets) {
-            throw new IllegalStateException("The chosen mode requires " + requiredTargets
-                    + " matching cards in your graveyard");
-        }
-        for (CardType requiredType : effect.requiredCardTypes()) {
-            if (matchingCards.stream().noneMatch(graveyardCard ->
-                    gameQueryService.cardHasType(graveyardCard, requiredType, gameData, playerId))) {
-                throw new IllegalStateException("The chosen mode requires a "
-                        + requiredType.name().toLowerCase() + " card in your graveyard");
-            }
-        }
-        if (!effect.requireSharedCreatureType()) {
-            return;
-        }
-        boolean hasSharedPair = matchingCards.stream().anyMatch(first -> matchingCards.stream()
-                .anyMatch(second -> !first.getId().equals(second.getId())
-                        && gameQueryService.shareCreatureType(gameData, first, second)));
-        if (!hasSharedPair) {
-            throw new IllegalStateException("The chosen mode requires two creature cards that share a creature type");
-        }
-    }
-
     /**
      * Rejects a player handed to a modal mode that only targets permanents.
      * <p>
@@ -4116,14 +4073,15 @@ public class SpellCastingService {
         effectiveXValue = additionalSpellCostService.resolveXValue(
                 additionalCosts, costSelection, effectiveXValue);
         // A prohibition is judged by a face-down spell's face-down characteristics (CR 708.4), and by a double-faced
-        // card's face that is cast alone (CR 712.8c).
+        // card's face that is cast alone (CR 712.8c). A land is played and never a spell (CR 305.1).
         Card restrictedCard = castingFaceDown ? CastingPermissionService.faceDownSpellCharacteristics(card) : castFace;
-        if (castingPermissionService.isOpponentsSpellMatchingPredicateRestricted(
+        if (!restrictedCard.hasType(CardType.LAND)
+                && (castingPermissionService.isOpponentsSpellMatchingPredicateRestricted(
                 gameData, playerId, restrictedCard, effectiveXValue)
                 || castingPermissionService.isSpellRestrictedByResolvedFilter(
                 gameData, playerId, restrictedCard, effectiveXValue)
                 || castingPermissionService.isSpellCastingRestrictedByMostRecentSpell(
-                gameData, restrictedCard, effectiveXValue)) {
+                gameData, restrictedCard, effectiveXValue))) {
             throw new IllegalStateException("Card is not playable");
         }
         return new SpellChoices(extraTargetCount, perTargetCost, hasXCost, perTargetManaCost, filteredSpellEffects,
@@ -4286,12 +4244,12 @@ public class SpellCastingService {
             throw new IllegalStateException("Spell requires a target");
         }
 
-        filteredSpellEffects.stream()
+        GameActionException.throwIfPresent(filteredSpellEffects.stream()
                 .filter(ReturnTargetCardsFromGraveyardToHandEffect.class::isInstance)
                 .map(ReturnTargetCardsFromGraveyardToHandEffect.class::cast)
                 .findFirst()
-                .ifPresent(effect -> validateGraveyardReturnTargets(
-                        gameData, playerId, card, effect, kicked && findKickerEffect(gameData, card) != null, giftPromised));
+                .flatMap(effect -> targetLegalityService.checkGraveyardReturnTargets(gameData, playerId, card, effect,
+                        kicked && findKickerEffect(gameData, card) != null, giftPromised)));
 
         // Compute targeting tax from effects like Kopala, Warden of Waves and Kaervek's Torch. It changes whichever
         // cost is paid, an alternative cost included (CR 601.2f), so the alternative cost's checks below read it too.
@@ -4744,9 +4702,12 @@ public class SpellCastingService {
                         .findFirst().orElse(null);
         // "X target creature cards from your graveyard": X can't exceed the cards there to target.
         OptionalInt greatestX = targetLegalityService.greatestXOfTargetGraveyardCards(gameData, card,
-                filteredSpellEffects, playerId);
+                filteredSpellEffects, playerId, targetId);
         if (effectiveXValue > greatestX.orElse(Integer.MAX_VALUE)) {
-            throw new IllegalStateException("Not enough matching cards in graveyard (X is " + effectiveXValue
+            boolean single = filteredSpellEffects.stream().anyMatch(effect ->
+                    effect instanceof ExileCardsFromGraveyardEffect exile && exile.singleGraveyard());
+            throw new IllegalStateException("Not enough matching cards in " + (single ? "a single " : "")
+                    + "graveyard (X is " + effectiveXValue
                     + ", at most " + greatestX.getAsInt() + " possible)");
         }
         // "Two target creature cards in your graveyard": exactly that many must be there to target (CR 601.2c).

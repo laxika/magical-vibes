@@ -1,42 +1,37 @@
 package com.github.laxika.magicalvibes.ai;
 
-import com.github.laxika.magicalvibes.model.PrototypeCast;
+import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.effect.BeholdCost;
-import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.CardSubject;
 
 import com.github.laxika.magicalvibes.networking.message.PassPriorityRequest;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
-import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.ai.cost.AiCostPlanner;
+import com.github.laxika.magicalvibes.ai.cost.CastCostChoice;
 import com.github.laxika.magicalvibes.ai.cost.CostValuation;
 import com.github.laxika.magicalvibes.ai.simulation.SimulationAction;
 import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.service.OutsideGameCards;
+import com.github.laxika.magicalvibes.service.cast.CastCandidate;
 import com.github.laxika.magicalvibes.service.spell.CostCandidates;
 import com.github.laxika.magicalvibes.service.spell.StoppedCastQuestion;
+import com.github.laxika.magicalvibes.service.cast.CastLegality;
 import com.github.laxika.magicalvibes.service.cast.CastOption;
-import com.github.laxika.magicalvibes.model.CostKey;
-import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.service.ActingSeat;
 import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.service.spell.CastCosts;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CombatAttackTarget;
 import com.github.laxika.magicalvibes.model.effect.DiscardXCardsCost;
-import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
-import com.github.laxika.magicalvibes.model.effect.DelveCost;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DivisionMode;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -49,37 +44,22 @@ import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockUnlessPaysEf
 import com.github.laxika.magicalvibes.model.effect.CastTimeCreatureTypeChoiceEffect;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.effect.MustBlockEachCombatEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
-import com.github.laxika.magicalvibes.model.effect.PayLifeToReduceColoredCastCostEffect;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
-import com.github.laxika.magicalvibes.model.RemoveCountersFromControlledCreaturesCastingCost;
-import com.github.laxika.magicalvibes.model.ReturnPermanentsCost;
-import com.github.laxika.magicalvibes.model.RevealCardsFromHandCastingCost;
-import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
-import com.github.laxika.magicalvibes.model.effect.SpellCastingAbilityGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.SpreeAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.effect.TieredManaCost;
-import com.github.laxika.magicalvibes.model.TapUntappedPermanentsCost;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
-import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
-import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
-import com.github.laxika.magicalvibes.model.effect.GraveyardCardChoosingEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.service.input.MayAbilityHandlerService;
 import com.github.laxika.magicalvibes.model.ManaPaymentIntent;
 import com.github.laxika.magicalvibes.model.ManaPool;
-import com.github.laxika.magicalvibes.model.ManaSpendContext;
-import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.VirtualManaPool;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
@@ -175,14 +155,11 @@ public abstract class AiDecisionEngine {
     protected final AiTargetSelector targetSelector;
     protected final AiChoiceHandler choiceHandler;
     private final AiCastPayment castPayment;
+    /** Whether this AI casts a card from a hand or its command zone, and the cost it pays. */
+    protected final CastCostChoice castCosts;
+    protected final CastCostChoice hypotheticalCastCosts;
     /** The default {@link CostValuation}: hand cards valued by a spell evaluator of this AI's own. */
     private final CostValuation valuationByValue;
-
-    /**
-     * Per card id, the X {@link #prepareModalSpellCast} planned for an ordinary {X} modal spell beside the mode
-     * selection it was planned with, which {@link #announcedModalXValue} announces for the cast.
-     */
-    private final Map<UUID, PlannedModalX> plannedModalXValues = new java.util.concurrent.ConcurrentHashMap<>();
 
     private final ZoneCastValuation zoneCastValuation;
     /** The cast of its own this AI is making step by step, or {@code null}. */
@@ -215,10 +192,6 @@ public abstract class AiDecisionEngine {
      */
     private record CastInProgress(CastOption option, Deque<SimulationAction.AnswerCastStep> line,
                                   CastAnnouncement announced, int stackSize) {
-    }
-
-    /** An X planned for a modal spell's cast, valid only with the mode selection {@code modeEncoding}. */
-    private record PlannedModalX(int modeEncoding, int xValue) {
     }
 
     /**
@@ -275,6 +248,12 @@ public abstract class AiDecisionEngine {
         this.zoneCastValuation = new ZoneCastValuation(actionAvailabilityService.castLegality(),
                 castingPermissionService, predicateEvaluationService, gameQueryService, spellEvaluator);
         this.valuationByValue = CostValuation.byValue(spellEvaluator);
+        AiCostPlanner costPlanner = new AiCostPlanner(gameQueryService, castingCostService, manaManager,
+                valuationByValue);
+        this.castCosts = new CastCostChoice(gameQueryService, actionAvailabilityService, castingCostService, costPlanner,
+                false);
+        this.hypotheticalCastCosts = new CastCostChoice(gameQueryService, actionAvailabilityService,
+                castingCostService, costPlanner, true);
     }
 
     /**
@@ -437,13 +416,8 @@ public abstract class AiDecisionEngine {
         for (Card card : List.copyOf(gameData.playerCommandZones.getOrDefault(playerId, List.of()))) {
             boolean playable = gameData.isCommander(card.getId()) && !wasGivenUp(gameData, card)
                     && gameQueryService.canCastSpellFromZone(gameData, card, Zone.COMMAND, playerId)
-                    && AiUtils.isCastableFrom(actionAvailabilityService, gameData, playerId, card, Zone.COMMAND, playerId,
-                            manaManager.buildVirtualManaPool(gameData, playerId), 0)
-                    && !paysOnlyByTappingTwice(gameData, card, Zone.COMMAND, 0)
-                    && !paysOnlyWithLastLife(gameData, card, manaManager.buildVirtualManaPool(gameData, playerId),
-                            Zone.COMMAND, 0)
-                    && !paysOnlyWithOvercountedMana(gameData, card, manaManager.buildVirtualManaPool(gameData, playerId),
-                            Zone.COMMAND, 0);
+                    && castCosts.beforeChoices(gameData, new CastCandidate(playerId, card, Zone.COMMAND),
+                            manaManager.buildVirtualManaPool(gameData, playerId), 0).isPresent();
             if (!playable) continue;
             SpellCastingPlan plan = buildCommanderCastingPlan(gameData, card);
             if (plan == null) continue;
@@ -471,13 +445,19 @@ public abstract class AiDecisionEngine {
                 if (playLand(gameData, handOption(card, index, ownerId, true))) return true;
                 continue;
             }
-            if (wasGivenUp(gameData, card) || castableOnlyAsOtherFace(gameData, card, ownerId)) continue;
+            if (wasGivenUp(gameData, card) || !isCastableFromHandOf(gameData, card, ownerId)) continue;
             SpellCastingPlan plan = buildSpellCastingPlan(gameData, ownerId, index, null, false);
             if (plan == null) continue;
             log.info("AI: Playing {} from an opponent's hand in game {}", card.getName(), gameId);
             if (executeSpellCast(gameData, plan, "AI (opponent's hand)")) return true;
         }
         return false;
+    }
+
+    /** Whether this AI could cast {@code card} from {@code ownerId}'s hand now ({@link CastCostChoice#beforeChoices}). */
+    protected boolean isCastableFromHandOf(GameData gameData, Card card, UUID ownerId) {
+        return castCosts.beforeChoices(gameData, new CastCandidate(aiPlayer.getId(), card, Zone.HAND, ownerId),
+                manaManager.buildVirtualManaPool(gameData, aiPlayer.getId()), 0).isPresent();
     }
 
     protected abstract void handleGameState(GameData gameData);
@@ -698,7 +678,7 @@ public abstract class AiDecisionEngine {
         for (Card card : hand) {
             if (card.hasType(CardType.LAND)) continue;
             if (isSpellCastable(gameData, card, virtualPool)
-                    && !canAffordSpell(gameData, card, virtualPool, reservedManaValue)) {
+                    && castCosts.beforeChoices(gameData, handCandidate(card), virtualPool, reservedManaValue).isEmpty()) {
                 return true;
             }
         }
@@ -1011,16 +991,14 @@ public abstract class AiDecisionEngine {
 
     /**
      * The ids of the cards in the AI's hand the engine lets it cast now with {@code pool} paying
-     * ({@link #legalHandCasts}), through the card's own face or, when the AI casts it as a mode, a modal double-faced
-     * card's back face ({@link AiUtils#castsFrontFaceOnly}): any other face, an Adventure, an Omen or a face-down cast
-     * alone doesn't count, as the AI doesn't cast those.
+     * ({@link #legalHandCasts}), as a cast that names no face casts them ({@link CastLegality#isCastAsItself}), the only
+     * way the AI does.
      */
     protected Set<UUID> legalHandCastIds(GameData gameData, ManaPool pool) {
         Set<UUID> ids = new HashSet<>();
         List<Card> hand = gameData.playerHands.getOrDefault(aiPlayer.getId(), List.of());
         for (CastOption option : legalHandCasts(gameData, pool)) {
-            if (option.face() == CastOption.Face.FRONT || option.face() == CastOption.Face.BACK
-                    && !AiUtils.castsFrontFaceOnly(hand.get(option.index()))) {
+            if (CastLegality.isCastAsItself(hand.get(option.index()), option.face())) {
                 ids.add(option.cardId());
             }
         }
@@ -1147,7 +1125,7 @@ public abstract class AiDecisionEngine {
         leaveOutTargetsBeyondEvidence(gameData, plan.card(), targets);
         CastAnnouncement announced = new CastAnnouncement(
                 chosenModes ? modal.decodeModeIndices(plan.xValue()) : null,
-                chosenModes ? announcedModalXValue(plan.card(), plan.xValue()) : plan.xValue(), targets,
+                chosenModes ? plan.modalXValue() : plan.xValue(), targets,
                 plan.damageAssignments(), chooseCastTimeCreatureType(gameData, plan.card(), targets));
         if (beginPlannedCast(gameData, plan, announced)) {
             return true;
@@ -3031,104 +3009,27 @@ public abstract class AiDecisionEngine {
     }
 
     /**
-     * Returns true if the card can be cast right now. Legality comes from the engine's own
-     * playability check ({@code GameActionAvailabilityService.isCardPlayable}: timing, permissions,
-     * spell limits, affordability with every cost modifier and alternative-cost route, target
-     * availability, legendary-sorcery rule) evaluated against the AI's virtual pool, so the
-     * AI can never disagree with the server. On top of that, the AI plans ahead for cast-time
-     * additional costs the playable check defers (sacrifice and graveyard-exile costs) and
-     * skips spells whose X or modal choice would be pointless.
+     * Whether this AI could cast {@code card} from its hand now with {@code virtualPool} paying: legal and paid for as
+     * the engine judges it ({@link CastCostChoice#beforeChoices}), and worth casting ({@link #meetsCastPolicy}).
      */
     protected boolean isSpellCastable(GameData gameData, Card card, ManaPool virtualPool) {
-        return canAffordSpell(gameData, card, virtualPool) && meetsCastPolicy(gameData, card, virtualPool);
+        return castCosts.beforeChoices(gameData, handCandidate(card), virtualPool, 0).isPresent()
+                && meetsCastPolicy(gameData, card);
     }
 
     /**
      * {@link #isSpellCastable(GameData, Card, ManaPool)} for a hand card, while the AI holds priority, with the
      * engine's own legality taken from {@code legalCastIds} ({@link #legalHandCastIds} for the same pool) instead of
-     * asking it card by card. Only an X spell (worth casting at X of at least 1) still asks for the higher price, and a
-     * card its hand cards could make cheaper ({@link #maximumHandExileReduction}) for the lower one.
+     * asking it card by card. Only an X spell (worth casting at X of at least 1) still asks for the higher price.
      */
     protected boolean isSpellCastable(GameData gameData, Card card, ManaPool virtualPool, Set<UUID> legalCastIds) {
-        int priceChange = affordabilityPriceChange(gameData, card);
-        boolean affordable = priceChange < 0 ? canAffordSpell(gameData, card, virtualPool)
-                : legalCastIds.contains(card.getId()) && (priceChange == 0
-                        ? !paysOnlyByTappingTwice(gameData, card, Zone.HAND, 0)
-                                && !paysOnlyWithLastLife(gameData, card, virtualPool, Zone.HAND, 0)
-                                && !paysOnlyWithOvercountedMana(gameData, card, virtualPool, Zone.HAND, 0)
-                        : canAffordSpell(gameData, card, virtualPool));
-        return affordable && meetsCastPolicy(gameData, card, virtualPool);
-    }
-
-    /**
-     * The AI's checks on a cast the engine allows: not one given up in this step, the main face's own cast condition,
-     * an alternative cost it can encode, the non-mana additional costs, a useful X and modal spells with a valid mode.
-     */
-    private boolean meetsCastPolicy(GameData gameData, Card card, ManaPool virtualPool) {
-        if (wasGivenUp(gameData, card)) {
+        if (!legalCastIds.contains(card.getId())) {
             return false;
         }
-        // The engine query also accepts a card through its Adventure or Omen face, but the AI only
-        // casts the main face, so that face's own "cast this spell only if …" condition must hold
-        // (Twice Upon a Time without two Doctors).
-        if (card.getCastCondition() != null
-                && !castingPermissionService.canCastWithCastCondition(gameData, aiPlayer.getId(), card)) {
-            return false;
-        }
-        if (isUnsupportedAlternateHandOnlyRoute(gameData, card, virtualPool)) {
-            return false;
-        }
-        // The engine lets the caster pay their last life instead of part of the mana; the AI doesn't.
-        List<PayLifeToReduceColoredCastCostEffect> lifeReductions = lifeForManaReductions(gameData, card);
-        if (!lifeReductions.isEmpty() && !paysLifeForManaReductions(gameData, lifeReductions)
-                && !canPayPrintedManaCost(gameData, card, virtualPool, null, 0)) {
-            return false;
-        }
-        // Non-mana additional costs (sacrifice / graveyard-exile) — the engine's single
-        // satisfiability query, shared with the MCTS simulator so the two can never disagree.
-        if (!castingCostService.canPayAdditionalSpellCosts(gameData, aiPlayer.getId(), card, virtualPool,
-                Zone.HAND)) {
-            return false;
-        }
-        // For X spells that exile creatures from graveyard, ensure at least 1 creature exists
-        ManaCost cost = new ManaCost(gameData.baseManaCostOf(card));
-        if (cost.hasX() && getMaxXForGraveyardRequirements(gameData, card) <= 0) {
-            return false;
-        }
-        // "Discard X cards" (Abandon Hope): X = 0 is legal but does nothing, so require a spare card.
-        if (cost.hasX() && getMaxXForDiscardCost(gameData, card) <= 0) {
-            return false;
-        }
-        if (!hasValidRequiredGraveyardReturnTargets(gameData, card)) {
-            return false;
-        }
-        // For modal spells, ensure at least one mode has valid targets
-        return hasValidModalMode(gameData, card);
-    }
-
-    /**
-     * Checks if the card could be played with the given mana pool, using the engine's own
-     * playability check (all cost modifiers and alternative-cost routes included).
-     */
-    protected boolean canAffordSpell(GameData gameData, Card card, ManaPool virtualPool) {
-        return canAffordSpell(gameData, card, virtualPool, 0);
-    }
-
-    /**
-     * Checks if the card could be played with the given mana pool and an extra generic cost
-     * (such as targeting tax), using the engine's own playability check of the faces the AI casts
-     * ({@link AiUtils#castsFrontFaceOnly}), less the most its hand cards could take off
-     * the cost ({@link #maximumHandExileReduction}). AI policy on top of engine legality: an X spell is only worth
-     * casting if X can be at least 1, no permanent pays both by its mana and by being tapped for convoke or
-     * improvise ({@link #paysOnlyByTappingTwice}), the AI doesn't pay its last life for Phyrexian mana
-     * ({@link #paysOnlyWithLastLife}), and its mana sources can make the mana together
-     * ({@link #paysOnlyWithOvercountedMana}).
-     */
-    protected boolean canAffordSpell(GameData gameData, Card card, ManaPool virtualPool, int extraCost) {
-        return isPlayableAsCastFace(gameData, card, virtualPool, extraCost + affordabilityPriceChange(gameData, card))
-                && !paysOnlyByTappingTwice(gameData, card, Zone.HAND, extraCost)
-                && !paysOnlyWithLastLife(gameData, card, virtualPool, Zone.HAND, extraCost)
-                && !paysOnlyWithOvercountedMana(gameData, card, virtualPool, Zone.HAND, extraCost);
+        CastCandidate candidate = handCandidate(card);
+        return (gameData.manaCostOf(card).hasX() ? castCosts.beforeChoices(gameData, candidate, virtualPool, 0)
+                : castCosts.ofPlayable(gameData, candidate, virtualPool, 0)).isPresent()
+                && meetsCastPolicy(gameData, card);
     }
 
     /**
@@ -3136,378 +3037,44 @@ public abstract class AiDecisionEngine {
      * that aren't on the battlefield yet, so which permanents pay isn't judged.
      */
     protected boolean isSpellCastableWithHypotheticalPool(GameData gameData, Card card, ManaPool hypotheticalPool) {
-        return isPlayableAsCastFace(gameData, card, hypotheticalPool, affordabilityPriceChange(gameData, card))
-                && !paysOnlyWithLastLife(gameData, card, hypotheticalPool, Zone.HAND, 0)
-                && meetsCastPolicy(gameData, card, hypotheticalPool);
+        return hypotheticalCastCosts.beforeChoices(gameData, handCandidate(card), hypotheticalPool, 0).isPresent()
+                && meetsCastPolicy(gameData, card);
+    }
+
+    private CastCandidate handCandidate(Card card) {
+        return new CastCandidate(aiPlayer.getId(), card, Zone.HAND);
     }
 
     /**
-     * The engine's playability check of {@code card}, of its front face alone when the AI casts no other
-     * ({@link AiUtils#castsFrontFaceOnly}).
+     * The AI's checks on a cast the engine allows: not one given up in this step, an X of at least 1 whatever it costs,
+     * and for a modal spell a mode it would choose.
      */
-    private boolean isPlayableAsCastFace(GameData gameData, Card card, ManaPool pool, int extraCost) {
-        return AiUtils.castsFrontFaceOnly(card)
-                ? actionAvailabilityService.isFrontFaceCastable(gameData, aiPlayer.getId(), card, pool, extraCost)
-                : actionAvailabilityService.isCardPlayable(gameData, aiPlayer.getId(), card, pool, extraCost);
-    }
-
-    /**
-     * Whether {@code card} in {@code handOwnerId}'s hand, which the engine lets the AI play, could be used only through
-     * a face the AI doesn't cast ({@link AiUtils#castsFrontFaceOnly}).
-     */
-    protected boolean castableOnlyAsOtherFace(GameData gameData, Card card, UUID handOwnerId) {
-        return AiUtils.castsFrontFaceOnly(card)
-                && !actionAvailabilityService.isFrontFaceCastableFrom(gameData, aiPlayer.getId(), card, Zone.HAND,
-                        handOwnerId, manaManager.buildVirtualManaPool(gameData, aiPlayer.getId()), 0);
-    }
-
-    /**
-     * Whether {@code card}, cast from {@code zone} for its mana cost and {@code extraCost} more generic mana (the
-     * commander tax is part of the cost already), seems payable only because the engine's playability check adds what the AI's permanents pay when tapped for convoke or
-     * improvise to a pool that already has their mana ({@link AiCostPlanner#paysOnlyByTappingTwice}). An X spell is
-     * judged at X of 1. A spell another cost could pay for isn't judged.
-     */
-    protected boolean paysOnlyByTappingTwice(GameData gameData, Card card, Zone zone, int extraCost) {
-        UUID playerId = aiPlayer.getId();
-        if (!card.getKeywords().contains(Keyword.CONVOKE) && !card.getKeywords().contains(Keyword.IMPROVISE)
-                && !gameQueryService.hasSpellCastingAbilityGrant(gameData, playerId, card, Keyword.CONVOKE, zone)
-                && !gameQueryService.hasSpellCastingAbilityGrant(gameData, playerId, card, Keyword.IMPROVISE, zone)) {
+    private boolean meetsCastPolicy(GameData gameData, Card card) {
+        if (wasGivenUp(gameData, card)) {
             return false;
         }
-        String manaCost = manaCostForSpell(gameData, card, null);
-        if (manaCost == null || hasDelveCost(card)
-                || castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, card)
-                || castingCostService.hasTargetBasedCastCostReduction(card)
-                || castingCostService.hasTargetingSpellCostReduction(gameData, playerId)
-                || !gameQueryService.handAlternativeCosts(gameData, playerId, card, null).isEmpty()) {
-            return false;
+        if (findChooseOneEffect(card) != null) {
+            return hasValidModalMode(gameData, card);
         }
-        ManaCost cost = effectiveManaCost(gameData, card, manaCost);
-        if (gameQueryService.canPayBlackManaWithLife(gameData, playerId)) {
-            cost = cost.withBlackManaAsPhyrexian();
-        }
-        int x = cost.hasX() ? 1 : 0;
-        int generic = castingCostService.getCastCostModifier(gameData, playerId, card, x, zone)
-                - maximumHandExileReduction(gameData, card) + extraCost + x * cost.getXSymbolCount()
-                - cost.getUnusedReduction();
-        return costPlanner().paysOnlyByTappingTwice(gameData, playerId, card,
-                new ManaCost(cost.toManaCostString().replace("{X}", "")), generic, zone);
+        return !gameData.manaCostOf(card).hasX() || castingCostService.greatestX(gameData, aiPlayer.getId(), card,
+                Zone.HAND, CastRequest.builder().build(), null).orElse(0) > 0;
     }
 
-    /**
-     * Whether {@code card}, cast from {@code zone} for its mana cost and {@code extraCost} more generic mana, needs the
-     * AI's last life for its Phyrexian mana symbols beside {@code pool}: the engine lets a player pay it (CR 119.4), but
-     * the AI doesn't ({@link AiCastPayment#phyrexianLifeSymbols}) and would give up the cast at its payment step. An X
-     * spell is judged at X of 1. A spell another cost, a target's reduction or tapped permanents could pay for isn't
-     * judged.
-     */
-    protected boolean paysOnlyWithLastLife(GameData gameData, Card card, ManaPool pool, Zone zone, int extraCost) {
-        UUID playerId = aiPlayer.getId();
-        String manaCost = manaCostForSpell(gameData, card, null);
-        if (manaCost == null) {
-            return false;
-        }
-        ManaCost cost = effectiveManaCost(gameData, card, manaCost);
-        if (gameQueryService.canPayBlackManaWithLife(gameData, playerId)) {
-            cost = cost.withBlackManaAsPhyrexian();
-        }
-        if (!cost.hasPhyrexianMana() || 2 * cost.getPhyrexianManaCount() < gameData.getLife(playerId)
-                || mayBePaidOtherwise(gameData, card, zone)) {
-            return false;
-        }
-        int x = cost.hasX() ? 1 : 0;
-        int costModifier = castingCostService.getCastCostModifier(gameData, playerId, card, x, zone) + extraCost;
-        return manaManager.withinSpareLife(gameData, playerId, cost).stream()
-                .noneMatch(payable -> canPayManaCostWithDelve(gameData, card, payable, pool, x, costModifier));
-    }
-
-    /**
-     * Whether {@code card}, cast from {@code zone} for its mana cost and {@code extraCost} more generic mana, seems
-     * payable only because {@code pool}, the AI's virtual pool, holds the mana of every option of a source that gives
-     * one of them: "three mana of any one color" pays no {W}{U}, yet counts as three of each color. Judged by the plan
-     * the AI's payment step looks for ({@link AiManaManager#canPay}), so no cast is begun that it would give up there.
-     * An X spell is judged at X of 1. A spell another cost, a target's reduction, another face or tapped permanents
-     * could pay for isn't judged.
-     */
-    protected boolean paysOnlyWithOvercountedMana(GameData gameData, Card card, ManaPool pool, Zone zone,
-                                                  int extraCost) {
-        if (pool.getFlexibleOvercount() <= 0) {
-            return false;
-        }
-        UUID playerId = aiPlayer.getId();
-        String manaCost = manaCostForSpell(gameData, card, null);
-        if (manaCost == null || card.isRequiresNoMana() || CastAnnouncer.selectsFace(card)
-                || mayBePaidOtherwise(gameData, card, zone)) {
-            return false;
-        }
-        ManaCost cost = effectiveManaCost(gameData, card, manaCost);
-        if (gameQueryService.canPayBlackManaWithLife(gameData, playerId)) {
-            cost = cost.withBlackManaAsPhyrexian();
-        }
-        int x = cost.hasX() ? 1 : 0;
-        int costModifier = castingCostService.getCastCostModifier(gameData, playerId, card, x, zone) + extraCost;
-        int reduction = maximumHandExileReduction(gameData, card) + (hasDelveCost(card)
-                ? castingCostService.maximumDelveReduction(gameData, playerId, card, x, costModifier) : 0);
-        return manaManager.withinSpareLife(gameData, playerId, cost).stream()
-                .noneMatch(payable -> manaManager.canPay(gameData, playerId, manaManager.dueFor(gameData, playerId,
-                        card, payable, x, costModifier - reduction), Set.of()));
-    }
-
-    /**
-     * Whether something besides the mana of {@code card}'s own cost could pay for a cast of it from {@code zone}:
-     * permanents tapped for convoke or improvise, a reduction its targets give, or another cost.
-     */
-    private boolean mayBePaidOtherwise(GameData gameData, Card card, Zone zone) {
-        UUID playerId = aiPlayer.getId();
-        return card.getKeywords().contains(Keyword.CONVOKE) || card.getKeywords().contains(Keyword.IMPROVISE)
-                || gameQueryService.hasSpellCastingAbilityGrant(gameData, playerId, card, Keyword.CONVOKE, zone)
-                || gameQueryService.hasSpellCastingAbilityGrant(gameData, playerId, card, Keyword.IMPROVISE, zone)
-                || castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, card)
-                || castingCostService.hasTargetBasedCastCostReduction(card)
-                || castingCostService.hasTargetingSpellCostReduction(gameData, playerId)
-                || !gameQueryService.handAlternativeCosts(gameData, playerId, card, null).isEmpty();
-    }
-
-    /**
-     * What the AI adds to a card's price when it judges whether it can afford it: one more for an X spell (X of at
-     * least 1), less the most its hand cards could take off the cost ({@link #maximumHandExileReduction}).
-     */
-    private int affordabilityPriceChange(GameData gameData, Card card) {
-        int minXPolicy = new ManaCost(gameData.baseManaCostOf(card)).hasX() ? 1 : 0;
-        return minXPolicy - maximumHandExileReduction(gameData, card);
-    }
-
-    /**
-     * Returns true when the engine found only an alternate hand cast that this AI doesn't name. The AI pays a printed
-     * alternative cost that selects one card from hand, and names a permanent's or a "next spell" permission's cost,
-     * paid with the spell's mana ({@link #alternativeCostToName}), so a route through any other alternative cost the
-     * card has (perpetual or granted, {@code GameQueryService.handAlternativeCosts}) is filtered out instead of being
-     * begun as an ordinary mana cast. Routes are judged by {@code virtualPool}, as the engine's playability check is: the
-     * lands that make a mana alternative cost (evoke) payable are still untapped.
-     */
-    private boolean isUnsupportedAlternateHandOnlyRoute(GameData gameData, Card card,
-                                                         ManaPool virtualPool) {
-        List<HandAlternativeCost> routes = gameQueryService.handAlternativeCosts(
-                        gameData, aiPlayer.getId(), card, null).stream()
-                .filter(cost -> castingCostService.canPayHandAlternativeCost(gameData, aiPlayer.getId(), card, cost,
-                        0, virtualPool, Zone.HAND))
-                .toList();
-        // A card with prototype may be affordable only prototyped, a cast this AI doesn't make.
-        if (routes.isEmpty() && card.getCastingOption(PrototypeCast.class).isEmpty()
-                || castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, aiPlayer.getId(), card)
-                || canPayPrintedManaCost(gameData, card, virtualPool, null, 0)) {
-            return false;
-        }
-        return routes.stream().noneMatch(cost -> cost.paidAsManaPayment()
-                || cost.isPrinted() && isAlternateHandCastSupportedByAi(cost.cast()));
-    }
-
-    /**
-     * Checks the printed or selected modal mana cost against the AI's virtual pool. This is kept
-     * separate from the engine playability query because that query also includes alternate costs.
-     */
-    private boolean canPayPrintedManaCost(GameData gameData, Card card, ManaPool virtualPool,
-                                          Integer xValue, int targetingTax) {
-        String manaCost = manaCostForSpell(gameData, card, xValue);
-        if (manaCost == null) {
-            return false;
-        }
-        ManaCost cost = effectiveManaCost(gameData, card, manaCost);
-        Integer paidX = paidXValue(card, xValue);
-        int effectiveXValue = cost.hasX() ? (paidX != null ? paidX : 1) : 0;
-        int costModifier = paidX == null
-                ? castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card)
-                : castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card, paidX);
-        costModifier += targetingTax;
-        return canPayManaCostWithDelve(gameData, card, cost, virtualPool,
-                cost.hasX() ? effectiveXValue : null, costModifier);
-    }
-
-    protected boolean hasDelveCost(Card card) {
-        return card.getCastingCosts().stream().anyMatch(DelveCost.class::isInstance);
-    }
-
-    private boolean canPayManaCostWithDelve(GameData gameData, Card card, ManaCost cost,
-                                            ManaPool pool, Integer xValue, int costModifier) {
-        int effectiveXValue = cost.hasX() ? (xValue != null ? xValue : 0) : 0;
-        int maximumDelveReduction = (hasDelveCost(card)
-                ? castingCostService.maximumDelveReduction(
-                        gameData, aiPlayer.getId(), card, effectiveXValue, costModifier)
-                : 0) + maximumHandExileReduction(gameData, card);
-        for (int delveReduction = 0; delveReduction <= maximumDelveReduction; delveReduction++) {
-            if (canPayManaCostWithDelveReduction(
-                    card, cost, pool, spellContext(gameData, pool, card, effectiveXValue), effectiveXValue,
-                    costModifier, delveReduction)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private boolean canPayManaCostWithDelveReduction(Card card, ManaCost cost, ManaPool pool,
-                                                      ManaSpendContext context, int xValue, int costModifier,
-                                                      int delveReduction) {
-        boolean canPay = cost.hasX()
-                ? cost.canPay(pool, context, xValue, costModifier - delveReduction)
-                : cost.canPay(pool, context, costModifier - delveReduction);
-        return canPay
-                && (!card.isRequiresCreatureMana()
-                || cost.canPayCreatureOnly(pool, context, costModifier - delveReduction))
-                && (!card.isRequiresBasicLandMana()
-                || cost.canPayBasicLandOnly(pool, context, xValue, costModifier - delveReduction));
-    }
-
-    /** The AI's payment from {@code pool}, its pool or a copy of it, to cast {@code card} with X {@code xValue}. */
-    protected ManaSpendContext spellContext(GameData gameData, ManaPool pool, Card card, int xValue) {
-        return manaManager.contextFor(gameData, aiPlayer.getId(), pool, spellPaidFor(card, xValue));
-    }
-
-    /** Casting {@code card} unkicked with X {@code xValue}, or no X announced when {@code null}. */
-    protected static ManaPaidFor.Spell spellPaidFor(Card card, Integer xValue) {
-        return ManaPaidFor.Spell.of(card, false, xValue == null ? 0 : xValue);
-    }
-
-    /**
-     * Returns whether an alternate hand cost should replace the printed mana cost for this cast.
-     * The alternative cost still pays the spell's cost increases and the chosen targets'
-     * {@code targetingTax} (CR 118.9d), from the pool and the mana the AI's untapped sources make.
-     */
-    protected boolean shouldUseAlternateHandCast(GameData gameData, Card card, Integer xValue,
-                                                 int targetingTax) {
-        AlternateHandCast alternate = card.getCastingOption(AlternateHandCast.class).orElse(null);
-        if (alternate == null
-                || !isAlternateHandCastSupportedByAi(alternate)
-                || castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, aiPlayer.getId(), card)) {
-            return false;
-        }
-        ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
-        return castingCostService.canPayHandAlternativeCost(gameData, aiPlayer.getId(), card,
-                HandAlternativeCost.printed(alternate), targetingTax, virtualPool, Zone.HAND)
-                && !canPayPrintedManaCost(gameData, card, virtualPool, xValue, targetingTax);
-    }
-
-    /**
-     * The alternate hand costs the AI encodes: one that exiles a single card from hand or reveals
-     * one, with no mana component and no permanent to sacrifice, tap, return or take counters from.
-     */
-    private boolean isAlternateHandCastSupportedByAi(AlternateHandCast alternate) {
-        ExileCardsFromHandCastingCost exileCost = alternate.getCost(ExileCardsFromHandCastingCost.class).orElse(null);
-        RevealCardsFromHandCastingCost revealCost = alternate.getCost(RevealCardsFromHandCastingCost.class).orElse(null);
-        if (exileCost == null && revealCost == null) {
-            return false;
-        }
-        if (exileCost != null && (exileCost.count() != 1 || exileCost.manaValueEqualsX())) {
-            return false;
-        }
-        return alternate.getCost(ManaCastingCost.class).isEmpty()
-                && alternate.getCost(SacrificePermanentsCost.class).isEmpty()
-                && alternate.getCost(TapUntappedPermanentsCost.class).isEmpty()
-                && alternate.getCost(ReturnPermanentsCost.class).isEmpty()
-                && alternate.getCost(RemoveCountersFromControlledCreaturesCastingCost.class).isEmpty();
-    }
-
-    /**
-     * Checks the selected target against target-dependent costs after the AI has chosen its
-     * target. The general playability check can only establish that some legal target enables a
-     * cost reduction, so this closes the gap before mana or life is paid for the actual target.
-     */
-    protected boolean canAffordSelectedSpellTarget(GameData gameData, Card card, ManaPool virtualPool,
-                                                    UUID targetId, List<UUID> targetIds,
-                                                    int targetingTax, Integer xValue) {
-        List<UUID> costReductionTargetIds = targetIds != null && !targetIds.isEmpty()
-                ? targetIds
-                : targetId != null ? List.of(targetId) : List.of();
-        long additionalLifeCost = (long) card.getAdditionalLifeCostPerTarget()
-                * costReductionTargetIds.size();
-        if (additionalLifeCost > gameData.getLife(aiPlayer.getId())) {
-            return false;
-        }
-
-        String selectedModeManaCost = selectedModalManaCost(card, xValue);
-        if (gameData.baseManaCostOf(card) == null && selectedModeManaCost == null) {
-            return true;
-        }
-
-        if (selectedModeManaCost != null) {
-            if (castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, aiPlayer.getId(), card)) {
-                return true;
-            }
-            int targetReduction = castingCostService.computeTargetBasedCostReduction(
-                    gameData, aiPlayer.getId(), card, costReductionTargetIds);
-            ManaCost validationCost = effectiveManaCost(gameData, card, selectedModeManaCost);
-            Integer paidX = paidXValue(card, xValue);
-            int costModifier = paidX == null
-                    ? castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card)
-                    : castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card, paidX);
-            costModifier += targetingTax - targetReduction;
-            return canPayManaCostWithDelve(
-                    gameData, card, validationCost, virtualPool, paidX, costModifier);
-        }
-
-        boolean hasTargetBasedCostReduction = castingCostService.hasTargetBasedCastCostReduction(card);
-        boolean hasTargetBasedCostIncrease = castingCostService.hasTargetBasedCostIncrease(card);
-        if (gameData.baseManaCostOf(card) == null
-                || !hasTargetBasedCostReduction && !hasTargetBasedCostIncrease) {
-            return true;
-        }
-
-        int targetReduction = castingCostService.computeTargetBasedCostReduction(
-                gameData, aiPlayer.getId(), card, costReductionTargetIds);
-        if (!hasTargetBasedCostIncrease && targetReduction > 0) {
-            return true;
-        }
-
-        ManaCost validationCost = effectiveManaCost(gameData, card, gameData.baseManaCostOf(card));
-        Integer paidX = paidXValue(card, xValue);
-        int costModifier = paidX == null
-                ? castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card)
-                : castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card, paidX);
-        return canPayManaCostWithDelve(
-                gameData, card, validationCost, virtualPool, paidX,
-                costModifier + targetingTax - targetReduction);
-    }
-
-    /**
-     * Computes the net target-dependent cost modifier for a spell's chosen target(s).
-     * This includes battlefield taxes and reductions, costs carried by the spell itself,
-     * and costs carried by a targeted spell on the stack.
-     */
-    protected int computeTargetingTax(GameData gameData, Card card, UUID targetId,
-                                      List<UUID> multiTargetIds) {
-        return castingCostService.getTargetingSpellCostModifier(
-                gameData, aiPlayer.getId(), card, targetId, multiTargetIds)
-                + castingCostService.getTargetingStackEntryTax(gameData, targetId, multiTargetIds);
-    }
-
-    /** Whether {@code cost} is "behold a [subtype] or pay {N}". */
-    private static boolean beholdsInsteadOfMana(Object cost) {
-        return cost instanceof BeholdCost behold && behold.alternativeManaCost() != null;
-    }
-
-    /**
-     * The candidates the engine offers for the first cost of the AI's cast of {@code card} whose cost record
-     * {@code which} accepts ({@link AiCostPlanner#costRecord}). Null when no such cost is offered.
-     */
-    private CostCandidates costCandidatesFor(GameData gameData, Card card, Predicate<Object> which) {
-        UUID playerId = aiPlayer.getId();
-        AiCostPlanner planner = costPlanner();
-        for (CostCandidates part : castingCostService.costCandidates(gameData, playerId, card.getId(),
-                new CastCosts.CastChoices(null, null, false, false), 0)) {
-            if (which.test(planner.costRecord(gameData, playerId, card, part.key()))) {
-                return part;
-            }
-        }
-        return null;
+    /** The mana a cast of {@code card} from hand takes for what is spent beside it: its mana value with its cost changes. */
+    protected int handCastMana(GameData gameData, Card card) {
+        return Math.max(0, gameData.manaValueOf(card)
+                + castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card));
     }
 
     /**
      * What an AI decided before it begins a cast from a hand or its command zone: the card and how it is cast, its
-     * targets, X (or the mode selection of a modal spell), divided damage and the alternative cost it pays instead of
-     * the mana cost ({@code null} for none). The objects its costs take are chosen as the cast asks for them. Built by
-     * {@link #buildSpellCastingPlan} / {@link #buildCommanderCastingPlan}; made by {@link #executeSpellCast}.
+     * targets, X (or the mode selection of a modal spell, whose own X is {@code modalXValue}), divided damage and the
+     * alternative cost it pays instead of the mana cost ({@code null} for none). The objects its costs take are chosen
+     * as the cast asks for them. Built by {@link #buildSpellCastingPlan} / {@link #buildCommanderCastingPlan}; made by
+     * {@link #executeSpellCast}.
      */
     protected record SpellCastingPlan(CastOption option, Card card, UUID targetId, List<UUID> multiTargetIds,
-                                      Integer xValue, Map<UUID, Integer> damageAssignments,
+                                      Integer xValue, Integer modalXValue, Map<UUID, Integer> damageAssignments,
                                       String alternativeCostId) {
 
         /**
@@ -3520,6 +3087,34 @@ public abstract class AiDecisionEngine {
                         CastOption.Face.BACK, option.route(), option.landPlay());
             }
         }
+    }
+
+    /**
+     * The plan of a cast with these choices, naming the cost it pays, or {@code null} when the AI's mana sources can't
+     * pay for it with them or it isn't willing to pay what could ({@link CastCostChoice#ofAnnounced}).
+     */
+    protected SpellCastingPlan payablePlan(GameData gameData, CastOption option, Card card, UUID targetId,
+                                           List<UUID> targetIds, Integer xValue, Integer modalXValue,
+                                           Map<UUID, Integer> damageAssignments) {
+        return castCosts.ofAnnounced(gameData,
+                        new CastCandidate(aiPlayer.getId(), card, option.zone(), option.zoneOwnerId()),
+                        announced(xValue, modalXValue, targetId, targetIds, damageAssignments),
+                        manaManager.buildVirtualManaPool(gameData, aiPlayer.getId()))
+                .map(cost -> new SpellCastingPlan(option, card, targetId, targetIds, xValue, modalXValue,
+                        damageAssignments, cost.alternativeCostId())).orElse(null);
+    }
+
+    private static CastRequest announced(Integer xValue, Integer modalXValue, UUID targetId, List<UUID> targetIds,
+                                         Map<UUID, Integer> damageAssignments) {
+        return CastRequest.builder().xValue(xValue).modalXValue(modalXValue).targetId(targetId).targetIds(targetIds)
+                .damageAssignments(damageAssignments).build();
+    }
+
+    /** The greatest X this AI's mana sources pay for in a cast of {@code card} at these targets; 0 for none. */
+    protected int greatestX(GameData gameData, Card card, Zone zone, UUID targetId, List<UUID> targetIds) {
+        return Math.max(0, castCosts.greatestX(gameData, new CastCandidate(aiPlayer.getId(), card, zone),
+                announced(null, null, targetId, targetIds, null),
+                manaManager.buildVirtualManaPool(gameData, aiPlayer.getId())).orElse(0));
     }
 
     /** {@link #buildSpellCastingPlan(GameData, UUID, int, UUID, boolean)} for a card in the AI's own hand. */
@@ -3553,7 +3148,7 @@ public abstract class AiDecisionEngine {
 
     /**
      * Plans the cast of {@code commander} from the AI's command zone as {@link #buildSpellCastingPlan} plans a hand
-     * cast, its commander tax paid as generic mana on top of what its targets add.
+     * cast.
      *
      * @return the plan, or null if any required step fails
      */
@@ -3565,10 +3160,6 @@ public abstract class AiDecisionEngine {
 
     private SpellCastingPlan planCast(GameData gameData, Card card, CastOption option, UUID initialTargetId,
                                       boolean checkSpellTarget) {
-        boolean commandCast = option.zone() == Zone.COMMAND;
-        int commanderTax = commandCast ? gameData.commanderTaxByCardId.getOrDefault(card.getId(), 0) : 0;
-        ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
-
         ModalCastPlan modalPlan = prepareModalSpellCast(gameData, card);
         if (modalPlan == null && findChooseOneEffect(card) != null) {
             return null;
@@ -3616,29 +3207,13 @@ public abstract class AiDecisionEngine {
             return null;
         }
 
-        int targetingTax = computeTargetingTax(gameData, card, targetId, multiTargetIds);
-        if (targetingTax > 0 && !castingCostService.hasTargetBasedCostIncrease(card)
-                && !(commandCast ? AiUtils.isCastableFrom(actionAvailabilityService, gameData, aiPlayer.getId(), card,
-                        Zone.COMMAND, aiPlayer.getId(), virtualPool, targetingTax)
-                        : canAffordSpell(gameData, card, virtualPool, targetingTax))) {
-            return null;
-        }
-        targetingTax += commanderTax;
-
-        ManaCost castCost = gameData.manaCostOf(card);
         Integer xValue = modalPlan != null ? modalPlan.modeIndex() : null;
-        // X may grow by what the hand cards a hand exile cost takes off; only as many as X needs are exiled.
-        int costModifier = castingCostService.getCastCostModifier(
-                gameData, aiPlayer.getId(), card) + targetingTax - maximumHandExileReduction(gameData, card);
-        if (castCost.hasX() && xValue == null) {
+        if (gameData.manaCostOf(card).hasX() && xValue == null) {
+            int maxX = greatestX(gameData, card, option.zone(), targetId, multiTargetIds);
+            if (maxX <= 0) return null;
             if (hasPermanentManaValueEqualsXTarget(card) || hasPermanentManaValueAtMostXTarget(card)) {
-                // X is constrained by the target permanent's mana value; use max affordable X
-                // (not smartX which clamps to toughness) and co-select target + X.
-                int maxX = manaManager.calculateMaxAffordableX(gameData, aiPlayer.getId(), card, virtualPool, costModifier);
-                maxX = manaManager.clampByXValueCap(gameData, aiPlayer.getId(), card, maxX);
-                maxX = Math.min(maxX, getMaxXForGraveyardRequirements(gameData, card, targetId));
-                maxX = Math.min(maxX, getMaxXForDiscardCost(gameData, card));
-                if (maxX <= 0) return null;
+                // X is constrained by the target permanent's mana value, not by what the spell does to it: the target
+                // and X are chosen together.
                 List<Permanent> validTargets =
                         targetSelector.findValidPermanentTargetsForManaValueX(
                                 gameData, card, aiPlayer.getId(), maxX);
@@ -3651,12 +3226,11 @@ public abstract class AiDecisionEngine {
                         ? gameQueryService.getPermanentManaValue(gameData, chosen)
                         : Math.max(1, gameQueryService.getPermanentManaValue(gameData, chosen));
             } else {
-                int smartX = manaManager.calculateSmartX(
-                        gameData, aiPlayer.getId(), card, targetId, virtualPool, costModifier);
-                smartX = Math.min(smartX, getMaxXForGraveyardRequirements(gameData, card, targetId));
-                smartX = Math.min(smartX, getMaxXForDiscardCost(gameData, card));
-                smartX = fitXToCastingRestrictions(gameData, card, smartX);
-                if (smartX <= 0) return null;
+                int smartX = fitXToCastingRestrictions(gameData, card,
+                        manaManager.calculateSmartX(gameData, card, targetId, maxX));
+                if (smartX <= 0 || !targetSelector.findsCardsToReturn(gameData, card, aiPlayer.getId(), smartX)) {
+                    return null;
+                }
                 xValue = smartX;
             }
         } else if (xValue == null) {
@@ -3679,7 +3253,6 @@ public abstract class AiDecisionEngine {
             if (selection.damageAssignments() != null) {
                 damageAssignments = selection.damageAssignments();
             }
-            targetingTax = computeTargetingTax(gameData, card, null, multiTargetIds) + commanderTax;
         } else if (xValue != null && targetSelector.hasOnlyGroupedGraveyardTargets(card)) {
             multiTargetIds = targetSelector.chooseMultiTargets(
                     gameData, card, aiPlayer.getId(), xValue);
@@ -3688,13 +3261,8 @@ public abstract class AiDecisionEngine {
             }
         }
 
-        if (!canAffordSelectedSpellTarget(
-                gameData, card, virtualPool, targetId, multiTargetIds, targetingTax, xValue)) {
-            return null;
-        }
-
-        return new SpellCastingPlan(option, card, targetId, multiTargetIds, xValue, damageAssignments,
-                alternativeCostToName(gameData, card, xValue, targetingTax));
+        return payablePlan(gameData, option, card, targetId, multiTargetIds, xValue,
+                modalPlan == null ? null : modalPlan.modalXValue(), damageAssignments);
     }
 
     /**
@@ -3713,34 +3281,6 @@ public abstract class AiDecisionEngine {
                 gameData.stack.isEmpty(), actualPool != null ? actualPool.toMap() : "null",
                 gameData.priorityPassedBy);
         return false;
-    }
-
-    /**
-     * The id of the alternative cost this AI names for a cast of {@code card}, with X (or the mode selection)
-     * {@code xValue} and {@code targetingTax} more generic mana, whose mana cost its mana can't pay but that one can:
-     * a cast pays such a cost only when it names it (CR 601.2b, 118.9a). The card's own ({@link
-     * #shouldUseAlternateHandCast}) goes first, then a permanent's or a "next spell" permission's (Jodah's mana, Demon
-     * of Fate's Design's life), one of mana before others. {@code null} when the mana cost is paid, a free cast
-     * applies, convoke may pay for it, or X was chosen, which such a cost makes 0 (CR 107.3b).
-     */
-    protected String alternativeCostToName(GameData gameData, Card card, Integer xValue, int targetingTax) {
-        UUID playerId = aiPlayer.getId();
-        if (shouldUseAlternateHandCast(gameData, card, xValue, targetingTax)) {
-            return HandAlternativeCost.PRINTED_ID;
-        }
-        ManaPool pool = manaManager.buildVirtualManaPool(gameData, playerId);
-        if (castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, card)
-                || paidXValue(card, xValue) != null || hasConvokeAbility(gameData, card)
-                || canPayPrintedManaCost(gameData, card, pool, xValue, targetingTax)) {
-            return null;
-        }
-        return gameQueryService.handAlternativeCosts(gameData, playerId, card, null).stream()
-                .filter(HandAlternativeCost::paidAsManaPayment)
-                .sorted(Comparator.comparing(cost -> cost.cast().getCost(ManaCastingCost.class).isEmpty()))
-                .filter(cost -> castingCostService.canPayHandAlternativeCost(gameData, playerId, card, cost,
-                        targetingTax, pool, Zone.HAND))
-                .map(HandAlternativeCost::id)
-                .findFirst().orElse(null);
     }
 
     /** The creature type a cast of {@code card} at {@code targets} names to choose them by; {@code null} for none. */
@@ -3772,194 +3312,27 @@ public abstract class AiDecisionEngine {
     }
 
     /**
-     * Returns the maximum X value allowed by graveyard card requirements.
-     * For cards with {@link ExileCardsFromGraveyardCost#x()}, X cannot exceed the number of matching cards; for cards with
-     * {@link ReturnTargetCardsFromGraveyardToBattlefieldEffect} (Return to the Ranks), it cannot
-     * exceed the number of graveyard cards matching that effect's filter. The same cap applies to
-     * X-scaled return-to-hand effects and exact X-card graveyard choices ("exile X target creature cards from your
-     * graveyard" counts only the caster's graveyard, "from a single graveyard" the fullest one). These mirror the engine's
-     * own cast-time validation in {@code SpellCastingService}, so the AI never proposes an X the
-     * server refuses. Returns {@link Integer#MAX_VALUE} if the card has no such requirement.
-     */
-    protected int getMaxXForGraveyardRequirements(GameData gameData, Card card) {
-        List<CardEffect> spellEffects = card.getCastingCostsAndSpellEffects();
-        ReturnTargetCardsFromGraveyardToBattlefieldEffect returnEffect = spellEffects.stream()
-                .filter(ReturnTargetCardsFromGraveyardToBattlefieldEffect.class::isInstance)
-                .map(ReturnTargetCardsFromGraveyardToBattlefieldEffect.class::cast)
-                .findFirst().orElse(null);
-        ReturnTargetCardsFromGraveyardToHandEffect xScaledToHandEffect = spellEffects.stream()
-                .filter(ReturnTargetCardsFromGraveyardToHandEffect.class::isInstance)
-                .map(ReturnTargetCardsFromGraveyardToHandEffect.class::cast)
-                .filter(ReturnTargetCardsFromGraveyardToHandEffect::xScaled)
-                .findFirst().orElse(null);
-        ExileCardsFromGraveyardCost exileXCost = spellEffects.stream()
-                .filter(ExileCardsFromGraveyardCost.class::isInstance)
-                .map(ExileCardsFromGraveyardCost.class::cast)
-                .filter(ExileCardsFromGraveyardCost::xForm)
-                .findFirst().orElse(null);
-        GraveyardCardChoosingEffect exactXGraveyardChoice = spellEffects.stream()
-                .filter(GraveyardCardChoosingEffect.class::isInstance)
-                .map(GraveyardCardChoosingEffect.class::cast)
-                .filter(GraveyardCardChoosingEffect::choosesGraveyardCards)
-                .filter(effect -> effect.graveyardChoiceMaxTargets() == 0)
-                .filter(GraveyardCardChoosingEffect::graveyardChoiceExactTargets)
-                .findFirst().orElse(null);
-        if (returnEffect == null
-                && xScaledToHandEffect == null && exileXCost == null && exactXGraveyardChoice == null) {
-            return Integer.MAX_VALUE;
-        }
-        List<Card> graveyard = gameData.playerGraveyards.getOrDefault(aiPlayer.getId(), List.of());
-        int maxX = Integer.MAX_VALUE;
-        if (exileXCost != null) {
-            maxX = (int) graveyard.stream()
-                    .filter(c -> (exileXCost.requiredType() == null || c.hasType(exileXCost.requiredType()))
-                            && (exileXCost.predicate() == null || predicateEvaluationService.matchesCardPredicate(
-                            c, exileXCost.predicate(), c.getId(), gameData)))
-                    .count();
-        }
-        if (returnEffect != null) {
-            maxX = Math.min(maxX, (int) graveyard.stream()
-                    .filter(c -> predicateEvaluationService.matchesCardPredicate(
-                            c, returnEffect.filter(), card.getId(), gameData))
-                    .count());
-        }
-        if (xScaledToHandEffect != null) {
-            var matchingCards = graveyard.stream()
-                    .filter(c -> predicateEvaluationService.matchesCardPredicate(
-                            c, xScaledToHandEffect.filter(), card.getId(), gameData))
-                    .toList();
-            int matchingCount = card.getMultiTargetConstraint()
-                    == com.github.laxika.magicalvibes.model.MultiTargetConstraint.DIFFERENT_MANA_VALUES
-                    ? (int) matchingCards.stream().map(matching -> gameData.manaValueOf(matching)).distinct().count()
-                    : matchingCards.size();
-            maxX = Math.min(maxX, matchingCount);
-        }
-        if (exactXGraveyardChoice != null) {
-            maxX = Math.min(maxX,
-                    getMaxXForExactGraveyardChoice(gameData, card, exactXGraveyardChoice));
-        }
-        return maxX;
-    }
-
-    private int getMaxXForExactGraveyardChoice(GameData gameData, Card card,
-                                                GraveyardCardChoosingEffect effect) {
-        if (!gameQueryService.canGraveyardCardsBeTargeted(gameData)) {
-            return 0;
-        }
-        if (effect.choosesFromControllersGraveyardOnly()) {
-            return countLegalGraveyardChoices(gameData, card, effect, aiPlayer.getId());
-        }
-        if (effect.singleGraveyard()) {
-            return gameData.orderedPlayerIds.stream()
-                    .mapToInt(playerId -> countLegalGraveyardChoices(gameData, card, effect, playerId))
-                    .max()
-                    .orElse(0);
-        }
-        return gameData.orderedPlayerIds.stream()
-                .mapToInt(playerId -> countLegalGraveyardChoices(gameData, card, effect, playerId))
-                .sum();
-    }
-
-    private int countLegalGraveyardChoices(GameData gameData, Card card,
-                                            GraveyardCardChoosingEffect effect, UUID playerId) {
-        return (int) gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
-                .filter(candidate -> effect.graveyardChoiceFilter() == null
-                        || predicateEvaluationService.matchesCardPredicate(
-                        candidate, effect.graveyardChoiceFilter(), card.getId(), gameData))
-                .filter(candidate -> !gameQueryService.isLandCardTargetRestricted(
-                        gameData, candidate, aiPlayer.getId()))
-                .count();
-    }
-
-    /**
-     * Returns the maximum X allowed by both the caster's graveyard requirements and any
-     * target-player graveyard exile requirement on the spell.
-     */
-    protected int getMaxXForGraveyardRequirements(GameData gameData, Card card, UUID targetPlayerId) {
-        return Math.min(getMaxXForGraveyardRequirements(gameData, card),
-                getMaxXForTargetPlayerGraveyardRequirement(gameData, card, targetPlayerId));
-    }
-
-    private int getMaxXForTargetPlayerGraveyardRequirement(
-            GameData gameData, Card card, UUID targetPlayerId) {
-        CardSubject.TargetGraveyardCards targets = EffectResolution.targetGraveyardCards(card.getSpellEffects());
-        if (targets == null || !targets.ofTargetPlayer() || targetPlayerId == null) {
-            return Integer.MAX_VALUE;
-        }
-        if (!gameQueryService.canGraveyardCardsBeTargeted(gameData)) {
-            return 0;
-        }
-        return (int) gameData.playerGraveyards.getOrDefault(targetPlayerId, List.of()).stream()
-                .filter(graveyardCard -> predicateEvaluationService.matchesCardPredicate(
-                        graveyardCard, targets.filter(), card.getId(), gameData))
-                .count();
-    }
-
-    private boolean hasValidRequiredGraveyardReturnTargets(GameData gameData, Card card) {
-        for (CardEffect effect : card.getCastingCostsAndSpellEffects()) {
-            if (effect instanceof ReturnTargetCardsFromGraveyardToHandEffect returnEffect
-                    && !hasEnoughGraveyardReturnTargets(gameData, card, returnEffect)) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private boolean hasEnoughGraveyardReturnTargets(
-            GameData gameData, Card card, ReturnTargetCardsFromGraveyardToHandEffect effect) {
-        int validTargetCount = targetSelector.findValidGraveyardReturnTargets(
-                gameData, card, aiPlayer.getId(), effect).size();
-        return validTargetCount >= effect.minTargets()
-                && (!effect.requireSharedCreatureType() || validTargetCount >= 2);
-    }
-
-    /**
      * The X the AI announces for a spell without {X} in its mana cost whose additional cost counts the cards or
      * permanents it gives up: half the cards it could discard, rounded up, and one creature for one target; 0 when it
      * has none to give up. 1 for a spell whose repeatable cost buys more targets: the one it has unpaid, as more could
      * only be the AI's own. {@code null} for any other spell.
      */
     private Integer plannedCostX(GameData gameData, Card card) {
-        if (findDiscardXCardsCost(card) != null) {
-            return (getMaxXForDiscardCost(gameData, card) + 1) / 2;
+        if (card.getCastingCosts().stream().anyMatch(DiscardXCardsCost.class::isInstance)) {
+            return (castingCostService.greatestX(gameData, aiPlayer.getId(), card, Zone.HAND,
+                    CastRequest.builder().build(), null).orElse(0) + 1) / 2;
         }
         if (targetSelector.paysForMoreTargets(card)) {
             return 1;
         }
-        return card.getCastingCosts().stream()
-                .filter(cost -> cost instanceof SacrificePermanentCost sacrifice
-                        && EffectResolution.sacrificeSetsTargets(card, sacrifice))
-                .findFirst()
-                .map(cost -> costCandidatesFor(gameData, card, cost::equals) == null
-                        || costCandidatesFor(gameData, card, cost::equals).permanents().isEmpty() ? 0 : 1)
-                .orElse(null);
-    }
-
-    /**
-     * Returns the maximum X allowed by a {@link DiscardXCardsCost} additional cast cost (Abandon
-     * Hope): how many hand cards other than the spell itself can pay it, since a spell cannot be
-     * discarded to pay for itself (CR 601.2a). A cost predicate ("discard X land cards" — Scorched
-     * Earth) narrows the count further. Returns {@link Integer#MAX_VALUE} when the card has no such
-     * cost.
-     */
-    protected int getMaxXForDiscardCost(GameData gameData, Card card) {
-        DiscardXCardsCost cost = findDiscardXCardsCost(card);
-        if (cost == null) {
-            return Integer.MAX_VALUE;
+        boolean sacrificeSetsTargets = card.getCastingCosts().stream().anyMatch(cost ->
+                cost instanceof SacrificePermanentCost sacrifice && EffectResolution.sacrificeSetsTargets(card, sacrifice));
+        if (!sacrificeSetsTargets) {
+            return null;
         }
-        List<Card> hand = gameData.playerHands.getOrDefault(aiPlayer.getId(), List.of());
-        if (cost.predicate() == null) {
-            return Math.max(0, hand.size() - 1);
-        }
-        // The spell is still in hand here, but it can never match a cost that excludes it; when it
-        // does match, one copy must be reserved for the spell being cast.
-        long matching = hand.stream()
-                .filter(c -> predicateEvaluationService.matchesCardPredicate(c, cost.predicate(), c.getId(), gameData))
-                .count();
-        if (predicateEvaluationService.matchesCardPredicate(card, cost.predicate(), card.getId(), gameData)) {
-            matching--;
-        }
-        return (int) Math.max(0, matching);
+        return castingCostService.costCandidates(gameData, aiPlayer.getId(), card.getId(),
+                        new CastCosts.CastChoices(null, null, false, false), 0).stream()
+                .anyMatch(part -> part.action() == CostAction.SACRIFICE && !part.permanents().isEmpty()) ? 1 : 0;
     }
 
     /**
@@ -3987,14 +3360,6 @@ public abstract class AiDecisionEngine {
         return 0;
     }
 
-    private DiscardXCardsCost findDiscardXCardsCost(Card card) {
-        return card.getCastingCosts().stream()
-                .filter(DiscardXCardsCost.class::isInstance)
-                .map(DiscardXCardsCost.class::cast)
-                .findFirst()
-                .orElse(null);
-    }
-
     /**
      * Returns true when the target's mana value must match X (e.g. Entrancing Melody). See
      * {@link AiUtils#hasManaValueEqualsXTarget}, which the MCTS simulator shares.
@@ -4009,14 +3374,6 @@ public abstract class AiDecisionEngine {
      */
     protected boolean hasPermanentManaValueAtMostXTarget(Card card) {
         return AiUtils.hasManaValueAtMostXTarget(card);
-    }
-
-    /** The cost records of {@code card}'s additional costs, by the key of their part. */
-    private Map<CostKey, Object> costRecords(GameData gameData, Card card) {
-        Map<CostKey, Object> records = new HashMap<>();
-        castingCostService.additionalCostParts(gameData, aiPlayer.getId(), card)
-                .forEach(part -> records.put(part.key(), part.cost()));
-        return records;
     }
 
     /**
@@ -4034,61 +3391,27 @@ public abstract class AiDecisionEngine {
                 && modal.choicesRequired() < modal.choicesMax();
     }
 
-    /** {@code card}'s any-number hand exile cost that reduces its cost (the March cycle), null when it has none. */
-    private static ExileCardFromHandCost handExileCost(Card card) {
-        return card.getCastingCosts().stream()
-                .filter(ExileCardFromHandCost.class::isInstance)
-                .map(ExileCardFromHandCost.class::cast)
-                .filter(ExileCardFromHandCost::anyNumberForm)
-                .findFirst()
-                .orElse(null);
-    }
-
-    /**
-     * The most generic mana {@code card}'s hand exile cost could take off the AI's cast of it from its hand: its
-     * reduction for each hand card the engine offers for it (CR 601.2f); 0 for a card without one.
-     */
-    private int maximumHandExileReduction(GameData gameData, Card card) {
-        ExileCardFromHandCost cost = handExileCost(card);
-        if (cost == null || !gameData.playerHands.getOrDefault(aiPlayer.getId(), List.of()).contains(card)) {
-            return 0;
-        }
-        CostKey key = handExileKey(gameData, card);
-        return castingCostService.costCandidates(gameData, aiPlayer.getId(), card.getId(),
-                        new CastCosts.CastChoices(null, null, false, false), 0).stream()
-                .filter(part -> part.key().equals(key))
-                .mapToInt(part -> part.cards().size() * cost.genericReductionPerCard())
-                .findFirst().orElse(0);
-    }
-
-    /** The key of {@code card}'s hand exile cost ({@link #handExileCost}), null when it has none. */
-    private CostKey handExileKey(GameData gameData, Card card) {
-        ExileCardFromHandCost cost = handExileCost(card);
-        return cost == null ? null : costRecords(gameData, card).entrySet().stream()
-                .filter(entry -> cost.equals(entry.getValue()))
-                .map(Map.Entry::getKey).findFirst().orElse(null);
-    }
-
     // ===== Modal Spell Handling (ChooseOneEffect) =====
 
     /**
      * Internal record for modal spell casting: holds the selected mode encoding
      * (used as xValue in PlayCardRequest), the legacy single target, any target-slot targets,
-     * and any amount division announced for the selected mode.
+     * any amount division announced for the selected mode, and the X announced beside the modes (CR 601.2b),
+     * {@code null} for none, which is X = 0.
      */
     protected record ModalCastPlan(int modeIndex, UUID targetId, List<UUID> targetIds,
-                                   Map<UUID, Integer> damageAssignments) {
+                                   Map<UUID, Integer> damageAssignments, Integer modalXValue) {
         protected ModalCastPlan {
             targetIds = targetIds == null ? List.of() : List.copyOf(targetIds);
             damageAssignments = damageAssignments == null ? null : Map.copyOf(damageAssignments);
         }
 
         protected ModalCastPlan(int modeIndex, UUID targetId, List<UUID> targetIds) {
-            this(modeIndex, targetId, targetIds, null);
+            this(modeIndex, targetId, targetIds, null, null);
         }
 
         protected ModalCastPlan(int modeIndex, UUID targetId) {
-            this(modeIndex, targetId, List.of(), null);
+            this(modeIndex, targetId, List.of(), null, null);
         }
     }
 
@@ -4105,270 +3428,27 @@ public abstract class AiDecisionEngine {
     }
 
     /**
-     * The X a cast pays mana for. A caster's-modal spell's play request carries its mode selection
-     * in the {@code xValue} slot, so a mode encoding (which is negative for "choose one or more" and
-     * multi-mode selections) must never be paid as X — paying it would under-tap an {X} modal spell
-     * such as Drown in Dreams and get the cast refused. Such a spell pays the X its request announces
-     * ({@link #announcedModalXValue}), and X = 0 when it announces none.
+     * Whether {@code virtualPool} pays for the mode {@code mode} of {@code card}, announced as {@code modeEncoding}: a
+     * mode without a mana cost of its own (a split half, a modal double-faced card's face, spree, tiered) costs what the
+     * card was judged by. A face is priced with what the targets the AI would choose for it add (CR 601.2f), as another
+     * face may be payable where it isn't; not in a cast an effect makes, which may cost something else.
      */
-    protected Integer paidXValue(Card card, Integer xValue) {
-        Integer announcedX = announcedModalXValue(card, xValue);
-        if (announcedX != null) {
-            return announcedX;
-        }
-        return xValue != null && findChooseOneEffect(card) != null ? Integer.valueOf(0) : xValue;
-    }
-
-    /**
-     * The X the AI announces beside {@code modeEncoding} for a modal spell (CR 601.2b): for a "choose X" modal
-     * (Doomsday Confluence) the number of modes chosen, for an ordinary {X} modal spell (Alabaster Potion) the X
-     * {@link #prepareModalSpellCast} planned with that mode selection, and {@code null} for every other cast, which
-     * announces no modal X.
-     */
-    protected Integer announcedModalXValue(Card card, Integer modeEncoding) {
-        ChooseOneEffect modal = findChooseOneEffect(card);
-        if (modeEncoding == null || modal == null) {
-            return null;
-        }
-        if (modal.choicesEqualModalXValue()) {
-            return modal.decodeModeIndices(modeEncoding).size();
-        }
-        PlannedModalX planned = plannedModalXValues.get(card.getId());
-        return planned != null && planned.modeEncoding() == modeEncoding ? planned.xValue() : null;
-    }
-
-    /** Returns a selected modal option's own total cost, or null for ordinary modals. */
-    protected String selectedModalManaCost(Card card, Integer modeEncoding) {
-        if (modeEncoding == null) {
-            return null;
-        }
-        ChooseOneEffect coe = findChooseOneEffect(card);
-        if (coe == null) {
-            return null;
-        }
-        List<Integer> selectedModes = coe.decodeModeIndices(modeEncoding);
-        if (selectedModes.size() != 1) {
-            return null;
-        }
-        return coe.options().get(selectedModes.getFirst()).manaCost();
-    }
-
-    /**
-     * Returns the full mana cost of the selected modal cast, including any spree or tiered mode
-     * costs and the mana side of an additional cost ({@link #additionalManaSide}) — all are additional costs the engine adds to the spell's total cost (CR 702.172a,
-     * CR 702.183a), so leaving one out under-taps and gets the cast refused.
-     */
-    protected String manaCostForSpell(GameData gameData, Card card, Integer modeEncoding) {
-        String selectedModeManaCost = selectedModalManaCost(card, modeEncoding);
-        String baseManaCost = selectedModeManaCost != null ? selectedModeManaCost : gameData.baseManaCostOf(card);
-        String additionalModeManaCost = selectedAdditionalModeManaCost(card, modeEncoding)
-                + additionalManaSide(gameData, card);
-        if (baseManaCost == null) {
-            return additionalModeManaCost.isEmpty() ? null : additionalModeManaCost;
-        }
-        return baseManaCost + additionalModeManaCost;
-    }
-
-    /**
-     * The mana the AI pays for {@code card}'s additional costs that mana may pay instead of what else they ask ("[A] or
-     * pay {N}", "behold a [subtype] or pay {N}"): that of each cost no other way of which it could pay now, as it names
-     * the other way whenever it can (CR 601.2b), but never pays life where mana would do. "" when there is none.
-     */
-    private String additionalManaSide(GameData gameData, Card card) {
-        StringBuilder mana = new StringBuilder();
-        for (CostEffect cost : card.getCastingCosts()) {
-            if (beholdsInsteadOfMana(cost)) {
-                CostCandidates part = costCandidatesFor(gameData, card, cost::equals);
-                if (part == null || part.available() == 0) {
-                    mana.append(((BeholdCost) cost).alternativeManaCost());
-                }
-            } else if (cost instanceof AnyOfCost anyOf && anyOf.alternatives().stream()
-                    .filter(side -> !(side instanceof PayManaCost) && !(side instanceof PayLifeCost))
-                    .noneMatch(side -> castingCostService.canPayAdditionalSpellCost(
-                            gameData, aiPlayer.getId(), card, side))) {
-                anyOf.alternatives().stream().filter(PayManaCost.class::isInstance).map(PayManaCost.class::cast)
-                        .findFirst().ifPresent(side -> mana.append(side.manaCost()));
-            }
-        }
-        return mana.toString();
-    }
-
-    /**
-     * The mana cost the AI pays for {@code card}. Battlefield "you may pay N life; those spells cost {C} less"
-     * reductions (the Defilers) only apply when the AI announces that life payment (CR 601.2b); when it won't pay
-     * the life, the colored mana those reductions removed is owed again (CR 601.2f).
-     */
-    private ManaCost effectiveManaCost(GameData gameData, Card card, String manaCost) {
-        ManaCost reduced = castingCostService.applyColoredManaCostReductions(
-                gameData, aiPlayer.getId(), card, new ManaCost(manaCost));
-        List<PayLifeToReduceColoredCastCostEffect> lifeReductions = lifeForManaReductions(gameData, card);
-        if (lifeReductions.isEmpty() || paysLifeForManaReductions(gameData, lifeReductions)) {
-            return reduced;
-        }
-        ManaCost remaining = new ManaCost(manaCost);
-        StringBuilder restored = new StringBuilder();
-        for (PayLifeToReduceColoredCastCostEffect reduction : lifeReductions) {
-            ManaCost afterReduction = remaining.reducedByColoredOnly(new ManaCost(reduction.reductionManaCost()));
-            for (var color : remaining.getColoredCosts().entrySet()) {
-                int removed = color.getValue() - afterReduction.getColoredCosts().getOrDefault(color.getKey(), 0);
-                restored.append(("{" + color.getKey().getCode() + "}").repeat(Math.max(0, removed)));
-            }
-            remaining = afterReduction;
-        }
-        return restored.isEmpty() ? reduced : reduced.increasedBy(new ManaCost(restored.toString()));
-    }
-
-    /**
-     * The "you may pay N life; those spells cost {C} less" effects that offer their life payment for {@code card}
-     * cast by the AI, read the way the engine grants them as cast-time life-or-mana costs.
-     */
-    private List<PayLifeToReduceColoredCastCostEffect> lifeForManaReductions(GameData gameData, Card card) {
-        UUID casterId = aiPlayer.getId();
-        List<PayLifeToReduceColoredCastCostEffect> reductions = new ArrayList<>();
-        for (var entry : gameData.playerBattlefields.entrySet()) {
-            for (Permanent permanent : entry.getValue()) {
-                if (!gameQueryService.hasActiveStaticEffect(
-                        gameData, permanent, PayLifeToReduceColoredCastCostEffect.class)) {
-                    continue;
-                }
-                for (CardEffect effect : permanent.getCard().getStaticEffects()) {
-                    if (effect instanceof PayLifeToReduceColoredCastCostEffect reduction
-                            && switch (reduction.scope()) {
-                                case SELF -> entry.getKey().equals(casterId);
-                                case OPPONENT -> !entry.getKey().equals(casterId);
-                                case ALL -> true;
-                            }
-                            && predicateEvaluationService.matchesCardPredicate(card, reduction.spellFilter(),
-                                    permanent.getCard().getId(), gameData, casterId)) {
-                        reductions.add(reduction);
-                    }
-                }
-            }
-        }
-        return reductions;
-    }
-
-    /**
-     * Whether the AI pays the life of every applicable life-for-mana reduction: it must be allowed to pay life
-     * (CR 119.8) and, as with other life costs, never pays itself down to 0 (stricter than CR 119.4).
-     */
-    private boolean paysLifeForManaReductions(GameData gameData,
-                                              List<PayLifeToReduceColoredCastCostEffect> reductions) {
-        int life = reductions.stream().mapToInt(PayLifeToReduceColoredCastCostEffect::lifeAmount).sum();
-        return gameQueryService.canPayLifeForCosts(gameData, aiPlayer.getId())
-                && gameData.getLife(aiPlayer.getId()) > life;
-    }
-
-    private String selectedSpreeManaCost(Card card, Integer modeEncoding) {
-        if (modeEncoding == null) {
-            return "";
-        }
-        SpreeAdditionalManaCost spreeCost = card.getCastingCosts().stream()
-                .filter(SpreeAdditionalManaCost.class::isInstance)
-                .map(SpreeAdditionalManaCost.class::cast)
-                .findFirst()
-                .orElse(null);
-        if (spreeCost == null) {
-            return "";
-        }
-        ChooseOneEffect modal = findChooseOneEffect(card);
-        if (modal == null) {
-            throw new IllegalStateException("Spree cost has no modal choices");
-        }
-        StringBuilder selectedCost = new StringBuilder();
-        for (int modeIndex : modal.decodeModeIndices(modeEncoding)) {
-            if (modeIndex < 0 || modeIndex >= spreeCost.modeManaCosts().size()) {
-                throw new IllegalStateException("Spree mode has no matching additional cost");
-            }
-            selectedCost.append(spreeCost.modeManaCosts().get(modeIndex));
-        }
-        return selectedCost.toString();
-    }
-
-    /** Returns the selected modes' spree and tiered additional mana costs, or "" when there are none. */
-    private String selectedAdditionalModeManaCost(Card card, Integer modeEncoding) {
-        return selectedSpreeManaCost(card, modeEncoding) + selectedTieredManaCost(card, modeEncoding);
-    }
-
-    private String selectedTieredManaCost(Card card, Integer modeEncoding) {
-        if (modeEncoding == null) {
-            return "";
-        }
-        TieredManaCost tieredCost = card.getCastingCosts().stream()
-                .filter(TieredManaCost.class::isInstance)
-                .map(TieredManaCost.class::cast)
-                .findFirst()
-                .orElse(null);
-        if (tieredCost == null) {
-            return "";
-        }
-        if (modeEncoding < 0 || modeEncoding >= tieredCost.additionalManaCosts().size()) {
-            throw new IllegalStateException("Tiered mode has no matching additional cost");
-        }
-        return tieredCost.additionalManaCosts().get(modeEncoding);
-    }
-
-    /**
-     * Whether the engine lets the AI cast the front face of {@code card}, a modal double-faced card whose first mode
-     * {@code frontFace} is that face, with {@code virtualPool} paying for it and for what the targets the AI would
-     * choose add to its cost (CR 601.2f). The whole card being playable doesn't say so: its back face alone may be, a
-     * land that costs no mana among them. Only a card in a hand or the command zone is judged, while the AI holds
-     * priority; a cast an effect makes or allows may cost something else.
-     */
-    private boolean isModalFrontFaceCastable(GameData gameData, Card card, ChooseOneEffect coe,
-                                             ChooseOneEffect.ChooseOneOption frontFace, ManaPool virtualPool) {
-        if (!hasPriority(gameData)) {
+    private boolean isModalModeAffordable(GameData gameData, Card card, ChooseOneEffect coe,
+                                          ChooseOneEffect.ChooseOneOption mode, int modeEncoding, ManaPool virtualPool) {
+        boolean choosesFace = CastAnnouncer.selectsFace(card);
+        boolean ownCost = mode.manaCost() != null || choosesFace || card.getCastingCosts().stream().anyMatch(cost ->
+                cost instanceof SpreeAdditionalManaCost || cost instanceof TieredManaCost);
+        if (!ownCost || choosesFace && !hasPriority(gameData)) {
             return true;
         }
-        UUID playerId = aiPlayer.getId();
-        Zone zone = Zone.COMMAND;
-        UUID zoneOwnerId = playerId;
-        if (!holdsCard(gameData.playerCommandZones.get(playerId), card)) {
-            zone = Zone.HAND;
-            zoneOwnerId = gameData.playerHands.entrySet().stream()
-                    .filter(hand -> holdsCard(hand.getValue(), card))
-                    .map(Map.Entry::getKey)
-                    .findFirst().orElse(null);
-            if (zoneOwnerId == null) {
-                return true;
-            }
-        }
-        List<UUID> targets = findModalModeTargets(gameData, card, frontFace);
-        if (targets.size() > 1 && !usesModalTargetSlots(coe, frontFace)) {
+        List<UUID> targets = choosesFace ? findModalModeTargets(gameData, card, mode) : List.of();
+        if (targets.size() > 1 && !usesModalTargetSlots(coe, mode)) {
             targets = targets.subList(0, 1);
         }
-        int targetingTax = Math.max(0, computeTargetingTax(gameData, card, null, targets));
-        return actionAvailabilityService.isFrontFaceCastableFrom(
-                gameData, playerId, card, zone, zoneOwnerId, virtualPool, targetingTax);
-    }
-
-    private static boolean holdsCard(List<Card> cards, Card card) {
-        return cards != null && cards.stream().anyMatch(held -> held.getId().equals(card.getId()));
-    }
-
-    private boolean isModalModeAffordable(GameData gameData, Card card,
-                                          int modeEncoding,
-                                          ManaPool virtualPool) {
-        String selectedModeManaCost = selectedModalManaCost(card, modeEncoding);
-        String additionalModeManaCost = selectedAdditionalModeManaCost(card, modeEncoding);
-        if (selectedModeManaCost == null && additionalModeManaCost.isEmpty()) {
-            return true;
-        }
-        boolean freeCast = castingCostService.hasAlternativeZeroCostFromBattlefield(
-                gameData, aiPlayer.getId(), card);
-        String manaCost = freeCast
-                ? additionalModeManaCost
-                : manaCostForSpell(gameData, card, modeEncoding);
-        if (manaCost == null || manaCost.isEmpty()) {
-            return true;
-        }
-        ManaCost cost = effectiveManaCost(gameData, card, manaCost);
-        int costModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card);
-        ManaSpendContext context = spellContext(gameData, virtualPool, card, 0);
-        return cost.canPay(virtualPool, context, costModifier)
-                && (!card.isRequiresCreatureMana() || cost.canPayCreatureOnly(virtualPool, context, costModifier))
-                && (!card.isRequiresBasicLandMana()
-                || cost.canPayBasicLandOnly(virtualPool, context, 0, costModifier));
+        Zone zone = gameData.playerCommandZones.getOrDefault(aiPlayer.getId(), List.of()).contains(card)
+                ? Zone.COMMAND : Zone.HAND;
+        return castCosts.ofAnnounced(gameData, new CastCandidate(aiPlayer.getId(), card, zone),
+                announced(modeEncoding, null, null, targets, null), virtualPool).isPresent();
     }
 
     /**
@@ -4399,7 +3479,6 @@ public abstract class AiDecisionEngine {
     protected ModalCastPlan prepareModalSpellCast(GameData gameData, Card card) {
         ChooseOneEffect coe = findChooseOneEffect(card);
         if (coe == null) return null;
-        plannedModalXValues.remove(card.getId());
         ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
         if (coe.choicesEqualModalXValue()) {
             return prepareChooseXModalCast(gameData, card, coe, virtualPool);
@@ -4412,8 +3491,7 @@ public abstract class AiDecisionEngine {
      * Plans the X an ordinary {X} modal spell announces beside {@code plan}'s modes (CR 601.2b): the largest the AI
      * can pay on top of what its chosen targets change the cost by (CR 601.2f), held to the targets an "X target" mode
      * found — preferring targets it doesn't control — and to a graveyard target's mana value where a mode returns a
-     * card "with mana value X or less". The X is remembered for
-     * {@link #announcedModalXValue}; when it can pay no X of at least 1 it announces none, which is X = 0. Returns
+     * card "with mana value X or less". When it can pay no X of at least 1 it announces none, which is X = 0. Returns
      * {@code plan} as it is when the cost paid has no {X}, and null when a graveyard target's mana value exceeds X.
      */
     private ModalCastPlan planModalXValue(GameData gameData, Card card, ChooseOneEffect coe, ModalCastPlan plan,
@@ -4421,14 +3499,13 @@ public abstract class AiDecisionEngine {
         if (card.isModalDoubleFaced()) {
             return plan;
         }
-        String modeManaCost = selectedModalManaCost(card, plan.modeIndex());
-        ManaCost cost = modeManaCost != null ? new ManaCost(modeManaCost) : gameData.manaCostOf(card);
-        if (cost == null || !cost.hasX()) {
+        OptionalInt greatest = greatestModalX(gameData, card, plan, plan.targetIds(), virtualPool);
+        if (greatest.isEmpty()) {
             return plan;
         }
+        int x = greatest.getAsInt();
         List<Integer> modeIndices = coe.decodeModeIndices(plan.modeIndex());
         List<UUID> targetIds = plan.targetIds();
-        int x;
         if (modeIndices.size() == 1 && coe.options().get(modeIndices.getFirst()).xScaledTargets()) {
             ChooseOneEffect.ChooseOneOption mode = coe.options().get(modeIndices.getFirst());
             if (mode.minTargets() > 0) {
@@ -4439,18 +3516,16 @@ public abstract class AiDecisionEngine {
                     targetIds = othersTargets;
                 }
             }
-            x = maxAffordableModalX(gameData, card, cost, virtualPool, plan.targetId(), targetIds);
+            x = greatestModalX(gameData, card, plan, targetIds, virtualPool).orElse(0);
             // Dropping a target may lift a tax on it, so what X can be is asked again for the targets left.
             while (targetIds.size() > Math.max(0, x)) {
                 targetIds = targetIds.subList(0, targetIds.size() - 1);
-                x = maxAffordableModalX(gameData, card, cost, virtualPool, plan.targetId(), targetIds);
+                x = greatestModalX(gameData, card, plan, targetIds, virtualPool).orElse(0);
             }
             targetIds = List.copyOf(targetIds);
             if (mode.minTargets() > 0) {
                 x = Math.min(x, targetIds.size());
             }
-        } else {
-            x = maxAffordableModalX(gameData, card, cost, virtualPool, plan.targetId(), targetIds);
         }
         boolean returnsAtMostX = modeIndices.stream()
                 .flatMap(modeIndex -> coe.options().get(modeIndex).effects().stream())
@@ -4461,23 +3536,15 @@ public abstract class AiDecisionEngine {
         if (returnsAtMostX && graveyardTarget != null && gameData.manaValueOf(graveyardTarget) > x) {
             return null;
         }
-        if (x > 0) {
-            plannedModalXValues.put(card.getId(), new PlannedModalX(plan.modeIndex(), x));
-        }
-        return new ModalCastPlan(plan.modeIndex(), plan.targetId(), targetIds, plan.damageAssignments());
+        return new ModalCastPlan(plan.modeIndex(), plan.targetId(), targetIds, plan.damageAssignments(),
+                x > 0 ? x : null);
     }
 
-    /**
-     * The largest X the AI can pay for {@code cost}, a modal {@code card}'s, once these targets have changed what it
-     * costs (CR 601.2f): Charix, the Raging Isle makes a spell that targets it cost {2} more.
-     */
-    private int maxAffordableModalX(GameData gameData, Card card, ManaCost cost, ManaPool virtualPool, UUID targetId,
-                                    List<UUID> targetIds) {
-        int costModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card)
-                + computeTargetingTax(gameData, card, targetId, targetIds);
-        int x = manaManager.calculateMaxAffordableX(gameData, aiPlayer.getId(), card, cost, virtualPool,
-                spellContext(gameData, virtualPool, card, 0), costModifier);
-        return manaManager.clampByXValueCap(gameData, aiPlayer.getId(), card, x);
+    /** The largest X the AI can pay for {@code card} with {@code plan}'s modes and these of its targets. */
+    private OptionalInt greatestModalX(GameData gameData, Card card, ModalCastPlan plan, List<UUID> targetIds,
+                                       ManaPool virtualPool) {
+        return castCosts.greatestX(gameData, handCandidate(card),
+                announced(plan.modeIndex(), null, plan.targetId(), targetIds, plan.damageAssignments()), virtualPool);
     }
 
     /** Whether {@code id} is the AI player or a permanent on its battlefield. */
@@ -4536,9 +3603,7 @@ public abstract class AiDecisionEngine {
                 continue;
             }
             if (!isModalModeValid(gameData, card, i, option)
-                    || !isModalModeAffordable(gameData, card, encoded, virtualPool)
-                    || i == 0 && card.isModalDoubleFaced()
-                            && !isModalFrontFaceCastable(gameData, card, coe, option, virtualPool)) {
+                    || !isModalModeAffordable(gameData, card, coe, option, encoded, virtualPool)) {
                 continue;
             }
 
@@ -4556,7 +3621,7 @@ public abstract class AiDecisionEngine {
                         continue;
                     }
                     return new ModalCastPlan(encoded, null,
-                            List.copyOf(assignments.keySet()), assignments);
+                            List.copyOf(assignments.keySet()), assignments, null);
                 }
                 if (usesModalTargetSlots(coe, option)) {
                     return new ModalCastPlan(encoded, null, targets);
@@ -4588,8 +3653,7 @@ public abstract class AiDecisionEngine {
      * Plans a "choose X" modal spell (Doomsday Confluence), whose number of modes must equal its X
      * (CR 601.2b): X is the largest the AI can pay, at least 1, and the modes cycle through those
      * that need no target, in card-text order, repeating only when the spell lets a mode repeat.
-     * The request announces that X beside the mode selection ({@link #announcedModalXValue}) and
-     * every payment site pays it ({@link #paidXValue}). Returns null when no X of at least 1 is affordable or no such mode exists.
+     * Returns null when no X of at least 1 is affordable or no such mode exists.
      */
     private ModalCastPlan prepareChooseXModalCast(GameData gameData, Card card, ChooseOneEffect coe,
                                                   ManaPool virtualPool) {
@@ -4597,15 +3661,13 @@ public abstract class AiDecisionEngine {
         if (modes.isEmpty()) {
             return null;
         }
-        int costModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card);
-        int maxX = manaManager.calculateMaxAffordableX(gameData, aiPlayer.getId(), card, virtualPool, costModifier);
-        maxX = manaManager.clampByXValueCap(gameData, aiPlayer.getId(), card, maxX);
-        maxX = Math.min(maxX, coe.allowRepeatedModes() ? coe.choicesMax() : modes.size());
+        int maxX = Math.min(virtualPool.getTotal(), coe.allowRepeatedModes() ? coe.choicesMax() : modes.size());
         for (int x = maxX; x >= Math.max(1, coe.choicesRequired()); x--) {
             OptionalInt encoding = coe.encodingOf(
                     IntStream.range(0, x).mapToObj(i -> modes.get(i % modes.size())).toList());
-            if (encoding.isPresent()) {
-                return new ModalCastPlan(encoding.getAsInt(), null);
+            if (encoding.isPresent() && castingCostService.castPayable(gameData, aiPlayer.getId(), card, Zone.HAND,
+                    announced(encoding.getAsInt(), x, null, null, null), null, virtualPool)) {
+                return new ModalCastPlan(encoding.getAsInt(), null, List.of(), null, x);
             }
         }
         return null;
@@ -4681,11 +3743,9 @@ public abstract class AiDecisionEngine {
         if (!canCastModeWithTimingNow(gameData, card, optionIndex)) {
             return false;
         }
-        for (CardEffect modeEffect : option.effects()) {
-            if (modeEffect instanceof ReturnTargetCardsFromGraveyardToHandEffect returnEffect
-                    && !hasEnoughGraveyardReturnTargets(gameData, card, returnEffect)) {
-                return false;
-            }
+        if (!targetSelector.validTargetService().hasRequiredGraveyardCardTargets(gameData, card, option.effects(),
+                aiPlayer.getId())) {
+            return false;
         }
         if (option.effects().stream().anyMatch(EffectResolution::targetsSpellOnStack)) return false;
         if (modeAdmitsTarget(option, TargetPredicate.Kind.PERMANENT)
@@ -4957,45 +4017,6 @@ public abstract class AiDecisionEngine {
             }
         }
         return true;
-    }
-
-    protected int countUntappedConvokeCreatures(GameData gameData, Card card) {
-        if (!hasConvokeAbility(gameData, card)) {
-            return 0;
-        }
-        return (int) gameData.playerBattlefields.getOrDefault(aiPlayer.getId(), List.of()).stream()
-                .filter(permanent -> !permanent.isTapped())
-                .filter(permanent -> (card.getKeywords().contains(Keyword.CONVOKE)
-                        || hasGrantedConvokeAbility(gameData, card))
-                        && gameQueryService.isCreature(gameData, permanent)
-                        || card.getKeywords().contains(Keyword.IMPROVISE)
-                        && gameQueryService.isArtifact(gameData, permanent))
-                .count();
-    }
-
-    private boolean hasConvokeAbility(GameData gameData, Card card) {
-        if (card.getKeywords().contains(Keyword.CONVOKE)
-                || card.getKeywords().contains(Keyword.IMPROVISE)) {
-            return true;
-        }
-        return hasGrantedConvokeAbility(gameData, card);
-    }
-
-    private boolean hasGrantedConvokeAbility(GameData gameData, Card card) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(aiPlayer.getId());
-        if (battlefield == null) {
-            return false;
-        }
-        for (Permanent permanent : battlefield) {
-            for (CardEffect effect : permanent.getCard().getStaticEffects()) {
-                if (effect instanceof SpellCastingAbilityGrantingEffect grant
-                        && grant.grantedAbility() == Keyword.CONVOKE
-                        && predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null, gameData)) {
-                    return true;
-                }
-            }
-        }
-        return false;
     }
 
     /** Taps mana sources to pay for the AI's next action, so their triggers wait for it (CR 603.3). */

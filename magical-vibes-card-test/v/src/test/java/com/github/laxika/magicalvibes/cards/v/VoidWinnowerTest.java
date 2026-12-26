@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.v;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.e.EndlessOne;
 import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.h.Hurricane;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -25,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({VoidWinnower.class, GrizzlyBears.class, LlanowarElves.class, Hurricane.class,
-        EndlessOne.class, TurnToFrog.class})
+        EndlessOne.class, TurnToFrog.class, Forest.class})
 class VoidWinnowerTest extends BaseCardTest {
 
     @Test
@@ -52,6 +53,18 @@ class VoidWinnowerTest extends BaseCardTest {
         harness.castCreature(player2, 0);
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.CREATURE_SPELL);
+    }
+
+    @Test
+    @DisplayName("Opponents can still play lands, which are never spells")
+    void opponentCanPlayLand() {
+        harness.addToBattlefield(player1, new VoidWinnower());
+        harness.setHand(player2, List.of(new Forest()));
+        prepareMainPhase(player2);
+
+        harness.playLand(player2, 0);
+
+        harness.assertOnBattlefield(player2, "Forest");
     }
 
     @Test

@@ -150,7 +150,7 @@ class GameSimulatorTest {
 
         List<SimulationAction> actions = simulator.getLegalActions(gd, player1.getId());
 
-        assertThat(actions).contains(new SimulationAction.BeginCast(0, null, player2.getId()));
+        assertThat(actions).contains(new SimulationAction.BeginCast(0, null, player2.getId(), null));
     }
 
     @Test
@@ -183,8 +183,8 @@ class GameSimulatorTest {
 
         List<SimulationAction> actions = simulator.getLegalActions(gd, player1.getId());
 
-        assertThat(actions).contains(new SimulationAction.BeginCast(0, null, null),
-                new SimulationAction.BeginCast(0, null, player2.getId()));
+        assertThat(actions).contains(new SimulationAction.BeginCast(0, null, null, null),
+                new SimulationAction.BeginCast(0, null, player2.getId(), null));
     }
 
     @Test
@@ -202,7 +202,7 @@ class GameSimulatorTest {
                 null, player1.getId(), new com.github.laxika.magicalvibes.model.effect.SenTripletsUpkeepEffect(),
                 player2.getId(), com.github.laxika.magicalvibes.model.effect.Duration.UNTIL_END_OF_TURN));
 
-        simulator.applyAction(gd, player1.getId(), new SimulationAction.BeginCast(0, null, player2.getId()));
+        simulator.applyAction(gd, player1.getId(), new SimulationAction.BeginCast(0, null, player2.getId(), null));
 
         assertThat(gd.playerHands.get(player2.getId())).doesNotContain(bears);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(ownCard);

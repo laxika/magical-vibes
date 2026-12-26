@@ -1,0 +1,240 @@
+package com.github.laxika.magicalvibes.ai.cost;
+
+import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.u.UlalekFusedAtrocity;
+import com.github.laxika.magicalvibes.cards.c.CovetedJewel;
+import com.github.laxika.magicalvibes.cards.c.CorrosiveGale;
+import com.github.laxika.magicalvibes.cards.p.PorcelainLegionnaire;
+import com.github.laxika.magicalvibes.ai.AiManaManager;
+import com.github.laxika.magicalvibes.ai.simulation.HeadlessSimulationContext;
+import com.github.laxika.magicalvibes.ai.simulation.SimulationAction;
+import com.github.laxika.magicalvibes.cards.b.BaneslayerAngel;
+import com.github.laxika.magicalvibes.cards.b.Blaze;
+import com.github.laxika.magicalvibes.cards.d.DefilerOfVigor;
+import com.github.laxika.magicalvibes.cards.f.FenHauler;
+import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.j.JodahArchmageEternal;
+import com.github.laxika.magicalvibes.cards.k.KrosanCloudscraper;
+import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.cards.l.LightUpTheStage;
+import com.github.laxika.magicalvibes.cards.m.MarchOfTheMultitudes;
+import com.github.laxika.magicalvibes.cards.m.Mulldrifter;
+import com.github.laxika.magicalvibes.cards.o.ObeliskOfEsper;
+import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.Swamp;
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
+import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
+import com.github.laxika.magicalvibes.service.cast.CastCandidate;
+import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@DisplayName("Which cost an AI pays for a cast")
+class CastCostChoiceTest extends BaseCardTest {
+
+    private CastCostChoice choice;
+    private AiManaManager manaManager;
+
+    @BeforeEach
+    void mainPhase() {
+        var gameQueryService = harness.getGameQueryService();
+        var availability = GameTestEngineContext.get().getBean(GameActionAvailabilityService.class);
+        manaManager = new AiManaManager(gameQueryService, availability.potentialManaService(),
+                availability.manaSpendRules());
+        choice = new CastCostChoice(gameQueryService, availability, harness.getCastingCostService(),
+                new AiCostPlanner(gameQueryService, harness.getCastingCostService(), manaManager,
+                        CostValuation.byValue(null)), false);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+    }
+
+    @Test
+    @DisplayName("Is the mana cost whenever that can be paid, whatever other cost the card has")
+    @CardUsed({Mulldrifter.class})
+    void manaCostFirst() {
+        assertThat(costOf(new Mulldrifter(), mana(ManaColor.BLUE, 5))).contains(new CastCostChoice.PaidCost(null));
+    }
+
+    @Test
+    @DisplayName("Is none when only evoking the creature could be paid for")
+    @CardUsed({Mulldrifter.class})
+    void declinesEvoke() {
+        assertThat(costOf(new Mulldrifter(), mana(ManaColor.BLUE, 3))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Is none when only a face-down cast could be paid for")
+    @CardUsed({KrosanCloudscraper.class})
+    void declinesMorph() {
+        assertThat(costOf(new KrosanCloudscraper(), mana(ManaColor.GREEN, 3))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Is a permanent's alternative mana cost when the spell's own can't be paid")
+    @CardUsed({JodahArchmageEternal.class, BaneslayerAngel.class})
+    void namesAPermanentsCost() {
+        Permanent jodah = harness.addToBattlefieldAndReturn(player1, new JodahArchmageEternal());
+        ManaPool wubrg = new ManaPool();
+        ManaColor.COLORS.forEach(color -> wubrg.add(color, 1));
+
+        assertThat(costOf(new BaneslayerAngel(), wubrg)).contains(
+                new CastCostChoice.PaidCost(HandAlternativeCost.permanentCostId(jodah.getId())));
+    }
+
+    @Test
+    @DisplayName("Never counts on the AI's last life for the mana a permanent takes life instead of")
+    @CardUsed({DefilerOfVigor.class, GrizzlyBears.class})
+    void keepsTheLastLife() {
+        harness.addToBattlefield(player1, new DefilerOfVigor());
+
+        harness.setLife(player1, 3);
+        assertThat(costOf(new GrizzlyBears(), mana(ManaColor.GREEN, 1))).isPresent();
+
+        harness.setLife(player1, 2);
+        assertThat(costOf(new GrizzlyBears(), mana(ManaColor.GREEN, 1))).isEmpty();
+        assertThat(costOf(new GrizzlyBears(), mana(ManaColor.GREEN, 2))).isPresent();
+    }
+
+    @Test
+    @DisplayName("Is no alternative cost for a spell with X, which would make X 0")
+    @CardUsed({JodahArchmageEternal.class, Blaze.class})
+    void namesNoneForX() {
+        harness.addToBattlefield(player1, new JodahArchmageEternal());
+        ManaPool pool = new ManaPool();
+        List.of(ManaColor.WHITE, ManaColor.BLUE, ManaColor.BLACK, ManaColor.GREEN).forEach(color -> pool.add(color, 1));
+
+        assertThat(costOf(new Blaze(), pool)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Is a spectacle cost only once an opponent lost life this turn")
+    @CardUsed({LightUpTheStage.class, Shock.class})
+    void namesSpectacle() {
+        ManaPool red = mana(ManaColor.RED, 1);
+        assertThat(costOf(new LightUpTheStage(), red)).isEmpty();
+
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player1, 0, player2.getId());
+
+        assertThat(costOf(new LightUpTheStage(), red))
+                .contains(new CastCostChoice.PaidCost(HandAlternativeCost.PRINTED_ID));
+    }
+
+    @Test
+    @DisplayName("Never counts on the AI's last life for Phyrexian mana, nor its greatest X on it")
+    @CardUsed({PorcelainLegionnaire.class, CorrosiveGale.class, Forest.class})
+    void paysPhyrexianManaWithLifeToSpare() {
+        for (int forest = 0; forest < 3; forest++) {
+            harness.addToBattlefield(player1, new Forest());
+        }
+        CastCandidate gale = new CastCandidate(player1.getId(), new CorrosiveGale(), Zone.HAND);
+
+        harness.setLife(player1, 2);
+        assertThat(costOf(new PorcelainLegionnaire(), ownMana())).isEmpty();
+        assertThat(choice.greatestX(gd, gale, CastRequest.builder().build(), ownMana())).hasValue(2);
+
+        harness.setLife(player1, 3);
+        assertThat(costOf(new PorcelainLegionnaire(), ownMana())).contains(new CastCostChoice.PaidCost(null));
+        assertThat(choice.greatestX(gd, gale, CastRequest.builder().build(), ownMana())).hasValue(3);
+    }
+
+    @Test
+    @DisplayName("Is none when only a source giving the mana of two of its options at once could pay")
+    @CardUsed({UlalekFusedAtrocity.class, CovetedJewel.class, Forest.class, Island.class, Mountain.class, Swamp.class})
+    void countsASourceForOneOfItsOptions() {
+        harness.addToBattlefield(player1, new CovetedJewel());
+        for (int land = 0; land < 5; land++) {
+            harness.addToBattlefield(player1, new Forest());
+        }
+        harness.addToBattlefield(player1, new Swamp());
+        assertThat(costOf(new UlalekFusedAtrocity(), ownMana())).isEmpty();
+
+        harness.addToBattlefield(player1, new Island());
+        harness.addToBattlefield(player1, new Mountain());
+        assertThat(costOf(new UlalekFusedAtrocity(), ownMana())).contains(new CastCostChoice.PaidCost(null));
+    }
+
+    @Test
+    @DisplayName("Is none when only an artifact tapped both for mana and for improvise could pay")
+    @CardUsed({FenHauler.class, ObeliskOfEsper.class, Swamp.class})
+    void tapsNoArtifactTwice() {
+        harness.addToBattlefield(player1, new ObeliskOfEsper());
+        for (int swamp = 0; swamp < 5; swamp++) {
+            harness.addToBattlefield(player1, new Swamp());
+        }
+        assertThat(costOf(new FenHauler(), ownMana())).isEmpty();
+
+        harness.addToBattlefield(player1, new Swamp());
+        assertThat(costOf(new FenHauler(), ownMana())).contains(new CastCostChoice.PaidCost(null));
+    }
+
+    @Test
+    @DisplayName("The greatest X counts a creature for its mana or for convoke, not for both")
+    @CardUsed({MarchOfTheMultitudes.class, LlanowarElves.class, Forest.class, Plains.class})
+    void greatestXTapsNoCreatureTwice() {
+        harness.addToBattlefieldAndReturn(player1, new LlanowarElves()).setSummoningSick(false);
+        List.of(new Forest(), new Plains(), new Plains()).forEach(land -> harness.addToBattlefield(player1, land));
+        CastCandidate march = new CastCandidate(player1.getId(), new MarchOfTheMultitudes(), Zone.HAND);
+        harness.setHand(player1, List.of(march.face()));
+
+        assertThat(choice.greatestX(gd, march, CastRequest.builder().build(), ownMana())).hasValue(1);
+    }
+
+    @Test
+    @DisplayName("The search begins the same cast naming the same cost, and the cast is made")
+    @CardUsed({JodahArchmageEternal.class, BaneslayerAngel.class})
+    void searchNamesTheCost() {
+        Permanent jodah = harness.addToBattlefieldAndReturn(player1, new JodahArchmageEternal());
+        Card angel = new BaneslayerAngel();
+        harness.setHand(player1, List.of(angel));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        var simulator = HeadlessSimulationContext.getSimulator();
+        var begin = new SimulationAction.BeginCast(0, null, null,
+                HandAlternativeCost.permanentCostId(jodah.getId()));
+
+        assertThat(simulator.getLegalActions(gd, player1.getId())).contains(begin);
+        simulator.applyAction(gd, player1.getId(), begin);
+
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    private Optional<CastCostChoice.PaidCost> costOf(Card card, ManaPool pool) {
+        harness.setHand(player1, List.of(card));
+        return choice.beforeChoices(gd, new CastCandidate(player1.getId(), card, Zone.HAND), pool, 0);
+    }
+
+    private ManaPool ownMana() {
+        return manaManager.buildVirtualManaPool(gd, player1.getId());
+    }
+
+    private static ManaPool mana(ManaColor color, int amount) {
+        ManaPool pool = new ManaPool();
+        pool.add(color, amount);
+        return pool;
+    }
+}

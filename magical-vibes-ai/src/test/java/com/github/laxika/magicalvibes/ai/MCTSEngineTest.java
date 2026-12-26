@@ -98,7 +98,7 @@ class MCTSEngineTest {
 
         SimulationAction action = engine.search(gd, player1.getId(), 100);
 
-        assertThat(action).isEqualTo(new SimulationAction.BeginCast(0, null, player2.getId()));
+        assertThat(action).isEqualTo(new SimulationAction.BeginCast(0, null, player2.getId(), null));
     }
 
     @Test

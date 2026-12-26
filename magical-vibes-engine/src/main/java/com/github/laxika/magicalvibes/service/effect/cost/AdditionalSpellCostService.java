@@ -229,6 +229,19 @@ public class AdditionalSpellCostService {
         return counterCount * effect.reductionPerCounter();
     }
 
+    /**
+     * The most the hand cards an additional cost of {@code face}, a face of the card {@code castCardId}, lets
+     * {@code playerId} exile, each reducing the cost, could take off its total cost (the March cycle).
+     */
+    public int maximumHandExileReduction(GameData gameData, UUID playerId, Card face, UUID castCardId) {
+        return face.getCastingCosts().stream()
+                .filter(ExileCardFromHandCost.class::isInstance).map(ExileCardFromHandCost.class::cast)
+                .filter(exile -> exile.genericReductionPerCard() > 0)
+                .mapToInt(exile -> exile.genericReductionPerCard()
+                        * costCardCandidates(gameData, playerId, castCardId, exile).size())
+                .sum();
+    }
+
     /** Validates the selected creatures for an optional counter-removal cost reduction. */
     public void validateRemoveCountersForCostReduction(
             GameData gameData, Player player, Card card,
