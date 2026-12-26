@@ -6,6 +6,8 @@ import com.github.laxika.magicalvibes.cards.b.BlackerLotus;
 import com.github.laxika.magicalvibes.cards.b.BlurryVisionary;
 import com.github.laxika.magicalvibes.cards.d.DelverOfSecrets;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.Helvault;
+import com.github.laxika.magicalvibes.cards.i.IntangibleVibes;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.w.Werewhat;
 
@@ -569,6 +571,40 @@ class FuzzInvariantsTest {
 
         assertThat(invariants.check(gd)).isNull();
         assertThat(invariants.check(gd)).contains("Blacker Lotus").contains("found 1 times");
+    }
+
+    @Test
+    @DisplayName("A creature card Intangible Vibes made a token is not reported by conservation once Helvault exiles it")
+    void exiledEffectMadeTokenIsNotReportedByConservation() {
+        exileCreatureUnderIntangibleVibes();
+
+        assertThat(checkTwice()).isNull();
+    }
+
+    @Test
+    @DisplayName("A card that ceased to exist but turns up in a zone again is reported by conservation")
+    void ceasedCardFoundInAZoneIsReported() {
+        Card bears = exileCreatureUnderIntangibleVibes();
+
+        gd.addToExile(player2.getId(), bears);
+
+        assertThat(checkTwice()).contains("Grizzly Bears").contains("found 1 times");
+    }
+
+    /** Exiles a tracked creature card with Helvault while Intangible Vibes makes it a token, and returns the card. */
+    private Card exileCreatureUnderIntangibleVibes() {
+        Card bears = new GrizzlyBears();
+        harness.addToBattlefield(player1, new Helvault());
+        harness.addToBattlefield(player2, new IntangibleVibes());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, bears);
+        invariants = new FuzzInvariants(harness.getGameQueryService(), Map.of(bears.getId(), bears.getName()));
+        harness.addMana(player1, ManaColor.COLORLESS, 7);
+
+        harness.activateAbility(player1, 0, 1, null, target.getId());
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+        return bears;
     }
 
     /** Activates a tracked Blacker Lotus, removing it from the game, and returns its card. */

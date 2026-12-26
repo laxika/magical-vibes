@@ -476,7 +476,8 @@ public class PermanentRemovalService {
      * Puts {@code cards}, which represented {@code target}, where {@code outcome} sends them. A token goes to a hand,
      * exile or command zone and ceases to exist at the next state-based check (CR 111.7), but is never put into a
      * library, whose cards are counted, ordered and drawn before that. A card that was a token only by a continuous
-     * effect isn't put into exile either: the effects that return exiled cards tell tokens by their card.
+     * effect isn't put into exile either: the effects that return exiled cards tell tokens by their card. Such a card
+     * waits in {@link GameData#effectMadeTokensAwaitingCease} for that check.
      *
      * @return whether they were put into a graveyard
      */
@@ -485,6 +486,7 @@ public class PermanentRemovalService {
         Destination destination = outcome.destination();
         if (effectMadeToken && (destination instanceof Destination.Exile || destination instanceof Destination.Library)) {
             clearDynamicToken(gameData, target);
+            gameData.effectMadeTokensAwaitingCease.addAll(cards);
             return false;
         }
         switch (destination) {

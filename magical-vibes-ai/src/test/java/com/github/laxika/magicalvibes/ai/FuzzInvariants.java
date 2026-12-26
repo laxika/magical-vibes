@@ -37,6 +37,9 @@ final class FuzzInvariants {
     /** The engine's log text after the name of a card it removes from the game. */
     private static final String REMOVED_FROM_GAME_SUFFIX = " is removed from the game.";
 
+    /** The engine's log text after the name of a token that ceases to exist outside the battlefield (CR 704.5d). */
+    private static final String CEASES_TO_EXIST_SUFFIX = " ceases to exist.";
+
     private final GameQueryService gameQueryService;
     private final Map<UUID, String> initialCardNames;
 
@@ -185,8 +188,9 @@ final class FuzzInvariants {
      * the game (Blurry Visionary): the card put behind lives on only as the fused card's back
      * face. Ordinary double-faced cards get a fresh id for their back face, so counting it
      * never touches the initial pool. A card the game log records as removed from the game
-     * (Blacker Lotus tears itself into pieces) has left every zone for good, so it must be
-     * found nowhere instead.
+     * (Blacker Lotus tears itself into pieces) or as having ceased to exist (a creature card
+     * that Intangible Vibes made a token left the battlefield) has left every zone for good,
+     * so it must be found nowhere instead.
      */
     private String findConservationViolation(GameData gd) {
         Map<UUID, Integer> counts = new HashMap<>();
@@ -218,11 +222,11 @@ final class FuzzInvariants {
             }
         }
 
-        Set<UUID> removedFromGame = cardsRemovedFromGame(gd);
+        Set<UUID> goneForGood = cardsGoneForGood(gd);
         List<String> problems = new ArrayList<>();
         for (Map.Entry<UUID, String> expected : initialCardNames.entrySet()) {
             int count = counts.getOrDefault(expected.getKey(), 0);
-            int expectedCount = removedFromGame.contains(expected.getKey()) ? 0 : 1;
+            int expectedCount = goneForGood.contains(expected.getKey()) ? 0 : 1;
             if (count != expectedCount) {
                 problems.add(expected.getValue() + " (" + expected.getKey() + ") found "
                         + count + " times across all zones");
@@ -233,10 +237,11 @@ final class FuzzInvariants {
     }
 
     /**
-     * Ids of the cards the game log reports as removed from the game. The engine puts such a
-     * card in no zone at all, and the log entry naming it is the only trace it leaves.
+     * Ids of the cards the game log reports as removed from the game or as having ceased to
+     * exist. The engine keeps such a card in no zone at all, and the log entry naming it is the
+     * only trace it leaves.
      */
-    private static Set<UUID> cardsRemovedFromGame(GameData gd) {
+    private static Set<UUID> cardsGoneForGood(GameData gd) {
         Set<UUID> removed = new HashSet<>();
         synchronized (gd.gameLog) {
             for (GameLogEntry entry : gd.gameLog) {
@@ -244,7 +249,8 @@ final class FuzzInvariants {
                 if (segments.size() == 2
                         && segments.get(0) instanceof GameLogSegment.CardSegment card
                         && segments.get(1) instanceof GameLogSegment.Text text
-                        && REMOVED_FROM_GAME_SUFFIX.equals(text.value())) {
+                        && (REMOVED_FROM_GAME_SUFFIX.equals(text.value())
+                        || CEASES_TO_EXIST_SUFFIX.equals(text.value()))) {
                     removed.add(card.card().getId());
                 }
             }

@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.cards.w.WakeTheReflections;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.DepartureIntent;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -94,6 +95,38 @@ class IntangibleVibesTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
         harness.assertNotInHand(player2, "Grizzly Bears");
         harness.assertNotInGraveyard(player2, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("An exiled creature ceases to exist at the next state-based check, in no zone and with a log entry")
+    void exiledCreatureCeasesToExist() {
+        assertCeasesToExistAfterLeavingFor(Destination.exile());
+    }
+
+    @Test
+    @DisplayName("A creature put into a library ceases to exist at the next state-based check")
+    void creaturePutIntoLibraryCeasesToExist() {
+        assertCeasesToExistAfterLeavingFor(Destination.libraryToShuffle());
+    }
+
+    private void assertCeasesToExistAfterLeavingFor(Destination destination) {
+        harness.addToBattlefield(player1, new IntangibleVibes());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+
+        harness.depart(DepartureBatch.moving(List.of(bears), destination));
+        assertThat(ceaseLogCount()).isZero();
+        harness.runStateBasedActions();
+        harness.runStateBasedActions();
+
+        assertThat(ceaseLogCount()).isEqualTo(1);
+        harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+        assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player2.getId())).extracting(card -> card.getId())
+                .doesNotContain(bears.getOriginalCard().getId());
+    }
+
+    private long ceaseLogCount() {
+        return gd.gameLog.stream().filter(entry -> entry.plainText().equals("Grizzly Bears ceases to exist.")).count();
     }
 
     @Test
