@@ -611,7 +611,10 @@ public class GraveyardChoiceHandlerService {
                     if (gameData.resolvedMayTargetingEntry != null) {
                         StackEntry pendingEntry = gameData.resolvedMayTargetingEntry;
                         gameData.resolvedMayTargetingEntry = null;
-                        
+                        // The index the resolution resumes at already says the effect runs again. Left set, the
+                        // effect would repeat its cast offer each time the offer is answered.
+                        gameData.rerunCurrentEffectAfterInteraction = false;
+
                         gameLogService.append(gameData, GameLog.builder().text(player.getUsername() + " targets ").card(card).text(" in graveyard with ").card(pendingEntry.getCard()).text("'s ability.").build());
                         log.info("Game {} - {} targets {} in graveyard for may ability", gameData.id,
                                 player.getUsername(), card.getName());

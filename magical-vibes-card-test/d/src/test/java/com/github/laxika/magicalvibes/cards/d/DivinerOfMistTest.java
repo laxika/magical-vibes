@@ -4,11 +4,13 @@ import com.github.laxika.magicalvibes.cards.c.Concentrate;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LavaAxe;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -16,7 +18,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({DivinerOfMist.class, Shock.class, LavaAxe.class, GrizzlyBears.class, Concentrate.class})
+@CardUsed({DivinerOfMist.class, Shock.class, LavaAxe.class, GrizzlyBears.class, Concentrate.class,
+        DisruptingShoal.class})
 class DivinerOfMistTest extends BaseCardTest {
 
     @Test
@@ -115,5 +118,64 @@ class DivinerOfMistTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(5).contains(shock);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Declining the card picked from among several ends the offer instead of repeating it")
+    void decliningTheCardPickedFromSeveralEndsTheOffer() {
+        Shock shock = new Shock();
+        Concentrate concentrate = new Concentrate();
+        attackAndPick(List.of(shock, concentrate), shock);
+
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.pendingMayAbilities).isEmpty();
+        assertThat(gd.rerunCurrentEffectAfterInteraction).isFalse();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(shock, concentrate);
+    }
+
+    @Test
+    @DisplayName("A picked spell with no legal target isn't cast and isn't offered again")
+    void pickedSpellWithoutLegalTargetIsNotOfferedAgain() {
+        DisruptingShoal shoal = new DisruptingShoal();
+        Concentrate concentrate = new Concentrate();
+        attackAndPick(List.of(shoal, concentrate), shoal);
+
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.pendingMayAbilities).isEmpty();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(shoal, concentrate);
+    }
+
+    @Test
+    @DisplayName("Accepting the card picked from among several casts only that card")
+    void acceptingTheCardPickedFromSeveralCastsOnlyIt() {
+        Shock shock = new Shock();
+        Concentrate concentrate = new Concentrate();
+        attackAndPick(List.of(shock, concentrate), concentrate);
+
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.pendingMayAbilities).isEmpty();
+        assertThat(gd.stack).singleElement()
+                .satisfies(spell -> assertThat(spell.getCard().getId()).isEqualTo(concentrate.getId()));
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(shock).doesNotContain(concentrate);
+    }
+
+    private void attackAndPick(List<Card> graveyard, Card picked) {
+        harness.setLibrary(player1, List.of(
+                new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
+        harness.setGraveyard(player1, graveyard);
+        Permanent diviner = addCreatureReady(player1, new DivinerOfMist());
+
+        declareAttackers(player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(diviner)));
+        resolveAllTriggers();
+        var choice = gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        harness.handleGraveyardCardChosen(player1, choice.cardPool().indexOf(picked));
     }
 }
