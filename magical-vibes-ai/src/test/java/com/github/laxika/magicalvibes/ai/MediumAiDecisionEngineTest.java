@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.u.UmaraWizard;
 import com.github.laxika.magicalvibes.cards.o.ObeliskOfEsper;
 import com.github.laxika.magicalvibes.cards.f.FenHauler;
 import com.github.laxika.magicalvibes.cards.c.CloseEncounter;
@@ -750,6 +751,46 @@ class MediumAiDecisionEngineTest {
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
         assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(hauler));
+        assertThat(gd.playerBattlefields.get(aiPlayer.getId())).allMatch(Permanent::isTapped);
+    }
+
+    @Test
+    @CardUsed({UmaraWizard.class, Island.class})
+    @DisplayName("Medium AI does not begin a creature // land card it can only play as a land")
+    void skipsCreatureOnlyItsLandFaceCouldBePlayedOf() {
+        giveAiPriority();
+        giveAiIslands(1);
+        UmaraWizard wizard = new UmaraWizard();
+        harness.setHand(aiPlayer, List.of(wizard));
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(aiPlayer.getId())).containsExactly(wizard);
+        assertThat(gd.playerBattlefields.get(aiPlayer.getId()))
+                .hasSize(1).allMatch(permanent -> !permanent.isTapped());
+    }
+
+    @Test
+    @CardUsed({UmaraWizard.class, Island.class})
+    @DisplayName("Medium AI casts the creature of a creature // land card when its lands can pay for it")
+    void castsCreatureFaceItCanPayFor() {
+        giveAiPriority();
+        giveAiIslands(5);
+        UmaraWizard wizard = new UmaraWizard();
+        harness.setHand(aiPlayer, List.of(wizard));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard()).isSameAs(wizard);
         assertThat(gd.playerBattlefields.get(aiPlayer.getId())).allMatch(Permanent::isTapped);
     }
 

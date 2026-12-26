@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.cards.p.PelakkaPredation;
 import com.github.laxika.magicalvibes.cards.o.ObeliskOfEsper;
 import com.github.laxika.magicalvibes.cards.f.FenHauler;
 import com.github.laxika.magicalvibes.cards.t.Tyrranax;
@@ -1062,6 +1063,48 @@ class EasyAiDecisionEngineTest {
             easyAi.handleEvent(AiDecisionKind.GAME_STATE);
 
             assertThat(testGd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(hauler));
+            assertThat(testGd.playerBattlefields.get(aiTestPlayer.getId())).allMatch(Permanent::isTapped);
+        }
+
+        @Test
+        @CardUsed({PelakkaPredation.class, AirElemental.class, Swamp.class})
+        @DisplayName("Easy AI does not begin a sorcery // land card it can only play as a land")
+        void skipsSorceryOnlyItsLandFaceCouldBePlayedOf() {
+            giveAiPriority();
+            giveManaSources(Swamp::new, 1);
+            PelakkaPredation predation = new PelakkaPredation();
+            testHarness.setHand(aiTestPlayer, List.of(predation));
+            testHarness.setHand(testHarness.getPlayer1(), List.of(new AirElemental()));
+
+            FuzzLogWatcher watcher = FuzzLogWatcher.install();
+            try {
+                easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+                assertThat(watcher.drainFailures()).isEmpty();
+            } finally {
+                watcher.uninstall();
+            }
+
+            assertThat(testGd.stack).isEmpty();
+            assertThat(testGd.playerHands.get(aiTestPlayer.getId())).containsExactly(predation);
+            assertThat(testGd.playerBattlefields.get(aiTestPlayer.getId()))
+                    .hasSize(1).allMatch(permanent -> !permanent.isTapped());
+        }
+
+        @Test
+        @CardUsed({PelakkaPredation.class, AirElemental.class, Swamp.class})
+        @DisplayName("Easy AI casts the sorcery of a sorcery // land card when its lands can pay for it")
+        void castsSorceryFaceItCanPayFor() {
+            giveAiPriority();
+            giveManaSources(Swamp::new, 3);
+            PelakkaPredation predation = new PelakkaPredation();
+            testHarness.setHand(aiTestPlayer, List.of(predation));
+            testHarness.setHand(testHarness.getPlayer1(), List.of(new AirElemental()));
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).hasSize(1);
+            assertThat(testGd.stack.getFirst().getCard()).isSameAs(predation);
             assertThat(testGd.playerBattlefields.get(aiTestPlayer.getId())).allMatch(Permanent::isTapped);
         }
 

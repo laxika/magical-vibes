@@ -676,6 +676,34 @@ class GameActionAvailabilityServiceTest {
         }
 
         @Test
+        @DisplayName("Calls a modal double-faced card's front face castable only when that face can be paid for")
+        void frontFaceCastableIgnoresBackFace() {
+            Card front = new Card();
+            front.setName("Front Face");
+            front.setType(CardType.CREATURE);
+            front.setManaCost("{2}{G}");
+            Card back = new Card();
+            back.setName("Back Face");
+            back.setType(CardType.CREATURE);
+            back.setManaCost("{G}");
+            front.setBackFaceCard(back);
+            front.setModalDoubleFaced(true);
+            gd.playerHands.get(player1Id).add(front);
+            ManaPool pool = new ManaPool();
+            pool.add(com.github.laxika.magicalvibes.model.ManaColor.GREEN);
+
+            assertThat(svc.isCardPlayable(gd, player1Id, front, pool, 0)).isTrue();
+            assertThat(svc.isFrontFaceCastable(gd, player1Id, front, pool, 0)).isFalse();
+            assertThat(svc.isFrontFaceCastableFrom(gd, player1Id, front, Zone.HAND, player1Id, pool, 0)).isFalse();
+
+            pool.add(com.github.laxika.magicalvibes.model.ManaColor.GREEN, 2);
+
+            assertThat(svc.isFrontFaceCastable(gd, player1Id, front, pool, 0)).isTrue();
+            assertThat(svc.isFrontFaceCastable(gd, player1Id, front, pool, 1)).isFalse();
+            assertThat(svc.isFrontFaceCastableFrom(gd, player1Id, front, Zone.HAND, player1Id, pool, 0)).isTrue();
+        }
+
+        @Test
         @DisplayName("Judges a modal double-faced card's back face under the card's identity")
         void judgesTheBackFaceUnderTheCardsIdentity() {
             Card front = simpleCreature("Front Face", "{5}{W}");

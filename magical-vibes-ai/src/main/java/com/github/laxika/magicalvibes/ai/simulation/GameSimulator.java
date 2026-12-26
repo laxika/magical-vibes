@@ -586,15 +586,15 @@ public class GameSimulator {
             // Policy: costless alternate-cast cards stay out of the search's scope.
             if (gd.baseManaCostOf(card) == null) continue;
             boolean hasX = gd.manaCostOf(card).hasX();
-            // Legality/affordability is the engine's call: isCardPlayable covers mana
+            // Legality/affordability is the engine's call: isCastableFrom covers mana
             // (every cost modifier / alternative-cost route, requiresCreatureMana),
             // timing, spell limits, target availability, ExileN and legendary-sorcery
             // rules. X>=1 stays AI policy — passed as the extra generic requirement,
             // mirroring AiDecisionEngine.canAffordSpell.
             int minXPolicy = hasX ? 1 : 0;
             if (commanderId != null && !commanderId.equals(card.getId())) continue;
-            if (!actionAvailabilityService.isCardPlayableFrom(gd, playerId, card, zone, zoneOwnerId, virtualPool,
-                    minXPolicy)) {
+            if (!AiUtils.isCastableFrom(actionAvailabilityService, gd, playerId, card, zone, zoneOwnerId,
+                    virtualPool, minXPolicy)) {
                 continue;
             }
             // Non-mana additional costs (sacrifice / graveyard-exile) must be payable.

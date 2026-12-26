@@ -272,6 +272,18 @@ public class CastLegality {
     }
 
     /**
+     * Whether {@code candidate}'s card could be cast as its front face now from its zone, judged as
+     * {@link #cardAvailable} judges it: a card only its Adventure, Omen, prototype or modal double-faced back face
+     * could be cast or played with isn't.
+     */
+    public boolean frontFaceCastable(GameData gameData, CastCandidate candidate, ManaPool pool,
+                                     int additionalGenericCost) {
+        return waysFromItsZone(gameData, candidate,
+                isInItsHand(gameData, candidate), pool, 0, additionalGenericCost,
+                buildSpellPlayabilityContext(gameData, candidate.playerId())).get(CastOption.Face.FRONT) == Way.CAST;
+    }
+
+    /**
      * Whether {@code candidate}'s card exactly as given could be cast or played some way now: any of its faces, but
      * not the characteristics a static effect would have it cast with, nor the "discard a card" additional cost. The
      * cast asks it to choose between a card's printed characteristics and those it is cast "as though" it had.

@@ -617,6 +617,23 @@ public class GameActionAvailabilityService {
     }
 
     /**
+     * {@link #isCardPlayable} for {@code card}'s front face alone, cast as a spell: not its Adventure, Omen or
+     * prototype cast, nor a modal double-faced card's back face.
+     */
+    public boolean isFrontFaceCastable(GameData gameData, UUID playerId, Card card, ManaPool pool,
+                                       int additionalGenericCost) {
+        return castLegality.frontFaceCastable(gameData, currentCandidate(gameData, playerId, card), pool,
+                additionalGenericCost);
+    }
+
+    /** {@link #isCardPlayableFrom} for {@code card}'s front face alone, as {@link #isFrontFaceCastable} judges it. */
+    public boolean isFrontFaceCastableFrom(GameData gameData, UUID playerId, Card card, Zone zone, UUID zoneOwnerId,
+                                           ManaPool pool, int additionalGenericCost) {
+        return castLegality.frontFaceCastable(gameData, new CastCandidate(playerId, card, zone, zoneOwnerId), pool,
+                additionalGenericCost);
+    }
+
+    /**
      * Playability of {@code card} exactly as given, without applying hand-cast substitutions from
      * static effects. Used to decide whether an optional "cast as though" characteristic is usable.
      */

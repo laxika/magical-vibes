@@ -3,9 +3,12 @@ package com.github.laxika.magicalvibes.ai;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardDrawingEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -22,6 +25,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.service.ActingSeat;
+import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,6 +37,30 @@ import java.util.UUID;
 public final class AiUtils {
 
     private AiUtils() {}
+
+    /**
+     * Whether the AI casts {@code card} from a hand or the command zone only as its front face, though the engine
+     * would also let it use another: an Adventure or Omen, or the back face of a modal double-faced card whose faces
+     * aren't modes of a {@link ChooseOneEffect}, through which the AI picks one. Such a card is castable for the AI
+     * only when its front face is.
+     */
+    public static boolean castsFrontFaceOnly(Card card) {
+        return card.hasInsetSpell() || card.isModalDoubleFaced()
+                && card.getCastingCostsAndSpellEffects().stream()
+                        .noneMatch(effect -> effect instanceof ChooseOneEffect modes && modes.chosenByCaster());
+    }
+
+    /**
+     * Whether {@code playerId}, an AI, could cast {@code card} from {@code zoneOwnerId}'s {@code zone}, a hand or the
+     * command zone, with {@code pool} paying for it and {@code extraCost} more generic mana, through a face the AI
+     * casts ({@link #castsFrontFaceOnly}).
+     */
+    public static boolean isCastableFrom(GameActionAvailabilityService availability, GameData gameData, UUID playerId,
+                                         Card card, Zone zone, UUID zoneOwnerId, ManaPool pool, int extraCost) {
+        return castsFrontFaceOnly(card)
+                ? availability.isFrontFaceCastableFrom(gameData, playerId, card, zone, zoneOwnerId, pool, extraCost)
+                : availability.isCardPlayableFrom(gameData, playerId, card, zone, zoneOwnerId, pool, extraCost);
+    }
 
     /** Who a card draw gives cards to, as the AI scores it ({@link #drawRecipients}). */
     public enum DrawRecipients {

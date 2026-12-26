@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.ai.cost.CostValuation;
+import com.github.laxika.magicalvibes.cards.p.PelakkaPredation;
 import com.github.laxika.magicalvibes.cards.o.ObeliskOfEsper;
 import com.github.laxika.magicalvibes.cards.f.FenHauler;
 import com.github.laxika.magicalvibes.cards.c.CloseEncounter;
@@ -1152,6 +1153,60 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
         assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(hauler));
+        assertThat(gd.playerBattlefields.get(player1.getId())).allMatch(Permanent::isTapped);
+    }
+
+    @Test
+    @CardUsed({PelakkaPredation.class, AirElemental.class, Swamp.class})
+    @DisplayName("Hard AI does not begin a sorcery // land card it can only play as a land")
+    void skipsSorceryOnlyItsLandFaceCouldBePlayedOf() {
+        pinLibrariesAndHands();
+        giveAiPriority(player1);
+        givePlayerSwamps(player1, 1);
+        PelakkaPredation predation = new PelakkaPredation();
+        harness.setHand(player1, List.of(predation));
+        harness.setHand(player2, List.of(new AirElemental()));
+        HardAiDecisionEngine ai = createHardAi(player1);
+        MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
+        Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
+                .thenReturn(new SimulationAction.BeginCast(0));
+        ai.setMctsEngine(mcts);
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(predation);
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .hasSize(1).allMatch(permanent -> !permanent.isTapped());
+    }
+
+    @Test
+    @CardUsed({PelakkaPredation.class, AirElemental.class, Swamp.class})
+    @DisplayName("Hard AI casts the sorcery of a sorcery // land card when its lands can pay for it")
+    void castsSorceryFaceItCanPayFor() {
+        pinLibrariesAndHands();
+        giveAiPriority(player1);
+        givePlayerSwamps(player1, 3);
+        PelakkaPredation predation = new PelakkaPredation();
+        harness.setHand(player1, List.of(predation));
+        harness.setHand(player2, List.of(new AirElemental()));
+        HardAiDecisionEngine ai = createHardAi(player1);
+        MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
+        Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
+                .thenReturn(new SimulationAction.BeginCast(0));
+        ai.setMctsEngine(mcts);
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard()).isSameAs(predation);
         assertThat(gd.playerBattlefields.get(player1.getId())).allMatch(Permanent::isTapped);
     }
 

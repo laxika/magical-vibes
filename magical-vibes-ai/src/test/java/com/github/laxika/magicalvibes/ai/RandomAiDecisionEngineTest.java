@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.p.PelakkaPredation;
+import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.o.ObeliskOfEsper;
 import com.github.laxika.magicalvibes.cards.f.FenHauler;
 import com.github.laxika.magicalvibes.cards.g.GraftedGrowth;
@@ -1594,6 +1596,62 @@ class RandomAiDecisionEngineTest {
         engine.handleEvent(AiDecisionKind.GAME_STATE);
 
         assertThat(gameData.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(hauler));
+        assertThat(gameData.playerBattlefields.get(aiPlayer.getId())).allMatch(Permanent::isTapped);
+    }
+
+    @Test
+    @CardUsed({PelakkaPredation.class, AirElemental.class, Swamp.class})
+    @DisplayName("Random AI does not begin a sorcery // land card it can only play as a land")
+    void skipsSorceryOnlyItsLandFaceCouldBePlayedOf() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addToBattlefield(aiPlayer, new Swamp());
+        PelakkaPredation predation = new PelakkaPredation();
+        harness.setHand(aiPlayer, List.of(predation));
+        harness.setHand(harness.getPlayer1(), List.of(new AirElemental()));
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.stack).isEmpty();
+        assertThat(gameData.playerHands.get(aiPlayer.getId())).containsExactly(predation);
+        assertThat(gameData.playerBattlefields.get(aiPlayer.getId()))
+                .hasSize(1).allMatch(permanent -> !permanent.isTapped());
+    }
+
+    @Test
+    @CardUsed({PelakkaPredation.class, AirElemental.class, Swamp.class})
+    @DisplayName("Random AI casts the sorcery of a sorcery // land card when its lands can pay for it")
+    void castsSorceryFaceItCanPayFor() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        for (int i = 0; i < 3; i++) {
+            harness.addToBattlefield(aiPlayer, new Swamp());
+        }
+        PelakkaPredation predation = new PelakkaPredation();
+        harness.setHand(aiPlayer, List.of(predation));
+        harness.setHand(harness.getPlayer1(), List.of(new AirElemental()));
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gameData.stack).hasSize(1);
+        assertThat(gameData.stack.getFirst().getCard()).isSameAs(predation);
         assertThat(gameData.playerBattlefields.get(aiPlayer.getId())).allMatch(Permanent::isTapped);
     }
 

@@ -1340,6 +1340,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             if (index >= ownerHand.size()) continue;
             Card card = ownerHand.get(index);
             if (card.hasType(CardType.LAND) || isInstantSpeedCard(card) || gameData.baseManaCostOf(card) == null) continue;
+            if (castableOnlyAsOtherFace(gameData, card, ownerId)) continue;
             count++;
         }
         return count;

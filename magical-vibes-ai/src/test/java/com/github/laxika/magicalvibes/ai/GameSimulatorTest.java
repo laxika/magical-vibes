@@ -4,6 +4,8 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.ai.simulation.GameSimulator;
 import com.github.laxika.magicalvibes.ai.simulation.HeadlessSimulationContext;
 import com.github.laxika.magicalvibes.ai.simulation.SimulationAction;
+import com.github.laxika.magicalvibes.cards.p.PelakkaPredation;
+import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.a.AbandonHope;
 import com.github.laxika.magicalvibes.cards.f.FeedTheCycle;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -62,6 +64,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
+import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestHarness;
 import com.github.laxika.magicalvibes.testutil.TestCards;
 import org.junit.jupiter.api.BeforeEach;
@@ -108,6 +111,25 @@ class GameSimulatorTest {
         // Should have at least one BeginCast and one PassPriority
         assertThat(actions).anyMatch(a -> a instanceof SimulationAction.BeginCast);
         assertThat(actions).anyMatch(a -> a instanceof SimulationAction.PassPriority);
+    }
+
+    @Test
+    @CardUsed({PelakkaPredation.class, BonecrusherGiant.class})
+    @DisplayName("Legal actions leave out cards only their land face or Adventure could be played of")
+    void legalActionsExcludeCardsPlayableOnlyAsTheirOtherFace() {
+        harness.setHand(player1, List.of(new PelakkaPredation(), new BonecrusherGiant()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.forceActivePlayer(player1);
+        gd.stack.clear();
+
+        assertThat(simulator.getLegalActions(gd, player1.getId()))
+                .noneMatch(SimulationAction.BeginCast.class::isInstance);
+
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        assertThat(simulator.getLegalActions(gd, player1.getId()))
+                .contains(new SimulationAction.BeginCast(0), new SimulationAction.BeginCast(1));
     }
 
     @Test

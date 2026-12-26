@@ -135,6 +135,11 @@ final class AiTestPlayabilityStub {
                     }
                     return !card.isRequiresCreatureMana() || cost.canPayCreatureOnly(pool, ManaSpendContext.NONE, modifier);
                 });
+        // These suites stage no other face, so the front face is castable when the card is playable.
+        Mockito.lenient().when(actionAvailabilityService.isFrontFaceCastable(
+                        any(GameData.class), any(UUID.class), any(Card.class), any(ManaPool.class), anyInt()))
+                .thenAnswer(inv -> actionAvailabilityService.isCardPlayable(inv.getArgument(0), inv.getArgument(1),
+                        inv.getArgument(2), inv.getArgument(3), inv.getArgument(4)));
         // The same answer for a card judged from a named hand or the command zone.
         Mockito.lenient().when(actionAvailabilityService.isCardPlayableFrom(any(GameData.class), any(UUID.class),
                         any(Card.class), any(com.github.laxika.magicalvibes.model.Zone.class), any(UUID.class),

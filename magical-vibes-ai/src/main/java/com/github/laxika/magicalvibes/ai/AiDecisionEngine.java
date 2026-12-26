@@ -436,7 +436,7 @@ public abstract class AiDecisionEngine {
         for (Card card : List.copyOf(gameData.playerCommandZones.getOrDefault(playerId, List.of()))) {
             boolean playable = gameData.isCommander(card.getId()) && !wasGivenUp(gameData, card)
                     && gameQueryService.canCastSpellFromZone(gameData, card, Zone.COMMAND, playerId)
-                    && actionAvailabilityService.isCardPlayableFrom(gameData, playerId, card, Zone.COMMAND, playerId,
+                    && AiUtils.isCastableFrom(actionAvailabilityService, gameData, playerId, card, Zone.COMMAND, playerId,
                             manaManager.buildVirtualManaPool(gameData, playerId), 0)
                     && !paysOnlyByTappingTwice(gameData, card, Zone.COMMAND, 0);
             if (!playable) continue;
@@ -466,7 +466,7 @@ public abstract class AiDecisionEngine {
                 if (playLand(gameData, handOption(card, index, ownerId, true))) return true;
                 continue;
             }
-            if (wasGivenUp(gameData, card)) continue;
+            if (wasGivenUp(gameData, card) || castableOnlyAsOtherFace(gameData, card, ownerId)) continue;
             SpellCastingPlan plan = buildSpellCastingPlan(gameData, ownerId, index, null, false);
             if (plan == null) continue;
             log.info("AI: Playing {} from an opponent's hand in game {}", card.getName(), gameId);
@@ -1006,13 +1006,16 @@ public abstract class AiDecisionEngine {
 
     /**
      * The ids of the cards in the AI's hand the engine lets it cast now with {@code pool} paying
-     * ({@link #legalHandCasts}), through the card's own face (or a modal double-faced card's back face, which the AI
-     * casts as a mode): an Adventure, Omen or face-down cast alone doesn't count, as the AI casts only those faces.
+     * ({@link #legalHandCasts}), through the card's own face or, when the AI casts it as a mode, a modal double-faced
+     * card's back face ({@link AiUtils#castsFrontFaceOnly}): any other face, an Adventure, an Omen or a face-down cast
+     * alone doesn't count, as the AI doesn't cast those.
      */
     protected Set<UUID> legalHandCastIds(GameData gameData, ManaPool pool) {
         Set<UUID> ids = new HashSet<>();
+        List<Card> hand = gameData.playerHands.getOrDefault(aiPlayer.getId(), List.of());
         for (CastOption option : legalHandCasts(gameData, pool)) {
-            if (option.face() == CastOption.Face.FRONT || option.face() == CastOption.Face.BACK) {
+            if (option.face() == CastOption.Face.FRONT || option.face() == CastOption.Face.BACK
+                    && !AiUtils.castsFrontFaceOnly(hand.get(option.index()))) {
                 ids.add(option.cardId());
             }
         }
@@ -3106,14 +3109,14 @@ public abstract class AiDecisionEngine {
 
     /**
      * Checks if the card could be played with the given mana pool and an extra generic cost
-     * (such as targeting tax), using the engine's own playability check, less the most its hand cards could take off
+     * (such as targeting tax), using the engine's own playability check of the faces the AI casts
+     * ({@link AiUtils#castsFrontFaceOnly}), less the most its hand cards could take off
      * the cost ({@link #maximumHandExileReduction}). AI policy on top of engine legality: an X spell is only worth
      * casting if X can be at least 1, and no permanent pays both by its mana and by being tapped for convoke or
      * improvise ({@link #paysOnlyByTappingTwice}).
      */
     protected boolean canAffordSpell(GameData gameData, Card card, ManaPool virtualPool, int extraCost) {
-        return actionAvailabilityService.isCardPlayable(gameData, aiPlayer.getId(), card, virtualPool,
-                extraCost + affordabilityPriceChange(gameData, card))
+        return isPlayableAsCastFace(gameData, card, virtualPool, extraCost + affordabilityPriceChange(gameData, card))
                 && !paysOnlyByTappingTwice(gameData, card, Zone.HAND, extraCost);
     }
 
@@ -3122,9 +3125,28 @@ public abstract class AiDecisionEngine {
      * that aren't on the battlefield yet, so which permanents pay isn't judged.
      */
     protected boolean isSpellCastableWithHypotheticalPool(GameData gameData, Card card, ManaPool hypotheticalPool) {
-        return actionAvailabilityService.isCardPlayable(gameData, aiPlayer.getId(), card, hypotheticalPool,
-                affordabilityPriceChange(gameData, card))
+        return isPlayableAsCastFace(gameData, card, hypotheticalPool, affordabilityPriceChange(gameData, card))
                 && meetsCastPolicy(gameData, card, hypotheticalPool);
+    }
+
+    /**
+     * The engine's playability check of {@code card}, of its front face alone when the AI casts no other
+     * ({@link AiUtils#castsFrontFaceOnly}).
+     */
+    private boolean isPlayableAsCastFace(GameData gameData, Card card, ManaPool pool, int extraCost) {
+        return AiUtils.castsFrontFaceOnly(card)
+                ? actionAvailabilityService.isFrontFaceCastable(gameData, aiPlayer.getId(), card, pool, extraCost)
+                : actionAvailabilityService.isCardPlayable(gameData, aiPlayer.getId(), card, pool, extraCost);
+    }
+
+    /**
+     * Whether {@code card} in {@code handOwnerId}'s hand, which the engine lets the AI play, could be used only through
+     * a face the AI doesn't cast ({@link AiUtils#castsFrontFaceOnly}).
+     */
+    protected boolean castableOnlyAsOtherFace(GameData gameData, Card card, UUID handOwnerId) {
+        return AiUtils.castsFrontFaceOnly(card)
+                && !actionAvailabilityService.isFrontFaceCastableFrom(gameData, aiPlayer.getId(), card, Zone.HAND,
+                        handOwnerId, manaManager.buildVirtualManaPool(gameData, aiPlayer.getId()), 0);
     }
 
     /**
@@ -3499,7 +3521,7 @@ public abstract class AiDecisionEngine {
 
         int targetingTax = computeTargetingTax(gameData, card, targetId, multiTargetIds);
         if (targetingTax > 0 && !castingCostService.hasTargetBasedCostIncrease(card)
-                && !(commandCast ? actionAvailabilityService.isCardPlayableFrom(gameData, aiPlayer.getId(), card,
+                && !(commandCast ? AiUtils.isCastableFrom(actionAvailabilityService, gameData, aiPlayer.getId(), card,
                         Zone.COMMAND, aiPlayer.getId(), virtualPool, targetingTax)
                         : canAffordSpell(gameData, card, virtualPool, targetingTax))) {
             return null;
