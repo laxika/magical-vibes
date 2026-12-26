@@ -300,26 +300,6 @@ otherwise; the rulings of Vivien, Jeskai Revelation, Rush of Ice, Hungry Flames 
 
 ---
 
-## 703. An untapped land with two or more basic land types counts as that many mana
-
-**Found:** 2026-12-25, refactors entry 103, in AI-against-AI games. Not caused by it: main has it.
-
-**Problem.** CR 305.6: a land has the ability "{T}: Add [mana symbol]" for each basic land type it has. Each needs the
-land tapped, so one untapped land makes one mana. `PotentialManaService.addIntrinsicBasicLandManaToVirtualPool` adds one
-mana for each type and doesn't record the overcount (`addTwistedManaToVirtualPool` and
-`addActivatedManaAbilitiesToVirtualPool` do, with `addFlexibleOvercount`). Measured with `getPotentialManaTotal`: one
-untapped Tundra counts 2, one Swamp beside Dryad of the Ilysian Grove counts 5.
-
-So with lands like Tundra or Watery Grave, Prismatic Omen or Dryad of the Ilysian Grove, a spell is offered as castable that
-the player can't pay for, X and kicker bounds are too high, and the AI begins casts it must give up. Nothing is cast for
-too little: the payment itself (CR 601.2h) taps the real lands.
-
-**Direction.** `addFlexibleOvercount(colors.size() - 1)` there, and the creature overcount for a land that is a creature.
-The method's three callers all profit. Test with a dual land in `PotentialPlayabilityTest`, whose
-`dualLandCountsOnce` uses a land without basic land types.
-
----
-
 ## 704. The total mana value of an ability's targets isn't looked at again as it resolves
 
 **Found:** 2026-12-26, while Saga chapters moved to the ordinary trigger targets (entry 86); read in the code, not measured.
@@ -328,3 +308,29 @@ The method's three callers all profit. Test with a dual land in `PotentialPlayab
 (`AggregateManaValueTargetEffect`, `GainControlOfTargetEffect.withinTotalManaValue`). Whether a target is still legal is checked again on resolution (CR 608.2b), but the total is not: if one
 target's mana value has grown by then (it became a copy of something bigger), both are still taken. Kairi, the Swirling Sky does look again, and drops only the later targets beyond the limit.
 No ruling was found for either card on what happens when the total is exceeded on resolution, so the two should be settled together, with a source.
+
+---
+
+## 705. A spell listed as castable may count one permanent's mana and its convoke or improvise tap
+
+**Found:** 2026-12-26, entry 103's stage 3, by reading the code after main's fix 966e3a8bcb5, which made only the AI skip such casts. There is no test
+for a human's listing yet.
+
+`CastingCostService.canPayTotalMana` adds every untapped creature or artifact that could be tapped for convoke or improvise to a mana pool that, for the
+listing of what a player may cast, already holds the mana those permanents could make. A permanent can be tapped only once (CR 702.51a, 702.126a). With
+five Swamps and Obelisk of Esper, Fen Hauler ({6}{B}, improvise) is offered, and the cast can't be paid once it begins. `CastCostQuestions.totalPayable`
+and `convoke`, which work out how many permanents a stopped cast must tap, count the same way. The payment itself is right, so no cast is paid with too
+little.
+
+The AI asks `AiCostPlanner.paysOnlyByTappingTwice` (called from `CastCostChoice.tapsTwice`) with `CastingCostService.tapPayment`. When the engine's own
+answer counts right, that check and `tapPayment` can go.
+
+---
+
+## 706. A convoke or improvise question doesn't count the life K'rrik's controller may pay for black mana
+
+**Found:** 2026-12-26, entry 103's stage 3, by reading the code; there is no test yet, so confirm it with one first.
+
+`CastingCostService.canPayTotalMana` lets a player pay life for black mana (`ManaCost.withBlackManaAsPhyrexian`) together with convoke and improvise.
+`CastCostQuestions.convoke` and `totalPayable` price the same spell without it. For a spell that is payable only with that life and with permanents
+tapped, `convoke` would find no set that pays and return null, so the player isn't asked for permanents to tap, though the spell was offered.

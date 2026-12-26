@@ -316,14 +316,6 @@ doesn't see casts paid that way. The live AI answers the question and then pays.
 
 ---
 
-## 117. Test-only methods in the AI
-
-**Found:** 2026-12-25, refactors entry 103. They had no caller in the main code before it either.
-
-`findLegalSingleSpellTargets`, `isValidPlayerTarget`, `tapCreaturesForCost` and `tapLandsForXSpell` are called by tests only.
-
----
-
 ## 118. Only some triggers accept an ability's own target filter, though every one would read it
 
 **Status:** open · **Found:** 2026-12-26, entry 86's stage 6, from reading the code after a token's trigger lost its filter
