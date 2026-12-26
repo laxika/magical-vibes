@@ -381,4 +381,48 @@ class ApostlesBlessingTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("protection");
     }
+
+    @Test
+    @DisplayName("Is castable without white mana only with 2 life to pay")
+    void castableWithoutWhiteManaOnlyWithTwoLife() {
+        readyToCast(ManaColor.GREEN, 2);
+
+        harness.setLife(player1, 1);
+        assertThat(playable()).isEmpty();
+
+        harness.setLife(player1, 2);
+        assertThat(playable()).containsExactly(0);
+    }
+
+    @Test
+    @DisplayName("Is castable at 1 life with white mana")
+    void castableAtOneLifeWithWhiteMana() {
+        readyToCast(ManaColor.WHITE, 2);
+        harness.setLife(player1, 1);
+
+        assertThat(playable()).containsExactly(0);
+    }
+
+    @Test
+    @DisplayName("Its caster can't pay 2 life for it with mana short of its other costs")
+    void lifeDoesNotPayGenericMana() {
+        readyToCast(ManaColor.GREEN, 0);
+
+        assertThat(playable()).isEmpty();
+    }
+
+    private void readyToCast(ManaColor color, int mana) {
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new ApostlesBlessing()));
+        if (mana > 0) {
+            harness.addMana(player1, color, mana);
+        }
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+    }
+
+    private List<Integer> playable() {
+        return harness.getGameActionAvailabilityService().getPlayableCardIndices(gd, player1.getId());
+    }
 }

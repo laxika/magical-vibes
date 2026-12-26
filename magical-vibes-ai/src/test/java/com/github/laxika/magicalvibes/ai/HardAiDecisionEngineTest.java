@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.ai.cost.CostValuation;
+import com.github.laxika.magicalvibes.cards.p.PorcelainLegionnaire;
 import com.github.laxika.magicalvibes.cards.p.PelakkaPredation;
 import com.github.laxika.magicalvibes.cards.o.ObeliskOfEsper;
 import com.github.laxika.magicalvibes.cards.f.FenHauler;
@@ -4208,5 +4209,28 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
             plains.setSummoningSick(false);
             gd.playerBattlefields.get(player.getId()).add(plains);
         }
+    }
+
+    @Test
+    @CardUsed({PorcelainLegionnaire.class, Forest.class})
+    @DisplayName("Hard AI begins a Phyrexian mana spell only when it can pay it without its last life")
+    void castsPhyrexianManaSpellOnlyWithLifeToSpare() {
+        HardAiDecisionEngine ai = createStonegliderCastingAi();
+        harness.addToBattlefield(player1, new Forest());
+        harness.addToBattlefield(player1, new Forest());
+        PorcelainLegionnaire legionnaire = new PorcelainLegionnaire();
+        harness.setHand(player1, List.of(legionnaire));
+
+        for (int life : new int[]{1, 2}) {
+            harness.setLife(player1, life);
+            assertThat(ai.isSpellCastable(gd, legionnaire,
+                    ai.manaManager.buildVirtualManaPool(gd, player1.getId()))).as("at %d life", life).isFalse();
+        }
+
+        harness.setLife(player1, 3);
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == legionnaire);
+        assertThat(gd.getLife(player1.getId())).isEqualTo(1);
     }
 }

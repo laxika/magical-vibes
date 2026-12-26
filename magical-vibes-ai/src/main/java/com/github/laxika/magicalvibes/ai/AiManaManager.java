@@ -1187,15 +1187,36 @@ public class AiManaManager {
 
     /** The largest X {@code playerId} can pay from {@code pool} to cast {@code card}, on top of {@code costModifier}. */
     public int calculateMaxAffordableX(GameData gameData, UUID playerId, Card card, ManaPool pool, int costModifier) {
-        return calculateMaxAffordableX(card, gameData.manaCostOf(card), pool,
+        return calculateMaxAffordableX(gameData, playerId, card, gameData.manaCostOf(card), pool,
                 contextFor(gameData, playerId, pool, new ManaPaidFor.Spell(card)), costModifier);
     }
 
     /**
      * The largest X {@code pool} pays for {@code cost}, an {X} spell's cost, on top of {@code costModifier}, in the
-     * payment {@code context}.
+     * payment {@code context}, leaving mana for the Phyrexian symbols the AI doesn't pay with life
+     * ({@link #withinSpareLife}).
      */
-    static int calculateMaxAffordableX(Card card, ManaCost cost, ManaPool pool, ManaSpendContext context,
+    int calculateMaxAffordableX(GameData gameData, UUID playerId, Card card, ManaCost cost, ManaPool pool,
+                                ManaSpendContext context, int costModifier) {
+        return withinSpareLife(gameData, playerId, cost).stream()
+                .mapToInt(payable -> calculateMaxAffordableX(card, payable, pool, context, costModifier))
+                .max().orElse(0);
+    }
+
+    /**
+     * The costs {@code cost} comes to with as much of its Phyrexian mana paid with life as the AI is willing to: never
+     * its last life ({@link AiCastPayment#phyrexianLifeSymbols}), which the engine lets it pay (CR 119.4).
+     */
+    List<ManaCost> withinSpareLife(GameData gameData, UUID playerId, ManaCost cost) {
+        if (!cost.hasPhyrexianMana()) {
+            return List.of(cost);
+        }
+        return cost.withPhyrexianLifeAtMost(gameQueryService.canPayLifeForCosts(gameData, playerId)
+                ? gameData.getLife(playerId) - 1 : 0);
+    }
+
+    /** The largest X {@code pool} pays for {@code cost}, its Phyrexian symbols left out. */
+    private static int calculateMaxAffordableX(Card card, ManaCost cost, ManaPool pool, ManaSpendContext context,
                                        int costModifier) {
         if (card.getXColorRestrictions() != null) {
             return cost.calculateMaxX(pool, context, card.getXColorRestrictions(), costModifier);

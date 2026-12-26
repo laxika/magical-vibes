@@ -477,6 +477,31 @@ class ManaCostTest {
     }
 
     @Nested
+    @DisplayName("withPhyrexianLifeAtMost")
+    class WithPhyrexianLifeAtMost {
+
+        @Test
+        @DisplayName("Is the cost itself when the life covers every Phyrexian symbol")
+        void enoughLife() {
+            ManaCost cost = new ManaCost("{1}{B/P}{B/P}");
+            assertThat(cost.withPhyrexianLifeAtMost(4)).containsExactly(cost);
+        }
+
+        @Test
+        @DisplayName("Owes mana for each symbol the life doesn't cover")
+        void owesManaForTheRest() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.GREEN, 1);
+            ManaCost cost = new ManaCost("{1}{B/P}{B/P}");
+            assertThat(cost.withPhyrexianLifeAtMost(3)).noneMatch(payable -> payable.canPay(pool, 0));
+            pool.add(ManaColor.BLACK, 1);
+            assertThat(cost.withPhyrexianLifeAtMost(3)).anyMatch(payable -> payable.canPay(pool, 0));
+            assertThat(cost.withPhyrexianLifeAtMost(1)).noneMatch(payable -> payable.canPay(pool, 0));
+            assertThat(cost.withPhyrexianLifeAtMost(-5)).noneMatch(payable -> payable.canPay(pool, 0));
+        }
+    }
+
+    @Nested
     @DisplayName("payPhyrexianManaAuto")
     class PayPhyrexianManaAuto {
 

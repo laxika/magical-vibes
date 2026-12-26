@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.cards.p.PorcelainLegionnaire;
 import com.github.laxika.magicalvibes.cards.p.PelakkaPredation;
 import com.github.laxika.magicalvibes.cards.o.ObeliskOfEsper;
 import com.github.laxika.magicalvibes.cards.f.FenHauler;
@@ -4325,5 +4326,44 @@ class EasyAiDecisionEngineTest {
             assertThat(entry.getTargetId()).isIn(ownForestIds);
             assertThat(entry.getTargetIds()).isNullOrEmpty();
         });
+    }
+
+    @Test
+    @CardUsed({PorcelainLegionnaire.class, Forest.class})
+    @DisplayName("Easy AI begins a Phyrexian mana spell only when it can pay it without its last life")
+    void castsPhyrexianManaSpellOnlyWithLifeToSpare() {
+        GameTestHarness testHarness = new GameTestHarness();
+        Player testAiPlayer = testHarness.getPlayer2();
+        GameData testGameData = testHarness.getGameData();
+        testHarness.skipMulligan();
+        testHarness.clearMessages();
+        testHarness.getSessionManager().registerPlayer(new FakeConnection("ai-easy-phyrexian-test"),
+                testAiPlayer.getId(), "Bob");
+        EasyAiDecisionEngine ai = new EasyAiDecisionEngine(
+                testGameData.id, testAiPlayer, testHarness.getGameRegistry(),
+                testHarness.getGameService(), testHarness.getGameQueryService(),
+                testHarness.getBlockLegalityService(), testHarness.getCombatAttackService(),
+                testHarness.getGameActionAvailabilityService(), testHarness.getCastingCostService(),
+                testHarness.getCastingPermissionService(), testHarness.getTargetValidationService(),
+                testHarness.getTargetLegalityService());
+        testHarness.forceActivePlayer(testAiPlayer);
+        testHarness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        testHarness.clearPriorityPassed();
+        testHarness.addToBattlefield(testAiPlayer, new Forest());
+        testHarness.addToBattlefield(testAiPlayer, new Forest());
+        PorcelainLegionnaire legionnaire = new PorcelainLegionnaire();
+        testHarness.setHand(testAiPlayer, List.of(legionnaire));
+
+        for (int life : new int[]{1, 2}) {
+            testHarness.setLife(testAiPlayer, life);
+            assertThat(ai.isSpellCastable(testGameData, legionnaire,
+                    ai.manaManager.buildVirtualManaPool(testGameData, testAiPlayer.getId()))).as("at %d life", life).isFalse();
+        }
+
+        testHarness.setLife(testAiPlayer, 3);
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(testGameData.stack).anyMatch(entry -> entry.getCard() == legionnaire);
+        assertThat(testGameData.getLife(testAiPlayer.getId())).isEqualTo(1);
     }
 }

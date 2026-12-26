@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.a.ApostlesBlessing;
 import com.github.laxika.magicalvibes.cards.p.PelakkaPredation;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.o.ObeliskOfEsper;
@@ -3746,5 +3747,37 @@ class RandomAiDecisionEngineTest {
                 harness.getTargetLegalityService(),
                 random,
                 new FuzzTelemetry());
+    }
+
+    @Test
+    @CardUsed({ApostlesBlessing.class, Forest.class, GrizzlyBears.class})
+    @DisplayName("Doesn't begin Apostle's Blessing at 1 life without white mana")
+    void skipsPhyrexianManaSpellItCannotPayFor() {
+        GameTestHarness harness = new GameTestHarness();
+        Player aiPlayer = harness.getPlayer1();
+        GameData gameData = harness.getGameData();
+        harness.skipMulligan();
+        RandomAiDecisionEngine engine = new RandomAiDecisionEngine(gameData.id, aiPlayer, harness.getGameRegistry(),
+                harness.getGameService(), harness.getGameQueryService(), harness.getBlockLegalityService(),
+                harness.getCombatAttackService(), harness.getGameActionAvailabilityService(),
+                harness.getCastingCostService(), harness.getCastingPermissionService(),
+                harness.getTargetValidationService(), harness.getTargetLegalityService(), new Random(1), new FuzzTelemetry());
+        for (int i = 0; i < 4; i++) {
+            harness.addToBattlefield(aiPlayer, new Forest());
+        }
+        harness.addToBattlefield(aiPlayer, new GrizzlyBears());
+        ApostlesBlessing blessing = new ApostlesBlessing();
+        harness.setHand(aiPlayer, List.of(blessing));
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        harness.setLife(aiPlayer, 1);
+        assertThat(engine.isSpellCastable(gameData, blessing,
+                engine.manaManager.buildVirtualManaPool(gameData, aiPlayer.getId()))).isFalse();
+
+        harness.setLife(aiPlayer, 3);
+        assertThat(engine.isSpellCastable(gameData, blessing,
+                engine.manaManager.buildVirtualManaPool(gameData, aiPlayer.getId()))).isTrue();
     }
 }

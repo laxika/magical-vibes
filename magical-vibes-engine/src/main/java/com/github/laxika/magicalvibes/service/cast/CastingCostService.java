@@ -904,7 +904,8 @@ public class CastingCostService {
         }
         for (ManaCost candidate : candidates) {
             ManaCost adjusted = applyManaCostPaymentAlternatives(gameData, playerId, candidate);
-            if (pool != null && adjusted.canPay(pool, context, 0)) {
+            if (pool != null && withinPayableLife(gameData, playerId, adjusted).stream()
+                    .anyMatch(payable -> payable.canPay(pool, context, 0))) {
                 return adjusted;
             }
         }
@@ -2627,6 +2628,19 @@ public class CastingCostService {
     }
 
     /**
+     * The costs {@code cost} comes to within the life {@code playerId} can pay for its Phyrexian mana symbols (CR 107.4f):
+     * none of it while they can't pay life for a cost (CR 119.8), and else no more than they have (CR 119.4). The cost
+     * is payable when one of them is ({@link ManaCost#withPhyrexianLifeAtMost}); a {@code null} cost has none.
+     */
+    public List<ManaCost> withinPayableLife(GameData gameData, UUID playerId, ManaCost cost) {
+        if (cost == null || !cost.hasPhyrexianMana()) {
+            return cost == null ? List.of() : List.of(cost);
+        }
+        return cost.withPhyrexianLifeAtMost(gameQueryService.canPayLifeForCosts(gameData, playerId)
+                ? gameData.getLife(playerId) : 0);
+    }
+
+    /**
      * Whether {@code pool} pays the mana of {@code spell}'s total cost, {@code cost} with {@code additionalCost} more
      * generic mana, whatever cost it is cast for from {@code sourceZone}, with all that may pay a part of it: mana of any
      * type, life for black mana (K'rrik), cards exiled for delve (CR 702.66a), creatures tapped for convoke (CR 702.51a)
@@ -2643,21 +2657,22 @@ public class CastingCostService {
     private boolean canPayTotalMana(GameData gameData, UUID playerId, Card spell, ManaCost cost, int additionalCost,
                                     ManaPool pool, ManaSpendContext context, Zone sourceZone) {
         int afterDelve = additionalCost - maximumDelveReduction(gameData, playerId, spell, cost, additionalCost);
+        List<ManaCost> costs = withinPayableLife(gameData, playerId, cost);
         if (spell.isRequiresCreatureMana()) {
-            return cost.canPayCreatureOnly(pool, context, afterDelve);
+            return costs.stream().anyMatch(each -> each.canPayCreatureOnly(pool, context, afterDelve));
         }
         if (spell.isRequiresBasicLandMana()) {
-            return cost.canPayBasicLandOnly(pool, context, 0, afterDelve);
+            return costs.stream().anyMatch(each -> each.canPayBasicLandOnly(pool, context, 0, afterDelve));
         }
         ManaPool payingPool = spell.isRequiresNoMana() ? new ManaPool() : pool;
-        if (cost.canPay(payingPool, context, 0, afterDelve)
+        if (costs.stream().anyMatch(each -> each.canPay(payingPool, context, 0, afterDelve))
                 || castingPermissionService.canSpendAnyManaTypeToCast(gameData, playerId, spell)
-                && cost.canPayAsGeneric(payingPool, 0, afterDelve)) {
+                && costs.stream().anyMatch(each -> each.canPayAsGeneric(payingPool, 0, afterDelve))) {
             return true;
         }
-        ManaCost payable = gameQueryService.canPayBlackManaWithLife(gameData, playerId)
-                ? cost.withBlackManaAsPhyrexian() : cost;
-        if (payable.canPay(payingPool, context, 0, afterDelve)) {
+        List<ManaCost> payableCosts = gameQueryService.canPayBlackManaWithLife(gameData, playerId)
+                ? withinPayableLife(gameData, playerId, cost.withBlackManaAsPhyrexian()) : costs;
+        if (payableCosts.stream().anyMatch(each -> each.canPay(payingPool, context, 0, afterDelve))) {
             return true;
         }
         List<Set<ManaColor>> helpers = new ArrayList<>();
@@ -2670,7 +2685,8 @@ public class CastingCostService {
                     .forEach(artifact -> helpers.add(Set.of()));
         }
         return !helpers.isEmpty()
-                && ConvokePaymentSupport.choose(payable, payingPool, context, afterDelve, helpers) != null;
+                && payableCosts.stream().anyMatch(each ->
+                ConvokePaymentSupport.choose(each, payingPool, context, afterDelve, helpers) != null);
     }
 
     private boolean hasCastKeyword(GameData gameData, UUID playerId, Card spell, Keyword keyword, Zone sourceZone) {
@@ -2784,9 +2800,11 @@ public class CastingCostService {
                         ManaCost adventureCost = applyColoredManaCostReductions(gameData, playerId, adventureFace,
                                 new ManaCost(cost.manaCost()));
                         int modifier = getCastCostModifier(gameData, playerId, adventureFace, 0, sourceZone);
-                        return adventureCost.canPay(pool, spellContext(gameData, playerId, pool,
+                        ManaSpendContext context = spellContext(gameData, playerId, pool,
                                 new ManaPaidFor.Spell(adventureFace)
-                                        .withCast(ManaSpendRules.castFacts(gameData, playerId, sourceZone))), modifier);
+                                        .withCast(ManaSpendRules.castFacts(gameData, playerId, sourceZone)));
+                        return withinPayableLife(gameData, playerId, adventureCost).stream()
+                                .anyMatch(payable -> payable.canPay(pool, context, modifier));
                     })
                     .orElse(false);
         }
@@ -3088,7 +3106,8 @@ public class CastingCostService {
                     : alternativeManaCostChange(gameData, playerId, card, altCast,
                             manaCost.get().manaCost(), 0, sourceZone, additionalGenericCost - emergeReduction);
             // Plotting a card casts no spell, so nothing but mana helps pay it.
-            if (!(plot ? cost.canPay(payingPool, context, additionalCost)
+            if (!(plot ? withinPayableLife(gameData, playerId, cost).stream()
+                    .anyMatch(payable -> payable.canPay(payingPool, context, additionalCost))
                     : canPayTotalMana(gameData, playerId, spell, cost, additionalCost, payingPool, context,
                             sourceZone))) {
                 return false;

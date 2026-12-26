@@ -588,6 +588,17 @@ public class ManaCost {
         return settled;
     }
 
+    /**
+     * This cost as a player who can pay at most {@code life} life can pay it (CR 107.4f, 119.4): itself while that is
+     * 2 life for each of its Phyrexian symbols, else each cost left once as many of them as it covers are paid with
+     * life and the others are owed as mana. {@link #canPay} takes life for every Phyrexian symbol as payable, so the
+     * cost is payable when it accepts one of these.
+     */
+    public List<ManaCost> withPhyrexianLifeAtMost(int life) {
+        int lifeSymbols = Math.max(0, life) / 2;
+        return getPhyrexianManaCount() <= lifeSymbols ? List.of(this) : withPhyrexianSymbolsSettled(lifeSymbols);
+    }
+
     private void settlePhyrexianSymbols(List<ManaColor> colors, int index, int lifeCount,
                                         Map<ManaColor, Integer> colored, List<ManaCost> settled) {
         if (index == colors.size()) {

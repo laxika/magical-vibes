@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.p.PorcelainLegionnaire;
+import com.github.laxika.magicalvibes.cards.c.CorrosiveGale;
 import com.github.laxika.magicalvibes.cards.u.UmaraWizard;
 import com.github.laxika.magicalvibes.cards.o.ObeliskOfEsper;
 import com.github.laxika.magicalvibes.cards.f.FenHauler;
@@ -3797,5 +3799,47 @@ class MediumAiDecisionEngineTest {
             plains.setSummoningSick(false);
             gd.playerBattlefields.get(aiPlayer.getId()).add(plains);
         }
+    }
+
+    @Test
+    @CardUsed({PorcelainLegionnaire.class, Forest.class})
+    @DisplayName("Medium AI begins a Phyrexian mana spell only when it can pay it without its last life")
+    void castsPhyrexianManaSpellOnlyWithLifeToSpare() {
+        giveAiPriority();
+        harness.addToBattlefield(aiPlayer, new Forest());
+        harness.addToBattlefield(aiPlayer, new Forest());
+        PorcelainLegionnaire legionnaire = new PorcelainLegionnaire();
+        harness.setHand(aiPlayer, List.of(legionnaire));
+
+        for (int life : new int[]{1, 2}) {
+            harness.setLife(aiPlayer, life);
+            assertThat(ai.isSpellCastable(gd, legionnaire,
+                    ai.manaManager.buildVirtualManaPool(gd, aiPlayer.getId()))).as("at %d life", life).isFalse();
+        }
+
+        harness.setLife(aiPlayer, 3);
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == legionnaire);
+        assertThat(gd.getLife(aiPlayer.getId())).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({CorrosiveGale.class, Forest.class})
+    @DisplayName("Medium AI's greatest X leaves mana for the Phyrexian symbol it has no life to spare for")
+    void greatestXLeavesManaForPhyrexianSymbol() {
+        for (int i = 0; i < 3; i++) {
+            harness.addToBattlefield(aiPlayer, new Forest());
+        }
+        CorrosiveGale gale = new CorrosiveGale();
+        harness.setHand(aiPlayer, List.of(gale));
+
+        harness.setLife(aiPlayer, 2);
+        assertThat(ai.manaManager.calculateMaxAffordableX(gd, aiPlayer.getId(), gale,
+                ai.manaManager.buildVirtualManaPool(gd, aiPlayer.getId()), 0)).isEqualTo(2);
+
+        harness.setLife(aiPlayer, 3);
+        assertThat(ai.manaManager.calculateMaxAffordableX(gd, aiPlayer.getId(), gale,
+                ai.manaManager.buildVirtualManaPool(gd, aiPlayer.getId()), 0)).isEqualTo(3);
     }
 }

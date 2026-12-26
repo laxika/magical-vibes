@@ -442,7 +442,9 @@ public class GameActionAvailabilityService {
                 if (gameQueryService.canPayBlackManaWithLife(gameData, playerId)) {
                     manaCost = manaCost.withBlackManaAsPhyrexian();
                 }
-                if (manaCost.canPay(pool, context, 0)) {
+                ManaPool payingPool = pool;
+                if (castingCostService.withinPayableLife(gameData, playerId, manaCost).stream()
+                        .anyMatch(cost -> cost.canPay(payingPool, context, 0))) {
                     payable.add(i);
                 }
             }
