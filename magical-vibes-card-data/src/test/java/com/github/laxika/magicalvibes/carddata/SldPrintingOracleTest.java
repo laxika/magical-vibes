@@ -8,11 +8,13 @@ import com.github.laxika.magicalvibes.cards.s.SenseisDiviningTop;
 import com.github.laxika.magicalvibes.cards.s.SolRing;
 import com.github.laxika.magicalvibes.cards.s.SwordsToPlowshares;
 import com.github.laxika.magicalvibes.cards.t.ThoughtKnotSeer;
+import com.github.laxika.magicalvibes.cards.v.VoldarenPariah;
 import com.github.laxika.magicalvibes.cards.w.WeatheredWayfarer;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -84,6 +86,7 @@ class SldPrintingOracleTest {
 
     @ParameterizedTest
     @MethodSource("correctedPrintings")
+    @DisplayName("A corrected SLD printing constructs the card that printing really is")
     void correctedPrintingConstructsTheMatchingCard(
             String collectorNumber, Class<? extends Card> expectedClass, String expectedName) {
         Card card = registry.findByCollectorNumber(CardSet.SET_SLD, collectorNumber).createCard();
@@ -96,6 +99,7 @@ class SldPrintingOracleTest {
 
     private static Stream<Arguments> correctedPrintings() {
         return Stream.of(
+                Arguments.of("743", VoldarenPariah.class, "Voldaren Pariah"),
                 Arguments.of("2123", EsperSentinel.class, "Esper Sentinel"),
                 Arguments.of("2125", SwordsToPlowshares.class, "Swords to Plowshares"),
                 Arguments.of("2126", WeatheredWayfarer.class, "Weathered Wayfarer"),

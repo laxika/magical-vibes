@@ -16,6 +16,7 @@ import java.util.List;
 
 @CardRegistration(set = "EMN", collectorNumber = "111")
 @CardRegistration(set = "SIR", collectorNumber = "138")
+@CardRegistration(set = "SLD", collectorNumber = "743")
 public class VoldarenPariah extends Card {
 
     public VoldarenPariah() {

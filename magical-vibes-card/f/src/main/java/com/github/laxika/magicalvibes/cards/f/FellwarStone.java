@@ -18,7 +18,6 @@ import java.util.List;
 @CardRegistration(set = "SOC", collectorNumber = "347")
 @CardRegistration(set = "MSC", collectorNumber = "285")
 @CardRegistration(set = "SLD", collectorNumber = "708")
-@CardRegistration(set = "SLD", collectorNumber = "743")
 @CardRegistration(set = "SLD", collectorNumber = "1040")
 @CardRegistration(set = "C15", collectorNumber = "254")
 @CardRegistration(set = "C16", collectorNumber = "254")
