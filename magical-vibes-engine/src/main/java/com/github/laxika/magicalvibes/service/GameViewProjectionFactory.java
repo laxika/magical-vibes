@@ -365,7 +365,8 @@ public class GameViewProjectionFactory {
                     int adjustedBonusToughness = gameQueryService.getEffectiveToughness(p, bonus) - p.getEffectiveToughness();
                     List<ActivatedAbility> allGrantedAbilities = new ArrayList<>(bonus.grantedActivatedAbilities());
                     // A basic land type's mana ability (CR 305.6) comes last, as in the engine's ability list.
-                    List<ActivatedAbility> present = new ArrayList<>(p.getCard().getActivatedAbilities(Zone.BATTLEFIELD));
+                    List<ActivatedAbility> present = new ArrayList<>(p.isFaceDown() ? List.of()
+                            : p.getCard().getActivatedAbilities(Zone.BATTLEFIELD));
                     present.addAll(allGrantedAbilities);
                     allGrantedAbilities.addAll(gameQueryService.missingIntrinsicManaAbilities(data, p, present));
                     List<CardView> faceUpExiledWith = new ArrayList<>();

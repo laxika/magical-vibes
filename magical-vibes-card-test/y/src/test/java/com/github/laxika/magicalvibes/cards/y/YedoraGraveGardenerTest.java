@@ -1,6 +1,11 @@
 package com.github.laxika.magicalvibes.cards.y;
 
 import com.github.laxika.magicalvibes.cards.t.TorporOrb;
+import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.networking.model.ActivatedAbilityView;
+import com.github.laxika.magicalvibes.networking.model.PermanentView;
+import com.github.laxika.magicalvibes.service.GameViewProjectionFactory;
+import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import com.github.laxika.magicalvibes.cards.r.RampagingBaloths;
 import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.s.SteppeLynx;
@@ -242,5 +247,32 @@ class YedoraGraveGardenerTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Rampaging Baloths"));
+    }
+
+    @Test
+    @CardUsed({LlanowarElves.class})
+    @DisplayName("The face-down Forest's only ability is the Forest's mana ability, which its controller can activate and sees")
+    void faceDownForestHasOnlyTheForestManaAbility() {
+        harness.addToBattlefield(player1, new YedoraGraveGardener());
+        Permanent elves = harness.addToBattlefieldAndReturn(player1, new LlanowarElves());
+        elves.setMarkedDamage(1);
+        harness.runStateBasedActions();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+        Permanent forest = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(Permanent::isFaceDown).findFirst().orElseThrow();
+
+        assertThat(gs.getEffectiveActivatedAbilities(gd, forest)).hasSize(1);
+        PermanentView view = GameTestEngineContext.get().getBean(GameViewProjectionFactory.class)
+                .createGameStateMessages(gd, List.of(), List.of(player1.getId())).get(player1.getId())
+                .battlefields().stream().flatMap(List::stream)
+                .filter(permanent -> permanent.id().equals(forest.getId())).findFirst().orElseThrow();
+        assertThat(view.card().activatedAbilities()).singleElement().matches(ActivatedAbilityView::isManaAbility);
+
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(forest), 0, null, null);
+
+        assertThat(forest.isTapped()).isTrue();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
     }
 }

@@ -1664,16 +1664,14 @@ public class GameQueryService {
     /**
      * The intrinsic "{T}: Add [mana]" abilities of the permanent's basic land types (CR 305.6) that
      * {@code present} doesn't already include: those of the card's type line in its order, then any other in color
-     * order. A face-down permanent has none. These come last in
-     * a permanent's activated ability list, after its printed and granted abilities.
+     * order. A face-down permanent has those of the land types it was put face down with (CR 708.2), never of its hidden
+     * card's. These come last in a permanent's activated ability list, after its printed and granted abilities.
      */
     public List<ActivatedAbility> missingIntrinsicManaAbilities(GameData gameData, Permanent permanent,
                                                                 List<ActivatedAbility> present) {
-        if (permanent.isFaceDown()) {
-            return List.of();
-        }
         List<ActivatedAbility> missing = new ArrayList<>();
-        List<ActivatedAbility> typeLine = ManaAbilities.intrinsic(permanent.getCard());
+        List<ActivatedAbility> typeLine = permanent.isFaceDown() ? List.of()
+                : ManaAbilities.intrinsic(permanent.getCard());
         List<ActivatedAbility> intrinsic = intrinsicBasicLandManaColors(gameData, permanent).stream()
                 .map(ManaAbilities::intrinsic)
                 .sorted(Comparator.comparingInt(ability ->

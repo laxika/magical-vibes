@@ -18,6 +18,8 @@ import com.github.laxika.magicalvibes.cards.s.SiegeWurm;
 import com.github.laxika.magicalvibes.cards.v.VeinfireBorderpost;
 import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
@@ -43,6 +45,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 import java.util.function.Supplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -272,5 +275,17 @@ class AiCastPaymentTest {
         harness.assertInHand(player, "Swamp");
         harness.assertNotOnBattlefield(player, "Swamp");
         assertThat(gd.playerManaPools.get(player.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("A creature card face down as a Forest is tapped for mana to pay a cast")
+    void tapsAFaceDownForest() {
+        mainPhaseWith(1, Forest::new);
+        harness.addToBattlefieldAndReturn(player, new BloodbraidElf())
+                .setFaceDown(0, 0, Set.of(CardType.LAND), Set.of(CardSubtype.FOREST));
+        harness.setHand(player, List.of(new GrizzlyBears()));
+        harness.beginCast(player, PlayCardRequest.forCard(0).build());
+
+        payAndExpect(2);
     }
 }
