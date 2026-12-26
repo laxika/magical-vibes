@@ -328,3 +328,16 @@ snapshot's `getLastKnownPower` only when nothing was recorded. A creature that e
 Broker: pay 3 life for three counters, or Aradesh, the Founder's "if its power is 4 or greater").
 
 **Likely fix.** Look for the departed snapshot first and fall back to the recorded value; for "dies" triggers both are the same. A failing test per method first.
+
+---
+
+## 708. Hard activates Illusionary Mask for X = 0 without end
+
+**Found:** 2026-12-26, seeded AI games (R103); seen on main f20ff408fd3 and before stage 2 of refactors entry 103.
+
+In seeded game G0002 (`scratch/R103/onegamezero.sh <worktree> 2`) Hard activates Illusionary Mask ({X}: cast a creature card from your hand face down), the
+ability resolves with no creature card cast, and its next main-phase decision activates it again: the turn never ends. With X = 0 the ability costs nothing, and
+nothing stops the AI from repeating an activation that changed nothing (casts have `wasGivenUp`; abilities have no such memory).
+
+**Direction.** In `HardAiDecisionEngine`'s ability search, don't offer an ability again in a step when its last activation left hand, battlefields and mana as they
+were; or at least don't offer an {X} ability whose affordable X is 0.

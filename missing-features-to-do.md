@@ -473,6 +473,33 @@ the costs step, the cards to splice as they are announced (CR 601.2b).
 
 ---
 
+## 132. The AI values "target creature gets -3/-3" as a loss, so Easy and Medium don't cast it as removal
+
+**Found:** 2026-12-26, refactors entry 110 (R103); read from the code, no failing test written.
+
+- `SpellEvaluator.evaluateSingleEffect` scores a targeted `CreatureBoostEffect` as power * 2 + toughness, whoever's creature it can reach. A negative
+  boost therefore has a negative value (-9 for -3/-3), while `AiTargetSelector` does aim it at an opposing creature. Only Hard's combat simulation of
+  instants (`HardAiDecisionEngine`, "pump/debuff applied") sees what it does.
+- Entry 110 left it as it was: it changes how the AI plays, not only which targets count.
+
+**Direction.** Score a negative boost by the best opposing creature it can target: its threat when the boost kills it (toughness, damage marked), else
+the part of its power it loses, through `bestTargetValue` like damage; a -X/-X by the X the evaluator already estimates.
+Check the same for targeted -1/-1 counters.
+
+---
+
+## 133. Hard's search tries the largest X first and settles on it after few visits
+
+**Found:** 2026-12-26, stage 4 of refactors entry 103 (R103), measured.
+
+Hard casts now follow the line the search settled on. For 236 cards with a choice (about 10 visits on the cast, 24 paired rollouts each) that line beat the
+separate plan by 0.022 +- 0.006 on average (modes +0.15, faces +0.08), but where only X differed it was even: +0.007 +- 0.027 over 17 cards, 6 better, 8 worse
+(Blaze for 9 at a creature that 4 kills, Procrastinate X=9 where 4 was enough).
+
+**Direction.** `GameSimulator.xValuesToTry` could put the X the live plan would choose (`AiManaManager.calculateSmartX`) first instead of the largest.
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 

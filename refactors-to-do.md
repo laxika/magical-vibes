@@ -331,6 +331,16 @@ other changes (a counter threshold with a grant to its own source reads no keywo
 
 ---
 
+## 121. The single-card scenario fuzz fails before it tests anything
+
+**Found:** 2026-12-26, trying it on Rottenmouth Viper, Polygraph Orb and Hag of Ceaseless Torment (`-DrunScenarioFuzz=true -DscenarioCard=... -DscenarioIterations=60`).
+
+`SingleCardScenarioFuzzTest.populateRandomGraveyard` (line 320) adds cards to the graveyard of a live game directly. With a permanent among the random ones that sees a card put into a graveyard, the trigger is logged outside the game's mutation scope and the run stops with "Game logs may only be appended inside their game's mutation scope" (after 2 to 33 iterations here). The test is opt-in, so no suite shows it.
+
+**Likely fix.** `harness.setGraveyard(...)`, or `harness.inMutationScope(...)` around the setup.
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 
