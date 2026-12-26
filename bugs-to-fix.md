@@ -317,3 +317,14 @@ too little: the payment itself (CR 601.2h) taps the real lands.
 **Direction.** `addFlexibleOvercount(colors.size() - 1)` there, and the creature overcount for a land that is a creature.
 The method's three callers all profit. Test with a dual land in `PotentialPlayabilityTest`, whose
 `dualLandCountsOnce` uses a land without basic land types.
+
+---
+
+## 704. The total mana value of an ability's targets isn't looked at again as it resolves
+
+**Found:** 2026-12-26, while Saga chapters moved to the ordinary trigger targets (entry 86); read in the code, not measured.
+
+"Gain control of up to two target creatures with total mana value 6 or less" (The Super Hero Civil War, chapter I) limits the targets as they are chosen
+(`AggregateManaValueTargetEffect`, `GainControlOfTargetEffect.withinTotalManaValue`). Whether a target is still legal is checked again on resolution (CR 608.2b), but the total is not: if one
+target's mana value has grown by then (it became a copy of something bigger), both are still taken. Kairi, the Swirling Sky does look again, and drops only the later targets beyond the limit.
+No ruling was found for either card on what happens when the total is exceeded on resolution, so the two should be settled together, with a source.
