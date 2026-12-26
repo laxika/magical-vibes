@@ -137,7 +137,7 @@ class TrevaTheRenewerTest extends BaseCardTest {
 
         harness.assertLife(player1, before);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
-        assertThat(gameLogContains("declines to pay {2}{W}")).isTrue();
+        assertThat(gameLogContains("can't pay {2}{W}")).isTrue();
     }
 
     @Test

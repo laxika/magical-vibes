@@ -103,7 +103,7 @@ class SkylineScoutTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gqs.hasKeyword(gd, scout, Keyword.FLYING)).isFalse();
-        assertThat(gameLogContains("declines to pay {1}{W}")).isTrue();
+        assertThat(gameLogContains("can't pay {1}{W}")).isTrue();
     }
 
     private Permanent addReadyScout() {
