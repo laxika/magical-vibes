@@ -32,7 +32,13 @@ public enum SpellFace {
      */
     TRANSFORMED,
     /** A card with morph or disguise cast face down, which a cast its player begins names and is never asked (CR 702.37c). */
-    FACE_DOWN;
+    FACE_DOWN,
+    /**
+     * A creature card cast from its caster's hand as though it were the card a static effect names (The Colossal
+     * Dreadmaw), with that card's characteristics from the moment it is put on the stack (CR 601.2a). Only a cast its
+     * player begins is offered it, so it is never among {@link #CASTABLE}.
+     */
+    NAMED_CARD;
 
     /** The faces a card may be cast as when an effect doesn't name {@link #TRANSFORMED}. */
     public static final Set<SpellFace> CASTABLE = Collections.unmodifiableSet(EnumSet.range(CARD, PROTOTYPED));

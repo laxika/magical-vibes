@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.SpellFace;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.service.spell.StoppedCastQuestion;
 
@@ -58,6 +59,10 @@ record CastAnnouncement(List<Integer> modes, Integer x, List<UUID> targets, Map<
             case PendingInteraction.ColorChoice choice
                     when choice.context() instanceof ChoiceContext.CastStepChoice step -> {
                 String key = switch (step.step()) {
+                    // A cast is planned with the card's own characteristics, so one that may be made as though it were
+                    // another card (The Colossal Dreadmaw) is made as itself, or the plan's price is another spell's.
+                    case FACE -> step.answers().containsValue(SpellFace.NAMED_CARD.ordinal())
+                            ? keyOf(choice, step, SpellFace.CARD.ordinal()) : null;
                     case MODES -> modes == null ? null : keyOf(choice, step, nextMode(step));
                     case TARGETS -> creatureType == null ? null : keyOf(choice, step, creatureType.ordinal());
                     // X was planned with all of the caster's mana, and what an optional cost takes X loses.

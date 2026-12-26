@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.c.ColossalDreadmaw;
 import com.github.laxika.magicalvibes.cards.l.LeylineTyrant;
 import com.github.laxika.magicalvibes.cards.l.LongstalkBrawl;
+import com.github.laxika.magicalvibes.cards.s.Splinterfright;
 import com.github.laxika.magicalvibes.cards.t.Terminate;
 import com.github.laxika.magicalvibes.cards.s.StandardBearer;
 import com.github.laxika.magicalvibes.cards.s.SublimeEpiphany;
@@ -10,6 +12,7 @@ import com.github.laxika.magicalvibes.cards.k.KazanduValley;
 import com.github.laxika.magicalvibes.cards.s.SpikefieldHazard;
 import com.github.laxika.magicalvibes.cards.t.TalismanOfIndulgence;
 import com.github.laxika.magicalvibes.cards.c.ConsumeSpirit;
+import com.github.laxika.magicalvibes.cards.t.TheColossalDreadmaw;
 import com.github.laxika.magicalvibes.cards.u.UlalekFusedAtrocity;
 import com.github.laxika.magicalvibes.cards.c.CovetedJewel;
 import com.github.laxika.magicalvibes.cards.p.PorcelainLegionnaire;
@@ -4108,5 +4111,26 @@ class MediumAiDecisionEngineTest {
         assertThat(baku.getCounterCount(CounterType.KI)).isEqualTo(1);
         harness.passBothPriorities();
         assertThat(bears.isTapped()).isTrue();
+    }
+
+    @Test
+    @CardUsed({TheColossalDreadmaw.class, ColossalDreadmaw.class, Splinterfright.class, Forest.class})
+    @DisplayName("Medium AI casts a creature as itself when it can't pay to cast it as Colossal Dreadmaw")
+    void castsCreatureAsItselfWithTheColossalDreadmaw() {
+        giveAiPriority();
+        harness.setHand(human, List.of());
+        harness.setHand(aiPlayer, List.of(new Splinterfright()));
+        Permanent source = harness.addToBattlefieldAndReturn(aiPlayer, new TheColossalDreadmaw());
+        source.tap();
+        for (int i = 0; i < 4; i++) {
+            harness.addToBattlefield(aiPlayer, new Forest());
+        }
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(spell -> assertThat(spell.getCard().getName()).isEqualTo("Splinterfright"));
+        assertThat(gd.playerBattlefields.get(aiPlayer.getId()).stream()
+                .filter(permanent -> permanent.getCard() instanceof Forest && permanent.isTapped())).hasSize(3);
     }
 }

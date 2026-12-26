@@ -235,11 +235,12 @@ public class CastSessionService {
         Integer answer = context.answers().get(key);
         switch (context.step()) {
             case FACE -> {
-                CastRequest withFace = CastAnnouncer.withFace(cast.request(), SpellFace.values()[answer]);
+                SpellFace face = SpellFace.values()[answer];
                 if (resolutionOf(cast) == null) {
-                    castAgain(gameData, cast.withRequest(withFace));
+                    castAgain(gameData, cast.withRequest(CastAnnouncer.withPlayerFace(cast.request(), face)));
                 } else {
-                    cast(gameData, cast.player(), withFace, cast.castSource(), true);
+                    cast(gameData, cast.player(), CastAnnouncer.withFace(cast.request(), face), cast.castSource(),
+                            true);
                 }
             }
             case MODES -> {

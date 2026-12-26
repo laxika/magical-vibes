@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.cards.c.CandelabraOfTawnos;
+import com.github.laxika.magicalvibes.cards.c.ColossalDreadmaw;
 import com.github.laxika.magicalvibes.cards.l.LeylineTyrant;
 import com.github.laxika.magicalvibes.cards.l.LongstalkBrawl;
+import com.github.laxika.magicalvibes.cards.s.Splinterfright;
 import com.github.laxika.magicalvibes.cards.t.Terminate;
 import com.github.laxika.magicalvibes.cards.s.StandardBearer;
 import com.github.laxika.magicalvibes.cards.s.SublimeEpiphany;
@@ -12,6 +14,7 @@ import com.github.laxika.magicalvibes.cards.k.KazanduValley;
 import com.github.laxika.magicalvibes.cards.s.SpikefieldHazard;
 import com.github.laxika.magicalvibes.cards.t.TalismanOfIndulgence;
 import com.github.laxika.magicalvibes.cards.c.ConsumeSpirit;
+import com.github.laxika.magicalvibes.cards.t.TheColossalDreadmaw;
 import com.github.laxika.magicalvibes.cards.u.UlalekFusedAtrocity;
 import com.github.laxika.magicalvibes.cards.c.CovetedJewel;
 import com.github.laxika.magicalvibes.cards.p.PorcelainLegionnaire;
@@ -4525,5 +4528,28 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
 
         assertThat(candelabra.isTapped()).isFalse();
         assertThat(gd.priorityPassedBy).contains(player1.getId());
+    }
+
+    @Test
+    @CardUsed({TheColossalDreadmaw.class, ColossalDreadmaw.class, Splinterfright.class, Forest.class})
+    @DisplayName("Hard AI casts a creature as itself when it can't pay to cast it as Colossal Dreadmaw")
+    void castsCreatureAsItselfWithTheColossalDreadmaw() {
+        pinLibrariesAndHands();
+        HardAiDecisionEngine ai = createHardAi(player1, 100);
+        giveAiPriority(player1);
+        harness.setHand(player2, List.of());
+        harness.setHand(player1, List.of(new Splinterfright()));
+        Permanent source = harness.addToBattlefieldAndReturn(player1, new TheColossalDreadmaw());
+        source.tap();
+        for (int i = 0; i < 4; i++) {
+            harness.addToBattlefield(player1, new Forest());
+        }
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(spell -> assertThat(spell.getCard().getName()).isEqualTo("Splinterfright"));
+        assertThat(gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getCard() instanceof Forest && permanent.isTapped())).hasSize(3);
     }
 }

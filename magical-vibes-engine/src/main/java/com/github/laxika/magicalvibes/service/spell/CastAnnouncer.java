@@ -218,19 +218,26 @@ public class CastAnnouncer {
      * request casts it; with several, the cast stops and its caster is asked ({@link CastStepStop}). A split card's
      * half is a mode of its spell, asked with the modes (CR 709.3).
      *
+     * <p>{@code namedCard} are the characteristics the card has when it is cast as though it were the card a static
+     * effect names, {@code null} when none offers it or the request says which it casts. They are a further answer, as
+     * is the card itself when the request names that face: naming a face doesn't choose between the two.
+     *
      * @throws IllegalStateException when no face can be cast now
      */
     CastRequest announcePlayerFace(GameData gameData, UUID playerId, Card card, CastRequest request, Zone zone,
-                                   Predicate<Card> timing) {
-        if (!request.isOpen(CastStep.FACE)) {
+                                   Predicate<Card> timing, Card namedCard) {
+        boolean faceOpen = request.isOpen(CastStep.FACE);
+        if (!faceOpen && namedCard == null) {
             return request;
         }
-        if (SplitCards.isSplitCard(card)) {
+        if (namedCard == null && SplitCards.isSplitCard(card)) {
             return withFace(request, SpellFace.CARD);
         }
         Map<String, Integer> faces = new LinkedHashMap<>();
-        for (SpellFace face : SpellFace.CASTABLE) {
-            Card characteristics = characteristics(card, face);
+        Set<SpellFace> offered = faceOpen ? EnumSet.copyOf(SpellFace.CASTABLE) : EnumSet.of(SpellFace.CARD);
+        offered.add(SpellFace.NAMED_CARD);
+        for (SpellFace face : offered) {
+            Card characteristics = face == SpellFace.NAMED_CARD ? namedCard : characteristics(card, face);
             if (characteristics != null && !characteristics.hasType(CardType.LAND)
                     && playerFaceMayBeCast(gameData, playerId, characteristics, zone)
                     && timing.test(characteristics)) {
@@ -241,7 +248,7 @@ public class CastAnnouncer {
             throw new IllegalStateException("No face of the card can be cast now");
         }
         if (faces.size() == 1) {
-            return withFace(request, SpellFace.values()[faces.values().iterator().next()]);
+            return withPlayerFace(request, SpellFace.values()[faces.values().iterator().next()]);
         }
         throw new CastStepStop(request, cast -> interactionHandlerRegistry.begin(gameData,
                 new PendingInteraction.ColorChoice(playerId, null, null,
@@ -309,6 +316,14 @@ public class CastAnnouncer {
         return "Cast " + characteristics.getName() + (face == SpellFace.PROTOTYPED ? " prototyped" : "");
     }
 
+    /**
+     * {@link #withFace} for a cast its player begins, which also says whether the card is cast as though it were the
+     * card a static effect names.
+     */
+    static CastRequest withPlayerFace(CastRequest request, SpellFace face) {
+        return withFace(request, face).toBuilder().asNamedCard(face == SpellFace.NAMED_CARD).build();
+    }
+
     /** {@code request} casting {@code face} of its card, the face step closed. */
     static CastRequest withFace(CastRequest request, SpellFace face) {
         CastRequest.Builder builder = request.answering(CastStep.FACE).toBuilder();
@@ -317,6 +332,7 @@ public class CastAnnouncer {
             case BACK_FACE -> builder.xValue(1);
             case PROTOTYPED -> builder.prototyped(true);
             case FACE_DOWN -> builder.castFaceDown(true);
+            case NAMED_CARD -> builder.asNamedCard(true);
             case CARD, TRANSFORMED -> { }
             case FIRST_HALF, SECOND_HALF -> throw new IllegalArgumentException("A split card's half is a mode");
         }
@@ -339,6 +355,8 @@ public class CastAnnouncer {
             case FACE_DOWN -> card.getMorphCost() == null ? null
                     : CastingPermissionService.faceDownSpellCharacteristics(card);
             case TRANSFORMED -> transformedCharacteristics(card);
+            // A static effect gives them, not the card.
+            case NAMED_CARD -> null;
         };
     }
 

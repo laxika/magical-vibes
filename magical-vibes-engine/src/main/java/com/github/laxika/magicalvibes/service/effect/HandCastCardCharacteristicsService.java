@@ -22,7 +22,29 @@ public final class HandCastCardCharacteristicsService {
 
     public static Card effectiveCard(GameData gameData, UUID playerId, Card card,
                                      GameQueryService gameQueryService) {
-        return effectiveCard(gameData, playerId, card, gameQueryService, false);
+        return effectiveCard(gameData, playerId, card, gameQueryService, false, true);
+    }
+
+    /** As {@link #effectiveCard}, declining to cast it as though it were the card a static effect names. */
+    public static Card effectiveCardAsItself(GameData gameData, UUID playerId, Card card,
+                                             GameQueryService gameQueryService) {
+        return effectiveCard(gameData, playerId, card, gameQueryService, false, false);
+    }
+
+    /**
+     * {@link #effectiveCard} when {@code playerId} may cast {@code card} from their hand as though it were a card with
+     * another name (The Colossal Dreadmaw), {@code null} otherwise. That is optional, so its caster chooses between
+     * those characteristics and the card's own, which are the spell's from the moment it is put on the stack
+     * (CR 601.2a).
+     */
+    public static Card effectiveCardAsNamedCard(GameData gameData, UUID playerId, Card card,
+                                                GameQueryService gameQueryService) {
+        if (card == null || !gameQueryService.cardHasType(card, CardType.CREATURE, gameData)) {
+            return null;
+        }
+        Card named = namedCopyFace(gameData, playerId, gameQueryService);
+        return named == null || named.getName().equals(card.getName()) ? null
+                : effectiveCard(gameData, playerId, card, gameQueryService);
     }
 
     /**
@@ -36,7 +58,7 @@ public final class HandCastCardCharacteristicsService {
                 || !grantsAdventure(gameData, playerId, gameQueryService)) {
             return null;
         }
-        return effectiveCard(gameData, playerId, card, gameQueryService, true);
+        return effectiveCard(gameData, playerId, card, gameQueryService, true, true);
     }
 
     /**
@@ -56,12 +78,13 @@ public final class HandCastCardCharacteristicsService {
     }
 
     private static Card effectiveCard(GameData gameData, UUID playerId, Card card,
-                                      GameQueryService gameQueryService, boolean preferGrantedAdventure) {
+                                      GameQueryService gameQueryService, boolean preferGrantedAdventure,
+                                      boolean asNamedCard) {
         if (card == null || !gameQueryService.cardHasType(card, CardType.CREATURE, gameData)) {
             return card;
         }
 
-        Card namedCopyFace = namedCopyFace(gameData, playerId, gameQueryService);
+        Card namedCopyFace = asNamedCard ? namedCopyFace(gameData, playerId, gameQueryService) : null;
         boolean grantsAdventure = grantsAdventure(gameData, playerId, gameQueryService);
 
         Card effective = namedCopyFace == null ? card : card.createRuntimeCopyWithFace(namedCopyFace);

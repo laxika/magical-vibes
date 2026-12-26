@@ -1,12 +1,15 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.c.ColossalDreadmaw;
 import com.github.laxika.magicalvibes.cards.l.LeylineTyrant;
 import com.github.laxika.magicalvibes.cards.l.LongstalkBrawl;
+import com.github.laxika.magicalvibes.cards.s.Splinterfright;
 import com.github.laxika.magicalvibes.cards.t.Terminate;
 import com.github.laxika.magicalvibes.cards.s.StandardBearer;
 import com.github.laxika.magicalvibes.cards.s.SublimeEpiphany;
 import com.github.laxika.magicalvibes.cards.i.Incinerate;
 import com.github.laxika.magicalvibes.cards.k.KopalaWardenOfWaves;
+import com.github.laxika.magicalvibes.cards.t.TheColossalDreadmaw;
 import com.github.laxika.magicalvibes.cards.w.WaxmaneBaku;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
@@ -4715,5 +4718,40 @@ class EasyAiDecisionEngineTest {
         assertThat(baku.getCounterCount(CounterType.KI)).isEqualTo(1);
         testHarness.passBothPriorities();
         assertThat(bears.isTapped()).isTrue();
+    }
+
+    @Test
+    @CardUsed({TheColossalDreadmaw.class, ColossalDreadmaw.class, Splinterfright.class, Forest.class})
+    @DisplayName("Easy AI casts a creature as itself when it can't pay to cast it as Colossal Dreadmaw")
+    void castsCreatureAsItselfWithTheColossalDreadmaw() {
+        GameTestHarness testHarness = new GameTestHarness();
+        Player testAiPlayer = testHarness.getPlayer2();
+        GameData testGameData = testHarness.getGameData();
+        testHarness.skipMulligan();
+        testHarness.clearMessages();
+        EasyAiDecisionEngine ai = new EasyAiDecisionEngine(
+                testGameData.id, testAiPlayer, testHarness.getGameRegistry(),
+                testHarness.getGameService(), testHarness.getGameQueryService(),
+                testHarness.getBlockLegalityService(), testHarness.getCombatAttackService(),
+                testHarness.getGameActionAvailabilityService(), testHarness.getCastingCostService(),
+                testHarness.getCastingPermissionService(), testHarness.getTargetValidationService(),
+                testHarness.getTargetLegalityService());
+        testHarness.forceActivePlayer(testAiPlayer);
+        testHarness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        testHarness.clearPriorityPassed();
+        testHarness.setHand(testHarness.getPlayer1(), List.of());
+        testHarness.setHand(testAiPlayer, List.of(new Splinterfright()));
+        Permanent source = testHarness.addToBattlefieldAndReturn(testAiPlayer, new TheColossalDreadmaw());
+        source.tap();
+        for (int i = 0; i < 4; i++) {
+            testHarness.addToBattlefield(testAiPlayer, new Forest());
+        }
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(testGameData.stack).singleElement()
+                .satisfies(spell -> assertThat(spell.getCard().getName()).isEqualTo("Splinterfright"));
+        assertThat(testGameData.playerBattlefields.get(testAiPlayer.getId()).stream()
+                .filter(permanent -> permanent.getCard() instanceof Forest && permanent.isTapped())).hasSize(3);
     }
 }

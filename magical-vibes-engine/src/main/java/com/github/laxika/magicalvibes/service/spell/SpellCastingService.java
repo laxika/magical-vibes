@@ -2473,13 +2473,14 @@ public class SpellCastingService {
             gameData.castCostDetermination = new CastCostDetermination(attemptedId);
         }
         try {
-            if (request.isOpen(com.github.laxika.magicalvibes.model.CastStep.FACE) && attempted != null) {
+            if (attempted != null && !request.openSteps().isEmpty()) {
                 // A cast its player begins announces its face before anything else (CR 712.8b, 716.3); a cast an
                 // effect makes while it resolves announced it before its card moved.
                 UUID playerId = player.getId();
                 request = castAnnouncer.announcePlayerFace(gameData, playerId, attempted, request,
                         gameData.castingSourceZone(playerId),
-                        face -> canCastWithTimingFromSource(gameData, playerId, face, 0));
+                        face -> canCastWithTimingFromSource(gameData, playerId, face, 0),
+                        namedCardToOffer(gameData, playerId, request, attempted));
             }
             if (!request.openSteps().isEmpty()) {
                 request = castAnnouncer.announceModes(gameData, player.getId(), attempted,
@@ -2956,8 +2957,29 @@ public class SpellCastingService {
         return paid;
     }
 
+    /** Whether {@code playerId} casts a card from their own hand, not one an effect casts while it resolves. */
+    private static boolean castsFromOwnHand(GameData gameData, UUID playerId) {
+        return !playerId.equals(gameData.commandCastPlayerId) && !gameData.isForeignHandPlay(playerId)
+                && gameData.castSourceOf(playerId) == null;
+    }
+
     /**
-     * The face {@code request} casts {@code card} as: its Adventure, the granted one when the cast names it
+     * The characteristics {@code card} has cast as though it were the card a static effect names, while the cast
+     * {@code request} makes step by step from its caster's hand has yet to say whether it is (The Colossal Dreadmaw);
+     * {@code null} when no effect offers it, or the request names a way of casting only the card itself has.
+     */
+    private Card namedCardToOffer(GameData gameData, UUID playerId, CastRequest request, Card card) {
+        if (request.asNamedCard() != null || request.adventure() || request.prototyped() || request.castFaceDown()
+                || card.isModalDoubleFaced() && request.xValue() == 1 || !castsFromOwnHand(gameData, playerId)) {
+            return null;
+        }
+        return HandCastCardCharacteristicsService.effectiveCardAsNamedCard(gameData, playerId, card,
+                gameQueryService);
+    }
+
+    /**
+     * The face {@code request} casts {@code card} as: the card a static effect has it cast as when the request says so,
+     * its Adventure, the granted one when the cast names it
      * (CR 716.3), a modal double-faced card's back face when X names it (CR 712.8c), an aftermath card's aftermath
      * half when cast from a graveyard through its flashback (CR 702.127a), the back face of a card the effect casting it
      * casts transformed (CR 712.8a), else the card.
@@ -2968,6 +2990,11 @@ public class SpellCastingService {
         }
         if (castsAftermathHalf(gameData, playerId, card)) {
             return card.graveyardCastHalf();
+        }
+        if (Boolean.TRUE.equals(request.asNamedCard()) && castsFromOwnHand(gameData, playerId)) {
+            Card named = HandCastCardCharacteristicsService.effectiveCardAsNamedCard(gameData, playerId, card,
+                    gameQueryService);
+            return named != null ? named : card;
         }
         if (request.prototyped()) {
             return prototypedCharacteristics(card, request.adventure());
@@ -3006,6 +3033,11 @@ public class SpellCastingService {
     private Card adventurerCard(GameData gameData, UUID playerId, CastRequest request, Card attempted) {
         if (!request.adventure() || attempted == null) {
             return null;
+        }
+        if (Boolean.FALSE.equals(request.asNamedCard()) && !gameData.announcedGrantedAdventure
+                && castsFromOwnHand(gameData, playerId)) {
+            return HandCastCardCharacteristicsService.effectiveCardAsItself(
+                    gameData, playerId, attempted, gameQueryService);
         }
         return gameData.announcedGrantedAdventure
                 ? HandCastCardCharacteristicsService.effectiveCardWithGrantedAdventure(
@@ -3151,8 +3183,8 @@ public class SpellCastingService {
     /**
      * Where the cast takes its card from, as it begins (CR 601.2a): checks the game is running, notes what the cast's
      * payments may change, and reads the zone and source the card is cast from. A card in its caster's own hand is
-     * cast with the characteristics a static "cast as though" effect gives it unless only its printed ones are
-     * affordable, and as the granted Adventure its caster names. A card with prototype cast prototyped has its
+     * cast with the characteristics a static "cast as though" effect gives it or its own, as the cast announced; one
+     * that didn't say takes the former unless only its printed ones are affordable. It is cast as the granted Adventure its caster names. A card with prototype cast prototyped has its
      * prototype characteristics for every later step, whatever zone it is cast from (CR 702.160a, 719.3a).
      */
     private CastOrigin castOrigin(CastContext ctx) {
@@ -3187,12 +3219,20 @@ public class SpellCastingService {
         Card physicalSourceCard = handEarly.get(cardIndex);
         Card printedHandCard = null;
         if (!commandCast && !foreignHandPlay && castSourceZone == Zone.HAND) {
-            Card effectiveCard = HandCastCardCharacteristicsService.effectiveCard(
-                    gameData, playerId, physicalSourceCard, gameQueryService);
+            Boolean asNamedCard = ctx.request().asNamedCard();
+            if (Boolean.TRUE.equals(asNamedCard) && HandCastCardCharacteristicsService.effectiveCardAsNamedCard(
+                    gameData, playerId, physicalSourceCard, gameQueryService) == null) {
+                throw new IllegalStateException("No effect lets the card be cast as another card");
+            }
+            Card effectiveCard = Boolean.FALSE.equals(asNamedCard)
+                    ? HandCastCardCharacteristicsService.effectiveCardAsItself(
+                            gameData, playerId, physicalSourceCard, gameQueryService)
+                    : HandCastCardCharacteristicsService.effectiveCard(
+                            gameData, playerId, physicalSourceCard, gameQueryService);
             ManaPool handCastPool = gameData.playerManaPools.get(playerId);
-            // A static "cast as though" effect is optional: when only the printed characteristics are
-            // affordable, the card is cast as printed.
-            boolean printedOnlyCastable = effectiveCard != physicalSourceCard
+            // A static "cast as though" effect is optional: when the cast doesn't say which it uses and only the
+            // printed characteristics are affordable, the card is cast as printed.
+            boolean printedOnlyCastable = asNamedCard == null && effectiveCard != physicalSourceCard
                     && !actionAvailabilityService.isCardPlayableAsPrinted(
                             gameData, playerId, effectiveCard, handCastPool, 0)
                     && actionAvailabilityService.isCardPlayableAsPrinted(

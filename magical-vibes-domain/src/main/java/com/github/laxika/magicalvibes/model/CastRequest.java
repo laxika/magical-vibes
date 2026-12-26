@@ -56,6 +56,10 @@ import java.util.UUID;
  * they pay, {@code null} until the caster is asked (CR 702.132a). {@code targetChoosingOpponentId} is the opponent its
  * caster had choose the spell's target among their own permanents ("target creature of an opponent's choice they
  * control"), {@code null} until they chose it and for any other spell.
+ * {@code asNamedCard} is whether a creature card in its caster's hand is cast as though it were the card a static effect
+ * names (The Colossal Dreadmaw), or with its own characteristics when {@code false}; {@code null} when the request
+ * doesn't say, as when no effect offers it: a cast announced in full is then made as the named card, unless only its own
+ * characteristics can be paid for with the mana in its caster's pool.
  *
  * <p>{@code openSteps} are the choices the request leaves for the engine to ask its caster ({@link CastStep}): none by
  * default, a request announcing everything itself. A cast an effect makes while it resolves opens the steps its caster
@@ -72,7 +76,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
                           List<CostPayment> costPayments, CastCostChoices costChoices,
                           List<CounterType> chosenCounterTypes, List<Integer> chosenTargetGroups, CastAssist assist,
                           UUID targetChoosingOpponentId, Set<CastStep> openSteps,
-                                List<ChoiceContext.PlannedCounters> costCounters) {
+                                List<ChoiceContext.PlannedCounters> costCounters, Boolean asNamedCard) {
 
     public CastRequest {
         costCounters = costCounters == null ? null : List.copyOf(costCounters);
@@ -178,6 +182,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
         private UUID targetChoosingOpponentId;
         private Set<CastStep> openSteps = Set.of();
         private List<ChoiceContext.PlannedCounters> costCounters;
+        private Boolean asNamedCard;
 
         private Builder() {
         }
@@ -217,6 +222,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
             targetChoosingOpponentId = request.targetChoosingOpponentId;
             openSteps = request.openSteps;
             costCounters = request.costCounters;
+            asNamedCard = request.asNamedCard;
         }
 
         public Builder cardIndex(int cardIndex) {
@@ -426,6 +432,15 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
             return this;
         }
 
+        /**
+         * Whether the card is cast as though it were the card a static effect names (The Colossal Dreadmaw);
+         * {@code null} when the request doesn't say.
+         */
+        public Builder asNamedCard(Boolean asNamedCard) {
+            this.asNamedCard = asNamedCard;
+            return this;
+        }
+
         public CastRequest build() {
             return new CastRequest(cardIndex, cardId, xValue, modalXValue, targetId, targetIds, damageAssignments,
                     forceAlternateCost, adventure, prototyped, overloaded, castFaceDown, flashforwardCast, namedWay,
@@ -433,7 +448,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
                     repeatedAdditionalCosts, buyback, beholdChosenSubtype, chosenCreatureType,
                     chosenAdditionalCostObjectId, giftPromised, chosenGraveyardType,
                     costPayments, costChoices, chosenCounterTypes, chosenTargetGroups, assist,
-                    targetChoosingOpponentId, openSteps, costCounters);
+                    targetChoosingOpponentId, openSteps, costCounters, asNamedCard);
         }
     }
 }
