@@ -701,8 +701,8 @@ class AiTargetSelector {
             return true;
         }
         if (groups.size() < card.getTargetGroups().size()) {
-            // An Aura whose other groups belong to its triggered abilities: its one cast-time target is
-            // what it enchants, chosen on the single-target line.
+            // A spell whose other groups belong to its triggered or reflexive abilities: its one cast-time target
+            // (what an Aura enchants) is chosen on the single-target line.
             return false;
         }
         if (groups.size() == 1 && EffectResolution.needsDamageDistribution(card)) {
@@ -727,10 +727,14 @@ class AiTargetSelector {
      * (Grafted Growth's "when this Aura enters, put a +1/+1 counter on target creature"), whose targets
      * are chosen as they're put on the stack (CR 603.3d), unless one of its spell effects is bound to them.
      * The engine rejects an Aura spell cast with any of those trigger targets.
+     * Nor are an instant's or sorcery's groups that a triggered or reflexive ability chooses the spell's
+     * ({@link Card#isTargetGroupOfAnotherAbility}).
      */
     private List<TargetGroup> castTimeTargetGroups(Card card) {
         if (!card.isAura()) {
-            return card.getTargetGroups();
+            return card.getTargetGroups().stream()
+                    .filter(group -> !card.isTargetGroupOfAnotherAbility(group.getIndex()))
+                    .toList();
         }
         List<CardEffect> spellEffects = card.getCastingCostsAndSpellEffects();
         return card.getTargetGroups().stream()
@@ -1372,7 +1376,8 @@ class AiTargetSelector {
             return false;
         }
         // Run the same @ValidatesTarget validators that spell casting uses
-        TargetValidationContext ctx = new TargetValidationContext(gameData, target.getId(), null, card);
+        TargetValidationContext ctx = new TargetValidationContext(gameData, target.getId(), null, card, 0,
+                spell.controllerId(), null);
         if (targetValidationService.checkEffectTargets(card.getCastingCostsAndSpellEffects(), ctx).isPresent()) {
             return false;
         }

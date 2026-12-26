@@ -2201,12 +2201,16 @@ public class TargetLegalityService {
     /**
      * The number of targets each of {@code card}'s target groups takes as it is cast with {@code xValue} and
      * {@code kicked} (CR 601.2c), in group order: a group bound to X takes at most X, a kicker's group its kicked
-     * count, a gift group its count without the gift.
+     * count, a gift group its count without the gift, and a group another ability chooses as it is put on the stack
+     * ({@link Card#isTargetGroupOfAnotherAbility}) none.
      */
     public List<TargetGroupBounds> spellTargetGroupBounds(GameData gameData, Card card, UUID controllerId,
                                                           int xValue, boolean kicked) {
         return card.getTargetGroups().stream()
                 .map(group -> {
+                    if (card.isTargetGroupOfAnotherAbility(group.getIndex())) {
+                        return new TargetGroupBounds(group.getIndex(), 0, 0);
+                    }
                     int min = xScaledMinTargets(group, kicked ? group.getKickedMinTargets() : group.getMinTargets(),
                             xValue);
                     int max = group.getGiftPromisedMinTargets() > group.getMinTargets() ? min
@@ -2331,7 +2335,9 @@ public class TargetLegalityService {
                                                              List<Integer> targetGroupSizes, boolean giftPromised,
                                                              boolean skipStackTargetGroups) {
         List<TargetGroup> targetGroups = spellTargetGroups(card, firstGroupIndex, selectedEffects,
-                skipStackTargetGroups);
+                skipStackTargetGroups).stream()
+                .filter(group -> !card.isTargetGroupOfAnotherAbility(group.getIndex()))
+                .toList();
         Optional<GameText> refusal =
                 checkSpellTargetGroupCounts(gameData, card, targetGroups, targetIds, controllerId, xValue, kicked,
                 targetGroupSizes, giftPromised);

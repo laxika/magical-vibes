@@ -194,7 +194,8 @@ public class CastTargetSupport {
             return;
         }
         List<TargetGroupBounds> bounds = bounds(gameData, progress);
-        if (bounds.size() == 1 && bounds.getFirst().max() == 1
+        if (!bounds.isEmpty() && bounds.getFirst().max() == 1
+                && bounds.stream().skip(1).allMatch(group -> group.max() == 0)
                 && mayTakeNoTargets(gameData, card, spellEffects, controllerId, xValue, kicked)) {
             askGroup(gameData, progress, bounds.getFirst(), oneTargetCandidates);
             return;

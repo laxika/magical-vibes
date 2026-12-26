@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.d.DeathPulse;
+import com.github.laxika.magicalvibes.cards.e.EarthRumble;
 import com.github.laxika.magicalvibes.ai.simulation.HeadlessSimulationContext;
 import com.github.laxika.magicalvibes.ai.simulation.MCTSEngine;
 import com.github.laxika.magicalvibes.cards.s.SiegeWurm;
@@ -678,5 +680,46 @@ class AiHandCastStepsTest {
 
         harness.setGraveyard(player1, List.of(new GrizzlyBears(), new Ornithopter()));
         assertThat(ai.buildSpellCastingPlan(gd, 0, null, false).xValue()).isEqualTo(2);
+    }
+
+    @ParameterizedTest
+    @EnumSource
+    @CardUsed({EarthRumble.class, Forest.class, HillGiant.class, GrizzlyBears.class})
+    @DisplayName("Casts a spell with its own target alone, leaving its reflexive ability's targets for later")
+    void leavesReflexiveTargetsForLater(Difficulty difficulty) {
+        lands(4, Forest::new);
+        put(player1, new HillGiant());
+        put(player2, new GrizzlyBears());
+        EarthRumble rumble = new EarthRumble();
+        hand(rumble);
+
+        castPlanned(difficulty);
+        answerPrompts();
+
+        assertThat(cast(rumble).getTargetId()).isIn(gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getCard().hasType(CardType.LAND)).map(Permanent::getId).toList());
+    }
+
+    @ParameterizedTest
+    @EnumSource
+    @CardUsed({DeathPulse.class, Swamp.class, HillGiant.class, GrizzlyBears.class})
+    @DisplayName("Casts a spell with one target when its cycling ability has a target of its own")
+    void leavesCyclingTargetOut(Difficulty difficulty) {
+        lands(4, Swamp::new);
+        Permanent giant = put(player2, new HillGiant());
+        put(player2, new GrizzlyBears());
+        DeathPulse pulse = new DeathPulse();
+        hand(pulse);
+
+        castPlanned(difficulty);
+        answerPrompts();
+
+        assertThat(cast(pulse).getTargetId()).isEqualTo(giant.getId());
+    }
+
+    private void answerPrompts() {
+        for (int i = 0; i < 20 && gd.interaction.activeInteraction() != null; i++) {
+            ai.handleEvent(AiDecisionKind.INTERACTION);
+        }
     }
 }

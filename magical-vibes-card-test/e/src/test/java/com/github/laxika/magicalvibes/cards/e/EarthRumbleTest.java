@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
@@ -18,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({EarthRumble.class, Forest.class, HillGiant.class, GrizzlyBears.class})
 class EarthRumbleTest extends BaseCardTest {
@@ -168,6 +171,68 @@ class EarthRumbleTest extends BaseCardTest {
 
         harness.assertInGraveyard(player2, "Phantasmal Bear");
         assertThat(land.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("A cast that asks for its targets asks for the land alone, the fight's targets being chosen by its ability")
+    void stepwiseCastAsksOnlyForTheLand() {
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
+        Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+        Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        beginCast();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                .containsExactly(land.getId());
+        harness.handlePermanentChosen(player1, land.getId());
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        harness.handleMultiplePermanentsChosen(player1, List.of(ownCreature.getId()));
+        harness.handlePermanentChosen(player1, opposingCreature.getId());
+        harness.passBothPriorities();
+
+        assertThat(land.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        harness.assertOnBattlefield(player1, "Hill Giant");
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("A cast that asks for its targets can be made with no creature an opponent controls")
+    void stepwiseCastNeedsNoOpposingCreature() {
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
+        beginCast();
+
+        harness.handlePermanentChosen(player1, land.getId());
+        harness.passBothPriorities();
+
+        assertThat(land.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        harness.assertInGraveyard(player1, "Earth Rumble");
+    }
+
+    @Test
+    @DisplayName("Can't be cast with the fight's targets named beside the land")
+    void rejectsTheFightsTargetsAsItIsCast() {
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
+        Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+        Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new EarthRumble()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0,
+                List.of(land.getId(), ownCreature.getId(), opposingCreature.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    private void beginCast() {
+        harness.setHand(player1, List.of(new EarthRumble()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.beginCast(player1, PlayCardRequest.forCard(0).build());
     }
 
     @Test

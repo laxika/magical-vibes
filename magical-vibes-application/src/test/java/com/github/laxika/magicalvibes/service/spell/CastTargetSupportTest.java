@@ -274,6 +274,23 @@ class CastTargetSupportTest {
         }
 
         @Test
+        @DisplayName("may be left empty when it is the spell's only one, the groups after it being other abilities'")
+        void asksTheOnlyOptionalGroupOfTheSpell() {
+            Card sorcery = spell(CardType.SORCERY);
+            sorcery.target(null, 0, 1);
+            sorcery.target(null);
+            bounds(sorcery, new TargetGroupBounds(0, 0, 1), new TargetGroupBounds(1, 0, 0));
+
+            support.begin(gd, PLAYER1_ID, castChoice(sorcery), sorcery, List.of(), 0, false,
+                    List.of(firstCreature.getId()), "Choose.");
+
+            verify(playerInputService).beginMultiPermanentOrPlayerChoice(eq(gd), eq(PLAYER1_ID),
+                    eq(List.of(firstCreature.getId())), eq(List.of()), eq(List.of()), eq(1),
+                    any(MultiPermanentChoiceContext.FreeCastTargetGroup.class),
+                    eq("Choose up to 1 target for Spell."));
+        }
+
+        @Test
         @DisplayName("refuses an answer with fewer targets than its least number")
         void refusesTooFewTargets() {
             MultiPermanentChoiceContext.FreeCastTargetGroup group = group(1);

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.target;
 
+import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.testutil.PrintedCharacteristics;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTruePredicate;
@@ -1789,6 +1790,25 @@ class TargetLegalityServiceTest {
 
             assertThat(sut.checkMultiSpellTargets(gd, spell, List.of(p1.getId()), player1Id).map(GameText::renderPublic))
                     .hasValueSatisfying(reason -> assertThat(reason).contains("Must target between 2 and 3 targets"));
+        }
+
+        @Test
+        @DisplayName("counts no target for the groups a reflexive or triggered ability of the card chooses")
+        void leavesOutTheTargetsOfOtherAbilities() {
+            Card spell = createMultiTargetSpell(1, 1);
+            CardEffect reflexive = DealDamageEffect.toAnyTarget(3);
+            spell.addSpellEffect(new QueueReflexiveAbilityEffect(reflexive));
+            spell.target(null, 1, 1).bindEffect(reflexive);
+            spell.target(null, 1, 1).addTrigger(Triggers.youCycleThisCard(), DealDamageEffect.toAnyTarget(1));
+            UUID first = addPermanent(player2Id, createCreature("Bear1", CardColor.GREEN)).getId();
+            UUID second = addPermanent(player2Id, createCreature("Bear2", CardColor.GREEN)).getId();
+
+            assertThat(sut.spellTargetGroupBounds(gd, spell, player1Id, 0, false)).containsExactly(
+                    new TargetLegalityService.TargetGroupBounds(0, 1, 1),
+                    new TargetLegalityService.TargetGroupBounds(1, 0, 0),
+                    new TargetLegalityService.TargetGroupBounds(2, 0, 0));
+            assertThat(sut.checkMultiSpellTargets(gd, spell, List.of(first, second), player1Id)
+                    .map(GameText::renderPublic)).isPresent();
         }
 
         @Test

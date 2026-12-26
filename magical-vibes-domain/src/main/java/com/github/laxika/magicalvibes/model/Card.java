@@ -40,6 +40,7 @@ import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect
 import com.github.laxika.magicalvibes.model.effect.RollD20Effect;
 import com.github.laxika.magicalvibes.model.effect.RollDiceEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.RepeatEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.TextChangedEffects;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
@@ -1514,6 +1515,38 @@ public class Card {
      */
     public boolean bindsEffectToTargetGroup(int groupIndex) {
         return effectTargetIndexMap.values().stream().anyMatch(indices -> indices.contains(groupIndex));
+    }
+
+    /**
+     * Whether the target group of this instant or sorcery is no target of the spell but one another ability chooses as
+     * it is put on the stack (CR 603.3d): it is bound to effects of a triggered ability (a cycling or haunt trigger's
+     * target), or to what a reflexive ability the spell makes does ("when you do, up to one target creature you control
+     * fights target creature an opponent controls"), and to none of the spell's own effects. The groups of chosen modes
+     * and of spliced text are the spell's.
+     */
+    public boolean isTargetGroupOfAnotherAbility(int groupIndex) {
+        if (!hasType(CardType.INSTANT) && !hasType(CardType.SORCERY)) {
+            return false;
+        }
+        List<CardEffect> spellEffects = getCastingCostsAndSpellEffects();
+        if (spellEffects.stream().anyMatch(effect -> isEffectBoundToTargetGroup(effect, groupIndex))) {
+            return false;
+        }
+        return getTriggeredAbilities().stream().flatMap(ability -> ability.effects().stream())
+                .anyMatch(registration -> isEffectBoundToTargetGroup(registration.effect(), groupIndex))
+                || spellEffects.stream().anyMatch(effect -> makesReflexiveAbilityOfTargetGroup(effect, groupIndex));
+    }
+
+    private boolean makesReflexiveAbilityOfTargetGroup(CardEffect effect, int groupIndex) {
+        return switch (effect) {
+            case QueueReflexiveAbilityEffect reflexive -> isEffectBoundToTargetGroup(reflexive.effect(), groupIndex);
+            case ConditionalEffect conditional -> makesReflexiveAbilityOfTargetGroup(conditional.wrapped(), groupIndex);
+            case MayEffect may -> makesReflexiveAbilityOfTargetGroup(may.wrapped(), groupIndex);
+            case RepeatEffect repeat -> makesReflexiveAbilityOfTargetGroup(repeat.effect(), groupIndex);
+            case SequenceEffect sequence -> sequence.steps().stream()
+                    .anyMatch(step -> makesReflexiveAbilityOfTargetGroup(step, groupIndex));
+            default -> false;
+        };
     }
 
     /**

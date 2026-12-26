@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GustcloakSentinel;
 import com.github.laxika.magicalvibes.cards.k.KrosanColossus;
@@ -47,6 +48,35 @@ class DeathPulseTest extends BaseCardTest {
         assertThat(PermanentGrants.toughnessBoostOf(gd, target)).isEqualTo(-4);
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(5);
+    }
+
+    @Test
+    @DisplayName("A cast that asks for its targets asks for one creature, not for the cycling ability's too")
+    void stepwiseCastAsksForOneCreature() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GustcloakSentinel());
+        Permanent other = harness.addToBattlefieldAndReturn(player2, new KrosanColossus());
+        harness.setHand(player1, List.of(new DeathPulse()));
+        addSpellMana();
+        harness.beginCast(player1, PlayCardRequest.forCard(0).build());
+
+        harness.handlePermanentChosen(player1, target.getId());
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Gustcloak Sentinel");
+        assertThat(PermanentGrants.toughnessBoostOf(gd, other)).isZero();
+    }
+
+    @Test
+    @DisplayName("Can't be cast with a second target for its cycling ability")
+    void rejectsATargetForTheCyclingAbility() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GustcloakSentinel());
+        Permanent other = harness.addToBattlefieldAndReturn(player2, new KrosanColossus());
+        harness.setHand(player1, List.of(new DeathPulse()));
+        addSpellMana();
+
+        assertThatThrownBy(() -> harness.castInstant(player1, 0, List.of(target.getId(), other.getId())))
+                .isInstanceOf(IllegalStateException.class);
     }
 
     @Test
