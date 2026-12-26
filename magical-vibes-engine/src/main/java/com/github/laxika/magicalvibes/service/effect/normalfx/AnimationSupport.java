@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.effect.AsTransformsIntoThisEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateEmblemEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.GrantAllCreatureTypesToOwnCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantCardTypeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -258,7 +259,17 @@ public class AnimationSupport {
         // "Becomes a [creature type] creature" (CR 205.1a) and "becomes a [creature type] artifact creature"
         // (CR 205.1b) replace the other creature types: the first creature type named sets them, the rest are added.
         boolean creatureTypesSet = !effect.replacesCreatureTypes();
+        // "With all creature types" is one continuous effect, not one per type: the layered pass checks its effects
+        // against each other for dependencies, which hundreds of them on one permanent make very slow.
+        boolean allCreatureTypes = effect.grantedSubtypes().containsAll(CardSubtype.creatureTypes());
+        if (allCreatureTypes) {
+            addFloating(gameData, entry, target, new GrantAllCreatureTypesToOwnCreaturesEffect(Subjects.target()),
+                    duration);
+        }
         for (CardSubtype subtype : effect.grantedSubtypes()) {
+            if (allCreatureTypes && gameQueryService.isCreatureSubtype(subtype)) {
+                continue;
+            }
             boolean setsCreatureTypes = !creatureTypesSet && gameQueryService.isCreatureSubtype(subtype);
             creatureTypesSet |= setsCreatureTypes;
             addFloating(gameData, entry, target, new GrantSubtypeEffect(subtype, Subjects.target(), setsCreatureTypes),

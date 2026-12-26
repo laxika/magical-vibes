@@ -299,7 +299,8 @@ creature (CR 611.2c).
 **Animations:** no animation writes a flag. Whatever its duration (until end of turn or combat, until your next
 turn, `PERMANENT`, `WHILE_SOURCE_ON_BATTLEFIELD`), each characteristic an animation changes is its own floating effect
 at the animation's timestamp (`AnimationSupport.addAnimationFloatingEffects`): card types, creature types, colours,
-keywords, base P/T in 7b. Readers outside the pass ask `GameData.animatedByFloatingEffect`. **Deferred** (flag
+keywords, base P/T in 7b. "With all creature types" (Mutavault) is one `GrantAllCreatureTypesToOwnCreaturesEffect`, never
+a `GrantSubtypeEffect` per type: hundreds of layer-4 instances make the dependency trials quadratic. Readers outside the pass ask `GameData.animatedByFloatingEffect`. **Deferred** (flag
 only, applies ONLY when no 7b entry exists — any real setter beats it regardless of relative
 order; cleanup debt): the AWAKENING-counter 8/8 (counters carry no timestamp; writers in
 `MultiPermanentChoiceHandlerService`). **Cleanup debt — direct `Permanent.getEffectivePower()/

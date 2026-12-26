@@ -12,9 +12,11 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeout;
 
 @CardUsed({Mutavault.class, SuddenSpoiling.class})
 class MutavaultTest extends BaseCardTest {
@@ -154,6 +156,43 @@ class MutavaultTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, mutavault)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, mutavault)).isEqualTo(2);
         assertThat(gqs.isCreature(gd, other)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Gaining all creature types is one continuous effect however often the ability resolves")
+    void allCreatureTypesAreOneContinuousEffectPerActivation() {
+        Permanent mutavault = addMutavaultReady(player1);
+        harness.addMana(player1, ManaColor.COLORLESS, 6);
+
+        // Each effect on the board is checked against the others for dependencies, so one per creature type made
+        // every board evaluation after a few activations take seconds.
+        assertTimeout(Duration.ofSeconds(10), () -> {
+            for (int activation = 1; activation <= 6; activation++) {
+                harness.activateAbility(player1, 0, null, null);
+                harness.passBothPriorities();
+                // Base power and toughness, the creature card type and the creature types.
+                assertThat(gd.floatingEffects).hasSize(3 * activation);
+            }
+        });
+
+        assertThat(gqs.effectiveCreatureSubtypes(gd, mutavault)).containsAll(CardSubtype.creatureTypes());
+        assertThat(gqs.getEffectivePower(gd, mutavault)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, mutavault)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("An animated Mutavault that left the battlefield is remembered with all creature types")
+    void keepsCreatureTypesAsLastKnownInformation() {
+        Permanent mutavault = addMutavaultReady(player1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, mutavault));
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(mutavault);
+        assertThat(gqs.computeStaticBonus(gd, mutavault).grantedSubtypes())
+                .contains(CardSubtype.ELF, CardSubtype.GOBLIN);
     }
 
     private Permanent addMutavaultReady(Player player) {

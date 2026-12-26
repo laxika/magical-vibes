@@ -8260,12 +8260,15 @@ public class GameQueryService {
         // as its last-known characteristics, with the keywords baked into the snapshot (CR 608.2h).
         if (state == null) {
             for (var floating : gameData.floatingEffectsOnPermanent(target.getId(),
-                    GrantCardTypeEffect.class, GrantSubtypeEffect.class, GrantKeywordEffect.class,
+                    GrantCardTypeEffect.class, GrantSubtypeEffect.class,
+                    GrantAllCreatureTypesToOwnCreaturesEffect.class, GrantKeywordEffect.class,
                     RemoveKeywordEffect.class)) {
                 if (floating.effect() instanceof GrantCardTypeEffect grant) {
                     accumulator.getGrantedCardTypes().add(grant.cardType());
                 } else if (floating.effect() instanceof GrantSubtypeEffect grant && !grant.overriding()) {
                     accumulator.addGrantedSubtype(grant.subtype());
+                } else if (floating.effect() instanceof GrantAllCreatureTypesToOwnCreaturesEffect) {
+                    CardSubtype.creatureTypes().forEach(accumulator::addGrantedSubtype);
                 } else if (floating.effect() instanceof GrantKeywordEffect grant
                         && !gameData.losesAllAbilitiesByEffect(target)) {
                     accumulator.addKeywords(grant.keywords());
