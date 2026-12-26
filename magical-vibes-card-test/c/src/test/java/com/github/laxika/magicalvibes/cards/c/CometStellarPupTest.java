@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.g.GlimpseTheUnthinkablePlaytest;
-import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
@@ -59,7 +58,7 @@ class CometStellarPupTest extends BaseCardTest {
     void squirrelRollAddsLoyaltyAndGrantsHasteOnlyForThisTurn(int roll) {
         setRoll(roll);
         Permanent comet = addComet(5);
-        activateAndResolve(null);
+        activateAndResolve();
 
         assertThat(comet.getCounterCount(CounterType.LOYALTY)).isEqualTo(7);
         List<Permanent> squirrels = findPermanents(player1, "Squirrel");
@@ -85,7 +84,7 @@ class CometStellarPupTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(tooExpensive, eligible));
         harness.setGraveyard(player2, List.of(opponentsCard));
 
-        activateAndResolve(null);
+        activateAndResolve();
 
         assertThat(comet.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
         assertThat(gd.playerHands.get(player1.getId())).contains(eligible).doesNotContain(tooExpensive);
@@ -100,7 +99,7 @@ class CometStellarPupTest extends BaseCardTest {
         Card tooExpensive = new CometStellarPup();
         harness.setGraveyard(player1, List.of(tooExpensive));
 
-        activateAndResolve(null);
+        activateAndResolve();
 
         assertThat(comet.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(tooExpensive);
@@ -161,15 +160,15 @@ class CometStellarPupTest extends BaseCardTest {
     void rollSixAddsOneLoyaltyAndRepeatedSixesAccumulateExtraActivations() {
         Permanent comet = addComet(5);
         setRoll(6);
-        activateAndResolve(null);
+        activateAndResolve();
         assertThat(comet.getCounterCount(CounterType.LOYALTY)).isEqualTo(6);
-        activateAndResolve(null);
+        activateAndResolve();
         assertThat(comet.getCounterCount(CounterType.LOYALTY)).isEqualTo(7);
 
         setRoll(1);
-        activateAndResolve(null);
-        activateAndResolve(null);
-        activateAndResolve(null);
+        activateAndResolve();
+        activateAndResolve();
+        activateAndResolve();
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -185,42 +184,28 @@ class CometStellarPupTest extends BaseCardTest {
     @Test
     @DisplayName("A low roll removes one loyalty and returns a qualifying graveyard card")
     void lowRollReturnsLowManaValueCard() {
+        setRoll(3);
         Permanent comet = addComet(1000);
         Card returned = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(returned));
-        Permanent target = addHighToughnessCreature();
 
-        boolean observed = false;
-        for (int i = 0; i < 60 && !observed; i++) {
-            int loyaltyBefore = comet.getCounterCount(CounterType.LOYALTY);
-            harness.setGraveyard(player1, List.of(returned));
-            activateAndResolve(target);
-            if (gd.playerHands.get(player1.getId()).contains(returned)) {
-                observed = true;
-                assertThat(comet.getCounterCount(CounterType.LOYALTY)).isEqualTo(loyaltyBefore - 1);
-                assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(returned);
-            }
-            LastTurnFixtures.endTurn(gd);
-        }
+        activateAndResolve();
 
-        assertThat(observed).isTrue();
+        assertThat(gd.playerHands.get(player1.getId())).contains(returned);
+        assertThat(comet.getCounterCount(CounterType.LOYALTY)).isEqualTo(999);
+        assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(returned);
     }
 
     @Test
     @DisplayName("A high roll grants two additional loyalty activations")
     void highRollGrantsTwoExtraActivations() {
+        setRoll(6);
         Permanent comet = addComet(1000);
-        Permanent target = addHighToughnessCreature();
+        int extraBefore = gd.extraLoyaltyActivationsThisTurn(comet.getId());
 
-        boolean observed = false;
-        for (int i = 0; i < 60 && !observed; i++) {
-            int extraBefore = gd.extraLoyaltyActivationsThisTurn(comet.getId());
-            activateAndResolve(target);
-            observed = gd.extraLoyaltyActivationsThisTurn(comet.getId()) >= extraBefore + 2;
-            LastTurnFixtures.endTurn(gd);
-        }
+        activateAndResolve();
 
-        assertThat(observed).isTrue();
+        assertThat(gd.extraLoyaltyActivationsThisTurn(comet.getId())).isEqualTo(extraBefore + 2);
     }
 
     private Permanent addComet(int loyalty) {
@@ -231,22 +216,12 @@ class CometStellarPupTest extends BaseCardTest {
         return comet;
     }
 
-    private Permanent addHighToughnessCreature() {
-        Permanent creature = addCreatureReady(player2, new GrizzlyBears());
-        PermanentGrants.basePowerToughness(gd, creature, 10000, 10000);
-        return creature;
-    }
-
-    private void activateAndResolve(Permanent target) {
+    private void activateAndResolve() {
         beginActivation();
 
         PendingInteraction pending = gd.interaction.activeInteraction();
         if (pending instanceof PendingInteraction.GraveyardChoice choice) {
             harness.handleGraveyardCardChosen(player1, choice.validIndices().getFirst());
-        } else if (pending instanceof PendingInteraction.PermanentChoice choice) {
-            assertThat(choice.validPermanentIds()).contains(target.getId());
-            harness.handlePermanentChosen(player1, target.getId());
-            harness.passBothPriorities();
         }
     }
 
