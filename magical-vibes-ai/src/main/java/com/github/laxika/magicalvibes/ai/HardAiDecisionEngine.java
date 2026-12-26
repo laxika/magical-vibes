@@ -1930,7 +1930,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             manaManager.tapSourcesForAbilityCost(
                     gameData, aiPlayer.getId(), best.ability().getTotalManaCost(),
                     additionalGenericCost, manaTapAction(),
-                    best.ability().isRequiresTap() ? best.permanent().getId() : null,
+                    best.ability().isRequiresTap() ? best.permanent().getId() : null, best.tappedForMana(),
                     ManaPaidFor.ability(best.permanent(), best.ability()));
             if (gameData.interaction.isAwaitingInput()) {
                 return true; // Mana ability triggered a pending choice
@@ -1941,7 +1941,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         // relative to the virtual-pool plan (e.g. the {T}-ability's own source was the
         // only untapped producer left), and a doomed request is rejected silently.
         if (!canActivateAbility(gameData, best.permanent(), best.ability(), best.abilityIndex(),
-                gameData.playerManaPools.get(aiPlayer.getId()), best.targetId(), null)) {
+                gameData.playerManaPools.get(aiPlayer.getId()), best.targetId(), best.tappedForMana())) {
             return false;
         }
 
@@ -1953,12 +1953,22 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         final int abilIdx = best.abilityIndex();
         final UUID finalTargetId = best.targetId();
         send(() -> gameActions.handleActivateAbility(
-                new ActivateAbilityRequest(permIdx, abilIdx, best.mode(), finalTargetId, null, null, null)));
+                new ActivateAbilityRequest(permIdx, abilIdx, best.mode(), finalTargetId, null,
+                        best.tappedForMana(), null)));
         return true;
     }
 
     private record AbilityCandidate(int permanentIndex, int abilityIndex, ActivatedAbility ability, Integer mode,
-                                    Permanent permanent, double value, UUID targetId) {}
+                                    Permanent permanent, double value, UUID targetId,
+                                    List<UUID> tappedForMana) {}
+
+    /** The creatures tapped rather than pay mana of an ability's cost, null when it has no such cost. */
+    private List<UUID> creaturesPayingMana(GameData gameData, Permanent permanent, ActivatedAbility ability,
+                                           int abilityIndex, UUID targetId) {
+        return manaManager.creaturesPayingMana(gameData, aiPlayer.getId(), permanent, ability,
+                (pool, creatures) -> canActivateAbility(
+                        gameData, permanent, ability, abilityIndex, pool, targetId, creatures));
+    }
 
     /** The target, timing and worth of one play of an ability of {@code permanent}, or null when it isn't worth making. */
     private AbilityCandidate abilityCandidate(GameData gameData, Permanent permanent, int permIdx, int abilIdx,
@@ -1970,9 +1980,10 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             UUID spellTargetId = targetSelector.chooseSpellTarget(
                     gameData, ability.getTargetFilter(), aiPlayer.getId());
             if (spellTargetId == null) return null;
+            List<UUID> tappedForMana = creaturesPayingMana(gameData, permanent, ability, abilIdx, spellTargetId);
             if (!canActivateAbility(
                     gameData, permanent, ability, abilIdx, virtualPool,
-                    spellTargetId, null)) {
+                    spellTargetId, tappedForMana)) {
                 return null;
             }
 
@@ -1983,7 +1994,8 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                     gameData, ability, permanent, aiPlayer.getId());
             if (value <= 0) return null;
 
-            return new AbilityCandidate(permIdx, abilIdx, ability, play.mode(), permanent, value, spellTargetId);
+            return new AbilityCandidate(permIdx, abilIdx, ability, play.mode(), permanent, value, spellTargetId,
+                    tappedForMana);
         }
 
         // Find target before timing evaluation so pump abilities can verify that the
@@ -1996,8 +2008,9 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                     gameData, ability, aiPlayer.getId(), permanent);
             if (targetId == null) return null;
         }
+        List<UUID> tappedForMana = creaturesPayingMana(gameData, permanent, ability, abilIdx, targetId);
         if (!canActivateAbility(
-                gameData, permanent, ability, abilIdx, virtualPool, targetId, null)) {
+                gameData, permanent, ability, abilIdx, virtualPool, targetId, tappedForMana)) {
             return null;
         }
 
@@ -2013,7 +2026,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
 
         if (value <= 0) return null;
 
-        return new AbilityCandidate(permIdx, abilIdx, ability, play.mode(), permanent, value, targetId);
+        return new AbilityCandidate(permIdx, abilIdx, ability, play.mode(), permanent, value, targetId, tappedForMana);
     }
 
     /**
@@ -2062,9 +2075,11 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         }
         ActivatedAbility ability = AbilityPlay.withMode(abilities.get(action.abilityIndex()), action.mode()).ability();
         ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
+        List<UUID> tappedForMana = creaturesPayingMana(
+                gameData, permanent, ability, action.abilityIndex(), action.targetId());
         if (!canActivateAbility(
                 gameData, permanent, ability, action.abilityIndex(), virtualPool,
-                action.targetId(), null)) {
+                action.targetId(), tappedForMana)) {
             return false;
         }
 
@@ -2075,7 +2090,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             manaManager.tapSourcesForAbilityCost(
                     gameData, aiPlayer.getId(), ability.getTotalManaCost(), additionalGenericCost,
                     manaTapAction(),
-                    ability.isRequiresTap() ? permanent.getId() : null,
+                    ability.isRequiresTap() ? permanent.getId() : null, tappedForMana,
                     ManaPaidFor.ability(permanent, ability));
             if (gameData.interaction.isAwaitingInput()) {
                 return true;
@@ -2083,7 +2098,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         }
 
         if (!canActivateAbility(gameData, permanent, ability, action.abilityIndex(),
-                gameData.playerManaPools.get(aiPlayer.getId()), action.targetId(), null)) {
+                gameData.playerManaPools.get(aiPlayer.getId()), action.targetId(), tappedForMana)) {
             return false;
         }
 
@@ -2092,7 +2107,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                 action.abilityIndex(), permanent.getCard().getName(), action.targetId(), gameId);
         send(() -> gameActions.handleActivateAbility(
                 new ActivateAbilityRequest(selectedPermanentIndex, action.abilityIndex(), action.mode(),
-                        action.targetId(), null, null, null)));
+                        action.targetId(), null, tappedForMana, null)));
         return true;
     }
 

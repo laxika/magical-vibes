@@ -23,6 +23,7 @@ import com.github.laxika.magicalvibes.model.VirtualManaPool;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
+import com.github.laxika.magicalvibes.model.effect.TapCreaturesForManaCost;
 import com.github.laxika.magicalvibes.model.effect.DamageDealingEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaProducingEffect;
@@ -39,6 +40,7 @@ import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.trigger.WatchedAbilities;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -50,6 +52,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiPredicate;
 
 /**
  * Shared mana management logic for AI: virtual mana pool calculation,
@@ -224,6 +227,79 @@ public class AiManaManager {
         tapLandsForCost(
                 gameData, playerId, manaCost, additionalGenericCost, action, false,
                 sourcePermanentId, paidFor);
+    }
+
+    /**
+     * As {@link #tapSourcesForAbilityCost(GameData, UUID, String, int, ManaTapAction, UUID, ManaPaidFor)}, for a cost
+     * {@code tappedForMana} pay one mana each of ({@link #creaturesPayingMana}): only the rest is tapped for, and none
+     * of those creatures is a source of it. {@code null} is an ability no creature may pay for.
+     */
+    public void tapSourcesForAbilityCost(
+            GameData gameData, UUID playerId, String manaCost, int additionalGenericCost,
+            ManaTapAction action, UUID sourcePermanentId, List<UUID> tappedForMana, ManaPaidFor paidFor) {
+        if (tappedForMana == null || tappedForMana.isEmpty()) {
+            tapSourcesForAbilityCost(gameData, playerId, manaCost, additionalGenericCost, action, sourcePermanentId,
+                    paidFor);
+            return;
+        }
+        int generic = additionalGenericCost - tappedForMana.size();
+        if (manaCost == null && generic <= 0) {
+            return;
+        }
+        Set<UUID> excludedPermanentIds = new HashSet<>(tappedForMana);
+        if (sourcePermanentId != null) {
+            excludedPermanentIds.add(sourcePermanentId);
+        }
+        tapLandsForCostExcluding(gameData, playerId, manaCost == null ? "{0}" : manaCost, generic, action, false,
+                excludedPermanentIds, paidFor);
+    }
+
+    /**
+     * The creatures {@code playerId} taps rather than pay mana of {@code ability}'s cost ({@link
+     * TapCreaturesForManaCost}): as few as let their mana pay the rest, those giving the least mana first and of those
+     * the weakest. A creature named here gives no mana, as it can't be tapped or sacrificed for mana and tapped for the
+     * cost too.
+     *
+     * @param payable whether the ability can be activated with the mana of a pool and those creatures tapped
+     * @return the creatures, none when the mana alone pays the cost or nothing does; {@code null} when the ability has
+     *         no such cost
+     */
+    public List<UUID> creaturesPayingMana(GameData gameData, UUID playerId, Permanent source, ActivatedAbility ability,
+                                          BiPredicate<ManaPool, List<UUID>> payable) {
+        if (ability.getEffects().stream().noneMatch(TapCreaturesForManaCost.class::isInstance)) {
+            return null;
+        }
+        Map<UUID, Integer> manaWithout = new HashMap<>();
+        List<Permanent> creatures = new ArrayList<>();
+        for (Permanent permanent : gameData.playerBattlefields.getOrDefault(playerId, List.of())) {
+            if (!permanent.isTapped() && !permanent.isTapRestrictedUnlessAttacking()
+                    && !(ability.isRequiresTap() && permanent.getId().equals(source.getId()))
+                    && gameQueryService.isCreature(gameData, permanent)) {
+                creatures.add(permanent);
+                manaWithout.put(permanent.getId(),
+                        buildVirtualManaPoolWithout(gameData, playerId, Set.of(permanent.getId())).getTotal());
+            }
+        }
+        creatures.sort(Comparator.comparingInt((Permanent creature) -> -manaWithout.get(creature.getId()))
+                .thenComparingInt(creature -> gameQueryService.getEffectivePower(gameData, creature)));
+
+        Set<UUID> excludedPermanentIds = new HashSet<>();
+        if (ability.isRequiresTap()) {
+            excludedPermanentIds.add(source.getId());
+        }
+        List<UUID> tapped = new ArrayList<>();
+        for (int count = 0; count <= creatures.size(); count++) {
+            if (count > 0) {
+                UUID creatureId = creatures.get(count - 1).getId();
+                tapped.add(creatureId);
+                excludedPermanentIds.add(creatureId);
+            }
+            if (payable.test(buildVirtualManaPoolWithout(gameData, playerId, excludedPermanentIds),
+                    List.copyOf(tapped))) {
+                return List.copyOf(tapped);
+            }
+        }
+        return List.of();
     }
 
     void tapLandsForCost(GameData gameData, UUID aiPlayerId, String manaCostStr, int costModifier, ManaTapAction action,

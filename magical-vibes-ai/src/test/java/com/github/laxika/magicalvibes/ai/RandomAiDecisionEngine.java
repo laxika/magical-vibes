@@ -256,9 +256,14 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                 }
             }
 
+            UUID announcedTargetId = targetId;
+            List<UUID> tappedForMana = manaManager.creaturesPayingMana(
+                    gameData, aiPlayer.getId(), permanent, candidate.ability(),
+                    (pool, creatures) -> canActivateAbility(gameData, permanent, candidate.ability(),
+                            candidate.abilityIndex(), pool, announcedTargetId, creatures));
             if (!canActivateAbility(
                     gameData, permanent, candidate.ability(), candidate.abilityIndex(),
-                    virtualPool, targetId, null)) {
+                    virtualPool, targetId, tappedForMana)) {
                 continue;
             }
 
@@ -287,6 +292,7 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                         gameData, aiPlayer.getId(), manaCost,
                         additionalGenericCost, manaTapAction(),
                         candidate.ability().isRequiresTap() ? candidate.permanent().getId() : null,
+                        tappedForMana,
                         ManaPaidFor.ability(candidate.permanent(), candidate.ability()));
                 if (gameData.interaction.isAwaitingInput()) {
                     return true; // Mana ability triggered a pending choice; will resume after it resolves
@@ -315,7 +321,7 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
             // only untapped producer left), and a doomed request is rejected silently.
             if (!canActivateAbility(gameData, permanent, candidate.ability(),
                     candidate.abilityIndex(), actualPool,
-                    targetId, null)) {
+                    targetId, tappedForMana)) {
                 continue;
             }
 
@@ -334,7 +340,7 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                     : null;
             send(() -> gameActions.handleActivateAbility(
                     new ActivateAbilityRequest(finalPermIdx, abilIdx, candidate.modalChoice(),
-                            finalTargetId, null, null, null)));
+                            finalTargetId, null, tappedForMana, null)));
 
             // The engine rejects some invalid activations by returning silently. If the
             // AI treated such an activation as its action for this priority, no state

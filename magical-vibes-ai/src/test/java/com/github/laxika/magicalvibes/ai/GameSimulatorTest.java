@@ -4,6 +4,9 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.ai.simulation.GameSimulator;
 import com.github.laxika.magicalvibes.ai.simulation.HeadlessSimulationContext;
 import com.github.laxika.magicalvibes.ai.simulation.SimulationAction;
+import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.cards.h.HeirloomEpic;
 import com.github.laxika.magicalvibes.cards.p.PelakkaPredation;
 import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.a.AbandonHope;
@@ -1880,5 +1883,40 @@ class GameSimulatorTest {
                             || permanent.getId().equals(second.getId()))
                     .allMatch(Permanent::isTapped);
         }
+    }
+
+    @Test
+    @DisplayName("Applying Heirloom Epic's activation taps creatures for the mana the lands can't pay")
+    void appliesActivationPaidByTappingCreatures() {
+        Permanent epic = harness.addToBattlefieldAndReturn(player1, new HeirloomEpic());
+        for (int i = 0; i < 3; i++) {
+            harness.addToBattlefield(player1, new Plains());
+        }
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.forceActivePlayer(player1);
+        gd.stack.clear();
+        SimulationAction activation = new SimulationAction.ActivateAbility(epic.getId(), 0, null, null);
+        assertThat(simulator.getLegalActions(gd, player1.getId())).contains(activation);
+
+        simulator.applyAction(gd, player1.getId(), activation);
+
+        assertThat(epic.isTapped()).isTrue();
+        assertThat(bears.isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Heirloom Epic isn't enumerated when a creature would have to give mana and be tapped for the cost too")
+    void doesNotEnumerateActivationCountingCreatureTwice() {
+        Permanent epic = harness.addToBattlefieldAndReturn(player1, new HeirloomEpic());
+        harness.addToBattlefield(player1, new Plains());
+        harness.addToBattlefield(player1, new Plains());
+        harness.addToBattlefieldAndReturn(player1, new LlanowarElves()).setSummoningSick(false);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.forceActivePlayer(player1);
+        gd.stack.clear();
+
+        assertThat(simulator.getLegalActions(gd, player1.getId()))
+                .doesNotContain(new SimulationAction.ActivateAbility(epic.getId(), 0, null, null));
     }
 }

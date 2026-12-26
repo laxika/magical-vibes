@@ -757,6 +757,9 @@ public class GameSimulator {
             return;
         }
 
+        if (!canActivateNamingCreatures(gd, playerId, source, ability, abilityIndex, virtualPool)) {
+            return;
+        }
         if (!ability.isNeedsTarget() || ability.isSoleTargetChosenByOpponent()) {
             actions.add(new SimulationAction.ActivateAbility(source.getId(), abilityIndex, play.mode(), null));
             return;
@@ -777,6 +780,25 @@ public class GameSimulator {
                 .map(targetId -> new SimulationAction.ActivateAbility(
                         source.getId(), abilityIndex, play.mode(), targetId))
                 .forEach(actions::add);
+    }
+
+    /** The creatures tapped rather than pay mana of an ability's cost, null when it has no such cost. */
+    private List<UUID> creaturesPayingMana(GameData gd, UUID playerId, Permanent source, ActivatedAbility ability,
+                                           int abilityIndex, UUID targetId) {
+        return manaManager.creaturesPayingMana(gd, playerId, source, ability,
+                (pool, creatures) -> gameService.canActivateAbility(
+                        gd, playerId, source, abilityIndex, pool, targetId, creatures));
+    }
+
+    /**
+     * Whether an ability creatures may be tapped to pay for can be activated when no creature both gives mana and is
+     * tapped for the cost; true of every other ability.
+     */
+    private boolean canActivateNamingCreatures(GameData gd, UUID playerId, Permanent source, ActivatedAbility ability,
+                                               int abilityIndex, ManaPool virtualPool) {
+        List<UUID> tappedForMana = creaturesPayingMana(gd, playerId, source, ability, abilityIndex, null);
+        return tappedForMana == null || gameService.canActivateAbility(
+                gd, playerId, source, abilityIndex, virtualPool, null, tappedForMana);
     }
 
     /**
@@ -876,11 +898,14 @@ public class GameSimulator {
                 gameService.getActivatedAbilityAdditionalGenericCost(
                         gd, player.getId(), source, action.abilityIndex(),
                         action.targetId(), null);
+        List<UUID> tappedForMana = creaturesPayingMana(
+                gd, player.getId(), source, ability, action.abilityIndex(), action.targetId());
         if (ability.getTotalManaCost() != null || additionalGenericCost > 0) {
             manaManager.tapSourcesForAbilityCost(
                     gd, player.getId(), ability.getTotalManaCost(), additionalGenericCost,
                     CastStepPolicy.tapsIn(gameService, gd, player),
-                    ability.isRequiresTap() ? source.getId() : null, ManaPaidFor.ability(source, ability));
+                    ability.isRequiresTap() ? source.getId() : null, tappedForMana,
+                    ManaPaidFor.ability(source, ability));
             if (gd.interaction.isAwaitingInput()) {
                 return;
             }
@@ -889,7 +914,8 @@ public class GameSimulator {
         permanentIndex = findPermanentIndex(gd, player.getId(), action.permanentId());
         if (permanentIndex >= 0) {
             gameService.activateAbility(gd, senderFor(gd, player), permanentIndex, action.abilityIndex(),
-                    action.mode() == null ? 0 : action.mode(), action.targetId(), null);
+                    action.mode() == null ? 0 : action.mode(), action.targetId(), null, tappedForMana,
+                    null, null);
         }
     }
 

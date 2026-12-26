@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.h.HeirloomEpic;
 import com.github.laxika.magicalvibes.cards.a.ApostlesBlessing;
 import com.github.laxika.magicalvibes.cards.p.PelakkaPredation;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
@@ -3779,5 +3780,56 @@ class RandomAiDecisionEngineTest {
         harness.setLife(aiPlayer, 3);
         assertThat(engine.isSpellCastable(gameData, blessing,
                 engine.manaManager.buildVirtualManaPool(gameData, aiPlayer.getId()))).isTrue();
+    }
+
+    @Test
+    @CardUsed({HeirloomEpic.class, Plains.class, GrizzlyBears.class})
+    @DisplayName("Taps a creature for the mana of Heirloom Epic's cost its lands can't pay")
+    void tapsCreatureForManaItsLandsCannotPay() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        Permanent epic = harness.addToBattlefieldAndReturn(aiPlayer, new HeirloomEpic());
+        for (int i = 0; i < 3; i++) {
+            harness.addToBattlefield(aiPlayer, new Plains());
+        }
+        List<Permanent> bears = List.of(harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears()),
+                harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears()));
+        harness.setHand(aiPlayer, List.of());
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        createAlwaysActivateEngine(harness, aiPlayer).handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gameData.stack).hasSize(1);
+        assertThat(epic.isTapped()).isTrue();
+        assertThat(bears.stream().filter(Permanent::isTapped)).hasSize(1);
+        assertThat(gameData.playerManaPools.get(aiPlayer.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @CardUsed({HeirloomEpic.class, Plains.class, LlanowarElves.class})
+    @DisplayName("Doesn't count a creature as both mana and a tap for Heirloom Epic, and taps no land in vain")
+    void doesNotCountCreatureAsBothManaAndTap() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        harness.addToBattlefield(aiPlayer, new HeirloomEpic());
+        harness.addToBattlefield(aiPlayer, new Plains());
+        harness.addToBattlefield(aiPlayer, new Plains());
+        harness.addToBattlefieldAndReturn(aiPlayer, new LlanowarElves()).setSummoningSick(false);
+        harness.setHand(aiPlayer, List.of());
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        createAlwaysActivateEngine(harness, aiPlayer).handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gameData.stack).isEmpty();
+        assertThat(gameData.playerBattlefields.get(aiPlayer.getId())).noneMatch(Permanent::isTapped);
+        assertThat(gameData.priorityPassedBy).contains(aiPlayer.getId());
     }
 }
