@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.model.effect.MaximumCombatCreaturesEffect;
+import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.cards.c.CandelabraOfTawnos;
 import com.github.laxika.magicalvibes.cards.c.ColossalDreadmaw;
 import com.github.laxika.magicalvibes.cards.l.LeylineTyrant;
@@ -2619,6 +2621,89 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         }
 
         assertThat(blocker.getBlockingTargetIds()).containsExactly(lureAttacker.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.BlockerDeclaration.class)).isNull();
+    }
+
+    @Test
+    @CardUsed({GrizzlyBears.class, HillGiant.class})
+    @DisplayName("Hard AI keeps only the block on the strongest attacker when it can block with one creature this combat")
+    void capsBlockersAcrossAttackers() {
+        Permanent weakAttacker = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        weakAttacker.setSummoningSick(false);
+        weakAttacker.setAttacking(true);
+        Permanent strongAttacker = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+        strongAttacker.setSummoningSick(false);
+        strongAttacker.setAttacking(true);
+        Permanent firstBlocker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        firstBlocker.setSummoningSick(false);
+        Permanent secondBlocker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        secondBlocker.setSummoningSick(false);
+        gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Mirri, Weatherlight Duelist", null, player1.getId(),
+                new MaximumCombatCreaturesEffect(Integer.MAX_VALUE, 1), player2.getId(), Duration.UNTIL_END_OF_COMBAT));
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
+        harness.clearPriorityPassed();
+        harness.beginBlockerDeclarationInput();
+        HardAiDecisionEngine ai = createHardAi(player2);
+
+        List<Permanent> attackers = gd.playerBattlefields.get(player1.getId());
+        List<Permanent> blockers = gd.playerBattlefields.get(player2.getId());
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.sendBlockerDeclaration(new DeclareBlockersRequest(List.of(
+                    new BlockerAssignment(blockers.indexOf(firstBlocker), attackers.indexOf(weakAttacker)),
+                    new BlockerAssignment(blockers.indexOf(secondBlocker), attackers.indexOf(strongAttacker)))));
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(firstBlocker.isBlocking()).isFalse();
+        assertThat(secondBlocker.getBlockingTargetIds()).containsExactly(strongAttacker.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.BlockerDeclaration.class)).isNull();
+    }
+
+    @Test
+    @CardUsed({GrizzlyBears.class, HillGiant.class, Lure.class})
+    @DisplayName("Hard AI gives its only permitted block to a Lure attacker over a stronger one")
+    void blockerCapKeepsRequiredBlock() {
+        Permanent lureAttacker = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        lureAttacker.setSummoningSick(false);
+        lureAttacker.setAttacking(true);
+        Permanent lure = harness.addToBattlefieldAndReturn(player1, new Lure());
+        lure.setAttachedTo(lureAttacker.getId());
+        Permanent strongAttacker = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+        strongAttacker.setSummoningSick(false);
+        strongAttacker.setAttacking(true);
+        Permanent firstBlocker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        firstBlocker.setSummoningSick(false);
+        Permanent secondBlocker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        secondBlocker.setSummoningSick(false);
+        gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Mirri, Weatherlight Duelist", null, player1.getId(),
+                new MaximumCombatCreaturesEffect(Integer.MAX_VALUE, 1), player2.getId(), Duration.UNTIL_END_OF_COMBAT));
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
+        harness.clearPriorityPassed();
+        harness.beginBlockerDeclarationInput();
+        HardAiDecisionEngine ai = createHardAi(player2);
+
+        List<Permanent> attackers = gd.playerBattlefields.get(player1.getId());
+        List<Permanent> blockers = gd.playerBattlefields.get(player2.getId());
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.sendBlockerDeclaration(new DeclareBlockersRequest(List.of(
+                    new BlockerAssignment(blockers.indexOf(firstBlocker), attackers.indexOf(lureAttacker)),
+                    new BlockerAssignment(blockers.indexOf(secondBlocker), attackers.indexOf(strongAttacker)))));
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(List.of(firstBlocker, secondBlocker)).filteredOn(Permanent::isBlocking).singleElement()
+                .satisfies(blocker -> assertThat(blocker.getBlockingTargetIds())
+                        .containsExactly(lureAttacker.getId()));
         assertThat(gd.interaction.activeInteraction(PendingInteraction.BlockerDeclaration.class)).isNull();
     }
 

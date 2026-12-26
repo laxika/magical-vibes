@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.model.effect.MaximumCombatCreaturesEffect;
+import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.cards.c.ColossalDreadmaw;
 import com.github.laxika.magicalvibes.cards.l.LeylineTyrant;
 import com.github.laxika.magicalvibes.cards.l.LongstalkBrawl;
@@ -2519,6 +2521,87 @@ class EasyAiDecisionEngineTest {
             assertThat(blocker.getBlockingTargetIds()).containsExactly(lureAttacker.getId());
             assertThat(combatGd.interaction.activeInteraction(PendingInteraction.BlockerDeclaration.class))
                     .isNull();
+        }
+
+        @Test
+        @CardUsed({GrizzlyBears.class, HillGiant.class})
+        @DisplayName("Easy AI keeps only the block on the strongest attacker when it can block with one creature this combat")
+        void capsBlockersAcrossAttackers() {
+            Permanent weakAttacker = combatHarness.addToBattlefieldAndReturn(opponent, new GrizzlyBears());
+            weakAttacker.setSummoningSick(false);
+            weakAttacker.setAttacking(true);
+            Permanent strongAttacker = combatHarness.addToBattlefieldAndReturn(opponent, new HillGiant());
+            strongAttacker.setSummoningSick(false);
+            strongAttacker.setAttacking(true);
+            Permanent firstBlocker = combatHarness.addToBattlefieldAndReturn(combatAiPlayer, new GrizzlyBears());
+            firstBlocker.setSummoningSick(false);
+            Permanent secondBlocker = combatHarness.addToBattlefieldAndReturn(combatAiPlayer, new GrizzlyBears());
+            secondBlocker.setSummoningSick(false);
+            combatGd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Mirri, Weatherlight Duelist", null, opponent.getId(),
+                    new MaximumCombatCreaturesEffect(Integer.MAX_VALUE, 1), combatAiPlayer.getId(), Duration.UNTIL_END_OF_COMBAT));
+
+            combatHarness.forceActivePlayer(opponent);
+            combatHarness.forceStep(TurnStep.DECLARE_BLOCKERS);
+            combatHarness.clearPriorityPassed();
+            combatHarness.beginBlockerDeclarationInput();
+
+            List<Permanent> attackers = combatGd.playerBattlefields.get(opponent.getId());
+            List<Permanent> blockers = combatGd.playerBattlefields.get(combatAiPlayer.getId());
+            FuzzLogWatcher watcher = FuzzLogWatcher.install();
+            try {
+                combatAi.sendBlockerDeclaration(new DeclareBlockersRequest(List.of(
+                        new BlockerAssignment(blockers.indexOf(firstBlocker), attackers.indexOf(weakAttacker)),
+                        new BlockerAssignment(blockers.indexOf(secondBlocker), attackers.indexOf(strongAttacker)))));
+                assertThat(watcher.drainFailures()).isEmpty();
+            } finally {
+                watcher.uninstall();
+            }
+
+            assertThat(firstBlocker.isBlocking()).isFalse();
+            assertThat(secondBlocker.getBlockingTargetIds()).containsExactly(strongAttacker.getId());
+            assertThat(combatGd.interaction.activeInteraction(PendingInteraction.BlockerDeclaration.class)).isNull();
+        }
+
+        @Test
+        @CardUsed({GrizzlyBears.class, HillGiant.class, Lure.class})
+        @DisplayName("Easy AI gives its only permitted block to a Lure attacker over a stronger one")
+        void blockerCapKeepsRequiredBlock() {
+            Permanent lureAttacker = combatHarness.addToBattlefieldAndReturn(opponent, new GrizzlyBears());
+            lureAttacker.setSummoningSick(false);
+            lureAttacker.setAttacking(true);
+            Permanent lure = combatHarness.addToBattlefieldAndReturn(opponent, new Lure());
+            lure.setAttachedTo(lureAttacker.getId());
+            Permanent strongAttacker = combatHarness.addToBattlefieldAndReturn(opponent, new HillGiant());
+            strongAttacker.setSummoningSick(false);
+            strongAttacker.setAttacking(true);
+            Permanent firstBlocker = combatHarness.addToBattlefieldAndReturn(combatAiPlayer, new GrizzlyBears());
+            firstBlocker.setSummoningSick(false);
+            Permanent secondBlocker = combatHarness.addToBattlefieldAndReturn(combatAiPlayer, new GrizzlyBears());
+            secondBlocker.setSummoningSick(false);
+            combatGd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Mirri, Weatherlight Duelist", null, opponent.getId(),
+                    new MaximumCombatCreaturesEffect(Integer.MAX_VALUE, 1), combatAiPlayer.getId(), Duration.UNTIL_END_OF_COMBAT));
+
+            combatHarness.forceActivePlayer(opponent);
+            combatHarness.forceStep(TurnStep.DECLARE_BLOCKERS);
+            combatHarness.clearPriorityPassed();
+            combatHarness.beginBlockerDeclarationInput();
+
+            List<Permanent> attackers = combatGd.playerBattlefields.get(opponent.getId());
+            List<Permanent> blockers = combatGd.playerBattlefields.get(combatAiPlayer.getId());
+            FuzzLogWatcher watcher = FuzzLogWatcher.install();
+            try {
+                combatAi.sendBlockerDeclaration(new DeclareBlockersRequest(List.of(
+                        new BlockerAssignment(blockers.indexOf(firstBlocker), attackers.indexOf(lureAttacker)),
+                        new BlockerAssignment(blockers.indexOf(secondBlocker), attackers.indexOf(strongAttacker)))));
+                assertThat(watcher.drainFailures()).isEmpty();
+            } finally {
+                watcher.uninstall();
+            }
+
+            assertThat(List.of(firstBlocker, secondBlocker)).filteredOn(Permanent::isBlocking).singleElement()
+                    .satisfies(blocker -> assertThat(blocker.getBlockingTargetIds())
+                            .containsExactly(lureAttacker.getId()));
+            assertThat(combatGd.interaction.activeInteraction(PendingInteraction.BlockerDeclaration.class)).isNull();
         }
 
         @Test

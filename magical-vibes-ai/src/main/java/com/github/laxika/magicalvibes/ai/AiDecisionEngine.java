@@ -2676,7 +2676,52 @@ public abstract class AiDecisionEngine {
                         .forEach(kept::add);
             }
         }
-        return assignments.stream().filter(kept::contains).toList();
+        return capDistinctBlockers(gameData, defenderId, attackerBattlefield,
+                assignments.stream().filter(kept::contains).toList());
+    }
+
+    /**
+     * Trims a declaration to the number of different creatures the defending player may block with this
+     * combat (Mirri, Weatherlight Duelist; Dueling Grounds), counted across all attackers. The attackers
+     * with the most power keep their blockers first, and one whose minimum no longer fits is left unblocked.
+     *
+     * <p>Which creatures may still block decides which requirements can be obeyed (CR 509.1c), so the engine
+     * replaces the trimmed blocks when others would obey more of them.
+     */
+    private List<BlockerAssignment> capDistinctBlockers(
+            GameData gameData, UUID defenderId, List<Permanent> attackerBattlefield,
+            List<BlockerAssignment> assignments) {
+        int maximumBlockers = CombatHelper.getMaximumBlockers(gameQueryService, gameData, defenderId);
+        if (assignments.stream().map(BlockerAssignment::blockerIndex).distinct().count() <= maximumBlockers) {
+            return assignments;
+        }
+
+        List<List<BlockerAssignment>> ranked = new ArrayList<>(assignments.stream()
+                .collect(Collectors.groupingBy(BlockerAssignment::attackerIndex,
+                        LinkedHashMap::new, Collectors.toList())).values());
+        ranked.sort(Comparator.comparingInt(group -> -gameQueryService.getEffectivePower(
+                gameData, attackerBattlefield.get(group.getFirst().attackerIndex()))));
+
+        Set<Integer> blockers = new HashSet<>();
+        Set<BlockerAssignment> kept = new HashSet<>();
+        for (List<BlockerAssignment> group : ranked) {
+            Set<Integer> blockersWithGroup = new HashSet<>(blockers);
+            List<BlockerAssignment> fitted = new ArrayList<>();
+            for (BlockerAssignment assignment : group) {
+                if (blockersWithGroup.contains(assignment.blockerIndex())
+                        || blockersWithGroup.size() < maximumBlockers) {
+                    blockersWithGroup.add(assignment.blockerIndex());
+                    fitted.add(assignment);
+                }
+            }
+            if (fitted.size() >= AiUtils.minimumBlockersRequiredToBlock(gameData, gameQueryService,
+                    attackerBattlefield.get(group.getFirst().attackerIndex()))) {
+                blockers = blockersWithGroup;
+                kept.addAll(fitted);
+            }
+        }
+        List<BlockerAssignment> capped = assignments.stream().filter(kept::contains).toList();
+        return gameActions.requirementObeyingBlockers(normalizeBlockerAssignments(gameData, capped));
     }
 
     /**
@@ -2732,7 +2777,8 @@ public abstract class AiDecisionEngine {
 
     private int maximumLegalBlockersForAttacker(GameData gameData, Permanent attacker) {
         return Math.min(gameQueryService.getMaxBlockersAllowed(gameData, attacker),
-                CombatHelper.getMaximumBlockers(gameQueryService, gameData, null));
+                CombatHelper.getMaximumBlockers(gameQueryService, gameData,
+                        gameQueryService.getOpponentId(gameData, gameData.activePlayerId)));
     }
 
     /**
@@ -2922,7 +2968,8 @@ public abstract class AiDecisionEngine {
         }
         int maximumBlockers = Math.min(
                 gameQueryService.getMaxBlockersAllowed(gameData, attacker),
-                CombatHelper.getMaximumBlockers(gameQueryService, gameData, null));
+                CombatHelper.getMaximumBlockers(gameQueryService, gameData,
+                        gameQueryService.getOpponentId(gameData, gameData.activePlayerId)));
         if (defenderIndices.size() > maximumBlockers
                 || defenderIndices.size() < AiUtils.minimumBlockersRequiredToBlock(
                         gameData, gameQueryService, attacker)) {
