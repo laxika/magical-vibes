@@ -2033,6 +2033,27 @@ class AbilityActivationServiceTest {
         }
 
         @Test
+        @DisplayName("With an empty graveyard, an exile cost of one or more cards is unpayable but one of X cards allows X = 0")
+        void exileOneOrMoreGraveyardCardsNeedsACard() {
+            Card oneOrMore = createCreatureCard("Test Weft", 1, 1);
+            oneOrMore.addActivatedAbility(new ActivatedAbility(false, null,
+                    List.of(ExileCardsFromGraveyardCost.xAtLeastOne(null), new DrawCardEffect()),
+                    "Exile one or more cards from your graveyard: Draw a card."));
+            Permanent oneOrMoreSource = addReadyPermanent(player1Id, oneOrMore);
+            Card anyX = createCreatureCard("Test Fiend", 1, 1);
+            anyX.addActivatedAbility(new ActivatedAbility(false, null,
+                    List.of(ExileCardsFromGraveyardCost.x(), new DrawCardEffect()),
+                    "Exile X cards from your graveyard: Draw a card."));
+            Permanent anyXSource = addReadyPermanent(player1Id, anyX);
+
+            when(gameQueryService.computeStaticBonus(gameData, oneOrMoreSource)).thenReturn(EMPTY_BONUS);
+            when(gameQueryService.computeStaticBonus(gameData, anyXSource)).thenReturn(EMPTY_BONUS);
+
+            assertThat(service.canActivateAbility(gameData, player1Id, oneOrMoreSource, 0, new ManaPool())).isFalse();
+            assertThat(service.canActivateAbility(gameData, player1Id, anyXSource, 0, new ManaPool())).isTrue();
+        }
+
+        @Test
         @DisplayName("Returns false when craft materials do not cover every required subtype")
         void falseWhenCraftMaterialsDoNotCoverRequiredSubtypes() {
             Card card = createArtifactWithCraftAbility();

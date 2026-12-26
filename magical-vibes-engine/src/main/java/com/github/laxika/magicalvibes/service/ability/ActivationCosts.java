@@ -255,7 +255,8 @@ public class ActivationCosts {
             case ExileCardsFromGraveyardCost exile when exile.fromSingleGraveyard() -> refuseUnlessCanPay(handler,
                     context, cost, xValue, "Not enough matching cards in a single graveyard to exile");
             case ExileCardsFromGraveyardCost exile -> {
-                int needed = exile.xForm() ? xValue : exile.count();
+                int needed = exile.xForm()
+                        ? Math.max(xValue, exile.requireAtLeastOne() ? 1 : 0) : exile.count();
                 yield refuseUnless(handler.candidates(context, cost, xValue).graveyardCards().size() >= needed,
                         "Not enough matching "
                                 + AbilityActivationService.graveyardExileFilterLabel(exile.requiredType(),

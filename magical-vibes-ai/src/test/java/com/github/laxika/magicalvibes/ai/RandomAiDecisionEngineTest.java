@@ -23,6 +23,7 @@ import com.github.laxika.magicalvibes.cards.c.Confiscate;
 import com.github.laxika.magicalvibes.cards.c.CatharticReunion;
 import com.github.laxika.magicalvibes.cards.c.ChokingVines;
 import com.github.laxika.magicalvibes.cards.c.Cooperation;
+import com.github.laxika.magicalvibes.cards.c.Corpseweft;
 import com.github.laxika.magicalvibes.cards.c.CradleClearcutter;
 import com.github.laxika.magicalvibes.cards.c.CulturalExchange;
 import com.github.laxika.magicalvibes.cards.d.DigThroughTime;
@@ -3925,6 +3926,38 @@ class RandomAiDecisionEngineTest {
 
         assertThat(gameData.stack).isEmpty();
         assertThat(kit.isTapped()).isFalse();
+        assertThat(gameData.priorityPassedBy).contains(aiPlayer.getId());
+    }
+
+    @Test
+    @CardUsed({Corpseweft.class, Swamp.class, Shock.class})
+    @DisplayName("Random AI passes with its lands untapped when Corpseweft has no creature card to exile")
+    void skipsCorpseweftWithoutCreatureCardInGraveyard() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        harness.addToBattlefield(aiPlayer, new Corpseweft());
+        Permanent firstSwamp = harness.addToBattlefieldAndReturn(aiPlayer, new Swamp());
+        Permanent secondSwamp = harness.addToBattlefieldAndReturn(aiPlayer, new Swamp());
+        harness.setGraveyard(aiPlayer, List.of(new Shock()));
+        harness.setHand(aiPlayer, List.of());
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            createAlwaysActivateEngine(harness, aiPlayer).handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.stack).isEmpty();
+        assertThat(firstSwamp.isTapped()).isFalse();
+        assertThat(secondSwamp.isTapped()).isFalse();
         assertThat(gameData.priorityPassedBy).contains(aiPlayer.getId());
     }
 }

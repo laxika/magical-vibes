@@ -60,6 +60,23 @@ class CorpseweftTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The ability is available only while your graveyard has a creature card to exile")
+    void availableOnlyWithCreatureCardInOwnGraveyard() {
+        Permanent corpseweft = harness.addToBattlefieldAndReturn(player1, new Corpseweft());
+        harness.setGraveyard(player1, List.of(new Duress()));
+        harness.setGraveyard(player2, List.of(new ShamblingGoblin()));
+        addMana();
+
+        assertThat(gs.canActivateAbility(gd, player1.getId(), corpseweft, 0,
+                gd.playerManaPools.get(player1.getId()))).isFalse();
+
+        harness.setGraveyard(player1, List.of(new Duress(), new ShamblingGoblin()));
+
+        assertThat(gs.canActivateAbility(gd, player1.getId(), corpseweft, 0,
+                gd.playerManaPools.get(player1.getId()))).isTrue();
+    }
+
+    @Test
     void rejectsEmptyNoncreatureOpponentAndDuplicateSelections() {
         harness.addToBattlefield(player1, new Corpseweft());
         ShamblingGoblin creature = new ShamblingGoblin();
