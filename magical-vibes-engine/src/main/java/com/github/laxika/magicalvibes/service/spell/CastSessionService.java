@@ -628,7 +628,7 @@ public class CastSessionService {
     }
 
     /** The spell on the stack cast last from the card {@code castCardId}; {@code null} for none. */
-    private static StackEntry castSpell(GameData gameData, UUID castCardId) {
+    static StackEntry castSpell(GameData gameData, UUID castCardId) {
         return gameData.stack.stream()
                 .filter(entry -> !entry.getEntryType().isAbility() && entry.getCard() != null
                         && (castCardId.equals(entry.getCard().getId()) || entry.getPhysicalCard() != null

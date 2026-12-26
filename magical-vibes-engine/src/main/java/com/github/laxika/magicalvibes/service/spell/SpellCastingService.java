@@ -2473,10 +2473,14 @@ public class SpellCastingService {
         return request;
     }
 
+    /**
+     * Puts {@code attempted} back in {@code hand}, the cards it was cast from, unless it is a spell on the stack. An
+     * ability of the card on the stack, such as its miracle trigger (CR 702.94a), isn't the card: a cast stopped or
+     * reversed (CR 734.1) while that ability waits puts the card back too.
+     */
     private static void restoreAttemptedCardAfterFailedCast(GameData gameData, List<Card> hand,
                                                              Card attempted, int cardIndex) {
-        if (attempted == null || hand == null || gameData.stack.stream()
-                .anyMatch(entry -> attempted.getId().equals(entry.getCard().getId()))) {
+        if (attempted == null || hand == null || CastSessionService.castSpell(gameData, attempted.getId()) != null) {
             return;
         }
         for (int i = 0; i < hand.size(); i++) {

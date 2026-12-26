@@ -2,11 +2,15 @@ package com.github.laxika.magicalvibes.cards.v;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.networking.message.BeginCastRequest;
+import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -18,7 +22,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Vanishment.class, GrizzlyBears.class, Pacifism.class, Forest.class})
+@CardUsed({Vanishment.class, GrizzlyBears.class, Pacifism.class, Forest.class, Island.class})
 class VanishmentTest extends BaseCardTest {
 
     @Test
@@ -195,5 +199,75 @@ class VanishmentTest extends BaseCardTest {
         harness.assertInHand(player1, "Vanishment");
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Can be cast for its mana cost, tapping lands midway, while its own miracle trigger is on the stack")
+    void castForManaCostInResponseToItsMiracleTrigger() {
+        UUID targetId = beginCastWithMiracleTriggerOnStack();
+        harness.assertInHand(player1, "Vanishment");
+
+        harness.handlePermanentChosen(player1, targetId);
+        harness.assertInHand(player1, "Vanishment");
+
+        for (int island = 0; island < 5; island++) {
+            harness.tapPermanent(player1, island);
+        }
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
+
+        harness.assertNotInHand(player1, "Vanishment");
+        assertThat(gd.stack).hasSize(2);
+
+        harness.passBothPriorities();
+        harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+        harness.assertInGraveyard(player1, "Vanishment");
+
+        harness.passBothPriorities();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        harness.assertInGraveyard(player1, "Vanishment");
+    }
+
+    @Test
+    @DisplayName("Giving up a cast made in response to its miracle trigger keeps it in hand for the miracle cast")
+    void reversedCastLeavesTheMiracleCastAvailable() {
+        UUID targetId = beginCastWithMiracleTriggerOnStack();
+        harness.handlePermanentChosen(player1, targetId);
+        harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
+
+        harness.assertInHand(player1, "Vanishment");
+        assertThat(gd.stack).hasSize(1);
+
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, targetId);
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+        harness.assertInGraveyard(player1, "Vanishment");
+    }
+
+    /**
+     * Reveals Vanishment for its miracle and, with the trigger on the stack, begins to cast it from hand with five
+     * untapped Islands; the cast then asks for its target.
+     *
+     * @return the id of the Grizzly Bears it may target
+     */
+    private UUID beginCastWithMiracleTriggerOnStack() {
+        for (int island = 0; island < 5; island++) {
+            harness.addToBattlefield(player1, new Island());
+        }
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(new Vanishment()));
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
+        harness.inMutationScope(() -> harness.getPlayerInputService().processNextMayAbility(gd));
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.stack).hasSize(1);
+
+        new PlayCardRequestDispatchService(harness.getGameService())
+                .beginCast(gd, player1, BeginCastRequest.fromHand(0));
+        return harness.getPermanentId(player2, "Grizzly Bears");
     }
 }
