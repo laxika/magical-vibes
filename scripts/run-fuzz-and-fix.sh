@@ -57,10 +57,10 @@ esac
 
 if [[ "$agent" == "claude" ]]; then
     agent_name="Claude"
-    model="${model:-claude-opus-5-5}"
+    model="${model:-claude-opus-5-6}"
     effort="${effort:-medium}"
-    if [[ "$model" == "claude-opus-5-5" ]]; then
-        commit_co_author="Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+    if [[ "$model" == "claude-opus-5-6" ]]; then
+        commit_co_author="Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
     else
         commit_co_author="Co-Authored-By: Claude <noreply@anthropic.com>"
     fi
