@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.w.WaxmaneBaku;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.ai.simulation.GameSimulator;
 import com.github.laxika.magicalvibes.ai.simulation.HeadlessSimulationContext;
@@ -1918,5 +1919,30 @@ class GameSimulatorTest {
 
         assertThat(simulator.getLegalActions(gd, player1.getId()))
                 .doesNotContain(new SimulationAction.ActivateAbility(epic.getId(), 0, null, null));
+    }
+
+    @Test
+    @CardUsed({WaxmaneBaku.class, GrizzlyBears.class})
+    @DisplayName("Waxmane Baku is enumerated with a target only while it has a ki counter, and simulated with X 1")
+    void waxmaneBakuIsActivatedForOneTarget() {
+        Permanent baku = harness.addToBattlefieldAndReturn(player1, new WaxmaneBaku());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.forceActivePlayer(player1);
+        gd.stack.clear();
+        SimulationAction.ActivateAbility tapBears =
+                new SimulationAction.ActivateAbility(baku.getId(), 0, null, bears.getId());
+
+        assertThat(simulator.getLegalActions(gd, player1.getId()))
+                .noneMatch(SimulationAction.ActivateAbility.class::isInstance);
+
+        baku.setCounterCount(CounterType.KI, 2);
+        assertThat(simulator.getLegalActions(gd, player1.getId())).contains(tapBears)
+                .doesNotContain(new SimulationAction.ActivateAbility(baku.getId(), 0, null, null));
+
+        simulator.applyAction(gd, player1.getId(), tapBears);
+
+        assertThat(baku.getCounterCount(CounterType.KI)).isEqualTo(1);
     }
 }

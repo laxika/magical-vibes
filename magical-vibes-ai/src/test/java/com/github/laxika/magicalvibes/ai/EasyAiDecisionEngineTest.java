@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.s.StandardBearer;
 import com.github.laxika.magicalvibes.cards.s.SublimeEpiphany;
 import com.github.laxika.magicalvibes.cards.i.Incinerate;
 import com.github.laxika.magicalvibes.cards.k.KopalaWardenOfWaves;
+import com.github.laxika.magicalvibes.cards.w.WaxmaneBaku;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
@@ -4677,5 +4678,42 @@ class EasyAiDecisionEngineTest {
         assertThat(testGameData.playerManaPools.get(testAiPlayer.getId()).get(ManaColor.RED)).isZero();
         assertThat(testGameData.playerManaPools.get(testAiPlayer.getId()).get(ManaColor.GREEN)).isEqualTo(1);
         assertThat(testGameData.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
+    }
+
+    @Test
+    @CardUsed({WaxmaneBaku.class, GrizzlyBears.class})
+    @DisplayName("Easy AI removes one ki counter for the one creature it targeted with Waxmane Baku")
+    void announcesAsManyTargetsAsXForWaxmaneBaku() {
+        GameTestHarness testHarness = new GameTestHarness();
+        Player testAiPlayer = testHarness.getPlayer2();
+        GameData testGameData = testHarness.getGameData();
+        testHarness.skipMulligan();
+        testHarness.clearMessages();
+        EasyAiDecisionEngine ai = new EasyAiDecisionEngine(
+                testGameData.id, testAiPlayer, testHarness.getGameRegistry(),
+                testHarness.getGameService(), testHarness.getGameQueryService(),
+                testHarness.getBlockLegalityService(), testHarness.getCombatAttackService(),
+                testHarness.getGameActionAvailabilityService(), testHarness.getCastingCostService(),
+                testHarness.getCastingPermissionService(), testHarness.getTargetValidationService(),
+                testHarness.getTargetLegalityService());
+        testHarness.forceActivePlayer(testAiPlayer);
+        testHarness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        testHarness.clearPriorityPassed();
+        testHarness.setHand(testAiPlayer, List.of());
+        testHarness.setHand(testHarness.getPlayer1(), List.of());
+        Permanent baku = testHarness.addToBattlefieldAndReturn(testAiPlayer, new WaxmaneBaku());
+        baku.setCounterCount(CounterType.KI, 2);
+        Permanent bears = testHarness.addToBattlefieldAndReturn(testHarness.getPlayer1(), new GrizzlyBears());
+        testHarness.addMana(testAiPlayer, ManaColor.COLORLESS, 1);
+        int bakuIndex = testGameData.playerBattlefields.get(testAiPlayer.getId()).indexOf(baku);
+        testHarness.activateAbility(testAiPlayer, bakuIndex, null, bears.getId());
+        assertThat(testGameData.interaction.activeInteraction(PendingInteraction.XValueChoice.class)).isNotNull();
+
+        ai.handleEvent(AiDecisionKind.INTERACTION);
+
+        assertThat(testGameData.stack).hasSize(1);
+        assertThat(baku.getCounterCount(CounterType.KI)).isEqualTo(1);
+        testHarness.passBothPriorities();
+        assertThat(bears.isTapped()).isTrue();
     }
 }

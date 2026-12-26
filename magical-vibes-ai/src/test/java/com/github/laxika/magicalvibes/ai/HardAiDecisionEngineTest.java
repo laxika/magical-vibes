@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.c.CandelabraOfTawnos;
 import com.github.laxika.magicalvibes.cards.l.LeylineTyrant;
 import com.github.laxika.magicalvibes.cards.l.LongstalkBrawl;
 import com.github.laxika.magicalvibes.cards.t.Terminate;
@@ -18,6 +19,7 @@ import com.github.laxika.magicalvibes.cards.p.PelakkaPredation;
 import com.github.laxika.magicalvibes.cards.o.ObeliskOfEsper;
 import com.github.laxika.magicalvibes.cards.f.FenHauler;
 import com.github.laxika.magicalvibes.cards.c.CloseEncounter;
+import com.github.laxika.magicalvibes.cards.w.WaxmaneBaku;
 import com.github.laxika.magicalvibes.model.condition.ControlledCommanderAsCast;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -4465,5 +4467,63 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
+    }
+
+    @Test
+    @CardUsed({WaxmaneBaku.class, GrizzlyBears.class})
+    @DisplayName("Hard AI removes one ki counter for the one creature it targeted with Waxmane Baku")
+    void announcesAsManyTargetsAsXForWaxmaneBaku() {
+        HardAiDecisionEngine ai = createHardAi(player1);
+        giveAiPriority(player1);
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of());
+        Permanent baku = harness.addToBattlefieldAndReturn(player1, new WaxmaneBaku());
+        baku.setCounterCount(CounterType.KI, 2);
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        int bakuIndex = gd.playerBattlefields.get(player1.getId()).indexOf(baku);
+        harness.activateAbility(player1, bakuIndex, null, bears.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class)).isNotNull();
+
+        ai.handleEvent(AiDecisionKind.INTERACTION);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(baku.getCounterCount(CounterType.KI)).isEqualTo(1);
+        harness.passBothPriorities();
+        assertThat(bears.isTapped()).isTrue();
+    }
+
+    @Test
+    @CardUsed({WaxmaneBaku.class, GrizzlyBears.class, Plains.class})
+    @DisplayName("Hard AI passes priority rather than activate Waxmane Baku without ki counters")
+    void passesRatherThanActivateWaxmaneBakuWithoutCounters() {
+        pinLibrariesAndHands();
+        HardAiDecisionEngine ai = createHardAi(player1, 100);
+        giveAiPriority(player1);
+        harness.addToBattlefield(player1, new WaxmaneBaku());
+        Permanent plains = harness.addToBattlefieldAndReturn(player1, new Plains());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.priorityPassedBy).contains(player1.getId());
+        assertThat(plains.isTapped()).isFalse();
+    }
+
+    @Test
+    @CardUsed({CandelabraOfTawnos.class, Forest.class})
+    @DisplayName("Hard AI passes priority rather than activate Candelabra of Tawnos, whose X it can't announce")
+    void passesRatherThanActivateCandelabraOfTawnos() {
+        pinLibrariesAndHands();
+        HardAiDecisionEngine ai = createHardAi(player1, 100);
+        giveAiPriority(player1);
+        Permanent candelabra = harness.addToBattlefieldAndReturn(player1, new CandelabraOfTawnos());
+        harness.addToBattlefield(player1, new Forest());
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(candelabra.isTapped()).isFalse();
+        assertThat(gd.priorityPassedBy).contains(player1.getId());
     }
 }

@@ -4020,7 +4020,8 @@ public abstract class AiDecisionEngine {
      * engine's own legality validator ({@code AbilityActivationService}) with mana affordability
      * measured against {@code virtualPool}. On top of engine legality this applies AI policy:
      * never pay life down to 0 (legal, but suicidal), and skip X-based tap costs — the AI
-     * doesn't model X, so it would only ever activate them as a pointless X=0 no-op.
+     * doesn't model X, so it would only ever activate them as a pointless X=0 no-op — and abilities
+     * with exactly X targets whose X can't be 1 or more ({@link ExactXTargets}).
      */
     protected boolean canActivateAbility(GameData gameData, Permanent permanent,
                                          ActivatedAbility ability, int abilityIndex,
@@ -4042,6 +4043,9 @@ public abstract class AiDecisionEngine {
     }
 
     private boolean acceptsAbilityCosts(GameData gameData, Permanent permanent, ActivatedAbility ability) {
+        if (!ExactXTargets.canAnnounceTarget(permanent, ability)) {
+            return false;
+        }
         int life = gameData.getLife(aiPlayer.getId());
         for (CardEffect effect : ability.getEffects()) {
             if (effect instanceof PayLifeCost lifeCost) {

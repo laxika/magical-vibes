@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai.interaction;
 
+import com.github.laxika.magicalvibes.ai.ExactXTargets;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CastStep;
@@ -14,6 +15,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import lombok.extern.slf4j.Slf4j;
 
+import java.util.OptionalInt;
 import java.util.Set;
 
 /**
@@ -27,7 +29,8 @@ import java.util.Set;
  * made as an effect resolves gives an opponent's permanent the damage it needs to be destroyed, so the rest can reach
  * the next one, and the AI's own permanent as little as it may. How many Phyrexian mana symbols of a cast are paid
  * with life is the least it may be: the decision engine answers that step itself when it can judge its mana
- * ({@code AiDecisionEngine.handleXValueChoice}).
+ * ({@code AiDecisionEngine.handleXValueChoice}). The X of an activation with exactly X targets is the number of targets
+ * it already names ({@link ExactXTargets}).
  */
 @Slf4j
 class XValueChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.XValueChoice> {
@@ -56,6 +59,14 @@ class XValueChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction
             // Phyrexian mana is paid with mana unless the decision engine chose life (AiDecisionEngine).
             log.info("AI: Paying no Phyrexian mana of {} with life in game {}", interaction.cardName(), ctx.gameId());
             ctx.gameActions().answerInteraction(new InteractionAnswer.NumberChosen(interaction.minValue()));
+            return;
+        }
+        OptionalInt requiredX = ExactXTargets.requiredX(ctx.gameData(), interaction.playerId(),
+                permanent -> ctx.gameActions().getEffectiveActivatedAbilities(ctx.gameData(), permanent));
+        if (requiredX.isPresent()) {
+            log.info("AI: Choosing X={} for the targets of {} in game {}", requiredX.getAsInt(),
+                    interaction.cardName(), ctx.gameId());
+            ctx.gameActions().answerInteraction(new InteractionAnswer.NumberChosen(requiredX.getAsInt()));
             return;
         }
         int chosenValue = interaction.maxValue() == Integer.MAX_VALUE

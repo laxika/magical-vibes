@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.cards.u.UmaraWizard;
 import com.github.laxika.magicalvibes.cards.o.ObeliskOfEsper;
 import com.github.laxika.magicalvibes.cards.f.FenHauler;
 import com.github.laxika.magicalvibes.cards.c.CloseEncounter;
+import com.github.laxika.magicalvibes.cards.w.WaxmaneBaku;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.condition.ControlledCommanderAsCast;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
@@ -4061,5 +4062,28 @@ class MediumAiDecisionEngineTest {
         assertThat(gd.playerManaPools.get(aiPlayer.getId()).get(ManaColor.RED)).isZero();
         assertThat(gd.playerManaPools.get(aiPlayer.getId()).get(ManaColor.GREEN)).isEqualTo(1);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
+    }
+
+    @Test
+    @CardUsed({WaxmaneBaku.class, GrizzlyBears.class})
+    @DisplayName("Medium AI removes one ki counter for the one creature it targeted with Waxmane Baku")
+    void announcesAsManyTargetsAsXForWaxmaneBaku() {
+        giveAiPriority();
+        harness.setHand(aiPlayer, List.of());
+        harness.setHand(human, List.of());
+        Permanent baku = harness.addToBattlefieldAndReturn(aiPlayer, new WaxmaneBaku());
+        baku.setCounterCount(CounterType.KI, 2);
+        Permanent bears = harness.addToBattlefieldAndReturn(human, new GrizzlyBears());
+        harness.addMana(aiPlayer, ManaColor.COLORLESS, 1);
+        int bakuIndex = gd.playerBattlefields.get(aiPlayer.getId()).indexOf(baku);
+        harness.activateAbility(aiPlayer, bakuIndex, null, bears.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class)).isNotNull();
+
+        ai.handleEvent(AiDecisionKind.INTERACTION);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(baku.getCounterCount(CounterType.KI)).isEqualTo(1);
+        harness.passBothPriorities();
+        assertThat(bears.isTapped()).isTrue();
     }
 }

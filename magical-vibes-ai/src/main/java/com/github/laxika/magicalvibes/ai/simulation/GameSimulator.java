@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.ai.AiUtils;
 import com.github.laxika.magicalvibes.ai.BoardEvaluator;
 import com.github.laxika.magicalvibes.ai.CombatDamageAssignmentHeuristic;
 import com.github.laxika.magicalvibes.ai.CombatSimulator;
+import com.github.laxika.magicalvibes.ai.ExactXTargets;
 import com.github.laxika.magicalvibes.ai.SizeGatedRemovalPump;
 import com.github.laxika.magicalvibes.ai.SpellEvaluator;
 import com.github.laxika.magicalvibes.ai.TargetPolarity;
@@ -747,7 +748,7 @@ public class GameSimulator {
                 .filter(CostEffect.class::isInstance)
                 .map(CostEffect.class::cast)
                 .anyMatch(cost -> spellEvaluator.lifePaidForCost(gd, cost, playerId, source) >= life);
-        if (suicidalLifeCost
+        if (suicidalLifeCost || !ExactXTargets.canAnnounceTarget(source, ability)
                 || spellEvaluator.sacrificeCostConsumesOnlyBeneficiary(gd, ability, source, playerId)) {
             return;
         }
@@ -765,7 +766,7 @@ public class GameSimulator {
         if (!validTargets.validGraveyardCardIds().isEmpty()) {
             return;
         }
-        if (validTargets.minTargets() == 0) {
+        if (validTargets.minTargets() == 0 && !ability.isExactXTargets()) {
             actions.add(new SimulationAction.ActivateAbility(source.getId(), abilityIndex, play.mode(), null));
         }
         rankAbilityTargets(gd, playerId, source, ability, validTargets).stream()
@@ -908,8 +909,10 @@ public class GameSimulator {
 
         permanentIndex = findPermanentIndex(gd, player.getId(), action.permanentId());
         if (permanentIndex >= 0) {
+            // An ability with exactly X targets announces no X here, so the engine asks for it (ExactXTargets).
+            Integer announced = action.mode() == null && !ability.isExactXTargets() ? Integer.valueOf(0) : action.mode();
             gameService.activateAbility(gd, senderFor(gd, player), permanentIndex, action.abilityIndex(),
-                    action.mode() == null ? 0 : action.mode(), action.targetId(), null, tappedForMana,
+                    announced, action.targetId(), null, tappedForMana,
                     null, null);
         }
     }
@@ -1342,7 +1345,9 @@ public class GameSimulator {
                     gameService.handleInteractionAnswer(gd, senderFor(gd, player), listAnswer(gd, p.options().getFirst()));
                 }
             }
-            case InteractionOptions.NumberPick p -> gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.NumberChosen(p.min()));
+            case InteractionOptions.NumberPick p -> gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.NumberChosen(
+                    ExactXTargets.requiredX(gd, player.getId(), permanent -> gameService.getEffectiveActivatedAbilities(gd, permanent))
+                            .orElse(p.min())));
             case InteractionOptions.AcceptDecline ignored -> gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.MayAbilityChosen(true));
             case null, default -> {
                 // Unenumerated (ordering/combat) or unknown — skip

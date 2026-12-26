@@ -52,6 +52,7 @@ import com.github.laxika.magicalvibes.cards.f.FireIce;
 import com.github.laxika.magicalvibes.cards.f.FieryJustice;
 import com.github.laxika.magicalvibes.cards.f.FinaleOfPromise;
 import com.github.laxika.magicalvibes.cards.g.GideonJura;
+import com.github.laxika.magicalvibes.cards.w.WaxmaneBaku;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -4219,5 +4220,57 @@ class RandomAiDecisionEngineTest {
             assertThat(entry.getCard().getId()).isEqualTo(brawl.getId());
             assertThat(entry.getTargetIds()).containsExactly(giant.getId(), bears.getId());
         });
+    }
+
+    @Test
+    @CardUsed({WaxmaneBaku.class, GrizzlyBears.class, Plains.class})
+    @DisplayName("Random AI passes priority when Waxmane Baku has no ki counters to remove")
+    void passesPriorityWithoutWaxmaneBakuCounters() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        harness.setHand(aiPlayer, List.of());
+        harness.setHand(harness.getPlayer1(), List.of());
+        Permanent baku = harness.addToBattlefieldAndReturn(aiPlayer, new WaxmaneBaku());
+        baku.setCounterCount(CounterType.KI, 0);
+        harness.addToBattlefield(aiPlayer, new Plains());
+        harness.addToBattlefield(harness.getPlayer1(), new GrizzlyBears());
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+
+        engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gameData.interaction.activeInteraction()).isNull();
+        assertThat(gameData.stack).isEmpty();
+        assertThat(gameData.priorityPassedBy).contains(aiPlayer.getId());
+    }
+
+    @Test
+    @CardUsed({WaxmaneBaku.class, GrizzlyBears.class, Plains.class})
+    @DisplayName("Random AI activates Waxmane Baku with X equal to the one creature it targets")
+    void activatesWaxmaneBakuForOneTarget() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        harness.setHand(aiPlayer, List.of());
+        harness.setHand(harness.getPlayer1(), List.of());
+        Permanent baku = harness.addToBattlefieldAndReturn(aiPlayer, new WaxmaneBaku());
+        baku.setCounterCount(CounterType.KI, 2);
+        harness.addToBattlefield(aiPlayer, new Plains());
+        harness.addToBattlefield(harness.getPlayer1(), new GrizzlyBears());
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+
+        engine.handleEvent(AiDecisionKind.GAME_STATE);
+        engine.handleEvent(AiDecisionKind.INTERACTION);
+
+        assertThat(gameData.stack).hasSize(1);
+        assertThat(baku.getCounterCount(CounterType.KI)).isEqualTo(1);
     }
 }
