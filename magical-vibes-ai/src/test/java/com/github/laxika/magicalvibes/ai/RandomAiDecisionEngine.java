@@ -190,8 +190,15 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
         for (Permanent permanent : List.copyOf(battlefield)) {
             List<ActivatedAbility> abilities = buildEffectiveAbilityList(gameData, permanent);
             for (int abilIdx = 0; abilIdx < abilities.size(); abilIdx++) {
-                ActivatedAbility ability = abilities.get(abilIdx);
-                if (isManaAbility(ability)) continue;
+                ActivatedAbility printed = abilities.get(abilIdx);
+                if (isManaAbility(printed)) continue;
+                // A modal ability is played for its first mode that may still be chosen.
+                List<AbilityPlay> plays = AbilityPlay.of(permanent, printed);
+                if (plays.isEmpty()) {
+                    telemetry.recordSkip("ability: no mode left to choose", permanent.getCard().getName());
+                    continue;
+                }
+                ActivatedAbility ability = plays.getFirst().ability();
                 if (ability.isVariableLoyaltyCost()) {
                     telemetry.recordSkip("ability: variable loyalty cost (unsupported)", permanent.getCard().getName());
                     continue;
@@ -212,18 +219,13 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                     telemetry.recordSkip("ability: X mana cost (unsupported)", permanent.getCard().getName());
                     continue;
                 }
-                Integer modalChoice = chooseModalAbilityMode(ability);
-                if (ability.isModalChoiceAtActivation() && modalChoice == null) {
-                    telemetry.recordSkip("ability: modal choice (unsupported)", permanent.getCard().getName());
-                    continue;
-                }
                 AbilityActivationKey key = new AbilityActivationKey(permanent.getId(), abilIdx);
                 if (abilityActivationsThisTurn.getOrDefault(key, 0)
                         >= MAX_ACTIVATIONS_PER_ABILITY_PER_TURN) {
                     continue;
                 }
                 if (!canActivateAbility(gameData, permanent, ability, abilIdx, virtualPool)) continue;
-                candidates.add(new AbilityCandidate(permanent, abilIdx, ability, modalChoice));
+                candidates.add(new AbilityCandidate(permanent, abilIdx, ability, plays.getFirst().mode()));
             }
         }
 
@@ -239,15 +241,9 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
             }
 
             UUID targetId = null;
-            boolean selectedAbilityNeedsTarget = candidate.modalChoice() == null
-                    ? candidate.ability().isNeedsTarget()
-                    : EffectResolution.needsTarget(
-                            EffectResolution.resolveEffects(
-                                    candidate.ability().getEffects(), null, candidate.modalChoice()),
-                            List.of(), false, false);
             // An opponent chooses the sole target of some abilities (Nova Pentacle), so the
             // activation announces none and the engine asks that opponent.
-            if (selectedAbilityNeedsTarget && !candidate.ability().isSoleTargetChosenByOpponent()) {
+            if (candidate.ability().isNeedsTarget() && !candidate.ability().isSoleTargetChosenByOpponent()) {
                 targetId = targetSelector.chooseAbilityTarget(gameData, candidate.ability(),
                         aiPlayer.getId(), permanent);
                 if (targetId == null) {
@@ -393,19 +389,6 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
         boolean changed(GameData gameData, UUID playerId, Permanent source) {
             return !equals(of(gameData, playerId, source));
         }
-    }
-
-    private Integer chooseModalAbilityMode(ActivatedAbility ability) {
-        if (!ability.isModalChoiceAtActivation()) {
-            return null;
-        }
-        ChooseOneEffect modalEffect = ability.modalEffectAtActivation();
-        int[] selectedModes = new int[modalEffect.choicesRequired()];
-        for (int i = 0; i < selectedModes.length; i++) {
-            selectedModes[i] = i;
-        }
-        return ChooseOneEffect.encodeModeSelection(
-                modalEffect.choicesRequired(), modalEffect.choicesMax(), selectedModes);
     }
 
     private ExileCardsFromGraveyardCost findPayExiledCardManaCost(ActivatedAbility ability) {

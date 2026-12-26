@@ -119,6 +119,7 @@ import com.github.laxika.magicalvibes.cards.s.StormCauldron;
 import com.github.laxika.magicalvibes.cards.s.StirTheGrave;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.cards.s.SufferThePast;
+import com.github.laxika.magicalvibes.cards.s.SurvivorsMedKit;
 import com.github.laxika.magicalvibes.cards.s.StrengthOfTheTajuru;
 import com.github.laxika.magicalvibes.cards.t.TorrentOfSouls;
 import com.github.laxika.magicalvibes.cards.t.TilonallisSummoner;
@@ -3830,6 +3831,100 @@ class RandomAiDecisionEngineTest {
 
         assertThat(gameData.stack).isEmpty();
         assertThat(gameData.playerBattlefields.get(aiPlayer.getId())).noneMatch(Permanent::isTapped);
+        assertThat(gameData.priorityPassedBy).contains(aiPlayer.getId());
+    }
+
+    @Test
+    @CardUsed(SurvivorsMedKit.class)
+    @DisplayName("Random AI announces the next mode once the first of \"choose one that hasn't been chosen\" is used")
+    void choosesUnusedModeOfModalAbility() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        Permanent kit = harness.addToBattlefieldAndReturn(aiPlayer, new SurvivorsMedKit());
+        kit.getChosenModeLabels().addAll(List.of("Stimpak — Draw a card."));
+        harness.addMana(aiPlayer, ManaColor.COLORLESS, 1);
+        harness.setHand(aiPlayer, List.of());
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            createAlwaysActivateEngine(harness, aiPlayer).handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.stack).hasSize(1);
+        assertThat(kit.getChosenModeLabels()).containsExactlyInAnyOrder(
+                "Stimpak — Draw a card.", "Fancy Lads Snack Cakes — Create a Food token.");
+    }
+
+    @Test
+    @CardUsed(SurvivorsMedKit.class)
+    @DisplayName("Random AI targets a player for the last unused mode when only that mode targets")
+    void targetsPlayerForLastUnusedMode() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        Permanent kit = harness.addToBattlefieldAndReturn(aiPlayer, new SurvivorsMedKit());
+        kit.getChosenModeLabels().addAll(List.of("Stimpak — Draw a card.",
+                "Fancy Lads Snack Cakes — Create a Food token."));
+        harness.addMana(aiPlayer, ManaColor.COLORLESS, 1);
+        harness.setHand(aiPlayer, List.of());
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            createAlwaysActivateEngine(harness, aiPlayer).handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.stack).hasSize(1);
+        assertThat(gameData.stack.getFirst().getTargetId()).isIn(gameData.playerIds);
+        assertThat(kit.getChosenModeLabels()).contains(
+                "RadAway — Target player loses all rad counters. Sacrifice this artifact.");
+    }
+
+    @Test
+    @CardUsed(SurvivorsMedKit.class)
+    @DisplayName("Random AI passes instead of activating a modal ability whose modes were all chosen")
+    void skipsModalAbilityWithoutUnusedMode() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        Permanent kit = harness.addToBattlefieldAndReturn(aiPlayer, new SurvivorsMedKit());
+        kit.getChosenModeLabels().addAll(List.of("Stimpak — Draw a card.",
+                "Fancy Lads Snack Cakes — Create a Food token.",
+                "RadAway — Target player loses all rad counters. Sacrifice this artifact."));
+        harness.addMana(aiPlayer, ManaColor.COLORLESS, 1);
+        harness.setHand(aiPlayer, List.of());
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            createAlwaysActivateEngine(harness, aiPlayer).handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.stack).isEmpty();
+        assertThat(kit.isTapped()).isFalse();
         assertThat(gameData.priorityPassedBy).contains(aiPlayer.getId());
     }
 }
