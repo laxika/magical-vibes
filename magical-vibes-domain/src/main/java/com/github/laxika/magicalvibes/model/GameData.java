@@ -974,6 +974,16 @@ public class GameData {
     @Survives(value = TURN, why = "The effect that restarts it is still resolving.")
     public StackEntry resolvedMayTargetingEntry;
     public Integer chosenXValue;
+
+    /**
+     * Keeps {@code answer} for the parked effect, which is asking its players one after another and is resolved again
+     * with it. {@code false}, and nothing kept, when no parked effect is asking that player.
+     */
+    public boolean answerPlayersAsked(PlayersAsked.Answer answer) {
+        return pendingEffectResolutionEntry != null
+                && pendingEffectResolutionEntry.answerPlayersAsked(pendingEffectResolutionIndex, answer);
+    }
+
     /**
      * The target or permanent awaiting its answer in a resolution-time division staged in
      * {@link #pendingETBDamageAssignments}.
@@ -1061,14 +1071,6 @@ public class GameData {
     public final List<StagedHandExile> stagedHandExiles = new ArrayList<>();
     /** Progress state for Eumidian Wastewaker's attack-trigger discard-or-sacrifice choices. */
     public final EumidianWastewakerState eumidianWastewaker = new EumidianWastewakerState();
-    /** Progress state for single-pass per-player mana-payment effects. */
-    public final EachPlayerPayManaState eachPlayerPayMana = new EachPlayerPayManaState();
-    /** Progress state for Goblin Game's hidden item-count choices. */
-    public final GoblinGameState goblinGame = new GoblinGameState();
-    /** Progress state for Expert-Level Safe's two-player hidden-number choice. */
-    public final ExpertLevelSafeState expertLevelSafe = new ExpertLevelSafeState();
-    /** Progress state for the life-bid step ({@code BidLifeEffect}: Illicit Auction, Mages' Contest, Pain's Reward). */
-    public final LifeBidState lifeBid = new LifeBidState();
     /** Progress state for Forgotten Lore and Shrouded Lore's repeating graveyard-choice flow. */
     public final ForgottenLoreState forgottenLore = new ForgottenLoreState();
 

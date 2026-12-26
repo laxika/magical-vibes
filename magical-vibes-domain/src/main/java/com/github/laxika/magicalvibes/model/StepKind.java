@@ -63,6 +63,10 @@ package com.github.laxika.magicalvibes.model;
  *       player who chose fame" ({@code Subjects.playersWhoChose(option)}). Its own kind, so a {@link #CHOOSE} of
  *       permanents between it and its readers ("gain control of a creature that player controls") doesn't replace
  *       it;</li>
+ *   <li>{@link #CHOOSE_NUMBER}: how many players chose a number secretly ({@code SecretlyChooseNumberEffect}), nothing,
+ *       those players, and the number each chose ({@link StepOutcome#amountByPlayer()}, 0 included): "their number"
+ *       ({@code AmountThisWay.numberYouChose()}), "each player with the highest number"
+ *       ({@code Subjects.playersWithGreatest(CHOOSE_NUMBER)});</li>
  *   <li>{@link #NAME}: the number of card names chosen ({@code ChooseCardNameAtResolutionEffect}, recording as its
  *       choice is answered), nothing, the choosers, and who chose which name ({@link StepOutcome#choices()}, each name
  *       an option): after a run for each player in which each names a card, every player's name, so a later step
@@ -206,7 +210,7 @@ package com.github.laxika.magicalvibes.model;
  * of libraries ({@code LookAtTopCardsOfTargetLibraryEffect.lookingAt}, never prompting), the put into libraries
  * ({@code PutCardsIntoLibraryEffect}: it records before its order prompt), the discard of named
  * cards ({@code DiscardCardsEffect}: a replacement's question ends it) and the any-amount payment
- * ({@code EachPlayerPaysAnyManaEffect}: it resolves again at its own index for each answer and records after the last),
+ * ({@code EachPlayerPaysAnyManaEffect}: it resolves again at its own index for each answer and adds each payment as it is made),
  * the coin flips ({@code FlipUntilLoseEffect}: it resolves again from its last checkpoint and records after
  * its last flip), the tap ({@code TapPermanentsEffect}: its up-to-N choice adds what it taps as it is answered), the surveil
  * ({@code SurveilEffect}: it records as its choice is answered), the looked-at cards distribution
@@ -216,7 +220,7 @@ package com.github.laxika.magicalvibes.model;
  * prompting before it records: a copy choice as a permanent turns is asked once it is face up), the shuffle of each player's zones into their library
  * ({@code EachPlayerShufflesZonesIntoLibraryEffect}, never prompting), the card name choice
  * ({@code ChooseCardNameAtResolutionEffect}: it records as its choice is answered), the vote ({@code VoteEffect}: it records as its last
- * vote is cast), the option choice ({@code ChooseOptionEffect}: it records as its last choice is made), the life bid ({@code BidLifeEffect}: it resolves again for each bid and records as the high bid stands), the library search ({@code SearchLibraryEffect}, {@code SearchTargetLibraryEffect}: nothing as it begins,
+ * vote is cast), the option choice ({@code ChooseOptionEffect}: it records as its last choice is made), the secret numbers ({@code SecretlyChooseNumberEffect}: it resolves again for each and records as they are revealed), the life bid ({@code BidLifeEffect}: it resolves again for each bid and records as the high bid stands), the library search ({@code SearchLibraryEffect}, {@code SearchTargetLibraryEffect}: nothing as it begins,
  * each card as its pick is answered; {@code IntuitionEffect}: as its answer ends it), the put onto the battlefield
  * ({@code PutCardsOntoBattlefieldEffect}: its entry choices come before
  * anything moves and it records as its batch enters), the keyword actions behold, collect evidence and forage
@@ -249,6 +253,7 @@ public enum StepKind {
     SEEK,
     CHOOSE,
     CHOOSE_OPTION,
+    CHOOSE_NUMBER,
     NAME,
     CHOOSE_APART,
     REVEAL,

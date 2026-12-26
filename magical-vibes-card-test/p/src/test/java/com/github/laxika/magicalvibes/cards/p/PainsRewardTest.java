@@ -1,13 +1,18 @@
 package com.github.laxika.magicalvibes.cards.p;
 
 import com.github.laxika.magicalvibes.cards.o.OboroPalaceInTheClouds;
+import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.service.effect.normalfx.BidLifeEffectHandler;
+import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.FakeConnection;
+import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -169,6 +174,91 @@ class PainsRewardTest extends BaseCardTest {
         harness.assertLife(player2, 17);
         harness.assertLife(player3, 20);
         assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A simulation copied during the bidding knows the high bid and whose turn it is, and leaves the game waiting")
+    void simulationKeepsTheStandingBid() {
+        setFourCardLibrary(player2);
+        cast();
+        harness.handleXValueChosen(player1, 2);
+        harness.handleXValueChosen(player2, 5);
+
+        GameData simulation = gd.simulationCopy();
+        assertThat(simulation.interaction.activeInteraction(PendingInteraction.LifeBidChoice.class))
+                .satisfies(bid -> {
+                    assertThat(bid.playerId()).isEqualTo(player1.getId());
+                    assertThat(bid.highBid()).isEqualTo(5);
+                    assertThat(bid.highBidderId()).isEqualTo(player2.getId());
+                });
+        gs.handleInteractionAnswer(simulation, player1, new InteractionAnswer.NumberChosen(0));
+
+        assertThat(simulation.getLife(player2.getId())).isEqualTo(15);
+        harness.assertLife(player2, 20);
+        harness.handleXValueChosen(player1, 6);
+        assertThat(biddingPlayerId()).isEqualTo(player2.getId());
+        harness.handleXValueChosen(player2, 0);
+        harness.assertLife(player1, 14);
+    }
+
+    @Test
+    @DisplayName("The bidding goes on without a player who left the game")
+    void biddingGoesOnWithoutAPlayerWhoLeft() {
+        Player player3 = seatThirdPlayerBeforePlayer1();
+        setFourCardLibrary(player1);
+        cast();
+        harness.handleXValueChosen(player1, 1);
+        gd.playerIds.remove(player3.getId());
+        gd.orderedPlayerIds.remove(player3.getId());
+
+        harness.handleXValueChosen(player2, 0);
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        harness.assertLife(player1, 19);
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The bidding ends when it comes back to a high bidder who left the game")
+    void biddingEndsWhenTheHighBidderLeft() {
+        Player player3 = seatThirdPlayerBeforePlayer1();
+        setFourCardLibrary(player1);
+        cast();
+        harness.handleXValueChosen(player1, 1);
+        harness.handleXValueChosen(player2, 0);
+        harness.handleXValueChosen(player3, 3);
+        gd.playerIds.remove(player3.getId());
+        gd.orderedPlayerIds.remove(player3.getId());
+
+        harness.handleXValueChosen(player1, 0);
+        harness.handleXValueChosen(player2, 0);
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("Resolved again before the next bid, the bidding asks the same player over the same high bid")
+    void resolvedAgainWithoutABidAsksTheSamePlayer() {
+        setFourCardLibrary(player2);
+        cast();
+        harness.handleXValueChosen(player1, 2);
+        harness.handleXValueChosen(player2, 5);
+        StackEntry entry = gd.pendingEffectResolutionEntry;
+        int logged = gd.gameLog.size();
+
+        harness.inMutationScope(() -> {
+            gd.interaction.clearAwaitingInput();
+            GameTestEngineContext.get().getBean(BidLifeEffectHandler.class).resolve(gd, entry,
+                    entry.getEffectsToResolve().get(entry.getResolvingEffectIndex()));
+        });
+
+        assertThat(gd.gameLog).hasSize(logged);
+        assertThat(biddingPlayerId()).isEqualTo(player1.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LifeBidChoice.class).highBid()).isEqualTo(5);
+        harness.handleXValueChosen(player1, 0);
+        harness.assertLife(player2, 15);
     }
 
     private UUID biddingPlayerId() {

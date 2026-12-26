@@ -611,6 +611,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `ChosenOpponentSupport.chooseThen` (a `ChosenOpponentFollowUp` record and its `ChosenOpponentContinuation`; CR 608.2d); `ChooseCardNameAtResolutionEffect` + `CardHasNameChosenThisResolutionPredicate` (`.by(chooser)` in a `forEachPlayer` run: "each player chooses a card name", every name kept by its chooser in the `NAME` step after the loop, `byItsOwner()` "the name they chose", Conundrum Sphinx);
   `ChooseDamageSourceEffect.any()` / `.youControl()` (CR 609.7a candidates); `ChooseOneAtRandomEffect`; `ChooseOneEffect.anOpponentChooses`
   (announced before priority, CR 700.2e; targets after the mode, CR 601.2c; `Subjects.modeChooser()`); `ChoosePermanentOnEnterEffect`;
+  `SecretlyChooseNumberEffect` (several players each secretly choose a number, revealed together, CHOOSE_NUMBER;
+  `AmountThisWay.numberYouChose()` / `highestNumberChosen()`, `Subjects.playersWithGreatest(kind)` / `playersWithLeast(kind)`);
   `ChooseOptionEffect` (each of several players chooses one of some options, CHOOSE_OPTION, `Subjects.playersWhoChose(option)`;
   `.counterKindOn(permanents)`: "choose a kind of counter on [permanents]", the options found as it resolves, "a counter of that
   kind" `CounterType.CHOSEN`); `ChooseCardEffect.Each.when(condition)`: a quality the game names as the step resolves ("for each
@@ -708,7 +710,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   ("creatures blocked by target creature"; with `blockersOf` under `allOf`, "blocking or blocked by"), `attachedTo(attachments,
   filter)` ("the creature it was attached to", the attachment read as it last existed once it left; entry 16 C19),
   `triggeringAll()`, `granter()`, `flippedFor(heads)` (the permanents a flip for each object came up heads or tails for, entry 16 C36).
-- Player subjects: `ownersOf(CardSubject)`, `acceptedPlayers()`, `playersWhoChose(option)`, `playersFlippedFor(heads)`, `targetPlayerChosenAtRandom()`, `playersThisWay(kind, CardPredicate |
+- Player subjects: `ownersOf(CardSubject)`, `acceptedPlayers()`, `playersWhoChose(option)`, `playersWithGreatest(kind)` / `playersWithLeast(kind)`, `playersFlippedFor(heads)`, `targetPlayerChosenAtRandom()`, `playersThisWay(kind, CardPredicate |
   PermanentPredicate)`, `matching(players, PlayerPredicate)`, `votedForAChoiceYouVotedFor(players)` / `votedForAChoiceYouDidNotVoteFor(players)` (over the
   ability's triggering vote, "whenever players finish voting": Erestor of the Council), `player(UUID)` (engine-built steps about a player an earlier part of
   the resolution fixed, entry 16 C2).

@@ -5,6 +5,9 @@ import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.PlayersAsked;
+import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import org.springframework.beans.factory.ObjectProvider;
 import com.github.laxika.magicalvibes.service.spell.CastSessionService;
@@ -103,6 +106,22 @@ class XValueChoiceInteractionHandlerTest {
     @Nested
     @DisplayName("dispatchAnswer")
     class DispatchAnswer {
+
+        @Test
+        @DisplayName("A number an effect asks several players for is kept as that player's answer on the resolving entry")
+        void keepsTheAnswerOfAnEffectAskingSeveralPlayers() {
+            StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, new Card(), PLAYER1_ID, "ability",
+                    List.of());
+            entry.setProgress(PlayersAsked.asking(0, List.of(PLAYER1_ID, PLAYER2_ID)));
+            gd.pendingEffectResolutionEntry = entry;
+            projectionSupport.begin(gd, choice(5));
+
+            registry.dispatchAnswer(gd, new Player(PLAYER1_ID, "Player1"), new InteractionAnswer.NumberChosen(3));
+
+            assertThat(gd.chosenXValue).isNull();
+            assertThat(entry.playersAsked(0).answers()).containsExactly(new PlayersAsked.Number(PLAYER1_ID, 3));
+            assertThat(entry.playersAsked(0).current()).isEqualTo(PLAYER2_ID);
+        }
 
         @Test
         @DisplayName("Stores the chosen value and clears the awaiting state")

@@ -1289,6 +1289,22 @@ public final class Subjects {
     }
 
     /**
+     * "Each player with the highest number", ties included: the players whose own part of the resolution's last
+     * {@code kind} step is the greatest (see {@link PlayerSubject.PlayersByAmount}). A step result.
+     */
+    public static PlayerSubject playersWithGreatest(StepKind kind) {
+        return new PlayerSubject.PlayersByAmount(kind, true);
+    }
+
+    /**
+     * "The player who revealed the fewest items", ties included: the players whose own part of the resolution's last
+     * {@code kind} step is the least (see {@link PlayerSubject.PlayersByAmount}). A step result.
+     */
+    public static PlayerSubject playersWithLeast(StepKind kind) {
+        return new PlayerSubject.PlayersByAmount(kind, false);
+    }
+
+    /**
      * "The player who chose it", "the creature they chose": for a verb over {@code thisWay(CHOOSE)}, each permanent's
      * own chooser in the resolution's last permanent choice ("each player gains control of the creature they chose";
      * see {@link PlayerSubject.ItsChooser}). A step result.

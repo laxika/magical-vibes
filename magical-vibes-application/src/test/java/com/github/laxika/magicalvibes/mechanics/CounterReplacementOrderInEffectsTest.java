@@ -54,7 +54,6 @@ import com.github.laxika.magicalvibes.model.effect.CumulativeUpkeepEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawDiscardAndConniveEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTetraviteTokensToPutCountersOnSelfEffect;
-import com.github.laxika.magicalvibes.model.effect.GoblinGameEffect;
 import com.github.laxika.magicalvibes.model.effect.MaySacrificePermanentForCounterSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.PhaseOutAllCreaturesUntilSourceLeavesEffect;
 import com.github.laxika.magicalvibes.model.effect.PutKeywordCountersOnControlledCreaturesThenPutPlusOneCountersOnSourceEffect;
@@ -345,7 +344,8 @@ class CounterReplacementOrderInEffectsTest extends BaseCardTest {
         Permanent ogre = addCreatureReady(player1, new MenacingOgre());
         addReplacements(player1);
 
-        push(ogre, new GoblinGameEffect(true, 2));
+        push(ogre, ogre.getCard().getTriggeredAbilities().getFirst().effects().stream()
+                .map(EffectRegistration::effect).toArray(CardEffect[]::new));
         harness.passBothPriorities();
         harness.handleXValueChosen(player1, 5);
         harness.handleXValueChosen(player2, 5);

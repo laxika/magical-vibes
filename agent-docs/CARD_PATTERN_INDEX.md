@@ -437,7 +437,7 @@ This index has been split into smaller files for faster lookup. Each file is und
 | temporary global nontoken death trigger perpetually grants fixed-cost unearth, then deals mass creature damage | `c/ConsumedByHistory.java` + `RegisterGlobalTriggeredAbilityEffect(Triggers.nontokenCreatureDies(ANY), PerpetuallyGrantAbilitiesEffect(Subjects.triggeringCards(), unearth("{5}").withZones(GRAVEYARD)))` + `DealDamageEffect.toEachCreature(3)` |
 | enchantment spell and Room unlock cost reduction | CARD_PATTERNS_PERMANENTS_STATIC.md |
 | ETB, enters the battlefield | CARD_PATTERNS_CREATURES_ETB.md |
-| face-down top-library exile plus two-player hidden 1/2/3 match ability | `e/ExpertLevelSafe.java` + `ExpertLevelSafeEffect` |
+| face-down top-library exile plus two-player hidden 1/2/3 match ability | `e/ExpertLevelSafe.java` + `SecretlyChooseNumberEffect` + `ConditionalEffect(AmountComparison over playersWithGreatest(CHOOSE_NUMBER))` |
 | foretell, enters with counters based on turns since foretell | `l/LupineHarbingers.java` + `EnterWithCountersEffect(PLUS_ONE_PLUS_ONE, new TurnsBegunSinceForetell())` |
 | self-damage trigger exiles the source face down and makes it foretold | `t/TheForetoldSoldier.java` + `ExileTargetPermanentEffect(source()).faceDown()` + `BecomeForetoldEffect.withItsOwnForetellCost` |
 | enters or attacks, draws, then exiles a hand card face down and makes it foretold at mana cost minus {2} | `e/EtherealValkyrie.java` + `SequenceEffect.of(DrawCardEffect(), ExileCardFromHandEffect().exiledFaceDown() + BecomeForetoldEffect(cardsThisWay(EXILE), 2))` |

@@ -2,8 +2,8 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.LifeBidState;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.PlayersAsked;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
@@ -15,9 +15,7 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -28,8 +26,9 @@ import org.springframework.stereotype.Component;
  * {@link PendingInteraction.LifeBidChoice} to top the high bid or pass, round after round, until the bidding comes back
  * to the high bidder with no raise. A lone bidder's opening bid stands at once, unasked.
  *
- * <p>The handler resolves again on each answer ({@link GameData#rerunCurrentEffectAfterInteraction}) and changes nothing
- * but its own progress ({@link GameData#lifeBid}) and the bid log lines, so a later step may read it: once the high bid
+ * <p>The bidding is the entry's {@link PlayersAsked}: the bidders in the order they are asked, each going to the end once
+ * they answered, and the standing bid as its one answer. The handler resolves again on each answer and changes nothing
+ * but that and the bid log lines, so a later step may read it: once the high bid
  * stands it records {@link StepKind#BID} (the high bid, the high bidder). The life loss and the prize are the steps
  * that follow, so a Lich's Duel Mastery sacrifice replacing that loss asks its CR 616.1 questions in the loss's own step
  * without redoing the bidding.
@@ -53,83 +52,64 @@ public class BidLifeEffectHandler implements NormalEffectHandlerBean {
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var bid = (BidLifeEffect) effect;
-        LifeBidState state = gameData.lifeBid;
-        GameText cardName = GameText.of(FaceDownVisibility.ref(gameData, entry));
-
-        if (!state.active) {
-            state.reset();
-            state.active = true;
-            state.order.addAll(biddingOrder(gameData, entry, bid));
-            state.highBidderId = state.order.getFirst();
-            state.highBid = bid.openingBid() == null ? 0 : bid.openingBid();
-            state.index = 0;
-            if (bid.openingBid() == null) {
-                state.awaitingOpeningBid = true;
-                state.currentBidderId = state.highBidderId;
-                prompt(gameData, entry, bid);
-            } else {
-                promptNextBidderOrRecord(gameData, entry, bid);
-            }
+        PlayersAsked asked = entry.playersAsked(entry.getResolvingEffectIndex());
+        asked = asked == null ? opened(gameData, entry, bid)
+                : afterLastBid(gameData, entry, asked);
+        PlayersAsked.Number high = asked.answers().isEmpty() ? null
+                : asked.answers(PlayersAsked.Number.class).getFirst();
+        // A bidder who left the game isn't asked; a high bid still stands without its player.
+        while (asked.current() != null && !gameData.playerIds.contains(asked.current())
+                && (high == null || !asked.current().equals(high.playerId()))) {
+            asked = asked.skipped();
+        }
+        UUID next = asked.current();
+        gameData.rerunCurrentEffectAfterInteraction = false;
+        if (next == null || high != null && next.equals(high.playerId())) {
+            entry.setProgress(null);
+            entry.recordStep(StepKind.BID, high == null ? StepOutcome.NONE
+                    : StepOutcome.ofAmount(high.value(), List.of(high.playerId())));
             return;
         }
-
-        if (gameData.chosenXValue == null) {
-            return;
-        }
-        int amount = gameData.chosenXValue;
-        gameData.chosenXValue = null;
-        String bidderName = gameData.playerIdToName.get(state.currentBidderId);
-        if (state.awaitingOpeningBid || amount > state.highBid) {
-            state.awaitingOpeningBid = false;
-            state.highBid = amount;
-            state.highBidderId = state.currentBidderId;
-            gameLogService.append(gameData, GameLog.builder().text(bidderName + " bids " + amount + " life for ")
-                    .text(cardName).text(".").build());
-        } else {
-            gameLogService.append(gameData, GameLog.builder().text(bidderName + " passes on ").text(cardName).text(".")
-                    .build());
-        }
-        promptNextBidderOrRecord(gameData, entry, bid);
+        entry.setProgress(asked);
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.LifeBidChoice(next,
+                high == null ? 0 : high.value(), MAX_BID, GameText.of(FaceDownVisibility.ref(gameData, entry)),
+                high == null ? next : high.playerId(), high == null, bid.prize(),
+                bid.prize() == BidLifeEffect.Prize.CARDS ? null : entry.getTargetId()));
     }
 
-    /** The controller, then the other bidders in turn order after the controller. */
-    private List<UUID> biddingOrder(GameData gameData, StackEntry entry, BidLifeEffect bid) {
+    /** The bidding before anyone is asked: the controller first, their bid standing unless it is "of any number". */
+    private PlayersAsked opened(GameData gameData, StackEntry entry, BidLifeEffect bid) {
         UUID controllerId = entry.getControllerId();
-        Set<UUID> bidders = new HashSet<>(subjectResolutionService.players(gameData, entry, bid, bid.bidders()));
-        List<UUID> seats = gameData.orderedPlayerIds;
-        int start = Math.max(0, seats.indexOf(controllerId));
-        List<UUID> order = new ArrayList<>();
-        order.add(controllerId);
-        for (int i = 1; i < seats.size(); i++) {
-            UUID playerId = seats.get((start + i) % seats.size());
-            if (bidders.contains(playerId)) {
-                order.add(playerId);
-            }
+        List<UUID> bidders = subjectResolutionService.players(gameData, entry, bid, bid.bidders());
+        PlayersAsked asked = PlayersAsked.asking(entry.getResolvingEffectIndex(),
+                SubjectResolutionService.turnOrderFrom(gameData, controllerId).stream()
+                        .filter(playerId -> playerId.equals(controllerId) || bidders.contains(playerId))
+                        .toList());
+        if (bid.openingBid() == null) {
+            return asked;
         }
-        return order;
+        var opening = new PlayersAsked.Number(controllerId, bid.openingBid());
+        return nextRound(asked.answered(opening), controllerId, opening);
     }
 
-    /** Asks the next bidder, or records the step when the bidding is back at the high bidder (the high bid stands). */
-    private void promptNextBidderOrRecord(GameData gameData, StackEntry entry, BidLifeEffect bid) {
-        LifeBidState state = gameData.lifeBid;
-        state.index = (state.index + 1) % state.order.size();
-        UUID next = state.order.get(state.index);
-        if (next.equals(state.highBidderId)) {
-            gameData.rerunCurrentEffectAfterInteraction = false;
-            entry.recordStep(StepKind.BID, StepOutcome.ofAmount(state.highBid, List.of(state.highBidderId)));
-            state.reset();
-            return;
+    /** The bid just made tops the standing one or passes, and its bidder is asked again after the others. */
+    private PlayersAsked afterLastBid(GameData gameData, StackEntry entry, PlayersAsked asked) {
+        List<PlayersAsked.Number> bids = asked.answers(PlayersAsked.Number.class);
+        if (bids.isEmpty() || asked.remaining().contains(bids.getLast().playerId())) {
+            // Resolved again without a new bid.
+            return asked;
         }
-        state.currentBidderId = next;
-        prompt(gameData, entry, bid);
+        PlayersAsked.Number last = bids.getLast();
+        boolean raises = bids.size() == 1 || last.value() > bids.getFirst().value();
+        gameLogService.append(gameData, GameLog.builder().text(gameData.playerIdToName.get(last.playerId())
+                        + (raises ? " bids " + last.value() + " life for " : " passes on "))
+                .text(GameText.of(FaceDownVisibility.ref(gameData, entry))).text(".").build());
+        return nextRound(asked, last.playerId(), raises ? last : bids.getFirst());
     }
 
-    private void prompt(GameData gameData, StackEntry entry, BidLifeEffect bid) {
-        LifeBidState state = gameData.lifeBid;
-        gameData.rerunCurrentEffectAfterInteraction = true;
-        UUID prizeTargetId = bid.prize() == BidLifeEffect.Prize.CARDS ? null : entry.getTargetId();
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.LifeBidChoice(state.currentBidderId,
-                state.highBid, MAX_BID, GameText.of(FaceDownVisibility.ref(gameData, entry)), state.highBidderId,
-                state.awaitingOpeningBid, bid.prize(), prizeTargetId));
+    private static PlayersAsked nextRound(PlayersAsked asked, UUID lastBidderId, PlayersAsked.Number high) {
+        List<UUID> order = new ArrayList<>(asked.remaining());
+        order.add(lastBidderId);
+        return new PlayersAsked(asked.effectIndex(), order, List.of(high));
     }
 }

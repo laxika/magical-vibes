@@ -96,6 +96,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.IntSummaryStatistics;
 import java.util.LinkedHashMap;
 import java.util.EnumSet;
 import java.util.LinkedHashSet;
@@ -3494,6 +3495,15 @@ public class SubjectResolutionService {
                     .outcome(StepKind.FLIP).flippedFor(flipped.heads()).stream()
                     .filter(gameData.playerIds::contains)
                     .toList();
+            case PlayerSubject.PlayersByAmount byAmount -> {
+                Map<UUID, Integer> parts = ctx.entry().getResolutionResults().outcome(byAmount.kind())
+                        .amountByPlayer();
+                IntSummaryStatistics range = parts.values().stream().mapToInt(Integer::intValue).summaryStatistics();
+                int sought = byAmount.greatest() ? range.getMax() : range.getMin();
+                yield parts.keySet().stream()
+                        .filter(playerId -> parts.get(playerId) == sought && gameData.playerIds.contains(playerId))
+                        .toList();
+            }
             case PlayerSubject.ItsChooser ignored -> {
                 StepOutcome chosen = ctx.entry().getResolutionResults().outcome(StepKind.CHOOSE);
                 yield chosen.objectIds().stream()
@@ -3840,14 +3850,19 @@ public class SubjectResolutionService {
 
     /** The players in APNAP order (CR 101.4): the active player, then the others in turn order. */
     public static List<UUID> apnapOrder(GameData gameData) {
+        return turnOrderFrom(gameData, gameData.activePlayerId);
+    }
+
+    /** The players in turn order starting with {@code firstPlayerId} ("starting with you"). */
+    public static List<UUID> turnOrderFrom(GameData gameData, UUID firstPlayerId) {
         List<UUID> seats = List.copyOf(gameData.orderedPlayerIds);
-        int active = gameData.activePlayerId == null ? -1 : seats.indexOf(gameData.activePlayerId);
-        if (active <= 0) {
+        int first = firstPlayerId == null ? -1 : seats.indexOf(firstPlayerId);
+        if (first <= 0) {
             return seats;
         }
         List<UUID> order = new ArrayList<>(seats.size());
-        order.addAll(seats.subList(active, seats.size()));
-        order.addAll(seats.subList(0, active));
+        order.addAll(seats.subList(first, seats.size()));
+        order.addAll(seats.subList(0, first));
         return order;
     }
 

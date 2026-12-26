@@ -215,6 +215,33 @@ class GameSimulatorTest {
     }
 
     @Test
+    @DisplayName("A simulation taken while players choose numbers, pay or bid answers every question and ends")
+    @CardUsed({com.github.laxika.magicalvibes.cards.g.GoblinGame.class,
+            com.github.laxika.magicalvibes.cards.m.MindsAglow.class,
+            com.github.laxika.magicalvibes.cards.p.PainsReward.class})
+    void autoResolvesNumbersPaymentsAndBids() {
+        for (Card spell : List.of(new com.github.laxika.magicalvibes.cards.g.GoblinGame(),
+                new com.github.laxika.magicalvibes.cards.m.MindsAglow(),
+                new com.github.laxika.magicalvibes.cards.p.PainsReward())) {
+            harness.setHand(player1, List.of(spell));
+            harness.addMana(player1, ManaColor.RED, 3);
+            harness.addMana(player1, ManaColor.BLACK, 3);
+            harness.addMana(player1, ManaColor.BLUE, 3);
+            harness.addMana(player2, ManaColor.RED, 1);
+            harness.castAndResolveSorcery(player1, 0, 0);
+            harness.handleXValueChosen(player1, 2);
+
+            GameData copy = gd.simulationCopy();
+            simulator.applyAction(copy, player1.getId(), new SimulationAction.PassPriority());
+
+            assertThat(copy.pendingEffectResolutionEntry).as(spell.getName()).isNull();
+            assertThat(copy.stack).as(spell.getName()).isEmpty();
+            assertThat(gd.interaction.isAwaitingInput()).as(spell.getName()).isTrue();
+            harness.handleXValueChosen(player2, 1);
+        }
+    }
+
+    @Test
     @DisplayName("A simulation taken while each player chooses discards answers the rest and discards everything together")
     @com.github.laxika.magicalvibes.testutil.CardUsed({com.github.laxika.magicalvibes.cards.d.DeliriumSkeins.class,
             com.github.laxika.magicalvibes.cards.l.LibraryOfLeng.class})

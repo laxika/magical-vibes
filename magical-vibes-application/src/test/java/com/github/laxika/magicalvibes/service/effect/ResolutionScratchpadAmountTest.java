@@ -22,6 +22,7 @@ import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -255,6 +256,19 @@ class ResolutionScratchpadAmountTest {
         assertThat(amountEvaluationService.evaluate(gd, AmountThisWay.discardedByYou(),
                 AmountContext.forStackEntry(entry, null).withControllerId(opponentId))).isEqualTo(3);
         assertThat(evaluate(AmountThisWay.greatestDiscardedByAPlayer())).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("After a secret choice of numbers each player's amount is their own number, and the highest is the greatest")
+    void secretNumbersAreReadPerPlayer() {
+        UUID opponentId = UUID.randomUUID();
+        entry.recordStep(StepKind.CHOOSE_NUMBER, StepOutcome.ofAmount(2, List.of(controllerId, opponentId))
+                .withAmountByPlayer(Map.of(controllerId, 0, opponentId, 7)));
+
+        assertThat(evaluate(AmountThisWay.numberYouChose())).isZero();
+        assertThat(amountEvaluationService.evaluate(gd, AmountThisWay.numberYouChose(),
+                AmountContext.forStackEntry(entry, null).withControllerId(opponentId))).isEqualTo(7);
+        assertThat(evaluate(AmountThisWay.highestNumberChosen())).isEqualTo(7);
     }
 
     @Test

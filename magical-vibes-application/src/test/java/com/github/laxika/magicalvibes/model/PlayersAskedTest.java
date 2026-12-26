@@ -64,6 +64,26 @@ class PlayersAskedTest {
     }
 
     @Test
+    @DisplayName("An answer that can't be carried out is taken back and its player asked again before the others")
+    void asksTheLastPlayerAgain() {
+        PlayersAsked.Number secondAnswer = new PlayersAsked.Number(second, 3);
+
+        PlayersAsked after = asked.answered(firstAnswer).answered(secondAnswer).again();
+
+        assertThat(after.remaining()).containsExactly(second, third);
+        assertThat(after.answers()).containsExactly(firstAnswer);
+    }
+
+    @Test
+    @DisplayName("Answers carried out are gone, and the players left are still asked")
+    void carriedOutAnswersAreGone() {
+        PlayersAsked after = asked.answered(new PlayersAsked.Number(first, 2)).carriedOut();
+
+        assertThat(after.answers()).isEmpty();
+        assertThat(after.remaining()).containsExactly(second, third);
+    }
+
+    @Test
     @DisplayName("Only the effect at its own place in the entry finds it")
     void readByTheEffectsIndex() {
         StackEntry entry = entry();

@@ -680,9 +680,7 @@ public class CardChoiceHandlerService {
                     choice.remainingCount() - 1, DiscardFollowUp.naming(named));
             return;
         }
-        StackEntry parked = gameData.pendingEffectResolutionEntry;
-        if (parked == null || !parked.answerPlayersAsked(gameData.pendingEffectResolutionIndex,
-                new PlayersAsked.Cards(playerId, named))) {
+        if (!gameData.answerPlayersAsked(new PlayersAsked.Cards(playerId, named))) {
             resolutionCostPaymentService.completePick(gameData, playerId, named);
         }
         inputCompletionService.finish(gameData);

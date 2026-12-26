@@ -155,8 +155,7 @@ public class EffectCompletionChoiceContinuation implements PermanentChoiceContin
             // Records the permanent the player chose to sacrifice without sacrificing it yet; the paused trigger
             // asks the next player, and once every player has chosen, all of them are sacrificed together (CR 101.4).
             case PermanentChoiceContext.EumidianWastewakerSacrifice ctx ->
-                    gameData.pendingEffectResolutionEntry.answerPlayersAsked(gameData.pendingEffectResolutionIndex,
-                            new PlayersAsked.Permanents(ctx.playerId(), List.of(chosenId)));
+                    gameData.answerPlayersAsked(new PlayersAsked.Permanents(ctx.playerId(), List.of(chosenId)));
             // The losing player picked which loss replacement applies (CR 616.1).
             case PermanentChoiceContext.LossReplacementChoice ctx -> gameOutcomeService.applyChosenLossReplacement(
                     gameData, ctx.playerId(), chosenId, LossReason.valueOf(ctx.lossReason()));

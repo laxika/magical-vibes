@@ -168,6 +168,23 @@ class ExpertLevelSafeTest extends BaseCardTest {
         }
     }
 
+    @Test
+    @DisplayName("Activated in the opponent's turn, the opponent chooses first (CR 101.4)")
+    void activePlayerChoosesFirst() {
+        Permanent safe = castSafe(List.of());
+        addManaForAbility();
+        harness.forceActivePlayer(player2);
+
+        harness.activateAbility(player1, 0, null, player2.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).playerId())
+                .isEqualTo(player2.getId());
+        harness.handleXValueChosen(player2, 3);
+        harness.handleXValueChosen(player1, 3);
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(safe);
+    }
+
     private Permanent castSafe(List<Card> library) {
         harness.setLibrary(player1, library);
         harness.castFromHand(player1, new ExpertLevelSafe(), "{2}");

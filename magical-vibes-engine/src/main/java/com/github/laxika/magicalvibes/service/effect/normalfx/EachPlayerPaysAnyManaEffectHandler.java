@@ -1,13 +1,13 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
-import com.github.laxika.magicalvibes.model.EachPlayerPayManaState;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.PlayersAsked;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -23,16 +23,15 @@ import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegi
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 import java.util.UUID;
 
 /**
- * Asks one amount prompt per payer who could pay anything, resolving again at its own index for each answer, and
- * records the payments once the last payer has answered. A mana prompt lets its player activate mana abilities while
- * it is open; an amount the pool can't cover yet is asked again. Each answer's payment is the first change of the run
- * that answers it, so a life payment's Lich's Duel Mastery question is asked first and the payment made again with
+ * Asks one amount prompt per payer who could pay anything ({@link PlayersAsked}), resolving again at its own index for
+ * each answer, and adds each payment to its step as it is made. A mana prompt lets its player activate mana abilities
+ * while it is open; an amount the pool can't cover yet is asked again. Each answer's payment is the first change of the
+ * run that answers it, so a life payment's Lich's Duel Mastery question is asked first and the payment made then, with
  * the same amount.
  */
 @Component
@@ -63,72 +62,59 @@ public class EachPlayerPaysAnyManaEffectHandler implements NormalEffectHandlerBe
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         EachPlayerPaysAnyManaEffect pay = (EachPlayerPaysAnyManaEffect) effect;
-        EachPlayerPayManaState state = gameData.eachPlayerPayMana;
-        if (!state.active) {
-            state.reset();
-            state.active = true;
-            seedOrder(gameData, state, pay.startingWithYou() ? entry.getControllerId() : gameData.activePlayerId,
-                    new HashSet<>(subjectResolutionService.players(gameData, entry, pay, pay.payers())));
-            promptOrRecord(gameData, entry, pay);
-            return;
+        gameData.rerunCurrentEffectAfterInteraction = false;
+        int effectIndex = entry.getResolvingEffectIndex();
+        PlayersAsked asked = entry.playersAsked(effectIndex);
+        if (asked == null) {
+            entry.recordStep(pay.resource().stepKind(), StepOutcome.NONE);
+            List<UUID> payers = subjectResolutionService.players(gameData, entry, pay, pay.payers());
+            asked = PlayersAsked.asking(effectIndex, SubjectResolutionService.turnOrderFrom(gameData,
+                    pay.startingWithYou() ? entry.getControllerId() : gameData.activePlayerId).stream()
+                    .filter(payers::contains)
+                    .toList());
+        } else {
+            asked = asked.among(gameData.playerIds);
+            // An answer still there is not paid yet: a payment stopped for a death replacement is made now.
+            for (PlayersAsked.Number answer : asked.answers(PlayersAsked.Number.class)) {
+                asked = paid(gameData, entry, pay, answer) ? asked.carriedOut() : asked.again();
+            }
         }
-        if (gameData.chosenXValue == null) {
-            return;
+        // A payer who can't pay anything isn't asked.
+        for (; asked.current() != null; asked = asked.skipped()) {
+            if (maxPotential(gameData, asked.current(), pay.resource()) > 0) {
+                entry.setProgress(asked);
+                prompt(gameData, asked.current(), entry.getCard().getName(), pay.resource());
+                return;
+            }
         }
-        int amount = gameData.chosenXValue;
-        UUID playerId = state.currentPlayerId;
+        entry.setProgress(null);
+    }
+
+    /** Pays the answered amount and adds it to the step; {@code false}, and nothing paid, while the pool can't cover it. */
+    private boolean paid(GameData gameData, StackEntry entry, EachPlayerPaysAnyManaEffect pay,
+                         PlayersAsked.Number answer) {
+        UUID playerId = answer.playerId();
+        int amount = answer.value();
         String playerName = gameData.playerIdToName.get(playerId);
         String cardName = entry.getCard().getName();
         if (amount < 0 || amount > payableNow(gameData, playerId, pay.resource())) {
-            gameData.chosenXValue = null;
             if (pay.resource().isMana()) {
                 gameLogService.append(gameData, GameLog.text(playerName + " can't pay {" + amount + "} for "
                         + cardName + " (tap mana sources, then choose again)."));
             }
-            prompt(gameData, playerId, cardName, pay.resource());
-            return;
+            return false;
         }
         if (amount > 0) {
+            // The payment itself records its mana as the step, in the place of the earlier players'.
+            StepOutcome before = entry.getResolutionResults().outcome(pay.resource().stepKind());
             payNow(gameData, playerId, entry.getControllerId(), amount, pay.resource(), cardName);
-            state.manaPaid.merge(playerId, amount, Integer::sum);
+            entry.recordStep(pay.resource().stepKind(), before.plus(StepOutcome.ofAmounts(Map.of(playerId, amount))));
         }
-        gameData.chosenXValue = null;
         gameLogService.append(gameData, GameLog.text(playerName + paidText(amount, pay.resource()) + cardName + "."));
-        state.index++;
-        promptOrRecord(gameData, entry, pay);
-    }
-
-    private static void seedOrder(GameData gameData, EachPlayerPayManaState state, UUID firstPlayerId,
-                                  Set<UUID> payers) {
-        List<UUID> ordered = gameData.orderedPlayerIds;
-        int size = ordered.size();
-        int start = Math.max(0, ordered.indexOf(firstPlayerId));
-        for (int i = 0; i < size; i++) {
-            UUID playerId = ordered.get((start + i) % size);
-            if (payers.contains(playerId)) {
-                state.order.add(playerId);
-                state.manaPaid.put(playerId, 0);
-            }
-        }
-    }
-
-    /** A payer who can't pay anything isn't asked. */
-    private void promptOrRecord(GameData gameData, StackEntry entry, EachPlayerPaysAnyManaEffect pay) {
-        EachPlayerPayManaState state = gameData.eachPlayerPayMana;
-        while (state.index < state.order.size()) {
-            UUID playerId = state.order.get(state.index);
-            if (maxPotential(gameData, playerId, pay.resource()) > 0) {
-                prompt(gameData, playerId, entry.getCard().getName(), pay.resource());
-                return;
-            }
-            state.index++;
-        }
-        entry.recordStep(pay.resource().stepKind(), StepOutcome.ofAmounts(state.manaPaid));
-        state.reset();
+        return true;
     }
 
     private void prompt(GameData gameData, UUID playerId, String cardName, Resource resource) {
-        gameData.eachPlayerPayMana.currentPlayerId = playerId;
         int max = maxPotential(gameData, playerId, resource);
         String prompt = resource == Resource.X_MANA ? "Choose X to pay {X} for " + cardName + "."
                 : "Pay any amount of " + resourceName(resource) + " for " + cardName + ".";
@@ -147,7 +133,6 @@ public class EachPlayerPaysAnyManaEffectHandler implements NormalEffectHandlerBe
         }
         ManaPool potential = potentialManaService.buildManaWindowPoolForSpecialAction(gameData, playerId);
         if (resource == Resource.X_MANA) {
-            ManaPool pool = gameData.playerManaPools.get(playerId);
             new ManaRestriction.XCosts().applyTo(potential, ManaColor.COLORLESS,
                     potentialManaService.potentialXCostOnlyMana(gameData, playerId));
         }

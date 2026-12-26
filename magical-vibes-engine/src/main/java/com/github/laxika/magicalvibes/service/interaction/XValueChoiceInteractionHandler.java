@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.interaction;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.PlayersAsked;
 import com.github.laxika.magicalvibes.model.effect.AsEntersDiscardEntry;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.battlefield.AsEntersDiscardSupport;
@@ -17,9 +18,10 @@ import org.springframework.stereotype.Component;
 
 /**
  * Handles X value choice interactions: prompts the deciding player, validates the chosen
- * value, stores it on GameData, and resumes effect resolution. The actual game logic (what
- * to do with the chosen X) lives in the effect handler that initiated the interaction
- * (e.g. UnlessPaysEffectHandler for an X chosen while paying), which re-runs and reads {@code chosenXValue}. An
+ * value, keeps it for the effect that asked, and resumes effect resolution. The actual game logic (what
+ * to do with the chosen X) lives in the effect handler that initiated the interaction, which re-runs: one that asks
+ * several players reads its {@link PlayersAsked}, any other (UnlessPaysEffectHandler for an X chosen while paying)
+ * {@code chosenXValue}. An
  * activated ability's variable source-counter cost instead resumes through
  * {@link AbilityActivationService}.
  */
@@ -95,8 +97,10 @@ public class XValueChoiceInteractionHandler implements InteractionHandler<Pendin
             return;
         }
 
-        // Store chosen value for the effect handler to use on re-entry
-        gameData.chosenXValue = chosenValue;
+        // The effect that asked is resolved again and finds the number among its players' answers, or as the one chosen.
+        if (!gameData.answerPlayersAsked(new PlayersAsked.Number(player.getId(), chosenValue))) {
+            gameData.chosenXValue = chosenValue;
+        }
         gameData.interaction.clearAwaitingInput();
 
         // Resume the parked effect and publish only after SBA/auto-pass reach a stable point.

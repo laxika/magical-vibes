@@ -39,6 +39,13 @@ public record PlayersAsked(int effectIndex, List<UUID> remaining, List<Answer> a
         }
     }
 
+    /** The number a player chose, pays or bids. */
+    public record Number(UUID playerId, int value) implements Answer {
+        public Number {
+            Objects.requireNonNull(playerId, "playerId");
+        }
+    }
+
     public PlayersAsked {
         remaining = List.copyOf(remaining);
         answers = List.copyOf(answers);
@@ -67,6 +74,18 @@ public record PlayersAsked(int effectIndex, List<UUID> remaining, List<Answer> a
     /** The player being asked has nothing to answer: the next one is asked. */
     public PlayersAsked skipped() {
         return new PlayersAsked(effectIndex, remaining.subList(1, remaining.size()), answers);
+    }
+
+    /** The last answer can't be carried out: its player is asked again, before the others. */
+    public PlayersAsked again() {
+        List<UUID> next = new ArrayList<>(remaining);
+        next.addFirst(answers.getLast().playerId());
+        return new PlayersAsked(effectIndex, next, answers.subList(0, answers.size() - 1));
+    }
+
+    /** The answers so far are carried out, for an effect that acts on each one at once: a later run finds none of them. */
+    public PlayersAsked carriedOut() {
+        return new PlayersAsked(effectIndex, remaining, List.of());
     }
 
     /** Only the questions to and answers of {@code players}: a player who left the game is asked no more. */

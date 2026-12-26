@@ -27,7 +27,7 @@ public sealed interface PlayerSubject permits PlayerSubject.You, PlayerSubject.T
         PlayerSubject.FacingPlayer,
         PlayerSubject.PlayersDealtDamage, PlayerSubject.SubgameWinners, PlayerSubject.Except, PlayerSubject.AllOf, PlayerSubject.Matching,
         PlayerSubject.PlayersThisWay, PlayerSubject.Voted, PlayerSubject.PlayersWhoChose,
-        PlayerSubject.PlayersFlippedFor, PlayerSubject.ItsChooser, PlayerSubject.VotedForAChoice {
+        PlayerSubject.PlayersFlippedFor, PlayerSubject.PlayersByAmount, PlayerSubject.ItsChooser, PlayerSubject.VotedForAChoice {
 
     /** Whether this subject is the effect's own player target, chosen as the spell or ability is put on the stack. */
     default boolean declaresTarget() {
@@ -430,6 +430,27 @@ public sealed interface PlayerSubject permits PlayerSubject.You, PlayerSubject.T
 
         public Voted {
             Objects.requireNonNull(tally, "tally");
+        }
+
+        @Override
+        public boolean needsStackEntry() {
+            return true;
+        }
+    }
+
+    /**
+     * "Each player with the highest number", "the player who revealed the fewest items", everyone tied for it included:
+     * the players in the game whose own part ({@code StepOutcome.amountByPlayer()}) of the most recent {@code kind} step
+     * of the same resolution is the greatest or the least any player's part is, in APNAP order; nobody after a step that
+     * counted no player. "Each player who didn't choose the lowest number" is {@link Except} it. A step result.
+     *
+     * @param kind     the step kind whose most recent step is read, one counted per player
+     * @param greatest whether the greatest part is sought, else the least
+     */
+    record PlayersByAmount(StepKind kind, boolean greatest) implements PlayerSubject {
+
+        public PlayersByAmount {
+            Objects.requireNonNull(kind, "kind");
         }
 
         @Override

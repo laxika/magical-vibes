@@ -2320,6 +2320,26 @@ class SubjectResolutionServiceTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("The players with the greatest and the least part of a step are all those tied for it, in APNAP order")
+        void playersByAmountVariant() {
+            StackEntry entry = entry(player1, null, null);
+            entry.recordStep(StepKind.CHOOSE_NUMBER, StepOutcome.ofAmount(2, List.of(player2.getId(), player1.getId()))
+                    .withAmountByPlayer(Map.of(player1.getId(), 0, player2.getId(), 3)));
+
+            assertThat(players(entry, Subjects.playersWithGreatest(StepKind.CHOOSE_NUMBER)))
+                    .containsExactly(player2.getId());
+            assertThat(players(entry, Subjects.playersWithLeast(StepKind.CHOOSE_NUMBER)))
+                    .containsExactly(player1.getId());
+
+            entry.recordStep(StepKind.CHOOSE_NUMBER, StepOutcome.ofAmount(2, List.of(player2.getId(), player1.getId()))
+                    .withAmountByPlayer(Map.of(player1.getId(), 0, player2.getId(), 0)));
+
+            assertThat(players(entry, Subjects.playersWithGreatest(StepKind.CHOOSE_NUMBER)))
+                    .containsExactly(player1.getId(), player2.getId());
+            assertThat(players(entry, Subjects.playersWithLeast(StepKind.PAY_MANA))).isEmpty();
+        }
+
+        @Test
         @DisplayName("Its chooser names every player who chose in the last permanent choice, in APNAP order")
         void itsChooserVariant() {
             UUID first = UUID.randomUUID();

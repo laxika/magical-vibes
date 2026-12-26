@@ -201,7 +201,7 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
                     + "count of the permanents it exiled: " + kind);
         }
         boolean byPlayer = kind == StepKind.PAY_MANA || kind == StepKind.PAY_ENERGY || kind == StepKind.PAY_LIFE
-                || kind == StepKind.SHUFFLE_INTO_LIBRARY || kind == StepKind.DISCARD;
+                || kind == StepKind.SHUFFLE_INTO_LIBRARY || kind == StepKind.DISCARD || kind == StepKind.CHOOSE_NUMBER;
         boolean perPlayer = kind == StepKind.REVEAL || byPlayer;
         if (stat == Stat.MOST_BY_A_PLAYER && (!byPlayer || yours || filter != null || cardFilter != null
                 || !manaColors.isEmpty())) {
@@ -211,7 +211,7 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
                 && (kind != StepKind.EXILE || cardFilter != null
                 || stat == Stat.STILL_EXILED || stat == Stat.FROM_HAND)) {
             throw new IllegalArgumentException(
-                    "Only a removal, return, reveal, payment, shuffle or discard step records whose what it acted on was: "
+                    "Only a removal, return, reveal, payment, shuffle, discard or number step records whose what it acted on was: "
                             + kind + " " + stat);
         }
         if (includesUnremoved && (kind != StepKind.DESTROY || stat == Stat.DIED)) {
@@ -533,6 +533,16 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
     /** "The amount of mana they paid this way": what the amount's controller paid. */
     public static AmountThisWay manaPaidByYou() {
         return manaPaid().controlledByYou();
+    }
+
+    /** "Their number", "the number of items they revealed": the number the amount's controller chose secretly. */
+    public static AmountThisWay numberYouChose() {
+        return new AmountThisWay(StepKind.CHOOSE_NUMBER).controlledByYou();
+    }
+
+    /** "The highest number" the players of the most recent secret choice of numbers chose. */
+    public static AmountThisWay highestNumberChosen() {
+        return new AmountThisWay(StepKind.CHOOSE_NUMBER, Stat.MOST_BY_A_PLAYER);
     }
 
     /** "Then draws that many cards" after a shuffle-into-library step: what the amount's controller shuffled away. */
