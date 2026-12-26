@@ -324,6 +324,24 @@ doesn't see casts paid that way. The live AI answers the question and then pays.
 
 ---
 
+## 118. Only some triggers accept an ability's own target filter, though every one would read it
+
+**Status:** open · **Found:** 2026-12-26, entry 86's stage 6, from reading the code after a token's trigger lost its filter
+
+**Problem.** `TriggeredAbility.requireTargetFilterReader` throws for `withTargetFilter(...)` on any trigger but six kinds (casting, "you gain life", "you draw",
+"when you cycle this card", "whenever a creature dies", "your upkeep"). Its reason was that only those collectors read the filter. Now
+`TriggeredAbilityStackService.abilityEntry` puts it on the entry of every matched ability, and `TriggerTargetLegality.instructionsOf` reads it from there.
+The Javadoc of `LifeTriggers.trigger` still says that it throws on such a filter; it doesn't.
+
+**Why it matters.** An ability without a card of its own (a created token's, a granted one) can't say what it targets where it is declared.
+`CreateTokenEffect.tokenTargetFilter` therefore means two things: what an Aura token enchants, and what any other token's triggered abilities target
+(Gwaihir, Greatest of the Eagles; The Coming of Galactus), which `TokenCardFactory` has to bind to them. A token with two abilities that target differently can't be written.
+
+**Proposed direction.** Remove the guard and its five tests in `TriggeredAbilityTest` (check first that no ability reaches the stack past `abilityEntry`: delayed and
+made abilities set their own). Let the two tokens use `withTargetFilter`, and let `CreateTokenEffect` refuse a target filter on a token that isn't an Aura.
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 
