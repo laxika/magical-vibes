@@ -274,6 +274,18 @@ entry today, so it is 0 then), rewrite the 17 cards and delete the three records
 
 ---
 
+## 125. A few effects still keep how far they have come in loose `GameData.pending...` fields
+
+**Found:** 2026-12-26, last stage of refactors entry 81 (progress of a resolving effect leaves `GameData`)
+
+**Problem.** The `*State` holders are gone, but the same thing is still done with loose fields. They are listed in `ResolutionProgressArchTest.PENDING` under "still the progress of one kind of effect": the draw-up-to trio (`pendingEachPlayerDrawUpToQueue / Choices / InitialCounts`, 5 cards: Truce, Temporary Truce, Diminishing Returns, Indentured Djinn, Shah of Naar Isle), `pendingEachPlayerPutContinuation` (Hypergenesis), `pendingExileTopCardRepeat` (Primal Surge), `pendingAuctionNext`, `pendingConnive`, the "each player returns up to N cards" queue and batch, the attacking-token-copy choices, `pendingReverseMiracleSearch` and the `pendingFreeCast*` / `pendingExileFreeCast*` family. `GraveyardTargetOperationState` stays for targets chosen before there is an entry, but its `chooseCard*`, `resolutionTime...Resume` and `...ChoiceMade` fields are questions of a resolving effect.
+
+**Why it matters.** Read from code, no wrong play was found. A resolution nested in another of the same kind would overwrite the outer one's fields, and one that is cut off leaves them set.
+
+**Proposed direction.** The draw-up-to trio is what `PlayersAsked` with `Number` answers does; the others are ordinary steps (`RepeatEffect`, a spliced next step) or a kind of `EntryProgress`. Take one family per run and delete its line in the test.
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 
