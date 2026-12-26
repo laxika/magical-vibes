@@ -324,9 +324,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
      */
     record LossReplacementChoice(UUID playerId, String lossReason) implements PermanentChoiceContext {}
 
-    /** Torment of Hailfire: {@code playerId} sacrifices the chosen nonland permanent they control. */
-    record TormentSacrifice(UUID playerId) implements PermanentChoiceContext {}
-
     /**
      * Eumidian Wastewaker: {@code playerId} chooses the permanent they will sacrifice; nothing is sacrificed until the
      * defending player has chosen too, then everything happens together (CR 101.4).

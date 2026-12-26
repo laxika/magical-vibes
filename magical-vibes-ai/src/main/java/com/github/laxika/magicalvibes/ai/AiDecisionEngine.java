@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect
 
 import com.github.laxika.magicalvibes.networking.message.PassPriorityRequest;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
@@ -52,6 +53,7 @@ import com.github.laxika.magicalvibes.model.effect.TieredManaCost;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.ManaCost;
@@ -546,7 +548,30 @@ public abstract class AiDecisionEngine {
                     new InteractionAnswer.MayAbilityChosen(false)));
             return;
         }
+        if (!gameData.pendingMayAbilities.isEmpty()
+                && affordsTheLifeLoss(gameData, gameData.pendingMayAbilities.getFirst())) {
+            log.info("AI: Losing the life rather than paying in game {}", gameId);
+            send(() -> gameActions.answerInteraction(
+                    new InteractionAnswer.MayAbilityChosen(false)));
+            return;
+        }
         choiceHandler.handleMayAbilityChoice(gameData);
+    }
+
+    /** The life this AI keeps by paying rather than losing it ({@link #affordsTheLifeLoss}). */
+    private static final int LIFE_WORTH_PAYING_FOR = 3;
+
+    /**
+     * Whether not paying the sacrifice or discard {@code question} asks for only costs this AI life it can spare
+     * ("you lose 3 life unless you sacrifice a permanent or discard a card"), so it keeps its permanents and cards
+     * however often it is asked.
+     */
+    private boolean affordsTheLifeLoss(GameData gameData, PendingMayAbility question) {
+        return question.effects().size() == 1 && question.effects().getFirst() instanceof UnlessPaysEffect unless
+                && question.manaCost() == null && question.additionalLifeCost() == 0
+                && unless.ifNotPaid() instanceof LoseLifeEffect lose && lose.amount() instanceof Fixed(int life)
+                && unless.payer().equals(lose.player())
+                && gameData.getLife(aiPlayer.getId()) - life > LIFE_WORTH_PAYING_FOR;
     }
 
     /**
@@ -742,11 +767,14 @@ public abstract class AiDecisionEngine {
 
     /**
      * The ways to pay {@code ransom} this AI would take, the best first: every one in the order it is offered, as this
-     * AI accepts any "may".
+     * AI accepts any "may", but a card before a permanent, and none for life it can spare.
      */
     protected List<ChoiceContext.RansomChoice.Alternative> waysWorthPaying(GameData gameData,
                                                                            ChoiceContext.RansomChoice ransom) {
-        return ransom.alternatives();
+        return ransom.alternatives().stream()
+                .filter(way -> !affordsTheLifeLoss(gameData, way.question()))
+                .sorted(Comparator.comparing(way -> way.cost() instanceof SacrificePermanentCost))
+                .toList();
     }
 
     /**

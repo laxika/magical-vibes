@@ -569,7 +569,7 @@ public class EffectResolutionService {
                     waitsForPayment = true;
                 } else if (step != UnlessPaysEffectHandler.Step.ASK) {
                     boolean paid = step == UnlessPaysEffectHandler.Step.PAID;
-                    CardEffect branch = paid ? unless.ifPaid() : unless.ifNotPaid();
+                    CardEffect branch = unlessPaysEffectHandler.branch(gameData, entry, unless, i, paid);
                     if (branch instanceof SequenceEffect sequence) {
                         entry.spliceSequenceSteps(i, sequence.steps(), sequence.simultaneous());
                     } else if (branch != null) {

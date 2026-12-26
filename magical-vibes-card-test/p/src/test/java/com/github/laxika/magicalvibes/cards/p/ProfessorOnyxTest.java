@@ -132,7 +132,6 @@ class ProfessorOnyxTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player2, true);
-        harness.handleCardChosen(player2, 0);
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(2);
         harness.assertInGraveyard(player2, discarded.getName());
@@ -294,7 +293,9 @@ class ProfessorOnyxTest extends BaseCardTest {
         harness.passBothPriorities();
         for (int i = 0; i < 7; i++) {
             harness.handleMayAbilityChosen(player2, true);
-            harness.handleCardChosen(player2, 0);
+            if (i < 6) {
+                harness.handleCardChosen(player2, 0);
+            }
         }
 
         harness.assertLife(player2, 30);
@@ -331,7 +332,6 @@ class ProfessorOnyxTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
-        harness.handleCardChosen(player2, 0);
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player2, "Obstinate Baloth");
@@ -359,7 +359,6 @@ class ProfessorOnyxTest extends BaseCardTest {
         // each opponent who didn't discard loses 3 life.
         harness.assertLife(player2, 30);
         harness.handleMayAbilityChosen(player3, true);
-        harness.handleCardChosen(player3, 0);
 
         harness.assertLife(player2, 27);
         harness.assertLife(player3, 30);

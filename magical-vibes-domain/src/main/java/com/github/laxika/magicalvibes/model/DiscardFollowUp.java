@@ -30,6 +30,9 @@ import java.util.UUID;
  * @param castCostKey                       the cost of {@code castCostReplay}'s cast the chosen card pays: the
  *                                          spell's own discard (a {@link CostKey.Group#ADDITIONAL} key) or a
  *                                          discard of its cast permission (a {@link CostKey.Group#PERMISSION} key)
+ * @param ransomPicks                       the cards named so far to pay an "unless" ransom paid together with the
+ *                                          other players' ({@code UnlessPaysEffect.payingTogether()}), discarded only
+ *                                          once every player answered; {@code null} for any other discard
  */
 public record DiscardFollowUp(List<UUID> remainingEachPlayerDiscards, UUID eachPlayerControllerId,
                               int eachPlayerAmount,
@@ -38,13 +41,14 @@ public record DiscardFollowUp(List<UUID> remainingEachPlayerDiscards, UUID eachP
                               AsEntersDiscardEntry asEntersEntry, List<UUID> discardedCardIds,
                               BattlefieldEntryRequest entryRequest,
                               GameData.SpellCastReplay castCostReplay,
-                              CostKey castCostKey) {
+                              CostKey castCostKey, List<UUID> ransomPicks) {
 
     public static final DiscardFollowUp NONE = new Builder().build();
 
     public DiscardFollowUp {
         remainingEachPlayerDiscards = List.copyOf(remainingEachPlayerDiscards);
         discardedCardIds = List.copyOf(discardedCardIds);
+        ransomPicks = ransomPicks == null ? null : List.copyOf(ransomPicks);
     }
 
     public static DiscardFollowUp eachPlayer(List<UUID> remainingChoosers, UUID controllerId, int amount) {
@@ -103,6 +107,18 @@ public record DiscardFollowUp(List<UUID> remainingEachPlayerDiscards, UUID eachP
         return b.build();
     }
 
+    /** Names a card to pay a ransom paid together, besides the {@code picked} ones; the choice discards nothing itself. */
+    public static DiscardFollowUp ransomPick(List<UUID> picked) {
+        Builder b = new Builder();
+        b.ransomPicks = picked;
+        return b.build();
+    }
+
+    /** Whether the choice only names its cards, which are discarded later, as an event of their own. */
+    public boolean onlyNamesCards() {
+        return castCostReplay != null || ransomPicks != null;
+    }
+
     /** The same follow-up with the each-player remainder advanced past the current chooser. */
     public DiscardFollowUp withRemainingEachPlayer(List<UUID> remaining) {
         Builder b = toBuilder();
@@ -132,6 +148,7 @@ public record DiscardFollowUp(List<UUID> remainingEachPlayerDiscards, UUID eachP
         b.entryRequest = entryRequest;
         b.castCostReplay = castCostReplay;
         b.castCostKey = castCostKey;
+        b.ransomPicks = ransomPicks;
         return b;
     }
 
@@ -151,11 +168,12 @@ public record DiscardFollowUp(List<UUID> remainingEachPlayerDiscards, UUID eachP
         private BattlefieldEntryRequest entryRequest;
         private GameData.SpellCastReplay castCostReplay;
         private CostKey castCostKey;
+        private List<UUID> ransomPicks;
 
         private DiscardFollowUp build() {
             return new DiscardFollowUp(remainingEachPlayerDiscards, eachPlayerControllerId, eachPlayerAmount,
                     targetOpponentsDiscardThenDraw, sourceCard, thenEffect, asEntersEntry, discardedCardIds,
-                    entryRequest, castCostReplay, castCostKey);
+                    entryRequest, castCostReplay, castCostKey, ransomPicks);
         }
     }
 }

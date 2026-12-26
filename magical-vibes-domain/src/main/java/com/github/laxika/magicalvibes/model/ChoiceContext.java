@@ -1814,27 +1814,6 @@ public sealed interface ChoiceContext {
     }
 
     /**
-     * Torment of Hailfire: {@code affectedPlayerId} (an opponent) chooses one of "sacrifice a nonland
-     * permanent", "discard a card", or "lose N life" for one iteration of the effect. The offered
-     * options are pruned to what the player can actually do (life is always offered); the "lose life"
-     * label is dynamic ({@code "Lose N life"}), so a chosen value that is neither {@link #SACRIFICE}
-     * nor {@link #DISCARD} means the life-loss outcome. Answered by {@code ChosenModeContinuation}.
-     */
-    record TormentPenaltyChoice(UUID affectedPlayerId, String sourceCardName) implements ChoiceContext {
-
-        public static final String SACRIFICE = "Sacrifice a nonland permanent";
-        public static final String DISCARD = "Discard a card";
-
-        public static String discard(int count) {
-            return count == 1 ? DISCARD : "Discard " + count + " cards";
-        }
-
-        public static String sacrifice(String description) {
-            return "Sacrifice " + description;
-        }
-    }
-
-    /**
      * "[Do X] unless [a player sacrifices a permanent or discards a card]" (CR 118.12a) for a payer who could pay in more
      * than one way: which of the {@code alternatives} they pay, or {@link #DECLINE} for none. Answered by
      * {@code RansomChoiceContinuation}.

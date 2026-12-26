@@ -43,9 +43,14 @@ public class DiscardCardsEffectHandler implements NormalEffectHandlerBean {
                 byPlayer.computeIfAbsent(located.ownerId(), ignored -> new ArrayList<>()).add(located.card());
             }
         }
-        byPlayer.forEach((playerId, cards) -> {
-            gameData.discardCausedByOpponent = !playerId.equals(entry.getControllerId());
-            playerInteractionSupport.discardCards(gameData, playerId, cards);
-        });
+        gameData.discardPaidAsCost = discard.paidAsCost();
+        try {
+            byPlayer.forEach((playerId, cards) -> {
+                gameData.discardCausedByOpponent = !playerId.equals(entry.getControllerId());
+                playerInteractionSupport.discardCards(gameData, playerId, cards);
+            });
+        } finally {
+            gameData.discardPaidAsCost = false;
+        }
     }
 }

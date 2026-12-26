@@ -78,6 +78,10 @@ public class RepeatEffectHandler implements NormalEffectHandlerBean {
                 }
             }
             case RepeatEffect.ForEachPlayerEnds ignored -> entry.endPlayerRuns();
+            case RepeatEffect.ForAccepted time -> {
+                entry.setAcceptedPlayerIds(time.playerIds());
+                insertNext(entry, List.of(repeat.effect()));
+            }
             case RepeatEffect.UntilNoOne until -> repeatOnce(entry, repeat.effect(), until.kind(), StepOutcome.NONE);
             case RepeatEffect.UntilNoOneAgain again -> {
                 StepOutcome latest = entry.getResolutionResults().outcome(again.kind());

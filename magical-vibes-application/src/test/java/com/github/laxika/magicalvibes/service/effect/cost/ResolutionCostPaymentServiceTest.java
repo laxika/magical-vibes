@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.DepartureIntent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.UnlessAnswer;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.DrawCardsCost;
@@ -398,9 +399,9 @@ class ResolutionCostPaymentServiceTest {
                     entry.getCard(), otherId, null, entry);
             Player payer = new Player(payerId, "Payer");
 
-            assertThat(service.choose(gd, payer, DamageFromSourceCost.of(4), payment).outcome())
+            assertThat(service.choose(gd, payer, DamageFromSourceCost.of(4), payment, List.of()).outcome())
                     .isEqualTo(ResolutionCostPaymentService.Outcome.PAID);
-            assertThat(service.choose(gd, payer, new SourceControllerDrawsCost(1), payment).objectIds()).isEmpty();
+            assertThat(service.choose(gd, payer, new SourceControllerDrawsCost(1), payment, List.of()).objectIds()).isEmpty();
         }
 
         @Test
@@ -412,7 +413,7 @@ class ResolutionCostPaymentServiceTest {
 
             ResolutionCostPaymentService.Choice choice = service.choose(gd, new Player(payerId, "Payer"),
                     new SacrificePermanentCost(null, "creature", false),
-                    new ResolutionCostPaymentService.Payment(entry.getCard(), otherId, null, entry));
+                    new ResolutionCostPaymentService.Payment(entry.getCard(), otherId, null, entry), List.of());
 
             assertThat(choice.outcome()).isEqualTo(ResolutionCostPaymentService.Outcome.PAID);
             assertThat(choice.objectIds()).containsExactly(bears.getId());
@@ -421,7 +422,8 @@ class ResolutionCostPaymentServiceTest {
         @Test
         @DisplayName("Every payer is dealt the damage at once, by one damage step after the last answer")
         void damageIsOneStepForEveryPayer() {
-            List<com.github.laxika.magicalvibes.model.effect.CardEffect> steps = service.payTogether(gd, entry, DamageFromSourceCost.of(6), List.of(
+            List<com.github.laxika.magicalvibes.model.effect.CardEffect> steps = service.payTogether(gd, entry,
+                    List.of(DamageFromSourceCost.of(6)), List.of(
                     new UnlessAnswer.Choice(payerId, List.of()), new UnlessAnswer.Choice(otherId, List.of())));
 
             assertThat(steps).singleElement().isEqualTo(
@@ -430,40 +432,102 @@ class ResolutionCostPaymentServiceTest {
         }
 
         @Test
-        @DisplayName("A discard is chosen with nothing picked yet, and only by a payer with a card to discard")
-        void discardIsChosenWithoutPickingTheCard() {
-            ResolutionCostPaymentService.Payment payment = new ResolutionCostPaymentService.Payment(
-                    entry.getCard(), otherId, null, entry);
-            Player payer = new Player(payerId, "Payer");
+        @DisplayName("A discard with only one possible card is chosen unasked, and only by a payer with a card (CR 608.2d)")
+        void onePossibleDiscardIsChosenUnasked() {
             gd.playerHands.put(payerId, new ArrayList<>());
+            assertThat(chooseDiscard(List.of()).outcome()).isEqualTo(ResolutionCostPaymentService.Outcome.NOT_PAID);
 
-            assertThat(service.choose(gd, payer, new DiscardCardTypeCost(null, null), payment).outcome())
-                    .isEqualTo(ResolutionCostPaymentService.Outcome.NOT_PAID);
-
-            gd.playerHands.get(payerId).add(new GrizzlyBears());
-            ResolutionCostPaymentService.Choice choice = service.choose(gd, payer,
-                    new DiscardCardTypeCost(null, null), payment);
+            Card bears = new GrizzlyBears();
+            gd.playerHands.get(payerId).add(bears);
+            ResolutionCostPaymentService.Choice choice = chooseDiscard(List.of());
 
             assertThat(choice.outcome()).isEqualTo(ResolutionCostPaymentService.Outcome.PAID);
-            assertThat(choice.objectIds()).isEmpty();
+            assertThat(choice.objectIds()).containsExactly(bears.getId());
         }
 
         @Test
-        @DisplayName("Every payer who chose a discard discards by one discard step after the last answer (CR 101.4)")
-        void discardIsOneStepForEveryPayer() {
-            List<com.github.laxika.magicalvibes.model.effect.CardEffect> steps = service.payTogether(gd, entry,
-                    new DiscardCardTypeCost(null, null), List.of(
-                            new UnlessAnswer.Choice(payerId, List.of()), new UnlessAnswer.Choice(otherId, List.of())));
+        @DisplayName("Of several cards to discard, the payer is asked to name one that isn't promised already")
+        void discardAsksForACardNotPromisedYet() {
+            PlayerInputService input = org.mockito.Mockito.mock(PlayerInputService.class);
+            ReflectionTestUtils.setField(service, "playerInputService", input);
+            Card promised = new GrizzlyBears();
+            gd.playerHands.put(payerId, new ArrayList<>(List.of(new GrizzlyBears(), promised, new GrizzlyBears())));
 
-            assertThat(steps).singleElement().isEqualTo(
-                    new com.github.laxika.magicalvibes.model.effect.DiscardEffect(1, Subjects.acceptedPlayers(), false));
+            assertThat(chooseDiscard(List.of(new UnlessAnswer.Choice(payerId, List.of(promised.getId())))).outcome())
+                    .isEqualTo(ResolutionCostPaymentService.Outcome.ASKING);
+
+            verify(input).beginDiscardChoice(gd, payerId, List.of(0, 2), "Choose a card to discard.", 1,
+                    com.github.laxika.magicalvibes.model.DiscardFollowUp.ransomPick(List.of()));
+        }
+
+        @Test
+        @DisplayName("A payer who promised their only card and their only permanent can't pay with either again")
+        void whatIsPromisedPaysNothingElse() {
+            Card card = new GrizzlyBears();
+            gd.playerHands.put(payerId, new ArrayList<>(List.of(card)));
+            Permanent bears = new Permanent(new GrizzlyBears());
+            gd.playerBattlefields.get(payerId).add(bears);
+            when(gameQueryService.canEffectCauseSacrifice(gd, payerId, otherId)).thenReturn(true);
+            when(gameQueryService.canEffectCauseDiscard(gd, payerId, otherId)).thenReturn(true);
+            SacrificePermanentCost sacrifice = new SacrificePermanentCost(null, "creature", false);
+            DiscardCardTypeCost discard = new DiscardCardTypeCost(null, null);
+
+            assertThat(service.couldPossiblyPay(gd, payerId, sacrifice, entry.getCard(), entry, List.of())).isTrue();
+            assertThat(service.couldPossiblyPay(gd, payerId, discard, entry.getCard(), entry, List.of(
+                    new UnlessAnswer.Choice(payerId, List.of(bears.getId()))))).isTrue();
+            assertThat(service.couldPossiblyPay(gd, payerId, sacrifice, entry.getCard(), entry, List.of(
+                    new UnlessAnswer.Choice(payerId, List.of(bears.getId()))))).isFalse();
+            assertThat(service.couldPossiblyPay(gd, payerId, discard, entry.getCard(), entry, List.of(
+                    new UnlessAnswer.Choice(payerId, 1, List.of(card.getId()), null)))).isFalse();
+        }
+
+        @Test
+        @DisplayName("The named cards of every hand are discarded by one step, as a cost (CR 101.4, 118.12a)")
+        void discardIsOneStepForEveryPayer() {
+            UUID first = UUID.randomUUID();
+            UUID second = UUID.randomUUID();
+            List<com.github.laxika.magicalvibes.model.effect.CardEffect> steps = service.payTogether(gd, entry,
+                    List.of(new DiscardCardTypeCost(null, null)), List.of(
+                            new UnlessAnswer.Choice(payerId, List.of(first)),
+                            new UnlessAnswer.Choice(otherId, List.of(second))));
+
+            assertThat(steps).containsExactly(DISCARD_NAMED);
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE_APART).objectIds())
+                    .containsExactly(first, second);
             assertThat(entry.getAcceptedPlayerIds()).containsExactly(payerId, otherId);
+        }
+
+        @Test
+        @DisplayName("Of \"discard a card or sacrifice a creature\", the sacrifices of every payer come first, then the discards")
+        void anyOfPaysTheSacrificesThenTheDiscards() {
+            Permanent bears = new Permanent(new GrizzlyBears());
+            when(gameQueryService.findPermanentById(gd, bears.getId())).thenReturn(bears);
+            when(gameQueryService.findPermanentController(gd, bears.getId())).thenReturn(otherId);
+
+            List<com.github.laxika.magicalvibes.model.effect.CardEffect> steps = service.payTogether(gd, entry,
+                    List.of(new DiscardCardTypeCost(null, null), new SacrificePermanentCost(null, "creature", false)),
+                    List.of(new UnlessAnswer.Choice(payerId, 0, List.of(UUID.randomUUID()), null),
+                            new UnlessAnswer.Choice(otherId, 1, List.of(bears.getId()), null)));
+
+            assertThat(steps).containsExactly(
+                    new DepartPermanentsEffect(List.of(DepartureIntent.sacrifice(bears.getId()))), DISCARD_NAMED);
+            assertThat(entry.getAcceptedPlayerIds()).containsExactly(payerId, otherId);
+        }
+
+        private static final com.github.laxika.magicalvibes.model.effect.CardEffect DISCARD_NAMED =
+                new com.github.laxika.magicalvibes.model.effect.DiscardCardsEffect(
+                        Subjects.cardsThisWay(StepKind.CHOOSE_APART), true);
+
+        private ResolutionCostPaymentService.Choice chooseDiscard(List<UnlessAnswer.Choice> earlier) {
+            return service.choose(gd, new Player(payerId, "Payer"), new DiscardCardTypeCost(null, null),
+                    new ResolutionCostPaymentService.Payment(entry.getCard(), otherId, null, entry), earlier);
         }
 
         @Test
         @DisplayName("Two players choosing \"has you draw a card\" in one round draw one card")
         void drawIsMadeOnceForTheRound() {
-            List<com.github.laxika.magicalvibes.model.effect.CardEffect> steps = service.payTogether(gd, entry, new SourceControllerDrawsCost(1), List.of(
+            List<com.github.laxika.magicalvibes.model.effect.CardEffect> steps = service.payTogether(gd, entry,
+                    List.of(new SourceControllerDrawsCost(1)), List.of(
                     new UnlessAnswer.Choice(payerId, List.of()), new UnlessAnswer.Choice(otherId, List.of())));
 
             assertThat(steps).containsExactly(new DrawCardEffect(1, Subjects.you()));
@@ -475,8 +539,8 @@ class ResolutionCostPaymentServiceTest {
             UUID first = UUID.randomUUID();
             UUID second = UUID.randomUUID();
             List<com.github.laxika.magicalvibes.model.effect.CardEffect> steps = service.payTogether(gd, entry,
-                    new SourceControllerDrawsCost(1), List.of(new UnlessAnswer.Choice(payerId, List.of(), first),
-                            new UnlessAnswer.Choice(otherId, List.of(), second)));
+                    List.of(new SourceControllerDrawsCost(1)), List.of(new UnlessAnswer.Choice(payerId, 0, List.of(), first),
+                            new UnlessAnswer.Choice(otherId, 0, List.of(), second)));
 
             assertThat(steps).containsExactly(new DrawCardEffect(2, Subjects.you()));
         }
@@ -506,7 +570,8 @@ class ResolutionCostPaymentServiceTest {
             when(gameQueryService.findPermanentController(gd, first.getId())).thenReturn(payerId);
             when(gameQueryService.findPermanentController(gd, second.getId())).thenReturn(otherId);
 
-            List<com.github.laxika.magicalvibes.model.effect.CardEffect> steps = service.payTogether(gd, entry, new SacrificePermanentCost(null, "creature", false),
+            List<com.github.laxika.magicalvibes.model.effect.CardEffect> steps = service.payTogether(gd, entry,
+                    List.of(new SacrificePermanentCost(null, "creature", false)),
                     List.of(new UnlessAnswer.Choice(payerId, List.of(first.getId(), goneId)),
                             new UnlessAnswer.Choice(otherId, List.of(second.getId()))));
 

@@ -94,13 +94,6 @@ class ListChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("Records a Torment of Hailfire penalty on its progress state and logs it")
-        void torment() {
-            assertRecorded(new ChoiceContext.TormentPenaltyChoice(alice.getId(), "Source"),
-                    ChoiceContext.TormentPenaltyChoice.DISCARD, gd -> gd.torment.chosenMode);
-        }
-
-        @Test
         @DisplayName("Records an each-player sacrifice-or-discard pick on its progress state")
         void eachPlayerSacrificeOrDiscard() {
             assertRecorded(new ChoiceContext.EachPlayerSacrificeOrDiscardChoice(alice.getId(), "Source"),

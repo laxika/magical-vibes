@@ -44,7 +44,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *   <li>the creature sacrificed for an "each player sacrifices" effect, the creature a resolving effect destroys
  *       (or exiles) for its chooser, the creature an exploit ability sacrifices (CR 702.110b), the permanent
  *       sacrificed for a "sacrifice a permanent, then / when you do" effect, the permanent sacrificed for a "you may
- *       sacrifice … put counters on this" ability, the nonland permanent sacrificed to Torment of Hailfire;</li>
+ *       sacrifice … put counters on this" ability;</li>
  *   <li>the legend kept by the legend rule, the others put into their owners' graveyards (CR 704.5j);</li>
  *   <li>the land sacrificed for a Land Equilibrium replacement, then the next one or the land play's entry;</li>
  *   <li>the creature Celestial Judgment keeps for a power, then the next power or the destruction.</li>
@@ -82,7 +82,6 @@ public class KillingChoiceContinuation implements PermanentChoiceContinuation<Pe
                 PermanentChoiceContext.MaySacrificeForCounterOnSource.class,
                 PermanentChoiceContext.ExploitSacrifice.class,
                 PermanentChoiceContext.SacrificePermanentThen.class,
-                PermanentChoiceContext.TormentSacrifice.class,
                 PermanentChoiceContext.CelestialJudgmentChoice.class);
     }
 
@@ -138,7 +137,6 @@ public class KillingChoiceContinuation implements PermanentChoiceContinuation<Pe
                     maySacrificeForCounterOnSource(gameData, chosenId, ctx);
             case PermanentChoiceContext.ExploitSacrifice ctx -> exploitSacrifice(gameData, chosenId, ctx);
             case PermanentChoiceContext.SacrificePermanentThen ctx -> sacrificePermanentThen(gameData, chosenId, ctx);
-            case PermanentChoiceContext.TormentSacrifice ctx -> tormentSacrifice(gameData, chosenId, ctx);
             case PermanentChoiceContext.CelestialJudgmentChoice ctx -> {
                 celestialJudgmentEffectHandler.completeChoice(gameData, chosenId, ctx);
                 yield gameData.interaction.isAwaitingInput()
@@ -382,22 +380,6 @@ public class KillingChoiceContinuation implements PermanentChoiceContinuation<Pe
         record.setSacrificedToughness(sacrificedToughness);
         record.setSourcePermanentSnapshot(sourcePermanentSnapshot);
         triggeredAbilityStackService.getObject().putMade(gameData, record);
-        return Epilogue.FINISH;
-    }
-
-    /**
-     * Torment of Hailfire: the chosen nonland permanent is sacrificed (or, while the opponents' sacrifices are
-     * deferred, noted for the current opponent), then the paused spell resumes.
-     */
-    private Epilogue tormentSacrifice(GameData gameData, UUID permanentId,
-                                      PermanentChoiceContext.TormentSacrifice ctx) {
-        Permanent toSacrifice = gameQueryService.findPermanentById(gameData, permanentId);
-        if (toSacrifice != null && gameData.torment.active && gameData.torment.deferred
-                && ctx.playerId().equals(gameData.torment.currentOpponentId)) {
-            gameData.torment.chosenSacrifices.add(permanentId);
-        } else if (toSacrifice != null) {
-            destructionSupport.sacrificeAndLog(gameData, toSacrifice, ctx.playerId());
-        }
         return Epilogue.FINISH;
     }
 }

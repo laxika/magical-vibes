@@ -8,12 +8,19 @@ import java.util.Objects;
  * one event; nobody chooses. {@code DiscardEffect} is the discard whose cards are chosen as it is made. Records
  * {@code StepKind.DISCARD}: "if you do", "for each card discarded this way".
  *
- * @param cards which cards are discarded
+ * @param cards      which cards are discarded
+ * @param paidAsCost whether the discard is a cost chosen earlier in the resolution ("unless they discard a card",
+ *                   CR 118.12a), which "if an effect causes you to discard" (Library of Leng) doesn't replace
  */
-public record DiscardCardsEffect(CardSubject cards) implements CardEffect {
+public record DiscardCardsEffect(CardSubject cards, boolean paidAsCost) implements CardEffect {
 
     public DiscardCardsEffect {
         Objects.requireNonNull(cards, "cards");
+    }
+
+    /** Cards discarded because the spell or ability says so. */
+    public DiscardCardsEffect(CardSubject cards) {
+        this(cards, false);
     }
 
     @Override

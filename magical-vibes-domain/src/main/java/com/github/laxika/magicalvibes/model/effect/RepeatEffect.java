@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.condition.Condition;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -27,8 +28,8 @@ import java.util.UUID;
  *   <li>{@link UntilNoOne}: once, then again after each repetition whose step of its kind happened, the repetitions'
  *       steps of that kind adding up ("repeat this process until no one pays life": {@link #untilNoOne}).</li>
  * </ul>
- * {@link BoundTo}, {@link AddingUpEnds}, {@link ForPlayer}, {@link ForEachPlayerEnds} and {@link UntilNoOneAgain} are
- * the steps a resolving loop puts in its place; no card builds them.
+ * {@link BoundTo}, {@link AddingUpEnds}, {@link ForPlayer}, {@link ForEachPlayerEnds}, {@link UntilNoOneAgain} and
+ * {@link ForAccepted} are the steps a resolving loop puts in its place; no card builds them.
  *
  * @param loop   how often the effect is performed
  * @param effect the effect performed each time; {@code null} only for {@link AddingUpEnds}, {@link ForEachPlayerEnds}
@@ -39,7 +40,7 @@ public record RepeatEffect(Loop loop, CardEffect effect) implements CardEffect {
     /** How often a {@link RepeatEffect} performs its effect. */
     public sealed interface Loop
             permits Times, AddingUp, ForEachTarget, MayRepeat, ForEachPlayer, UntilNoOne, BoundTo, AddingUpEnds,
-            ForPlayer, ForEachPlayerEnds, UntilNoOneAgain {
+            ForPlayer, ForEachPlayerEnds, UntilNoOneAgain, ForAccepted {
     }
 
     /** The evaluated number of times. */
@@ -134,6 +135,17 @@ public record RepeatEffect(Loop loop, CardEffect effect) implements CardEffect {
 
         public ForPlayer {
             Objects.requireNonNull(playerId, "playerId");
+        }
+    }
+
+    /**
+     * One time of a repeated "each of them [does X] unless they pay" ({@code UnlessPaysEffect.repeated}): the players
+     * who paid for that time become the entry's accepted players, then X is done to the others.
+     */
+    public record ForAccepted(List<UUID> playerIds) implements Loop {
+
+        public ForAccepted {
+            playerIds = List.copyOf(playerIds);
         }
     }
 

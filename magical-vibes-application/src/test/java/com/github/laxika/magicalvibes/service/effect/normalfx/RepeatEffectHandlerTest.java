@@ -433,4 +433,16 @@ class RepeatEffectHandlerTest {
                     new ConditionalEffect(condition, new MayEffect(repeat, "Again?")));
         }
     }
+
+    @Test
+    @DisplayName("One time of a repeated \"unless\" takes those who paid for it as the accepted players, then does its effect")
+    void oneTimeTakesItsPayersAsAccepted() {
+        StackEntry entry = resolving(new RepeatEffect(new RepeatEffect.ForAccepted(List.of(otherId)), DRAW));
+        entry.setAcceptedPlayerIds(List.of(activeId));
+
+        handler.resolve(gd, entry, entry.getEffectsToResolve().getFirst());
+
+        assertThat(entry.getAcceptedPlayerIds()).containsExactly(otherId);
+        assertThat(entry.getEffectsToResolve().get(1)).isEqualTo(DRAW);
+    }
 }

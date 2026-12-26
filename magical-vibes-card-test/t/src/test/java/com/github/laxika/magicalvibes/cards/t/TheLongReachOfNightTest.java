@@ -39,7 +39,6 @@ class TheLongReachOfNightTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player2, true);
-        harness.handleCardChosen(player2, 0);
 
         harness.assertOnBattlefield(player2, "Bearer of Memory");
         harness.assertInGraveyard(player2, "Voltage Surge");
@@ -258,7 +257,6 @@ class TheLongReachOfNightTest extends BaseCardTest {
 
         advanceToNextChapter();
         harness.handleMayAbilityChosen(player2, true);
-        harness.handleCardChosen(player2, 0);
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).anyMatch(card -> card.getId().equals(temper.getId()));
         assertThat(gd.stack).anyMatch(entry -> entry.getDescription().contains("madness"));
@@ -283,8 +281,6 @@ class TheLongReachOfNightTest extends BaseCardTest {
                 .isEqualTo(player3.getId());
         harness.assertInHand(player2, "Voltage Surge");
         harness.handleMayAbilityChosen(player3, false);
-        harness.assertOnBattlefield(player3, "Bearer of Memory");
-        harness.handleCardChosen(player2, 0);
 
         harness.assertInGraveyard(player2, "Voltage Surge");
         harness.assertOnBattlefield(player2, "Bearer of Memory");
@@ -311,9 +307,6 @@ class TheLongReachOfNightTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(second);
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
         harness.handleMayAbilityChosen(player3, true);
-        harness.handleCardChosen(player2, 0);
-        assertThat(gd.playerHands.get(player2.getId())).containsExactly(second);
-        harness.handleCardChosen(player3, 0);
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).anyMatch(card -> card.getId().equals(second.getId()));
         assertThat(gd.getPlayerExiledCards(player3.getId())).anyMatch(card -> card.getId().equals(third.getId()));

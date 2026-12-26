@@ -422,31 +422,6 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
             return;
         }
 
-        if (context instanceof ChoiceContext.TormentPenaltyChoice) {
-            // Torment of Hailfire: lose life while comfortably ahead, otherwise preserve life by
-            // pitching a card (then a permanent). The "lose life" option is the one that is neither
-            // the sacrifice nor the discard label.
-            List<String> options = interaction.keys();
-            String loseLife = options.stream()
-                    .filter(o -> !o.equals(ChoiceContext.TormentPenaltyChoice.SACRIFICE)
-                            && !o.equals(ChoiceContext.TormentPenaltyChoice.DISCARD))
-                    .findFirst()
-                    .orElse(options.getLast());
-            String chosen;
-            if (gameData.getLife(aiPlayerId) > 6) {
-                chosen = loseLife;
-            } else if (options.contains(ChoiceContext.TormentPenaltyChoice.DISCARD)) {
-                chosen = ChoiceContext.TormentPenaltyChoice.DISCARD;
-            } else if (options.contains(ChoiceContext.TormentPenaltyChoice.SACRIFICE)) {
-                chosen = ChoiceContext.TormentPenaltyChoice.SACRIFICE;
-            } else {
-                chosen = loseLife;
-            }
-            log.info("AI: Choosing \"{}\" for Torment of Hailfire in game {}", chosen, gameId);
-            answerWith(ctx, interaction, chosen);
-            return;
-        }
-
         if (context instanceof ChoiceContext.AllLandsProduceChosenColorChoice) {
             // Hall of Gemstone locks our own lands too, so pick the color our hand needs most
             // rather than the usual "hose the opponent" heuristic.

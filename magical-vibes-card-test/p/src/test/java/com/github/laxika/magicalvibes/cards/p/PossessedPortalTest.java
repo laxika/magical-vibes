@@ -52,7 +52,6 @@ class PossessedPortalTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleCardChosen(player1, 0);
 
         harness.assertOnBattlefield(player1, "Possessed Portal");
         harness.assertOnBattlefield(player1, "Staff of Domination");
@@ -251,7 +250,6 @@ class PossessedPortalTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleCardChosen(player1, 0);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).anyMatch(card -> card.getId().equals(temper.getId()));
         assertThat(gd.stack).anyMatch(entry -> entry.getDescription().contains("madness"));
@@ -280,9 +278,6 @@ class PossessedPortalTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(first);
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
         harness.handleMayAbilityChosen(player2, true);
-        harness.handleCardChosen(player1, 0);
-        assertThat(gd.playerHands.get(player1.getId())).containsExactly(first);
-        harness.handleCardChosen(player2, 0);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).anyMatch(card -> card.getId().equals(first.getId()));
         assertThat(gd.getPlayerExiledCards(player2.getId())).anyMatch(card -> card.getId().equals(second.getId()));
@@ -306,8 +301,6 @@ class PossessedPortalTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.assertInHand(player1, "Staff of Domination");
         harness.handleMayAbilityChosen(player2, false);
-        harness.assertOnBattlefield(player2, "Staff of Domination");
-        harness.handleCardChosen(player1, 0);
 
         harness.assertInGraveyard(player1, "Staff of Domination");
         harness.assertOnBattlefield(player1, "Possessed Portal");

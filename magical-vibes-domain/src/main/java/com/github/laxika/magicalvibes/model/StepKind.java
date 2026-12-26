@@ -72,7 +72,8 @@ package com.github.laxika.magicalvibes.model;
  *       {@link #CHOOSE} outcome too: the first of two choices of one resolution that a later step reads together ("choose
  *       a creature you control and an opponent", "attach a Curse attached to you to one of your opponents"). Its own
  *       kind, so the second choice's {@link #CHOOSE} doesn't replace it: {@code Subjects.thisWay(CHOOSE_APART)} is the
- *       first choice and {@code thisWay(CHOOSE)} / {@code playersThisWay(CHOOSE)} the second;</li>
+ *       first choice and {@code thisWay(CHOOSE)} / {@code playersThisWay(CHOOSE)} the second. Also the cards named to
+ *       discard for an "unless" ransom paid together, which leaves the {@link #CHOOSE} step to the branch;</li>
  *   <li>{@link #PUT_INTO_GRAVEYARD}: the number of exiled cards put into a graveyard ({@code
  *       PutExiledCardsIntoOwnersGraveyardEffect}; a card a replacement sent elsewhere is not counted), or the cards a
  *       surveil put into its graveyard ({@code SurveilEffect}, named by {@code cardsThisWay(PUT_INTO_GRAVEYARD)}),

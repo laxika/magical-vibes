@@ -172,7 +172,6 @@ class ObNixilisTheAdversaryTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
-        harness.handleCardChosen(player2, 0);
 
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(discarded);
@@ -286,20 +285,19 @@ class ObNixilisTheAdversaryTest extends BaseCardTest {
         Player player3 = harness.addOpponent("Charlie");
         addReadyOb(player1, 3);
         Card second = new Forest();
+        Card kept = new Forest();
         Card third = new Forest();
-        harness.setHand(player2, new ArrayList<>(List.of(second)));
+        harness.setHand(player2, new ArrayList<>(List.of(kept, second)));
         harness.setHand(player3, new ArrayList<>(List.of(third)));
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
+        harness.handleCardChosen(player2, 1);
 
         // Nothing is discarded until every opponent chose (CR 101.4).
-        assertThat(gd.playerHands.get(player2.getId())).containsExactly(second);
+        assertThat(gd.playerHands.get(player2.getId())).containsExactly(kept, second);
         harness.handleMayAbilityChosen(player3, true);
-        harness.handleCardChosen(player2, 0);
-        assertThat(gd.playerHands.get(player2.getId())).containsExactly(second);
-        harness.handleCardChosen(player3, 0);
 
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(second);
         assertThat(gd.playerGraveyards.get(player3.getId())).containsExactly(third);

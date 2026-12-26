@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import java.util.Objects;
 
@@ -72,10 +74,11 @@ import java.util.Objects;
  *
  * <p>{@link #payingTogether()}: "any player may sacrifice a creature of their choice. If a player does, …", "unless a
  * player has this deal 4 damage to them". Every player is asked in APNAP order, knowing the earlier answers; a player
- * choosing to pay picks the permanents right then (unasked when only that many could be chosen, CR 608.2d), and
- * nothing is paid until the last answer; then every chosen payment is made together, one event (CR 101.4, 608.2e: the
- * chosen permanents are sacrificed or tapped at the same time, the damage dealt at once), followed by the branch. A
- * chosen payment that can no longer be made then is skipped, and the branch still follows the choice (CR 118.12).
+ * choosing to pay picks the permanents or the cards right then (unasked when only that many could be chosen,
+ * CR 608.2d), and nothing is paid until the last answer; then every chosen payment is made together (CR 101.4,
+ * 608.2e: the chosen permanents are sacrificed or tapped at the same time, the cards discarded at once, the damage
+ * dealt at once), followed by the branch. A chosen payment that can no longer be made then is skipped, and the branch
+ * still follows the choice (CR 118.12).
  * Without it, each player who chooses to pay pays at once, before the next player is asked.
  *
  * @param payer     who may pay ("its controller", "that player", "you")
@@ -89,10 +92,12 @@ import java.util.Objects;
  *                  {@code null}
  * @param perPayer  whether each payer's choice decides what happens to that payer alone ({@link #eachUnless}), so
  *                  another payer's payment pays nothing for them
+ * @param times     how many times each payer chooses before anything happens ({@link #repeated}), or {@code null} for
+ *                  once
  */
 public record UnlessPaysEffect(PlayerSubject payer, CostEffect ransom, CardEffect ifNotPaid, CardEffect ifPaid,
                                String prompt, boolean paidTogether, PermanentSubject forEach, CardSubject forEachCard,
-                               boolean perPayer)
+                               boolean perPayer, DynamicAmount times)
         implements CardEffect {
 
     public UnlessPaysEffect {
@@ -129,11 +134,15 @@ public record UnlessPaysEffect(PlayerSubject payer, CostEffect ransom, CardEffec
             throw new IllegalArgumentException("\"For each [card] … unless\" acts on the unpaid cards only, paid as "
                     + "each player answers, and its cards aren't targets: " + forEachCard);
         }
+        if (times != null && !(perPayer && paidTogether)) {
+            throw new IllegalArgumentException("Only \"each of them … unless they pay\" is chosen several times first, "
+                    + "and paid together after");
+        }
     }
 
     public UnlessPaysEffect(PlayerSubject payer, CostEffect ransom, CardEffect ifNotPaid, CardEffect ifPaid,
                             String prompt, boolean paidTogether, PermanentSubject forEach) {
-        this(payer, ransom, ifNotPaid, ifPaid, prompt, paidTogether, forEach, null, false);
+        this(payer, ransom, ifNotPaid, ifPaid, prompt, paidTogether, forEach, null, false, null);
     }
 
     public UnlessPaysEffect(PlayerSubject payer, CostEffect ransom, CardEffect ifNotPaid, CardEffect ifPaid,
@@ -152,13 +161,19 @@ public record UnlessPaysEffect(PlayerSubject payer, CostEffect ransom, CardEffec
 
     /**
      * The ransoms a player can choose now and pay later with the others' ({@link #payingTogether()}): a sacrifice or a
-     * tap of permanents picked as they answer, damage from the source, the source's controller drawing, a discard
-     * (the cards picked by every payer who chose it, in APNAP order, and discarded at once).
+     * tap of permanents or a discard of cards picked as they answer, damage from the source, the source's controller
+     * drawing, or any of several sacrifices and discards.
      */
     private static boolean payableTogether(CostEffect ransom) {
+        return pickedNowPaidLater(ransom) || ransom instanceof TapMultiplePermanentsCost
+                || ransom instanceof DamageFromSourceCost || ransom instanceof SourceControllerDrawsCost
+                || ransom instanceof AnyOfCost anyOf
+                && anyOf.alternatives().stream().allMatch(UnlessPaysEffect::pickedNowPaidLater);
+    }
+
+    private static boolean pickedNowPaidLater(CostEffect ransom) {
         return ransom instanceof SacrificePermanentCost sacrifice && sacrifice.exactCount()
-                || ransom instanceof TapMultiplePermanentsCost || ransom instanceof DamageFromSourceCost
-                || ransom instanceof SourceControllerDrawsCost || ransom instanceof DiscardCardTypeCost;
+                || ransom instanceof DiscardCardTypeCost;
     }
 
     /** An alternative or a part of a ransom: an X chosen while paying is a ransom on its own. */
@@ -451,7 +466,20 @@ public record UnlessPaysEffect(PlayerSubject payer, CostEffect ransom, CardEffec
     public static UnlessPaysEffect eachUnless(PlayerSubject payers, CostEffect ransom,
                                               java.util.function.Function<PlayerSubject, CardEffect> effect) {
         return new UnlessPaysEffect(payers, ransom, Objects.requireNonNull(effect.apply(payers), "effect"),
-                effect.apply(Subjects.except(payers, Subjects.acceptedPlayers())), null, false, null, null, true);
+                effect.apply(Subjects.except(payers, Subjects.acceptedPlayers())), null, false, null, null, true,
+                null);
+    }
+
+    /**
+     * "Each opponent loses {@code life} life unless that player sacrifices a nonland permanent of their choice or
+     * discards a card" (Torment of Hailfire's process): every opponent chooses, then all of it happens (CR 101.4).
+     */
+    public static UnlessPaysEffect eachOpponentLosesLifeUnlessTheySacrificeOrDiscard(int life) {
+        return eachUnless(Subjects.eachOpponent(), AnyOfCost.of(
+                new SacrificePermanentCost(new PermanentNotPredicate(new PermanentIsLandPredicate()),
+                        "nonland permanent", false),
+                new DiscardCardTypeCost(null, null)),
+                players -> new LoseLifeEffect(life, players)).payingTogether();
     }
 
     /**
@@ -498,7 +526,7 @@ public record UnlessPaysEffect(PlayerSubject payer, CostEffect ransom, CardEffec
                                                java.util.function.Function<CardSubject, CardEffect> effect) {
         return new UnlessPaysEffect(payer, ransom,
                 Objects.requireNonNull(effect.apply(Subjects.cardsThisWay(StepKind.CHOOSE)), "effect"), null, null,
-                false, null, Objects.requireNonNull(cards, "cards"), false);
+                false, null, Objects.requireNonNull(cards, "cards"), false, null);
     }
 
     /** Whether this is "for each [object or card] … unless": a question for each object. */
@@ -527,36 +555,50 @@ public record UnlessPaysEffect(PlayerSubject payer, CostEffect ransom, CardEffec
         }
         return new UnlessPaysEffect(payer, ransom,
                 new CounterSpellEffect(CounteredSpellDestination.EXILE, counter.spell()), ifPaid, prompt, paidTogether,
-                forEach, forEachCard, perPayer);
+                forEach, forEachCard, perPayer, times);
     }
 
     /** "If they do / If that player pays, [effect]." */
     public UnlessPaysEffect ifPaid(CardEffect effect) {
         return new UnlessPaysEffect(payer, ransom, ifNotPaid, Objects.requireNonNull(effect, "effect"), prompt,
-                paidTogether, forEach, forEachCard, perPayer);
+                paidTogether, forEach, forEachCard, perPayer, times);
     }
 
     /** "If they don't / If you don't, [effect]." */
     public UnlessPaysEffect ifNotPaid(CardEffect effect) {
         return new UnlessPaysEffect(payer, ransom, Objects.requireNonNull(effect, "effect"), ifPaid, prompt,
-                paidTogether, forEach, forEachCard, perPayer);
+                paidTogether, forEach, forEachCard, perPayer, times);
     }
 
     /** This payment asked with {@code question} rather than the question its ransom reads ("Pay {1}?"). */
     public UnlessPaysEffect withPrompt(String question) {
         return new UnlessPaysEffect(payer, ransom, ifNotPaid, ifPaid, Objects.requireNonNull(question, "question"),
-                paidTogether, forEach, forEachCard, perPayer);
+                paidTogether, forEach, forEachCard, perPayer, times);
     }
 
     /**
      * Every player's choice first, the payments together after the last answer (CR 101.4, 608.2e): "any player may
      * sacrifice a creature of their choice", "any player may have this deal 6 damage to them". The ransom is a
-     * sacrifice, a tap, damage from the source, "has you draw a card" or a discard ("each opponent loses 2 life unless
-     * they discard a card": each payer who chose to discard picks the card, hidden, after the last answer, in APNAP
-     * order, and the cards are discarded at once, CR 101.4, 101.4a).
+     * sacrifice, a tap, damage from the source, "has you draw a card", a discard ("each opponent loses 2 life unless
+     * they discard a card": each payer who chooses to discard picks the card then, the others seeing only that it is
+     * picked, and the cards are discarded at once, CR 101.4, 101.4a), or any of several sacrifices and discards.
      */
     public UnlessPaysEffect payingTogether() {
-        return new UnlessPaysEffect(payer, ransom, ifNotPaid, ifPaid, prompt, true, forEach, forEachCard, perPayer);
+        return new UnlessPaysEffect(payer, ransom, ifNotPaid, ifPaid, prompt, true, forEach, forEachCard, perPayer,
+                times);
+    }
+
+    /**
+     * "For each [thing], each opponent [does X] unless they …" where a player makes every choice before anything
+     * happens (Rottenmouth Viper's ruling): each payer is asked {@code times} times in a row, in APNAP order, never
+     * offered what they already promised; then every payment is made together, and {@code X} happens once for each time
+     * they didn't pay, the players it happens to an equal number of times together.
+     *
+     * @param times read as this resolves, the source as it last existed when it is gone (CR 608.2h)
+     */
+    public UnlessPaysEffect repeated(DynamicAmount times) {
+        return new UnlessPaysEffect(payer, ransom, ifNotPaid, ifPaid, prompt, paidTogether, forEach, forEachCard,
+                perPayer, Objects.requireNonNull(times, "times"));
     }
 
     /**

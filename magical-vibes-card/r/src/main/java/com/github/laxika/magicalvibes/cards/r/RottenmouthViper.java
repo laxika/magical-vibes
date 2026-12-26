@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreaturesForCostReductionEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
-import com.github.laxika.magicalvibes.model.effect.TormentOfHailfireEffect;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -22,7 +22,8 @@ public class RottenmouthViper extends Card {
 
         SequenceEffect blightTrigger = SequenceEffect.of(
                 PutCountersEffect.onSelf(CounterType.BLIGHT),
-                new TormentOfHailfireEffect(4, null, new CountersOnSource(CounterType.BLIGHT)).deferringChoices());
+                UnlessPaysEffect.eachOpponentLosesLifeUnlessTheySacrificeOrDiscard(4)
+                        .repeated(new CountersOnSource(CounterType.BLIGHT)));
         addTrigger(Triggers.enters(ObjectRelation.THIS), blightTrigger);
         addTrigger(Triggers.attacks(), blightTrigger);
     }

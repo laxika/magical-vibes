@@ -5,9 +5,7 @@ import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import org.junit.jupiter.api.DisplayName;
@@ -38,7 +36,7 @@ class PerforatingArtistTest extends BaseCardTest {
     @DisplayName("Raid lets the opponent sacrifice a nonland permanent instead")
     void raidLetsOpponentSacrificeNonlandPermanent() {
         harness.addToBattlefield(player1, new PerforatingArtist());
-        Permanent creature = addCreatureReady(player2, new LlanowarElves());
+        addCreatureReady(player2, new LlanowarElves());
         harness.setHand(player2, List.of());
         harness.setLife(player2, 20);
 
@@ -46,10 +44,9 @@ class PerforatingArtistTest extends BaseCardTest {
         advanceToEndStep();
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player2.getId());
-        harness.handleListChoice(player2, ChoiceContext.TormentPenaltyChoice.SACRIFICE);
-        harness.handlePermanentChosen(player2, creature.getId());
+        payUnlessAlternative(player2, "Sacrifice");
 
         harness.assertInGraveyard(player2, "Llanowar Elves");
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
@@ -66,8 +63,7 @@ class PerforatingArtistTest extends BaseCardTest {
         advanceToEndStep();
         harness.passBothPriorities();
 
-        harness.handleListChoice(player2, ChoiceContext.TormentPenaltyChoice.DISCARD);
-        harness.handleCardChosen(player2, 0);
+        payUnlessAlternative(player2, "Discard");
 
         harness.assertInGraveyard(player2, "Llanowar Elves");
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);

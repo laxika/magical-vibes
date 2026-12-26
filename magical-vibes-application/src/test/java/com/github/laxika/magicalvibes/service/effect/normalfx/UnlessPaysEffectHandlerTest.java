@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.RepeatEffect;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -47,6 +49,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
@@ -394,7 +397,7 @@ class UnlessPaysEffectHandlerTest {
     }
 
     @Test
-    @DisplayName("Only a sacrifice, tap, damage or draw ransom can be paid together")
+    @DisplayName("A mana ransom can't be paid together")
     void onlyChoosableRansomsArePaidTogether() {
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> UnlessPaysEffect.youMayPay("{1}",
                 new DrawCardEffect(1)).payingTogether()).isInstanceOf(IllegalArgumentException.class);
@@ -753,7 +756,7 @@ class UnlessPaysEffectHandlerTest {
         assertThat(entry.getResolutionResults().outcome(com.github.laxika.magicalvibes.model.StepKind.CHOOSE)
                 .objectIds()).containsExactly(elves.getId());
         assertThat(entry.unlessAnswer(0).choices()).containsExactly(
-                new com.github.laxika.magicalvibes.model.UnlessAnswer.Choice(player1Id, List.of(), bears.getId()));
+                new com.github.laxika.magicalvibes.model.UnlessAnswer.Choice(player1Id, 0, List.of(), bears.getId()));
         assertThat(handler.paymentMadeTogether(gd, entry, effect, 0)).singleElement()
                 .isInstanceOf(com.github.laxika.magicalvibes.model.effect.DealDamageEffect.class);
         assertThat(entry.getAcceptedPlayerIds()).containsExactly(player1Id);
@@ -1014,7 +1017,7 @@ class UnlessPaysEffectHandlerTest {
         lenient().when(amountEvaluationService.evaluate(eq(gd), eq(new Fixed(3)), any())).thenReturn(3);
         for (CostEffect cost : payable) {
             lenient().when(costPayment.couldPossiblyPay(eq(gd), eq(player1Id),
-                    argThat(asked -> asked != null && asked.getClass() == cost.getClass()), any(), any())).thenReturn(true);
+                    argThat(asked -> asked != null && asked.getClass() == cost.getClass()), any(), any(), any())).thenReturn(true);
         }
         gd.pendingEffectResolutionEntry = entry;
         gd.pendingEffectResolutionIndex = 0;
@@ -1083,5 +1086,68 @@ class UnlessPaysEffectHandlerTest {
                 List.of(unlessOf(entry)), GameText.plain("Discard a card?")), unlessOf(entry));
 
         assertThat(handler.nextStep(gd, entry, unlessOf(entry), 0)).isEqualTo(UnlessPaysEffectHandler.Step.NOT_PAID);
+    }
+
+    @Test
+    @DisplayName("Each payer of a repeated \"each of them … unless they pay\" chooses every time in a row, then only the times somebody didn't pay for have a branch (CR 101.4)")
+    void repeatedEachUnlessAsksEveryTimeFirst() {
+        gd.playerIdToName.put(player1Id, "Player1");
+        gd.playerIdToName.put(player2Id, "Player2");
+        UnlessPaysEffect effect = repeatedTwice();
+        StackEntry entry = repeatedEntry(effect);
+
+        assertThat(handler.nextStep(gd, entry, effect, 0)).isEqualTo(UnlessPaysEffectHandler.Step.ASK);
+        assertThat(entry.unlessAnswer(0).remainingPayers())
+                .containsExactly(player1Id, player1Id, player2Id, player2Id);
+        entry.setUnlessAnswer(entry.unlessAnswer(0).promising(List.of()).promising(List.of())
+                .answered(false).promising(List.of()));
+
+        assertThat(handler.nextStep(gd, entry, effect, 0)).isEqualTo(UnlessPaysEffectHandler.Step.PAID);
+        assertThat(handler.branch(gd, entry, effect, 0, true)).isEqualTo(
+                new RepeatEffect(new RepeatEffect.ForAccepted(List.of(player1Id)), effect.ifPaid()));
+    }
+
+    @Test
+    @DisplayName("Nobody paying a repeated \"unless\" brings its branch once for each time, to every payer")
+    void repeatedEachUnlessUnpaidHappensEveryTime() {
+        UnlessPaysEffect effect = repeatedTwice();
+        StackEntry entry = repeatedEntry(effect);
+
+        RepeatEffect toEveryone = new RepeatEffect(new RepeatEffect.ForAccepted(List.of()), effect.ifPaid());
+        assertThat(handler.branch(gd, entry, effect, 0, false))
+                .isEqualTo(new SequenceEffect(List.of(toEveryone, toEveryone)));
+    }
+
+    /** "For each of two things, each player loses 4 life unless they discard a card." */
+    private UnlessPaysEffect repeatedTwice() {
+        return UnlessPaysEffect.eachUnless(Subjects.eachPlayer(), DISCARD,
+                players -> new com.github.laxika.magicalvibes.model.effect.LoseLifeEffect(4, players))
+                .payingTogether().repeated(new Fixed(2));
+    }
+
+    private StackEntry repeatedEntry(UnlessPaysEffect effect) {
+        handler = new UnlessPaysEffectHandler(subjectResolutionService, amountEvaluationService, gameQueryService,
+                gameLogService, costPayment, interactionHandlerRegistry);
+        Card viper = new Card();
+        viper.setName("Rottenmouth Viper");
+        StackEntry entry = TestStackDoor.triggered(viper, player2Id, viper.getName(), List.of(effect));
+        when(subjectResolutionService.players(gd, entry, effect, Subjects.eachPlayer()))
+                .thenReturn(List.of(player1Id, player2Id));
+        when(amountEvaluationService.evaluate(eq(gd), eq(new Fixed(2)), any())).thenReturn(2);
+        lenient().when(costPayment.couldPossiblyPay(any(), any(), any(), any(), any(), any())).thenReturn(true);
+        return entry;
+    }
+
+    @Test
+    @DisplayName("Only \"each of them … unless they pay\", paid together, can be chosen several times first")
+    void onlyEachUnlessPaidTogetherIsRepeated() {
+        UnlessPaysEffect once = UnlessPaysEffect.unlessPays(Subjects.eachPlayer(), DISCARD,
+                new com.github.laxika.magicalvibes.model.effect.LoseLifeEffect(4));
+
+        assertThatThrownBy(() -> once.repeated(new Fixed(2))).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> UnlessPaysEffect.unlessPays(Subjects.eachPlayer(),
+                com.github.laxika.magicalvibes.model.effect.AnyOfCost.of(DISCARD, PAY_TWO),
+                new com.github.laxika.magicalvibes.model.effect.LoseLifeEffect(4)).payingTogether())
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }

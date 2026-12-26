@@ -472,8 +472,11 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   record (CR 603.4). Payers: `you()`, `controllerOf(target())` (CR 608.2h), `triggeringPlayer()`, `defendingPlayer()`, `activePlayer()`,
   `chosenPlayer()`, `targetPlayerDeclaredElsewhere()`, and any several-player subject. `.payingTogether()` (run U3c): each answer only
   chooses (`ResolutionCostPaymentService.choose`, a pick made unasked when only that many could be chosen, `completePick`), the choices on
-  `UnlessAnswer.choices`, and after the last answer `paymentMadeTogether` / `payTogether` splices one departure, tap, damage or draw step
-  before the branch (CR 101.4, 608.2e); for sacrifice, tap, damage and draw ransoms. `unlessPays(payer, CostEffect, effect)`; a life
+  `UnlessAnswer.choices`, and after the last answer `paymentMadeTogether` / `payTogether` splices one departure, discard, tap, damage or draw step
+  before the branch (CR 101.4, 608.2e); for sacrifice, discard, tap, damage and draw ransoms and an `AnyOfCost` of sacrifices and
+  discards (`UnlessAnswer.Choice.alternative` is the way chosen; the sacrifices are made before the discards). What an earlier choice
+  promises is never offered again. `.repeated(times)` on an `eachUnless` asks each payer that many times in a row first; the branch is
+  then one `RepeatEffect.ForAccepted` step for each time somebody didn't pay for (`UnlessPaysEffectHandler.branch`). `unlessPays(payer, CostEffect, effect)`; a life
   ransom is read for each payer (`alternatives(…, payerId)`). How it runs: the payers are `players(payer)`
   (APNAP, CR 101.4), named once; a player who left the game or has no way at all to pay is dropped, every other one asked, even after
   another paid. The state is the entry's `UnlessAnswer(effectIndex, remainingPayers, anyPaid, alternatives, payingPlayerId, partsToPay)`

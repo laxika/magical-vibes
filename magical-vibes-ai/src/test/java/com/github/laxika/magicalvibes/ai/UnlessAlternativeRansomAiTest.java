@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.ai.interaction.AiInteractionStrategies;
 import com.github.laxika.magicalvibes.ai.interaction.AiInteractionContext;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.DelayedPermanentMoves;
+import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.cards.w.WintersChill;
 import com.github.laxika.magicalvibes.cards.w.WhirlwindDenial;
@@ -13,6 +14,11 @@ import com.github.laxika.magicalvibes.cards.f.ForbiddenRitual;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.cards.t.TormentOfScarabs;
+import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.cards.s.Swamp;
+import com.github.laxika.magicalvibes.cards.r.RottenmouthViper;
+import com.github.laxika.magicalvibes.cards.t.TormentOfHailfire;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -20,9 +26,11 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
@@ -135,6 +143,113 @@ class UnlessAlternativeRansomAiTest extends HardAiDecisionEngineTestSupport {
                 player2.getId(), harness.getGameQueryService(), gameActions));
 
         verify(gameActions).answerInteraction(new InteractionAnswer.MayAbilityChosen(false));
+    }
+
+    @Test
+    @DisplayName("Torment of Hailfire with X = 10: the hard AI answers at most two questions for each time, and the spell ends")
+    void hardAiGetsThroughARepeatedPenalty() {
+        HardAiDecisionEngine ai = createHardAi(player2);
+        tenTimesTorment(40);
+
+        assertThat(answersUntilDone(ai)).isBetween(1, 20);
+
+        harness.assertInGraveyard(player1, "Torment of Hailfire");
+        // What a payment saves is 3 life; a card costs the AI less than that and its Angel more.
+        assertThat(gd.playerHands.get(player2.getId())).isEmpty();
+        harness.assertOnBattlefield(player2, "Serra Angel");
+        harness.assertLife(player2, 16);
+    }
+
+    @Test
+    @DisplayName("Torment of Hailfire with X = 10: the easy AI loses life it can spare, then its cards, then its permanents")
+    void easyAiGetsThroughARepeatedPenalty() {
+        EasyAiDecisionEngine ai = createEasyAi(player2);
+        tenTimesTorment(12);
+
+        assertThat(answersUntilDone(ai)).isBetween(1, 20);
+
+        harness.assertInGraveyard(player1, "Torment of Hailfire");
+        assertThat(gd.playerHands.get(player2.getId())).isEmpty();
+        assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Rottenmouth Viper with five counters: the hard AI answers at most two questions for each, then all of it happens")
+    void hardAiGetsThroughEveryCounter() {
+        HardAiDecisionEngine ai = createHardAi(player2);
+        Permanent viper = harness.addToBattlefieldAndReturn(player1, new RottenmouthViper());
+        viper.setCounterCount(CounterType.BLIGHT, 4);
+        viper.setSummoningSick(false);
+        harness.addToBattlefield(player2, new SerraAngel());
+        harness.setHand(player2, List.of(new GrizzlyBears(), new GrizzlyBears()));
+        harness.setLife(player2, 40);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.beginAttackerDeclarationInput();
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            harness.getGameService().declareAttackers(gd, harness.senderFor(player1), List.of(0));
+            harness.passBothPriorities();
+            gd.status = GameStatus.RUNNING;
+
+            assertThat(answersUntilDone(ai)).isBetween(1, 10);
+        });
+
+        harness.assertOnBattlefield(player2, "Serra Angel");
+        assertThat(gd.playerHands.get(player2.getId())).isEmpty();
+        harness.assertLife(player2, 28);
+    }
+
+    @Test
+    @DisplayName("The hard AI looks ahead through its own Torment of Hailfire and finishes its decision")
+    void hardAiSimulatesItsOwnRepeatedPenalty() {
+        HardAiDecisionEngine ai = createHardAi(player1, 15);
+        pinLibrariesAndHands();
+        for (int i = 0; i < 12; i++) {
+            harness.addToBattlefield(player1, new Swamp());
+        }
+        harness.addToBattlefield(player2, new SerraAngel());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.setHand(player2, List.of(new GrizzlyBears(), new GrizzlyBears()));
+        harness.setHand(player1, List.of(new TormentOfHailfire()));
+        giveAiPriority(player1);
+
+        assertTimeoutPreemptively(Duration.ofMinutes(3), () -> ai.handleEvent(AiDecisionKind.GAME_STATE));
+
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+    }
+
+    private void tenTimesTorment(int life) {
+        harness.addToBattlefield(player2, new SerraAngel());
+        harness.setHand(player2, List.of(new GrizzlyBears(), new GrizzlyBears()));
+        harness.setLife(player2, life);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player1, List.of(new TormentOfHailfire()));
+        harness.addMana(player1, ManaColor.BLACK, 12);
+        harness.castSorcery(player1, 0, 10);
+        harness.passBothPriorities();
+        gd.status = GameStatus.RUNNING;
+    }
+
+    private EasyAiDecisionEngine createEasyAi(Player aiPlayer) {
+        harness.getSessionManager().registerPlayer(new FakeConnection("ai-easy-test"), aiPlayer.getId(),
+                aiPlayer.getUsername());
+        return new EasyAiDecisionEngine(gd.id, aiPlayer, harness.getGameRegistry(), harness.getGameService(),
+                harness.getGameQueryService(), harness.getBlockLegalityService(), harness.getCombatAttackService(),
+                harness.getGameActionAvailabilityService(), harness.getCastingCostService(),
+                harness.getCastingPermissionService(), harness.getTargetValidationService(),
+                harness.getTargetLegalityService());
+    }
+
+    /** How many answers {@code ai} gives until nothing is asked, at most 100. */
+    private int answersUntilDone(AiDecisionEngine ai) {
+        int answers = 0;
+        while (gd.interaction.activeInteraction() != null && answers < 100) {
+            ai.handleEvent(AiDecisionKind.INTERACTION);
+            answers++;
+        }
+        return answers;
     }
 
     private void answerEverything(HardAiDecisionEngine ai) {

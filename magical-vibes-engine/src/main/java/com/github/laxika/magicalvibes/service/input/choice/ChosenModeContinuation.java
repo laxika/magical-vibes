@@ -13,9 +13,8 @@ import org.springframework.stereotype.Component;
 import java.util.Set;
 
 /**
- * A player picks one of a paused resolution's labelled options: a "sacrifice, discard or lose life" penalty
- * (Torment of Hailfire, each-player sacrifice-or-discard effects), a villainous choice, or whether to pay to repeat
- * Forgotten Lore. The pick is recorded on the resolution's
+ * A player picks one of a paused resolution's labelled options: an each-player "sacrifice or discard" choice, a
+ * villainous choice, or whether to pay to repeat Forgotten Lore. The pick is recorded on the resolution's
  * {@link ChosenModeHolder} and logged, and the resumed resolution carries it out.
  */
 @Slf4j
@@ -27,8 +26,7 @@ public class ChosenModeContinuation implements ListChoiceContinuation<ChoiceCont
 
     @Override
     public Set<Class<? extends ChoiceContext>> contextTypes() {
-        return Set.of(ChoiceContext.TormentPenaltyChoice.class,
-                ChoiceContext.EachPlayerSacrificeOrDiscardChoice.class, ChoiceContext.VillainousChoice.class,
+        return Set.of(ChoiceContext.EachPlayerSacrificeOrDiscardChoice.class, ChoiceContext.VillainousChoice.class,
                 ChoiceContext.ForgottenLorePaymentChoice.class);
     }
 
@@ -46,8 +44,6 @@ public class ChosenModeContinuation implements ListChoiceContinuation<ChoiceCont
 
     private static PausedResolution pausedResolution(GameData gameData, ChoiceContext context) {
         return switch (context) {
-            case ChoiceContext.TormentPenaltyChoice choice ->
-                    new PausedResolution(gameData.torment, choice.sourceCardName());
             case ChoiceContext.EachPlayerSacrificeOrDiscardChoice choice ->
                     new PausedResolution(gameData.eumidianWastewaker, choice.sourceCardName());
             case ChoiceContext.VillainousChoice choice ->

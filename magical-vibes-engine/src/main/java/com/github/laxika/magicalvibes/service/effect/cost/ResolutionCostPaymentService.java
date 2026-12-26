@@ -3,8 +3,11 @@ package com.github.laxika.magicalvibes.service.effect.cost;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.DiscardFollowUp;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
+import com.github.laxika.magicalvibes.model.MovedCard;
+import com.github.laxika.magicalvibes.model.effect.DiscardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardsCost;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfLibraryCost;
@@ -74,7 +77,6 @@ import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
 import com.github.laxika.magicalvibes.service.cost.PayLifeCostHandler;
 import com.github.laxika.magicalvibes.service.cost.CostObjects;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
-import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardHandCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardRandomCardCost;
 import com.github.laxika.magicalvibes.model.effect.GetPoisonCountersCost;
@@ -127,10 +129,12 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
+import java.util.stream.Collectors;
 
 /**
  * Pays a cost a resolving spell or ability asks a player for: "[do something]" in an "if you do / unless" construction
@@ -224,7 +228,7 @@ import org.springframework.stereotype.Component;
  * sacrifice (The Master, Multiplied).
  *
  * <p>A ransom paid together after everyone answered ({@code UnlessPaysEffect.payingTogether()}, CR 101.4) is chosen
- * first ({@link #choose}: the permanents picked, {@link #completePick}) and paid once the last player answered
+ * first ({@link #choose}: the permanents or cards picked, {@link #completePick}) and paid once the last player answered
  * ({@link #payTogether}: one sacrifice, tap, damage, draw or discard step for every choice).
  * A payment with a choice ({@link Outcome#ASKING}) is finished by that prompt's completion, which ends through its own
  * epilogue and resumes the asking resolution ({@link #completePermanentChoice}, {@link #completeMultiPermanentChoice},
@@ -276,7 +280,7 @@ public class ResolutionCostPaymentService {
 
     /**
      * How a {@link #choose} call ended: {@link Outcome#PAID} when the choice is made ({@code objectIds} the permanents
-     * chosen, none for a payment with nothing to pick), {@link Outcome#ASKING} while a pick finishes it
+     * or cards chosen, none for a payment with nothing to pick), {@link Outcome#ASKING} while a pick finishes it
      * ({@link #completePick}), {@link Outcome#NOT_PAID} when the payer couldn't pay (CR 118.3).
      */
     public record Choice(Outcome outcome, List<UUID> objectIds) {
@@ -613,9 +617,8 @@ public class ResolutionCostPaymentService {
                 }
                 gameData.discardCausedByOpponent = causedByOpponent(payerId, payment);
                 gameData.discardPaidAsCost = true;
-                playerInputService.beginDiscardChoice(gameData, payerId, indices,
-                        discard.count() == 1 ? "Choose a card to discard." : "Choose " + discard.count()
-                                + " cards to discard.", discard.count());
+                playerInputService.beginDiscardChoice(gameData, payerId, indices, discardPrompt(discard.count()),
+                        discard.count());
                 yield Outcome.ASKING;
             }
             case DiscardRandomCardCost discard -> {
@@ -987,36 +990,112 @@ public class ResolutionCostPaymentService {
 
     /**
      * {@code payer}'s choice to pay {@code cost}, paid later with the other players' ({@link #payTogether}): nothing
-     * changes now. The permanents of a sacrifice or tap are picked now, unasked when only that many could be chosen
-     * (CR 608.2d); a pick asked ({@link PermanentChoiceContext.AnyPlayerPaymentPick},
-     * {@link MultiPermanentChoiceContext.AnyPlayerPaymentPick}) is kept on the resolving entry by {@link #completePick}.
-     * Damage and a draw have nothing to choose; a discard's cards, hidden in a hand (CR 101.4a), are picked as it is
-     * paid together, every payer in APNAP order, which tells the later payers only what the answers already did
-     * (CR 101.4b).
+     * changes now. The permanents of a sacrifice or tap and the cards of a discard are picked now, none of them one the
+     * {@code earlier} choices already promise, unasked when only that many could be chosen (CR 608.2d); a pick asked
+     * ({@link PermanentChoiceContext.AnyPlayerPaymentPick}, {@link MultiPermanentChoiceContext.AnyPlayerPaymentPick},
+     * {@link DiscardFollowUp#ransomPick}) is kept on the resolving entry by {@link #completePick}. The other players
+     * see that a card is picked, not which one (CR 101.4a). Damage and a draw have nothing to choose.
      */
-    public Choice choose(GameData gameData, Player payer, CostEffect cost, Payment payment) {
+    public Choice choose(GameData gameData, Player payer, CostEffect cost, Payment payment,
+                         List<UnlessAnswer.Choice> earlier) {
         UUID payerId = payer.getId();
-        StackEntry entry = payment.entry();
         return switch (cost) {
             case SacrificePermanentCost sacrifice -> pick(gameData, payerId,
-                    sacrificeCandidates(gameData, payer, sacrifice, payment),
-                    sacrifice.count(), sacrificePrompt(sacrifice));
+                    unpromised(gameData, payer, cost, payment, earlier), sacrifice.count(), sacrificePrompt(sacrifice));
             case TapMultiplePermanentsCost tap -> {
-                CostContext context = tapContext(gameData, payer, payment.sourceCard(), entry);
-                int count = tapHandler().count(context, tap, tapX(entry));
-                List<UUID> candidates = tapHandler().candidates(context, tap, tapX(entry)).permanentIds();
+                int count = pickCount(gameData, payer, cost, payment);
                 String kind = tap.description() != null ? tap.description() : count == 1 ? "permanent" : "permanents";
-                yield pick(gameData, payerId, candidates, count,
+                yield pick(gameData, payerId, unpromised(gameData, payer, cost, payment, earlier), count,
                         "Choose " + (count == 1 ? tap.excludeSource() ? "another " + kind : withArticle(kind)
                                 : count + " " + kind) + " to tap.");
             }
+            case DiscardCardTypeCost discard -> pickCards(gameData, payerId,
+                    unpromised(gameData, payer, cost, payment, earlier), discard.count());
             case DamageFromSourceCost ignored -> Choice.chosen(List.of());
             case SourceControllerDrawsCost ignored -> Choice.chosen(List.of());
-            // The cards are picked after the last answer, hidden (CR 101.4a): the choice now is to discard.
-            case DiscardCardTypeCost discard -> discardableIndices(gameData, payerId, discard, payment.sourceCard())
-                    .size() >= discard.count() ? Choice.chosen(List.of()) : new Choice(Outcome.NOT_PAID, List.of());
             default -> throw new IllegalArgumentException("No payment chosen now and paid later for " + cost);
         };
+    }
+
+    /**
+     * {@link #couldPossiblyPay(GameData, UUID, CostEffect, Card, StackEntry)} for a ransom paid together, besides what
+     * the {@code earlier} choices already promise: a permanent or card promised once can't be promised again, and a
+     * draw is judged after the draws they commit the source's controller to (CR 608.2d, 121.3: "you can't draw more
+     * than one card each turn" lets only one opponent have you draw).
+     */
+    public boolean couldPossiblyPay(GameData gameData, UUID payerId, CostEffect cost, Card sourceCard,
+                                    StackEntry entry, List<UnlessAnswer.Choice> earlier) {
+        if (!couldPossiblyPay(gameData, payerId, cost, sourceCard, entry)) {
+            return false;
+        }
+        if (earlier.isEmpty()) {
+            return true;
+        }
+        if (cost instanceof SourceControllerDrawsCost draw) {
+            return canSourceControllerDraw(gameData, entry, draw, draw.count() * UnlessAnswer.paymentCount(earlier));
+        }
+        if (cost instanceof SacrificePermanentCost || cost instanceof TapMultiplePermanentsCost
+                || cost instanceof DiscardCardTypeCost) {
+            Player payer = new Player(payerId, gameData.playerIdToName.get(payerId));
+            Payment payment = new Payment(sourceCard, entry.getControllerId(), null, entry);
+            return unpromised(gameData, payer, cost, payment, earlier).size()
+                    >= pickCount(gameData, payer, cost, payment);
+        }
+        return true;
+    }
+
+    /** How many permanents or cards {@code cost} takes. */
+    private int pickCount(GameData gameData, Player payer, CostEffect cost, Payment payment) {
+        return switch (cost) {
+            case SacrificePermanentCost sacrifice -> sacrifice.count();
+            case DiscardCardTypeCost discard -> discard.count();
+            case TapMultiplePermanentsCost tap -> tapHandler().count(
+                    tapContext(gameData, payer, payment.sourceCard(), payment.entry()), tap, tapX(payment.entry()));
+            default -> throw new IllegalArgumentException("Nothing is picked to pay " + cost);
+        };
+    }
+
+    /** The permanents or hand cards {@code payer} could pay {@code cost} with that no {@code earlier} choice promises. */
+    private List<UUID> unpromised(GameData gameData, Player payer, CostEffect cost, Payment payment,
+                                  List<UnlessAnswer.Choice> earlier) {
+        List<UUID> candidates = switch (cost) {
+            case SacrificePermanentCost sacrifice -> sacrificeCandidates(gameData, payer, sacrifice, payment);
+            case TapMultiplePermanentsCost tap -> tapHandler().candidates(
+                    tapContext(gameData, payer, payment.sourceCard(), payment.entry()), tap, tapX(payment.entry()))
+                    .permanentIds();
+            case DiscardCardTypeCost discard -> {
+                List<Card> hand = gameData.playerHands.getOrDefault(payer.getId(), List.of());
+                yield discardableIndices(gameData, payer.getId(), discard, payment.sourceCard()).stream()
+                        .map(index -> hand.get(index).getId()).toList();
+            }
+            default -> throw new IllegalArgumentException("Nothing is picked to pay " + cost);
+        };
+        Set<UUID> promised = UnlessAnswer.promised(earlier);
+        return candidates.stream().filter(id -> !promised.contains(id)).toList();
+    }
+
+    /** {@link #pick} for the cards of a hand: the discard prompt, which only names them. */
+    private Choice pickCards(GameData gameData, UUID payerId, List<UUID> candidates, int count) {
+        if (candidates.size() < count) {
+            return new Choice(Outcome.NOT_PAID, List.of());
+        }
+        if (candidates.size() == count) {
+            return Choice.chosen(candidates);
+        }
+        List<Card> hand = gameData.playerHands.get(payerId);
+        List<Integer> indices = new ArrayList<>();
+        for (int i = 0; i < hand.size(); i++) {
+            if (candidates.contains(hand.get(i).getId())) {
+                indices.add(i);
+            }
+        }
+        playerInputService.beginDiscardChoice(gameData, payerId, indices, discardPrompt(count), count,
+                DiscardFollowUp.ransomPick(List.of()));
+        return new Choice(Outcome.ASKING, List.of());
+    }
+
+    private static String discardPrompt(int count) {
+        return count == 1 ? "Choose a card to discard." : "Choose " + count + " cards to discard.";
     }
 
     private Choice pick(GameData gameData, UUID payerId, List<UUID> candidates, int count, String prompt) {
@@ -1037,34 +1116,34 @@ public class ResolutionCostPaymentService {
     }
 
     /**
-     * Completes an {@code AnyPlayerPaymentPick}: {@code payerId}'s picked permanents are kept with their choice on the
-     * waiting entry's {@link UnlessAnswer}, to be paid with the others once everyone answered. The caller ends through
-     * the epilogue, which resumes the asking resolution.
+     * Completes a pick {@link #choose} asked: the permanents or cards {@code payerId} picked are kept with their choice
+     * on the waiting entry's {@link UnlessAnswer}, to be paid with the others once everyone answered. The caller ends
+     * through the epilogue, which resumes the asking resolution.
      */
-    public void completePick(GameData gameData, UUID payerId, List<UUID> permanentIds) {
+    public void completePick(GameData gameData, UUID payerId, List<UUID> objectIds) {
         StackEntry entry = gameData.pendingEffectResolutionEntry;
         if (entry == null) {
             return;
         }
         UnlessAnswer state = entry.unlessAnswer(gameData.pendingEffectResolutionIndex);
-        if (state != null) {
-            entry.setUnlessAnswer(state.withChoice(payerId, permanentIds));
+        if (state != null && payerId.equals(state.currentPayer())) {
+            entry.setUnlessAnswer(state.promising(objectIds));
         }
     }
 
     /**
-     * The steps paying {@code cost} for every one of {@code choices} together, after the last answer (CR 101.4,
-     * 608.2e): the chosen permanents sacrificed as one departure (death replacements asked first, CR 616.1; they die
-     * together, CR 603.10a) or tapped as one tap step; the source dealing the damage to every payer at once, dealt by
-     * the object as it is or last was (CR 608.2h) and paid even if prevented (CR 118.12); the source's controller
-     * drawing once for the round, however many chose it (Development's rulings), or once for each object of a "for each
-     * [object] … unless" paid for (Decoy Gambit's ruling: the draws, then the branch); every payer who chose a discard picking
-     * the cards in APNAP order and all of them discarded at once (the discard action, CR 101.4; Professor Onyx's
-     * ruling). A chosen permanent that is gone or no
-     * longer its chooser's, or a payer who left the game, is skipped: nothing else is done instead (CR 609.3), and the
-     * branch still follows the choice (CR 118.12).
+     * The steps paying every one of {@code choices} together, after the last answer (CR 101.4, 608.2e), each choice
+     * naming one of the ransom's {@code alternatives}: the chosen permanents sacrificed as one departure (death
+     * replacements asked first, CR 616.1; they die together, CR 603.10a) or tapped as one tap step; the chosen cards of
+     * every hand discarded at once, as costs (CR 118.12a), after the sacrifices, so a permanent leaving with them
+     * doesn't see the discard; the source dealing the damage to every payer at once, dealt by the object as it is or
+     * last was (CR 608.2h) and paid even if prevented (CR 118.12); the source's controller drawing once for the round,
+     * however many chose it (Development's rulings), or once for each object of a "for each [object] … unless" paid for
+     * (Decoy Gambit's ruling: the draws, then the branch). A chosen permanent that is gone or no longer its chooser's,
+     * or a payer who left the game, is skipped: nothing else is done instead (CR 609.3), and the branch still follows
+     * the choice (CR 118.12).
      */
-    public List<CardEffect> payTogether(GameData gameData, StackEntry entry, CostEffect cost,
+    public List<CardEffect> payTogether(GameData gameData, StackEntry entry, List<CostEffect> alternatives,
                                         List<UnlessAnswer.Choice> choices) {
         List<UnlessAnswer.Choice> live = choices.stream()
                 .filter(choice -> gameData.playerIds.contains(choice.payerId()))
@@ -1073,20 +1152,11 @@ public class ResolutionCostPaymentService {
         if (payers.isEmpty()) {
             return List.of();
         }
-        List<UUID> chosen = new ArrayList<>();
-        for (UnlessAnswer.Choice choice : live) {
-            for (UUID id : choice.objectIds()) {
-                Permanent permanent = gameQueryService.findPermanentById(gameData, id);
-                if (permanent != null
-                        && choice.payerId().equals(gameQueryService.findPermanentController(gameData, id))) {
-                    chosen.add(id);
-                }
-            }
-        }
-        return switch (cost) {
-            case SacrificePermanentCost ignored -> sacrificeTogether(entry, payers, chosen);
+        return switch (alternatives.get(live.getFirst().alternative())) {
+            case SacrificePermanentCost ignored -> sacrificeAndDiscard(gameData, entry, alternatives, live, payers);
+            case DiscardCardTypeCost ignored -> sacrificeAndDiscard(gameData, entry, alternatives, live, payers);
             case TapMultiplePermanentsCost ignored -> {
-                entry.recordStep(StepKind.CHOOSE, StepOutcome.ofObjects(chosen, payers));
+                entry.recordStep(StepKind.CHOOSE, StepOutcome.ofObjects(chosenPermanents(gameData, live), payers));
                 yield List.of(new TapPermanentsEffect(Subjects.thisWay(StepKind.CHOOSE)));
             }
             case DamageFromSourceCost damage -> {
@@ -1095,21 +1165,40 @@ public class ResolutionCostPaymentService {
             }
             case SourceControllerDrawsCost draw -> List.of(new DrawCardEffect(
                     draw.count() * UnlessAnswer.paymentCount(live), Subjects.you()));
-            case DiscardCardTypeCost discard -> {
-                entry.setAcceptedPlayerIds(payers);
-                gameData.discardPaidAsCost = true;
-                yield List.of(discard.predicate() == null
-                        ? new DiscardEffect(discard.count(), Subjects.acceptedPlayers(), false)
-                        : DiscardEffect.matching(discard.count(), Subjects.acceptedPlayers(), discard.predicate()));
-            }
-            default -> throw new IllegalArgumentException("No payment made together for " + cost);
+            case CostEffect cost -> throw new IllegalArgumentException("No payment made together for " + cost);
         };
     }
 
-    private static List<CardEffect> sacrificeTogether(StackEntry entry, List<UUID> payers, List<UUID> chosen) {
+    private List<CardEffect> sacrificeAndDiscard(GameData gameData, StackEntry entry, List<CostEffect> alternatives,
+                                                 List<UnlessAnswer.Choice> choices, List<UUID> payers) {
+        Map<Boolean, List<UnlessAnswer.Choice>> byDiscard = choices.stream().collect(Collectors.partitioningBy(
+                choice -> alternatives.get(choice.alternative()) instanceof DiscardCardTypeCost));
         entry.setAcceptedPlayerIds(payers);
-        return chosen.isEmpty() ? List.of()
-                : List.of(new DepartPermanentsEffect(StepDepartureSupport.sacrifices(chosen)));
+        List<CardEffect> steps = new ArrayList<>();
+        List<UUID> sacrificed = chosenPermanents(gameData, byDiscard.get(false));
+        if (!sacrificed.isEmpty()) {
+            steps.add(new DepartPermanentsEffect(StepDepartureSupport.sacrifices(sacrificed)));
+        }
+        List<MovedCard> discarded = byDiscard.get(true).stream()
+                .flatMap(choice -> choice.objectIds().stream()
+                        .map(cardId -> new MovedCard(cardId, cardId, Zone.HAND, choice.payerId())))
+                .toList();
+        if (!discarded.isEmpty()) {
+            entry.recordStep(StepKind.CHOOSE_APART, StepOutcome.ofObjects(
+                    discarded.stream().map(MovedCard::cardId).toList(),
+                    discarded.stream().map(MovedCard::ownerId).distinct().toList(), discarded));
+            steps.add(new DiscardCardsEffect(Subjects.cardsThisWay(StepKind.CHOOSE_APART), true));
+        }
+        return steps;
+    }
+
+    /** The permanents of {@code choices} still controlled by the player who chose them. */
+    private List<UUID> chosenPermanents(GameData gameData, List<UnlessAnswer.Choice> choices) {
+        return choices.stream()
+                .flatMap(choice -> choice.objectIds().stream()
+                        .filter(id -> gameQueryService.findPermanentById(gameData, id) != null
+                                && choice.payerId().equals(gameQueryService.findPermanentController(gameData, id))))
+                .toList();
     }
 
     /**

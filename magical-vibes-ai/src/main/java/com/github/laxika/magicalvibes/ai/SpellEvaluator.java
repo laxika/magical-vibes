@@ -513,7 +513,8 @@ public class SpellEvaluator {
      */
     public double unlessPaymentValue(GameData gameData, PendingMayAbility pending, UnlessPaysEffect unless,
                                      UUID payerId) {
-        if (unless.forEach() != null) {
+        // "Each of them … unless they pay" does nothing to a payer who pays; the paid branch is about the others.
+        if (unless.forEach() != null || unless.perPayer()) {
             return -unlessBranchValue(gameData, pending, unless, unless.ifNotPaid(), payerId);
         }
         return unlessBranchValue(gameData, pending, unless, unless.ifPaid(), payerId)

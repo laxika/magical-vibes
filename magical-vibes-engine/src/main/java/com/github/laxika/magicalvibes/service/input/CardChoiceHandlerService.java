@@ -101,6 +101,10 @@ public class CardChoiceHandlerService {
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.spell.SpellCastingService spellCastingService;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService resolutionCostPaymentService;
     private final DurationClock durationClock;
 
     private final DrawService drawService;
@@ -617,6 +621,10 @@ public class CardChoiceHandlerService {
                     discardChoice.followUp().castCostKey(), null, cardIndex);
             return;
         }
+        if (discardChoice.followUp().ransomPicks() != null) {
+            nameRansomCard(gameData, player.getId(), cardIndex, discardChoice);
+            return;
+        }
 
         UUID playerId = player.getId();
         List<Card> hand = gameData.playerHands.get(playerId);
@@ -681,6 +689,25 @@ public class CardChoiceHandlerService {
             }
         }
         finishDiscardChoice(gameData, playerId, followUp, card);
+    }
+
+    /**
+     * The card at {@code cardIndex} is one {@code playerId} pays an "unless" ransom with, together with the other
+     * players' payments: it stays in hand until every player answered, so the next pick only leaves it out.
+     */
+    private void nameRansomCard(GameData gameData, UUID playerId, int cardIndex,
+                                PendingInteraction.DiscardChoice choice) {
+        gameData.interaction.clearAwaitingInput();
+        List<UUID> picked = new ArrayList<>(choice.followUp().ransomPicks());
+        picked.add(gameData.playerHands.get(playerId).get(cardIndex).getId());
+        if (choice.remainingCount() > 1) {
+            playerInputService.beginDiscardChoice(gameData, playerId,
+                    choice.validIndices().stream().filter(index -> index != cardIndex).toList(), choice.prompt(),
+                    choice.remainingCount() - 1, DiscardFollowUp.ransomPick(picked));
+            return;
+        }
+        resolutionCostPaymentService.completePick(gameData, playerId, picked);
+        inputCompletionService.finish(gameData);
     }
 
     /**

@@ -6,8 +6,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.TormentOfHailfireEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
@@ -17,10 +17,10 @@ public class NicolBolasTheDeceiver extends Card {
 
     public NicolBolasTheDeceiver() {
         // +3: Each opponent loses 3 life unless that player sacrifices a nonland permanent of their
-        // choice or discards a card. One fixed pass of Torment of Hailfire's per-opponent punisher.
+        // choice or discards a card.
         addActivatedAbility(new ActivatedAbility(
                 +3,
-                List.of(TormentOfHailfireEffect.once(3)),
+                List.of(UnlessPaysEffect.eachOpponentLosesLifeUnlessTheySacrificeOrDiscard(3)),
                 "+3: Each opponent loses 3 life unless that player sacrifices a nonland permanent "
                         + "of their choice or discards a card."
         ));

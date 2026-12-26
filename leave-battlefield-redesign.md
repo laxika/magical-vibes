@@ -1287,7 +1287,7 @@ Steps add notes here for later steps, under their number.
     `ForbiddenRitualState.repeatAccepted` (copied in `simulationFrameCopy`) and points `pendingEffectResolutionIndex`
     back at the effect; the parked resolution resumes there and the handler starts the cycle as the resolution step,
     so the lone sacrifice is a `departOrResolveAgain` step departure like the first cycle's and a chosen one goes
-    through the `TormentSacrifice` replay window. The public `beginControllerSacrifice` overload and its
+    through the replay window of a permanent choice. The public `beginControllerSacrifice` overload and its
     `sacrificeAndLog` branch are gone. With no parked resolution the accept just ends the process.
   - Worms of the Earth: the two lands are one `sacrificeTogether` batch instead of an ask-ahead followed by two
     `sacrificeAndLog` calls, so inside the may answer's / multi-choice completion's replay window every question

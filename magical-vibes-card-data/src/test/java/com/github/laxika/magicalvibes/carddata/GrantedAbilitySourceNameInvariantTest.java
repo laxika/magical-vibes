@@ -23,7 +23,6 @@ import com.github.laxika.magicalvibes.model.effect.RemoveUpToCountersFromAllPerm
 import com.github.laxika.magicalvibes.model.effect.TargetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosenPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPlayerChoosesOneEffect;
 import com.github.laxika.magicalvibes.model.effect.TimeTravelEffect;
-import com.github.laxika.magicalvibes.model.effect.TormentOfHailfireEffect;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -66,8 +65,7 @@ class GrantedAbilitySourceNameInvariantTest {
             RemoveUpToCountersFromAllPermanentsEffect.class,
             TargetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosenPermanentEffect.class,
             TargetPlayerChoosesOneEffect.class,
-            TimeTravelEffect.class,
-            TormentOfHailfireEffect.class);
+            TimeTravelEffect.class);
 
     @Test
     @DisplayName("No card gives another object an ability whose prompt names its source as plain text")

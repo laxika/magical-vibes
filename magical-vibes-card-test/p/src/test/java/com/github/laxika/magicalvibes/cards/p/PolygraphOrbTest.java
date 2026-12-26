@@ -3,8 +3,8 @@ package com.github.laxika.magicalvibes.cards.p;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
+import com.github.laxika.magicalvibes.cards.l.LibraryOfLeng;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -17,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({PolygraphOrb.class, Forest.class, GrizzlyBears.class, LeoninScimitar.class})
+@CardUsed({LibraryOfLeng.class, PolygraphOrb.class, Forest.class, GrizzlyBears.class, LeoninScimitar.class})
 class PolygraphOrbTest extends BaseCardTest {
 
     @Test
@@ -89,8 +89,7 @@ class PolygraphOrbTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(evidenceOne.getId(), evidenceTwo.getId()));
         harness.passBothPriorities();
 
-        harness.handleListChoice(player2, ChoiceContext.TormentPenaltyChoice.SACRIFICE);
-        harness.handlePermanentChosen(player2, harness.getPermanentId(player2, "Grizzly Bears"));
+        payUnlessAlternative(player2, "Sacrifice");
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(20);
         harness.assertOnBattlefield(player2, "Forest");
@@ -148,8 +147,7 @@ class PolygraphOrbTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(evidence.getId()));
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(evidence);
         harness.passBothPriorities();
-        harness.handleListChoice(player2, ChoiceContext.TormentPenaltyChoice.DISCARD);
-        harness.handleCardChosen(player2, 0);
+        payUnlessAlternative(player2, "Discard");
 
         harness.assertLife(player2, 20);
         harness.assertLife(player1, 20);
@@ -202,5 +200,29 @@ class PolygraphOrbTest extends BaseCardTest {
 
         harness.assertLife(player2, 17);
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrder(first, second);
+    }
+
+    @Test
+    @DisplayName("Library of Leng doesn't replace the discard, which is a cost (CR 118.12a)")
+    void discardIsACost() {
+        Card evidence = new PolygraphOrb();
+        harness.setGraveyard(player1, List.of(evidence));
+        harness.addToBattlefield(player1, new PolygraphOrb());
+        harness.addToBattlefield(player2, new LibraryOfLeng());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.setHand(player2, List.of(new Forest(), new GrizzlyBears()));
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleMultipleCardsChosen(player1, List.of(evidence.getId()));
+        harness.passBothPriorities();
+        assertThat(harness.optionLabels(player2))
+                .containsExactly("Discard a card", "Sacrifice a creature", "Lose 3 life");
+        harness.handleListChoice(player2, "Discard a card");
+        harness.handleCardChosen(player2, 0);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        harness.assertInGraveyard(player2, "Forest");
+        harness.assertLife(player2, 20);
     }
 }

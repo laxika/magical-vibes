@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardsCost;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.RepeatEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfLibraryCost;
@@ -24,6 +25,7 @@ import com.github.laxika.magicalvibes.model.effect.PutCounterOnSourceCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromControlledPermanentCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardToHandCost;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.ManaCost;
@@ -81,8 +83,10 @@ import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -115,10 +119,10 @@ import org.springframework.stereotype.Component;
  * player, payer by payer.
  *
  * <p>Paid together ({@link UnlessPaysEffect#paidTogether()}): an accepting player's choice is made now
- * ({@link ResolutionCostPaymentService#choose}: the permanents picked, unasked when only that many could be), kept on
- * the {@link UnlessAnswer} with nothing changed while the others decide, and after the last answer every chosen payment
- * is made together, one event, before the branch ({@link #paymentMadeTogether}, CR 101.4, 608.2e). No player receives
- * priority while the players answer and a triggered ability waits to be put on the stack until one would (CR 603.3),
+ * ({@link ResolutionCostPaymentService#choose}: the permanents or cards picked, unasked when only that many could be,
+ * never offered what an earlier choice promised), kept on the {@link UnlessAnswer} with nothing changed while the
+ * others decide, and after the last answer every chosen payment is made together, before the branch
+ * ({@link #paymentMadeTogether}, CR 101.4, 608.2e). No player receives priority while the players answer and a triggered ability waits to be put on the stack until one would (CR 603.3),
  * so paying as each player accepts and countering after the last answer, as the plain loop does, can't be told apart
  * from countering at the first payment ("as soon as any player performs the action", the PLC punisher rulings).
  *
@@ -409,7 +413,9 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
             if (payers == null) {
                 return Step.NOTHING;
             }
-            state = UnlessAnswer.asking(index, payers);
+            int times = times(gameData, entry, unless);
+            state = UnlessAnswer.asking(index, times == 1 ? payers : payers.stream()
+                    .flatMap(payer -> Collections.nCopies(times, payer).stream()).toList());
         }
         boolean actionTaken = onceEachTurnActionTaken(gameData, entry);
         while (true) {
@@ -470,6 +476,38 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
         }
         entry.setUnlessAnswer(state);
         return Step.ASK;
+    }
+
+    /** How many times each payer chooses before anything happens ({@link UnlessPaysEffect#repeated}). */
+    private int times(GameData gameData, StackEntry entry, UnlessPaysEffect unless) {
+        return unless.times() == null ? 1 : Math.max(0,
+                amountEvaluationService.evaluate(gameData, unless.times(), amountContext(gameData, entry)));
+    }
+
+    /**
+     * What the answers bring once {@link #nextStep} found every payer answered: {@code ifPaid} when one {@code paid},
+     * else {@code ifNotPaid}; {@code null} for nothing. When each payer chose several times
+     * ({@link UnlessPaysEffect#repeated}), one branch for each time somebody didn't pay for, a payer's payments
+     * counted for the first of their times ("loses 4 life the appropriate number of times"). It reads the choices, so
+     * it is asked before {@link #paymentMadeTogether}.
+     */
+    public CardEffect branch(GameData gameData, StackEntry entry, UnlessPaysEffect unless, int index, boolean paid) {
+        if (unless.times() == null) {
+            return paid ? unless.ifPaid() : unless.ifNotPaid();
+        }
+        UnlessAnswer state = entry.unlessAnswer(index);
+        Map<UUID, Long> payments = state == null ? Map.of() : state.choices().stream()
+                .collect(Collectors.groupingBy(UnlessAnswer.Choice::payerId, Collectors.counting()));
+        List<UUID> payers = payers(gameData, entry, unless);
+        List<CardEffect> branches = new ArrayList<>();
+        for (int time = 1; time <= times(gameData, entry, unless); time++) {
+            int count = time;
+            List<UUID> paying = payers.stream().filter(payer -> payments.getOrDefault(payer, 0L) >= count).toList();
+            if (paying.size() < payers.size()) {
+                branches.add(new RepeatEffect(new RepeatEffect.ForAccepted(paying), unless.ifPaid()));
+            }
+        }
+        return branches.isEmpty() ? null : branches.size() == 1 ? branches.getFirst() : new SequenceEffect(branches);
     }
 
     /**
@@ -678,7 +716,8 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
             return List.of();
         }
         entry.clearUnlessAnswer(index);
-        return costPayment.payTogether(gameData, entry, ransom(gameData, entry, unless).cost(), state.choices());
+        return costPayment.payTogether(gameData, entry,
+                alternatives(gameData, entry, unless).stream().map(Ransom::cost).toList(), state.choices());
     }
 
     /**
@@ -778,9 +817,7 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
 
     /**
      * The places of the {@code alternatives} that {@code payerId} could pay, of those still {@code offered} to them
-     * (empty before they were asked: every one). A draw ransom is judged after the draws the {@code chosen} payments
-     * together already commit its controller to (CR 608.2d, 121.3: "you can't draw more than one card each turn" lets
-     * only one opponent have you draw).
+     * (empty before they were asked: every one), besides what the {@code chosen} payments together already promise.
      */
     private List<Integer> payable(GameData gameData, StackEntry entry, UUID payerId, List<Ransom> alternatives,
                                   List<Integer> offered, List<UnlessAnswer.Choice> chosen) {
@@ -788,12 +825,8 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
         for (int place = 0; place < alternatives.size(); place++) {
             Ransom ransom = alternatives.get(place);
             if (!offered.isEmpty() && !offered.contains(place) || ransom.unpayable()
-                    || !costPayment.couldPossiblyPay(gameData, payerId, ransom.cost(), entry.getCard(), entry)) {
-                continue;
-            }
-            if (ransom.cost() instanceof SourceControllerDrawsCost draw && !chosen.isEmpty()
-                    && !costPayment.canSourceControllerDraw(gameData, entry, draw,
-                    draw.count() * UnlessAnswer.paymentCount(chosen))) {
+                    || !costPayment.couldPossiblyPay(gameData, payerId, ransom.cost(), entry.getCard(), entry,
+                    chosen)) {
                 continue;
             }
             payable.add(place);
@@ -1251,12 +1284,10 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
             if (unless.paidTogether()) {
                 // Chosen now, paid with the others' choices after the last answer (CR 101.4).
                 ResolutionCostPaymentService.Choice choice = costPayment.choose(gameData, player, ransom.cost(),
-                        payment);
+                        payment, state.choices());
                 outcome = choice.outcome();
                 if (outcome == ResolutionCostPaymentService.Outcome.PAID) {
-                    entry.setUnlessAnswer(state.answered(true).withChoice(player.getId(), choice.objectIds()));
-                } else if (outcome == ResolutionCostPaymentService.Outcome.ASKING) {
-                    entry.setUnlessAnswer(state.answered(true));
+                    entry.setUnlessAnswer(state.promising(choice.objectIds()));
                 }
                 if (outcome != ResolutionCostPaymentService.Outcome.NOT_PAID) {
                     TriggeredAbilityStackService.markActionTaken(gameData, entry);

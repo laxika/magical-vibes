@@ -11,7 +11,8 @@ import java.util.UUID;
  * even after another paid (CR 101.4); the branch is chosen once nobody is left to ask.
  *
  * @param effectIndex     the index of the effect in the entry's effects to resolve
- * @param remainingPayers the players still to be asked, the one being asked first
+ * @param remainingPayers the players still to be asked, the one being asked first; a player asked several times
+ *                        ({@code UnlessPaysEffect.times}) is there once for each time left
  * @param paidPlayerIds   the players who chose to pay, in the order they were asked (CR 118.12: the choice, not what
  *                        happened); the branch for those who didn't reads them ({@code UnlessPaysEffect.eachUnless})
  * @param alternatives    the any-of ransom's alternatives the first remaining player is asked to choose from, each by its
@@ -32,22 +33,31 @@ public record UnlessAnswer(int effectIndex, List<UUID> remainingPayers, List<UUI
                            List<UUID> remainingObjects, List<UUID> unpaidObjectIds) {
 
     /**
-     * One player's choice to pay a ransom paid together: the permanents they chose (to sacrifice or tap), none for a
-     * payment with nothing to choose (damage, a draw).
+     * One player's choice to pay a ransom paid together: the permanents (to sacrifice or tap) or the cards of their hand
+     * (to discard) they chose, none for a payment with nothing to choose (damage, a draw).
      *
      * @param payerId     the player who chose to pay
-     * @param objectIds   the permanents they chose
+     * @param alternative which of an any-of ransom's alternatives they chose, by its place in Oracle order (0 for a
+     *                    ransom paid in one way)
+     * @param objectIds   the permanents or cards they chose
      * @param forObjectId the object "for each [object] … unless" asked about when they chose, or {@code null}
      */
-    public record Choice(UUID payerId, List<UUID> objectIds, UUID forObjectId) {
+    public record Choice(UUID payerId, int alternative, List<UUID> objectIds, UUID forObjectId) {
         public Choice {
             objectIds = List.copyOf(objectIds);
         }
 
-        /** A choice made for no object in particular. */
+        /** A choice made for no object in particular, of a ransom paid in one way. */
         public Choice(UUID payerId, List<UUID> objectIds) {
-            this(payerId, objectIds, null);
+            this(payerId, 0, objectIds, null);
         }
+    }
+
+    /** The permanents and cards the {@code choices} already promise, which no later choice can promise again. */
+    public static java.util.Set<UUID> promised(List<Choice> choices) {
+        java.util.Set<UUID> promised = new java.util.HashSet<>();
+        choices.forEach(choice -> promised.addAll(choice.objectIds()));
+        return promised;
     }
 
     /**
@@ -166,13 +176,16 @@ public record UnlessAnswer(int effectIndex, List<UUID> remainingPayers, List<UUI
     }
 
     /**
-     * {@code payerId} chose to pay with {@code objectIds} (the permanents a pick chose, or none), for the object being
-     * asked about if any: kept until everyone answered, then paid together with the others' choices.
+     * The first remaining player chose to pay the first of their {@code alternatives} with {@code objectIds} (the
+     * permanents or cards a pick chose, or none), for the object being asked about if any: kept until everyone
+     * answered, then paid together with the others' choices. They leave the list.
      */
-    public UnlessAnswer withChoice(UUID payerId, List<UUID> objectIds) {
+    public UnlessAnswer promising(List<UUID> objectIds) {
         List<Choice> next = new java.util.ArrayList<>(choices);
-        next.add(new Choice(payerId, objectIds, currentObject()));
-        return new UnlessAnswer(effectIndex, remainingPayers, withPaid(payerId), alternatives, payingPlayerId, partsToPay,
-                next, remainingObjects, unpaidObjectIds);
+        next.add(new Choice(currentPayer(), alternatives.isEmpty() ? 0 : alternatives.getFirst(), objectIds,
+                currentObject()));
+        UnlessAnswer answered = answered(true);
+        return new UnlessAnswer(effectIndex, answered.remainingPayers, answered.paidPlayerIds, List.of(),
+                payingPlayerId, partsToPay, next, remainingObjects, unpaidObjectIds);
     }
 }

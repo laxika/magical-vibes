@@ -111,7 +111,6 @@ class PlayerTextArchTest {
             entry("ChooseCounterForEachControlledCounterKindChoice#sourceCardName", OWN_ABILITY),
             entry("MoveOneCounterChoice#sourceCardName", OWN_ABILITY),
             entry("EachPlayerChoosesPlanarModeChoice#sourceName", OWN_ABILITY),
-            entry("TormentPenaltyChoice#sourceCardName", OWN_ABILITY),
             entry("EachPlayerSacrificeOrDiscardChoice#sourceCardName", OWN_ABILITY),
             entry("VillainousChoice#sourceCardName", OWN_ABILITY),
             entry("TimeTravelActionChoice#sourceCardName", OWN_ABILITY),

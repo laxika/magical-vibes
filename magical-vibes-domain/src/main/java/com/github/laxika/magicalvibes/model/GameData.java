@@ -1089,8 +1089,6 @@ public class GameData {
     public final ExpertLevelSafeState expertLevelSafe = new ExpertLevelSafeState();
     /** Progress state for the life-bid step ({@code BidLifeEffect}: Illicit Auction, Mages' Contest, Pain's Reward). */
     public final LifeBidState lifeBid = new LifeBidState();
-    /** Progress state for Torment of Hailfire's "repeat X times: each opponent loses life unless…" flow. */
-    public final TormentState torment = new TormentState();
     /** Progress state for opponent-by-opponent villainous choices. */
     public final VillainousChoiceState villainousChoice = new VillainousChoiceState();
     /** Progress state for Forgotten Lore and Shrouded Lore's repeating graveyard-choice flow. */

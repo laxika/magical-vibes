@@ -1908,14 +1908,14 @@ class GravebaneZombieTest extends BaseCardTest {
 
         harness.castSorcery(player1, 0, 1);
         harness.passBothPriorities();
-        harness.handleListChoice(player2, ChoiceContext.TormentPenaltyChoice.SACRIFICE);
+        payUnlessAlternative(player2, "Sacrifice");
         harness.handlePermanentChosen(player2, zombie.getId());
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
                 .isInstanceOfSatisfying(ChoiceContext.ZoneMoveChoice.class,
                         choice -> assertThat(choice.subject()).isInstanceOfSatisfying(
                                 ChoiceContext.ZoneMoveChoice.Subject.OfPermanent.class,
-                                subject -> assertThat(subject.inDepartureBatch()).isFalse()));
+                                subject -> assertThat(subject.inDepartureBatch()).isTrue()));
         assertMayAnswerAskedWhileTheZombieStays();
 
         harness.handleListChoice(player2, "Put it into its owner's library");

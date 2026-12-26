@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.n;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
-import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.cards.l.LibraryOfLeng;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -19,7 +19,7 @@ import java.util.stream.IntStream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({NicolBolasTheDeceiver.class, Forest.class, GrizzlyBears.class})
+@CardUsed({LibraryOfLeng.class, NicolBolasTheDeceiver.class, Forest.class, GrizzlyBears.class})
 class NicolBolasTheDeceiverTest extends BaseCardTest {
 
     private static final String LOSE_LIFE = "Lose 3 life";
@@ -48,13 +48,11 @@ class NicolBolasTheDeceiverTest extends BaseCardTest {
         harness.setLife(player2, 20);
         harness.setHand(player2, List.of());
         harness.addToBattlefield(player2, new GrizzlyBears());
-        UUID bearId = harness.getPermanentId(player2, "Grizzly Bears");
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
 
-        harness.handleListChoice(player2, ChoiceContext.TormentPenaltyChoice.SACRIFICE);
-        harness.handlePermanentChosen(player2, bearId);
+        payUnlessAlternative(player2, "Sacrifice");
 
         assertThat(bolas.getCounterCount(CounterType.LOYALTY)).isEqualTo(8);
         assertThat(gd.getLife(player2.getId())).isEqualTo(20);
@@ -73,8 +71,7 @@ class NicolBolasTheDeceiverTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
 
-        harness.handleListChoice(player2, ChoiceContext.TormentPenaltyChoice.DISCARD);
-        harness.handleCardChosen(player2, 0);
+        harness.handleListChoice(player2, "Discard a card");
 
         assertThat(bolas.getCounterCount(CounterType.LOYALTY)).isEqualTo(8);
         assertThat(gd.getLife(player2.getId())).isEqualTo(20);
@@ -201,5 +198,22 @@ class NicolBolasTheDeceiverTest extends BaseCardTest {
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return perm;
+    }
+
+    @Test
+    @DisplayName("Library of Leng doesn't replace the discard for the +3, which is a cost (CR 118.12a)")
+    void plusThreeDiscardIsACost() {
+        addReadyBolas(player1, 5);
+        harness.addToBattlefield(player2, new LibraryOfLeng());
+        harness.setHand(player2, List.of(new Forest(), new GrizzlyBears()));
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleListChoice(player2, "Discard a card");
+        harness.handleCardChosen(player2, 0);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        harness.assertInGraveyard(player2, "Forest");
+        harness.assertLife(player2, 20);
     }
 }
