@@ -1251,6 +1251,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                             && !wasGivenUp(gameData, castCard(gameData, cast))
                             && !paysOnlyByTappingTwice(gameData, cast)
                             && !paysOnlyWithLastLife(gameData, cast)
+                            && !paysOnlyWithOvercountedMana(gameData, cast)
                             || action instanceof SimulationAction.BeginZoneCast zoneCast
                             && !wasGivenUp(gameData, zoneCast.option())
                             || action instanceof SimulationAction.PassPriority)
@@ -1299,6 +1300,13 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
     /** {@link #paysOnlyWithLastLife(GameData, Card, ManaPool, Zone, int)} for such a cast. */
     private boolean paysOnlyWithLastLife(GameData gameData, SimulationAction.BeginCast cast) {
         return cast.handOwnerId() == null && paysOnlyWithLastLife(gameData, castCard(gameData, cast),
+                manaManager.buildVirtualManaPool(gameData, aiPlayer.getId()),
+                cast.commandCardId() != null ? Zone.COMMAND : Zone.HAND, 0);
+    }
+
+    /** {@link #paysOnlyWithOvercountedMana(GameData, Card, ManaPool, Zone, int)} for such a cast. */
+    private boolean paysOnlyWithOvercountedMana(GameData gameData, SimulationAction.BeginCast cast) {
+        return cast.handOwnerId() == null && paysOnlyWithOvercountedMana(gameData, castCard(gameData, cast),
                 manaManager.buildVirtualManaPool(gameData, aiPlayer.getId()),
                 cast.commandCardId() != null ? Zone.COMMAND : Zone.HAND, 0);
     }

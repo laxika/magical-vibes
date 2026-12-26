@@ -441,6 +441,8 @@ public abstract class AiDecisionEngine {
                             manaManager.buildVirtualManaPool(gameData, playerId), 0)
                     && !paysOnlyByTappingTwice(gameData, card, Zone.COMMAND, 0)
                     && !paysOnlyWithLastLife(gameData, card, manaManager.buildVirtualManaPool(gameData, playerId),
+                            Zone.COMMAND, 0)
+                    && !paysOnlyWithOvercountedMana(gameData, card, manaManager.buildVirtualManaPool(gameData, playerId),
                             Zone.COMMAND, 0);
             if (!playable) continue;
             SpellCastingPlan plan = buildCommanderCastingPlan(gameData, card);
@@ -3053,6 +3055,7 @@ public abstract class AiDecisionEngine {
                 : legalCastIds.contains(card.getId()) && (priceChange == 0
                         ? !paysOnlyByTappingTwice(gameData, card, Zone.HAND, 0)
                                 && !paysOnlyWithLastLife(gameData, card, virtualPool, Zone.HAND, 0)
+                                && !paysOnlyWithOvercountedMana(gameData, card, virtualPool, Zone.HAND, 0)
                         : canAffordSpell(gameData, card, virtualPool));
         return affordable && meetsCastPolicy(gameData, card, virtualPool);
     }
@@ -3117,13 +3120,15 @@ public abstract class AiDecisionEngine {
      * ({@link AiUtils#castsFrontFaceOnly}), less the most its hand cards could take off
      * the cost ({@link #maximumHandExileReduction}). AI policy on top of engine legality: an X spell is only worth
      * casting if X can be at least 1, no permanent pays both by its mana and by being tapped for convoke or
-     * improvise ({@link #paysOnlyByTappingTwice}), and the AI doesn't pay its last life for Phyrexian mana
-     * ({@link #paysOnlyWithLastLife}).
+     * improvise ({@link #paysOnlyByTappingTwice}), the AI doesn't pay its last life for Phyrexian mana
+     * ({@link #paysOnlyWithLastLife}), and its mana sources can make the mana together
+     * ({@link #paysOnlyWithOvercountedMana}).
      */
     protected boolean canAffordSpell(GameData gameData, Card card, ManaPool virtualPool, int extraCost) {
         return isPlayableAsCastFace(gameData, card, virtualPool, extraCost + affordabilityPriceChange(gameData, card))
                 && !paysOnlyByTappingTwice(gameData, card, Zone.HAND, extraCost)
-                && !paysOnlyWithLastLife(gameData, card, virtualPool, Zone.HAND, extraCost);
+                && !paysOnlyWithLastLife(gameData, card, virtualPool, Zone.HAND, extraCost)
+                && !paysOnlyWithOvercountedMana(gameData, card, virtualPool, Zone.HAND, extraCost);
     }
 
     /**
@@ -3207,19 +3212,60 @@ public abstract class AiDecisionEngine {
             cost = cost.withBlackManaAsPhyrexian();
         }
         if (!cost.hasPhyrexianMana() || 2 * cost.getPhyrexianManaCount() < gameData.getLife(playerId)
-                || card.getKeywords().contains(Keyword.CONVOKE) || card.getKeywords().contains(Keyword.IMPROVISE)
-                || gameQueryService.hasSpellCastingAbilityGrant(gameData, playerId, card, Keyword.CONVOKE, zone)
-                || gameQueryService.hasSpellCastingAbilityGrant(gameData, playerId, card, Keyword.IMPROVISE, zone)
-                || castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, card)
-                || castingCostService.hasTargetBasedCastCostReduction(card)
-                || castingCostService.hasTargetingSpellCostReduction(gameData, playerId)
-                || !gameQueryService.handAlternativeCosts(gameData, playerId, card, null).isEmpty()) {
+                || mayBePaidOtherwise(gameData, card, zone)) {
             return false;
         }
         int x = cost.hasX() ? 1 : 0;
         int costModifier = castingCostService.getCastCostModifier(gameData, playerId, card, x, zone) + extraCost;
         return manaManager.withinSpareLife(gameData, playerId, cost).stream()
                 .noneMatch(payable -> canPayManaCostWithDelve(gameData, card, payable, pool, x, costModifier));
+    }
+
+    /**
+     * Whether {@code card}, cast from {@code zone} for its mana cost and {@code extraCost} more generic mana, seems
+     * payable only because {@code pool}, the AI's virtual pool, holds the mana of every option of a source that gives
+     * one of them: "three mana of any one color" pays no {W}{U}, yet counts as three of each color. Judged by the plan
+     * the AI's payment step looks for ({@link AiManaManager#canPay}), so no cast is begun that it would give up there.
+     * An X spell is judged at X of 1. A spell another cost, a target's reduction, another face or tapped permanents
+     * could pay for isn't judged.
+     */
+    protected boolean paysOnlyWithOvercountedMana(GameData gameData, Card card, ManaPool pool, Zone zone,
+                                                  int extraCost) {
+        if (pool.getFlexibleOvercount() <= 0) {
+            return false;
+        }
+        UUID playerId = aiPlayer.getId();
+        String manaCost = manaCostForSpell(gameData, card, null);
+        if (manaCost == null || card.isRequiresNoMana() || CastAnnouncer.selectsFace(card)
+                || mayBePaidOtherwise(gameData, card, zone)) {
+            return false;
+        }
+        ManaCost cost = effectiveManaCost(gameData, card, manaCost);
+        if (gameQueryService.canPayBlackManaWithLife(gameData, playerId)) {
+            cost = cost.withBlackManaAsPhyrexian();
+        }
+        int x = cost.hasX() ? 1 : 0;
+        int costModifier = castingCostService.getCastCostModifier(gameData, playerId, card, x, zone) + extraCost;
+        int reduction = maximumHandExileReduction(gameData, card) + (hasDelveCost(card)
+                ? castingCostService.maximumDelveReduction(gameData, playerId, card, x, costModifier) : 0);
+        return manaManager.withinSpareLife(gameData, playerId, cost).stream()
+                .noneMatch(payable -> manaManager.canPay(gameData, playerId, manaManager.dueFor(gameData, playerId,
+                        card, payable, x, costModifier - reduction), Set.of()));
+    }
+
+    /**
+     * Whether something besides the mana of {@code card}'s own cost could pay for a cast of it from {@code zone}:
+     * permanents tapped for convoke or improvise, a reduction its targets give, or another cost.
+     */
+    private boolean mayBePaidOtherwise(GameData gameData, Card card, Zone zone) {
+        UUID playerId = aiPlayer.getId();
+        return card.getKeywords().contains(Keyword.CONVOKE) || card.getKeywords().contains(Keyword.IMPROVISE)
+                || gameQueryService.hasSpellCastingAbilityGrant(gameData, playerId, card, Keyword.CONVOKE, zone)
+                || gameQueryService.hasSpellCastingAbilityGrant(gameData, playerId, card, Keyword.IMPROVISE, zone)
+                || castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, card)
+                || castingCostService.hasTargetBasedCastCostReduction(card)
+                || castingCostService.hasTargetingSpellCostReduction(gameData, playerId)
+                || !gameQueryService.handAlternativeCosts(gameData, playerId, card, null).isEmpty();
     }
 
     /**

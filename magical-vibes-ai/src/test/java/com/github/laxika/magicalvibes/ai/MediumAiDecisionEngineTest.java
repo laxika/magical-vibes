@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.u.UlalekFusedAtrocity;
+import com.github.laxika.magicalvibes.cards.c.CovetedJewel;
 import com.github.laxika.magicalvibes.cards.p.PorcelainLegionnaire;
 import com.github.laxika.magicalvibes.cards.c.CorrosiveGale;
 import com.github.laxika.magicalvibes.cards.u.UmaraWizard;
@@ -3841,5 +3843,29 @@ class MediumAiDecisionEngineTest {
         harness.setLife(aiPlayer, 3);
         assertThat(ai.manaManager.calculateMaxAffordableX(gd, aiPlayer.getId(), gale,
                 ai.manaManager.buildVirtualManaPool(gd, aiPlayer.getId()), 0)).isEqualTo(3);
+    }
+
+    @Test
+    @CardUsed({UlalekFusedAtrocity.class, CovetedJewel.class, Forest.class, Swamp.class, Island.class, Mountain.class})
+    @DisplayName("Medium AI begins a five-color spell only when three mana of any one color leaves no color short")
+    void countsManaOfAnyOneColorAsOneColor() {
+        giveAiPriority();
+        harness.addToBattlefield(aiPlayer, new CovetedJewel());
+        for (int i = 0; i < 5; i++) {
+            harness.addToBattlefield(aiPlayer, new Forest());
+        }
+        harness.addToBattlefield(aiPlayer, new Swamp());
+        harness.addToBattlefield(aiPlayer, new Swamp());
+        UlalekFusedAtrocity ulalek = new UlalekFusedAtrocity();
+        harness.setHand(aiPlayer, List.of(ulalek));
+
+        assertThat(ai.isSpellCastable(gd, ulalek,
+                ai.manaManager.buildVirtualManaPool(gd, aiPlayer.getId()))).isFalse();
+
+        harness.addToBattlefield(aiPlayer, new Island());
+        harness.addToBattlefield(aiPlayer, new Mountain());
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == ulalek);
     }
 }

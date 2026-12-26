@@ -375,9 +375,8 @@ public class AiManaManager {
                 .withPermissions(due.permissions());
         return covers(pool, context, cost, due)
                 || !spell.isRequiresBasicLandMana()
-                && findPaymentPlanWithRequirement(gameData, playerId, cost, currentPool, false,
-                spell.isRequiresCreatureMana(), excludedPermanentIds,
-                (planned, ignored) -> covers(planned, context, cost, due)) != null;
+                && hasPaymentPlan(gameData, playerId, currentPool, spell.isRequiresCreatureMana(),
+                excludedPermanentIds, (planned, ignored) -> covers(planned, context, cost, due));
     }
 
     /**
@@ -735,6 +734,7 @@ public class AiManaManager {
         private ManaPaymentPlan bestPlan;
         private int bestCost = Integer.MAX_VALUE;
         private int visitedNodes;
+        private boolean firstPlanOnly;
     }
 
     private ManaPaymentPlan findPaymentPlan(GameData gameData, UUID playerId, ManaCost cost,
@@ -760,6 +760,16 @@ public class AiManaManager {
         searchPaymentPlans(sources, 0, requirement, new ManaPool(currentPool),
                 new ArrayList<>(), new HashSet<>(), 0, search);
         return orderPaymentPlan(gameData, playerId, cost, currentPool, search.bestPlan);
+    }
+
+    /** Whether there is any plan {@link #findPaymentPlanWithRequirement} could pick, looking no further than the first. */
+    private boolean hasPaymentPlan(GameData gameData, UUID playerId, ManaPool currentPool, boolean creaturesOnly,
+                                   Set<UUID> excludedPermanentIds, ManaPaymentRequirement requirement) {
+        PaymentSearch search = new PaymentSearch();
+        search.firstPlanOnly = true;
+        searchPaymentPlans(collectManaSourceOptions(gameData, playerId, false, creaturesOnly, excludedPermanentIds), 0,
+                requirement, new ManaPool(currentPool), new ArrayList<>(), new HashSet<>(), 0, search);
+        return search.bestPlan != null;
     }
 
     private ManaPaymentPlan orderPaymentPlan(GameData gameData, UUID playerId, ManaCost cost,
@@ -827,7 +837,8 @@ public class AiManaManager {
                                     List<PlannedTap> taps,
                                     Set<UUID> activatedPermanentIds, int planCost,
                                     PaymentSearch search) {
-        if (++search.visitedNodes > MAX_PAYMENT_SEARCH_NODES || planCost >= search.bestCost) {
+        if (++search.visitedNodes > MAX_PAYMENT_SEARCH_NODES || planCost >= search.bestCost
+                || search.firstPlanOnly && search.bestPlan != null) {
             return;
         }
         if (requirement.isSatisfied(pool, activatedPermanentIds)

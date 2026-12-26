@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.cards.u.UlalekFusedAtrocity;
+import com.github.laxika.magicalvibes.cards.c.CovetedJewel;
 import com.github.laxika.magicalvibes.cards.p.PorcelainLegionnaire;
 import com.github.laxika.magicalvibes.cards.p.PelakkaPredation;
 import com.github.laxika.magicalvibes.cards.o.ObeliskOfEsper;
@@ -4365,5 +4367,45 @@ class EasyAiDecisionEngineTest {
 
         assertThat(testGameData.stack).anyMatch(entry -> entry.getCard() == legionnaire);
         assertThat(testGameData.getLife(testAiPlayer.getId())).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({UlalekFusedAtrocity.class, CovetedJewel.class, Forest.class, Swamp.class, Island.class, Mountain.class})
+    @DisplayName("Easy AI begins a five-color spell only when three mana of any one color leaves no color short")
+    void countsManaOfAnyOneColorAsOneColor() {
+        GameTestHarness testHarness = new GameTestHarness();
+        Player testAiPlayer = testHarness.getPlayer2();
+        GameData testGameData = testHarness.getGameData();
+        testHarness.skipMulligan();
+        testHarness.clearMessages();
+        testHarness.getSessionManager().registerPlayer(new FakeConnection("ai-easy-one-color-test"),
+                testAiPlayer.getId(), "Bob");
+        EasyAiDecisionEngine ai = new EasyAiDecisionEngine(
+                testGameData.id, testAiPlayer, testHarness.getGameRegistry(),
+                testHarness.getGameService(), testHarness.getGameQueryService(),
+                testHarness.getBlockLegalityService(), testHarness.getCombatAttackService(),
+                testHarness.getGameActionAvailabilityService(), testHarness.getCastingCostService(),
+                testHarness.getCastingPermissionService(), testHarness.getTargetValidationService(),
+                testHarness.getTargetLegalityService());
+        testHarness.forceActivePlayer(testAiPlayer);
+        testHarness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        testHarness.clearPriorityPassed();
+        testHarness.addToBattlefield(testAiPlayer, new CovetedJewel());
+        for (int i = 0; i < 5; i++) {
+            testHarness.addToBattlefield(testAiPlayer, new Forest());
+        }
+        testHarness.addToBattlefield(testAiPlayer, new Swamp());
+        testHarness.addToBattlefield(testAiPlayer, new Swamp());
+        UlalekFusedAtrocity ulalek = new UlalekFusedAtrocity();
+        testHarness.setHand(testAiPlayer, List.of(ulalek));
+
+        assertThat(ai.isSpellCastable(testGameData, ulalek,
+                ai.manaManager.buildVirtualManaPool(testGameData, testAiPlayer.getId()))).isFalse();
+
+        testHarness.addToBattlefield(testAiPlayer, new Island());
+        testHarness.addToBattlefield(testAiPlayer, new Mountain());
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(testGameData.stack).anyMatch(entry -> entry.getCard() == ulalek);
     }
 }

@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.ai.cost.CostValuation;
+import com.github.laxika.magicalvibes.cards.u.UlalekFusedAtrocity;
+import com.github.laxika.magicalvibes.cards.c.CovetedJewel;
 import com.github.laxika.magicalvibes.cards.p.PorcelainLegionnaire;
 import com.github.laxika.magicalvibes.cards.p.PelakkaPredation;
 import com.github.laxika.magicalvibes.cards.o.ObeliskOfEsper;
@@ -4232,5 +4234,29 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard() == legionnaire);
         assertThat(gd.getLife(player1.getId())).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({UlalekFusedAtrocity.class, CovetedJewel.class, Forest.class, Swamp.class, Island.class, Mountain.class})
+    @DisplayName("Hard AI begins a five-color spell only when three mana of any one color leaves no color short")
+    void countsManaOfAnyOneColorAsOneColor() {
+        HardAiDecisionEngine ai = createStonegliderCastingAi();
+        harness.addToBattlefield(player1, new CovetedJewel());
+        for (int i = 0; i < 5; i++) {
+            harness.addToBattlefield(player1, new Forest());
+        }
+        harness.addToBattlefield(player1, new Swamp());
+        harness.addToBattlefield(player1, new Swamp());
+        UlalekFusedAtrocity ulalek = new UlalekFusedAtrocity();
+        harness.setHand(player1, List.of(ulalek));
+
+        assertThat(ai.isSpellCastable(gd, ulalek,
+                ai.manaManager.buildVirtualManaPool(gd, player1.getId()))).isFalse();
+
+        harness.addToBattlefield(player1, new Island());
+        harness.addToBattlefield(player1, new Mountain());
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == ulalek);
     }
 }
