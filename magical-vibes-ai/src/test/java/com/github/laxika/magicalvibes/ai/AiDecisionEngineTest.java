@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.c.CharixTheRagingIsle;
+import com.github.laxika.magicalvibes.cards.h.HagraMauling;
 import com.github.laxika.magicalvibes.cards.g.GoldmeadowStalwart;
 import com.github.laxika.magicalvibes.cards.k.KinsbaileAspirant;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSourcePermanentPredicate;
@@ -1653,6 +1655,26 @@ class AiDecisionEngineTest {
         assertThat(plan).isNotNull();
         assertThat(plan.targetIds()).containsExactly(untaxed.getId());
         assertThat(ai.announcedModalXValue(intervention, plan.modeIndex())).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({HagraMauling.class, CharixTheRagingIsle.class, Swamp.class})
+    @DisplayName("prepareModalSpellCast picks a card's land face when its target's tax makes the spell face unpayable")
+    void prepareModalSpellCastPicksLandFaceWhenTargetingTaxIsUnpayable() {
+        giveAiPriority();
+        // Hagra Mauling costs {1} less, as the opponent controls no basic land, and {2} more for targeting Charix.
+        for (int i = 0; i < 4; i++) {
+            harness.addToBattlefield(aiPlayer, new Swamp());
+        }
+        harness.addToBattlefield(human, new CharixTheRagingIsle());
+        HagraMauling mauling = new HagraMauling();
+        harness.setHand(aiPlayer, List.of(mauling));
+
+        assertThat(ai.prepareModalSpellCast(gd, mauling).modeIndex()).isEqualTo(1);
+
+        harness.addToBattlefield(aiPlayer, new Swamp());
+
+        assertThat(ai.prepareModalSpellCast(gd, mauling).modeIndex()).isZero();
     }
 
     @Test

@@ -141,6 +141,11 @@ final class AiTestPlayabilityStub {
                 .thenAnswer(inv -> actionAvailabilityService.isCardPlayable(inv.getArgument(0), inv.getArgument(1),
                         inv.getArgument(2), inv.getArgument(3), inv.getArgument(4)));
         // The same answer for a card judged from a named hand or the command zone.
+        Mockito.lenient().when(actionAvailabilityService.isFrontFaceCastableFrom(any(GameData.class), any(UUID.class),
+                        any(Card.class), any(com.github.laxika.magicalvibes.model.Zone.class), any(UUID.class),
+                        any(ManaPool.class), anyInt()))
+                .thenAnswer(inv -> actionAvailabilityService.isCardPlayable(inv.getArgument(0), inv.getArgument(1),
+                        inv.getArgument(2), inv.getArgument(5), inv.getArgument(6)));
         Mockito.lenient().when(actionAvailabilityService.isCardPlayableFrom(any(GameData.class), any(UUID.class),
                         any(Card.class), any(com.github.laxika.magicalvibes.model.Zone.class), any(UUID.class),
                         any(ManaPool.class), anyInt()))

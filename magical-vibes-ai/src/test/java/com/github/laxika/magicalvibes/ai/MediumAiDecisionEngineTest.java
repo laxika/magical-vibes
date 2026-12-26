@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.k.KazanduMammoth;
+import com.github.laxika.magicalvibes.cards.k.KazanduValley;
+import com.github.laxika.magicalvibes.cards.s.SpikefieldHazard;
 import com.github.laxika.magicalvibes.cards.t.TalismanOfIndulgence;
 import com.github.laxika.magicalvibes.cards.c.ConsumeSpirit;
 import com.github.laxika.magicalvibes.cards.u.UlalekFusedAtrocity;
@@ -2515,6 +2518,41 @@ class MediumAiDecisionEngineTest {
         assertThat(gd.stack.getFirst().getCard().getId()).isEqualTo(toralf.getId());
         assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Toralf's Hammer");
         assertThat(gd.playerBattlefields.get(aiPlayer.getId())).allMatch(Permanent::isTapped);
+    }
+
+    @Test
+    @CardUsed({KazanduMammoth.class, KazanduValley.class, Mountain.class})
+    @DisplayName("Medium AI plays a spell // land card's land face when its lands can't pay for the spell face")
+    void playsLandFaceWhenSpellFaceIsUnaffordable() {
+        giveAiPriority();
+        harness.addToBattlefield(aiPlayer, new Mountain());
+        KazanduMammoth mammoth = new KazanduMammoth();
+        harness.setHand(aiPlayer, List.of(mammoth));
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(aiPlayer.getId())).isEmpty();
+        assertThat(gd.playerBattlefields.get(aiPlayer.getId()))
+                .anyMatch(permanent -> permanent.getCard().getName().equals("Kazandu Valley"));
+    }
+
+    @Test
+    @CardUsed({SpikefieldHazard.class, Mountain.class})
+    @DisplayName("Medium AI casts a spell // land card's spell face when its lands can pay for it")
+    void castsSpellFaceWhenAffordable() {
+        giveAiPriority();
+        giveAiMountains(1);
+        SpikefieldHazard hazard = new SpikefieldHazard();
+        harness.setHand(aiPlayer, List.of(hazard));
+
+        assertThat(ai.prepareModalSpellCast(gd, hazard).modeIndex()).isZero();
     }
 
     @Test

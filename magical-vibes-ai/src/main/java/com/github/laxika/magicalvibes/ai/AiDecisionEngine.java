@@ -4308,6 +4308,44 @@ public abstract class AiDecisionEngine {
         return tieredCost.additionalManaCosts().get(modeEncoding);
     }
 
+    /**
+     * Whether the engine lets the AI cast the front face of {@code card}, a modal double-faced card whose first mode
+     * {@code frontFace} is that face, with {@code virtualPool} paying for it and for what the targets the AI would
+     * choose add to its cost (CR 601.2f). The whole card being playable doesn't say so: its back face alone may be, a
+     * land that costs no mana among them. Only a card in a hand or the command zone is judged, while the AI holds
+     * priority; a cast an effect makes or allows may cost something else.
+     */
+    private boolean isModalFrontFaceCastable(GameData gameData, Card card, ChooseOneEffect coe,
+                                             ChooseOneEffect.ChooseOneOption frontFace, ManaPool virtualPool) {
+        if (!hasPriority(gameData)) {
+            return true;
+        }
+        UUID playerId = aiPlayer.getId();
+        Zone zone = Zone.COMMAND;
+        UUID zoneOwnerId = playerId;
+        if (!holdsCard(gameData.playerCommandZones.get(playerId), card)) {
+            zone = Zone.HAND;
+            zoneOwnerId = gameData.playerHands.entrySet().stream()
+                    .filter(hand -> holdsCard(hand.getValue(), card))
+                    .map(Map.Entry::getKey)
+                    .findFirst().orElse(null);
+            if (zoneOwnerId == null) {
+                return true;
+            }
+        }
+        List<UUID> targets = findModalModeTargets(gameData, card, frontFace);
+        if (targets.size() > 1 && !usesModalTargetSlots(coe, frontFace)) {
+            targets = targets.subList(0, 1);
+        }
+        int targetingTax = Math.max(0, computeTargetingTax(gameData, card, null, targets));
+        return actionAvailabilityService.isFrontFaceCastableFrom(
+                gameData, playerId, card, zone, zoneOwnerId, virtualPool, targetingTax);
+    }
+
+    private static boolean holdsCard(List<Card> cards, Card card) {
+        return cards != null && cards.stream().anyMatch(held -> held.getId().equals(card.getId()));
+    }
+
     private boolean isModalModeAffordable(GameData gameData, Card card,
                                           int modeEncoding,
                                           ManaPool virtualPool) {
@@ -4498,7 +4536,9 @@ public abstract class AiDecisionEngine {
                 continue;
             }
             if (!isModalModeValid(gameData, card, i, option)
-                    || !isModalModeAffordable(gameData, card, encoded, virtualPool)) {
+                    || !isModalModeAffordable(gameData, card, encoded, virtualPool)
+                    || i == 0 && card.isModalDoubleFaced()
+                            && !isModalFrontFaceCastable(gameData, card, coe, option, virtualPool)) {
                 continue;
             }
 

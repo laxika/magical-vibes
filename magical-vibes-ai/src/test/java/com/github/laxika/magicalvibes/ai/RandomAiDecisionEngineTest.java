@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.k.Kianne;
+import com.github.laxika.magicalvibes.cards.s.SpikefieldCave;
+import com.github.laxika.magicalvibes.cards.s.SpikefieldHazard;
 import com.github.laxika.magicalvibes.cards.t.TasigurTheGoldenFang;
 import com.github.laxika.magicalvibes.cards.r.RakdosSignet;
 import com.github.laxika.magicalvibes.cards.h.HeirloomEpic;
@@ -899,6 +902,84 @@ class RandomAiDecisionEngineTest {
         assertThat(gameData.stack.getFirst().getCard().getId()).isEqualTo(toralf.getId());
         assertThat(gameData.stack.getFirst().getCard().getName()).isEqualTo("Toralf's Hammer");
         assertThat(gameData.playerBattlefields.get(aiPlayer.getId())).allMatch(Permanent::isTapped);
+    }
+
+    @Test
+    @CardUsed({SpikefieldHazard.class, SpikefieldCave.class, Forest.class})
+    @DisplayName("Random AI plays a spell // land card's land face when its lands can't pay for the spell face")
+    void playsLandFaceWhenSpellFaceIsUnaffordable() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        harness.addToBattlefield(aiPlayer, new Forest());
+        SpikefieldHazard hazard = new SpikefieldHazard();
+        harness.setHand(aiPlayer, List.of(hazard));
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.stack).isEmpty();
+        assertThat(gameData.playerHands.get(aiPlayer.getId())).isEmpty();
+        assertThat(gameData.playerBattlefields.get(aiPlayer.getId()))
+                .anyMatch(permanent -> permanent.getCard().getName().equals("Spikefield Cave"));
+    }
+
+    @Test
+    @CardUsed({SpikefieldHazard.class, Mountain.class})
+    @DisplayName("Random AI casts a spell // land card's spell face when its lands can pay for it")
+    void castsSpellFaceWhenAffordable() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        harness.addToBattlefield(aiPlayer, new Mountain());
+        SpikefieldHazard hazard = new SpikefieldHazard();
+        harness.setHand(aiPlayer, List.of(hazard));
+
+        assertThat(engine.prepareModalSpellCast(gameData, hazard).modeIndex()).isZero();
+    }
+
+    @Test
+    @CardUsed({Kianne.class, Island.class})
+    @DisplayName("Random AI casts the back face of a modal double-faced card when only that face's cost is payable")
+    void castsBackFaceWhenOnlyItIsAffordable() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        for (int i = 0; i < 4; i++) {
+            harness.addToBattlefield(aiPlayer, new Island());
+        }
+        harness.setHand(aiPlayer, List.of(new Kianne()));
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Imbraham, Dean of Theory"));
     }
 
     @Test

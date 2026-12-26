@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.cards.s.SpikefieldCave;
+import com.github.laxika.magicalvibes.cards.s.SpikefieldHazard;
 import com.github.laxika.magicalvibes.cards.t.TalismanOfIndulgence;
 import com.github.laxika.magicalvibes.cards.c.ConsumeSpirit;
 import com.github.laxika.magicalvibes.cards.u.UlalekFusedAtrocity;
@@ -1396,6 +1398,41 @@ class EasyAiDecisionEngineTest {
             assertThat(testGd.stack.getFirst().getCard().getId()).isEqualTo(toralf.getId());
             assertThat(testGd.stack.getFirst().getCard().getName()).isEqualTo("Toralf's Hammer");
             assertThat(testGd.playerBattlefields.get(aiTestPlayer.getId())).allMatch(Permanent::isTapped);
+        }
+
+        @Test
+        @CardUsed({SpikefieldHazard.class, SpikefieldCave.class, Forest.class})
+        @DisplayName("Easy AI plays a spell // land card's land face when its lands can't pay for the spell face")
+        void playsLandFaceWhenSpellFaceIsUnaffordable() {
+            giveAiPriority();
+            giveManaSources(Forest::new, 1);
+            SpikefieldHazard hazard = new SpikefieldHazard();
+            testHarness.setHand(aiTestPlayer, List.of(hazard));
+            FuzzLogWatcher watcher = FuzzLogWatcher.install();
+            try {
+                easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+                assertThat(watcher.drainFailures()).isEmpty();
+            } finally {
+                watcher.uninstall();
+            }
+
+            assertThat(testGd.stack).isEmpty();
+            assertThat(testGd.playerHands.get(aiTestPlayer.getId())).isEmpty();
+            assertThat(testGd.playerBattlefields.get(aiTestPlayer.getId()))
+                    .anyMatch(permanent -> permanent.getCard().getName().equals("Spikefield Cave"));
+        }
+
+        @Test
+        @CardUsed({SpikefieldHazard.class, Mountain.class})
+        @DisplayName("Easy AI casts a spell // land card's spell face when its lands can pay for it")
+        void castsSpellFaceWhenAffordable() {
+            giveAiPriority();
+            giveManaSources(Mountain::new, 1);
+            SpikefieldHazard hazard = new SpikefieldHazard();
+            testHarness.setHand(aiTestPlayer, List.of(hazard));
+
+            assertThat(easyAi.prepareModalSpellCast(testGd, hazard).modeIndex()).isZero();
         }
 
         @Test
