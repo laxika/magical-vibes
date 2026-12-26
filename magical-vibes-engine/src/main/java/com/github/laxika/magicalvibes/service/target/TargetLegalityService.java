@@ -2936,7 +2936,10 @@ public class TargetLegalityService {
         boolean giftPromised = layout.giftPromised();
         List<CardEffect> selectedEffects = layout.selectedEffects();
         List<Integer> targetGroupSizes = layout.targetGroupSizes();
-        if (card.getMultiTargetConstraint() == MultiTargetConstraint.AT_MOST_ONE_PER_COLOR) {
+        // Targets not yet laid out over the color groups may stand for any color they are; the constraint check
+        // judges whether they can all be assigned one. Laid out, each must be the color of its own group.
+        if (card.getMultiTargetConstraint() == MultiTargetConstraint.AT_MOST_ONE_PER_COLOR
+                && (targetGroupSizes == null || targetGroupSizes.isEmpty())) {
             return checkGraveyardCardTarget(gameData, card, new GraveyardCardPredicateTargetFilter(null,
                             com.github.laxika.magicalvibes.model.GraveyardSearchScope.CONTROLLERS_GRAVEYARD),
                     targetId, controllerId, xValue);

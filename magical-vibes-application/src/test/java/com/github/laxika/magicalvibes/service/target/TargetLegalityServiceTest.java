@@ -15,7 +15,9 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.StackEntryIsFirstSpellOfKindThisTurnPredicate;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameStatus;
@@ -3780,5 +3782,45 @@ class TargetLegalityServiceTest {
                         .isEqualTo(new StackEntryColorInPredicate(Set.of(CardColor.RED, CardColor.GREEN))));
         assertThat(TargetLegalityService.stackTargetFilter(null, List.of(anySpell))).isNull();
         assertThat(TargetLegalityService.stackTargetFilter(own, List.of(gust))).isSameAs(own);
+    }
+
+    @Nested
+    @DisplayName("allowsTargetsChosenSoFar")
+    class AllowsTargetsChosenSoFar {
+
+        @Test
+        @DisplayName("Allows a target of a one-card-per-color spell only in the group of its own color")
+        void judgesEachColorGroupByItsColor() {
+            Card spell = new Card();
+            spell.setName("One Per Color");
+            spell.setType(CardType.SORCERY);
+            spell.setMultiTargetConstraint(MultiTargetConstraint.AT_MOST_ONE_PER_COLOR);
+            for (CardColor color : List.of(CardColor.WHITE, CardColor.BLUE)) {
+                spell.target(new GraveyardCardPredicateTargetFilter(new CardColorPredicate(color),
+                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD), 0, 1);
+            }
+            Card white = createCreature("White", CardColor.WHITE);
+            Card blue = createCreature("Blue", CardColor.BLUE);
+            gd.playerGraveyards.get(player1Id).addAll(List.of(white, blue));
+            lenient().when(gameQueryService.findCardInGraveyardById(eq(gd), any())).thenAnswer(invocation ->
+                    gd.playerGraveyards.get(player1Id).stream()
+                            .filter(card -> card.getId().equals(invocation.getArgument(1))).findFirst().orElse(null));
+            lenient().when(gameQueryService.findGraveyardOwnerById(eq(gd), any())).thenReturn(player1Id);
+            lenient().when(predicateEvaluationService.matchesCardPredicate(any(), any(CardColorPredicate.class), any(),
+                    any(), any(), any(), any(), any(), any(), any(), any())).thenAnswer(invocation ->
+                    effectiveColors(invocation.getArgument(0))
+                            .contains(invocation.<CardColorPredicate>getArgument(1).color()));
+
+            assertThat(allows(spell, List.of(white), 1)).isTrue();
+            assertThat(allows(spell, List.of(blue), 1)).isFalse();
+            assertThat(allows(spell, List.of(blue), 0, 1)).isTrue();
+            assertThat(allows(spell, List.of(white), 0, 1)).isFalse();
+            assertThat(allows(spell, List.of(white, blue), 1, 1)).isTrue();
+        }
+
+        private boolean allows(Card spell, List<Card> targets, Integer... groupSizes) {
+            return sut.allowsTargetsChosenSoFar(gd, spell, targets.stream().map(Card::getId).toList(),
+                    List.of(groupSizes), player1Id, 0, false, List.of());
+        }
     }
 }

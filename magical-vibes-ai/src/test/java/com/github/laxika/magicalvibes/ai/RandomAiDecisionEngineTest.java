@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.h.HeirloomEpic;
 import com.github.laxika.magicalvibes.cards.a.ApostlesBlessing;
 import com.github.laxika.magicalvibes.cards.p.PelakkaPredation;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
+import com.github.laxika.magicalvibes.cards.a.AllSunsDawn;
 import com.github.laxika.magicalvibes.cards.o.ObeliskOfEsper;
 import com.github.laxika.magicalvibes.cards.f.FenHauler;
 import com.github.laxika.magicalvibes.cards.g.GraftedGrowth;
@@ -4032,5 +4033,40 @@ class RandomAiDecisionEngineTest {
         assertThat(firstSwamp.isTapped()).isFalse();
         assertThat(secondSwamp.isTapped()).isFalse();
         assertThat(gameData.priorityPassedBy).contains(aiPlayer.getId());
+    }
+
+    @Test
+    @CardUsed({AllSunsDawn.class, Swamp.class, Shock.class, GrizzlyBears.class, Forest.class})
+    @DisplayName("Random AI casts All Suns' Dawn with one card of each color from a graveyard that also holds lands")
+    void castsAllSunsDawnWithTargetsOfTheRightColors() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        for (int i = 0; i < 5; i++) {
+            harness.addToBattlefield(aiPlayer, new Forest());
+        }
+        Shock red = new Shock();
+        GrizzlyBears green = new GrizzlyBears();
+        harness.setGraveyard(aiPlayer, List.of(new Swamp(), new Swamp(), red, new Shock(), green, new GrizzlyBears()));
+        AllSunsDawn allSunsDawn = new AllSunsDawn();
+        harness.setHand(aiPlayer, List.of(allSunsDawn));
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            createAlwaysActivateEngine(harness, aiPlayer).handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.stack).singleElement().satisfies(spell -> {
+            assertThat(spell.getCard()).isSameAs(allSunsDawn);
+            assertThat(spell.getTargetIds()).containsExactly(red.getId(), green.getId());
+        });
     }
 }
