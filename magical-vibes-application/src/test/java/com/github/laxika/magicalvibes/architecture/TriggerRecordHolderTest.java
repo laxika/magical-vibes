@@ -67,7 +67,7 @@ class TriggerRecordHolderTest extends BaseCardTest {
             Map.entry(PendingInteraction.ColorChoice.class, Set.of("playerId", "permanentId", "etbTargetId", "choices",
                     "prompt", "disabledOptions")),
             Map.entry(PendingInteraction.XValueChoice.class, Set.of("playerId", "minValue", "maxValue", "prompt",
-                    "cardName", "manaPayment", "manaCost", "graveyardCastAbility", "lifePayment",
+                    "cardName", "manaPayment", "manaCost", "xColor", "graveyardCastAbility", "lifePayment",
                     "divisionRecipientId", "castStep")));
 
     /** The components a parked ability is reached through. */
