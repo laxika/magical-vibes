@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.a.AvianChangeling;
+import com.github.laxika.magicalvibes.cards.g.GravitySphere;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.k.KithkinGreatheart;
@@ -12,13 +14,15 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeout;
 
 @CardUsed({BrigidWhosSeenSomeStuff.class, KithkinGreatheart.class, GrizzlyBears.class, HillGiant.class,
-        KnightOfMeadowgrain.class})
+        KnightOfMeadowgrain.class, AvianChangeling.class, GravitySphere.class})
 class BrigidWhosSeenSomeStuffTest extends BaseCardTest {
 
     @Test
@@ -137,6 +141,44 @@ class BrigidWhosSeenSomeStuffTest extends BaseCardTest {
         assertThat(greatheart.isAttacking()).isTrue();
         assertThat(brigid.isTapped()).isFalse();
         assertThat(greatheart.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Thoughtweft gives a Kithkin another's printed flying but not its own lost flying back")
+    void doesNotGiveBackAKithkinsOwnLostKeyword() {
+        harness.addToBattlefield(player2, new GravitySphere());
+        Permanent changeling = addCreatureReady(player1, new AvianChangeling());
+        Permanent brigid = addCreatureReady(player1, new BrigidWhosSeenSomeStuff());
+
+        assertThat(gqs.hasKeyword(gd, brigid, Keyword.FLYING)).isTrue();
+        assertThat(gqs.hasKeyword(gd, changeling, Keyword.FLYING)).isFalse();
+        assertThat(gqs.hasKeyword(gd, changeling, Keyword.NIMBLE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Characteristics stay quick to recompute on a large board with Brigid")
+    void recomputesALargeBoardQuickly() {
+        Permanent brigid = addCreatureReady(player1, new BrigidWhosSeenSomeStuff());
+        for (int i = 0; i < 6; i++) {
+            addCreatureReady(player1, new KnightOfMeadowgrain());
+            addCreatureReady(player1, new GrizzlyBears());
+            addCreatureReady(player2, new HillGiant());
+        }
+
+        assertTimeout(Duration.ofSeconds(3), () -> {
+            for (int i = 0; i < 150; i++) {
+                // Each change of the board makes the next query compute every characteristic again.
+                if (brigid.isTapped()) {
+                    brigid.untap();
+                } else {
+                    brigid.tap();
+                }
+                for (Permanent permanent : gd.playerBattlefields.get(player1.getId())) {
+                    assertThat(gqs.hasKeyword(gd, permanent, Keyword.LIFELINK))
+                            .isEqualTo(!permanent.getCard().getName().equals("Grizzly Bears"));
+                }
+            }
+        });
     }
 
     private void declareAttackAndPrepareBlockers(Permanent attacker) {

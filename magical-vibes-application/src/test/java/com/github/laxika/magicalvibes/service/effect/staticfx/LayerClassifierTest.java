@@ -21,6 +21,7 @@ import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessToAmountEffect;
 import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
+import com.github.laxika.magicalvibes.model.effect.SharePrintedKeywordsEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.SwitchPowerToughnessEffect;
@@ -238,6 +239,16 @@ class LayerClassifierTest {
 
             assertThat(classification.layers()).containsExactly(Layer.L6_ABILITIES);
             assertThat(classification.characteristicDefining()).isTrue();
+        }
+
+        @Test
+        @DisplayName("Sharing printed keywords is layer 6 without the CDA flag")
+        void sharedPrintedKeywordsAreLayer6() {
+            LayerClassification classification = LayerClassifier.classify(
+                    new SharePrintedKeywordsEffect(Subjects.creaturesYouControl(), null), true);
+
+            assertThat(classification.layers()).containsExactly(Layer.L6_ABILITIES);
+            assertThat(classification.characteristicDefining()).isFalse();
         }
 
         @Test

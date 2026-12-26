@@ -165,7 +165,7 @@
 | command-zone Secret Mission: pregame secret choice, end-step reveal special action, reward trigger | `m/MarchesasSurpriseParty.java` + `addStaticEffect(AbilityZones.COMMAND, new SecretMissionEffect(List<Mission(label, Condition)>, reward))` |
 | command-zone conspiracy restricting attacks to an even number and doubling a target creature's power | `r/RuleWithAnEvenHand.java` + `addStaticEffect(AbilityZones.COMMAND, CombatAttackCountRestrictionEffect)` + `Triggers.youAttack() from the command zone` |
 | commander cast-cost reduction plus draw when that commander enters the command zone | `m/MythUnbound.java` + `ReduceCommanderCastCostEffect(CommanderCastsFromCommandZoneThisGame)` + `Triggers.putIntoCommandZone(PermanentIsCommanderPredicate(true), ObjectRelation.YOU_OWN) DrawCardEffect` ("your commander" is the filter) |
-| playtest creature with custom nimble evasion and thoughtweft keyword sharing | `b/BrigidWhosSeenSomeStuff.java` + filtered `GrantKeywordEffect` |
+| playtest creature with custom nimble evasion and thoughtweft keyword sharing | `b/BrigidWhosSeenSomeStuff.java` + STATIC `SharePrintedKeywordsEffect` |
 | playtest Sliver lord with a custom damage-prevention keyword | `s/SliverOfHope.java` + filtered `GrantKeywordEffect(Keyword.HOPE)`; Hope is enforced by the damage pipeline for attacking creatures |
 | council's dilemma vote for wild or free, revealing creatures and putting permanents from hand onto the battlefield | `s/SelvalasStampede.java` + `VoteEffect` and the steps reading it (`VoteResult`, `VotesFor`) |
 | scheme creates a nonlegendary token copy of the controller's commander from any zone | `CreateTokenCopyOfCommanderEffect` |

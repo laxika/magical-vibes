@@ -581,12 +581,20 @@ import com.github.laxika.magicalvibes.model.text.GameText;
 public class PredicateEvaluationService {
 
     private static boolean hasPrintedKeyword(Permanent permanent, Keyword keyword) {
+        return printedKeywords(permanent).contains(keyword);
+    }
+
+    /**
+     * The keywords printed on {@code permanent}: its physical card's, whatever it copies, or a token's own. A
+     * face-down permanent has none (CR 708.2a).
+     */
+    public static Set<Keyword> printedKeywords(Permanent permanent) {
         if (permanent.isFaceDown()) {
-            return false;
+            return Set.of();
         }
         Card printed = !permanent.getCard().isToken() && permanent.getOriginalCard() != null
                 ? permanent.getOriginalCard() : permanent.getCard();
-        return printed.getKeywords().contains(keyword);
+        return printed.getKeywords();
     }
 
     private boolean receivedPlusOneCountersThisTurn(GameData gameData, Permanent permanent,
