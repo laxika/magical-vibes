@@ -1042,24 +1042,8 @@ public class GameData {
      */
     @Survives(value = {TURN, GAME}, why = "The effect that restarts it is still resolving.")
     public int effectResolutionDepth;
-    /** Progress state for Flux's "each player discards any number, then draws that many" flow. */
-    public final EachPlayerRummageState eachPlayerRummage = new EachPlayerRummageState();
-    /**
-     * Cards chosen so far by an "each player discards" queue ({@code DiscardFollowUp} with an
-     * each-player controller). Every chooser picks in APNAP order and the chosen cards are discarded
-     * together once the queue drains (CR 101.4).
-     */
-    public final List<EachPlayerRummageState.SelectedDiscard> eachPlayerDiscardSelections = new ArrayList<>();
     /** Progress state for placing the cards revealed by a clash (CR 701.30c). */
     public final ClashPlacementState clashPlacement = new ClashPlacementState();
-    /**
-     * Player whose next discard choice is only recorded in {@link #deferredDiscardSelections} instead
-     * of discarding the card. Each-player discard effects set it for the current chooser so that every
-     * player chooses before any card is discarded (CR 101.4); the effect discards the batch itself.
-     */
-    public UUID deferredDiscardChooserId;
-    /** Discard picks recorded for {@link #deferredDiscardChooserId}, in the order they were chosen. */
-    public final List<EachPlayerRummageState.SelectedDiscard> deferredDiscardSelections = new ArrayList<>();
     /**
      * The cards a player has picked so far for one "discard N cards" choice, in the order picked. They leave the hand
      * when picked so later picks index the remaining cards, but stay hidden and are discarded together after the last
@@ -1075,10 +1059,6 @@ public class GameData {
      * together once the last card is chosen (CR 101.4).
      */
     public final List<StagedHandExile> stagedHandExiles = new ArrayList<>();
-    /** Progress state for Scythe Specter's opponent discard and mana-value comparison. */
-    public final ScytheSpecterState scytheSpecter = new ScytheSpecterState();
-    /** Progress state for Cait's two-player draw/discard mana-value comparison. */
-    public final CaitCageBrawlerState caitCageBrawler = new CaitCageBrawlerState();
     /** Progress state for Eumidian Wastewaker's attack-trigger discard-or-sacrifice choices. */
     public final EumidianWastewakerState eumidianWastewaker = new EumidianWastewakerState();
     /** Progress state for single-pass per-player mana-payment effects. */
@@ -2548,9 +2528,6 @@ public class GameData {
     /** Tracks which players were dealt combat damage by a creature with each name this game. */
     public final Map<String, Set<UUID>> combatDamageToPlayersByCreatureNameThisGame =
             new ConcurrentHashMap<>();
-
-    public final TargetOpponentsDiscardThenDrawState targetOpponentsDiscardThenDraw =
-            new TargetOpponentsDiscardThenDrawState();
 
     /** Tracks source objects that have dealt damage at least once. */
     public final Set<UUID> permanentsThatHaveDealtDamage = ConcurrentHashMap.newKeySet();

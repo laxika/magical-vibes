@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.model.CounterType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -19,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({EumidianWastewaker.class, Forest.class, GrizzlyBears.class, LeylineOfTheVoid.class,
-        AshayaSoulOfTheWild.class})
+        AshayaSoulOfTheWild.class, com.github.laxika.magicalvibes.cards.t.TamiyoCollectorOfTales.class, com.github.laxika.magicalvibes.cards.l.LibraryOfLeng.class})
 class EumidianWastewakerTest extends BaseCardTest {
 
     @Test
@@ -233,5 +234,47 @@ class EumidianWastewakerTest extends BaseCardTest {
 
         harness.assertInGraveyard(player2, "Ashaya, Soul of the Wild");
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A defending player nothing can make discard or sacrifice is asked nothing and does neither")
+    void asksNothingOfAPlayerWhoCannotBeMadeToDoEither() {
+        addCreatureReady(player1, new EumidianWastewaker());
+        harness.addToBattlefieldAndReturn(player2, new com.github.laxika.magicalvibes.cards.t.TamiyoCollectorOfTales())
+                .setCounterCount(CounterType.LOYALTY, 4);
+        harness.setHand(player1, List.of(new GrizzlyBears()));
+        harness.setHand(player2, List.of(new GrizzlyBears()));
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, ChoiceContext.EachPlayerSacrificeOrDiscardChoice.DISCARD);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
+        harness.assertOnBattlefield(player2, "Tamiyo, Collector of Tales");
+    }
+
+    @Test
+    @DisplayName("A discarded land put on top of the library instead isn't counted, and the sacrifice waits for that answer")
+    void landsPutOnTheLibraryInsteadAreNotCounted() {
+        addCreatureReady(player1, new EumidianWastewaker());
+        harness.addToBattlefield(player2, new com.github.laxika.magicalvibes.cards.l.LibraryOfLeng());
+        harness.addToBattlefield(player1, new Forest());
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of(new Forest()));
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, findPermanent(player1, "Forest").getId());
+        harness.handleListChoice(player2, ChoiceContext.EachPlayerSacrificeOrDiscardChoice.DISCARD);
+        harness.handleCardChosen(player2, 0);
+        harness.assertOnBattlefield(player1, "Forest");
+        harness.handleMayAbilityChosen(player2, true);
+
+        harness.assertNotOnBattlefield(player1, "Forest");
+        assertThat(gd.playerDecks.get(player2.getId()).getFirst().getName()).isEqualTo("Forest");
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
     }
 }

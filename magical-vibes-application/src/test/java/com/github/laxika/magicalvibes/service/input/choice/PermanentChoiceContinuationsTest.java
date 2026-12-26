@@ -7,7 +7,9 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.PlayersAsked;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.GameOutcomeService;
@@ -302,25 +304,38 @@ class PermanentChoiceContinuationsTest {
         @Test
         @DisplayName("Eumidian Wastewaker refuses a permanent when it isn't that player's turn to choose")
         void wastewakerRefusedWhenNotThatPlayersPick() {
-            gameData.eumidianWastewaker.active = true;
-            gameData.eumidianWastewaker.currentPlayerId = bob.getId();
+            StackEntry trigger = askingWastewaker(bob);
 
             assertThatThrownBy(() -> continuation.validate(gameData, alice,
                     new PermanentChoiceContext.EumidianWastewakerSacrifice(alice.getId()), UUID.randomUUID()))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("No pending Eumidian Wastewaker sacrifice choice");
+            assertThat(trigger.playersAsked(0).answers()).isEmpty();
         }
 
         @Test
         @DisplayName("Eumidian Wastewaker records the chosen permanent without sacrificing it")
         void wastewakerRecords() {
+            StackEntry trigger = askingWastewaker(alice);
             UUID chosenId = UUID.randomUUID();
 
             Epilogue ending = continuation.apply(gameData, alice,
                     new PermanentChoiceContext.EumidianWastewakerSacrifice(alice.getId()), chosenId);
 
-            assertThat(gameData.eumidianWastewaker.chosenSacrificeIds).containsExactly(chosenId);
+            assertThat(trigger.playersAsked(0).remaining()).isEmpty();
+            assertThat(trigger.playersAsked(0).answers())
+                    .containsExactly(new PlayersAsked.Permanents(alice.getId(), List.of(chosenId)));
             assertThat(ending).isEqualTo(Epilogue.FINISH);
+        }
+
+        /** Its trigger, waiting for {@code player}'s choice. */
+        private StackEntry askingWastewaker(Player player) {
+            StackEntry trigger = new StackEntry(StackEntryType.ACTIVATED_ABILITY, new Card(), alice.getId(), "trigger",
+                    List.of());
+            trigger.setProgress(PlayersAsked.asking(0, List.of(player.getId())));
+            gameData.pendingEffectResolutionEntry = trigger;
+            gameData.pendingEffectResolutionIndex = 0;
+            return trigger;
         }
 
         @Test

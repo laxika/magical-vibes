@@ -2689,12 +2689,8 @@ public class PlayerInputService {
                                     CardType stopAfterDiscardingType,
                                     CardPredicate stopAfterDiscardingPredicate, boolean declinable) {
         if (remainingCount > 0 && !validIndices.isEmpty()
-                && !followUp.targetOpponentsDiscardThenDraw()
-                && !followUp.eachPlayerQueue()
-                // Its cards are discarded later, as an event of their own, when the cost they pay is paid.
-                && !followUp.onlyNamesCards()
-                && !playerId.equals(gameData.deferredDiscardChooserId)
-                && !(gameData.eachPlayerRummage.active && gameData.eachPlayerRummage.deferDiscards)) {
+                // Cards only named now are discarded later, as an event of their own.
+                && !followUp.onlyNamesCards()) {
             gameData.beginDiscardEvent(playerId);
         }
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.DiscardChoice(

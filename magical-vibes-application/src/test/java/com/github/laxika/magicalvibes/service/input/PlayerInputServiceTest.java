@@ -67,28 +67,11 @@ import static org.mockito.Mockito.when;
 class PlayerInputServiceTest {
 
     @Test
-    void deferredDiscardSelectionsDoNotOpenDiscardEvents() {
-        gd.eachPlayerRummage.active = true;
-        gd.eachPlayerRummage.deferDiscards = true;
-        gd.playerHands.get(PLAYER1_ID).add(createCreature("First card"));
-        gd.playerHands.get(PLAYER2_ID).add(createCreature("Second card"));
-
-        svc.beginDiscardChoice(gd, PLAYER1_ID, 1);
-        assertThat(gd.discardEventPlayerId).isNull();
-        gd.interaction.clearAwaitingInput();
-        svc.beginDiscardChoice(gd, PLAYER2_ID, 1);
-
-        assertThat(gd.discardEventPlayerId).isNull();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class).playerId())
-                .isEqualTo(PLAYER2_ID);
-    }
-
-    @Test
-    void deferredDiscardChooserDoesNotOpenDiscardEvent() {
-        gd.deferredDiscardChooserId = PLAYER1_ID;
+    @DisplayName("Naming a card that is discarded later with the other players' does not open a discard event")
+    void namingACardDoesNotOpenADiscardEvent() {
         gd.playerHands.get(PLAYER1_ID).add(createCreature("First card"));
 
-        svc.beginDiscardChoice(gd, PLAYER1_ID, 1);
+        svc.beginDiscardChoice(gd, PLAYER1_ID, 1, DiscardFollowUp.naming(List.of()));
 
         assertThat(gd.discardEventPlayerId).isNull();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class).playerId())

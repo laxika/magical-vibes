@@ -37,6 +37,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.EffectRegistration;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -46,7 +47,6 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.AdjustEachCounterKindOnTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.BlightEffect;
-import com.github.laxika.magicalvibes.model.effect.CaitCageBrawlerEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateXTokenWithXCountersEffect;
@@ -364,7 +364,8 @@ class CounterReplacementOrderInEffectsTest extends BaseCardTest {
         addReplacements(player1);
         harness.setHand(player1, List.of(new GrizzlyBears()));
 
-        push(cait, new CaitCageBrawlerEffect());
+        push(cait, cait.getCard().getTriggeredAbilities().getFirst().effects().stream()
+                .map(EffectRegistration::effect).toArray(CardEffect[]::new));
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
         choose(player1, order);

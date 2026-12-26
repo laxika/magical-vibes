@@ -13,12 +13,6 @@ import java.util.UUID;
  * replacing the per-mechanic {@code pending*} fields {@code GameData} used to hold. Build one with
  * the static factories and the {@code with*} copies; the canonical constructor is for them only.
  *
- * @param remainingEachPlayerDiscards       the APNAP remainder of an "each player discards" flow, advanced by
- *                                          {@code PlayerInteractionSupport.startNextEachPlayerDiscard} after each
- *                                          player finishes
- * @param eachPlayerControllerId            the controller of that flow; non-null marks the follow-up as part of it
- * @param eachPlayerAmount                  how many cards each chooser of that flow discards
- * @param targetOpponentsDiscardThenDraw    the queue is the target opponents of a "discard, then draw" spell
  * @param sourceCard                       the card whose ability asked for the discard {@code thenEffect} follows
  * @param thenEffect                       what the ability that asked for the discard goes on with
  * @param asEntersEntry                    the entry whose permanent has these cards discarded "as it enters"
@@ -30,40 +24,23 @@ import java.util.UUID;
  * @param castCostKey                       the cost of {@code castCostReplay}'s cast the chosen card pays: the
  *                                          spell's own discard (a {@link CostKey.Group#ADDITIONAL} key) or a
  *                                          discard of its cast permission (a {@link CostKey.Group#PERMISSION} key)
- * @param ransomPicks                       the cards named so far to pay an "unless" ransom paid together with the
- *                                          other players' ({@code UnlessPaysEffect.payingTogether()}), discarded only
- *                                          once every player answered; {@code null} for any other discard
+ * @param namedCards                        the cards named so far by a player who only names the cards they discard,
+ *                                          which are discarded later together with the other players' (CR 101.4): an
+ *                                          effect that asks several players ({@code PlayersAsked}), or an "unless"
+ *                                          ransom paid together ({@code UnlessPaysEffect.payingTogether()});
+ *                                          {@code null} for any other discard
  */
-public record DiscardFollowUp(List<UUID> remainingEachPlayerDiscards, UUID eachPlayerControllerId,
-                              int eachPlayerAmount,
-                              boolean targetOpponentsDiscardThenDraw,
-                              Card sourceCard, CardEffect thenEffect,
+public record DiscardFollowUp(Card sourceCard, CardEffect thenEffect,
                               AsEntersDiscardEntry asEntersEntry, List<UUID> discardedCardIds,
                               BattlefieldEntryRequest entryRequest,
                               GameData.SpellCastReplay castCostReplay,
-                              CostKey castCostKey, List<UUID> ransomPicks) {
+                              CostKey castCostKey, List<UUID> namedCards) {
 
     public static final DiscardFollowUp NONE = new Builder().build();
 
     public DiscardFollowUp {
-        remainingEachPlayerDiscards = List.copyOf(remainingEachPlayerDiscards);
         discardedCardIds = List.copyOf(discardedCardIds);
-        ransomPicks = ransomPicks == null ? null : List.copyOf(ransomPicks);
-    }
-
-    public static DiscardFollowUp eachPlayer(List<UUID> remainingChoosers, UUID controllerId, int amount) {
-        Builder b = new Builder();
-        b.remainingEachPlayerDiscards = remainingChoosers;
-        b.eachPlayerControllerId = controllerId;
-        b.eachPlayerAmount = amount;
-        return b.build();
-    }
-
-    public static DiscardFollowUp targetOpponentsDiscardThenDraw(List<UUID> remainingChoosers) {
-        Builder b = new Builder();
-        b.remainingEachPlayerDiscards = remainingChoosers;
-        b.targetOpponentsDiscardThenDraw = true;
-        return b.build();
+        namedCards = namedCards == null ? null : List.copyOf(namedCards);
     }
 
     /** Goes on with {@code thenEffect}, as part of the ability of {@code sourceCard} that asks for the discard. */
@@ -89,14 +66,6 @@ public record DiscardFollowUp(List<UUID> remainingEachPlayerDiscards, UUID eachP
     }
 
     /**
-     * Whether this follow-up belongs to an "each player discards" queue. Such choices are collected
-     * in APNAP order and discarded together once the queue drains (CR 101.4).
-     */
-    public boolean eachPlayerQueue() {
-        return eachPlayerControllerId != null;
-    }
-
-    /**
      * Names the card {@code replay}'s cast discards for its discard cost {@code key}, a cast stopped before paying
      * anything to ask for it; the choice discards nothing itself.
      */
@@ -107,23 +76,19 @@ public record DiscardFollowUp(List<UUID> remainingEachPlayerDiscards, UUID eachP
         return b.build();
     }
 
-    /** Names a card to pay a ransom paid together, besides the {@code picked} ones; the choice discards nothing itself. */
-    public static DiscardFollowUp ransomPick(List<UUID> picked) {
+    /**
+     * Names a card to discard later, together with the other players' cards, besides the {@code named} ones; the choice
+     * discards nothing itself.
+     */
+    public static DiscardFollowUp naming(List<UUID> named) {
         Builder b = new Builder();
-        b.ransomPicks = picked;
+        b.namedCards = named;
         return b.build();
     }
 
     /** Whether the choice only names its cards, which are discarded later, as an event of their own. */
     public boolean onlyNamesCards() {
-        return castCostReplay != null || ransomPicks != null;
-    }
-
-    /** The same follow-up with the each-player remainder advanced past the current chooser. */
-    public DiscardFollowUp withRemainingEachPlayer(List<UUID> remaining) {
-        Builder b = toBuilder();
-        b.remainingEachPlayerDiscards = remaining;
-        return b.build();
+        return castCostReplay != null || namedCards != null;
     }
 
     public DiscardFollowUp withDiscardedCard(UUID cardId) {
@@ -137,10 +102,6 @@ public record DiscardFollowUp(List<UUID> remainingEachPlayerDiscards, UUID eachP
 
     private Builder toBuilder() {
         Builder b = new Builder();
-        b.remainingEachPlayerDiscards = remainingEachPlayerDiscards;
-        b.eachPlayerControllerId = eachPlayerControllerId;
-        b.eachPlayerAmount = eachPlayerAmount;
-        b.targetOpponentsDiscardThenDraw = targetOpponentsDiscardThenDraw;
         b.sourceCard = sourceCard;
         b.thenEffect = thenEffect;
         b.asEntersEntry = asEntersEntry;
@@ -148,7 +109,7 @@ public record DiscardFollowUp(List<UUID> remainingEachPlayerDiscards, UUID eachP
         b.entryRequest = entryRequest;
         b.castCostReplay = castCostReplay;
         b.castCostKey = castCostKey;
-        b.ransomPicks = ransomPicks;
+        b.namedCards = namedCards;
         return b;
     }
 
@@ -157,10 +118,6 @@ public record DiscardFollowUp(List<UUID> remainingEachPlayerDiscards, UUID eachP
      * each sets only the components it changes and {@link #build()} is the one canonical-constructor call.
      */
     private static final class Builder {
-        private List<UUID> remainingEachPlayerDiscards = List.of();
-        private UUID eachPlayerControllerId;
-        private int eachPlayerAmount;
-        private boolean targetOpponentsDiscardThenDraw;
         private Card sourceCard;
         private CardEffect thenEffect;
         private AsEntersDiscardEntry asEntersEntry;
@@ -168,12 +125,11 @@ public record DiscardFollowUp(List<UUID> remainingEachPlayerDiscards, UUID eachP
         private BattlefieldEntryRequest entryRequest;
         private GameData.SpellCastReplay castCostReplay;
         private CostKey castCostKey;
-        private List<UUID> ransomPicks;
+        private List<UUID> namedCards;
 
         private DiscardFollowUp build() {
-            return new DiscardFollowUp(remainingEachPlayerDiscards, eachPlayerControllerId, eachPlayerAmount,
-                    targetOpponentsDiscardThenDraw, sourceCard, thenEffect, asEntersEntry, discardedCardIds,
-                    entryRequest, castCostReplay, castCostKey, ransomPicks);
+            return new DiscardFollowUp(sourceCard, thenEffect, asEntersEntry, discardedCardIds, entryRequest,
+                    castCostReplay, castCostKey, namedCards);
         }
     }
 }

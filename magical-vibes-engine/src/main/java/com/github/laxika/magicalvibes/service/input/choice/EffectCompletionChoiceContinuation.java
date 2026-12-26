@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.input.choice;
 
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.PlayersAsked;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.GameOutcomeService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -119,8 +120,9 @@ public class EffectCompletionChoiceContinuation implements PermanentChoiceContin
     public void validate(GameData gameData, Player player, PermanentChoiceContext context, UUID chosenId) {
         switch (context) {
             case PermanentChoiceContext.EumidianWastewakerSacrifice ctx -> {
-                if (!gameData.eumidianWastewaker.active
-                        || !ctx.playerId().equals(gameData.eumidianWastewaker.currentPlayerId)
+                PlayersAsked asked = gameData.pendingEffectResolutionEntry == null ? null
+                        : gameData.pendingEffectResolutionEntry.playersAsked(gameData.pendingEffectResolutionIndex);
+                if (asked == null || !ctx.playerId().equals(asked.current())
                         || !ctx.playerId().equals(gameQueryService.findPermanentController(gameData, chosenId))) {
                     throw new IllegalStateException(
                             "No pending Eumidian Wastewaker sacrifice choice for this permanent");
@@ -152,8 +154,9 @@ public class EffectCompletionChoiceContinuation implements PermanentChoiceContin
                     attachTargetAuraHandler.attachChosen(gameData, chosenId, ctx);
             // Records the permanent the player chose to sacrifice without sacrificing it yet; the paused trigger
             // asks the next player, and once every player has chosen, all of them are sacrificed together (CR 101.4).
-            case PermanentChoiceContext.EumidianWastewakerSacrifice ignored ->
-                    gameData.eumidianWastewaker.chosenSacrificeIds.add(chosenId);
+            case PermanentChoiceContext.EumidianWastewakerSacrifice ctx ->
+                    gameData.pendingEffectResolutionEntry.answerPlayersAsked(gameData.pendingEffectResolutionIndex,
+                            new PlayersAsked.Permanents(ctx.playerId(), List.of(chosenId)));
             // The losing player picked which loss replacement applies (CR 616.1).
             case PermanentChoiceContext.LossReplacementChoice ctx -> gameOutcomeService.applyChosenLossReplacement(
                     gameData, ctx.playerId(), chosenId, LossReason.valueOf(ctx.lossReason()));

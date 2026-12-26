@@ -45,8 +45,8 @@ Owner: `BattlefieldEntryBatchSupport`, `PermanentControlSupport.createTokens`, `
 Why: each token's question replaced the one before it, and those tokens never entered.
 
 ### Each-player choices are simultaneous (CR 101.4)
-Every player chooses in APNAP order before any card moves; picks are only recorded (`deferredDiscardSelections`, `stagedHandExiles`, `heldHandBattlefieldPuts`) and applied as one batch.
-Owner: `CardChoiceHandlerService` (`discardDeferredSelections`), `PutCardsOntoBattlefieldTogetherEffectHandler`.
+Every player chooses in APNAP order before any card moves; picks are only recorded (the resolving entry's `PlayersAsked`, `stagedHandExiles`, `heldHandBattlefieldPuts`) and applied as one batch.
+Owner: `DiscardEffectHandler`, `PlayerInteractionSupport.discardChosenCards`, `PutCardsOntoBattlefieldTogetherEffectHandler`.
 Why: an early mover would leak information and split one event's triggers.
 
 ### A chosen "discard N cards" discards its picks together (CR 404.3, 603.2c)

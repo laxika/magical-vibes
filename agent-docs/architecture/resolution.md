@@ -114,6 +114,11 @@ Why: reading the zones from the pick made a pick of nothing a library search and
 Owner: `InteractionState`, `ManaPaymentIntent`.
 Why: reconnect replay and answer matching break otherwise.
 
+### Players an effect asks one after another are the entry's progress (CR 101.4)
+An effect that asks several players before anything happens keeps who is left and what the others answered in `StackEntry.progress` as an immutable `PlayersAsked`, read by its own place in the entry (`playersAsked(index)`). While it is there the effect is resolved again after each answer; no `rerunCurrentEffectAfterInteraction`. The answering side only calls `answerPlayersAsked` on the parked entry. The effect drops players who left (`among`), and clears the slot and a stale rerun flag before it acts. Cards are only named (`DiscardFollowUp.naming`, shared with ransoms paid together) and then discarded at once.
+Owner: `PlayersAsked`, `EffectResolutionService`, `CardChoiceHandlerService.nameCard`.
+Why: progress in `GameData` was overwritten by a nested resolution of the same kind and stayed set after one was cut off.
+
 ## Resolution scratchpad
 
 ### Later steps read what happened from the scratchpad (CR 608.2c)

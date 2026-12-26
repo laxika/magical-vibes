@@ -48,6 +48,7 @@ import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.PendingDiscard;
+import com.github.laxika.magicalvibes.model.PlayersAsked;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
@@ -58,7 +59,6 @@ import com.github.laxika.magicalvibes.model.DepartureCause;
 import com.github.laxika.magicalvibes.model.DepartureIntent;
 import com.github.laxika.magicalvibes.model.DepartureSnapshot;
 import com.github.laxika.magicalvibes.model.DepartureStage;
-import com.github.laxika.magicalvibes.model.EachPlayerRummageState;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.PendingTokenEntry;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -2175,8 +2175,6 @@ class GameDataDeepCopyTest {
     void deepCopyPreservesHeldSimultaneousChoices() {
         UUID playerId = UUID.randomUUID();
         Card card = new GrizzlyBears();
-        gd.deferredDiscardChooserId = playerId;
-        gd.deferredDiscardSelections.add(new EachPlayerRummageState.SelectedDiscard(playerId, card.getId(), true));
         gd.pendingDiscards.add(new PendingDiscard(playerId, List.of(card), true, List.of(card.getId()), Map.of(),
                 null, null));
         gd.stagedHandExiles.add(new StagedHandExile(playerId, card, null));
@@ -2185,17 +2183,13 @@ class GameDataDeepCopyTest {
 
         GameData copy = gd.simulationCopy();
 
-        assertThat(copy.deferredDiscardChooserId).isEqualTo(playerId);
-        assertThat(copy.deferredDiscardSelections).containsExactlyElementsOf(gd.deferredDiscardSelections);
         assertThat(copy.pendingDiscards).containsExactlyElementsOf(gd.pendingDiscards);
         assertThat(copy.stagedHandExiles).containsExactlyElementsOf(gd.stagedHandExiles);
         assertThat(copy.holdingHandBattlefieldPuts).isTrue();
         assertThat(copy.heldHandBattlefieldPuts).containsExactlyElementsOf(gd.heldHandBattlefieldPuts);
-        copy.deferredDiscardSelections.clear();
         copy.pendingDiscards.clear();
         copy.stagedHandExiles.clear();
         copy.heldHandBattlefieldPuts.clear();
-        assertThat(gd.deferredDiscardSelections).hasSize(1);
         assertThat(gd.pendingDiscards).hasSize(1);
         assertThat(gd.stagedHandExiles).hasSize(1);
         assertThat(gd.heldHandBattlefieldPuts).hasSize(1);
@@ -2426,6 +2420,21 @@ class GameDataDeepCopyTest {
         copied.clearUnlessAnswer(0);
         assertThat(copied.unlessAnswer(0)).isNull();
         assertThat(entry.unlessAnswer(0).remainingPayers()).containsExactly(player2.getId());
+    }
+
+    @Test
+    @DisplayName("Deep copy keeps the players an effect asks one after another, and answering on the copy leaves the original's")
+    void deepCopyKeepsThePlayersAskedIndependently() {
+        StackEntry entry = TestStackDoor.triggered(new SerraAngel(), player1.getId(), "Trigger", List.of());
+        entry.setProgress(PlayersAsked.asking(0, List.of(player1.getId(), player2.getId())));
+        gd.pendingEffectResolutionEntry = entry;
+
+        StackEntry copied = gd.simulationCopy().pendingEffectResolutionEntry;
+
+        assertThat(copied.playersAsked(0)).isEqualTo(entry.playersAsked(0));
+        assertThat(copied.answerPlayersAsked(0, new PlayersAsked.Cards(player1.getId(), List.of()))).isTrue();
+        assertThat(copied.playersAsked(0).current()).isEqualTo(player2.getId());
+        assertThat(entry.playersAsked(0).current()).isEqualTo(player1.getId());
     }
 
     @Test

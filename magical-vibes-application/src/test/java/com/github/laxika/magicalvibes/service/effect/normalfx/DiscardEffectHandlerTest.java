@@ -3,6 +3,7 @@ import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.DiscardFollowUp;
+import com.github.laxika.magicalvibes.model.PlayersAsked;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.amount.XValue;
@@ -156,7 +157,7 @@ class DiscardEffectHandlerTest extends AbstractPlayerInteractionHandlerTest {
 
             verify(playerInputService).beginDiscardChoice(eq(gd), eq(player1Id), anyList(), anyString(), eq(1),
                     any(DiscardFollowUp.class));
-            assertThat(gd.eachPlayerRummage.currentPlayerId).isEqualTo(player1Id);
+            assertThat(entry.playersAsked(entry.getResolvingEffectIndex()).current()).isEqualTo(player1Id);
         }
 
         @Test
@@ -173,8 +174,8 @@ class DiscardEffectHandlerTest extends AbstractPlayerInteractionHandlerTest {
 
             verify(playerInputService).beginDiscardChoice(eq(gd), eq(player1Id), anyList(), anyString(), eq(1),
                     any(DiscardFollowUp.class));
-            assertThat(gd.eachPlayerRummage.remaining).containsExactly(player2Id);
-            assertThat(gd.eachPlayerRummage.deferDiscards).isTrue();
+            assertThat(entry.playersAsked(entry.getResolvingEffectIndex()).remaining())
+                    .containsExactly(player1Id, player2Id);
             assertThat(gd.playerHands.get(player1Id)).hasSize(1);
             assertThat(gd.playerHands.get(player2Id)).hasSize(1);
         }
@@ -197,7 +198,7 @@ class DiscardEffectHandlerTest extends AbstractPlayerInteractionHandlerTest {
 
             verify(playerInputService).beginDiscardChoice(eq(gd), eq(player2Id), anyList(), anyString(), eq(2),
                     any(DiscardFollowUp.class));
-            assertThat(gd.eachPlayerRummage.remaining).isEmpty();
+            assertThat(entry.playersAsked(entry.getResolvingEffectIndex()).remaining()).containsExactly(player2Id);
         }
 
         @Test
@@ -214,60 +215,105 @@ class DiscardEffectHandlerTest extends AbstractPlayerInteractionHandlerTest {
             // Active player is the controller (skipped); player2 is the only opponent and starts.
             verify(playerInputService).beginDiscardChoice(eq(gd), eq(player2Id), anyList(), anyString(), eq(1),
                     any(DiscardFollowUp.class));
-            assertThat(gd.eachPlayerRummage.remaining).isEmpty();
+            assertThat(entry.playersAsked(entry.getResolvingEffectIndex()).remaining()).containsExactly(player2Id);
         }
     }
 
     @Nested
-    @DisplayName("startNextEachPlayerDiscard (queue advance)")
+    @DisplayName("The next player, and the discards once everyone has chosen")
     class QueueAdvance {
 
-        @Test
-        @DisplayName("Begins discard for next player and marks opponent-caused")
-        void beginsDiscardForNextPlayer() {
-            gd.playerHands.get(player2Id).add(createCard("Mountain"));
+        private final DiscardEffect effect = new DiscardEffect(1, Subjects.eachPlayer());
+        private StackEntry entry;
 
-            support.startNextEachPlayerDiscard(gd,
-                    DiscardFollowUp.eachPlayer(List.of(player2Id), player1Id, 1));
+        @org.junit.jupiter.api.BeforeEach
+        void setUp() {
+            entry = createEntry(createCard("Liliana of the Veil"), player1Id, List.of(effect));
+            gd.activePlayerId = player1Id;
+        }
 
-            verify(playerInputService).beginDiscardChoice(eq(gd), eq(player2Id), anyInt(),
-                    any(DiscardFollowUp.class));
-            assertThat(gd.discardCausedByOpponent).isTrue();
+        private void answer(UUID playerId, Card card) {
+            assertThat(entry.answerPlayersAsked(entry.getResolvingEffectIndex(),
+                    new PlayersAsked.Cards(playerId, List.of(card.getId())))).isTrue();
         }
 
         @Test
-        @DisplayName("Skips players with empty hands")
+        @DisplayName("Resolved again after a choice, it asks the next player and discards nothing yet")
+        void asksTheNextPlayer() {
+            Card first = createCard("Mountain");
+            gd.playerHands.get(player1Id).add(first);
+            gd.playerHands.get(player2Id).add(createCard("Forest"));
+            resolveEffect(gd, entry, effect);
+            answer(player1Id, first);
+
+            resolveEffect(gd, entry, effect);
+
+            verify(playerInputService).beginDiscardChoice(eq(gd), eq(player2Id), anyList(), anyString(), eq(1),
+                    any(DiscardFollowUp.class));
+            assertThat(gd.playerHands.get(player1Id)).containsExactly(first);
+        }
+
+        @Test
+        @DisplayName("A player with an empty hand is skipped")
         void skipsPlayersWithEmptyHands() {
             gd.playerHands.get(player2Id).add(createCard("Mountain"));
 
-            support.startNextEachPlayerDiscard(gd,
-                    DiscardFollowUp.eachPlayer(List.of(player1Id, player2Id), player1Id, 1));
+            resolveEffect(gd, entry, effect);
 
-            verify(playerInputService).beginDiscardChoice(eq(gd), eq(player2Id), anyInt(),
+            verify(playerInputService).beginDiscardChoice(eq(gd), eq(player2Id), anyList(), anyString(), eq(1),
                     any(DiscardFollowUp.class));
             verify(gameLogService).append(eq(gd), argThat((GameLogEntry logEntry) ->
                     logEntry.plainText().contains("Player1") && logEntry.plainText().contains("no cards to discard")));
         }
 
         @Test
-        @DisplayName("Begins nothing when the queue is empty")
-        void beginsNothingWhenDone() {
-            support.startNextEachPlayerDiscard(gd,
-                    DiscardFollowUp.eachPlayer(List.of(), player1Id, 1));
+        @DisplayName("Nobody is asked and no progress is left when every hand is empty")
+        void asksNobodyWhenEveryHandIsEmpty() {
+            resolveEffect(gd, entry, effect);
 
-            verify(playerInputService, never()).beginDiscardChoice(any(), any(), anyInt(),
+            verify(playerInputService, never()).beginDiscardChoice(any(), any(), anyList(), anyString(), anyInt(),
                     any(DiscardFollowUp.class));
+            assertThat(entry.playersAsked(entry.getResolvingEffectIndex())).isNull();
         }
 
         @Test
-        @DisplayName("Controller's own discard is not opponent-caused")
-        void controllerDiscardNotOpponentCaused() {
-            gd.playerHands.get(player1Id).add(createCard("Mountain"));
+        @DisplayName("After the last choice every chosen card is discarded, the progress is gone and nothing is resolved again")
+        void discardsTogetherAfterTheLastChoice() {
+            Card first = createCard("Mountain");
+            Card second = createCard("Forest");
+            gd.playerHands.get(player1Id).add(first);
+            gd.playerHands.get(player2Id).add(second);
+            gd.rerunCurrentEffectAfterInteraction = true;
+            resolveEffect(gd, entry, effect);
+            answer(player1Id, first);
+            resolveEffect(gd, entry, effect);
+            answer(player2Id, second);
 
-            support.startNextEachPlayerDiscard(gd,
-                    DiscardFollowUp.eachPlayer(List.of(player1Id), player1Id, 1));
+            resolveEffect(gd, entry, effect);
 
-            assertThat(gd.discardCausedByOpponent).isFalse();
+            verify(graveyardService).discardCard(eq(gd), eq(player1Id), eq(first), eq(false), any());
+            verify(graveyardService).discardCard(eq(gd), eq(player2Id), eq(second), eq(false), any());
+            assertThat(gd.playerHands.get(player1Id)).isEmpty();
+            assertThat(gd.playerHands.get(player2Id)).isEmpty();
+            assertThat(entry.playersAsked(entry.getResolvingEffectIndex())).isNull();
+            assertThat(gd.rerunCurrentEffectAfterInteraction).isFalse();
+        }
+
+        @Test
+        @DisplayName("A player who left the game is asked no more, and the card they chose isn't discarded")
+        void dropsAPlayerWhoLeft() {
+            Card first = createCard("Mountain");
+            Card second = createCard("Forest");
+            gd.playerHands.get(player1Id).add(first);
+            gd.playerHands.get(player2Id).add(second);
+            resolveEffect(gd, entry, effect);
+            answer(player1Id, first);
+            gd.playerIds.remove(player2Id);
+
+            resolveEffect(gd, entry, effect);
+
+            verify(graveyardService).discardCard(eq(gd), eq(player1Id), eq(first), eq(false), any());
+            verify(graveyardService, never()).discardCard(eq(gd), eq(player2Id), any(), anyBoolean(), any());
         }
     }
 

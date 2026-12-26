@@ -215,6 +215,31 @@ class GameSimulatorTest {
     }
 
     @Test
+    @DisplayName("A simulation taken while each player chooses discards answers the rest and discards everything together")
+    @com.github.laxika.magicalvibes.testutil.CardUsed({com.github.laxika.magicalvibes.cards.d.DeliriumSkeins.class,
+            com.github.laxika.magicalvibes.cards.l.LibraryOfLeng.class})
+    void autoResolvesAnEachPlayerDiscardFromTheMiddle() {
+        harness.addToBattlefield(player2, new com.github.laxika.magicalvibes.cards.l.LibraryOfLeng());
+        harness.setHand(player1, List.of(new com.github.laxika.magicalvibes.cards.d.DeliriumSkeins(),
+                new Plains(), new Plains(), new Plains(), new Plains()));
+        harness.setHand(player2, List.of(new Plains(), new Plains(), new Plains(), new Plains()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        harness.castAndResolveSorcery(player1, 0, 0);
+        harness.handleCardChosen(player1, 0);
+
+        GameData copy = gd.simulationCopy();
+        simulator.applyAction(copy, player1.getId(), new SimulationAction.ChooseCard(1));
+
+        assertThat(copy.interaction.isAwaitingInput()).isFalse();
+        assertThat(copy.pendingEffectResolutionEntry).isNull();
+        assertThat(copy.playerHands.get(player1.getId())).hasSize(1);
+        assertThat(copy.playerHands.get(player2.getId())).hasSize(1);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class).remainingCount())
+                .isEqualTo(2);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(4);
+    }
+
+    @Test
     @DisplayName("Auto-resolving a library reveal honors a zero maximum")
     void autoResolvesLibraryRevealWithZeroMaximum() {
         Card eligible = new GrizzlyBears();

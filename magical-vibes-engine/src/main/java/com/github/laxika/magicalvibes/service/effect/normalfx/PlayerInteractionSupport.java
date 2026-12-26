@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordToChosenCreatureUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingDiscard;
+import com.github.laxika.magicalvibes.model.PlayersAsked;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.effect.DiscardToTopOfLibraryInsteadEffect;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -41,6 +42,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -381,15 +383,13 @@ public class PlayerInteractionSupport {
     }
 
     /**
-     * {@code playerId} discards exactly these cards from their hand, as one event. Where a replacement lets them put a
-     * discarded card on top of their library instead (Library of Leng), they are first asked about each card, and no
-     * card leaves the hand before the last answer ({@link GameData#pendingDiscards}): the resolution then waits, as for
-     * any "you may" it queues.
+     * {@code playerId} discards exactly these cards from their hand, as one event ({@link #discardTogether(GameData,
+     * List)}).
      *
      * @param cardLogEnd how the log line of each card ends, or {@code null} for no line per card
      * @param summaryLog the log line of the whole discard, or {@code null} for none
-     * @return whether the cards are discarded or will be once those questions are answered; {@code false} when nothing
-     *         can make the player discard them
+     * @return whether the cards are discarded or will be once the player's questions are answered; {@code false} when
+     *         nothing can make the player discard them
      */
     public boolean discardCards(GameData gameData, UUID playerId, List<Card> cards, String cardLogEnd,
                                 String summaryLog) {
@@ -397,29 +397,75 @@ public class PlayerInteractionSupport {
                 || gameData.discardCausedByOpponent && gameQueryService.isDiscardPrevented(gameData, playerId)) {
             return false;
         }
-        Card replacementSource = graveyardService.findDiscardToLibraryReplacementSource(gameData, playerId);
-        List<Card> asked = replacementSource == null ? List.of() : cards.stream()
-                .filter(card -> !card.isToken())
-                .toList();
-        PendingDiscard discard = new PendingDiscard(playerId, cards, gameData.discardCausedByOpponent,
-                asked.stream().map(Card::getId).toList(), Map.of(), cardLogEnd, summaryLog);
-        if (asked.isEmpty() && gameData.pendingDiscards.isEmpty()) {
-            discardTogether(gameData, discard);
-            return true;
-        }
-        gameData.pendingDiscards.add(discard);
-        for (Card card : asked) {
-            gameData.pendingMayAbilities.add(new PendingMayAbility(
-                    replacementSource, playerId,
-                    List.of(new DiscardToTopOfLibraryInsteadEffect()),
-                    GameText.builder()
-                            .text("Put ")
-                            .ref(FaceDownVisibility.ref(gameData, card))
-                            .text(" on top of your library instead of into your graveyard?")
-                            .build(),
-                    card.getId(), (String) null, (UUID) null));
-        }
+        discardTogether(gameData, List.of(discardOf(gameData, playerId, cards, cardLogEnd, summaryLog)));
         return true;
+    }
+
+    /**
+     * Each player discards exactly their cards of {@code cardsByPlayer} from their hand, all of them at once (CR 101.4),
+     * as an effect of {@code controllerId}'s makes them; a player nothing can make discard keeps theirs.
+     */
+    public void discardCards(GameData gameData, Map<UUID, List<Card>> cardsByPlayer, UUID controllerId) {
+        List<PendingDiscard> discards = new ArrayList<>();
+        cardsByPlayer.forEach((playerId, cards) -> {
+            gameData.discardCausedByOpponent = !playerId.equals(controllerId);
+            if (!cards.isEmpty() && !(gameData.discardCausedByOpponent
+                    && gameQueryService.isDiscardPrevented(gameData, playerId))) {
+                discards.add(discardOf(gameData, playerId, cards, ".", null));
+            }
+        });
+        discardTogether(gameData, discards);
+    }
+
+    /** Everyone {@code asked} has chosen: the cards they chose are discarded, all of them at once. */
+    public void discardChosenCards(GameData gameData, PlayersAsked asked, UUID controllerId) {
+        Map<UUID, List<Card>> chosen = new LinkedHashMap<>();
+        for (PlayersAsked.Cards cards : asked.answers(PlayersAsked.Cards.class)) {
+            List<Card> hand = gameData.playerHands.getOrDefault(cards.playerId(), List.of());
+            chosen.put(cards.playerId(), cards.cardIds().stream()
+                    .flatMap(cardId -> hand.stream().filter(card -> card.getId().equals(cardId)))
+                    .toList());
+        }
+        discardCards(gameData, chosen, controllerId);
+    }
+
+    /** A discard of {@code cards}, with the ones their owner may put on top of their library instead to be asked about. */
+    private PendingDiscard discardOf(GameData gameData, UUID playerId, List<Card> cards, String cardLogEnd,
+                                     String summaryLog) {
+        boolean asks = graveyardService.findDiscardToLibraryReplacementSource(gameData, playerId) != null;
+        return new PendingDiscard(playerId, cards, gameData.discardCausedByOpponent,
+                asks ? cards.stream().filter(card -> !card.isToken()).map(Card::getId).toList() : List.of(),
+                Map.of(), cardLogEnd, summaryLog);
+    }
+
+    /**
+     * These discards happen at once. Where a replacement lets a player put a discarded card on top of their library
+     * instead (Library of Leng), they are first asked about each card, and no card leaves any hand before the last
+     * answer ({@link GameData#pendingDiscards}): the resolution then waits, as for any "you may" it queues.
+     */
+    private void discardTogether(GameData gameData, List<PendingDiscard> discards) {
+        if (gameData.pendingDiscards.isEmpty() && discards.stream().noneMatch(PendingDiscard::awaitsAnswer)) {
+            makeDiscards(gameData, discards);
+            return;
+        }
+        gameData.pendingDiscards.addAll(discards);
+        for (PendingDiscard discard : discards) {
+            gameData.discardCausedByOpponent = discard.causedByOpponent();
+            for (Card card : discard.cards()) {
+                if (discard.awaits(card.getId())) {
+                    gameData.pendingMayAbilities.add(new PendingMayAbility(
+                            graveyardService.findDiscardToLibraryReplacementSource(gameData, discard.playerId()),
+                            discard.playerId(),
+                            List.of(new DiscardToTopOfLibraryInsteadEffect()),
+                            GameText.builder()
+                                    .text("Put ")
+                                    .ref(FaceDownVisibility.ref(gameData, card))
+                                    .text(" on top of your library instead of into your graveyard?")
+                                    .build(),
+                            card.getId(), (String) null, (UUID) null));
+                }
+            }
+        }
     }
 
     /**
@@ -440,18 +486,22 @@ public class PlayerInteractionSupport {
         }
         List<PendingDiscard> discards = List.copyOf(gameData.pendingDiscards);
         gameData.pendingDiscards.clear();
+        makeDiscards(gameData, discards);
+    }
+
+    private void makeDiscards(GameData gameData, List<PendingDiscard> discards) {
         gameData.rulesEvents.beginBatch();
         try {
             for (PendingDiscard discard : discards) {
                 gameData.discardCausedByOpponent = discard.causedByOpponent();
-                discardTogether(gameData, discard);
+                makeDiscard(gameData, discard);
             }
         } finally {
             gameData.rulesEvents.endBatch();
         }
     }
 
-    private void discardTogether(GameData gameData, PendingDiscard discard) {
+    private void makeDiscard(GameData gameData, PendingDiscard discard) {
         UUID playerId = discard.playerId();
         List<Card> hand = gameData.playerHands.get(playerId);
         List<Card> discarded = discard.cards().stream().filter(hand::remove).toList();
@@ -1040,33 +1090,6 @@ public class PlayerInteractionSupport {
                 controllerId, targetPlayerId, controllerId, false, validIndices, toDiscard,
                 new ArrayList<>(revealedCardIds), toDiscard));
         return true;
-    }
-
-    public DiscardFollowUp startNextEachPlayerDiscard(GameData gameData, DiscardFollowUp followUp) {
-
-        List<UUID> remaining = new ArrayList<>(followUp.remainingEachPlayerDiscards());
-        while (!remaining.isEmpty()) {
-            UUID nextPlayerId = remaining.remove(0);
-            int amount = followUp.eachPlayerAmount();
-            if (amount <= 0) {
-                continue;
-            }
-            gameData.discardCausedByOpponent = !nextPlayerId.equals(followUp.eachPlayerControllerId());
-            if (gameData.discardCausedByOpponent
-                    && gameQueryService.isDiscardPrevented(gameData, nextPlayerId)) {
-                continue;
-            }
-            List<Card> hand = gameData.playerHands.get(nextPlayerId);
-            if (hand == null || hand.isEmpty()) {
-                String logEntry = gameData.playerIdToName.get(nextPlayerId) + " has no cards to discard.";
-                gameLogService.append(gameData, GameLog.text(logEntry));
-                continue;
-            }
-            DiscardFollowUp nextFollowUp = followUp.withRemainingEachPlayer(remaining);
-            playerInputService.beginDiscardChoice(gameData, nextPlayerId, amount, nextFollowUp);
-            return nextFollowUp;
-        }
-        return followUp;
     }
 
     private static void appendCardList(GameLog.Builder builder, List<Card> cards) {

@@ -24,6 +24,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.cards.d.DeliriumSkeins;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -34,7 +35,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({LibraryOfLeng.class, BurningInquiry.class, Catalog.class, GrizzlyBears.class, Island.class, NullProfusion.class,
         WildMongrel.class, LurchingRotbeast.class, CollectiveBrutality.class, Shock.class, PainfulQuandary.class,
         CarapaceForger.class, Memnite.class, PossessedPortal.class, PackGuardian.class, Forest.class,
-        OneWithNothing.class, TolarianWinds.class, Thoughtseize.class})
+        OneWithNothing.class, TolarianWinds.class, Thoughtseize.class, DeliriumSkeins.class})
 class LibraryOfLengTest extends BaseCardTest {
 
     @Test
@@ -59,6 +60,7 @@ class LibraryOfLengTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Its controller may decline, and the card goes to the graveyard")
     void controllerMayDeclineLibraryReplacement() {
         harness.addToBattlefield(player1, new LibraryOfLeng());
         harness.setLibrary(player1, List.of(new Island(), new Island()));
@@ -80,6 +82,7 @@ class LibraryOfLengTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Its controller has no maximum hand size")
     void controllerHasNoMaximumHandSize() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.END_STEP);
@@ -127,6 +130,7 @@ class LibraryOfLengTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Its controller may decline for each card discarded at random")
     void randomDiscardReplacementMayBeDeclinedForEveryCard() {
         harness.addToBattlefield(player1, new LibraryOfLeng());
         harness.setLibrary(player1, List.of(new Island(), new Island(), new Island(), new Island()));
@@ -149,6 +153,7 @@ class LibraryOfLengTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A later effect that sets a maximum hand size applies over it")
     void laterMaximumHandSizeEffectOverridesLibraryOfLeng() {
         harness.addToBattlefield(player1, new LibraryOfLeng());
         harness.addToBattlefield(player1, new NullProfusion());
@@ -162,6 +167,7 @@ class LibraryOfLengTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("It applies over an earlier effect that sets a maximum hand size")
     void libraryOfLengOverridesEarlierMaximumHandSizeEffect() {
         harness.addToBattlefield(player1, new NullProfusion());
         harness.addToBattlefield(player1, new LibraryOfLeng());
@@ -176,6 +182,7 @@ class LibraryOfLengTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent keeps their maximum hand size")
     void opponentStillHasMaximumHandSize() {
         harness.addToBattlefield(player1, new LibraryOfLeng());
         harness.setHand(player2, List.of(new Island(), new Island(), new Island(), new Island(),
@@ -192,6 +199,7 @@ class LibraryOfLengTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The log doesn't name a card put on the library instead")
     void replacedDiscardDoesNotRevealCardInPublicLog() {
         harness.addToBattlefield(player1, new LibraryOfLeng());
         harness.setLibrary(player1, List.of(new Island(), new Island()));
@@ -394,5 +402,44 @@ class LibraryOfLengTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         harness.assertLife(player1, 18);
         harness.assertInGraveyard(player1, "Thoughtseize");
+    }
+
+    @Test
+    @DisplayName("When each player discards, whether a card goes on the library is asked after everyone has chosen (CR 101.4)")
+    void replacementIsAskedAfterEveryPlayerHasChosen() {
+        harness.addToBattlefield(player1, new LibraryOfLeng());
+        harness.setHand(player1, List.of(new DeliriumSkeins(), new GrizzlyBears()));
+        harness.setHand(player2, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class).playerId())
+                .isEqualTo(player2.getId());
+        harness.handleCardChosen(player2, 0);
+        harness.assertNotInGraveyard(player2, "Shock");
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertInGraveyard(player2, "Shock");
+        assertThat(gd.playerDecks.get(player1.getId()).getFirst()).isInstanceOf(GrizzlyBears.class);
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A player who puts several cards of an each-player discard on their library orders them (CR 401.4)")
+    void ordersTheCardsPutOnTheLibraryTogether() {
+        harness.addToBattlefield(player1, new LibraryOfLeng());
+        harness.setHand(player1, List.of(new DeliriumSkeins(), new GrizzlyBears(), new Memnite()));
+        harness.setHand(player2, List.of());
+        harness.addMana(player1, ManaColor.BLACK, 3);
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibraryReorder.class)).isNotNull();
     }
 }

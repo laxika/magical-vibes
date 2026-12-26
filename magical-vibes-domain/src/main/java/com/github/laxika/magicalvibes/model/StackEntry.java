@@ -1921,6 +1921,24 @@ public class StackEntry {
         return type.isInstance(progress) ? type.cast(progress) : null;
     }
 
+    /** The players the effect at {@code effectIndex} is asking one after another, or {@code null} if it asks none. */
+    public PlayersAsked playersAsked(int effectIndex) {
+        return progress instanceof PlayersAsked asked && asked.effectIndex() == effectIndex ? asked : null;
+    }
+
+    /**
+     * Keeps {@code answer} for the effect at {@code effectIndex}, which is resolved again with it. {@code false}, and
+     * nothing kept, when that effect isn't asking its player.
+     */
+    public boolean answerPlayersAsked(int effectIndex, PlayersAsked.Answer answer) {
+        PlayersAsked asked = playersAsked(effectIndex);
+        if (asked == null || !answer.playerId().equals(asked.current())) {
+            return false;
+        }
+        progress = asked.answered(answer);
+        return true;
+    }
+
     /**
      * Makes this parked triggered ability the one of its chosen modes (CR 603.3c): it resolves {@code effects}, and
      * {@code card}, a runtime copy of its card, declares their targets, so each mode's effects keep their own target

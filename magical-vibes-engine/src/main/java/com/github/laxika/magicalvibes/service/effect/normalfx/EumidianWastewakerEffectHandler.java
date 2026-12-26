@@ -4,26 +4,26 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.DiscardFollowUp;
 import com.github.laxika.magicalvibes.model.EumidianWastewakerState;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.PlayersAsked;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.EumidianWastewakerEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.input.CardChoiceHandlerService;
+import com.github.laxika.magicalvibes.service.effect.AsksDeathReplacementsFirst;
+import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
-import com.github.laxika.magicalvibes.service.effect.AsksDeathReplacementsFirst;
+import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 /**
@@ -32,13 +32,13 @@ import org.springframework.stereotype.Component;
  *
  * <p>You, then the defending player, each choose to discard or to sacrifice (a player who can do only one of them
  * does that) and choose the card or permanent; nothing happens until both have chosen, and then the discards and the
- * sacrifice happen together (the card's ruling, CR 101.4). The discard picks wait in
- * {@link GameData#deferredDiscardSelections}; the sacrifice picks in {@link EumidianWastewakerState}. Once all have
- * chosen, the chosen permanents' CR 616.1 death replacement questions are asked before anything happens (marked
- * {@link AsksDeathReplacementsFirst}: until then it changes nothing but its recorded picks, so the rerun resumes at the
- * same point); then the discards are made, with every chosen permanent still on the battlefield, so a replacement of a
- * permanent being sacrificed still applies to them, and the chosen permanents leave as one departure with those
- * answers. Only land cards that end up in a graveyard are counted: a land token,
+ * sacrifice happen together (the card's ruling, CR 101.4). Who is still to choose and what was chosen is the entry's
+ * {@link PlayersAsked}. Once all have chosen, the chosen permanents' CR 616.1 death replacement questions are asked
+ * before anything happens (marked {@link AsksDeathReplacementsFirst}: until then it changes nothing but the recorded
+ * choices, so the rerun resumes at the same point); then the discards are made, with every chosen permanent still on the
+ * battlefield, so a replacement of a permanent being sacrificed still applies to them, and the chosen permanents leave
+ * as one departure with those answers. A discard that waits for its owner's answer whether it goes on their library
+ * ends that first attempt, so the death replacements are then asked by the departure. Only land cards that end up in a graveyard are counted: a land token,
  * a card that is a land only on the battlefield (Ashaya, Soul of the Wild) and a card a replacement put elsewhere are
  * not (the card's ruling).
  */
@@ -52,10 +52,7 @@ public class EumidianWastewakerEffectHandler implements NormalEffectHandlerBean,
     private final DestructionSupport destructionSupport;
     private final GameQueryService gameQueryService;
     private final StepDepartureSupport stepDepartureSupport;
-
-    @Autowired
-    @Lazy
-    private CardChoiceHandlerService cardChoiceHandlerService;
+    private final GraveyardService graveyardService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -65,48 +62,46 @@ public class EumidianWastewakerEffectHandler implements NormalEffectHandlerBean,
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         EumidianWastewakerState state = gameData.eumidianWastewaker;
-        String sourceName = entry.getCard().getName();
-
-        if (!state.active) {
-            state.reset();
-            state.active = true;
-            state.remaining.add(entry.getControllerId());
-            UUID defendingPlayerId = defendingPlayerId(gameData, entry);
-            if (defendingPlayerId != null && !defendingPlayerId.equals(entry.getControllerId())) {
-                state.remaining.add(defendingPlayerId);
-            }
-        } else if (state.sacrificing) {
+        if (state.sacrificing) {
             finish(gameData, entry, state);
             return;
         }
-        // Back after a discard pick: the pick is recorded, so the player is done choosing.
-        gameData.deferredDiscardChooserId = null;
-
-        if (state.chosenMode != null) {
-            String chosenMode = state.chosenMode;
-            state.chosenMode = null;
-            if (choose(gameData, entry, sourceName, state, chosenMode)) {
-                return;
+        PlayersAsked asked = entry.playersAsked(entry.getResolvingEffectIndex());
+        if (asked == null) {
+            state.reset();
+            state.active = true;
+            List<UUID> players = new ArrayList<>(List.of(entry.getControllerId()));
+            UUID defendingPlayerId = defendingPlayerId(gameData, entry);
+            if (defendingPlayerId != null && !defendingPlayerId.equals(entry.getControllerId())) {
+                players.add(defendingPlayerId);
             }
+            asked = PlayersAsked.asking(entry.getResolvingEffectIndex(), players);
         }
-
-        advance(gameData, entry, effect, sourceName, state);
+        asked = askNext(gameData, entry, state, asked.among(gameData.playerIds));
+        if (asked.current() == null) {
+            actTogether(gameData, entry, effect, state, asked);
+        }
     }
 
-    /** Asks the next player to choose; once every player has chosen, everything happens together. */
-    private void advance(GameData gameData, StackEntry entry, CardEffect effect, String sourceName,
-                         EumidianWastewakerState state) {
-        while (!state.remaining.isEmpty()) {
-            UUID playerId = state.remaining.removeFirst();
-            if (!gameData.playerIds.contains(playerId)) {
-                continue;
-            }
-            state.currentPlayerId = playerId;
-
-            boolean hasPermanent = !sacrificeablePermanentIds(gameData, playerId, entry.getControllerId()).isEmpty();
-            boolean hasCard = !unchosenHandIndices(gameData, playerId).isEmpty();
-            if (hasPermanent && hasCard) {
-                gameData.rerunCurrentEffectAfterInteraction = true;
+    /**
+     * Asks the next player who can do anything to discard or sacrifice, and which card or permanent; a player who can do
+     * only one of them does that, and a lone permanent is chosen unasked. Returns where that leaves the choices, which
+     * is what the entry keeps: nobody is left to ask once every player has chosen.
+     */
+    private PlayersAsked askNext(GameData gameData, StackEntry entry, EumidianWastewakerState state,
+                                 PlayersAsked asked) {
+        String sourceName = entry.getCard().getName();
+        boolean asking = false;
+        while (asked.current() != null && !asking) {
+            UUID playerId = asked.current();
+            List<UUID> permanentIds = sacrificeablePermanentIds(gameData, playerId, entry.getControllerId());
+            List<Integer> handIndices = discardableIndices(gameData, playerId, entry.getControllerId());
+            String mode = state.chosenMode != null ? state.chosenMode
+                    : handIndices.isEmpty() ? ChoiceContext.EachPlayerSacrificeOrDiscardChoice.SACRIFICE
+                    : permanentIds.isEmpty() ? ChoiceContext.EachPlayerSacrificeOrDiscardChoice.DISCARD
+                    : null;
+            state.chosenMode = null;
+            if (mode == null) {
                 interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                         playerId, null, null,
                         new ChoiceContext.EachPlayerSacrificeOrDiscardChoice(playerId, sourceName),
@@ -116,86 +111,66 @@ public class EumidianWastewakerEffectHandler implements NormalEffectHandlerBean,
                         ),
                         sourceName + " — sacrifice a permanent or discard a card."
                 ));
-                return;
-            }
-            if (hasPermanent || hasCard) {
-                String mode = hasPermanent
-                        ? ChoiceContext.EachPlayerSacrificeOrDiscardChoice.SACRIFICE
-                        : ChoiceContext.EachPlayerSacrificeOrDiscardChoice.DISCARD;
-                if (choose(gameData, entry, sourceName, state, mode)) {
-                    return;
-                }
-            }
-        }
-
-        actTogether(gameData, entry, effect, state);
-    }
-
-    /**
-     * The current player chooses the permanent to sacrifice or the card to discard, without either happening yet; a
-     * lone permanent is chosen unasked. Returns whether the player is being asked.
-     */
-    private boolean choose(GameData gameData, StackEntry entry, String sourceName, EumidianWastewakerState state,
-                           String mode) {
-        UUID playerId = state.currentPlayerId;
-        if (ChoiceContext.EachPlayerSacrificeOrDiscardChoice.SACRIFICE.equals(mode)) {
-            List<UUID> ids = sacrificeablePermanentIds(gameData, playerId, entry.getControllerId());
-            if (ids.size() == 1) {
-                state.chosenSacrificeIds.add(ids.getFirst());
-            } else if (!ids.isEmpty()) {
-                gameData.rerunCurrentEffectAfterInteraction = true;
-                PermanentChoiceContext.EumidianWastewakerSacrifice context =
-                        new PermanentChoiceContext.EumidianWastewakerSacrifice(playerId);
-                playerInputService.beginPermanentChoice(gameData, playerId, ids, context,
+                asking = true;
+            } else if (ChoiceContext.EachPlayerSacrificeOrDiscardChoice.DISCARD.equals(mode)
+                    && !handIndices.isEmpty()) {
+                playerInputService.beginDiscardChoice(gameData, playerId, handIndices, "Choose a card to discard.", 1,
+                        DiscardFollowUp.naming(List.of()));
+                asking = true;
+            } else if (permanentIds.size() > 1) {
+                playerInputService.beginPermanentChoice(gameData, playerId, permanentIds,
+                        new PermanentChoiceContext.EumidianWastewakerSacrifice(playerId),
                         sourceName + " — choose a permanent to sacrifice.");
-                return true;
+                asking = true;
+            } else {
+                asked = permanentIds.isEmpty() ? asked.skipped()
+                        : asked.answered(new PlayersAsked.Permanents(playerId, permanentIds));
             }
-            return false;
         }
-
-        List<Integer> indices = unchosenHandIndices(gameData, playerId);
-        if (indices.isEmpty()) {
-            return false;
-        }
-        gameData.discardCausedByOpponent = !playerId.equals(entry.getControllerId());
-        gameData.rerunCurrentEffectAfterInteraction = true;
-        gameData.deferredDiscardChooserId = playerId;
-        playerInteractionSupport.resolveDiscardCards(gameData, playerId, 1, indices);
-        if (gameData.interaction.isAwaitingInput()) {
-            return true;
-        }
-        gameData.deferredDiscardChooserId = null;
-        return false;
+        entry.setProgress(asked);
+        return asked;
     }
 
     /**
      * Every player has chosen: the chosen cards are discarded, then the chosen permanents are sacrificed as one
-     * departure. The land cards discarded into a graveyard are counted now; the sacrificed ones once they are gone.
+     * departure.
      */
-    private void actTogether(GameData gameData, StackEntry entry, CardEffect effect, EumidianWastewakerState state) {
-        // CR 616.1: the sacrifices' death replacements are chosen before anything is discarded or sacrificed.
-        destructionSupport.askDeathReplacementsBeforeSacrifice(gameData, state.chosenSacrificeIds.stream()
-                .map(permanentId -> gameQueryService.findPermanentById(gameData, permanentId))
-                .filter(java.util.Objects::nonNull)
-                .toList());
+    private void actTogether(GameData gameData, StackEntry entry, CardEffect effect, EumidianWastewakerState state,
+                             PlayersAsked asked) {
+        List<UUID> chosenPermanentIds = asked.answers(PlayersAsked.Permanents.class).stream()
+                .flatMap(chosen -> chosen.permanentIds().stream())
+                .toList();
+        if (!state.discarding) {
+            List<PlayersAsked.Cards> discards = asked.answers(PlayersAsked.Cards.class);
+            if (discards.stream().allMatch(discard -> graveyardService
+                    .findDiscardToLibraryReplacementSource(gameData, discard.playerId()) == null)) {
+                // CR 616.1: the sacrifices' death replacements are chosen before anything is discarded or sacrificed.
+                destructionSupport.askDeathReplacementsBeforeSacrifice(gameData, chosenPermanentIds.stream()
+                        .map(permanentId -> gameQueryService.findPermanentById(gameData, permanentId))
+                        .filter(java.util.Objects::nonNull)
+                        .toList());
+            }
+            gameData.deathReplacementsCanRerunEffect = false;
+            gameData.rerunCurrentEffectAfterInteraction = false;
+            state.discarding = true;
+            discards.forEach(discard -> state.cardIds.addAll(discard.cardIds()));
+            playerInteractionSupport.discardChosenCards(gameData, asked, entry.getControllerId());
+            if (!gameData.pendingDiscards.isEmpty()) {
+                // Resolved again, to sacrifice, once their owners answered whether they go on top of the library.
+                return;
+            }
+        }
         gameData.deathReplacementsCanRerunEffect = false;
         gameData.rerunCurrentEffectAfterInteraction = false;
-        state.currentPlayerId = null;
-        Map<UUID, List<Card>> discarded =
-                cardChoiceHandlerService.discardDeferredSelections(gameData, entry.getControllerId());
         gameData.discardCausedByOpponent = false;
-        discarded.values().forEach(cards -> cards.forEach(card -> {
-            if (isLandCardInGraveyard(gameData, card.getId())) {
-                state.landCardsPutIntoGraveyard++;
-            }
-        }));
+        entry.setProgress(null);
 
         List<UUID> sacrifices = new ArrayList<>();
-        for (UUID permanentId : state.chosenSacrificeIds) {
+        for (UUID permanentId : chosenPermanentIds) {
             Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
             if (permanent != null) {
                 sacrifices.add(permanentId);
-                state.sacrificedCardIds.add(permanent.getCard().getId());
+                state.cardIds.add(permanent.getCard().getId());
             }
         }
         if (sacrifices.isEmpty()) {
@@ -212,8 +187,7 @@ public class EumidianWastewakerEffectHandler implements NormalEffectHandlerBean,
     }
 
     private void finish(GameData gameData, StackEntry entry, EumidianWastewakerState state) {
-        int drawAmount = state.landCardsPutIntoGraveyard
-                + (int) state.sacrificedCardIds.stream()
+        int drawAmount = (int) state.cardIds.stream()
                 .filter(cardId -> isLandCardInGraveyard(gameData, cardId))
                 .count();
         entry.setEventValue(drawAmount);
@@ -237,17 +211,11 @@ public class EumidianWastewakerEffectHandler implements NormalEffectHandlerBean,
                 : List.of();
     }
 
-    /** Positions in the player's hand of the cards not already chosen to be discarded. */
-    private List<Integer> unchosenHandIndices(GameData gameData, UUID playerId) {
-        List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
-        List<Integer> indices = new ArrayList<>();
-        for (int i = 0; i < hand.size(); i++) {
-            UUID cardId = hand.get(i).getId();
-            if (gameData.deferredDiscardSelections.stream().noneMatch(pick -> pick.cardId().equals(cardId))) {
-                indices.add(i);
-            }
-        }
-        return indices;
+    /** Positions in the player's hand of the cards they can be made to discard. */
+    private List<Integer> discardableIndices(GameData gameData, UUID playerId, UUID sourceControllerId) {
+        return !playerId.equals(sourceControllerId) && gameQueryService.isDiscardPrevented(gameData, playerId)
+                ? List.of()
+                : IntStream.range(0, gameData.playerHands.getOrDefault(playerId, List.of()).size()).boxed().toList();
     }
 
     private UUID defendingPlayerId(GameData gameData, StackEntry entry) {

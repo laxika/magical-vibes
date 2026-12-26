@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.DiscardFollowUp;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PlayersAsked;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
@@ -31,13 +32,13 @@ import org.springframework.stereotype.Component;
 
 /**
  * Resolves the whole discard family via {@link DiscardEffect}: {@link SubjectResolutionService} names who discards
- * and {@code random} chooses between chosen and random discard. One player discards directly; several target players
- * each choose and discard in turn, in APNAP order; {@code eachPlayer()} / {@code eachOpponent()} (and any other
- * subject naming several players) make every player choose in APNAP order and then discard the chosen cards at once
- * (CR 101.4), while random discards run inline in APNAP order. The {@code discardCausedByOpponent} flag, read by
- * discard-punisher triggers (e.g. Raider's Wake), is {@code true} for each discarding player other than the
- * controller. A card {@code filter} limits the cards each player may choose to those matching it. An amount evaluated
- * per player ({@link DiscardEffect#amountPerPlayer()}) is read for each player as their choice comes.
+ * and {@code random} chooses between chosen and random discard. One player discards directly; several players choose in
+ * turn order from the active player, the cards staying in their hands, and then discard them all at once (CR 101.4),
+ * while random discards run inline in that order. The players still to choose and the cards the others chose are the
+ * entry's {@link PlayersAsked}, so the effect is resolved again after each choice. The {@code discardCausedByOpponent}
+ * flag, read by discard-punisher triggers (e.g. Raider's Wake), is {@code true} for each discarding player other than
+ * the controller. A card {@code filter} limits the cards each player may choose to those matching it. An amount
+ * evaluated per player ({@link DiscardEffect#amountPerPlayer()}) is read for each player as their choice comes.
  */
 @Component
 @RequiredArgsConstructor
@@ -50,9 +51,6 @@ public class DiscardEffectHandler implements NormalEffectHandlerBean {
     private final SubjectResolutionService subjectResolutionService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final com.github.laxika.magicalvibes.service.input.PlayerInputService playerInputService;
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
-    private com.github.laxika.magicalvibes.service.input.CardChoiceHandlerService cardChoiceHandlerService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -117,7 +115,8 @@ public class DiscardEffectHandler implements NormalEffectHandlerBean {
     }
 
     private void discard(GameData gameData, StackEntry entry, DiscardEffect e) {
-        if (!gameData.eachPlayerRummage.active) {
+        PlayersAsked asked = entry.playersAsked(entry.getResolvingEffectIndex());
+        if (asked == null) {
             // A new discard step (not a rerun after one player's choice): every card discarded from here on, as this
             // resolves or as its discard prompts are answered, is added to the step's result (GameData.discarded).
             entry.recordStep(StepKind.DISCARD, StepOutcome.NONE);
@@ -142,15 +141,8 @@ public class DiscardEffectHandler implements NormalEffectHandlerBean {
 
         PlayerSubject subject = e.player();
         List<UUID> players = subjectResolutionService.players(gameData, entry, e, subject);
-        if (subject instanceof PlayerSubject.TargetPlayer) {
-            if (players.size() > 1) {
-                resolveTargetPlayers(gameData, entry, e, amount, players);
-            } else if (!players.isEmpty()) {
-                resolveSinglePlayer(gameData, entry, e,
-                        amountFor(gameData, e, context, amount, players.getFirst()), players.getFirst());
-            }
-        } else if (subject instanceof PlayerSubject.Each || players.size() > 1) {
-            resolveEachPlayer(gameData, entry, e, context, amount, players);
+        if (asked != null || subject instanceof PlayerSubject.Each || players.size() > 1) {
+            resolveSeveralPlayers(gameData, entry, e, context, amount, players, asked);
         } else if (!players.isEmpty()) {
             resolveSinglePlayer(gameData, entry, e,
                     amountFor(gameData, e, context, amount, players.getFirst()), players.getFirst());
@@ -162,21 +154,6 @@ public class DiscardEffectHandler implements NormalEffectHandlerBean {
         return e.amountPerPlayer()
                 ? amountEvaluationService.evaluate(gameData, e.amount(), context.withControllerId(playerId))
                 : amount;
-    }
-
-    /** Several target players choose and discard one after another, in APNAP order. */
-    private void resolveTargetPlayers(GameData gameData, StackEntry entry, DiscardEffect e, int amount,
-                                      List<UUID> targetPlayers) {
-        if (e.random()) {
-            for (UUID playerId : targetPlayers) {
-                gameData.discardCausedByOpponent = !playerId.equals(entry.getControllerId());
-                playerInteractionSupport.resolveRandomDiscardCards(
-                        gameData, playerId, FaceDownVisibility.ref(gameData, entry).renderPublic(), amount);
-            }
-            return;
-        }
-        playerInteractionSupport.startNextEachPlayerDiscard(
-                gameData, DiscardFollowUp.eachPlayer(targetPlayers, entry.getControllerId(), amount));
     }
 
     private void resolveSinglePlayer(GameData gameData, StackEntry entry, DiscardEffect e, int amount,
@@ -216,16 +193,19 @@ public class DiscardEffectHandler implements NormalEffectHandlerBean {
 
     /**
      * Several players discard: random discards run inline in APNAP order; chosen discards are chosen by every player in
-     * APNAP order first and then discarded together (CR 101.4). The handler is rerun after each choice, so the players
-     * are fixed on the first run.
+     * APNAP order first and then discarded together (CR 101.4). {@code asked} is where the choices stand when the effect
+     * is resolved again after one of them, so the players are fixed on the first run.
      */
-    private void resolveEachPlayer(GameData gameData, StackEntry entry, DiscardEffect e, AmountContext context,
-                                   int amount, List<UUID> players) {
+    private void resolveSeveralPlayers(GameData gameData, StackEntry entry, DiscardEffect e, AmountContext context,
+                                       int amount, List<UUID> players, PlayersAsked asked) {
         UUID controllerId = entry.getControllerId();
+        List<UUID> inTurnOrder = SubjectResolutionService.apnapOrder(gameData).stream()
+                .filter(players::contains)
+                .toList();
 
         if (e.random()) {
             String sourceName = FaceDownVisibility.ref(gameData, entry).renderPublic();
-            for (UUID playerId : players) {
+            for (UUID playerId : inTurnOrder) {
                 gameData.discardCausedByOpponent = !playerId.equals(controllerId);
                 playerInteractionSupport.resolveRandomDiscardCards(gameData, playerId, sourceName,
                         amountFor(gameData, e, context, amount, playerId));
@@ -233,50 +213,40 @@ public class DiscardEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        var state = gameData.eachPlayerRummage;
-        if (!state.active) {
-            state.active = true;
-            state.deferDiscards = true;
-            state.remaining.addAll(players);
-        }
-        while (!state.remaining.isEmpty()) {
-            UUID playerId = state.remaining.removeFirst();
+        PlayersAsked state = asked == null
+                ? PlayersAsked.asking(entry.getResolvingEffectIndex(), inTurnOrder)
+                : asked.among(gameData.playerIds);
+        for (; state.current() != null; state = state.skipped()) {
+            UUID playerId = state.current();
             // Each player's amount is read as their choice comes; no card leaves a hand before the last choice.
-            int playerAmount = amountFor(gameData, e, context, amount, playerId);
-            if (e.amountPerPlayer() && playerAmount <= 0) {
-                continue;
-            }
-            List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
-            List<Integer> choosable = e.filter() == null
-                    ? java.util.stream.IntStream.range(0, hand.size()).boxed().toList()
-                    : matchingIndices(gameData, entry, e, playerId);
+            List<Integer> choosable = matchingIndices(gameData, entry, e, playerId);
+            int count = Math.min(amountFor(gameData, e, context, amount, playerId), choosable.size());
             if (choosable.isEmpty()) {
-                gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(playerId) + " has no cards to discard."));
-                continue;
+                gameLogService.append(gameData, GameLog.text(
+                        gameData.playerIdToName.get(playerId) + " has no cards to discard."));
             }
-            if (!playerId.equals(controllerId) && gameQueryService.isDiscardPrevented(gameData, playerId)) continue;
-            int count = Math.min(playerAmount, choosable.size());
-            if (count <= 0) continue;
-            state.currentPlayerId = playerId;
-            gameData.discardCausedByOpponent = !playerId.equals(controllerId);
-            gameData.rerunCurrentEffectAfterInteraction = true;
-            playerInputService.beginDiscardChoice(gameData, playerId, choosable,
-                    "Choose cards to discard.", count, DiscardFollowUp.NONE);
-            return;
+            if (count > 0 && (playerId.equals(controllerId)
+                    || !gameQueryService.isDiscardPrevented(gameData, playerId))) {
+                entry.setProgress(state);
+                playerInputService.beginDiscardChoice(gameData, playerId, choosable,
+                        count == 1 ? "Choose a card to discard." : "Choose cards to discard.", count,
+                        DiscardFollowUp.naming(List.of()));
+                return;
+            }
         }
-        var selected = List.copyOf(state.selectedDiscards);
-        state.reset();
-        cardChoiceHandlerService.discardCollectedCards(gameData, selected, controllerId);
+        // The choices are over before the discards, which may ask questions of their own.
+        entry.setProgress(null);
         gameData.rerunCurrentEffectAfterInteraction = false;
+        playerInteractionSupport.discardChosenCards(gameData, state, controllerId);
     }
 
-    /** The indices of the cards in {@code playerId}'s hand that match the discard's card filter. */
+    /** The indices of the cards in {@code playerId}'s hand that match the discard's card filter, every card without one. */
     private List<Integer> matchingIndices(GameData gameData, StackEntry entry, DiscardEffect e, UUID playerId) {
         List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
         UUID sourceCardId = entry.getCard() == null ? null : entry.getCard().getId();
         List<Integer> indices = new ArrayList<>();
         for (int i = 0; i < hand.size(); i++) {
-            if (predicateEvaluationService.matchesCardPredicate(hand.get(i), e.filter(), sourceCardId,
+            if (e.filter() == null || predicateEvaluationService.matchesCardPredicate(hand.get(i), e.filter(), sourceCardId,
                     gameData, entry.getControllerId())) {
                 indices.add(i);
             }

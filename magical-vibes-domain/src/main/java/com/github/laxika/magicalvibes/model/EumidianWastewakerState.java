@@ -1,40 +1,31 @@
 package com.github.laxika.magicalvibes.model;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Deque;
 import java.util.List;
 import java.util.UUID;
 
 /**
- * Progress state for Eumidian Wastewaker's attack trigger: the players still to choose, the permanents chosen to be
- * sacrificed (the discards wait in {@link GameData#deferredDiscardSelections}), and, once everything is done
- * together, the cards of the sacrificed permanents and the land cards counted so far.
+ * Progress state for Eumidian Wastewaker's attack trigger beside the players it asks ({@link PlayersAsked}): what the
+ * player being asked chose to do, and how far the discards and the sacrifice are once everyone has chosen.
  */
 @InCopies(InCopies.Treatment.COPIED)
 public class EumidianWastewakerState implements ChosenModeHolder {
 
     public boolean active;
-    public UUID currentPlayerId;
-    public final Deque<UUID> remaining = new ArrayDeque<>();
     public String chosenMode;
-    /** The permanents chosen to be sacrificed, in the order they were chosen. */
-    public final List<UUID> chosenSacrificeIds = new ArrayList<>();
+    /** Whether the chosen cards' discard has begun; the sacrifice follows once its questions are answered. */
+    public boolean discarding;
     /** Whether the chosen permanents' sacrifice has begun (the discards are done by then). */
     public boolean sacrificing;
-    /** The cards of the permanents being sacrificed, looked for in graveyards once they are gone. */
-    public final List<UUID> sacrificedCardIds = new ArrayList<>();
-    public int landCardsPutIntoGraveyard;
+    /** The discarded cards and the cards of the sacrificed permanents, looked for in graveyards once all are gone. */
+    public final List<UUID> cardIds = new ArrayList<>();
 
     public void reset() {
         active = false;
-        currentPlayerId = null;
-        remaining.clear();
         chosenMode = null;
-        chosenSacrificeIds.clear();
+        discarding = false;
         sacrificing = false;
-        sacrificedCardIds.clear();
-        landCardsPutIntoGraveyard = 0;
+        cardIds.clear();
     }
 
     @Override

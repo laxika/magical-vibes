@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.DiscardFollowUp;
-import com.github.laxika.magicalvibes.model.EachPlayerRummageState;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -14,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.PendingConnive;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.PlayersAsked;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
@@ -23,7 +23,6 @@ import com.github.laxika.magicalvibes.model.StagedDiscard;
 import com.github.laxika.magicalvibes.model.StagedHandExile;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
-import com.github.laxika.magicalvibes.model.TargetOpponentsDiscardThenDrawState;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentAction;
@@ -71,8 +70,6 @@ import com.github.laxika.magicalvibes.service.target.TargetPredicateEvaluationSe
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -570,20 +567,6 @@ public class CardChoiceHandlerService {
             throw new IllegalStateException("Not your turn to choose");
         }
 
-        if (player.getId().equals(gameData.deferredDiscardChooserId)) {
-            handleDeferredDiscardCardChosen(gameData, player, cardIndex, discardChoice);
-            return;
-        }
-        if (gameData.eachPlayerRummage.active && gameData.eachPlayerRummage.deferDiscards
-                && player.getId().equals(gameData.eachPlayerRummage.currentPlayerId)) {
-            handleDeferredEachPlayerDiscardCardChosen(gameData, player, cardIndex, discardChoice);
-            return;
-        }
-        if (discardChoice.followUp().eachPlayerQueue()) {
-            handleEachPlayerQueueDiscardCardChosen(gameData, player, cardIndex, discardChoice);
-            return;
-        }
-
         List<Integer> validIndices = discardChoice.validIndices();
         if (cardIndex == -1 && discardChoice.declinable()) {
             DiscardFollowUp followUp = discardChoice.followUp();
@@ -621,8 +604,8 @@ public class CardChoiceHandlerService {
                     discardChoice.followUp().castCostKey(), null, cardIndex);
             return;
         }
-        if (discardChoice.followUp().ransomPicks() != null) {
-            nameRansomCard(gameData, player.getId(), cardIndex, discardChoice);
+        if (discardChoice.followUp().namedCards() != null) {
+            nameCard(gameData, player.getId(), cardIndex, discardChoice);
             return;
         }
 
@@ -634,15 +617,6 @@ public class CardChoiceHandlerService {
             return;
         }
         boolean onLibrary = takeDiscardToLibraryAnswer(gameData);
-        if (discardChoice.followUp().targetOpponentsDiscardThenDraw()) {
-            // Every chosen opponent picks before any card is discarded (CR 701.9a: the discards
-            // happen together), so only record the pick; finishDiscardChoice discards them all.
-            gameData.interaction.clearAwaitingInput();
-            gameData.eachPlayerDiscardSelections.add(new EachPlayerRummageState.SelectedDiscard(
-                    playerId, card.getId(), onLibrary));
-            finishDiscardChoice(gameData, playerId, discardChoice.followUp(), card);
-            return;
-        }
         // A card put on top of the library isn't revealed: its characteristics are undefined (CR 701.9c), so it doesn't
         // end the discard as a card with the quality.
         boolean matchesStopCondition = !onLibrary && (discardChoice.stopAfterDiscardingPredicate() != null
@@ -692,21 +666,25 @@ public class CardChoiceHandlerService {
     }
 
     /**
-     * The card at {@code cardIndex} is one {@code playerId} pays an "unless" ransom with, together with the other
-     * players' payments: it stays in hand until every player answered, so the next pick only leaves it out.
+     * The card at {@code cardIndex} is one {@code playerId} discards together with the other players' cards: it stays in
+     * hand until every player answered, so the next pick only leaves it out. The last pick answers the resolving effect
+     * that asks the players one after another, else the "unless" payment that does.
      */
-    private void nameRansomCard(GameData gameData, UUID playerId, int cardIndex,
-                                PendingInteraction.DiscardChoice choice) {
+    private void nameCard(GameData gameData, UUID playerId, int cardIndex, PendingInteraction.DiscardChoice choice) {
         gameData.interaction.clearAwaitingInput();
-        List<UUID> picked = new ArrayList<>(choice.followUp().ransomPicks());
-        picked.add(gameData.playerHands.get(playerId).get(cardIndex).getId());
+        List<UUID> named = new ArrayList<>(choice.followUp().namedCards());
+        named.add(gameData.playerHands.get(playerId).get(cardIndex).getId());
         if (choice.remainingCount() > 1) {
             playerInputService.beginDiscardChoice(gameData, playerId,
                     choice.validIndices().stream().filter(index -> index != cardIndex).toList(), choice.prompt(),
-                    choice.remainingCount() - 1, DiscardFollowUp.ransomPick(picked));
+                    choice.remainingCount() - 1, DiscardFollowUp.naming(named));
             return;
         }
-        resolutionCostPaymentService.completePick(gameData, playerId, picked);
+        StackEntry parked = gameData.pendingEffectResolutionEntry;
+        if (parked == null || !parked.answerPlayersAsked(gameData.pendingEffectResolutionIndex,
+                new PlayersAsked.Cards(playerId, named))) {
+            resolutionCostPaymentService.completePick(gameData, playerId, named);
+        }
         inputCompletionService.finish(gameData);
     }
 
@@ -826,240 +804,6 @@ public class CardChoiceHandlerService {
         inputCompletionService.finish(gameData);
     }
 
-    /**
-     * Records one pick for {@link GameData#deferredDiscardChooserId} without moving the card, then
-     * resumes the resolving effect, which discards every player's picks together (CR 101.4). Picks
-     * index the real hand, so already-chosen cards drop out of the valid indices.
-     */
-    private void handleDeferredDiscardCardChosen(GameData gameData, Player player, int cardIndex,
-            PendingInteraction.DiscardChoice discardChoice) {
-        List<Card> hand = gameData.playerHands.getOrDefault(player.getId(), List.of());
-        if (cardIndex == -1 && discardChoice.declinable()) {
-            gameData.interaction.clearAwaitingInput();
-            inputCompletionService.finish(gameData);
-            return;
-        }
-        if (!discardChoice.validIndices().contains(cardIndex) || cardIndex < 0 || cardIndex >= hand.size()) {
-            throw new IllegalStateException("Invalid discard card index: " + cardIndex);
-        }
-
-        Card pickedCard = hand.get(cardIndex);
-        if (asksDiscardToLibrary(gameData, discardChoice, cardIndex, pickedCard)) {
-            return;
-        }
-        boolean onLibrary = takeDiscardToLibraryAnswer(gameData);
-        gameData.interaction.clearAwaitingInput();
-        gameData.deferredDiscardSelections.add(new EachPlayerRummageState.SelectedDiscard(
-                player.getId(), pickedCard.getId(),
-                onLibrary));
-        int remainingDiscards = Math.max(discardChoice.remainingCount() - 1, 0);
-        List<Integer> remainingValidIndices = discardChoice.validIndices().stream()
-                .filter(index -> index != cardIndex)
-                .toList();
-        if (remainingDiscards > 0 && !remainingValidIndices.isEmpty()) {
-            inputCompletionService.publishStateAfterInput(gameData);
-            playerInputService.beginDiscardChoice(gameData, player.getId(), remainingValidIndices,
-                    discardChoice.prompt(), remainingDiscards, discardChoice.followUp(),
-                    discardChoice.stopAfterDiscardingType(), false);
-            return;
-        }
-        inputCompletionService.finish(gameData);
-    }
-
-    /**
-     * Records one pick of a deferred {@code EachPlayerRummageState} discard without moving the card.
-     * Picks index the real hand, so already-chosen cards simply drop out of the valid indices.
-     */
-    private void handleDeferredEachPlayerDiscardCardChosen(GameData gameData, Player player, int cardIndex,
-            PendingInteraction.DiscardChoice discardChoice) {
-        List<Card> hand = gameData.playerHands.getOrDefault(player.getId(), List.of());
-        if (!discardChoice.validIndices().contains(cardIndex) || cardIndex < 0 || cardIndex >= hand.size()) {
-            throw new IllegalStateException("Invalid discard card index: " + cardIndex);
-        }
-
-        Card pickedCard = hand.get(cardIndex);
-        if (asksDiscardToLibrary(gameData, discardChoice, cardIndex, pickedCard)) {
-            return;
-        }
-        gameData.interaction.clearAwaitingInput();
-        gameData.eachPlayerRummage.selectedDiscards.add(new EachPlayerRummageState.SelectedDiscard(
-                player.getId(), pickedCard.getId(), takeDiscardToLibraryAnswer(gameData)));
-        int remainingDiscards = Math.max(discardChoice.remainingCount() - 1, 0);
-        List<Integer> remainingValidIndices = discardChoice.validIndices().stream()
-                .filter(index -> index != cardIndex)
-                .toList();
-        if (remainingDiscards > 0 && !remainingValidIndices.isEmpty()) {
-            playerInputService.beginDiscardChoice(gameData, player.getId(), remainingValidIndices,
-                    discardChoice.prompt(), remainingDiscards, discardChoice.followUp(),
-                    discardChoice.stopAfterDiscardingType(), false);
-            return;
-        }
-        inputCompletionService.finish(gameData);
-    }
-
-    /**
-     * Records one pick of an "each player discards" queue without moving the card. Picks keep
-     * indexing the real hand (already-chosen cards drop out of the valid indices); once every
-     * chooser is done, {@link #finishDiscardChoice} discards all chosen cards together (CR 101.4).
-     * An optional discard-to-library replacement is answered when the card is chosen.
-     */
-    private void handleEachPlayerQueueDiscardCardChosen(GameData gameData, Player player, int cardIndex,
-            PendingInteraction.DiscardChoice discardChoice) {
-        UUID playerId = player.getId();
-        List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
-        if (!discardChoice.validIndices().contains(cardIndex) || cardIndex < 0 || cardIndex >= hand.size()) {
-            throw new IllegalStateException("Invalid discard card index: " + cardIndex);
-        }
-        Card card = hand.get(cardIndex);
-
-        if (asksDiscardToLibrary(gameData, discardChoice, cardIndex, card)) {
-            return;
-        }
-        boolean onLibrary = takeDiscardToLibraryAnswer(gameData);
-        gameData.interaction.clearAwaitingInput();
-        gameData.eachPlayerDiscardSelections.add(new EachPlayerRummageState.SelectedDiscard(
-                playerId, card.getId(), onLibrary));
-
-        int remainingDiscards = discardChoice.remainingCount() - 1;
-        List<Integer> remainingValidIndices = discardChoice.validIndices().stream()
-                .filter(index -> index != cardIndex)
-                .toList();
-        if (remainingDiscards > 0 && !remainingValidIndices.isEmpty()) {
-            inputCompletionService.publishStateAfterInput(gameData);
-            playerInputService.beginDiscardChoice(gameData, playerId, remainingValidIndices,
-                    discardChoice.prompt(), remainingDiscards, discardChoice.followUp());
-            return;
-        }
-        finishDiscardChoice(gameData, playerId, discardChoice.followUp(), null);
-    }
-
-    /**
-     * Discards the cards every chosen opponent picked for {@code TargetOpponentsDiscardThenDrawEffect}
-     * together, then records, for each pick, the mana value the effect compares. A card put into the
-     * library without being revealed (Library of Leng) has only undefined characteristics, so it is
-     * never a card with a given mana value (CR 701.9c).
-     */
-    private void discardTargetOpponentsChosenCards(GameData gameData) {
-        List<EachPlayerRummageState.SelectedDiscard> selected =
-                List.copyOf(gameData.eachPlayerDiscardSelections);
-        gameData.eachPlayerDiscardSelections.clear();
-        Map<UUID, Card> pickedCards = new HashMap<>();
-        for (EachPlayerRummageState.SelectedDiscard selection : selected) {
-            for (Card handCard : gameData.playerHands.getOrDefault(selection.playerId(), List.of())) {
-                if (handCard.getId().equals(selection.cardId())) {
-                    pickedCards.put(handCard.getId(), handCard);
-                    break;
-                }
-            }
-        }
-        discardCollectedCards(gameData, selected, gameData.targetOpponentsDiscardThenDraw.controllerId);
-        for (EachPlayerRummageState.SelectedDiscard selection : selected) {
-            Card card = pickedCards.get(selection.cardId());
-            if (card == null) {
-                continue;
-            }
-            boolean putIntoHiddenLibrary = gameData.isDiscardedIntoLibrary(selection.playerId(), card);
-            gameData.targetOpponentsDiscardThenDraw.selectedDiscards.add(
-                    new TargetOpponentsDiscardThenDrawState.SelectedDiscard(
-                            selection.playerId(), card.getId(),
-                            putIntoHiddenLibrary ? 0 : gameData.manaValueOf(card), true));
-        }
-    }
-
-    /**
-     * Discards every pick recorded in {@link GameData#deferredDiscardSelections} as one batch, once
-     * each player of an each-player discard has chosen (CR 101.4), and clears the chooser. Returns the
-     * cards that left their owners' hands this way, keyed by player in the order they were chosen.
-     */
-    public Map<UUID, List<Card>> discardDeferredSelections(GameData gameData, UUID sourceControllerId) {
-        List<EachPlayerRummageState.SelectedDiscard> selected = List.copyOf(gameData.deferredDiscardSelections);
-        gameData.deferredDiscardSelections.clear();
-        gameData.deferredDiscardChooserId = null;
-        Map<UUID, List<Card>> discarded = new java.util.LinkedHashMap<>();
-        for (EachPlayerRummageState.SelectedDiscard selection : selected) {
-            gameData.playerHands.getOrDefault(selection.playerId(), List.of()).stream()
-                    .filter(card -> card.getId().equals(selection.cardId()))
-                    .findFirst()
-                    .ifPresent(card -> discarded.computeIfAbsent(selection.playerId(), ignored -> new ArrayList<>())
-                            .add(card));
-        }
-        discardCollectedCards(gameData, selected, sourceControllerId);
-        return discarded;
-    }
-
-    public Map<UUID, Integer> discardCollectedCards(GameData gameData,
-            List<EachPlayerRummageState.SelectedDiscard> selected, UUID sourceControllerId) {
-        List<EachPlayerRummageState.SelectedDiscard> actualDiscards = new ArrayList<>();
-        Map<UUID, Card> cardsById = new HashMap<>();
-
-        for (EachPlayerRummageState.SelectedDiscard selection : selected) {
-            List<Card> hand = gameData.playerHands.get(selection.playerId());
-            if (hand == null) {
-                continue;
-            }
-            int index = -1;
-            for (int i = 0; i < hand.size(); i++) {
-                if (hand.get(i).getId().equals(selection.cardId())) {
-                    index = i;
-                    break;
-                }
-            }
-            if (index >= 0) {
-                Card card = hand.remove(index);
-                cardsById.put(card.getId(), card);
-                actualDiscards.add(selection);
-            }
-        }
-
-        Map<UUID, Integer> discardedCounts = new HashMap<>();
-        Map<UUID, List<Card>> bottomed = new LinkedHashMap<>();
-        for (EachPlayerRummageState.SelectedDiscard selection : actualDiscards) {
-            Card card = cardsById.get(selection.cardId());
-            if (card == null) {
-                continue;
-            }
-
-            if (!selection.playerId().equals(gameData.discardEventPlayerId)) {
-                gameData.finishDiscardEvent();
-                gameData.beginDiscardEvent(selection.playerId());
-            }
-
-            boolean causedByOpponent = !selection.playerId().equals(sourceControllerId);
-            gameData.discardCausedByOpponent = causedByOpponent;
-            boolean replacedByBattlefield = false;
-            if (hasEnterBattlefieldOnDiscardEffect(card) && causedByOpponent
-                    && !selection.applyDiscardToLibraryReplacement()) {
-                Permanent permanent = new Permanent(card);
-                battlefieldEntryService.putPermanentOntoBattlefieldFromOpponentDiscard(
-                        gameData, selection.playerId(), permanent);
-                gameLogService.append(gameData, GameLog.textCardText(
-                        gameData.playerIdToName.get(selection.playerId()) + " discards ", card,
-                        " — it enters the battlefield instead."));
-                replacedByBattlefield = true;
-            } else {
-                graveyardService.discardCard(gameData, selection.playerId(), card,
-                        selection.applyDiscardToLibraryReplacement(),
-                        bottomed.computeIfAbsent(selection.playerId(), ignored -> new ArrayList<>()));
-                String playerName = gameData.playerIdToName.get(selection.playerId());
-                gameLogService.append(gameData, gameData.isDiscardedIntoLibrary(selection.playerId(), card)
-                        ? GameLog.text(playerName + " discards a card.")
-                        : GameLog.playerDiscards(playerName, card));
-            }
-
-            gameData.discarded(selection.playerId(), card);
-            if (replacedByBattlefield && card.hasType(CardType.CREATURE)) {
-                battlefieldEntryService.handleCreatureEnteredBattlefield(
-                        gameData, selection.playerId(), card, null, false);
-            }
-            checkPendingConniveOnDiscard(gameData, selection.playerId(), card);
-            discardedCounts.merge(selection.playerId(), 1, Integer::sum);
-        }
-        gameData.finishDiscardEvent();
-        bottomed.forEach((ownerId, cards) ->
-                graveyardService.orderDiscardedAtLibraryBottom(gameData, ownerId, cards));
-        return discardedCounts;
-    }
-
     private void finishDiscardChoice(GameData gameData, UUID playerId,
                                     DiscardFollowUp followUp, Card discardedCard) {
         gameData.interaction.clearAwaitingInput();
@@ -1076,27 +820,6 @@ public class CardChoiceHandlerService {
             turnProgressionService.applyCleanupResets(gameData);
         }
 
-        // Continue "each player discards" queue (e.g. Serum Raker's death trigger)
-        if (!followUp.remainingEachPlayerDiscards().isEmpty()) {
-            followUp = playerInteractionSupport.startNextEachPlayerDiscard(gameData, followUp);
-            // The queue can drain without prompting anyone (every remaining player has an
-            // empty hand); fall through so the rest of the spell still resolves.
-            if (gameData.interaction.isAwaitingInput()) {
-                return;
-            }
-        }
-        if (followUp.eachPlayerQueue() && !gameData.eachPlayerDiscardSelections.isEmpty()) {
-            List<EachPlayerRummageState.SelectedDiscard> selected =
-                    List.copyOf(gameData.eachPlayerDiscardSelections);
-            gameData.eachPlayerDiscardSelections.clear();
-            discardCollectedCards(gameData, selected, followUp.eachPlayerControllerId());
-        }
-        // The picks are discarded together once the last chosen opponent with cards in hand has picked.
-        if (followUp.targetOpponentsDiscardThenDraw() && !gameData.eachPlayerDiscardSelections.isEmpty()
-                && followUp.remainingEachPlayerDiscards().stream()
-                .allMatch(id -> gameData.playerHands.getOrDefault(id, List.of()).isEmpty())) {
-            discardTargetOpponentsChosenCards(gameData);
-        }
         // Every card of a discard paid as a cost is discarded now; what follows is the effect's.
         gameData.discardPaidAsCost = false;
         // A card put into the library unrevealed has undefined characteristics (CR 701.9c).

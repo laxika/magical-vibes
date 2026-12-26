@@ -457,7 +457,7 @@ class ResolutionCostPaymentServiceTest {
                     .isEqualTo(ResolutionCostPaymentService.Outcome.ASKING);
 
             verify(input).beginDiscardChoice(gd, payerId, List.of(0, 2), "Choose a card to discard.", 1,
-                    com.github.laxika.magicalvibes.model.DiscardFollowUp.ransomPick(List.of()));
+                    com.github.laxika.magicalvibes.model.DiscardFollowUp.naming(List.of()));
         }
 
         @Test

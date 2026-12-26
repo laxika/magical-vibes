@@ -993,7 +993,7 @@ public class ResolutionCostPaymentService {
      * changes now. The permanents of a sacrifice or tap and the cards of a discard are picked now, none of them one the
      * {@code earlier} choices already promise, unasked when only that many could be chosen (CR 608.2d); a pick asked
      * ({@link PermanentChoiceContext.AnyPlayerPaymentPick}, {@link MultiPermanentChoiceContext.AnyPlayerPaymentPick},
-     * {@link DiscardFollowUp#ransomPick}) is kept on the resolving entry by {@link #completePick}. The other players
+     * {@link DiscardFollowUp#naming}) is kept on the resolving entry by {@link #completePick}. The other players
      * see that a card is picked, not which one (CR 101.4a). Damage and a draw have nothing to choose.
      */
     public Choice choose(GameData gameData, Player payer, CostEffect cost, Payment payment,
@@ -1090,7 +1090,7 @@ public class ResolutionCostPaymentService {
             }
         }
         playerInputService.beginDiscardChoice(gameData, payerId, indices, discardPrompt(count), count,
-                DiscardFollowUp.ransomPick(List.of()));
+                DiscardFollowUp.naming(List.of()));
         return new Choice(Outcome.ASKING, List.of());
     }
 
