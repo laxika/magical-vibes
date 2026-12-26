@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.t.TasigurTheGoldenFang;
+import com.github.laxika.magicalvibes.cards.r.RakdosSignet;
 import com.github.laxika.magicalvibes.cards.h.HeirloomEpic;
 import com.github.laxika.magicalvibes.cards.a.ApostlesBlessing;
 import com.github.laxika.magicalvibes.cards.p.PelakkaPredation;
@@ -1541,6 +1543,41 @@ class RandomAiDecisionEngineTest {
         assertThat(gameData.stack.getFirst().getCard()).isSameAs(adnate);
         assertThat(gameData.playerHands.get(aiPlayer.getId())).isEmpty();
         assertThat(gameData.playerManaPools.get(aiPlayer.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @CardUsed({TasigurTheGoldenFang.class, RakdosSignet.class, GrizzlyBears.class, Swamp.class})
+    @DisplayName("Random AI delves enough cards when a mana source it can't use would have paid part of the cost")
+    void delvesBeyondTheMinimumThatCountsASignet() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        for (int i = 0; i < 4; i++) {
+            harness.addToBattlefield(aiPlayer, new Swamp());
+        }
+        harness.addToBattlefield(aiPlayer, new RakdosSignet());
+        TasigurTheGoldenFang tasigur = new TasigurTheGoldenFang();
+        harness.setHand(aiPlayer, List.of(tasigur));
+        harness.setGraveyard(aiPlayer, List.of(new GrizzlyBears(), new GrizzlyBears()));
+
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard()).isSameAs(tasigur));
+        assertThat(gameData.playerGraveyards.get(aiPlayer.getId())).isEmpty();
+        assertThat(gameData.getPlayerExiledCards(aiPlayer.getId())).hasSize(2);
     }
 
     @Test

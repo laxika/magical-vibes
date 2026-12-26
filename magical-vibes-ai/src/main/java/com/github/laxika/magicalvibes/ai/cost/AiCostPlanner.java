@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.ai.cost;
 
 import com.github.laxika.magicalvibes.ai.AiManaManager;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardCostReduction;
 import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CostAction;
@@ -78,7 +79,8 @@ import java.util.stream.Stream;
  *   <li>a forage exiles its three cheapest graveyard cards when it can, else sacrifices a Food (CR 701.61a); convoke
  *       taps the fewest creatures the cast names itself (CR 702.51a), or more when its caster's own mana sources can't
  *       pay the rest ({@link #convoke}); delve exiles the fewest cards the mana needs, the
- *       lowest mana value first (CR 702.66a).</li>
+ *       lowest mana value first (CR 702.66a), counting only the mana its caster knows how to make, as any cost whose
+ *       cards reduce the mana does ({@link #coveringMana}).</li>
  * </ul>
  *
  * Stateless and deterministic: ties keep the order the engine offers the candidates in.
@@ -111,6 +113,7 @@ public final class AiCostPlanner {
         if (cost instanceof ForageCost || part.action() == CostAction.FORAGE) {
             return forage(gameData, part);
         }
+        part = coveringMana(gameData, playerId, part);
         if (part.minimum() == 0 && !valuation.worthPaying(gameData, playerId, spell, part, cost)) {
             return List.of();
         }
@@ -138,6 +141,26 @@ public final class AiCostPlanner {
         }
         List<UUID> chosen = fewest(gameData, ranked, part);
         return chosen == null && optional ? List.of() : chosen;
+    }
+
+    /**
+     * {@code part} taking at least as many cards as leave mana {@code playerId}'s sources can pay, when its cards
+     * reduce the cast's mana. The minimum the engine offers also counts mana the AI doesn't know how to make (a mana
+     * ability that costs mana, such as a Signet's), so the payment step would give up a cast paying no more. Unchanged
+     * when no number of cards is enough.
+     */
+    private CostCandidates coveringMana(GameData gameData, UUID playerId, CostCandidates part) {
+        CardCostReduction reduction = part.reduction();
+        if (reduction == null) {
+            return part;
+        }
+        int most = Math.min(part.maximum(), part.cards().size());
+        for (int cards = part.minimum(); cards <= most; cards++) {
+            if (manaManager.canPay(gameData, playerId, reduction.dueWith(cards), reduction.namedPermanents())) {
+                return cards == part.minimum() ? part : part.withMinimum(cards);
+            }
+        }
+        return part;
     }
 
     /**
@@ -448,7 +471,8 @@ public final class AiCostPlanner {
                 costCards.zone() == Zone.HAND ? CostAction.DISCARD : CostAction.EXILE_FROM_GRAVEYARD);
         CostCandidates part = new CostCandidates(costCards.key(), action, List.of(), choice.cards(),
                 costCards.zone(), List.of(), List.of(), choice.minCount(), choice.maxCount(), 0,
-                choice.minimumTotalManaValue(), costCards.minimumCardTypes(), choice.prompt().renderPublic());
+                choice.minimumTotalManaValue(), costCards.minimumCardTypes(), choice.prompt().renderPublic(),
+                costCards.reduction());
         List<UUID> chosen = choose(gameData, playerId, spell, part);
         return chosen == null ? null : new InteractionAnswer.CardsChosen(chosen);
     }
@@ -724,9 +748,7 @@ public final class AiCostPlanner {
 
     /** {@code part}, an optional cost worth paying, taking one object at the least: paid, it names something. */
     private static CostCandidates atLeastOne(CostCandidates part) {
-        return new CostCandidates(part.key(), part.action(), part.permanents(), part.cards(), part.cardZone(),
-                part.exiledCards(), part.creatureTypes(), 1, part.maximum(), part.minimumTotalPower(),
-                part.minimumTotalManaValue(), part.minimumCardTypes(), part.prompt());
+        return part.withMinimum(1);
     }
 
     private record Valued(UUID id, double value) {

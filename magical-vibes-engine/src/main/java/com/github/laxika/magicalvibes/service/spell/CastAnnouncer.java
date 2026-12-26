@@ -1441,7 +1441,8 @@ public class CastAnnouncer {
         }
         throw new CastStepStop(request, cast -> {
             gameData.graveyardTargetOperation.castCostCards =
-                    new GraveyardTargetOperationState.CastCostCards(cast, key, CastStep.DELVE, Zone.GRAVEYARD, 0);
+                    new GraveyardTargetOperationState.CastCostCards(cast, key, CastStep.DELVE, Zone.GRAVEYARD, 0,
+                            question.reduction());
             playerInputService.beginMultiGraveyardChoice(gameData, playerId, question.cards(), question.maximum(),
                     question.minimum(), question.prompt());
         });
@@ -2507,7 +2508,7 @@ public class CastAnnouncer {
         throw new CastStepStop(request, cast -> {
             gameData.graveyardTargetOperation.castCostCards =
                     new GraveyardTargetOperationState.CastCostCards(cast, key, CastStep.COSTS, zone,
-                            question.minimumCardTypes());
+                            question.minimumCardTypes(), question.reduction());
             interactionHandlerRegistry.begin(gameData, new PendingInteraction.MultiGraveyardChoice(playerId,
                     candidates, most, question.prompt(), question.minimum(), question.minimumTotalManaValue(), null,
                     null));

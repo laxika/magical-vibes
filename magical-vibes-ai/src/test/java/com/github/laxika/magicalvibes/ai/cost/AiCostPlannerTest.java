@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.c.ChampionOfThePath;
 import com.github.laxika.magicalvibes.cards.c.CloseEncounter;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.ai.AiManaManager;
 import com.github.laxika.magicalvibes.ai.BoardEvaluator;
 import com.github.laxika.magicalvibes.ai.SpellEvaluator;
@@ -18,9 +19,11 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.InfernalHarvest;
 import com.github.laxika.magicalvibes.cards.j.JoinTheMaestros;
 import com.github.laxika.magicalvibes.cards.m.MarchOfSwirlingMist;
+import com.github.laxika.magicalvibes.cards.r.RakdosSignet;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.cards.s.ShivanDragon;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
+import com.github.laxika.magicalvibes.cards.t.TasigurTheGoldenFang;
 import com.github.laxika.magicalvibes.cards.t.TreasureCruise;
 import com.github.laxika.magicalvibes.cards.v.Vivisection;
 import com.github.laxika.magicalvibes.model.Card;
@@ -32,6 +35,8 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.service.spell.CastCosts;
 import com.github.laxika.magicalvibes.service.spell.CostCandidates;
 import com.github.laxika.magicalvibes.testutil.GameTestHarness;
@@ -214,6 +219,56 @@ class AiCostPlannerTest {
     }
 
     @Test
+    @DisplayName("Delve exiles a card more than the engine asks when only a mana ability that costs mana would pay for it")
+    void delveDoesNotCountManaTheAiCannotMake() {
+        for (int i = 0; i < 4; i++) {
+            harness.addToBattlefield(player1, new Swamp());
+        }
+        harness.addToBattlefield(player1, new RakdosSignet());
+        GrizzlyBears firstBears = new GrizzlyBears();
+        GrizzlyBears secondBears = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(new ShivanDragon(), firstBears, secondBears));
+        Card tasigur = castFromHand(new TasigurTheGoldenFang());
+
+        assertThat(candidates(tasigur).getFirst().minimum()).isEqualTo(1);
+        assertThat(choose(tasigur)).containsExactly(firstBears.getId(), secondBears.getId());
+    }
+
+    @Test
+    @DisplayName("Delve exiles a card for mana only a mana ability that costs mana would pay, though the engine asks none")
+    void delveExilesThoughTheEngineAsksForNone() {
+        for (int i = 0; i < 5; i++) {
+            harness.addToBattlefield(player1, new Swamp());
+        }
+        harness.addToBattlefield(player1, new RakdosSignet());
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(new ShivanDragon(), bears));
+        Card tasigur = castFromHand(new TasigurTheGoldenFang());
+
+        assertThat(candidates(tasigur).getFirst().minimum()).isZero();
+        assertThat(choose(tasigur)).containsExactly(bears.getId());
+    }
+
+    @Test
+    @DisplayName("A hand exile that reduces the cost doesn't count mana only a mana ability that costs mana would make")
+    void handExileDoesNotCountManaTheAiCannotMake() {
+        for (int i = 0; i < 3; i++) {
+            harness.addToBattlefield(player1, new Swamp());
+        }
+        harness.addToBattlefield(player1, new RakdosSignet());
+        Card march = new Card();
+        march.setName("March Creature");
+        march.setType(CardType.CREATURE);
+        march.setManaCost("{3}{B}");
+        march.addCastingCost(ExileCardFromHandCost.anyNumber(new CardTypePredicate(CardType.CREATURE), 2));
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setHand(player1, List.of(march, bears));
+
+        assertThat(candidates(march).getFirst().minimum()).isZero();
+        assertThat(choose(march)).containsExactly(bears.getId());
+    }
+
+    @Test
     @DisplayName("A forage exiles the three cheapest graveyard cards when it can")
     void forageExilesTheThreeCheapestCards() {
         Permanent food = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -321,10 +376,15 @@ class AiCostPlannerTest {
 
     /** The objects the planner names for the first cost of player 1's cast of {@code spell}, in their hand. */
     private List<UUID> choose(Card spell) {
+        return planner.choose(gd, player1.getId(), spell, candidates(spell).getFirst());
+    }
+
+    /** What the costs of player 1's cast of {@code spell}, in their hand, may take. */
+    private List<CostCandidates> candidates(Card spell) {
         List<CostCandidates> parts = harness.getCastingCostService().costCandidates(gd, player1.getId(),
                 spell.getId(), new CastCosts.CastChoices(null, null, false, false), 0);
         assertThat(parts).isNotEmpty();
-        return planner.choose(gd, player1.getId(), spell, parts.getFirst());
+        return parts;
     }
 
     /**

@@ -83,10 +83,10 @@ public class GraveyardTargetOperationState {
      * cards ({@code zone}) its costs step asks for an additional cost (CR 601.2b, 601.2h). The answer names them by
      * their places in that zone without the card cast, which is out of its zone as the cast pays (CR 601.2a). The cards
      * chosen must have at least {@code minimumCardTypes} card types among them (Nethergoyf's escape), 0 for no such
-     * bound.
+     * bound. {@code reduction} says how they make the cast's mana less, {@code null} when they don't.
      */
     public record CastCostCards(GameData.SpellCastReplay cast, CostKey key, CastStep step, Zone zone,
-                                int minimumCardTypes) {
+                                int minimumCardTypes, CardCostReduction reduction) {
     }
 
     /** Nefarious Lich: {@code playerId} chooses exactly {@code count} cards to exile instead of taking damage. */

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.spell;
 
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardCostReduction;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CostPayment;
@@ -35,6 +36,7 @@ import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.ManaDue;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaSpendContext;
@@ -89,6 +91,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -321,7 +324,8 @@ public class CastCostQuestions {
                 yield CostCandidates.ofCards(key, action, Zone.GRAVEYARD, candidates, least, exile.maxCards(),
                         (least > 0 ? "Choose at least " + least : "You may choose")
                                 + " cards to exile from your graveyard, each reducing the cost by {"
-                                + exile.genericReductionPerCard() + "}" + to);
+                                + exile.genericReductionPerCard() + "}" + to)
+                        .withReduction(cardReduction(gameData, playerId, cast, exile.genericReductionPerCard()));
             }
             case ExileCardsFromGraveyardCost exile -> CostCandidates.ofCards(key, action, Zone.GRAVEYARD, candidates,
                     exile.count(), exile.count(), "Choose " + exile.count() + " " + cards(exile.count())
@@ -347,7 +351,8 @@ public class CastCostQuestions {
                 yield CostCandidates.ofCards(key, action, Zone.HAND, candidates, least, Integer.MAX_VALUE,
                         (least > 0 ? "Choose at least " + least : "You may choose")
                                 + " cards to exile from your hand, each reducing the cost by {"
-                                + exile.genericReductionPerCard() + "}" + to);
+                                + exile.genericReductionPerCard() + "}" + to)
+                        .withReduction(cardReduction(gameData, playerId, cast, exile.genericReductionPerCard()));
             }
             case RevealCardFromHandCost reveal -> reveal(gameData, playerId, cast.face(), key, reveal);
             default -> null;
@@ -1127,7 +1132,7 @@ public class CastCostQuestions {
                 : "Choose up to " + most + " cards to exile from your graveyard for delve to cast " + face.getName()
                 + ".";
         return CostCandidates.ofCards(key, CostAction.EXILE_FROM_GRAVEYARD, Zone.GRAVEYARD, candidates, fewest, most,
-                prompt);
+                prompt).withReduction(cardReduction(gameData, playerId, cast, 1));
     }
 
     /**
@@ -1312,6 +1317,28 @@ public class CastCostQuestions {
         }
         int least = leastGenericReduction(gameData, playerId, cast, most * reductionPerCard);
         return Math.min(most, (least + reductionPerCard - 1) / reductionPerCard);
+    }
+
+    /**
+     * How cards that each take {@code reductionPerCard} generic mana off the total cost of {@code cast} make its mana
+     * less, {@code null} when they don't or no mana can be spent on it.
+     */
+    private CardCostReduction cardReduction(GameData gameData, UUID playerId, Cast cast, int reductionPerCard) {
+        Card face = cast.face();
+        if (reductionPerCard <= 0 || face.isRequiresNoMana()) {
+            return null;
+        }
+        CastRequest request = cast.request();
+        CastSource source = gameData.castSourceOf(playerId);
+        TotalCost total = totalCost(gameData, playerId, cast, "");
+        ManaSpendContext context = spendContext(gameData, playerId, manaToPay(gameData, playerId, face), face,
+                source == null ? null : source.resolution());
+        ManaPaidFor.Spell paidFor = ManaPaidFor.Spell.of(face, request.kicked(), total.x())
+                .withCast(ManaPaidFor.CastFacts.from(cast.zone()));
+        Set<UUID> named = new HashSet<>(request.convokeCreatureIds());
+        request.costPayments().forEach(payment -> named.addAll(payment.permanentIds()));
+        return new CardCostReduction(ManaDue.of(total.mana(), total.x(), total.additionalGeneric(), List.of(), paidFor,
+                context.permissions()), reductionPerCard, named);
     }
 
     /**

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.spell;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardCostReduction;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.CostKey;
@@ -37,10 +38,12 @@ import java.util.UUID;
  * @param minimumCardTypes      the fewest card types the cards chosen must have among them (Nethergoyf's escape), 0 for no
  *                              bound
  * @param prompt                the question its caster is asked
+ * @param reduction             how the cards chosen make the cast's mana less, {@code null} when they don't
  */
 public record CostCandidates(CostKey key, CostAction action, List<UUID> permanents, List<Card> cards, Zone cardZone,
                              List<UUID> exiledCards, List<CardSubtype> creatureTypes, int minimum, int maximum,
-                             int minimumTotalPower, Integer minimumTotalManaValue, int minimumCardTypes, String prompt) {
+                             int minimumTotalPower, Integer minimumTotalManaValue, int minimumCardTypes, String prompt,
+                             CardCostReduction reduction) {
 
     public CostCandidates {
         Objects.requireNonNull(key, "key");
@@ -49,6 +52,14 @@ public record CostCandidates(CostKey key, CostAction action, List<UUID> permanen
         cards = List.copyOf(cards);
         exiledCards = List.copyOf(exiledCards);
         creatureTypes = List.copyOf(creatureTypes);
+    }
+
+    /** A cost whose objects don't make the cast's mana less. */
+    public CostCandidates(CostKey key, CostAction action, List<UUID> permanents, List<Card> cards, Zone cardZone,
+                          List<UUID> exiledCards, List<CardSubtype> creatureTypes, int minimum, int maximum,
+                          int minimumTotalPower, Integer minimumTotalManaValue, int minimumCardTypes, String prompt) {
+        this(key, action, permanents, cards, cardZone, exiledCards, creatureTypes, minimum, maximum, minimumTotalPower,
+                minimumTotalManaValue, minimumCardTypes, prompt, null);
     }
 
     /** A cost that asks for no number of card types among the cards it takes. */
@@ -71,6 +82,18 @@ public record CostCandidates(CostKey key, CostAction action, List<UUID> permanen
                                          int maximum, String prompt) {
         return new CostCandidates(key, action, List.of(), cards, zone, List.of(), List.of(), minimum, maximum, 0, null,
                 prompt);
+    }
+
+    /** This cost taking at least {@code newMinimum} objects. */
+    public CostCandidates withMinimum(int newMinimum) {
+        return new CostCandidates(key, action, permanents, cards, cardZone, exiledCards, creatureTypes, newMinimum,
+                maximum, minimumTotalPower, minimumTotalManaValue, minimumCardTypes, prompt, reduction);
+    }
+
+    /** This cost, whose cards make the cast's mana less as {@code newReduction} says. */
+    public CostCandidates withReduction(CardCostReduction newReduction) {
+        return new CostCandidates(key, action, permanents, cards, cardZone, exiledCards, creatureTypes, minimum,
+                maximum, minimumTotalPower, minimumTotalManaValue, minimumCardTypes, prompt, newReduction);
     }
 
     /** The number of objects offered: permanents, cards and cards in exile. */
