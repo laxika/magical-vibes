@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.t.Terminate;
+import com.github.laxika.magicalvibes.cards.s.StandardBearer;
+import com.github.laxika.magicalvibes.cards.s.SublimeEpiphany;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.cards.s.SpikefieldCave;
@@ -4503,5 +4506,78 @@ class EasyAiDecisionEngineTest {
 
         assertThat(testGameData.stack).anyMatch(entry -> entry.getCard() == consumeSpirit && entry.getXValue() == 2);
         assertThat(testGameData.playerManaPools.get(testAiPlayer.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @CardUsed({SublimeEpiphany.class, StandardBearer.class, HillGiant.class, Island.class})
+    @DisplayName("Easy AI targets an opponent's Flagbearer with the mode it picks for a modal spell")
+    void targetsFlagbearerWithModalSpell() {
+        GameTestHarness testHarness = new GameTestHarness();
+        Player testAiPlayer = testHarness.getPlayer2();
+        GameData testGameData = testHarness.getGameData();
+        testHarness.skipMulligan();
+        testHarness.clearMessages();
+        testHarness.getSessionManager().registerPlayer(new FakeConnection("ai-easy-flagbearer-test"),
+                testAiPlayer.getId(), "Bob");
+        EasyAiDecisionEngine ai = new EasyAiDecisionEngine(
+                testGameData.id, testAiPlayer, testHarness.getGameRegistry(),
+                testHarness.getGameService(), testHarness.getGameQueryService(),
+                testHarness.getBlockLegalityService(), testHarness.getCombatAttackService(),
+                testHarness.getGameActionAvailabilityService(), testHarness.getCastingCostService(),
+                testHarness.getCastingPermissionService(), testHarness.getTargetValidationService(),
+                testHarness.getTargetLegalityService());
+        testHarness.forceActivePlayer(testAiPlayer);
+        testHarness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        testHarness.clearPriorityPassed();
+        testHarness.addToBattlefield(testHarness.getPlayer1(), new HillGiant());
+        Permanent flagbearer = testHarness.addToBattlefieldAndReturn(testHarness.getPlayer1(), new StandardBearer());
+        for (int i = 0; i < 6; i++) {
+            testHarness.addToBattlefield(testAiPlayer, new Island());
+        }
+        SublimeEpiphany epiphany = new SublimeEpiphany();
+        testHarness.setHand(testAiPlayer, List.of(epiphany));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(testGameData.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard().getId()).isEqualTo(epiphany.getId());
+            assertThat(entry.getTargetId()).isEqualTo(flagbearer.getId());
+        });
+    }
+
+    @Test
+    @CardUsed({Terminate.class, StandardBearer.class, HillGiant.class, Swamp.class, Mountain.class})
+    @DisplayName("Easy AI aims removal at an opponent's Flagbearer rather than at a greater threat")
+    void targetsFlagbearerWithSingleTargetRemoval() {
+        GameTestHarness testHarness = new GameTestHarness();
+        Player testAiPlayer = testHarness.getPlayer2();
+        GameData testGameData = testHarness.getGameData();
+        testHarness.skipMulligan();
+        testHarness.clearMessages();
+        testHarness.getSessionManager().registerPlayer(new FakeConnection("ai-easy-flagbearer-test"),
+                testAiPlayer.getId(), "Bob");
+        EasyAiDecisionEngine ai = new EasyAiDecisionEngine(
+                testGameData.id, testAiPlayer, testHarness.getGameRegistry(),
+                testHarness.getGameService(), testHarness.getGameQueryService(),
+                testHarness.getBlockLegalityService(), testHarness.getCombatAttackService(),
+                testHarness.getGameActionAvailabilityService(), testHarness.getCastingCostService(),
+                testHarness.getCastingPermissionService(), testHarness.getTargetValidationService(),
+                testHarness.getTargetLegalityService());
+        testHarness.forceActivePlayer(testAiPlayer);
+        testHarness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        testHarness.clearPriorityPassed();
+        testHarness.addToBattlefield(testHarness.getPlayer1(), new HillGiant());
+        Permanent flagbearer = testHarness.addToBattlefieldAndReturn(testHarness.getPlayer1(), new StandardBearer());
+        testHarness.addToBattlefield(testAiPlayer, new Swamp());
+        testHarness.addToBattlefield(testAiPlayer, new Mountain());
+        Terminate terminate = new Terminate();
+        testHarness.setHand(testAiPlayer, List.of(terminate));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(testGameData.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard()).isSameAs(terminate);
+            assertThat(entry.getTargetId()).isEqualTo(flagbearer.getId());
+        });
     }
 }

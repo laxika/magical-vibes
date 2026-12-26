@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.t.Terminate;
+import com.github.laxika.magicalvibes.cards.s.StandardBearer;
+import com.github.laxika.magicalvibes.cards.s.SublimeEpiphany;
 import com.github.laxika.magicalvibes.ai.cost.CostValuation;
 import com.github.laxika.magicalvibes.cards.k.KazanduMammoth;
 import com.github.laxika.magicalvibes.cards.k.KazanduValley;
@@ -4351,5 +4354,56 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard() == consumeSpirit && entry.getXValue() == 2);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @CardUsed({SublimeEpiphany.class, StandardBearer.class, HillGiant.class, Island.class})
+    @DisplayName("Hard AI targets an opponent's Flagbearer with the mode it picks for a modal spell")
+    void targetsFlagbearerWithModalSpell() {
+        HardAiDecisionEngine ai = createHardAi(player1);
+        pinLibrariesAndHands();
+        giveAiPriority(player1);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
+        gd.priorityPassedBy.add(player2.getId());
+        harness.addToBattlefield(player2, new HillGiant());
+        Permanent flagbearer = harness.addToBattlefieldAndReturn(player2, new StandardBearer());
+        for (int i = 0; i < 6; i++) {
+            harness.addToBattlefield(player1, new Island());
+        }
+        SublimeEpiphany epiphany = new SublimeEpiphany();
+        harness.setHand(player1, List.of(epiphany));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard().getId()).isEqualTo(epiphany.getId());
+            assertThat(entry.getTargetId()).isEqualTo(flagbearer.getId());
+        });
+    }
+
+    @Test
+    @CardUsed({Terminate.class, StandardBearer.class, HillGiant.class, Swamp.class, Mountain.class})
+    @DisplayName("Hard AI aims removal at an opponent's Flagbearer rather than at a greater threat")
+    void targetsFlagbearerWithSingleTargetRemoval() {
+        HardAiDecisionEngine ai = createHardAi(player1);
+        pinLibrariesAndHands();
+        giveAiPriority(player1);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
+        gd.priorityPassedBy.add(player2.getId());
+        harness.addToBattlefield(player2, new HillGiant());
+        Permanent flagbearer = harness.addToBattlefieldAndReturn(player2, new StandardBearer());
+        harness.addToBattlefield(player1, new Swamp());
+        harness.addToBattlefield(player1, new Mountain());
+        Terminate terminate = new Terminate();
+        harness.setHand(player1, List.of(terminate));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard()).isSameAs(terminate);
+            assertThat(entry.getTargetId()).isEqualTo(flagbearer.getId());
+        });
     }
 }

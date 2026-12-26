@@ -173,7 +173,44 @@ class AiTargetSelector {
         return targets;
     }
 
+    /**
+     * The target the AI casts {@code card} with, or {@code null} when it wants none of the legal ones. When an
+     * opponent's permanent makes the spell target a Flagbearer if able, that is a Flagbearer on the side of the
+     * target the AI would otherwise pick: it doesn't cast a spell that could only help or hurt the wrong side.
+     */
     UUID chooseTarget(GameData gameData, Card card, UUID aiPlayerId) {
+        UUID preferred = choosePreferredTarget(gameData, card, aiPlayerId);
+        if (preferred == null || mayTargetBesideFlagbearers(gameData, card, preferred, aiPlayerId)) {
+            return preferred;
+        }
+        boolean ownSide = isOnSideOf(gameData, preferred, aiPlayerId);
+        ValidTargetsResponse legalTargets = validTargetService.computeValidTargetsForSpell(
+                gameData, card, aiPlayerId, List.of(), null, false);
+        return Stream.concat(legalTargets.validPermanentIds().stream(), legalTargets.validPlayerIds().stream())
+                .filter(id -> isFlagbearer(gameData, id) && isOnSideOf(gameData, id, aiPlayerId) == ownSide)
+                .findFirst().orElse(null);
+    }
+
+    /** Whether {@code targetId}, a permanent or player, is a Flagbearer. */
+    boolean isFlagbearer(GameData gameData, UUID targetId) {
+        Permanent permanent = gameQueryService.findPermanentById(gameData, targetId);
+        return permanent != null
+                ? gameQueryService.isFlagbearer(gameData, permanent)
+                : gameQueryService.isFlagbearer(gameData, targetId);
+    }
+
+    private boolean mayTargetBesideFlagbearers(GameData gameData, Card card, UUID targetId, UUID aiPlayerId) {
+        return targetLegalityService.checkFlagbearerTargetChoiceForSpellCast(gameData, card,
+                card.getCastingCostsAndSpellEffects(), targetId, List.of(), aiPlayerId, 0, false).isEmpty();
+    }
+
+    private boolean isOnSideOf(GameData gameData, UUID targetId, UUID playerId) {
+        return playerId.equals(targetId)
+                || playerId.equals(gameQueryService.findPermanentController(gameData, targetId));
+    }
+
+    /** The target the AI likes best for {@code card}, before any requirement to target a Flagbearer. */
+    private UUID choosePreferredTarget(GameData gameData, Card card, UUID aiPlayerId) {
         UUID opponentId = AiUtils.getOpponentId(gameData, aiPlayerId);
 
         // Handle player-only targeting (e.g. Haunting Echoes, Mind Rot)
@@ -350,7 +387,7 @@ class AiTargetSelector {
      * spell and "when this enters" abilities do (an attack trigger's "target creature can't block this turn" on a
      * creature with no harmful entry), a harmful ability takes the most threatening opposing permanent and a
      * beneficial one the AI's most valuable, and with none on that side the other side's least valuable; otherwise
-     * the card's own judgement ({@link #chooseTarget}) picks. Null when nothing fits.
+     * the card's own judgement ({@link #choosePreferredTarget}) picks. Null when nothing fits.
      */
     UUID chooseTriggeredAbilityTarget(GameData gameData, Card card, List<CardEffect> effects,
                                       Collection<UUID> validIds, UUID aiPlayerId) {
@@ -358,7 +395,7 @@ class AiTargetSelector {
         TargetPolarity cards = polarityClassifier.classifyCard(gameData, card, aiPlayerId);
         boolean directional = own != null && own != TargetPolarity.NEUTRAL;
         if (!directional || cards != null && cards != TargetPolarity.NEUTRAL && cards.isHarmful() == own.isHarmful()) {
-            return chooseTarget(gameData, card, aiPlayerId);
+            return choosePreferredTarget(gameData, card, aiPlayerId);
         }
         boolean harmful = own.isHarmful();
         UUID preferred = pickTriggeredTarget(gameData, validIds, aiPlayerId, !harmful, true);

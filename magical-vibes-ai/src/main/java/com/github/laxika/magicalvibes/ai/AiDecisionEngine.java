@@ -4802,6 +4802,7 @@ public abstract class AiDecisionEngine {
             return List.of();
         }
 
+        int searchLimit = modalTargetSearchLimit(gameData, targetLimit);
         List<UUID> targets = new ArrayList<>();
         // Evaluate the mode's targeting on an unfrozen runtime copy — the real card is frozen
         // (live cards are shared with simulation copies and must not be mutated, not even
@@ -4818,13 +4819,13 @@ public abstract class AiDecisionEngine {
                 }
                 if (validTargets.test(p)) {
                     targets.add(p.getId());
-                    if (targets.size() == targetLimit) {
+                    if (targets.size() == searchLimit) {
                         return targets;
                     }
                 }
             }
         }
-        return targets;
+        return flagbearersFirst(gameData, targets, targetLimit);
     }
 
     private UUID findModalPermanentTarget(GameData gameData, Card card, TargetFilter filter,
@@ -4840,6 +4841,7 @@ public abstract class AiDecisionEngine {
             return List.of();
         }
 
+        int searchLimit = modalTargetSearchLimit(gameData, targetLimit);
         Card evalCard = card.createRuntimeCopy();
         evalCard.setCastTimeTargetFilter(option.targetFilter());
         List<UUID> targets = new ArrayList<>();
@@ -4850,7 +4852,7 @@ public abstract class AiDecisionEngine {
             }
             if (targetSelector.isValidModalTarget(gameData, evalCard, option.effects(), playerId, aiPlayer.getId())) {
                 targets.add(playerId);
-                if (targets.size() == targetLimit) {
+                if (targets.size() == searchLimit) {
                     return targets;
                 }
             }
@@ -4863,14 +4865,37 @@ public abstract class AiDecisionEngine {
                     if (targetSelector.isValidModalTarget(
                             gameData, evalCard, option.effects(), permanent.getId(), aiPlayer.getId())) {
                         targets.add(permanent.getId());
-                        if (targets.size() == targetLimit) {
+                        if (targets.size() == searchLimit) {
                             return targets;
                         }
                     }
                 }
             }
         }
-        return targets;
+        return flagbearersFirst(gameData, targets, targetLimit);
+    }
+
+    /**
+     * How many legal targets a mode's search stops at: {@code targetLimit}, or every one while an opponent's
+     * permanent makes the AI's spells target a Flagbearer if able, so that no Flagbearer is missed.
+     */
+    private int modalTargetSearchLimit(GameData gameData, int targetLimit) {
+        return gameQueryService.hasFlagbearerTargetRequirementFromOpponent(gameData, aiPlayer.getId())
+                ? Integer.MAX_VALUE : targetLimit;
+    }
+
+    /**
+     * The first {@code targetLimit} of a mode's legal {@code targets}, Flagbearers leading while an opponent's
+     * permanent makes the AI's spells target one if able.
+     */
+    private List<UUID> flagbearersFirst(GameData gameData, List<UUID> targets, int targetLimit) {
+        if (!gameQueryService.hasFlagbearerTargetRequirementFromOpponent(gameData, aiPlayer.getId())) {
+            return targets;
+        }
+        return targets.stream()
+                .sorted(Comparator.comparing((UUID id) -> !targetSelector.isFlagbearer(gameData, id)))
+                .limit(targetLimit)
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 
     // ===== Activated-Ability Legality =====

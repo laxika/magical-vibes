@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.s.SublimeEpiphany;
 import com.github.laxika.magicalvibes.cards.k.Kianne;
 import com.github.laxika.magicalvibes.cards.s.SpikefieldCave;
 import com.github.laxika.magicalvibes.cards.s.SpikefieldHazard;
@@ -4148,6 +4149,41 @@ class RandomAiDecisionEngineTest {
         assertThat(gameData.stack).singleElement().satisfies(spell -> {
             assertThat(spell.getCard()).isSameAs(allSunsDawn);
             assertThat(spell.getTargetIds()).containsExactly(red.getId(), green.getId());
+        });
+    }
+
+    @Test
+    @CardUsed({SublimeEpiphany.class, StandardBearer.class, HillGiant.class, Island.class})
+    @DisplayName("Random AI targets an opponent's Flagbearer with the mode it picks for a modal spell")
+    void targetsFlagbearerWithModalSpell() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player opponent = harness.getPlayer1();
+        Player aiPlayer = harness.getPlayer2();
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addToBattlefield(opponent, new HillGiant());
+        Permanent flagbearer = harness.addToBattlefieldAndReturn(opponent, new StandardBearer());
+        for (int i = 0; i < 6; i++) {
+            harness.addToBattlefield(aiPlayer, new Island());
+        }
+        SublimeEpiphany epiphany = new SublimeEpiphany();
+        harness.setHand(aiPlayer, List.of(epiphany));
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            createAlwaysActivateEngine(harness, aiPlayer).handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard().getId()).isEqualTo(epiphany.getId());
+            assertThat(entry.getTargetId()).isEqualTo(flagbearer.getId());
         });
     }
 }

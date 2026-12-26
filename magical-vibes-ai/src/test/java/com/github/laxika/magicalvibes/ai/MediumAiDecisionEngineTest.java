@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.t.Terminate;
+import com.github.laxika.magicalvibes.cards.s.StandardBearer;
+import com.github.laxika.magicalvibes.cards.s.SublimeEpiphany;
 import com.github.laxika.magicalvibes.cards.k.KazanduMammoth;
 import com.github.laxika.magicalvibes.cards.k.KazanduValley;
 import com.github.laxika.magicalvibes.cards.s.SpikefieldHazard;
@@ -3948,5 +3951,52 @@ class MediumAiDecisionEngineTest {
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard() == consumeSpirit && entry.getXValue() == 2);
         assertThat(gd.playerManaPools.get(aiPlayer.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @CardUsed({SublimeEpiphany.class, StandardBearer.class, HillGiant.class, Island.class})
+    @DisplayName("Medium AI targets an opponent's Flagbearer with the mode it picks for a modal spell")
+    void targetsFlagbearerWithModalSpell() {
+        giveAiPriority();
+        harness.forceActivePlayer(human);
+        harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
+        gd.priorityPassedBy.add(human.getId());
+        harness.addToBattlefield(human, new HillGiant());
+        Permanent flagbearer = harness.addToBattlefieldAndReturn(human, new StandardBearer());
+        for (int i = 0; i < 6; i++) {
+            harness.addToBattlefield(aiPlayer, new Island());
+        }
+        SublimeEpiphany epiphany = new SublimeEpiphany();
+        harness.setHand(aiPlayer, List.of(epiphany));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard().getId()).isEqualTo(epiphany.getId());
+            assertThat(entry.getTargetId()).isEqualTo(flagbearer.getId());
+        });
+    }
+
+    @Test
+    @CardUsed({Terminate.class, StandardBearer.class, HillGiant.class, Swamp.class, Mountain.class})
+    @DisplayName("Medium AI aims removal at an opponent's Flagbearer rather than at a greater threat")
+    void targetsFlagbearerWithSingleTargetRemoval() {
+        giveAiPriority();
+        harness.forceActivePlayer(human);
+        harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
+        gd.priorityPassedBy.add(human.getId());
+        harness.addToBattlefield(human, new HillGiant());
+        Permanent flagbearer = harness.addToBattlefieldAndReturn(human, new StandardBearer());
+        harness.addToBattlefield(aiPlayer, new Swamp());
+        harness.addToBattlefield(aiPlayer, new Mountain());
+        Terminate terminate = new Terminate();
+        harness.setHand(aiPlayer, List.of(terminate));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard()).isSameAs(terminate);
+            assertThat(entry.getTargetId()).isEqualTo(flagbearer.getId());
+        });
     }
 }
