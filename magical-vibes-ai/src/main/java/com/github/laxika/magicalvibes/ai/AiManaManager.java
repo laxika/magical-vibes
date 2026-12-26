@@ -53,6 +53,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiPredicate;
+import java.util.function.Predicate;
 
 /**
  * Shared mana management logic for AI: virtual mana pool calculation,
@@ -452,7 +453,8 @@ public class AiManaManager {
         ManaPaymentPlan paymentPlan = findPaymentPlan(gameData, aiPlayerId, cost, currentPool, context,
                 costModifier, skipChoiceSources, false, excludedIds);
         if (paymentPlan != null) {
-            executePaymentPlan(gameData, aiPlayerId, battlefield, cost, context, costModifier, action, paymentPlan);
+            executePaymentPlan(gameData, aiPlayerId, battlefield,
+                    pool -> cost.canPay(pool, context, costModifier), action, paymentPlan);
             return;
         }
 
@@ -542,13 +544,12 @@ public class AiManaManager {
     }
 
     private void executePaymentPlan(GameData gameData, UUID playerId, List<Permanent> battlefield,
-                                    ManaCost cost, ManaSpendContext context, int additionalGenericCost,
-                                    ManaTapAction action, ManaPaymentPlan plan) {
+                                    Predicate<ManaPool> paid, ManaTapAction action, ManaPaymentPlan plan) {
         UUID initialDecision = activeDecision(gameData);
         for (PlannedTap tap : plan.taps()) {
             ManaActivation activation = tap.activation();
             ManaPool pool = gameData.playerManaPools.get(playerId);
-            if (cost.canPay(pool, context, additionalGenericCost)) {
+            if (paid.test(pool)) {
                 return;
             }
             int index = indexOfPermanent(battlefield, activation.permanentId());
@@ -672,6 +673,10 @@ public class AiManaManager {
                 xValue, costModifier, action, excludedPermanentIds, paidFor);
     }
 
+    /**
+     * Taps mana sources for {@code card} with X {@code xValue}, each for the mana a plan paying the whole cost takes
+     * from it, so a source of several colors gives the one a restricted X needs. As many as there are when none pays.
+     */
     void tapLandsForXSpellExcluding(GameData gameData, UUID aiPlayerId, Card card,
                                     ManaCost cost, int xValue, int costModifier,
                                     ManaTapAction action, Set<UUID> excludedPermanentIds, ManaPaidFor paidFor) {
@@ -687,6 +692,15 @@ public class AiManaManager {
 
         List<Permanent> battlefield = gameData.playerBattlefields.get(aiPlayerId);
         if (battlefield == null) {
+            return;
+        }
+
+        ManaPaymentPlan paymentPlan = findPaymentPlanWithRequirement(gameData, aiPlayerId, cost, currentPool,
+                false, false, excludedIds,
+                (pool, ignored) -> isXSpellPaid(cost, card, pool, context, xValue, costModifier));
+        if (paymentPlan != null) {
+            executePaymentPlan(gameData, aiPlayerId, battlefield,
+                    pool -> isXSpellPaid(cost, card, pool, context, xValue, costModifier), action, paymentPlan);
             return;
         }
 

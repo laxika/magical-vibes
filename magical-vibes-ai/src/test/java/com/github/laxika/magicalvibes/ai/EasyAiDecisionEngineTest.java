@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.cards.t.TalismanOfIndulgence;
+import com.github.laxika.magicalvibes.cards.c.ConsumeSpirit;
 import com.github.laxika.magicalvibes.cards.u.UlalekFusedAtrocity;
 import com.github.laxika.magicalvibes.cards.c.CovetedJewel;
 import com.github.laxika.magicalvibes.cards.p.PorcelainLegionnaire;
@@ -4407,5 +4409,39 @@ class EasyAiDecisionEngineTest {
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
         assertThat(testGameData.stack).anyMatch(entry -> entry.getCard() == ulalek);
+    }
+
+    @Test
+    @CardUsed({ConsumeSpirit.class, TalismanOfIndulgence.class, Swamp.class, Forest.class})
+    @DisplayName("Easy AI taps a source of several colors for the color a restricted X needs")
+    void tapsSourceOfSeveralColorsForRestrictedX() {
+        GameTestHarness testHarness = new GameTestHarness();
+        Player testAiPlayer = testHarness.getPlayer2();
+        GameData testGameData = testHarness.getGameData();
+        testHarness.skipMulligan();
+        testHarness.clearMessages();
+        testHarness.getSessionManager().registerPlayer(new FakeConnection("ai-easy-restricted-x-test"),
+                testAiPlayer.getId(), "Bob");
+        EasyAiDecisionEngine ai = new EasyAiDecisionEngine(
+                testGameData.id, testAiPlayer, testHarness.getGameRegistry(),
+                testHarness.getGameService(), testHarness.getGameQueryService(),
+                testHarness.getBlockLegalityService(), testHarness.getCombatAttackService(),
+                testHarness.getGameActionAvailabilityService(), testHarness.getCastingCostService(),
+                testHarness.getCastingPermissionService(), testHarness.getTargetValidationService(),
+                testHarness.getTargetLegalityService());
+        testHarness.forceActivePlayer(testAiPlayer);
+        testHarness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        testHarness.clearPriorityPassed();
+        testHarness.addToBattlefield(testAiPlayer, new TalismanOfIndulgence());
+        testHarness.addToBattlefield(testAiPlayer, new Forest());
+        testHarness.addToBattlefield(testAiPlayer, new Swamp());
+        testHarness.addToBattlefield(testAiPlayer, new Swamp());
+        ConsumeSpirit consumeSpirit = new ConsumeSpirit();
+        testHarness.setHand(testAiPlayer, List.of(consumeSpirit));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(testGameData.stack).anyMatch(entry -> entry.getCard() == consumeSpirit && entry.getXValue() == 2);
+        assertThat(testGameData.playerManaPools.get(testAiPlayer.getId()).getTotal()).isZero();
     }
 }

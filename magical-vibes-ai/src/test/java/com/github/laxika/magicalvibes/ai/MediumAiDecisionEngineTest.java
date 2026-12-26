@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.t.TalismanOfIndulgence;
+import com.github.laxika.magicalvibes.cards.c.ConsumeSpirit;
 import com.github.laxika.magicalvibes.cards.u.UlalekFusedAtrocity;
 import com.github.laxika.magicalvibes.cards.c.CovetedJewel;
 import com.github.laxika.magicalvibes.cards.p.PorcelainLegionnaire;
@@ -3867,5 +3869,23 @@ class MediumAiDecisionEngineTest {
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard() == ulalek);
+    }
+
+    @Test
+    @CardUsed({ConsumeSpirit.class, TalismanOfIndulgence.class, Swamp.class, Forest.class})
+    @DisplayName("Medium AI taps a source of several colors for the color a restricted X needs")
+    void tapsSourceOfSeveralColorsForRestrictedX() {
+        giveAiPriority();
+        harness.addToBattlefield(aiPlayer, new TalismanOfIndulgence());
+        harness.addToBattlefield(aiPlayer, new Forest());
+        harness.addToBattlefield(aiPlayer, new Swamp());
+        harness.addToBattlefield(aiPlayer, new Swamp());
+        ConsumeSpirit consumeSpirit = new ConsumeSpirit();
+        harness.setHand(aiPlayer, List.of(consumeSpirit));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == consumeSpirit && entry.getXValue() == 2);
+        assertThat(gd.playerManaPools.get(aiPlayer.getId()).getTotal()).isZero();
     }
 }
