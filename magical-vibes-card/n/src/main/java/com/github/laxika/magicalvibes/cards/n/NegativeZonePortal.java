@@ -5,7 +5,8 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.condition.SourceExiledCardsMatchingAtLeast;
+import com.github.laxika.magicalvibes.model.amount.CardsExiledWithSource;
+import com.github.laxika.magicalvibes.model.condition.AmountComparison;
 import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardWithConditionalBonusEffect;
 import com.github.laxika.magicalvibes.model.effect.FlipCoinWinEffect;
 import com.github.laxika.magicalvibes.model.effect.PutRandomCardExiledWithSourceIntoOwnersHandEffect;
@@ -34,7 +35,8 @@ public class NegativeZonePortal extends Card {
 
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new SourceExiledCardsMatchingAtLeast(4, new CardTypePredicate(CardType.CREATURE))),
+                        AmountComparison.atLeast(new CardsExiledWithSource(new CardTypePredicate(CardType.CREATURE)),
+                                4)),
                 new FlipCoinWinEffect(null, SequenceEffect.of(new SacrificeSelfEffect(),
                         new ConditionalEffect(HappenedThisWay.sacrificed(), new PutRandomCardExiledWithSourceIntoOwnersHandEffect()))));
     }

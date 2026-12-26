@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.p;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
@@ -24,7 +24,7 @@ public class PoliticalTriumph extends Card {
                         PutCountersEffect.onSelf(CounterType.PLAN)));
 
         addTrigger(Triggers.countersPutOnThis(), TriggerOptions.DEFAULT.withEventCondition(
-                new SourceCounterThreshold(4, CounterType.PLAN)),
+                Conditions.countersOnSourceAtLeast(4, CounterType.PLAN)),
                 SequenceEffect.of(
                         new SacrificeSelfEffect(),
                         new DrawCardEffect(),

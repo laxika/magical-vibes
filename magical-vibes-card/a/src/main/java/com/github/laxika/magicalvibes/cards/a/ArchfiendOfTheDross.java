@@ -5,8 +5,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ControllerLosesGameEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
@@ -26,7 +26,7 @@ public class ArchfiendOfTheDross extends Card {
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), SequenceEffect.of(
                 RemoveCountersEffect.fromSelf(CounterType.OIL, 1),
                 new ConditionalEffect(
-                        new NotCondition(new SourceCounterThreshold(1, CounterType.OIL)),
+                        new NotCondition(Conditions.countersOnSourceAtLeast(1, CounterType.OIL)),
                         new ControllerLosesGameEffect())));
 
         addTrigger(Triggers.creatureDies(ObjectRelation.OPPONENT_CONTROLS),

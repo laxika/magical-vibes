@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -25,7 +25,7 @@ public class TaboraxHopesDemise extends Card {
 
     public TaboraxHopesDemise() {
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(5, CounterType.PLUS_ONE_PLUS_ONE),
+                Conditions.countersOnSourceAtLeast(5, CounterType.PLUS_ONE_PLUS_ONE),
                 new GrantKeywordEffect(Keyword.LIFELINK, Subjects.source())));
 
         var cleric = new PermanentHasSubtypePredicate(CardSubtype.CLERIC);

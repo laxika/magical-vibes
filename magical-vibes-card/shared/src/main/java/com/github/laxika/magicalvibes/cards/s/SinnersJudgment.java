@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ControllerLosesGameEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -17,7 +17,7 @@ public class SinnersJudgment extends Card {
     public SinnersJudgment() {
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), SequenceEffect.of(
                 PutCountersEffect.onSelf(CounterType.JUDGMENT),
-                new ConditionalEffect(new SourceCounterThreshold(3, CounterType.JUDGMENT),
+                new ConditionalEffect(Conditions.countersOnSourceAtLeast(3, CounterType.JUDGMENT),
                         new ControllerLosesGameEffect(Subjects.enchantedPlayer()))));
         addStaticEffect(new ExileInsteadOfGraveyardReplacementEffect());
     }

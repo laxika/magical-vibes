@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterPermanentsOfTypesTappedEffect;
 import com.github.laxika.magicalvibes.model.effect.NonbasicLandsBecomeTypeEffect;
@@ -35,7 +35,7 @@ public class ZhaoTheMoonSlayer extends Card {
                 "{7}: Put a conqueror counter on Zhao."
         ));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(1, CounterType.CONQUEROR),
+                Conditions.countersOnSourceAtLeast(1, CounterType.CONQUEROR),
                 new NonbasicLandsBecomeTypeEffect(CardSubtype.MOUNTAIN)
         ));
     }

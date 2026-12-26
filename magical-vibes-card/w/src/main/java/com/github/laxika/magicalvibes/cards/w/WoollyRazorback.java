@@ -7,7 +7,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -22,7 +23,7 @@ public class WoollyRazorback extends Card {
     public WoollyRazorback() {
         addStaticEffect(new EnterWithCountersEffect(CounterType.ICE, new Fixed(3)));
 
-        SourceCounterThreshold hasIceCounter = new SourceCounterThreshold(1, CounterType.ICE);
+        Condition hasIceCounter = Conditions.countersOnSourceAtLeast(1, CounterType.ICE);
         addStaticEffect(new ConditionalEffect(hasIceCounter,
                         new GrantKeywordEffect(Keyword.DEFENDER, Subjects.source())));
         addStaticEffect(new ConditionalEffect(hasIceCounter,

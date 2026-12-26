@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AirbendTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.effect.FlickerEffect;
@@ -26,7 +26,8 @@ public class AirbenderAscension extends Card {
 
         target(TargetFilters.creatureYouControl(), 0, 1)
                 .addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                        TriggerOptions.DEFAULT.withInterveningIf(new SourceCounterThreshold(4, CounterType.QUEST)),
+                        TriggerOptions.DEFAULT.withInterveningIf(
+                                Conditions.countersOnSourceAtLeast(4, CounterType.QUEST)),
                         FlickerEffect.flickerTarget());
     }
 }

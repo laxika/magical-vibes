@@ -7,8 +7,8 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
@@ -30,22 +30,22 @@ public class HedronFieldPurists extends Card {
 
         addStaticEffect(new ConditionalEffect(
                 new AllOf(List.of(
-                        new SourceCounterThreshold(1, CounterType.LEVEL),
-                        new NotCondition(new SourceCounterThreshold(5, CounterType.LEVEL)))),
+                        Conditions.countersOnSourceAtLeast(1, CounterType.LEVEL),
+                        new NotCondition(Conditions.countersOnSourceAtLeast(5, CounterType.LEVEL)))),
                 new SetBasePowerToughnessEffect(1, 4, Subjects.source())));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(5, CounterType.LEVEL),
+                Conditions.countersOnSourceAtLeast(5, CounterType.LEVEL),
                 new SetBasePowerToughnessEffect(2, 5, Subjects.source())));
         addStaticEffect(new ConditionalEffect(
                 new AllOf(List.of(
-                        new SourceCounterThreshold(1, CounterType.LEVEL),
-                        new NotCondition(new SourceCounterThreshold(5, CounterType.LEVEL)))),
+                        Conditions.countersOnSourceAtLeast(1, CounterType.LEVEL),
+                        new NotCondition(Conditions.countersOnSourceAtLeast(5, CounterType.LEVEL)))),
                 prevention(1)));
         addStaticEffect(preventionAtLevel(5, 2));
     }
 
     private ConditionalEffect preventionAtLevel(int level, int amount) {
-        return new ConditionalEffect(new SourceCounterThreshold(level, CounterType.LEVEL), prevention(amount));
+        return new ConditionalEffect(Conditions.countersOnSourceAtLeast(level, CounterType.LEVEL), prevention(amount));
     }
 
     private static PreventDamageEffect prevention(int amount) {

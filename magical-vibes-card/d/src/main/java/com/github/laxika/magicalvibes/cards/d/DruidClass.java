@@ -4,14 +4,13 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.SourceClassLevelAtLeast;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ClassLevelUpEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -40,11 +39,11 @@ public class DruidClass extends Card {
                 false, "{2}{G}", List.of(new ClassLevelUpEffect(2)),
                 "Gain the next level as a sorcery.", ActivationTimingRestriction.SORCERY_SPEED
         ).withActivationCondition(
-                new NotCondition(new SourceCounterThreshold(1, CounterType.LEVEL)),
+                new NotCondition(new SourceClassLevelAtLeast(2)),
                 "this Class is level 1"));
 
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(1, CounterType.LEVEL),
+                new SourceClassLevelAtLeast(2),
                 new PlaysAdditionalLandEachTurnEffect(1)));
 
         PermanentCount landsYouControl = new PermanentCount(
@@ -63,8 +62,8 @@ public class DruidClass extends Card {
                 ))),
                 "Gain the next level as a sorcery.", ActivationTimingRestriction.SORCERY_SPEED
         ).withActivationCondition(new AllOf(List.of(
-                new SourceCounterThreshold(1, CounterType.LEVEL),
-                new NotCondition(new SourceCounterThreshold(2, CounterType.LEVEL)))),
+                new SourceClassLevelAtLeast(2),
+                new NotCondition(new SourceClassLevelAtLeast(3)))),
                 "this Class is level 2"));
     }
 }

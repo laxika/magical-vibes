@@ -86,7 +86,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.condition.TwoOrMoreSpellsCastLastTurn;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.WinGameEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -1728,7 +1727,8 @@ class StepTriggerServiceTest {
         @DisplayName("Source-counter intervening-if checks the beginning-of-combat threshold")
         void sourceCounterThresholdInterveningIfChecksThreshold() {
             Card card = createCardWithName("Counter Combat Card");
-            card.addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU), TriggerOptions.DEFAULT.withInterveningIf(new SourceCounterThreshold(2, CounterType.CHARGE)), new GainLifeEffect(1));
+            card.addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU), TriggerOptions.DEFAULT.withInterveningIf(
+                    Conditions.countersOnSourceAtLeast(2, CounterType.CHARGE)), new GainLifeEffect(1));
             Permanent permanent = new Permanent(card);
             gd.playerBattlefields.get(player1Id).add(permanent);
 

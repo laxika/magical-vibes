@@ -1,11 +1,13 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GurmagAngler;
 import com.github.laxika.magicalvibes.cards.l.LavaAxe;
 import com.github.laxika.magicalvibes.cards.n.NoxiousRevival;
 import com.github.laxika.magicalvibes.cards.p.Ponder;
+import com.github.laxika.magicalvibes.cards.r.Reanimate;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.u.UnderworldBreach;
 import com.github.laxika.magicalvibes.model.Card;
@@ -24,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 
 
-@CardUsed({MurktideRegent.class, Shock.class, LavaAxe.class, GrizzlyBears.class, Forest.class, NoxiousRevival.class, GurmagAngler.class, Ponder.class, UnderworldBreach.class})
+@CardUsed({Reanimate.class, Cancel.class, MurktideRegent.class, Shock.class, LavaAxe.class, GrizzlyBears.class, Forest.class, NoxiousRevival.class, GurmagAngler.class, Ponder.class, UnderworldBreach.class})
 class MurktideRegentTest extends BaseCardTest {
 
     @Test
@@ -189,4 +191,26 @@ class MurktideRegentTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(3);
     }
 
+    @Test
+    @DisplayName("Reanimated after its cast was countered, it doesn't count the cards that cast delved")
+    void reanimatedRegentIgnoresTheCardsAnEarlierCastDelved() {
+        MurktideRegent card = new MurktideRegent();
+        harness.setGraveyard(player1, List.of(new Shock(), new Ponder()));
+        harness.setHand(player1, List.of(card, new Reanimate()));
+        harness.setHand(player2, List.of(new Cancel()));
+        harness.addMana(player1, ManaColor.BLUE, 5);
+        harness.addMana(player2, ManaColor.BLUE, 3);
+        harness.castCreatureWithMultipleGraveyardExile(player1, 0, List.of(0, 1));
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, card.getId());
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Murktide Regent");
+
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.castSorcery(player1, 0, card.getId());
+        harness.passBothPriorities();
+
+        assertThat(findPermanent(player1, "Murktide Regent")
+                .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
 }

@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.OracleData;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AwardManaOfColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -52,7 +52,7 @@ public class OmenpathToNaya extends Card {
     public OmenpathToNaya() {
         addStaticEffect(new EnterWithCountersEffect(CounterType.TIME, new Fixed(4)));
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new SourceCounterThreshold(1, CounterType.TIME)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.countersOnSourceAtLeast(1, CounterType.TIME)),
                 RemoveCountersEffect.fromSelf(CounterType.TIME, 1));
         addActivatedAbility(new ActivatedAbility(
                 true,

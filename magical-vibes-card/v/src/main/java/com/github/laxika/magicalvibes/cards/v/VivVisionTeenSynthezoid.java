@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.SourcePowerAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -17,7 +17,7 @@ public class VivVisionTeenSynthezoid extends Card {
 
     public VivVisionTeenSynthezoid() {
         addTrigger(Triggers.attacks(), new ConditionalEffect(
-                new SourcePowerAtLeast(4),
+                Conditions.sourcePowerAtLeast(4),
                 new DrawCardEffect()));
 
         addActivatedAbility(new ActivatedAbility(

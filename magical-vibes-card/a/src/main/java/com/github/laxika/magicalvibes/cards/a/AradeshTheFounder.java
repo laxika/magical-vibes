@@ -3,8 +3,9 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.amount.TriggeringPermanentPower;
+import com.github.laxika.magicalvibes.model.condition.AmountComparison;
 import com.github.laxika.magicalvibes.model.condition.TriggeringPermanentMatches;
-import com.github.laxika.magicalvibes.model.condition.TriggeringPermanentPowerAtLeast;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -26,6 +27,7 @@ public class AradeshTheFounder extends Card {
                 TriggerOptions.DEFAULT.withInterveningIf(
                         new TriggeringPermanentMatches(new PermanentEnlistedCreatureThisCombatPredicate())),
                 new GrantKeywordEffect(Keyword.DOUBLE_STRIKE, Subjects.triggering()),
-                new ConditionalEffect(new TriggeringPermanentPowerAtLeast(4), new DrawCardEffect(1)));
+                new ConditionalEffect(AmountComparison.atLeast(new TriggeringPermanentPower(), 4),
+                        new DrawCardEffect(1)));
     }
 }

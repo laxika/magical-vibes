@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -24,7 +24,7 @@ public class QuestForTheGoblinLord extends Card {
                 new MayEffect(PutCountersEffect.onSelf(CounterType.QUEST),
                         "Put a quest counter on Quest for the Goblin Lord?"));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(5, CounterType.QUEST),
+                Conditions.countersOnSourceAtLeast(5, CounterType.QUEST),
                 new StaticBoostEffect(2, 0, Subjects.creaturesYouControl())));
     }
 }

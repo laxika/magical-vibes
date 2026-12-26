@@ -5,12 +5,11 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasCountersPredicate;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-
 
 @CardRegistration(set = "ECL", collectorNumber = "14")
 public class EncumberedReejerey extends Card {
@@ -25,7 +24,7 @@ public class EncumberedReejerey extends Card {
         addTrigger(Triggers.becomesTapped()
                         .withFilter(new PermanentHasCountersPredicate(CounterType.MINUS_ONE_MINUS_ONE)),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new SourceCounterThreshold(1, CounterType.MINUS_ONE_MINUS_ONE)),
+                        Conditions.countersOnSourceAtLeast(1, CounterType.MINUS_ONE_MINUS_ONE)),
                 RemoveCountersEffect.fromSelf(CounterType.MINUS_ONE_MINUS_ONE, 1));
     }
 }

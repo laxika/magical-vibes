@@ -6,8 +6,8 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
 
@@ -33,7 +33,7 @@ public class TempleOfCyclicalTime extends Card {
                 "{2}{U}, {T}: Transform Temple of Cyclical Time. Activate only if it has no time counters on it and only as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED
         ).withActivationCondition(
-                new NotCondition(new SourceCounterThreshold(1, CounterType.TIME)),
+                new NotCondition(Conditions.countersOnSourceAtLeast(1, CounterType.TIME)),
                 "Activate only if Temple of Cyclical Time has no time counters on it."
         ));
     }

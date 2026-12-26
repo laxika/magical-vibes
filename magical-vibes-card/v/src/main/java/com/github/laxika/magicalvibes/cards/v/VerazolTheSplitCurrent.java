@@ -6,8 +6,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.ManaSpentToCast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
@@ -21,7 +21,8 @@ public class VerazolTheSplitCurrent extends Card {
     public VerazolTheSplitCurrent() {
         addStaticEffect(new EnterWithCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new ManaSpentToCast()));
         addTrigger(Triggers.youCastSpell().kicked(),
-                new MayEffect(new ConditionalEffect(new SourceCounterThreshold(2, CounterType.PLUS_ONE_PLUS_ONE),
+                new MayEffect(new ConditionalEffect(
+                        Conditions.countersOnSourceAtLeast(2, CounterType.PLUS_ONE_PLUS_ONE),
                         SequenceEffect.of(
                                 RemoveCountersEffect.fromSelf(CounterType.PLUS_ONE_PLUS_ONE, 2),
                                 new ConditionalEffect(HappenedThisWay.atLeast(StepKind.REMOVE_COUNTERS, 2),

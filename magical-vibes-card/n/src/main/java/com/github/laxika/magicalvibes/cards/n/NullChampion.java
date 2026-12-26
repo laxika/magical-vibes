@@ -6,8 +6,8 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.RegenerateEffect;
@@ -30,11 +30,11 @@ public class NullChampion extends Card {
 
         addStaticEffect(new ConditionalEffect(
                 new AllOf(List.of(
-                        new SourceCounterThreshold(1, CounterType.LEVEL),
-                        new NotCondition(new SourceCounterThreshold(4, CounterType.LEVEL)))),
+                        Conditions.countersOnSourceAtLeast(1, CounterType.LEVEL),
+                        new NotCondition(Conditions.countersOnSourceAtLeast(4, CounterType.LEVEL)))),
                 new SetBasePowerToughnessEffect(4, 2, Subjects.source())));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(4, CounterType.LEVEL),
+                Conditions.countersOnSourceAtLeast(4, CounterType.LEVEL),
                 new SetBasePowerToughnessEffect(7, 3, Subjects.source())));
 
         addActivatedAbility(new ActivatedAbility(
@@ -42,7 +42,7 @@ public class NullChampion extends Card {
                 "{B}",
                 List.of(new RegenerateEffect()),
                 "{B}: Regenerate this creature."
-        ).withActivationCondition(new SourceCounterThreshold(4, CounterType.LEVEL),
+        ).withActivationCondition(Conditions.countersOnSourceAtLeast(4, CounterType.LEVEL),
                 "Null Champion needs level 4 or more"));
     }
 }

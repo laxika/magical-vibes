@@ -7,9 +7,9 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.condition.SourceIsOnBattlefield;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -33,7 +33,7 @@ public class ClockworkHydra extends Card {
 
         var attackOrBlockEffect = new ConditionalEffect(
                 new AllOf(List.of(new SourceIsOnBattlefield(),
-                        new SourceCounterThreshold(1, CounterType.PLUS_ONE_PLUS_ONE))),
+                        Conditions.countersOnSourceAtLeast(1, CounterType.PLUS_ONE_PLUS_ONE))),
                 SequenceEffect.of(RemoveCountersEffect.fromSelf(CounterType.PLUS_ONE_PLUS_ONE, 1),
                         DealDamageEffect.toAnyTarget(1)));
         target(new AnyTargetPredicateTargetFilter(

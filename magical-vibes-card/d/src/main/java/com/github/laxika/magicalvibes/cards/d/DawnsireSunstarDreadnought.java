@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -18,6 +17,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredic
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.amount.ChosenPermanentPower;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -45,13 +45,13 @@ public class DawnsireSunstarDreadnought extends Card {
                 ActivationTimingRestriction.SORCERY_SPEED
         ));
 
-        addStaticEffect(new ConditionalEffect(new SourceCounterThreshold(20, CounterType.CHARGE),
+        addStaticEffect(new ConditionalEffect(Conditions.countersOnSourceAtLeast(20, CounterType.CHARGE),
                 AnimatePermanentsEffect.spacecraft(20, 20, Set.of(Keyword.FLYING))));
         target(new PermanentPredicateTargetFilter(
                 creatureOrPlaneswalker,
                 "Target must be a creature or planeswalker"
         ), 0, 1).addTrigger(Triggers.youAttack(), TriggerOptions.DEFAULT.withEventCondition(
-                new SourceCounterThreshold(10, CounterType.CHARGE)),
+                Conditions.countersOnSourceAtLeast(10, CounterType.CHARGE)),
                 DealDamageEffect.toTargetCreatureOrPlaneswalker(100, creatureOrPlaneswalker)
         );
     }

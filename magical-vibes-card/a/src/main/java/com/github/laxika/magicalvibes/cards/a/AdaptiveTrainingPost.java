@@ -5,8 +5,8 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedControllerSpellCastTriggerEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
@@ -29,7 +29,8 @@ public class AdaptiveTrainingPost extends Card {
                 new CardTypePredicate(CardType.SORCERY)));
 
         addTrigger(Triggers.youCastSpell().withFilter(instantOrSorcery),
-                TriggerOptions.DEFAULT.withInterveningIf(new NotCondition(new SourceCounterThreshold(3, CounterType.CHARGE))),
+                TriggerOptions.DEFAULT.withInterveningIf(
+                        new NotCondition(Conditions.countersOnSourceAtLeast(3, CounterType.CHARGE))),
                 PutCountersEffect.onSelf(CounterType.CHARGE));
 
         addActivatedAbility(new ActivatedAbility(

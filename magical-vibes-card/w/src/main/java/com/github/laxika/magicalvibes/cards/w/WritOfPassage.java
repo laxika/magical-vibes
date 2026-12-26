@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.EnchantedCreaturePowerAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.MakeCreatureUnblockableEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -35,7 +35,7 @@ public class WritOfPassage extends Card {
                         .withFilter(new PermanentAllOfPredicate(List.of(
                                 new PermanentIsHostOfSourceAuraPredicate(),
                                 powerAtMostTwoCreature))),
-                TriggerOptions.DEFAULT.withInterveningIf(new NotCondition(new EnchantedCreaturePowerAtLeast(3))),
+                TriggerOptions.DEFAULT.withInterveningIf(new NotCondition(Conditions.enchantedCreaturePowerAtLeast(3))),
                 new MakeCreatureUnblockableEffect());
 
         addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(

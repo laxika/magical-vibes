@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -26,7 +26,8 @@ public class MaelstromDjinn extends Card {
                 PutCountersEffect.onSelf(CounterType.TIME, 2),
                 new GrantKeywordEffect(Keyword.VANISHING, Subjects.source(), Duration.PERMANENT),
                 new GrantEffectToTargetEffect(new TriggeredAbility(Triggers.upkeep(ActivePlayer.YOU),
-                        TriggerOptions.DEFAULT.withInterveningIf(new SourceCounterThreshold(1, CounterType.TIME)),
+                        TriggerOptions.DEFAULT.withInterveningIf(
+                                Conditions.countersOnSourceAtLeast(1, CounterType.TIME)),
                         RemoveCountersEffect.fromSelf(CounterType.TIME, 1)), Duration.PERMANENT, false, Subjects.source()));
     }
 }

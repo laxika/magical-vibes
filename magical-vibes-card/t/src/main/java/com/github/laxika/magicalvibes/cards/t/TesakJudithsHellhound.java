@@ -8,8 +8,8 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockUnlessEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
@@ -45,7 +45,7 @@ public class TesakJudithsHellhound extends Card {
 
     private CantAttackOrBlockUnlessEffect cantBlockUnlessHasNoPlusOnePlusOneCounter() {
         return CantAttackOrBlockUnlessEffect.block(
-                new NotCondition(new SourceCounterThreshold(1, CounterType.PLUS_ONE_PLUS_ONE)),
+                new NotCondition(Conditions.countersOnSourceAtLeast(1, CounterType.PLUS_ONE_PLUS_ONE)),
                 "it has no +1/+1 counters on it");
     }
 }

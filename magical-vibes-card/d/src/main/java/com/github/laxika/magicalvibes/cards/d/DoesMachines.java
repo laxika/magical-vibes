@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.condition.SourceClassLevelAtLeast;
 import com.github.laxika.magicalvibes.model.condition.TargetPermanentMatches;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
@@ -50,7 +49,7 @@ public class DoesMachines extends Card {
                 "{1}{U}: Gain the next level as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED
         ).withActivationCondition(
-                new NotCondition(new SourceCounterThreshold(1, CounterType.LEVEL)),
+                new NotCondition(new SourceClassLevelAtLeast(2)),
                 "This Class is already level 2 or higher."));
         addActivatedAbility(new ActivatedAbility(
                 false,
@@ -60,8 +59,8 @@ public class DoesMachines extends Card {
                 ActivationTimingRestriction.SORCERY_SPEED
         ).withActivationCondition(
                 new AllOf(List.of(
-                        new SourceCounterThreshold(1, CounterType.LEVEL),
-                        new NotCondition(new SourceCounterThreshold(2, CounterType.LEVEL)))),
+                        new SourceClassLevelAtLeast(2),
+                        new NotCondition(new SourceClassLevelAtLeast(3)))),
                 "This Class must be level 2."));
 
         // When this Class becomes level 2, return up to two target artifact cards from your graveyard to your hand.

@@ -6,8 +6,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -27,14 +27,14 @@ public class EvolvedSpinoderm extends Card {
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), SequenceEffect.of(
                 RemoveCountersEffect.fromSelf(CounterType.OIL, 1),
                 new ConditionalEffect(
-                        new NotCondition(new SourceCounterThreshold(1, CounterType.OIL)),
+                        new NotCondition(Conditions.countersOnSourceAtLeast(1, CounterType.OIL)),
                         new SacrificeSelfEffect())));
 
         addStaticEffect(new ConditionalEffect(
-                new NotCondition(new SourceCounterThreshold(3, CounterType.OIL)),
+                new NotCondition(Conditions.countersOnSourceAtLeast(3, CounterType.OIL)),
                 new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.source())));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(3, CounterType.OIL),
+                Conditions.countersOnSourceAtLeast(3, CounterType.OIL),
                 new GrantKeywordEffect(Keyword.HEXPROOF, Subjects.source())));
     }
 }

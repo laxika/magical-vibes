@@ -6,8 +6,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
@@ -30,12 +30,12 @@ public class DawnOfANewAge extends Card {
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU), SequenceEffect.of(
                 new ConditionalEffect(
-                        new SourceCounterThreshold(1, CounterType.HOPE),
+                        Conditions.countersOnSourceAtLeast(1, CounterType.HOPE),
                         SequenceEffect.of(
                                 RemoveCountersEffect.fromSelf(CounterType.HOPE, 1),
                                 new DrawCardEffect())),
                 new ConditionalEffect(
-                        new NotCondition(new SourceCounterThreshold(1, CounterType.HOPE)),
+                        new NotCondition(Conditions.countersOnSourceAtLeast(1, CounterType.HOPE)),
                         SequenceEffect.of(new SacrificeSelfEffect(), new GainLifeEffect(4)))));
     }
 }

@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersOnSourceCardEffect;
@@ -28,7 +28,7 @@ public class BeastmasterAscension extends Card {
                 new MayEffect(new PutCountersOnSourceCardEffect(CounterType.QUEST),
                         "Put a quest counter on Beastmaster Ascension?"));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(7, CounterType.QUEST),
+                Conditions.countersOnSourceAtLeast(7, CounterType.QUEST),
                 new StaticBoostEffect(5, 5, Subjects.creaturesYouControl())));
     }
 }

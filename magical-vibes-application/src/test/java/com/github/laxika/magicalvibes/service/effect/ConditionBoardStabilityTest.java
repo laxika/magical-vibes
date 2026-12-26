@@ -2,13 +2,16 @@ package com.github.laxika.magicalvibes.service.effect;
 
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.CardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
+import com.github.laxika.magicalvibes.model.amount.SourceIntensity;
 import com.github.laxika.magicalvibes.model.condition.AmountComparison;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
+import com.github.laxika.magicalvibes.model.condition.SourceClassLevelAtLeast;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -118,5 +121,14 @@ class ConditionBoardStabilityTest {
         assertThat(List.of(CountScope.DEFENDING_PLAYER, CountScope.TARGET_PLAYER)).noneMatch(scope ->
                 ConditionBoardStability.readsOnlyFingerprintedState(AmountComparison.atLeast(
                         new CardsInGraveyard(null, scope), 1)));
+    }
+
+    @Test
+    @DisplayName("The source's counters, intensity and Class level are board-stable, its power is not")
+    void sourceValues() {
+        assertThat(List.of(Conditions.countersOnSourceAtLeast(3, CounterType.CHARGE),
+                AmountComparison.exactly(new SourceIntensity(), 4), new SourceClassLevelAtLeast(2)))
+                .allMatch(ConditionBoardStability::readsOnlyFingerprintedState);
+        assertThat(ConditionBoardStability.readsOnlyFingerprintedState(Conditions.sourcePowerAtLeast(3))).isFalse();
     }
 }

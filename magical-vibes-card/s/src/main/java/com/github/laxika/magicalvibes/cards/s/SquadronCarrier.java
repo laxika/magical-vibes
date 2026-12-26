@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.ChosenPermanentPower;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureCardsEffect;
@@ -55,11 +55,12 @@ public class SquadronCarrier extends Card {
                 Subjects.permanentsYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.SPACECRAFT)));
 
-        ConditionalEffect becomesCreature = new ConditionalEffect(new SourceCounterThreshold(10, CounterType.CHARGE),
+        ConditionalEffect becomesCreature = new ConditionalEffect(
+                Conditions.countersOnSourceAtLeast(10, CounterType.CHARGE),
                 AnimatePermanentsEffect.spacecraft(4, 4, Set.of()));
         addStaticEffect(becomesCreature);
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(10, CounterType.CHARGE),
+                Conditions.countersOnSourceAtLeast(10, CounterType.CHARGE),
                 new GrantKeywordEffect(Keyword.FLYING, Subjects.creaturesYouControl())
                         .partOfSameAbilityAs(becomesCreature)));
     }

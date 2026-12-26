@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.v;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
-import com.github.laxika.magicalvibes.model.condition.SourceExiledCardsThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AllowCastFromCardsExiledWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardsToSourceEffect;
@@ -24,7 +24,7 @@ public class ValakutExploration extends Card {
         addStaticEffect(new AllowCastFromCardsExiledWithSourceEffect(
                         false, null, false, false, 0, null, false, false, false, true));
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new SourceExiledCardsThreshold(1)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.cardsExiledWithSourceAtLeast(1)),
                 SequenceEffect.of(
                         new ReturnAllCardsExiledWithSourceToOwnerGraveyardEffect(),
                         DealDamageEffect.to(Subjects.eachOpponent(), new EventValue())));

@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
@@ -24,7 +24,7 @@ public class FamilysFavor extends Card {
                         new PutCountersEffect(CounterType.SHIELD),
                         GrantEffectToTargetEffect.untilEndOfTurn(
                                 new TriggeredAbility(Triggers.dealsCombatDamageToPlayer(),
-                                new ConditionalEffect(new SourceCounterThreshold(1, CounterType.SHIELD),
+                                new ConditionalEffect(Conditions.countersOnSourceAtLeast(1, CounterType.SHIELD),
                                         SequenceEffect.of(
                                                 RemoveCountersEffect.fromSelf(CounterType.SHIELD, 1),
                                                 new DrawCardEffect())))));

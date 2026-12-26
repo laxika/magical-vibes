@@ -7,8 +7,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.CantBeBlockedEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
@@ -37,17 +37,17 @@ public class HadaSpyPatrol extends Card {
         addStaticEffect(new RemoveKeywordEffect(Keyword.SHROUD, Subjects.source()));
         addStaticEffect(new ConditionalEffect(
                 new AllOf(List.of(
-                        new SourceCounterThreshold(1, CounterType.LEVEL),
-                        new NotCondition(new SourceCounterThreshold(3, CounterType.LEVEL)))),
+                        Conditions.countersOnSourceAtLeast(1, CounterType.LEVEL),
+                        new NotCondition(Conditions.countersOnSourceAtLeast(3, CounterType.LEVEL)))),
                 new SetBasePowerToughnessEffect(2, 2, Subjects.source())));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(3, CounterType.LEVEL),
+                Conditions.countersOnSourceAtLeast(3, CounterType.LEVEL),
                 new SetBasePowerToughnessEffect(3, 3, Subjects.source())));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(1, CounterType.LEVEL),
+                Conditions.countersOnSourceAtLeast(1, CounterType.LEVEL),
                 new GrantEffectEffect(new CantBeBlockedEffect(), Subjects.source())));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(3, CounterType.LEVEL),
+                Conditions.countersOnSourceAtLeast(3, CounterType.LEVEL),
                 new GrantKeywordEffect(Keyword.SHROUD, Subjects.source())));
     }
 }

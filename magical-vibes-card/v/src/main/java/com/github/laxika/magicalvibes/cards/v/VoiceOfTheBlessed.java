@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -22,15 +22,15 @@ public class VoiceOfTheBlessed extends Card {
 
         // As long as this creature has four or more +1/+1 counters on it, it has flying and vigilance.
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(4, CounterType.PLUS_ONE_PLUS_ONE),
+                Conditions.countersOnSourceAtLeast(4, CounterType.PLUS_ONE_PLUS_ONE),
                 new GrantKeywordEffect(Keyword.FLYING, Subjects.source())));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(4, CounterType.PLUS_ONE_PLUS_ONE),
+                Conditions.countersOnSourceAtLeast(4, CounterType.PLUS_ONE_PLUS_ONE),
                 new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.source())));
 
         // As long as this creature has ten or more +1/+1 counters on it, it has indestructible.
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(10, CounterType.PLUS_ONE_PLUS_ONE),
+                Conditions.countersOnSourceAtLeast(10, CounterType.PLUS_ONE_PLUS_ONE),
                 new GrantKeywordEffect(Keyword.INDESTRUCTIBLE, Subjects.source())));
     }
 }

@@ -20,7 +20,9 @@ import com.github.laxika.magicalvibes.model.amount.GreatestPowerAmongControlled;
 import com.github.laxika.magicalvibes.model.amount.GreatestToughnessAmongControlled;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
+import com.github.laxika.magicalvibes.model.amount.SourceToughness;
 import com.github.laxika.magicalvibes.model.amount.Sum;
+import com.github.laxika.magicalvibes.model.amount.TriggeringPermanentPower;
 import com.github.laxika.magicalvibes.model.condition.AmountComparison;
 import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
@@ -221,6 +223,42 @@ class AmountComparisonMechanicTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, power, Keyword.FLYING)).isTrue();
         assertThat(gqs.hasKeyword(gd, toughness, Keyword.FLYING)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Static abilities read their own source's power and toughness as the layers leave them")
+    void staticAbilityReadingItsOwnPowerAndToughness() {
+        Permanent power = harness.addToBattlefieldAndReturn(player1, fliesIf(Conditions.sourcePowerAtLeast(3)));
+        Permanent toughness = harness.addToBattlefieldAndReturn(player1,
+                fliesIf(AmountComparison.atLeast(new SourceToughness(), 3)));
+        assertThat(gqs.hasKeyword(gd, power, Keyword.FLYING)).isFalse();
+        assertThat(gqs.hasKeyword(gd, toughness, Keyword.FLYING)).isFalse();
+
+        harness.addToBattlefield(player1, new GloriousAnthem());
+
+        assertThat(gqs.hasKeyword(gd, power, Keyword.FLYING)).isTrue();
+        assertThat(gqs.hasKeyword(gd, toughness, Keyword.FLYING)).isTrue();
+    }
+
+    @Test
+    @DisplayName("An intervening \"if\" reads the triggering creature's power as the event happens")
+    void interveningIfReadingTheTriggeringPermanent() {
+        Card watcher = new GrizzlyBears();
+        watcher.addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.ANOTHER_YOU_CONTROL),
+                TriggerOptions.DEFAULT.withInterveningIf(AmountComparison.atLeast(new TriggeringPermanentPower(), 3)),
+                new DrawCardEffect(1));
+        harness.addToBattlefield(player1, watcher);
+        harness.setHand(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
+        harness.addMana(player1, ManaColor.GREEN, 4);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        assertThat(gd.stack).isEmpty();
+
+        harness.addToBattlefield(player1, new GloriousAnthem());
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
     }
 
     @Test

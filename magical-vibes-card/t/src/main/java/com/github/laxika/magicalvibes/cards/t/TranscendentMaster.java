@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -32,16 +32,16 @@ public class TranscendentMaster extends Card {
         addStaticEffect(new RemoveKeywordEffect(Keyword.INDESTRUCTIBLE, Subjects.source()));
         addStaticEffect(new RemoveKeywordEffect(Keyword.LIFELINK, Subjects.source()));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(6, CounterType.LEVEL),
+                Conditions.countersOnSourceAtLeast(6, CounterType.LEVEL),
                 new GrantKeywordEffect(Keyword.LIFELINK, Subjects.source())));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(6, CounterType.LEVEL),
+                Conditions.countersOnSourceAtLeast(6, CounterType.LEVEL),
                 new SetBasePowerToughnessEffect(6, 6, Subjects.source())));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(12, CounterType.LEVEL),
+                Conditions.countersOnSourceAtLeast(12, CounterType.LEVEL),
                 new SetBasePowerToughnessEffect(9, 9, Subjects.source())));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(12, CounterType.LEVEL),
+                Conditions.countersOnSourceAtLeast(12, CounterType.LEVEL),
                 new GrantKeywordEffect(Keyword.INDESTRUCTIBLE, Subjects.source())));
     }
 }

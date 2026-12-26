@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -98,7 +98,7 @@ class EqualAbilityInstanceTest extends BaseCardTest {
         Card card = creature("Patient Collector");
         card.addTrigger(Triggers.attacks(), PutCountersEffect.onSelf(CounterType.CHARGE));
         card.addTrigger(Triggers.countersPutOnThis(), TriggerOptions.DEFAULT.withInterveningIf(
-                new SourceCounterThreshold(2, CounterType.CHARGE)), new GainLifeEffect(1));
+                Conditions.countersOnSourceAtLeast(2, CounterType.CHARGE)), new GainLifeEffect(1));
         Permanent collector = addCreatureReady(player1, card);
         harness.setLife(player1, 20);
 

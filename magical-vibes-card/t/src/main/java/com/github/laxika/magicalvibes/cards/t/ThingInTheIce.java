@@ -7,8 +7,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -49,7 +49,7 @@ public class ThingInTheIce extends Card {
                 SequenceEffect.of(
                         RemoveCountersEffect.fromSelf(CounterType.ICE, 1),
                         new ConditionalEffect(
-                                new NotCondition(new SourceCounterThreshold(1, CounterType.ICE)),
+                                new NotCondition(Conditions.countersOnSourceAtLeast(1, CounterType.ICE)),
                                 new TransformSelfEffect())));
     }
 

@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -14,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -27,7 +27,7 @@ public class WeatherlightCompleated extends Card {
 
     public WeatherlightCompleated() {
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(4, CounterType.PHYRESIS),
+                Conditions.countersOnSourceAtLeast(4, CounterType.PHYRESIS),
                 new AnimatePermanentsEffect(
                         (DynamicAmount) null,
                         (DynamicAmount) null,
@@ -44,7 +44,7 @@ public class WeatherlightCompleated extends Card {
         addTrigger(Triggers.creatureDies(ObjectRelation.YOU_CONTROL), SequenceEffect.of(
                 PutCountersEffect.onSelf(CounterType.PHYRESIS),
                 new ConditionalReplacementEffect(
-                        new SourceCounterThreshold(7, CounterType.PHYRESIS),
+                        Conditions.countersOnSourceAtLeast(7, CounterType.PHYRESIS),
                         new ScryEffect(1),
                         new DrawCardEffect(1)
                 )

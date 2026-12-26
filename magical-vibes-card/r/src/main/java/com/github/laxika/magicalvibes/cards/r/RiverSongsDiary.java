@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.condition.SourceExiledCardsThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ExileTriggeringSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.TriggeringSpellExile;
 import com.github.laxika.magicalvibes.model.effect.MayCastCardExiledWithSourceEffect;
@@ -28,7 +28,7 @@ public class RiverSongsDiary extends Card {
         addTrigger(Triggers.playerCastsSpell().withFilter(instantOrSorcery).castFrom(Zone.HAND),
                 new ExileTriggeringSpellEffect(TriggeringSpellExile.TRACKED_BY_SOURCE, false));
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new SourceExiledCardsThreshold(4)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.cardsExiledWithSourceAtLeast(4)),
                 MayCastCardExiledWithSourceEffect.randomSelection());
     }
 }

@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.ChosenPermanentPower;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -40,7 +40,7 @@ public class PinnacleKillShip extends Card {
                 ActivationTimingRestriction.SORCERY_SPEED
         ));
 
-        addStaticEffect(new ConditionalEffect(new SourceCounterThreshold(7, CounterType.CHARGE),
+        addStaticEffect(new ConditionalEffect(Conditions.countersOnSourceAtLeast(7, CounterType.CHARGE),
                 AnimatePermanentsEffect.spacecraft(7, 7, Set.of(Keyword.FLYING))));
     }
 }

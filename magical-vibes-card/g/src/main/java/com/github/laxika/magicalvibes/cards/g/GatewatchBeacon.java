@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.MoveCounterFromSourceToEnteringCreatureEffect;
@@ -25,7 +25,7 @@ public class GatewatchBeacon extends Card {
         addActivatedAbility(ManaAbilities.tapFor(ManaColor.WHITE));
 
         addTrigger(Triggers.enters(new PermanentIsPlaneswalkerPredicate(), ObjectRelation.YOU_CONTROL),
-                TriggerOptions.DEFAULT.withInterveningIf(new SourceCounterThreshold(1, CounterType.LOYALTY)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.countersOnSourceAtLeast(1, CounterType.LOYALTY)),
                 new MayEffect(
                         new MoveCounterFromSourceToEnteringCreatureEffect(CounterType.LOYALTY),
                         "Move a loyalty counter onto that planeswalker?"));

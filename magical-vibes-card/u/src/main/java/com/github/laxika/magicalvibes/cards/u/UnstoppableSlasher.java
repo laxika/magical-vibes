@@ -7,8 +7,8 @@ import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.amount.HalvedRoundedUp;
 import com.github.laxika.magicalvibes.model.amount.TargetPlayerLifeTotal;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
@@ -25,7 +25,8 @@ public class UnstoppableSlasher extends Card {
                 new LoseLifeEffect(new HalvedRoundedUp(new TargetPlayerLifeTotal()), Subjects.targetPlayer()));
 
         addTrigger(Triggers.dies(ObjectRelation.THIS),
-                TriggerOptions.DEFAULT.withInterveningIf(new NotCondition(new SourceCounterThreshold(1, CounterType.ANY))),
+                TriggerOptions.DEFAULT.withInterveningIf(
+                        new NotCondition(Conditions.countersOnSourceAtLeast(1, CounterType.ANY))),
                 ReturnCardFromGraveyardEffect.builder() .destination(GraveyardChoiceDestination.BATTLEFIELD) .filter(new CardIsSelfPredicate()) .source(GraveyardSearchScope.ALL_GRAVEYARDS) .returnAll(true) .underOwnersControl(true) .enterTapped(true) .enterWithCounter(CounterType.STUN) .enterWithCounterCount(2) .build());
     }
 }

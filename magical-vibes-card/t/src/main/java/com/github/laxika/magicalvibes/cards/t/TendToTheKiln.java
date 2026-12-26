@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureDestination;
@@ -48,7 +48,7 @@ public class TendToTheKiln extends Card {
         addTrigger(Triggers.youCastSpell().withFilter(new CardSubtypePredicate(CardSubtype.ELEMENTAL)),
                 PutCountersEffect.onSelf(CounterType.FLAME),
                 new ConditionalEffect(
-                        new SourceCounterThreshold(3, CounterType.FLAME),
+                        Conditions.countersOnSourceAtLeast(3, CounterType.FLAME),
                         SequenceEffect.of(
                                 RemoveCountersEffect.allFromSelf(CounterType.FLAME),
                                 ConjureCardsEffect.named("ECL", "139", ConjureDestination.ontoBattlefield()),

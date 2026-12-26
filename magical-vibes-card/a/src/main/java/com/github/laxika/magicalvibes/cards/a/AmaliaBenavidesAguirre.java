@@ -2,9 +2,8 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.AllOf;
-import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourcePowerAtLeast;
+import com.github.laxika.magicalvibes.model.amount.SourcePower;
+import com.github.laxika.magicalvibes.model.condition.AmountComparison;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
@@ -29,10 +28,7 @@ public class AmaliaBenavidesAguirre extends Card {
         addTrigger(Triggers.youGainLife(), SequenceEffect.of(
                 new ExploreEffect(),
                 new ConditionalEffect(
-                        new AllOf(List.of(
-                                new SourcePowerAtLeast(20),
-                                new NotCondition(new SourcePowerAtLeast(21))
-                        )),
+                        AmountComparison.exactly(new SourcePower(), 20),
                         DestroyTargetPermanentEffect.all(new PermanentAllOfPredicate(List.of(
                                 new PermanentIsCreaturePredicate(),
                                 new PermanentNotPredicate(new PermanentIsSourcePermanentPredicate())

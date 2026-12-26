@@ -7,14 +7,13 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.EquipActivatedAbility;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.ControllerTurn;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.SourceClassLevelAtLeast;
 import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.ClassLevelUpEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -54,7 +53,7 @@ public class BlacksmithsTalent extends Card {
                 "Level up {2}{R} ({2}{R}: Put a level counter on this. Level up only as a sorcery.)",
                 ActivationTimingRestriction.SORCERY_SPEED
         ).withActivationCondition(
-                new NotCondition(new SourceCounterThreshold(1, CounterType.LEVEL)),
+                new NotCondition(new SourceClassLevelAtLeast(2)),
                 "This Class is already level 2 or higher."));
         addActivatedAbility(new ActivatedAbility(
                 false,
@@ -64,8 +63,8 @@ public class BlacksmithsTalent extends Card {
                 ActivationTimingRestriction.SORCERY_SPEED
         ).withActivationCondition(
                 new AllOf(List.of(
-                        new SourceCounterThreshold(1, CounterType.LEVEL),
-                        new NotCondition(new SourceCounterThreshold(2, CounterType.LEVEL)))),
+                        new SourceClassLevelAtLeast(2),
+                        new NotCondition(new SourceClassLevelAtLeast(3)))),
                 "This Class must be level 2."));
 
         target(new ControlledPermanentPredicateTargetFilter(
@@ -73,13 +72,13 @@ public class BlacksmithsTalent extends Card {
                 "Target must be an Equipment you control"))
                 .addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
                         TriggerOptions.DEFAULT.withEventCondition(
-                                new AllOf(List.of(new SourceCounterThreshold(1, CounterType.LEVEL)))),
+                                new AllOf(List.of(new SourceClassLevelAtLeast(2)))),
                         new AttachSourceEquipmentToTargetCreatureEffect(Subjects.target(0), Subjects.target(1)));
         target(TargetFilters.creatureYouControl(), 0, 1);
 
         addStaticEffect(new ConditionalEffect(
                 new AllOf(List.of(
-                        new SourceCounterThreshold(2, CounterType.LEVEL),
+                        new SourceClassLevelAtLeast(3),
                         new ControllerTurn())),
                 new GrantKeywordEffect(
                         Set.of(Keyword.DOUBLE_STRIKE, Keyword.HASTE),

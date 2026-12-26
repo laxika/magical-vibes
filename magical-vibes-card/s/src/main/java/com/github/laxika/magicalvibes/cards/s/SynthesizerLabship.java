@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.ChosenPermanentPower;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -58,14 +58,14 @@ public class SynthesizerLabship extends Card {
                 OTHER_ARTIFACT_YOU_CONTROL,
                 "Target must be another artifact you control"
         ), 0, 1).addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU), TriggerOptions.DEFAULT.withEventCondition(
-                new SourceCounterThreshold(2, CounterType.CHARGE)),
+                Conditions.countersOnSourceAtLeast(2, CounterType.CHARGE)),
                 new AnimatePermanentsEffect(
                         new Fixed(2), new Fixed(2), List.of(), Set.of(Keyword.FLYING), null,
                         Set.of(CardType.CREATURE), Subjects.target(), Duration.UNTIL_END_OF_TURN,
                         OTHER_ARTIFACT_YOU_CONTROL
                 ).asArtifactCreature());
 
-        addStaticEffect(new ConditionalEffect(new SourceCounterThreshold(9, CounterType.CHARGE),
+        addStaticEffect(new ConditionalEffect(Conditions.countersOnSourceAtLeast(9, CounterType.CHARGE),
                 AnimatePermanentsEffect.spacecraft(4, 4, Set.of(Keyword.FLYING, Keyword.VIGILANCE))));
     }
 }

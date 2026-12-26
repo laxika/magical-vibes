@@ -171,8 +171,6 @@ import com.github.laxika.magicalvibes.model.condition.PermanentMatches;
 import com.github.laxika.magicalvibes.model.condition.PlayerMatches;
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerCouldCastSorcery;
 import com.github.laxika.magicalvibes.model.condition.StackIsEmpty;
-import com.github.laxika.magicalvibes.model.condition.SourceHasAtLeastAttachedEquipment;
-import com.github.laxika.magicalvibes.model.condition.NoCardsExiledWithSource;
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerOrControllerHasMoreLifeThanController;
 import com.github.laxika.magicalvibes.model.condition.ControllerHasMoreLifeThanAnOpponent;
 import com.github.laxika.magicalvibes.model.condition.ControllerMainPhase;
@@ -220,9 +218,7 @@ import com.github.laxika.magicalvibes.model.condition.DuringYourDeclareBlockers;
 import com.github.laxika.magicalvibes.model.condition.DuringYourUntapStep;
 import com.github.laxika.magicalvibes.model.condition.DuringYourDrawStep;
 import com.github.laxika.magicalvibes.model.condition.Enchanted;
-import com.github.laxika.magicalvibes.model.condition.EnchantedByAtLeastAuras;
 import com.github.laxika.magicalvibes.model.condition.EnchantedCreatureDidntAttack;
-import com.github.laxika.magicalvibes.model.condition.EnchantedCreaturePowerAtLeast;
 import com.github.laxika.magicalvibes.model.condition.EnchantedPermanentMatches;
 import com.github.laxika.magicalvibes.model.condition.EnchantmentPutIntoGraveyardFromBattlefieldThisTurn;
 import com.github.laxika.magicalvibes.model.condition.LandPutIntoGraveyardFromBattlefieldThisTurn;
@@ -324,13 +320,9 @@ import com.github.laxika.magicalvibes.model.condition.SourceCardOnBattlefield;
 import com.github.laxika.magicalvibes.model.condition.SourceCardSuspended;
 import com.github.laxika.magicalvibes.model.condition.SourceCounterCountParity;
 import com.github.laxika.magicalvibes.model.condition.SourcePowerParity;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.condition.SourceClassLevelAtLeast;
-import com.github.laxika.magicalvibes.model.condition.SourceIntensityThreshold;
 import com.github.laxika.magicalvibes.model.condition.SourceDamagedCreatureDiedThisTurn;
 import com.github.laxika.magicalvibes.model.condition.SourceEnteredThisTurn;
-import com.github.laxika.magicalvibes.model.condition.SourceExiledCardsThreshold;
-import com.github.laxika.magicalvibes.model.condition.SourceExiledCardsMatchingAtLeast;
 import com.github.laxika.magicalvibes.model.condition.SourceExiledDifferentManaValuesThreshold;
 import com.github.laxika.magicalvibes.model.condition.SourceHasChosenMode;
 import com.github.laxika.magicalvibes.model.condition.SourceHasColor;
@@ -359,8 +351,6 @@ import com.github.laxika.magicalvibes.model.condition.SourceIsTapped;
 import com.github.laxika.magicalvibes.model.condition.SourceRemainsTapped;
 import com.github.laxika.magicalvibes.model.condition.SourceLibraryPlayPermissionUsedThisTurn;
 import com.github.laxika.magicalvibes.model.condition.SourceIsToken;
-import com.github.laxika.magicalvibes.model.condition.SourcePowerAtLeast;
-import com.github.laxika.magicalvibes.model.condition.SourceToughnessAtLeast;
 import com.github.laxika.magicalvibes.model.condition.SourceEntryCostPaid;
 import com.github.laxika.magicalvibes.model.condition.SourceRegeneratedThisTurn;
 import com.github.laxika.magicalvibes.model.condition.SourceRoomDoorUnlocked;
@@ -406,7 +396,6 @@ import com.github.laxika.magicalvibes.model.condition.CardsStillInZone;
 import com.github.laxika.magicalvibes.model.condition.TriggeringCardMatches;
 import com.github.laxika.magicalvibes.model.condition.TriggeringCardManaValueIsUncrossedChosenDigit;
 import com.github.laxika.magicalvibes.model.condition.TriggeringPermanentHasSubtype;
-import com.github.laxika.magicalvibes.model.condition.TriggeringPermanentPowerAtLeast;
 import com.github.laxika.magicalvibes.model.condition.TriggeringPermanentToughnessEqualsEventValue;
 import com.github.laxika.magicalvibes.model.condition.TriggeringPermanentSharesCreatureTypeWithSource;
 import com.github.laxika.magicalvibes.model.condition.TriggeringPermanentPowerGreaterThanSourcePower;
@@ -746,12 +735,8 @@ public class ConditionEvaluationService {
                     equippedCreatureDidntDealCombatDamageToCreatureThisTurn(gameData, ctx);
             case EquippedCreatureHasAtLeastEquipment c ->
                     equippedCreatureHasAtLeastEquipment(gameData, ctx, c.minimum());
-            case SourceHasAtLeastAttachedEquipment c ->
-                    countEquipmentAttachedToSource(gameData, ctx) >= c.minimum();
             case Enchanted ignored ->
                     isSourceEnchanted(gameData, ctx);
-            case EnchantedByAtLeastAuras c ->
-                    countAurasAttachedToSource(gameData, ctx) >= c.minimum();
             case ExtraTurn ignored -> gameData.isExtraTurn();
             case EventValueAtLeast c ->
                     (eventValue != null ? eventValue : ctx.eventValue()) >= c.minimum();
@@ -885,10 +870,6 @@ public class ConditionEvaluationService {
                             && (!c.requireDampingRestrictionActive()
                             || ctx.sourcePermanent() != null
                             && !gameData.ignoresEffectOf(ctx.sourcePermanent().getId(), IgnoreSourceAuraEffectsUntilEndOfTurnEffect.class, ctx.controllerId()));
-            case NoCardsExiledWithSource ignored ->
-                    ctx.sourcePermanentId() != null
-                            && gameData.exiledCards.stream()
-                                    .noneMatch(e -> e.exiledWith(ctx.sourcePermanentId(), ctx.sourceCard()));
             case ExiledCardTypeThreshold c ->
                     countExiledCardTypesWithSource(gameData, ctx) >= c.threshold();
             case ControllerMaximumHandSizeOtherThanSeven ignored ->
@@ -1022,8 +1003,6 @@ public class ConditionEvaluationService {
                     sourceDidntAttackThisTurn(gameData, ctx);
             case EnchantedCreatureDidntAttack ignored ->
                     enchantedCreatureDidntAttackThisTurn(gameData, ctx);
-            case EnchantedCreaturePowerAtLeast c ->
-                    enchantedCreaturePowerAtLeast(gameData, ctx, c.threshold());
             case EnchantedPermanentMatches c ->
                     enchantedPermanentMatches(gameData, ctx, c.filter());
             case AttacksAlone ignored ->
@@ -1636,39 +1615,10 @@ public class ConditionEvaluationService {
                 Permanent source = sourcePermanent(gameData, ctx);
                 yield source != null && source.isSolved();
             }
-            case SourceCounterThreshold c -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                int counterCount = source == null
-                        ? -1
-                        : c.counterType() == CounterType.LEVEL
-                                && source.getCard().getActivatedAbilities(Zone.BATTLEFIELD).stream()
-                                .flatMap(ability -> ability.getEffects().stream())
-                                .anyMatch(com.github.laxika.magicalvibes.model.effect.ClassLevelUpEffect.class::isInstance)
-                                ? source.getClassLevel() - 1
-                        : c.counterType() == CounterType.ANY
-                                ? source.getCounters().values().stream().mapToInt(Integer::intValue).sum()
-                                : source.getCounterCount(c.counterType());
-                yield counterCount >= c.threshold();
-            }
             case SourceClassLevelAtLeast c -> {
                 Permanent source = sourcePermanent(gameData, ctx);
                 yield source != null && source.getClassLevel() >= c.level();
             }
-            case SourceIntensityThreshold c -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null
-                        ? gameData.getCardIntensity(source.getCard()) >= c.threshold()
-                        : ctx.sourceCard() != null
-                                && gameData.getCardIntensity(ctx.sourceCard()) >= c.threshold();
-            }
-            case SourceExiledCardsThreshold c ->
-                    ctx.sourcePermanentId() != null
-                            && gameData.exiledCards.stream()
-                                    .filter(e -> e.exiledWith(ctx.sourcePermanentId(), ctx.sourceCard()))
-                                    .filter(e -> !e.card().isToken())
-                                    .count() >= c.threshold();
-            case SourceExiledCardsMatchingAtLeast c ->
-                    sourceExiledCardsMatchingAtLeast(gameData, ctx, c.threshold(), c.filter());
             case SourceExiledDifferentManaValuesThreshold c ->
                     ctx.sourcePermanentId() != null
                             && gameData.exiledCards.stream()
@@ -1755,14 +1705,6 @@ public class ConditionEvaluationService {
                 yield triggeringPermanent != null
                         ? gameQueryService.hasKeyword(gameData, triggeringPermanent, c.keyword())
                         : ctx.triggeringCard() != null && ctx.triggeringCard().hasKeyword(c.keyword());
-            }
-            case TriggeringPermanentPowerAtLeast c -> {
-                Permanent triggeringPermanent = ctx.triggeringPermanentId() == null
-                        ? null : gameQueryService.findPermanentById(gameData, ctx.triggeringPermanentId());
-                Integer power = triggeringPermanent != null
-                        ? gameQueryService.getEffectivePower(gameData, triggeringPermanent)
-                        : ctx.triggeringPermanentPowerAtTrigger();
-                yield power != null && power >= c.threshold();
             }
             case TriggeringPermanentToughnessEqualsEventValue ignored -> {
                 Permanent triggeringPermanent = ctx.triggeringPermanentId() == null
@@ -1876,23 +1818,6 @@ public class ConditionEvaluationService {
             }
             case SourceIsOnBattlefield ignored -> ctx.sourcePermanentId() != null
                     && gameQueryService.findPermanentById(gameData, ctx.sourcePermanentId()) != null;
-            case SourceToughnessAtLeast c -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null
-                        && gameQueryService.findPermanentById(gameData, source.getId()) != null
-                        && gameQueryService.getEffectiveToughness(gameData, source) >= c.threshold();
-            }
-            case SourcePowerAtLeast c -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                int power = source == null ? 0
-                        : gameQueryService.findPermanentById(gameData, source.getId()) == null
-                                && source.getLastKnownPower() != null
-                        ? source.getLastKnownPower()
-                        : GameQueryService.isStaticEvaluationActive()
-                        ? gameQueryService.powerForStaticFilter(source)
-                        : gameQueryService.getEffectivePower(gameData, source);
-                yield source != null && power >= c.threshold();
-            }
             case SourceEntryCostPaid ignored -> {
                 Permanent source = sourcePermanent(gameData, ctx);
                 yield source != null && source.isEntryCostPaid();
@@ -3072,24 +2997,6 @@ public class ConditionEvaluationService {
         return count;
     }
 
-    private int countEquipmentAttachedToSource(GameData gameData, ConditionContext ctx) {
-        UUID sourcePermanentId = ctx.sourcePermanentId();
-        if (sourcePermanentId == null) return 0;
-        int count = 0;
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            List<Permanent> bf = gameData.playerBattlefields.get(playerId);
-            if (bf == null) continue;
-            for (Permanent perm : bf) {
-                if (perm.isAttached()
-                        && gameQueryService.hasEffectiveSubtype(gameData, perm, CardSubtype.EQUIPMENT)
-                        && sourcePermanentId.equals(perm.getAttachedTo())) {
-                    count++;
-                }
-            }
-        }
-        return count;
-    }
-
     private boolean controlsMatchingPermanent(GameData gameData, ConditionContext ctx, PermanentPredicate filter) {
         if (ctx.controllerId() == null) return false;
         List<Permanent> battlefield = gameData.playerBattlefields.get(ctx.controllerId());
@@ -3635,16 +3542,6 @@ public class ConditionEvaluationService {
         Permanent enchanted = gameQueryService.findPermanentById(gameData, aura.getAttachedTo());
         if (enchanted == null) return false;
         return !AttackHistory.creatureAttacked(gameData.turnHistory(), enchanted.getId());
-    }
-
-    private boolean enchantedCreaturePowerAtLeast(GameData gameData, ConditionContext ctx, int threshold) {
-        Permanent aura = ctx.sourcePermanentId() == null
-                ? null : gameQueryService.findPermanentById(gameData, ctx.sourcePermanentId());
-        if (aura == null) aura = ctx.sourcePermanent();
-        if (aura == null || !aura.isAttached()) return false;
-        Permanent enchanted = gameQueryService.findPermanentById(gameData, aura.getAttachedTo());
-        if (enchanted == null) return false;
-        return gameQueryService.getEffectivePower(gameData, enchanted) >= threshold;
     }
 
     /**
@@ -4221,20 +4118,6 @@ public class ConditionEvaluationService {
             case EXILE -> gameData.isInExileStay(card.getKey(), card.getValue());
             default -> throw new IllegalArgumentException("No cards-still-in-zone condition reads " + condition.zone());
         });
-    }
-
-    private boolean sourceExiledCardsMatchingAtLeast(GameData gameData, ConditionContext ctx,
-                                                     int threshold, CardPredicate filter) {
-        if (ctx.sourcePermanentId() == null) return false;
-        long count = gameData.exiledCards.stream()
-                .filter(entry -> entry.exiledWith(ctx.sourcePermanentId(), ctx.sourceCard()))
-                .filter(entry -> !entry.card().isToken())
-                .filter(entry -> GameQueryService.isStaticEvaluationActive()
-                        ? predicateEvaluationService.matchesCardPredicate(entry.card(), filter, null, gameData)
-                        : predicateEvaluationService.matchesCardPredicate(
-                                entry.card(), filter, null, gameData, entry.ownerId()))
-                .count();
-        return count >= threshold;
     }
 
     private boolean isTopCardOfLibraryColor(GameData gameData, UUID controllerId, TopCardOfLibraryColor c) {

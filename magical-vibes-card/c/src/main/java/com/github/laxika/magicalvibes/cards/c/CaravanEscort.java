@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveKeywordEffect;
@@ -32,13 +32,13 @@ public class CaravanEscort extends Card {
 
         addStaticEffect(new RemoveKeywordEffect(Keyword.FIRST_STRIKE, Subjects.source()));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(1, CounterType.LEVEL),
+                Conditions.countersOnSourceAtLeast(1, CounterType.LEVEL),
                 new SetBasePowerToughnessEffect(2, 2, Subjects.source())));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(5, CounterType.LEVEL),
+                Conditions.countersOnSourceAtLeast(5, CounterType.LEVEL),
                 new SetBasePowerToughnessEffect(5, 5, Subjects.source())));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(5, CounterType.LEVEL),
+                Conditions.countersOnSourceAtLeast(5, CounterType.LEVEL),
                 new GrantKeywordEffect(Keyword.FIRST_STRIKE, Subjects.source())));
     }
 }

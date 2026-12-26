@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.cards.s.Scarmaker;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.TransformToBackFaceEffect;
@@ -34,7 +34,7 @@ public class HiredMuscle extends Card {
         // you may flip it." - every end step, not just yours; the counter count is an intervening-if
         // so it is checked both on trigger and on resolution.
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
-                TriggerOptions.DEFAULT.withInterveningIf(new SourceCounterThreshold(2, CounterType.KI)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.countersOnSourceAtLeast(2, CounterType.KI)),
                 new MayEffect(new TransformToBackFaceEffect(true), "Flip Hired Muscle?"));
     }
 

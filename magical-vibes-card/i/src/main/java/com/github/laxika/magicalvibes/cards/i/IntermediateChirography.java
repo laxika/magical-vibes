@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.ModifiedCreatureDiedUnderYourControlThisTurn;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.SourceClassLevelAtLeast;
 import com.github.laxika.magicalvibes.model.effect.ClassLevelUpEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -37,11 +37,11 @@ public class IntermediateChirography extends Card {
                 "Gain the next level as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED
         ).withActivationCondition(
-                new NotCondition(new SourceCounterThreshold(1, CounterType.LEVEL)),
+                new NotCondition(new SourceClassLevelAtLeast(2)),
                 "this Class is level 1"));
 
         target(TargetFilters.creatureYouControl()).addTrigger(Triggers.youLoseLife().firstTimeEachTurn(),
-                TriggerOptions.DEFAULT.withEventCondition(new SourceCounterThreshold(1, CounterType.LEVEL)),
+                TriggerOptions.DEFAULT.withEventCondition(new SourceClassLevelAtLeast(2)),
                 new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1));
 
         addActivatedAbility(new ActivatedAbility(
@@ -51,12 +51,12 @@ public class IntermediateChirography extends Card {
                 "Gain the next level as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED
         ).withActivationCondition(new AllOf(List.of(
-                new SourceCounterThreshold(1, CounterType.LEVEL),
-                new NotCondition(new SourceCounterThreshold(2, CounterType.LEVEL)))),
+                new SourceClassLevelAtLeast(2),
+                new NotCondition(new SourceClassLevelAtLeast(3)))),
                 "this Class is level 2"));
 
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
-                TriggerOptions.DEFAULT.withEventCondition(new SourceCounterThreshold(2, CounterType.LEVEL))
+                TriggerOptions.DEFAULT.withEventCondition(new SourceClassLevelAtLeast(3))
                         .withInterveningIf(new ModifiedCreatureDiedUnderYourControlThisTurn()),
                 inklingToken());
     }

@@ -607,7 +607,7 @@ boolean sharesType = (aIsChangeling && (bIsChangeling || !typesB.isEmpty()))
    - Werewolf: `addTrigger(Triggers.upkeep(ActivePlayer.ANY), TriggerOptions.DEFAULT.withInterveningIf(new NoSpellsCastLastTurn()), wrapped)` (front) / `withInterveningIf(new TwoOrMoreSpellsCastLastTurn())` (back)
    - Life threshold: `ConditionalEffect(Conditions.lifeAtLeast(N), TransformSelfEffect())` or `ConditionalEffect(Conditions.lifeAtMost(N), MayEffect(TransformSelfEffect(), "..."))`; on an "At the beginning of …, if …" ability the condition is the option `TriggerOptions.DEFAULT.withInterveningIf(condition)` instead (Arguel's Blood Fast)
    - Every player's life: `addTrigger(Triggers.upkeep(ActivePlayer.YOU), TriggerOptions.DEFAULT.withInterveningIf(Conditions.eachPlayer(Conditions.lifeAtMost(N))), TransformSelfEffect())` (Cryptolith Fragment)
-   - Counter threshold: `PutCountersEffect.onSelf(type)` then `ConditionalEffect(new SourceCounterThreshold(N, type), SequenceEffect.of(RemoveCountersEffect.allFromSelf(type), new TransformSelfEffect()))` (a `MayEffect` around the sequence for "you may"; Treasure Map)
+   - Counter threshold: `PutCountersEffect.onSelf(type)` then `ConditionalEffect(Conditions.countersOnSourceAtLeast(N, type), SequenceEffect.of(RemoveCountersEffect.allFromSelf(type), new TransformSelfEffect()))` (a `MayEffect` around the sequence for "you may"; Treasure Map)
    - Creature count: `ConditionalEffect(Conditions.controlsAtLeast(N, PermanentIsCreaturePredicate), TransformSelfEffect())`
    - Activated ability: `ActivatedAbility(tap, null, List.of(TransformSelfEffect()), "...")` with optional subtype restriction
    - Inline conditional: chain effects in activated ability list, e.g. `[GainLifeEffect(1), ConditionalEffect(Conditions.lifeAtLeast(30), TransformSelfEffect())]`
@@ -670,7 +670,7 @@ Which engine layers support each condition. Check this before using a conditiona
 | `ConditionalEffect(AmountComparison.atLeast(new DamageDealtToSourceThisTurn(), 1), wrapped)` | - | yes | yes (end step) | source was dealt damage this turn, combat or not (Wall of Resistance); pass a positive minimum to require N or more damage (Rushing-Tide Zubera) — sums `DamageHistory` records dealt to the source |
 | `ConditionalEffect(new Equipped(), wrapped)` | yes | yes | - |
 | `ConditionalEffect(new Enchanted(), wrapped)` | yes | yes | - |
-| `ConditionalEffect(new EnchantedByAtLeastAuras(minimum), wrapped)` | - | yes | yes (end step) | counts Auras attached to the source permanent |
+| `ConditionalEffect(Conditions.aurasOnSourceAtLeast(minimum), wrapped)` | - | yes | yes (end step) | counts Auras attached to the source permanent |
 | `ConditionalEffect(new ControlsAnotherPermanent(filter), wrapped)` | yes | yes | - |
 | `ConditionalEffect(new ControlsPermanent(filter), wrapped)` | yes | yes | yes (attack) |
 | `EnchantedPermanentConditionalEffect` | yes | - | - |

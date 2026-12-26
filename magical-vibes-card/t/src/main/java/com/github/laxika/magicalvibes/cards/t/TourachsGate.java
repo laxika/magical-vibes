@@ -6,8 +6,8 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -45,7 +45,7 @@ public class TourachsGate extends Card {
 
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), SequenceEffect.of(
                 RemoveCountersEffect.fromSelf(CounterType.TIME, 1),
-                new ConditionalEffect(new NotCondition(new SourceCounterThreshold(1, CounterType.TIME)),
+                new ConditionalEffect(new NotCondition(Conditions.countersOnSourceAtLeast(1, CounterType.TIME)),
                         new SacrificeSelfEffect())));
 
         addActivatedAbility(new ActivatedAbility(

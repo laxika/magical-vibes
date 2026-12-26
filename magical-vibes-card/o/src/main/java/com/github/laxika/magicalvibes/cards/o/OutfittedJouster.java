@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.o;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.condition.SourceHasAtLeastAttachedEquipment;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureCardsEffect;
@@ -33,7 +33,7 @@ public class OutfittedJouster extends Card {
                 new AttachSourceEquipmentToTargetCreatureEffect(Subjects.createdThisResolution(), Subjects.source())));
 
         addStaticEffect(new ConditionalEffect(
-                new SourceHasAtLeastAttachedEquipment(1),
+                Conditions.equipmentOnSourceAtLeast(1),
                 PreventDamageEffect.to(Subjects.source()).andThen(new QueueReflexiveAbilityEffect(
                         new SacrificePermanentsEffect(1, new PermanentAllOfPredicate(List.of(
                                 new PermanentHasSubtypePredicate(CardSubtype.EQUIPMENT),

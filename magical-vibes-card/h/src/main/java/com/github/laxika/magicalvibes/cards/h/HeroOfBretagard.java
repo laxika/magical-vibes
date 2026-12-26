@@ -7,7 +7,8 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
@@ -36,8 +37,8 @@ public class HeroOfBretagard extends Card {
     }
 
     private void addTypeWithKeyword(int counters, CardSubtype subtype, Keyword keyword) {
-        SourceCounterThreshold enoughCounters =
-                new SourceCounterThreshold(counters, CounterType.PLUS_ONE_PLUS_ONE);
+        Condition enoughCounters =
+                Conditions.countersOnSourceAtLeast(counters, CounterType.PLUS_ONE_PLUS_ONE);
         ConditionalEffect hasType = new ConditionalEffect(
                 enoughCounters, new GrantSubtypeEffect(subtype, Subjects.source()));
         addStaticEffect(hasType);

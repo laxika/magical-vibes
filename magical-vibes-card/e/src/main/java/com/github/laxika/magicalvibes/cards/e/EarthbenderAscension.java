@@ -7,8 +7,9 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EarthbendTargetLandEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -39,7 +40,7 @@ public class EarthbenderAscension extends Card {
         PermanentPredicate creatureYouControl = new PermanentAllOfPredicate(List.of(
                 new PermanentIsCreaturePredicate(),
                 new PermanentControlledBySourceControllerPredicate()));
-        SourceCounterThreshold fourQuestCounters = new SourceCounterThreshold(4, CounterType.QUEST);
+        Condition fourQuestCounters = Conditions.countersOnSourceAtLeast(4, CounterType.QUEST);
         SequenceEffect counterAndTrample = SequenceEffect.of(
                 new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.target(), creatureYouControl),
                 new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1));

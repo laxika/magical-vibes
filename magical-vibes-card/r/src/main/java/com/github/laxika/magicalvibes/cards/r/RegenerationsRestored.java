@@ -5,8 +5,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ControllerExtraTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
@@ -34,7 +34,7 @@ public class RegenerationsRestored extends Card {
         // on the stack as the last counter is removed, so the card's own exile trigger sits above it and can exile
         // the enchantment (and earn the extra turn) before it is sacrificed.
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new SourceCounterThreshold(1, CounterType.TIME)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.countersOnSourceAtLeast(1, CounterType.TIME)),
                 RemoveCountersEffect.fromSelf(CounterType.TIME, 1));
 
         // Whenever one or more time counters are removed from this enchantment, scry 1 and gain 1
@@ -43,7 +43,7 @@ public class RegenerationsRestored extends Card {
                 new ScryEffect(1),
                 new GainLifeEffect(1),
                 new ConditionalEffect(
-                        new NotCondition(new SourceCounterThreshold(1, CounterType.TIME)),
+                        new NotCondition(Conditions.countersOnSourceAtLeast(1, CounterType.TIME)),
                         SequenceEffect.of(new ExileTargetPermanentEffect(Subjects.source()),
                                 new ConditionalEffect(HappenedThisWay.exiled(), new ControllerExtraTurnEffect(1))))));
     }

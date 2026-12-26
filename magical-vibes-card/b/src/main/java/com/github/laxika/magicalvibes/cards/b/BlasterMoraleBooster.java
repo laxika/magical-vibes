@@ -7,8 +7,8 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.XValue;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -48,8 +48,7 @@ public class BlasterMoraleBooster extends Card {
                         MoveCounterFromSourceToTargetCreatureEffect.ontoTargetPermanent(CounterType.PLUS_ONE_PLUS_ONE, new XValue()),
                         new GrantKeywordEffect(Keyword.HASTE, Subjects.target()),
                         new ConditionalEffect(
-                                new NotCondition(new SourceCounterThreshold(
-                                        1, CounterType.PLUS_ONE_PLUS_ONE)),
+                                new NotCondition(Conditions.countersOnSourceAtLeast(1, CounterType.PLUS_ONE_PLUS_ONE)),
                                 new TransformSelfEffect())
                 ),
                 "{X}, {T}: Move X +1/+1 counters from Blaster onto another target artifact. That artifact gains haste until end of turn. If Blaster has no +1/+1 counters on it, convert it. Activate only as a sorcery.",

@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -38,7 +38,7 @@ public class StrixhavenStadium extends Card {
                 SequenceEffect.of(
                         PutCountersEffect.onSelf(CounterType.POINT),
                         new ConditionalEffect(
-                                new SourceCounterThreshold(10, CounterType.POINT),
+                                Conditions.countersOnSourceAtLeast(10, CounterType.POINT),
                                 SequenceEffect.of(
                                         RemoveCountersEffect.allFromSelf(CounterType.POINT),
                                         new ControllerLosesGameEffect(Subjects.triggeringPlayer())))));

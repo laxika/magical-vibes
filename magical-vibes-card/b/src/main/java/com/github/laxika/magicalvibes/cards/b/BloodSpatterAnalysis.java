@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
@@ -36,7 +36,7 @@ public class BloodSpatterAnalysis extends Card {
                 new MillEffect(1, Subjects.you()),
                 PutCountersEffect.onSelf(CounterType.BLOODSTAIN),
                 new ConditionalEffect(
-                        new SourceCounterThreshold(5, CounterType.BLOODSTAIN),
+                        Conditions.countersOnSourceAtLeast(5, CounterType.BLOODSTAIN),
                         SequenceEffect.of(new SacrificeSelfEffect(),
                                 new ConditionalEffect(HappenedThisWay.sacrificed(), new QueueReflexiveAbilityEffect(ReturnCardFromGraveyardEffect.builder()
                                 .destination(GraveyardChoiceDestination.HAND)

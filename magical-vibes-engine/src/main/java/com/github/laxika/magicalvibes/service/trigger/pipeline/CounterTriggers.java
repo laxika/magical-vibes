@@ -9,9 +9,12 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.amount.Comparison;
+import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.condition.AmountComparison;
 import com.github.laxika.magicalvibes.model.condition.CardsStillInZone;
 import com.github.laxika.magicalvibes.model.condition.Condition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.MayCastExiledCardWithCostReductionEffect;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
@@ -408,7 +411,7 @@ public class CounterTriggers {
                 .filter(ability -> own.contains(ability) || firstPlacementThisTurn
                         || ability.options().limit() == TriggerLimit.NONE)
                 .filter(ability -> !furtherKind
-                        || ability.options().eventCondition() instanceof SourceCounterThreshold)
+                        || nthCounterPut(ability.options().eventCondition()) != null)
                 .toList();
         if (found.isEmpty()) {
             return;
@@ -1212,12 +1215,26 @@ public class CounterTriggers {
         if (condition == null) {
             return true;
         }
-        if (condition instanceof SourceCounterThreshold threshold) {
-            return threshold.counterType() == counterType && previousCount < threshold.threshold()
-                    && currentCount >= threshold.threshold();
+        NthCounter nth = nthCounterPut(condition);
+        if (nth != null) {
+            return nth.counterType() == counterType && previousCount < nth.number() && currentCount >= nth.number();
         }
         return conditionEvaluationService.isMet(gameData, condition,
                 ConditionContext.forPermanent(target, controllerId).withGainLink(gainLink));
+    }
+
+    /** "The [{@code number}]th {@code counterType} counter". */
+    private record NthCounter(int number, CounterType counterType) {
+    }
+
+    /**
+     * The counter {@code condition}, an ability's event condition, waits for ("when the fourth plan counter is put on
+     * this"), written as "there are four or more plan counters on this"; {@code null} for any other condition.
+     */
+    private static NthCounter nthCounterPut(Condition condition) {
+        return condition instanceof AmountComparison(CountersOnSource(CounterType counterType),
+                                                     Comparison comparison, Fixed(int number))
+                && comparison == Comparison.AT_LEAST ? new NthCounter(number, counterType) : null;
     }
 
     /** Whether only the ability's controller puts the counters ("you put one or more counters on …"). */

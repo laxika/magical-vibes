@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.SourceHasAtLeastAttachedEquipment;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 
@@ -21,7 +21,7 @@ public class BalanWanderingKnight extends Card {
 
     public BalanWanderingKnight() {
         addStaticEffect(new ConditionalEffect(
-                new SourceHasAtLeastAttachedEquipment(2),
+                Conditions.equipmentOnSourceAtLeast(2),
                 new GrantKeywordEffect(Keyword.DOUBLE_STRIKE, Subjects.source())));
         addActivatedAbility(new ActivatedAbility(
                 false,

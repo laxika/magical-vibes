@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -38,7 +38,8 @@ public class TreasureMap extends Card {
                 List.of(
                         new ScryEffect(1),
                         PutCountersEffect.onSelf(CounterType.LANDMARK),
-                        new ConditionalEffect(new SourceCounterThreshold(3, CounterType.LANDMARK), SequenceEffect.of(
+                        new ConditionalEffect(Conditions.countersOnSourceAtLeast(3, CounterType.LANDMARK),
+                                SequenceEffect.of(
                                 RemoveCountersEffect.allFromSelf(CounterType.LANDMARK),
                                 new TransformSelfEffect(),
                                 CreateTokenEffect.ofTreasureToken(3)))

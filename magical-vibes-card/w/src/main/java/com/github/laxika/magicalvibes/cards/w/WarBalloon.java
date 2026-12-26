@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CrewCost;
@@ -27,7 +27,7 @@ public class WarBalloon extends Card {
         ));
 
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(3, CounterType.FIRE),
+                Conditions.countersOnSourceAtLeast(3, CounterType.FIRE),
                 new GrantCardTypeEffect(CardType.CREATURE, Subjects.source())));
 
         addActivatedAbility(new ActivatedAbility(

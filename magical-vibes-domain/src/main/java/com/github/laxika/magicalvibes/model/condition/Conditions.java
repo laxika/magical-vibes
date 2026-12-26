@@ -1,11 +1,14 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.amount.AttachmentsOnSource;
 import com.github.laxika.magicalvibes.model.amount.CardTypesAmongCardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.CardsDiscardedOrCycledThisTurn;
 import com.github.laxika.magicalvibes.model.amount.CardsDrawnThisTurn;
+import com.github.laxika.magicalvibes.model.amount.CardsExiledWithSource;
 import com.github.laxika.magicalvibes.model.amount.CardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.CardsInHand;
 import com.github.laxika.magicalvibes.model.amount.CardsInLibrary;
@@ -15,6 +18,7 @@ import com.github.laxika.magicalvibes.model.amount.Comparison;
 import com.github.laxika.magicalvibes.model.amount.ControllerEnergyCounters;
 import com.github.laxika.magicalvibes.model.amount.ControllerLifeTotal;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
 import com.github.laxika.magicalvibes.model.amount.CreatureDeathsThisTurn;
 import com.github.laxika.magicalvibes.model.amount.CreaturesAttackedThisTurn;
 import com.github.laxika.magicalvibes.model.amount.CreaturesLeftBattlefieldThisTurn;
@@ -23,6 +27,7 @@ import com.github.laxika.magicalvibes.model.amount.Devotion;
 import com.github.laxika.magicalvibes.model.amount.DistinctManaValuesAmongCardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.DistinctPermanentNamesCount;
 import com.github.laxika.magicalvibes.model.amount.Divided;
+import com.github.laxika.magicalvibes.model.amount.EnchantedPermanentPower;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.HalvedRoundedUp;
 import com.github.laxika.magicalvibes.model.amount.LandsPlayedThisTurn;
@@ -34,6 +39,7 @@ import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.amount.PermanentsEnteredBattlefieldThisTurn;
 import com.github.laxika.magicalvibes.model.amount.PermanentsSacrificedThisTurn;
 import com.github.laxika.magicalvibes.model.amount.PoisonCounters;
+import com.github.laxika.magicalvibes.model.amount.SourcePower;
 import com.github.laxika.magicalvibes.model.amount.SpellsCastThisTurn;
 import com.github.laxika.magicalvibes.model.amount.StartingLifeTotal;
 import com.github.laxika.magicalvibes.model.amount.Sum;
@@ -49,8 +55,9 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import java.util.List;
 
 /**
- * The conditions cards word as "you have N or more ...", each an {@link AmountComparison} over the amount that counts
- * it. They are about "you"; {@link #anOpponent}, {@link #anyPlayer}, {@link #eachPlayer}, {@link #targetPlayer},
+ * The conditions cards word as "you have N or more ..." or "there are N or more ... on this", each an
+ * {@link AmountComparison} over the amount that counts it. They are about "you" and the ability's source;
+ * {@link #anOpponent}, {@link #anyPlayer}, {@link #eachPlayer}, {@link #targetPlayer},
  * {@link #activePlayer} and {@link #defendingPlayer} say the same of other players. A threshold without a factory here is
  * written with {@link AmountComparison} itself.
  */
@@ -213,6 +220,40 @@ public final class Conditions {
     /** "Creatures you control have total toughness N or greater". */
     public static Condition creaturesTotalToughnessAtLeast(int minimum) {
         return AmountComparison.atLeast(new TotalToughnessOfControlledCreatures(), minimum);
+    }
+
+    /**
+     * "There are [minimum] or more [type] counters on this"; {@link CounterType#ANY} counts every kind. As the event
+     * condition of a "counters are put on this" trigger it is "when the [minimum]th counter is put on this". A Class's
+     * level is no counter: {@link SourceClassLevelAtLeast}.
+     */
+    public static Condition countersOnSourceAtLeast(int minimum, CounterType type) {
+        return AmountComparison.atLeast(new CountersOnSource(type), minimum);
+    }
+
+    /** "This creature's power is [minimum] or greater". */
+    public static Condition sourcePowerAtLeast(int minimum) {
+        return AmountComparison.atLeast(new SourcePower(), minimum);
+    }
+
+    /** "Enchanted creature's power is [minimum] or greater". */
+    public static Condition enchantedCreaturePowerAtLeast(int minimum) {
+        return AmountComparison.atLeast(new EnchantedPermanentPower(), minimum);
+    }
+
+    /** "This is enchanted by [minimum] or more Auras". */
+    public static Condition aurasOnSourceAtLeast(int minimum) {
+        return AmountComparison.atLeast(new AttachmentsOnSource(true, false), minimum);
+    }
+
+    /** "[minimum] or more Equipment are attached to this". */
+    public static Condition equipmentOnSourceAtLeast(int minimum) {
+        return AmountComparison.atLeast(new AttachmentsOnSource(false, true), minimum);
+    }
+
+    /** "There are [minimum] or more cards exiled with this". */
+    public static Condition cardsExiledWithSourceAtLeast(int minimum) {
+        return AmountComparison.atLeast(new CardsExiledWithSource(), minimum);
     }
 
     /** "Your devotion to [colors] is [minimum] or more"; "less than" is its negation. */

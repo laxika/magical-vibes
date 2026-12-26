@@ -16,8 +16,8 @@ import com.github.laxika.magicalvibes.model.effect.PowerBoostForCrewAndSaddleEff
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 
 import java.util.List;
 import java.util.Set;
@@ -36,7 +36,7 @@ public class ReckonerBankbuster extends Card {
                         new RemoveCounterFromSourceCost(1, CounterType.CHARGE),
                         new DrawCardEffect(),
                         new ConditionalEffect(
-                                new NotCondition(new SourceCounterThreshold(1, CounterType.CHARGE)),
+                                new NotCondition(Conditions.countersOnSourceAtLeast(1, CounterType.CHARGE)),
                                 SequenceEffect.of(CreateTokenEffect.ofTreasureToken(1), pilotToken()))
                 ),
                 "{2}, {T}, Remove a charge counter from Reckoner Bankbuster: Draw a card. Then if there are no charge counters on it, create a Treasure token and a 1/1 colorless Pilot creature token with \"This token crews Vehicles as though its power were 2 greater.\""

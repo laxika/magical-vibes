@@ -28,6 +28,7 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityS
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyCreatureCardInGraveyardOnEnterEffect;
@@ -39,7 +40,6 @@ import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -630,7 +630,8 @@ public class CloneService {
                     copy.addStaticEffect(new EnterWithCountersEffect(CounterType.TIME, new Fixed(3)));
                     // Vanishing's upkeep ability: "if this permanent has a time counter on it" (CR 702.63a).
                     copy.addTrigger(Triggers.upkeep(ActivePlayer.YOU),
-                            TriggerOptions.DEFAULT.withInterveningIf(new SourceCounterThreshold(1, CounterType.TIME)),
+                            TriggerOptions.DEFAULT.withInterveningIf(
+                                    Conditions.countersOnSourceAtLeast(1, CounterType.TIME)),
                             RemoveCountersEffect.fromSelf(CounterType.TIME, 1));
                 }
             }

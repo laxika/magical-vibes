@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.condition.CastFromZone;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
@@ -32,7 +32,7 @@ public class MyojinOfBloomingDawn extends Card {
                 new CastFromZone(Zone.HAND),
                 new EnterWithCountersEffect(CounterType.INDESTRUCTIBLE, new Fixed(1))));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(1, CounterType.INDESTRUCTIBLE),
+                Conditions.countersOnSourceAtLeast(1, CounterType.INDESTRUCTIBLE),
                 new GrantKeywordEffect(Keyword.INDESTRUCTIBLE, Subjects.source())));
 
         addActivatedAbility(new ActivatedAbility(

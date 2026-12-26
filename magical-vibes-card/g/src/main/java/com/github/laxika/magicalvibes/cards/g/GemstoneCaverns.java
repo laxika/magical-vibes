@@ -5,8 +5,8 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.GemstoneCavernsStartOnBattlefieldEffect;
@@ -35,7 +35,7 @@ public class GemstoneCaverns extends Card {
                 List.of(new AwardManaEffect(ManaColor.COLORLESS)),
                 "{T}: Add {C}."
         ).withActivationCondition(
-                new NotCondition(new SourceCounterThreshold(1, CounterType.LUCK)),
+                new NotCondition(Conditions.countersOnSourceAtLeast(1, CounterType.LUCK)),
                 "Activate only if Gemstone Caverns has no luck counters on it."));
         addActivatedAbility(new ActivatedAbility(
                 true,
@@ -43,7 +43,7 @@ public class GemstoneCaverns extends Card {
                 List.of(new AwardAnyColorManaEffect()),
                 "{T}: Add one mana of any color."
         ).withActivationCondition(
-                new SourceCounterThreshold(1, CounterType.LUCK),
+                Conditions.countersOnSourceAtLeast(1, CounterType.LUCK),
                 "Activate only if Gemstone Caverns has a luck counter on it."));
     }
 }

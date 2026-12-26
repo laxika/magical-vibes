@@ -6,8 +6,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
@@ -31,7 +31,7 @@ public class PeatBog extends Card {
                         new RemoveCounterFromSourceCost(1, CounterType.DEPLETION),
                         new AwardManaEffect(ManaColor.BLACK, 2),
                         new ConditionalEffect(
-                                new NotCondition(new SourceCounterThreshold(1, CounterType.DEPLETION)),
+                                new NotCondition(Conditions.countersOnSourceAtLeast(1, CounterType.DEPLETION)),
                                 new SacrificeSelfEffect())
                 ),
                 "{T}, Remove a depletion counter from this land: Add {B}{B}. "

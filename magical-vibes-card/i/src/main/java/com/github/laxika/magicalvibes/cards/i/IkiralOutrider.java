@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -30,13 +30,13 @@ public class IkiralOutrider extends Card {
 
         addStaticEffect(new RemoveKeywordEffect(Keyword.VIGILANCE, Subjects.source()));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(1, CounterType.LEVEL),
+                Conditions.countersOnSourceAtLeast(1, CounterType.LEVEL),
                 new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.source())));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(1, CounterType.LEVEL),
+                Conditions.countersOnSourceAtLeast(1, CounterType.LEVEL),
                 new SetBasePowerToughnessEffect(2, 6, Subjects.source())));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(4, CounterType.LEVEL),
+                Conditions.countersOnSourceAtLeast(4, CounterType.LEVEL),
                 new SetBasePowerToughnessEffect(3, 10, Subjects.source())));
     }
 }

@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.TriggeringPermanentPowerGreaterThanSourcePower;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -37,7 +37,7 @@ public class PeltCollector extends Card {
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE));
 
         addStaticEffect(new ConditionalEffect(
-                        new SourceCounterThreshold(3, CounterType.PLUS_ONE_PLUS_ONE),
+                        Conditions.countersOnSourceAtLeast(3, CounterType.PLUS_ONE_PLUS_ONE),
                         new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.source())));
     }
 }

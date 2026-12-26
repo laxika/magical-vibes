@@ -5,8 +5,8 @@ import com.github.laxika.magicalvibes.cards.s.SinnersJudgment;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.DisturbCast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.CanAttackAsThoughNoDefenderEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -23,10 +23,10 @@ public class FaithboundJudge extends Card {
 
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new NotCondition(new SourceCounterThreshold(3, CounterType.JUDGMENT))),
+                        new NotCondition(Conditions.countersOnSourceAtLeast(3, CounterType.JUDGMENT))),
                 PutCountersEffect.onSelf(CounterType.JUDGMENT));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(3, CounterType.JUDGMENT),
+                Conditions.countersOnSourceAtLeast(3, CounterType.JUDGMENT),
                 new CanAttackAsThoughNoDefenderEffect()));
 
         addCastingOption(new DisturbCast("{5}{W}{W}"));

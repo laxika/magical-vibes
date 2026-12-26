@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
 import com.github.laxika.magicalvibes.model.amount.EventValue;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventionRider;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
@@ -14,6 +13,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ExileNCardsFromGraveyardCastingCost;
 import com.github.laxika.magicalvibes.model.GraveyardCast;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.SourceWasCastWithEscape;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
@@ -36,7 +36,7 @@ public class PolukranosUnchained extends Card {
                 new EnterWithCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new Fixed(6))));
 
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(1, CounterType.PLUS_ONE_PLUS_ONE),
+                Conditions.countersOnSourceAtLeast(1, CounterType.PLUS_ONE_PLUS_ONE),
                 PreventDamageEffect.to(Subjects.source()).andThen(PreventionRider.of(
                         RemoveCountersEffect.fromSelf(CounterType.PLUS_ONE_PLUS_ONE, new EventValue())).countingUnpreventable())));
 

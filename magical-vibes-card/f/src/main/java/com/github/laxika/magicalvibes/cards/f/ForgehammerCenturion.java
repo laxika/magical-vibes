@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -33,7 +33,7 @@ public class ForgehammerCenturion extends Card {
                 PutCountersEffect.onSelf(CounterType.OIL));
 
         target(TargetFilters.creature()).addTrigger(Triggers.attacks(), new MayEffect(
-                new ConditionalEffect(new SourceCounterThreshold(2, CounterType.OIL),
+                new ConditionalEffect(Conditions.countersOnSourceAtLeast(2, CounterType.OIL),
                         SequenceEffect.of(
                                 RemoveCountersEffect.fromSelf(CounterType.OIL, 2),
                                 ApplyRuleToPermanentEffect.untilEndOfTurn(new CantBlockEffect(), Subjects.target()))),

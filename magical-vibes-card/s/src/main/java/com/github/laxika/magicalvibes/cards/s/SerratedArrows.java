@@ -5,8 +5,8 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
@@ -33,7 +33,7 @@ public class SerratedArrows extends Card {
         // sacrifice it.
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new NotCondition(new SourceCounterThreshold(1, CounterType.ARROWHEAD))),
+                        new NotCondition(Conditions.countersOnSourceAtLeast(1, CounterType.ARROWHEAD))),
                 new SacrificeSelfEffect());
 
         // {T}, Remove an arrowhead counter from this artifact: Put a -1/-1 counter on target creature.

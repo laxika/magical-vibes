@@ -8,8 +8,8 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
@@ -36,11 +36,11 @@ public class KazanduTuskcaller extends Card {
 
         addStaticEffect(new ConditionalEffect(
                 new AllOf(List.of(
-                        new SourceCounterThreshold(2, CounterType.LEVEL),
-                        new NotCondition(new SourceCounterThreshold(6, CounterType.LEVEL)))),
+                        Conditions.countersOnSourceAtLeast(2, CounterType.LEVEL),
+                        new NotCondition(Conditions.countersOnSourceAtLeast(6, CounterType.LEVEL)))),
                 new GrantActivatedAbilityEffect(createTokenAbility(1), Subjects.source())));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(6, CounterType.LEVEL),
+                Conditions.countersOnSourceAtLeast(6, CounterType.LEVEL),
                 new GrantActivatedAbilityEffect(createTokenAbility(2), Subjects.source())));
     }
 

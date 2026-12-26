@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CanBeBlockedOnlyByFilterEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
@@ -31,13 +31,13 @@ public class ZulaportEnforcer extends Card {
         ));
 
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(1, CounterType.LEVEL),
+                Conditions.countersOnSourceAtLeast(1, CounterType.LEVEL),
                 new SetBasePowerToughnessEffect(3, 3, Subjects.source())));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(3, CounterType.LEVEL),
+                Conditions.countersOnSourceAtLeast(3, CounterType.LEVEL),
                 new SetBasePowerToughnessEffect(5, 5, Subjects.source())));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(3, CounterType.LEVEL),
+                Conditions.countersOnSourceAtLeast(3, CounterType.LEVEL),
                 new GrantEffectEffect(
                         new CanBeBlockedOnlyByFilterEffect(
                                 new PermanentColorInPredicate(Set.of(CardColor.BLACK)),

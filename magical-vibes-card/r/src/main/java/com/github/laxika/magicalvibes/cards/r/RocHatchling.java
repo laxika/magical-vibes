@@ -6,8 +6,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -35,10 +35,10 @@ public class RocHatchling extends Card {
 
         // As long as this creature has no shell counters on it, it gets +3/+2 and has flying.
         addStaticEffect(new ConditionalEffect(
-                new NotCondition(new SourceCounterThreshold(1, CounterType.SHELL)),
+                new NotCondition(Conditions.countersOnSourceAtLeast(1, CounterType.SHELL)),
                 new StaticBoostEffect(3, 2, Subjects.source())));
         addStaticEffect(new ConditionalEffect(
-                new NotCondition(new SourceCounterThreshold(1, CounterType.SHELL)),
+                new NotCondition(Conditions.countersOnSourceAtLeast(1, CounterType.SHELL)),
                 new GrantKeywordEffect(Keyword.FLYING, Subjects.source())));
     }
 }

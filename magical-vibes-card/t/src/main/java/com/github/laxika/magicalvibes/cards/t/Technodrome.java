@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.SourcePowerAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockUnlessEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -19,7 +19,7 @@ public class Technodrome extends Card {
 
     public Technodrome() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attackOrBlock(
-                new SourcePowerAtLeast(6),
+                Conditions.sourcePowerAtLeast(6),
                 "its power is 6 or greater"));
 
         addActivatedAbility(new ActivatedAbility(

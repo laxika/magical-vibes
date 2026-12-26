@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantControllerKeywordEffect;
@@ -20,10 +20,10 @@ public class CaptainAmericaSuperSoldier extends Card {
     public CaptainAmericaSuperSoldier() {
         addStaticEffect(new EnterWithCountersEffect(CounterType.SHIELD, new Fixed(1)));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(1, CounterType.SHIELD),
+                Conditions.countersOnSourceAtLeast(1, CounterType.SHIELD),
                 new GrantControllerKeywordEffect(Keyword.HEXPROOF)));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(1, CounterType.SHIELD),
+                Conditions.countersOnSourceAtLeast(1, CounterType.SHIELD),
                 new GrantKeywordEffect(Keyword.HEXPROOF, Subjects.otherPermanentsYouControl(),
                         new PermanentHasSubtypePredicate(CardSubtype.HERO))));
     }

@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.SourceExiledCardsThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastCardExiledWithSourceEffect;
 import com.github.laxika.magicalvibes.model.filter.StackEntryControlledByPredicate;
@@ -23,7 +23,7 @@ public class SmirkingSpelljacker extends Card {
                 .addTrigger(Triggers.enters(ObjectRelation.THIS), ExileTargetSpellEffect.withSource());
 
         addTrigger(Triggers.attacks(),
-                TriggerOptions.DEFAULT.withInterveningIf(new SourceExiledCardsThreshold(1)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.cardsExiledWithSourceAtLeast(1)),
                 MayCastCardExiledWithSourceEffect.eachExiledCard());
     }
 }

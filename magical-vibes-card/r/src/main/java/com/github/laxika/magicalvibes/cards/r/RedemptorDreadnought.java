@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.TotalPowerOfCardsExiledWithSource;
-import com.github.laxika.magicalvibes.model.condition.SourceExiledCardsThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -18,7 +18,7 @@ public class RedemptorDreadnought extends Card {
         addCastingCost(ExileCardsFromGraveyardCost.upTo(
                 1, new CardTypePredicate(CardType.CREATURE), 0));
         addTrigger(Triggers.attacks(),
-                TriggerOptions.DEFAULT.withInterveningIf(new SourceExiledCardsThreshold(1)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.cardsExiledWithSourceAtLeast(1)),
                 BoostEffect.self(new TotalPowerOfCardsExiledWithSource(), new TotalPowerOfCardsExiledWithSource()));
     }
 }

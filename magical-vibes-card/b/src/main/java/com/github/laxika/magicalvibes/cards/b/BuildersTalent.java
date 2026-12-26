@@ -10,9 +10,9 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
+import com.github.laxika.magicalvibes.model.condition.SourceClassLevelAtLeast;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.ClassLevelUpEffect;
@@ -48,7 +48,7 @@ public class BuildersTalent extends Card {
                 "Level up {W} ({W}: Put a level counter on this. Level up only as a sorcery.)",
                 ActivationTimingRestriction.SORCERY_SPEED
         ).withActivationCondition(
-                new NotCondition(new SourceCounterThreshold(1, CounterType.LEVEL)),
+                new NotCondition(new SourceClassLevelAtLeast(2)),
                 "This Class is already level 2 or higher."));
 
         target(TargetFilters.creatureYouControl())
@@ -57,7 +57,7 @@ public class BuildersTalent extends Card {
                                         new PermanentNotPredicate(new PermanentIsCreaturePredicate()),
                                         new PermanentNotPredicate(new PermanentIsLandPredicate()))),
                                 ObjectRelation.YOU_CONTROL),
-                        TriggerOptions.DEFAULT.withEventCondition(new SourceCounterThreshold(1, CounterType.LEVEL)),
+                        TriggerOptions.DEFAULT.withEventCondition(new SourceClassLevelAtLeast(2)),
                         new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1));
 
         addActivatedAbility(new ActivatedAbility(
@@ -74,8 +74,8 @@ public class BuildersTalent extends Card {
                 "{4}{W}: Gain level 3. Activate only as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED
         ).withActivationCondition(
-                new AllOf(List.of(new SourceCounterThreshold(1, CounterType.LEVEL),
-                        new NotCondition(new SourceCounterThreshold(2, CounterType.LEVEL)))),
+                new AllOf(List.of(new SourceClassLevelAtLeast(2),
+                        new NotCondition(new SourceClassLevelAtLeast(3)))),
                 "This Class must be level 2."));
     }
 }

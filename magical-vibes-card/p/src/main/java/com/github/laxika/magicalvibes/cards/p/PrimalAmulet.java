@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CostModificationScope;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -48,7 +48,7 @@ public class PrimalAmulet extends Card {
         addTrigger(Triggers.youCastSpell().withFilter(INSTANT_OR_SORCERY),
                 SequenceEffect.of(
                         PutCountersEffect.onSelf(CounterType.CHARGE),
-                        new ConditionalEffect(new SourceCounterThreshold(4, CounterType.CHARGE), new MayEffect(
+                        new ConditionalEffect(Conditions.countersOnSourceAtLeast(4, CounterType.CHARGE), new MayEffect(
                                 SequenceEffect.of(
                                         RemoveCountersEffect.allFromSelf(CounterType.CHARGE),
                                         new TransformSelfEffect()),

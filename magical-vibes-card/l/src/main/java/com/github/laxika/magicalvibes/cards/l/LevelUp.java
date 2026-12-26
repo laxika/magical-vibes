@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.condition.SourcePowerAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
@@ -27,7 +27,7 @@ public class LevelUp extends Card {
                         new TriggeredAbility(Triggers.attacks(),
                         SequenceEffect.of(
                                 new DoublePlusOneCountersOnTargetCreatureEffect(Subjects.source()),
-                                new ConditionalEffect(new SourcePowerAtLeast(10), new DrawCardEffect(1)))),
+                                new ConditionalEffect(Conditions.sourcePowerAtLeast(10), new DrawCardEffect(1)))),
                         Subjects.attachedCreature()));
     }
 }

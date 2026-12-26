@@ -2,8 +2,8 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
-import com.github.laxika.magicalvibes.model.condition.SourceExiledCardsThreshold;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTriggeringCreatureAndTrackWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -36,7 +36,7 @@ public class ColfenorsUrn extends Card {
         // artifact, sacrifice it. If you do, return those cards to the battlefield under their
         // owner's control.
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
-                TriggerOptions.DEFAULT.withInterveningIf(new SourceExiledCardsThreshold(3)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.cardsExiledWithSourceAtLeast(3)),
                 SequenceEffect.of(
                         new SacrificeSelfEffect(),
                         new ConditionalEffect(HappenedThisWay.sacrificed(), new ReturnAllCardsExiledWithSourceEffect())));

@@ -5,7 +5,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
@@ -24,8 +25,8 @@ public class SkyknightSquire extends Card {
         addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.ANOTHER_YOU_CONTROL),
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE));
 
-        SourceCounterThreshold threePlusOnePlusOneCounters =
-                new SourceCounterThreshold(3, CounterType.PLUS_ONE_PLUS_ONE);
+        Condition threePlusOnePlusOneCounters =
+                Conditions.countersOnSourceAtLeast(3, CounterType.PLUS_ONE_PLUS_ONE);
         ConditionalEffect isKnight = new ConditionalEffect(
                 threePlusOnePlusOneCounters,
                 new GrantSubtypeEffect(CardSubtype.KNIGHT, Subjects.source()));

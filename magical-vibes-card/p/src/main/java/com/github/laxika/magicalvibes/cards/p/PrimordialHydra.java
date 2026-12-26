@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
 import com.github.laxika.magicalvibes.model.amount.XValue;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -32,7 +32,7 @@ public class PrimordialHydra extends Card {
 
         // This creature has trample as long as it has ten or more +1/+1 counters on it.
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(10, CounterType.PLUS_ONE_PLUS_ONE),
+                Conditions.countersOnSourceAtLeast(10, CounterType.PLUS_ONE_PLUS_ONE),
                 new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.source())));
     }
 }

@@ -11,7 +11,8 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.amount.ChosenPermanentPower;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -58,7 +59,7 @@ public class TheSeriema extends Card {
         ));
 
         // One static ability with everything in its striation (CR 722.2b).
-        SourceCounterThreshold stationed = new SourceCounterThreshold(7, CounterType.CHARGE);
+        Condition stationed = Conditions.countersOnSourceAtLeast(7, CounterType.CHARGE);
         ConditionalEffect becomesCreature = new ConditionalEffect(stationed,
                 AnimatePermanentsEffect.spacecraft(5, 5, Set.of(Keyword.FLYING)));
         addStaticEffect(becomesCreature);

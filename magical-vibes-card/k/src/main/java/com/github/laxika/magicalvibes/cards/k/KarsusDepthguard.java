@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.k;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.SourcePowerAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CanAttackAsThoughNoDefenderEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 
@@ -11,7 +11,7 @@ public class KarsusDepthguard extends Card {
 
     public KarsusDepthguard() {
         addStaticEffect(new ConditionalEffect(
-                new SourcePowerAtLeast(5),
+                Conditions.sourcePowerAtLeast(5),
                 new CanAttackAsThoughNoDefenderEffect()));
     }
 }

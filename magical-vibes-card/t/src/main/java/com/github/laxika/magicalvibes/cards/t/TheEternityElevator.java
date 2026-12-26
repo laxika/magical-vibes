@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.ChosenPermanentPower;
 import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -46,7 +46,7 @@ public class TheEternityElevator extends Card {
                 List.of(new AwardAnyColorManaEffect(new CountersOnSource(CounterType.CHARGE))),
                 "{T}: Add X mana of any one color, where X is the number of charge counters on The Eternity Elevator."
         ).withActivationCondition(
-                new SourceCounterThreshold(20, CounterType.CHARGE),
+                Conditions.countersOnSourceAtLeast(20, CounterType.CHARGE),
                 "The Eternity Elevator must have 20 or more charge counters to activate this ability."
         ));
     }

@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
@@ -24,7 +23,7 @@ public class InventiveWingsmith extends Card {
                 TriggerOptions.DEFAULT.withInterveningIf(
                         new AllOf(List.of(
                                 new NotCondition(Conditions.castSpellFromHandThisTurn()),
-                                new NotCondition(new SourceCounterThreshold(1, CounterType.FLYING))))),
+                                new NotCondition(Conditions.countersOnSourceAtLeast(1, CounterType.FLYING))))),
                 PutCountersEffect.onSelf(CounterType.FLYING));
     }
 }

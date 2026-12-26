@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.cards.i.IchigaWhoTopplesOaks;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.TransformToBackFaceEffect;
@@ -30,7 +30,7 @@ public class BudokaPupil extends Card {
                 new MayEffect(PutCountersEffect.onSelf(CounterType.KI), "Put a ki counter on Budoka Pupil?"));
 
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
-                TriggerOptions.DEFAULT.withInterveningIf(new SourceCounterThreshold(2, CounterType.KI)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.countersOnSourceAtLeast(2, CounterType.KI)),
                 new MayEffect(new TransformToBackFaceEffect(true), "Flip Budoka Pupil?"));
     }
 

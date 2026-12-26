@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
@@ -36,7 +36,7 @@ public class HostileHostel extends Card {
                         SacrificePermanentCost.creature(),
                         PutCountersEffect.onSelf(CounterType.SOUL),
                         new ConditionalEffect(
-                                new SourceCounterThreshold(3, CounterType.SOUL),
+                                Conditions.countersOnSourceAtLeast(3, CounterType.SOUL),
                                 SequenceEffect.of(
                                         RemoveCountersEffect.allFromSelf(CounterType.SOUL),
                                         new TransformSelfEffect(),

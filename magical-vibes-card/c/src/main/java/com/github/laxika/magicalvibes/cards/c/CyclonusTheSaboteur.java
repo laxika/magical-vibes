@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.SourcePowerAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawDiscardAndConniveEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -20,7 +20,7 @@ public class CyclonusTheSaboteur extends Card {
 
         addTrigger(Triggers.dealsCombatDamageToPlayer(), SequenceEffect.of(
                 new DrawDiscardAndConniveEffect(),
-                new ConditionalEffect(new SourcePowerAtLeast(5), new TransformSelfEffect())));
+                new ConditionalEffect(Conditions.sourcePowerAtLeast(5), new TransformSelfEffect())));
     }
 
     @Override

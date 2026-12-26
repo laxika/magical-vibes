@@ -6,8 +6,8 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
@@ -31,19 +31,19 @@ public class BrimstoneMage extends Card {
 
         addStaticEffect(new ConditionalEffect(
                 new AllOf(List.of(
-                        new SourceCounterThreshold(1, CounterType.LEVEL),
-                        new NotCondition(new SourceCounterThreshold(3, CounterType.LEVEL)))),
+                        Conditions.countersOnSourceAtLeast(1, CounterType.LEVEL),
+                        new NotCondition(Conditions.countersOnSourceAtLeast(3, CounterType.LEVEL)))),
                 new SetBasePowerToughnessEffect(2, 3, Subjects.source())));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(3, CounterType.LEVEL),
+                Conditions.countersOnSourceAtLeast(3, CounterType.LEVEL),
                 new SetBasePowerToughnessEffect(2, 4, Subjects.source())));
         addStaticEffect(new ConditionalEffect(
                 new AllOf(List.of(
-                        new SourceCounterThreshold(1, CounterType.LEVEL),
-                        new NotCondition(new SourceCounterThreshold(3, CounterType.LEVEL)))),
+                        Conditions.countersOnSourceAtLeast(1, CounterType.LEVEL),
+                        new NotCondition(Conditions.countersOnSourceAtLeast(3, CounterType.LEVEL)))),
                 new GrantActivatedAbilityEffect(damageAbility(1), Subjects.source())));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(3, CounterType.LEVEL),
+                Conditions.countersOnSourceAtLeast(3, CounterType.LEVEL),
                 new GrantActivatedAbilityEffect(damageAbility(3), Subjects.source())));
     }
 

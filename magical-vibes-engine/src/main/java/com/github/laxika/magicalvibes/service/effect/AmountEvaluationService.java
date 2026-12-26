@@ -1159,14 +1159,12 @@ public class AmountEvaluationService {
                     yield power.allowNegative() ? base : Math.max(0, base);
                 }
                 // A noncreature permanent has no power (CR 208.3), even with a printed power.
-                if (gameQueryService.findPermanentById(gameData, source.getId()) != null
-                        && !gameQueryService.isCreature(gameData, source)) {
+                boolean departed = gameQueryService.findPermanentById(gameData, source.getId()) == null;
+                if (!departed && !isCreature(gameData, source)) {
                     yield 0;
                 }
-                int value = gameQueryService.findPermanentById(gameData, source.getId()) == null
-                        && source.getLastKnownPower() != null
-                        ? source.getLastKnownPower()
-                        : gameQueryService.getEffectivePower(gameData, source);
+                int value = departed && source.getLastKnownPower() != null
+                        ? source.getLastKnownPower() : powerOf(gameData, source);
                 yield power.allowNegative() ? value : Math.max(0, value);
             }
             case SourceToughness toughness -> sourceToughness(gameData, ctx, toughness.allowNegative());
@@ -1877,17 +1875,16 @@ public class AmountEvaluationService {
 
     private int triggeringPermanentPower(GameData gameData, AmountContext ctx, boolean allowNegative) {
         StackEntry entry = ctx.stackEntry();
-        if (entry == null) {
-            return 0;
-        }
-        UUID triggeringId = entry.getTriggeringPermanentId();
+        UUID triggeringId = entry == null ? ctx.triggeringPermanentId() : entry.getTriggeringPermanentId();
         Permanent triggering = triggeringId == null ? null : gameQueryService.findPermanentById(gameData, triggeringId);
         if (triggering != null) {
             return gameQueryService.isCreature(gameData, triggering)
                     ? floor(gameQueryService.getEffectivePower(gameData, triggering), allowNegative) : 0;
         }
-        if (entry.getTriggeringPermanentPowerAtTrigger() != null) {
-            return floor(entry.getTriggeringPermanentPowerAtTrigger(), allowNegative);
+        Integer powerAtTrigger = entry == null
+                ? ctx.triggeringPermanentPowerAtTrigger() : entry.getTriggeringPermanentPowerAtTrigger();
+        if (powerAtTrigger != null) {
+            return floor(powerAtTrigger, allowNegative);
         }
         if (triggeringId == null) {
             return 0;
@@ -1897,7 +1894,7 @@ public class AmountEvaluationService {
                 return floor(departed.getLastKnownPower(), allowNegative);
             }
         }
-        Permanent snapshot = entry.getTriggeringPermanentSnapshot();
+        Permanent snapshot = entry == null ? null : entry.getTriggeringPermanentSnapshot();
         return snapshot != null && snapshot.getId().equals(triggeringId) && snapshot.getLastKnownPower() != null
                 ? floor(snapshot.getLastKnownPower(), allowNegative) : 0;
     }
@@ -3711,23 +3708,23 @@ public class AmountEvaluationService {
     }
 
     /**
-     * Whether an amount about creatures reads {@code permanent}. While the static bonuses are assembled this and the
-     * two reads below ask the layered board, because asking for the permanent's own bonus would start the assembly
-     * again; anthems count in both.
+     * Whether {@code permanent} is a creature for an amount that reads creatures or their power and toughness. While
+     * the static bonuses are assembled this and the two reads below ask the layered board, because asking for the
+     * permanent's own bonus would start the assembly again; anthems count in both.
      */
-    private boolean isControlledCreature(GameData gameData, Permanent permanent) {
+    private boolean isCreature(GameData gameData, Permanent permanent) {
         return GameQueryService.isStaticEvaluationActive()
                 ? predicateEvaluationService.matchesStaticLeaf(permanent, CREATURE)
                 : gameQueryService.isCreature(gameData, permanent);
     }
 
-    private int powerOfControlled(GameData gameData, Permanent permanent) {
+    private int powerOf(GameData gameData, Permanent permanent) {
         return GameQueryService.isStaticEvaluationActive()
                 ? gameQueryService.powerForStaticFilter(permanent)
                 : gameQueryService.getEffectivePower(gameData, permanent);
     }
 
-    private int toughnessOfControlled(GameData gameData, Permanent permanent) {
+    private int toughnessOf(GameData gameData, Permanent permanent) {
         return GameQueryService.isStaticEvaluationActive()
                 ? gameQueryService.toughnessForStaticFilter(permanent)
                 : gameQueryService.getEffectiveToughness(gameData, permanent);
@@ -3739,8 +3736,8 @@ public class AmountEvaluationService {
         if (battlefield == null) return 0;
         int total = 0;
         for (Permanent permanent : battlefield) {
-            if (isControlledCreature(gameData, permanent)) {
-                total += toughnessOfControlled(gameData, permanent);
+            if (isCreature(gameData, permanent)) {
+                total += toughnessOf(gameData, permanent);
             }
         }
         return total;
@@ -3766,9 +3763,9 @@ public class AmountEvaluationService {
         FilterContext filterContext = countedPermanentContext(gameData, ctx);
         int total = 0;
         for (Permanent permanent : battlefield) {
-            if (isControlledCreature(gameData, permanent)
+            if (isCreature(gameData, permanent)
                     && matchesCountedPermanent(permanent, amount.filter(), filterContext)) {
-                total += powerOfControlled(gameData, permanent);
+                total += powerOf(gameData, permanent);
             }
         }
         return total;
@@ -3794,12 +3791,12 @@ public class AmountEvaluationService {
         boolean foundCreature = false;
         if (battlefield != null) {
             for (Permanent permanent : battlefield) {
-                if (!isControlledCreature(gameData, permanent)
+                if (!isCreature(gameData, permanent)
                         || !matchesCountedPermanent(permanent, amount.filter(), filterContext)) {
                     continue;
                 }
                 foundCreature = true;
-                int power = powerOfControlled(gameData, permanent);
+                int power = powerOf(gameData, permanent);
                 if (power > greatestPower) {
                     greatestPower = power;
                 }
@@ -3815,11 +3812,11 @@ public class AmountEvaluationService {
         int greatestToughness = 0;
         if (battlefield != null) {
             for (Permanent permanent : battlefield) {
-                if (!isControlledCreature(gameData, permanent)
+                if (!isCreature(gameData, permanent)
                         || !matchesCountedPermanent(permanent, amount.filter(), filterContext)) {
                     continue;
                 }
-                int toughness = toughnessOfControlled(gameData, permanent);
+                int toughness = toughnessOf(gameData, permanent);
                 if (toughness > greatestToughness) {
                     greatestToughness = toughness;
                 }
@@ -4972,17 +4969,11 @@ public class AmountEvaluationService {
                 : ctx.sourceCard() == null ? null : ctx.sourceCard().getId();
         if (sourceId == null) return 0;
 
-        List<Card> exiledCards = gameData.getCardsExiledWith(sourceId, exileReadingCard(ctx));
-        // Delve cards are tracked by the physical card ID until the creature spell resolves into
-        // a permanent. Entry replacement effects evaluate before that link is transferred.
-        if (exiledCards.isEmpty() && ctx.sourcePermanent() != null && ctx.sourceCard() != null
-                && !ctx.sourcePermanent().getId().equals(ctx.sourceCard().getId())) {
-            exiledCards = gameData.getCardsExiledByPermanent(ctx.sourceCard().getId());
-        }
-        if (count.filter() == null) return exiledCards.size();
-        return (int) exiledCards.stream()
-                .filter(card -> predicateEvaluationService.matchesCardPredicate(
-                        card, count.filter(), null, gameData, ctx.controllerId()))
+        // A token isn't a card (CR 108.2b), though it stays in exile until state-based actions are checked.
+        return (int) gameData.getCardsExiledWith(sourceId, exileReadingCard(ctx)).stream()
+                .filter(card -> !card.isToken())
+                .filter(card -> count.filter() == null || predicateEvaluationService.matchesCardPredicate(
+                        card, count.filter(), null, gameData, card.getOwnerId()))
                 .count();
     }
 
@@ -5236,9 +5227,9 @@ public class AmountEvaluationService {
                     ? source.getLastKnownToughness()
                     : gameQueryService.getEffectiveToughness(gameData, source), allowNegative);
         }
-        if (!gameQueryService.isCreature(gameData, source)) {
+        if (!isCreature(gameData, source)) {
             return 0;
         }
-        return floor(gameQueryService.getEffectiveToughness(gameData, source), allowNegative);
+        return floor(toughnessOf(gameData, source), allowNegative);
     }
 }

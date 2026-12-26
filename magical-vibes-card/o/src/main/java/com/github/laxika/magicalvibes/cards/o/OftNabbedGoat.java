@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -40,7 +40,7 @@ public class OftNabbedGoat extends Card {
         ).withActivatableByAnyPlayer().withActivatableOnlyByOpponents());
 
         addTrigger(Triggers.dies(ObjectRelation.THIS),
-                TriggerOptions.DEFAULT.withInterveningIf(new SourceCounterThreshold(1, counterType)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.countersOnSourceAtLeast(1, counterType)),
                 SequenceEffect.of(new DrawCardEffect(new CountersOnSource(counterType), Subjects.ownerOf(Subjects.source())), new LoseLifeEffect(new CountersOnSource(counterType), Subjects.opponentsOf(Subjects.ownerOf(Subjects.source())))));
     }
 }

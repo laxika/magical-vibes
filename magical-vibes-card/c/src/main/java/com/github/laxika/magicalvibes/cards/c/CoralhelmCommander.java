@@ -8,8 +8,8 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -38,17 +38,17 @@ public class CoralhelmCommander extends Card {
         addStaticEffect(new RemoveKeywordEffect(Keyword.FLYING, Subjects.source()));
         addStaticEffect(new ConditionalEffect(
                 new AllOf(List.of(
-                        new SourceCounterThreshold(2, CounterType.LEVEL),
-                        new NotCondition(new SourceCounterThreshold(4, CounterType.LEVEL)))),
+                        Conditions.countersOnSourceAtLeast(2, CounterType.LEVEL),
+                        new NotCondition(Conditions.countersOnSourceAtLeast(4, CounterType.LEVEL)))),
                 new SetBasePowerToughnessEffect(3, 3, Subjects.source())));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(4, CounterType.LEVEL),
+                Conditions.countersOnSourceAtLeast(4, CounterType.LEVEL),
                 new SetBasePowerToughnessEffect(4, 4, Subjects.source())));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(2, CounterType.LEVEL),
+                Conditions.countersOnSourceAtLeast(2, CounterType.LEVEL),
                 new GrantKeywordEffect(Keyword.FLYING, Subjects.source())));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(4, CounterType.LEVEL),
+                Conditions.countersOnSourceAtLeast(4, CounterType.LEVEL),
                 new StaticBoostEffect(1, 1, Subjects.otherCreaturesYouControl(),
                         new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.MERFOLK)))));
     }

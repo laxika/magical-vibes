@@ -6,9 +6,9 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.NotControllerTurn;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ControllerExtraTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -34,16 +34,16 @@ public class LighthouseChronologist extends Card {
 
         addStaticEffect(new ConditionalEffect(
                 new AllOf(List.of(
-                        new SourceCounterThreshold(4, CounterType.LEVEL),
-                        new NotCondition(new SourceCounterThreshold(7, CounterType.LEVEL)))),
+                        Conditions.countersOnSourceAtLeast(4, CounterType.LEVEL),
+                        new NotCondition(Conditions.countersOnSourceAtLeast(7, CounterType.LEVEL)))),
                 new SetBasePowerToughnessEffect(2, 4, Subjects.source())));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(7, CounterType.LEVEL),
+                Conditions.countersOnSourceAtLeast(7, CounterType.LEVEL),
                 new SetBasePowerToughnessEffect(3, 5, Subjects.source())));
         addTrigger(Triggers.endStep(ActivePlayer.ANY), TriggerOptions.DEFAULT.withEventCondition(
                 new AllOf(List.of(
                         new NotControllerTurn(),
-                        new SourceCounterThreshold(7, CounterType.LEVEL)))),
+                        Conditions.countersOnSourceAtLeast(7, CounterType.LEVEL)))),
                 new ControllerExtraTurnEffect(1));
     }
 }

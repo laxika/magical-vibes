@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.EnchantedCreaturePowerAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.EnchantedCreatureCantAttackOrBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentCantActivateAbilitiesEffect;
@@ -26,7 +26,7 @@ public class ArachnusWeb extends Card {
                 // At the beginning of the end step, if enchanted creature's power is 4 or greater,
                 // destroy this Aura.
                 .addTrigger(Triggers.endStep(ActivePlayer.ANY),
-                        TriggerOptions.DEFAULT.withInterveningIf(new EnchantedCreaturePowerAtLeast(4)),
+                        TriggerOptions.DEFAULT.withInterveningIf(Conditions.enchantedCreaturePowerAtLeast(4)),
                         new DestroyTargetPermanentEffect(Subjects.source()));
     }
 }

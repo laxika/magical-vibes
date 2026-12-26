@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.EffectRegistration;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.condition.SourcePowerAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -39,7 +39,7 @@ public class AngelicSellSword extends Card {
                 TriggerOptions.DEFAULT, List.of(new EffectRegistration(mercenaryToken()))));
 
         addTrigger(Triggers.attacks(),
-                TriggerOptions.DEFAULT.withInterveningIf(new SourcePowerAtLeast(6)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.sourcePowerAtLeast(6)),
                 new DrawCardEffect(1));
     }
 

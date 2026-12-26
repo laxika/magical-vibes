@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
-import com.github.laxika.magicalvibes.model.condition.SourcePowerAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -27,7 +27,7 @@ public class JorKadeenFirstGoldwarden extends Card {
 
         addTrigger(Triggers.attacks(), BoostEffect.self(equippedCreatures, equippedCreatures),
                 new ConditionalEffect(
-                new SourcePowerAtLeast(4),
+                Conditions.sourcePowerAtLeast(4),
                 new DrawCardEffect(1)));
     }
 }

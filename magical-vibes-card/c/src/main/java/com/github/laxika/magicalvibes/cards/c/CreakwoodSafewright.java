@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -27,7 +26,7 @@ public class CreakwoodSafewright extends Card {
                 TriggerOptions.DEFAULT.withInterveningIf(
                         new AllOf(List.of(
                                 Conditions.cardsInGraveyardAtLeast(1, new CardSubtypePredicate(CardSubtype.ELF)),
-                                new SourceCounterThreshold(1, CounterType.MINUS_ONE_MINUS_ONE)))),
+                                Conditions.countersOnSourceAtLeast(1, CounterType.MINUS_ONE_MINUS_ONE)))),
                 RemoveCountersEffect.fromSelf(CounterType.MINUS_ONE_MINUS_ONE, 1));
     }
 }

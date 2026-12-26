@@ -5,8 +5,8 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.AddNotedManaForLastExiledCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileFromHandToImprintEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -36,7 +36,7 @@ public class IceCauldron extends Card {
                         new NoteManaSpentForActivationEffect()
                 ),
                 "{X}, {T}: You may exile a nonland card from your hand. You may cast that card for as long as it remains exiled. Put a charge counter on Ice Cauldron and note the type and amount of mana spent to pay this activation cost. Activate only if there are no charge counters on Ice Cauldron.")
-                .withActivationCondition(new NotCondition(new SourceCounterThreshold(1, CounterType.CHARGE)),
+                .withActivationCondition(new NotCondition(Conditions.countersOnSourceAtLeast(1, CounterType.CHARGE)),
                         "no charge counters on Ice Cauldron"));
 
         // {T}, Remove a charge counter from Ice Cauldron: Add this artifact's last noted type and

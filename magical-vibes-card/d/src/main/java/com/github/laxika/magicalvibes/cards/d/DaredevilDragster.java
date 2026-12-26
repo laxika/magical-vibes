@@ -4,8 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.SourceAttackedOrBlockedThisCombat;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CrewCost;
@@ -27,7 +27,7 @@ public class DaredevilDragster extends Card {
                 TriggerOptions.DEFAULT.withInterveningIf(new SourceAttackedOrBlockedThisCombat()),
                 SequenceEffect.of(
                         PutCountersEffect.onSelf(CounterType.VELOCITY),
-                        new ConditionalEffect(new SourceCounterThreshold(2, CounterType.VELOCITY),
+                        new ConditionalEffect(Conditions.countersOnSourceAtLeast(2, CounterType.VELOCITY),
                                 SequenceEffect.of(new SacrificeSelfEffect(), new DrawCardEffect(2)))));
 
         addActivatedAbility(new ActivatedAbility(

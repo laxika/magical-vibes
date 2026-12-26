@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -30,12 +30,12 @@ public class LordOfShatterskullPass extends Card {
         ));
 
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(1, CounterType.LEVEL),
+                Conditions.countersOnSourceAtLeast(1, CounterType.LEVEL),
                 new SetBasePowerToughnessEffect(6, 6, Subjects.source())));
         // Level 6+ is a static ability that grants the attack trigger, not an intervening "if", so the
         // level requirement is only checked when the attack happens (CR 711.2, CR 603.4).
         addTrigger(Triggers.attacks(), TriggerOptions.DEFAULT.withEventCondition(
-                new SourceCounterThreshold(6, CounterType.LEVEL)),
+                Conditions.countersOnSourceAtLeast(6, CounterType.LEVEL)),
                 DealDamageEffect.toEach(
                         Subjects.controlledBy(Subjects.defendingPlayer(), new PermanentIsCreaturePredicate()),
                         6));

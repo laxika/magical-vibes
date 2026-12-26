@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.CastForAlternateCost;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -61,12 +61,12 @@ public class OverlordOfTheBalemurk extends Card {
                 TriggerOptions.DEFAULT.withInterveningIf(
                         new AllOf(List.of(
                                 new CastForAlternateCost(),
-                                new SourceCounterThreshold(1, CounterType.TIME)))),
+                                Conditions.countersOnSourceAtLeast(1, CounterType.TIME)))),
                 RemoveCountersEffect.fromSelf(CounterType.TIME, 1));
         addStaticEffect(new ConditionalEffect(
                 new AllOf(List.of(
                         new CastForAlternateCost(),
-                        new SourceCounterThreshold(1, CounterType.TIME))),
+                        Conditions.countersOnSourceAtLeast(1, CounterType.TIME))),
                 new RemoveCardTypeFromAttachedPermanentEffect(CardType.CREATURE, Subjects.source())));
     }
 }

@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.MoveAllCountersFromSourceToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutLeavingCreatureCountersOnSourceEffect;
@@ -35,7 +35,8 @@ public class TheOzolith extends Card {
         target(new PermanentPredicateTargetFilter(
                 new PermanentIsCreaturePredicate(), "Target must be a creature"))
                 .addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
-                        TriggerOptions.DEFAULT.withInterveningIf(new SourceCounterThreshold(1, CounterType.ANY)),
+                        TriggerOptions.DEFAULT.withInterveningIf(
+                                Conditions.countersOnSourceAtLeast(1, CounterType.ANY)),
                         new MayEffect(
                                 new MoveAllCountersFromSourceToTargetCreatureEffect(),
                                 "Move all counters from The Ozolith onto target creature?"));

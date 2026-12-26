@@ -2,11 +2,13 @@ package com.github.laxika.magicalvibes.service.effect;
 
 import com.github.laxika.magicalvibes.model.amount.CardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
 import com.github.laxika.magicalvibes.model.amount.Devotion;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.amount.PermanentsEnteredBattlefieldThisTurn;
+import com.github.laxika.magicalvibes.model.amount.SourceIntensity;
 import com.github.laxika.magicalvibes.model.condition.AmountComparison;
 import com.github.laxika.magicalvibes.model.condition.AllConditions;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
@@ -17,8 +19,7 @@ import com.github.laxika.magicalvibes.model.condition.Metalcraft;
 import com.github.laxika.magicalvibes.model.condition.NotControllerTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerTurn;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
-import com.github.laxika.magicalvibes.model.condition.SourceIntensityThreshold;
+import com.github.laxika.magicalvibes.model.condition.SourceClassLevelAtLeast;
 import com.github.laxika.magicalvibes.model.condition.SourceIsTapped;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
@@ -62,13 +63,11 @@ public final class ConditionBoardStability {
             // type, and the static branch counts through StaticEffectSupport
             // .isArtifactForStaticFilter, which reads the in-flight layer-4 state (CR 613.1d).
             case Metalcraft ignored -> true;
-            // Counter quantities are part of the structural board fingerprint.
-            case SourceCounterThreshold ignored -> true;
+            // A Class's level is part of the permanent's fingerprint.
+            case SourceClassLevelAtLeast ignored -> true;
             // Impending and other alternate-cost statics read the source permanent's alternate-cost
             // flag, which is part of the permanent's fingerprint flags.
             case CastForAlternateCost ignored -> true;
-            // Persistent card intensity is included in the board fingerprint below.
-            case SourceIntensityThreshold ignored -> true;
             // Each permanent's tapped flag is part of the board fingerprint.
             case SourceIsTapped ignored -> true;
             case AmountComparison c -> readsOnlyFingerprintedState(c.amount()) && readsOnlyFingerprintedState(c.other());
@@ -97,6 +96,10 @@ public final class ConditionBoardStability {
             // attacked, targeted or chosen.
             case CardsInGraveyard c -> c.scope() == CountScope.CONTROLLER || c.scope() == CountScope.OPPONENTS
                     || c.scope() == CountScope.ANY_PLAYER;
+            // Counter quantities are part of the structural board fingerprint.
+            case CountersOnSource ignored -> true;
+            // Persistent card intensity is included in the board fingerprint.
+            case SourceIntensity ignored -> true;
             // Devotion reads the mana costs of battlefield permanents, whose identities and
             // current mana-cost strings are included in the board fingerprint.
             case Devotion ignored -> true;

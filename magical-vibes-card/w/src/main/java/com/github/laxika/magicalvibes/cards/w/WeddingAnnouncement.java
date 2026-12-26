@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -50,7 +49,7 @@ public class WeddingAnnouncement extends Card {
                                 CardColor.WHITE, List.of(CardSubtype.HUMAN), Set.of(), Set.of()),
                         new DrawCardEffect(1)),
                 new ConditionalEffect(
-                        new SourceCounterThreshold(3, CounterType.INVITATION),
+                        Conditions.countersOnSourceAtLeast(3, CounterType.INVITATION),
                         new TransformSelfEffect())));
     }
 

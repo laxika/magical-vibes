@@ -4,11 +4,12 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.AdaptEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardManaOfTypeLandsCouldProduceEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaColorLandScope;
 import com.github.laxika.magicalvibes.model.amount.FixedIfCondition;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 
 import java.util.List;
@@ -21,8 +22,8 @@ import java.util.List;
 public class IncubationDruid extends Card {
 
     public IncubationDruid() {
-        SourceCounterThreshold hasPlusOneCounter =
-                new SourceCounterThreshold(1, CounterType.PLUS_ONE_PLUS_ONE);
+        Condition hasPlusOneCounter =
+                Conditions.countersOnSourceAtLeast(1, CounterType.PLUS_ONE_PLUS_ONE);
 
         addActivatedAbility(new ActivatedAbility(
                 true,

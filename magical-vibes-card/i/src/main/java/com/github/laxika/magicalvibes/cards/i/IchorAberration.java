@@ -6,9 +6,9 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.condition.AnyOf;
 import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.SourceCardInGraveyard;
 import com.github.laxika.magicalvibes.model.condition.SourceCardOnBattlefield;
-import com.github.laxika.magicalvibes.model.condition.SourcePowerAtLeast;
 import com.github.laxika.magicalvibes.model.effect.AllowCastTargetCardFromGraveyardThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.CanAttackAsThoughNoDefenderEffect;
@@ -26,7 +26,7 @@ public class IchorAberration extends Card {
 
     public IchorAberration() {
         addStaticEffect(new ConditionalEffect(
-                new SourcePowerAtLeast(7),
+                Conditions.sourcePowerAtLeast(7),
                 new CanAttackAsThoughNoDefenderEffect()));
 
         Condition inGraveyardOrOnBattlefield = new AnyOf(List.of(

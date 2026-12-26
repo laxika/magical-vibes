@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.SourceIsOnBattlefield;
 import com.github.laxika.magicalvibes.model.effect.CantBeBlockedEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -34,7 +34,7 @@ public class MercurialSpelldancer extends Card {
         addTrigger(Triggers.dealsCombatDamageToPlayer(), new MayEffect(
                 new ConditionalEffect(
                         new AllOf(List.of(new SourceIsOnBattlefield(),
-                                new SourceCounterThreshold(2, CounterType.OIL))),
+                                Conditions.countersOnSourceAtLeast(2, CounterType.OIL))),
                         SequenceEffect.of(
                                 RemoveCountersEffect.fromSelf(CounterType.OIL, 2),
                                 RegisterDelayedControllerSpellCastTriggerEffect.nextThisTurn(

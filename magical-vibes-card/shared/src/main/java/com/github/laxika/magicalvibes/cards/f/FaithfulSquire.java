@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.cards.k.KaisoMemoryOfLoyalty;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.TransformToBackFaceEffect;
@@ -35,7 +35,7 @@ public class FaithfulSquire extends Card {
         // so it is checked both on trigger and on resolution. This is a flip card (rule 710), so the
         // flip flag keeps it from counting as a transformation for "transforms" triggers.
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
-                TriggerOptions.DEFAULT.withInterveningIf(new SourceCounterThreshold(2, CounterType.KI)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.countersOnSourceAtLeast(2, CounterType.KI)),
                 new MayEffect(new TransformToBackFaceEffect(true), "Flip Faithful Squire?"));
     }
 

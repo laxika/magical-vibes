@@ -4,8 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockUnlessEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -25,12 +25,12 @@ public class ChaosImps extends Card {
     public ChaosImps() {
         addStaticEffect(new UnleashEffect());
         addStaticEffect(CantAttackOrBlockUnlessEffect.block(
-                new NotCondition(new SourceCounterThreshold(1, CounterType.PLUS_ONE_PLUS_ONE)),
+                new NotCondition(Conditions.countersOnSourceAtLeast(1, CounterType.PLUS_ONE_PLUS_ONE)),
                 "it has no +1/+1 counters on it"));
 
         // This creature has trample as long as it has a +1/+1 counter on it.
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(1, CounterType.PLUS_ONE_PLUS_ONE),
+                Conditions.countersOnSourceAtLeast(1, CounterType.PLUS_ONE_PLUS_ONE),
                 new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.source())));
     }
 }

@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.OracleData;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateCardCopyAndCastWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftFromSpellbookEffect.SpellbookCard;
@@ -74,7 +74,7 @@ public class TheHeronMoon extends Card {
                 TriggerOptions.ONE_OR_MORE, SequenceEffect.of(
                 PutCountersEffect.onSelf(CounterType.RELEASE),
                 new ConditionalEffect(
-                        new SourceCounterThreshold(13, CounterType.RELEASE),
+                        Conditions.countersOnSourceAtLeast(13, CounterType.RELEASE),
                         SequenceEffect.of(
                                 new SacrificeSelfEffect(),
                                 // Emrakul, the Promised End.

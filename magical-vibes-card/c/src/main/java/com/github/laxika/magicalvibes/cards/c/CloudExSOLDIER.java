@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
-import com.github.laxika.magicalvibes.model.condition.SourcePowerAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -45,6 +45,6 @@ public class CloudExSOLDIER extends Card {
 
         addTrigger(Triggers.attacks(), new DrawCardEffect(equippedAttackingCreatures),
                 new ConditionalEffect(
-                new SourcePowerAtLeast(7), CreateTokenEffect.ofTreasureToken(2)));
+                Conditions.sourcePowerAtLeast(7), CreateTokenEffect.ofTreasureToken(2)));
     }
 }

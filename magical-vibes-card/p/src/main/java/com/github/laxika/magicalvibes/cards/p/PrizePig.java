@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -25,7 +25,7 @@ public class PrizePig extends Card {
         addTrigger(Triggers.youGainLife(), SequenceEffect.of(
                 PutCountersEffect.onSelf(CounterType.RIBBON, new EventValue()),
                 new ConditionalEffect(
-                        new SourceCounterThreshold(3, CounterType.RIBBON),
+                        Conditions.countersOnSourceAtLeast(3, CounterType.RIBBON),
                         SequenceEffect.of(
                                 RemoveCountersEffect.allFromSelf(CounterType.RIBBON),
                                 new UntapPermanentsEffect(Subjects.source())))));

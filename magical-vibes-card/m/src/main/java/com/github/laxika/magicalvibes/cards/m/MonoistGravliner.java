@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.ChosenPermanentPower;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantKeywordsToStationingCreatureEffect;
@@ -39,7 +39,7 @@ public class MonoistGravliner extends Card {
                 ActivationTimingRestriction.SORCERY_SPEED
         ));
 
-        addStaticEffect(new ConditionalEffect(new SourceCounterThreshold(6, CounterType.CHARGE),
+        addStaticEffect(new ConditionalEffect(Conditions.countersOnSourceAtLeast(6, CounterType.CHARGE),
                 AnimatePermanentsEffect.spacecraft(2, 3, Set.of(Keyword.FLYING, Keyword.DEATHTOUCH, Keyword.LIFELINK))));
     }
 }

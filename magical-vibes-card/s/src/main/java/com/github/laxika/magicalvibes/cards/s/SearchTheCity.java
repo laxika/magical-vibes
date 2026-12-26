@@ -2,7 +2,8 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.NoCardsExiledWithSource;
+import com.github.laxika.magicalvibes.model.amount.CardsExiledWithSource;
+import com.github.laxika.magicalvibes.model.condition.AmountComparison;
 import com.github.laxika.magicalvibes.model.condition.SourceIsOnBattlefield;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -37,7 +38,7 @@ public class SearchTheCity extends Card {
         CardEffect[] playedCardWithExiledName = {
                 new MayEffect(PutCardExiledWithSourceIntoHandEffect.withTriggeringCardNameToOwnersHand(),
                         "Put a card with that name exiled with Search the City into its owner's hand?"),
-                new ConditionalEffect(new NoCardsExiledWithSource(),
+                new ConditionalEffect(AmountComparison.atMost(new CardsExiledWithSource(), 0),
                         new ConditionalEffect(new SourceIsOnBattlefield(),
                                 SequenceEffect.of(new SacrificeSelfEffect(), new ConditionalEffect(
                                         HappenedThisWay.sacrificed(), new ControllerExtraTurnEffect(1)))))};

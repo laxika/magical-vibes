@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.condition.SourcePowerAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -41,7 +41,7 @@ public class KitsaOtterballElite extends Card {
                         "Target must be an instant or sorcery spell you control."
                 )
         ).withActivationCondition(
-                new SourcePowerAtLeast(3),
+                Conditions.sourcePowerAtLeast(3),
                 "Kitsa's power must be 3 or greater."
         ));
     }

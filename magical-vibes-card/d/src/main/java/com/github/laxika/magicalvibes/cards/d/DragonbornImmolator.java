@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.SourcePowerAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.NoteAmountEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyBoostCardEffect;
@@ -32,7 +32,7 @@ public class DragonbornImmolator extends Card {
                 "{2}{R}: This creature gets +1/+0 until end of turn."
         ));
         addTrigger(Triggers.dies(ObjectRelation.THIS),
-                TriggerOptions.DEFAULT.withInterveningIf(new SourcePowerAtLeast(1)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.sourcePowerAtLeast(1)),
                 SequenceEffect.of(
                         new NoteAmountEffect(new EventValue()),
                         RegisterDelayedControllerSpellCastTriggerEffect.boon(new CardTypePredicate(CardType.CREATURE),

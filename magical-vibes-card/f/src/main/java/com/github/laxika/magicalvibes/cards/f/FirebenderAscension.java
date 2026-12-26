@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AwardManaUntilEndOfCombatEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
@@ -38,7 +38,7 @@ public class FirebenderAscension extends Card {
         // ability. You may choose new targets for the copy.
         addTrigger(Triggers.attackingCreatureYouControlAbilityTriggers(),
                 new PutCountersOnSourceCardEffect(CounterType.QUEST),
-                new ConditionalEffect(new SourceCounterThreshold(4, CounterType.QUEST),
+                new ConditionalEffect(Conditions.countersOnSourceAtLeast(4, CounterType.QUEST),
                         new MayEffect(CopySpellOrAbilityEffect.triggering(), "Copy that triggered ability?")));
     }
 }

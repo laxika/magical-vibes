@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
@@ -26,7 +26,7 @@ public class ArmoredScrapgorger extends Card {
                         PutCountersEffect.onSelf(CounterType.OIL)));
 
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(3, CounterType.OIL),
+                Conditions.countersOnSourceAtLeast(3, CounterType.OIL),
                 new StaticBoostEffect(3, 0, Subjects.source())));
     }
 }

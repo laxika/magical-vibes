@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.SourceClassLevelAtLeast;
 import com.github.laxika.magicalvibes.model.effect.AddOnePlusOneCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
@@ -38,7 +38,7 @@ public class InnkeepersTalent extends Card {
                 "{G}: Gain level 2. Activate only as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED
         ).withActivationCondition(
-                new NotCondition(new SourceCounterThreshold(1, CounterType.LEVEL)),
+                new NotCondition(new SourceClassLevelAtLeast(2)),
                 "This Class is already level 2 or higher."));
         addActivatedAbility(new ActivatedAbility(
                 false,
@@ -48,19 +48,19 @@ public class InnkeepersTalent extends Card {
                 ActivationTimingRestriction.SORCERY_SPEED
         ).withActivationCondition(
                 new AllOf(List.of(
-                        new SourceCounterThreshold(1, CounterType.LEVEL),
-                        new NotCondition(new SourceCounterThreshold(2, CounterType.LEVEL)))),
+                        new SourceClassLevelAtLeast(2),
+                        new NotCondition(new SourceClassLevelAtLeast(3)))),
                 "This Class must be level 2."));
 
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(1, CounterType.LEVEL),
+                new SourceClassLevelAtLeast(2),
                 new GrantTriggeredAbilityEffect(
                         new TriggeredAbility(Triggers.becomesTargetOfOpponentSpellOrAbility(),
                         UnlessPaysEffect.counterUnlessPays(1)),
                         Subjects.permanentsYouControl(),
                         new PermanentHasCountersPredicate(CounterType.ANY))));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(2, CounterType.LEVEL),
+                new SourceClassLevelAtLeast(3),
                 AddOnePlusOneCountersEffect.twice(CounterType.ANY, AddOnePlusOneCountersEffect.anyPermanent())
                         .alsoOnPlayers().placedByYou()));
     }

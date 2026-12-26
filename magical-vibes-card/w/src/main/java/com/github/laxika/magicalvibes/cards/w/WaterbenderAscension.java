@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MakeCreatureUnblockableEffect;
@@ -23,7 +23,7 @@ public class WaterbenderAscension extends Card {
         addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer(),
                 SequenceEffect.of(
                         PutCountersEffect.onSelf(CounterType.QUEST),
-                        new ConditionalEffect(new SourceCounterThreshold(4, CounterType.QUEST),
+                        new ConditionalEffect(Conditions.countersOnSourceAtLeast(4, CounterType.QUEST),
                                 new DrawCardEffect(1))));
 
         addActivatedAbility(new ActivatedAbility(

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.c.CounselOfTheSoratami;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.o.OneWithTheStars;
 import com.github.laxika.magicalvibes.cards.p.PearlOfWisdom;
 import com.github.laxika.magicalvibes.cards.s.ShoreUp;
 import com.github.laxika.magicalvibes.cards.s.SazacapsBrew;
@@ -22,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({KitsaOtterballElite.class, CounselOfTheSoratami.class, GrizzlyBears.class, Island.class,
-        PearlOfWisdom.class, ShoreUp.class, SazacapsBrew.class})
+        PearlOfWisdom.class, ShoreUp.class, SazacapsBrew.class, OneWithTheStars.class})
 class KitsaOtterballEliteTest extends BaseCardTest {
 
     @Test
@@ -74,6 +75,24 @@ class KitsaOtterballEliteTest extends BaseCardTest {
         harness.castSorcery(player1, 0, 0);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, counsel.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("power must be 3 or greater");
+    }
+
+    @Test
+    @DisplayName("Cannot copy a spell while Kitsa isn't a creature, since a noncreature permanent has no power")
+    void cannotCopyWhileNotACreature() {
+        Permanent kitsa = addReadyKitsa();
+        PermanentGrants.setPowerBoost(gd, kitsa, 2);
+        Permanent aura = harness.addToBattlefieldAndReturn(player1, new OneWithTheStars());
+        aura.setAttachedTo(kitsa.getId());
+        PearlOfWisdom pearl = new PearlOfWisdom();
+        harness.setHand(player1, List.of(pearl));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castSorcery(player1, 0, 0);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, pearl.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("power must be 3 or greater");
     }

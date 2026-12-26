@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -39,7 +39,8 @@ public class HeirloomMirror extends Card {
                         new DrawCardEffect(1),
                         new MillEffect(1, Subjects.you()),
                         PutCountersEffect.onSelf(CounterType.RITUAL),
-                        new ConditionalEffect(new SourceCounterThreshold(3, CounterType.RITUAL), SequenceEffect.of(
+                        new ConditionalEffect(Conditions.countersOnSourceAtLeast(3, CounterType.RITUAL),
+                                SequenceEffect.of(
                                 RemoveCountersEffect.allFromSelf(CounterType.RITUAL),
                                 new TransformSelfEffect()))
                 ),

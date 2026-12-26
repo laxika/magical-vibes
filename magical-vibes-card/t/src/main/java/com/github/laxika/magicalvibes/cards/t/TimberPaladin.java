@@ -3,15 +3,15 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.AllOf;
-import com.github.laxika.magicalvibes.model.condition.EnchantedByAtLeastAuras;
-import com.github.laxika.magicalvibes.model.condition.NotCondition;
+import com.github.laxika.magicalvibes.model.amount.AttachmentsOnSource;
+import com.github.laxika.magicalvibes.model.condition.AmountComparison;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import java.util.List;
 import java.util.Set;
 
 @CardRegistration(set = "WOC", collectorNumber = "20")
@@ -26,16 +26,14 @@ public class TimberPaladin extends Card {
         addStaticEffect(new ConditionalEffect(
                 exactlyAuras(2), new GrantKeywordEffect(Set.of(Keyword.VIGILANCE), Subjects.source())));
         addStaticEffect(new ConditionalEffect(
-                new EnchantedByAtLeastAuras(3),
+                Conditions.aurasOnSourceAtLeast(3),
                 new SetBasePowerToughnessEffect(10, 10, Subjects.source())));
         addStaticEffect(new ConditionalEffect(
-                new EnchantedByAtLeastAuras(3),
+                Conditions.aurasOnSourceAtLeast(3),
                 new GrantKeywordEffect(Set.of(Keyword.VIGILANCE, Keyword.TRAMPLE), Subjects.source())));
     }
 
-    private static AllOf exactlyAuras(int count) {
-        return new AllOf(List.of(
-                new EnchantedByAtLeastAuras(count),
-                new NotCondition(new EnchantedByAtLeastAuras(count + 1))));
+    private static Condition exactlyAuras(int count) {
+        return AmountComparison.exactly(new AttachmentsOnSource(true, false), count);
     }
 }

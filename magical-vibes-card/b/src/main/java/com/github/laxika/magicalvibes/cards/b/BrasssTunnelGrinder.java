@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.cards.t.TecutlanTheSearingRift;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -35,7 +34,8 @@ public class BrasssTunnelGrinder extends Card {
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.descendedThisTurn()),
                 SequenceEffect.of(
                         PutCountersEffect.onSelf(CounterType.BORE),
-                        new ConditionalEffect(new SourceCounterThreshold(3, CounterType.BORE), SequenceEffect.of(
+                        new ConditionalEffect(Conditions.countersOnSourceAtLeast(3, CounterType.BORE),
+                                SequenceEffect.of(
                                 RemoveCountersEffect.allFromSelf(CounterType.BORE),
                                 new TransformSelfEffect()))));
     }

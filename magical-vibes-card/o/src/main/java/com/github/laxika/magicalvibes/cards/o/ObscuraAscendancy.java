@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.SpellManaValueEqualsSourceCounters;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -33,7 +33,7 @@ public class ObscuraAscendancy extends Card {
                                 List.of(CardSubtype.SPIRIT), Set.of(Keyword.FLYING), Set.of())));
 
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(5, CounterType.SOUL),
+                Conditions.countersOnSourceAtLeast(5, CounterType.SOUL),
                 new StaticBoostEffect(3, 3, Subjects.creaturesYouControl(),
                         new PermanentHasSubtypePredicate(CardSubtype.SPIRIT))));
     }

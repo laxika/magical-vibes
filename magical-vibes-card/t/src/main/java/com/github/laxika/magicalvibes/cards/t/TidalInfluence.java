@@ -7,8 +7,8 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.AnyPlayerControlsPermanent;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -37,14 +37,14 @@ public class TidalInfluence extends Card {
 
         addStaticEffect(new ConditionalEffect(
                 new AllOf(List.of(
-                        new SourceCounterThreshold(1, CounterType.TIDE),
-                        new NotCondition(new SourceCounterThreshold(2, CounterType.TIDE)))),
+                        Conditions.countersOnSourceAtLeast(1, CounterType.TIDE),
+                        new NotCondition(Conditions.countersOnSourceAtLeast(2, CounterType.TIDE)))),
                 new StaticBoostEffect(-2, 0, Subjects.allCreatures(),
                         new PermanentColorInPredicate(Set.of(CardColor.BLUE)))));
         addStaticEffect(new ConditionalEffect(
                 new AllOf(List.of(
-                        new SourceCounterThreshold(3, CounterType.TIDE),
-                        new NotCondition(new SourceCounterThreshold(4, CounterType.TIDE)))),
+                        Conditions.countersOnSourceAtLeast(3, CounterType.TIDE),
+                        new NotCondition(Conditions.countersOnSourceAtLeast(4, CounterType.TIDE)))),
                 new StaticBoostEffect(2, 0, Subjects.allCreatures(),
                         new PermanentColorInPredicate(Set.of(CardColor.BLUE)))));
 

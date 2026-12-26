@@ -6,8 +6,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
@@ -22,7 +22,8 @@ public class RunawaySteamKin extends Card {
 
     public RunawaySteamKin() {
         addTrigger(Triggers.youCastSpell().withFilter(new CardColorPredicate(CardColor.RED)),
-                TriggerOptions.DEFAULT.withInterveningIf(new NotCondition(new SourceCounterThreshold(3, CounterType.PLUS_ONE_PLUS_ONE))),
+                TriggerOptions.DEFAULT.withInterveningIf(
+                        new NotCondition(Conditions.countersOnSourceAtLeast(3, CounterType.PLUS_ONE_PLUS_ONE))),
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE));
 
         addActivatedAbility(new ActivatedAbility(

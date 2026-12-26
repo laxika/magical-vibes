@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.v;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.SourceExiledCardsThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.SourceIsTapped;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -26,10 +26,10 @@ public class VeteranSurvivor extends Card {
                         null, false, true, false, null, false, true));
 
         addStaticEffect(new ConditionalEffect(
-                new SourceExiledCardsThreshold(3),
+                Conditions.cardsExiledWithSourceAtLeast(3),
                 BoostEffect.self(3, 3)));
         addStaticEffect(new ConditionalEffect(
-                new SourceExiledCardsThreshold(3),
+                Conditions.cardsExiledWithSourceAtLeast(3),
                 new GrantKeywordEffect(Keyword.HEXPROOF, Subjects.source())));
     }
 }

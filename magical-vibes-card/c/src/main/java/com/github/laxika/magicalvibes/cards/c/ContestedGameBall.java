@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DamageSourceControllerGainsControlOfDamagedPermanentEffect;
@@ -33,7 +33,7 @@ public class ContestedGameBall extends Card {
                         new DrawCardEffect(),
                         PutCountersEffect.onSelf(CounterType.POINT),
                         new ConditionalEffect(
-                                new SourceCounterThreshold(5, CounterType.POINT),
+                                Conditions.countersOnSourceAtLeast(5, CounterType.POINT),
                                 new SequenceEffect(List.of(new SacrificeSelfEffect(), CreateTokenEffect.ofTreasureToken(1))))
                 ),
                 "{2}, {T}: Draw a card and put a point counter on this artifact. Then if it has five or more point counters on it, sacrifice it and create a Treasure token."

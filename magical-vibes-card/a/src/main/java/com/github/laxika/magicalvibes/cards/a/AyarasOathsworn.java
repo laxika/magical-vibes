@@ -4,8 +4,9 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.condition.AllConditions;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
@@ -23,8 +24,8 @@ import java.util.List;
 public class AyarasOathsworn extends Card {
 
     public AyarasOathsworn() {
-        SourceCounterThreshold fourCounters = new SourceCounterThreshold(4, CounterType.PLUS_ONE_PLUS_ONE);
-        SourceCounterThreshold fiveCounters = new SourceCounterThreshold(5, CounterType.PLUS_ONE_PLUS_ONE);
+        Condition fourCounters = Conditions.countersOnSourceAtLeast(4, CounterType.PLUS_ONE_PLUS_ONE);
+        Condition fiveCounters = Conditions.countersOnSourceAtLeast(5, CounterType.PLUS_ONE_PLUS_ONE);
 
         // Whenever this creature deals combat damage to a player, if it has fewer than four +1/+1
         // counters on it, put a +1/+1 counter on it. Then if it has exactly four +1/+1 counters on

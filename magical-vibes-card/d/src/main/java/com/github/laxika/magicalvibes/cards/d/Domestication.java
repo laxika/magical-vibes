@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.EnchantedCreaturePowerAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ControlEnchantedCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -23,7 +23,7 @@ public class Domestication extends Card {
                 // At the beginning of your end step, if enchanted creature's power is 4 or greater,
                 // sacrifice this Aura.
                 .addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                        TriggerOptions.DEFAULT.withInterveningIf(new EnchantedCreaturePowerAtLeast(4)),
+                        TriggerOptions.DEFAULT.withInterveningIf(Conditions.enchantedCreaturePowerAtLeast(4)),
                         new SacrificeSelfEffect());
     }
 }

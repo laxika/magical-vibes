@@ -5,12 +5,12 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 
 import java.util.List;
@@ -29,7 +29,8 @@ public class GemstoneMine extends Card {
                 List.of(
                         new RemoveCounterFromSourceCost(1, CounterType.MINING),
                         new AwardAnyColorManaEffect(),
-                        new ConditionalEffect(new NotCondition(new SourceCounterThreshold(1, CounterType.MINING)),
+                        new ConditionalEffect(
+                                new NotCondition(Conditions.countersOnSourceAtLeast(1, CounterType.MINING)),
                                 new SacrificeSelfEffect())
                 ),
                 "{T}, Remove a mining counter from this land: Add one mana of any color."

@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -36,7 +36,7 @@ public class PyromancerAscension extends Card {
         addTrigger(Triggers.youCastSpell().withFilter(matchingSpell),
                 new MayEffect(PutCountersEffect.onSelf(CounterType.QUEST), "Put a quest counter on Pyromancer Ascension?"));
         addTrigger(Triggers.youCastSpell().withFilter(instantOrSorcery),
-                TriggerOptions.DEFAULT.withEventCondition(new SourceCounterThreshold(2, CounterType.QUEST)),
+                TriggerOptions.DEFAULT.withEventCondition(Conditions.countersOnSourceAtLeast(2, CounterType.QUEST)),
                 new MayEffect(new CopyTriggeringSpellEffect(), "Copy that spell?"));
     }
 }

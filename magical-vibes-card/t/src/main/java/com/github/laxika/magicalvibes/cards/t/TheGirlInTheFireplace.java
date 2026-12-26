@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -36,7 +36,8 @@ public class TheGirlInTheFireplace extends Card {
                 List.of(
                         StaticAbility.of(new EnterWithCountersEffect(CounterType.TIME, new Fixed(3))),
                         new TriggeredAbility(Triggers.upkeep(ActivePlayer.YOU),
-                                TriggerOptions.DEFAULT.withInterveningIf(new SourceCounterThreshold(1, CounterType.TIME)),
+                                TriggerOptions.DEFAULT.withInterveningIf(
+                                        Conditions.countersOnSourceAtLeast(1, CounterType.TIME)),
                                 RemoveCountersEffect.fromSelf(CounterType.TIME, 1)),
                         StaticAbility.of(PreventDamageEffect.to(Subjects.source())))));
 

@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
@@ -33,7 +33,7 @@ public class ArixmethesSlumberingIsle extends Card {
         addStaticEffect(new EntersTappedEffect());
         addStaticEffect(new EnterWithCountersEffect(CounterType.SLUMBER, new Fixed(5)));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(1, CounterType.SLUMBER),
+                Conditions.countersOnSourceAtLeast(1, CounterType.SLUMBER),
                 new SetCardTypesEffect(Set.of(CardType.LAND), Subjects.source())));
         addTrigger(Triggers.youCastSpell().anySpell(),
                 new MayEffect(RemoveCountersEffect.fromSelf(CounterType.SLUMBER, 1), "Remove a slumber counter from Arixmethes?"));

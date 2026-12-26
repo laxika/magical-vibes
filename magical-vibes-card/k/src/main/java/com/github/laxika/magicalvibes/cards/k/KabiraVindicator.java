@@ -6,8 +6,8 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
@@ -31,18 +31,18 @@ public class KabiraVindicator extends Card {
         ));
 
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(2, CounterType.LEVEL),
+                Conditions.countersOnSourceAtLeast(2, CounterType.LEVEL),
                 new SetBasePowerToughnessEffect(3, 6, Subjects.source())));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(5, CounterType.LEVEL),
+                Conditions.countersOnSourceAtLeast(5, CounterType.LEVEL),
                 new SetBasePowerToughnessEffect(4, 8, Subjects.source())));
         addStaticEffect(new ConditionalEffect(
                 new AllOf(List.of(
-                        new SourceCounterThreshold(2, CounterType.LEVEL),
-                        new NotCondition(new SourceCounterThreshold(5, CounterType.LEVEL)))),
+                        Conditions.countersOnSourceAtLeast(2, CounterType.LEVEL),
+                        new NotCondition(Conditions.countersOnSourceAtLeast(5, CounterType.LEVEL)))),
                 new StaticBoostEffect(1, 1, Subjects.otherCreaturesYouControl())));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(5, CounterType.LEVEL),
+                Conditions.countersOnSourceAtLeast(5, CounterType.LEVEL),
                 new StaticBoostEffect(2, 2, Subjects.otherCreaturesYouControl())));
     }
 }

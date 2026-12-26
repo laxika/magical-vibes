@@ -3,6 +3,9 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.amount.SourceIntensity;
+import com.github.laxika.magicalvibes.model.condition.AmountComparison;
+import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.IntensifyNamedCardsEffect;
@@ -11,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.SetNameEffect;
 import com.github.laxika.magicalvibes.model.condition.SourceMatchesPermanentPredicate;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentNamedPredicate;
-import com.github.laxika.magicalvibes.model.condition.SourceIntensityThreshold;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -28,7 +30,7 @@ import java.util.Set;
 public class AwestruckCygnet extends Card {
 
     private static final String CARD_NAME = "Awestruck Cygnet";
-    private static final SourceIntensityThreshold TRANSFORM_THRESHOLD = new SourceIntensityThreshold(3);
+    private static final Condition TRANSFORM_THRESHOLD = AmountComparison.atLeast(new SourceIntensity(), 3);
 
     public AwestruckCygnet() {
         addTrigger(Triggers.enters(

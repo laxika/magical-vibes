@@ -7,8 +7,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -35,24 +35,24 @@ public class KarganDragonlord extends Card {
                 "{R}",
                 List.of(BoostEffect.self(1, 0)),
                 "{R}: This creature gets +1/+0 until end of turn."
-        ).withActivationCondition(new SourceCounterThreshold(8, CounterType.LEVEL),
+        ).withActivationCondition(Conditions.countersOnSourceAtLeast(8, CounterType.LEVEL),
                 "This creature has level 8 or more"));
 
         addStaticEffect(new RemoveKeywordEffect(Keyword.FLYING, Subjects.source()));
         addStaticEffect(new RemoveKeywordEffect(Keyword.TRAMPLE, Subjects.source()));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(4, CounterType.LEVEL),
+                Conditions.countersOnSourceAtLeast(4, CounterType.LEVEL),
                 new GrantKeywordEffect(Keyword.FLYING, Subjects.source())));
         addStaticEffect(new ConditionalEffect(
                 new AllOf(List.of(
-                        new SourceCounterThreshold(4, CounterType.LEVEL),
-                        new NotCondition(new SourceCounterThreshold(8, CounterType.LEVEL)))),
+                        Conditions.countersOnSourceAtLeast(4, CounterType.LEVEL),
+                        new NotCondition(Conditions.countersOnSourceAtLeast(8, CounterType.LEVEL)))),
                 new SetBasePowerToughnessEffect(4, 4, Subjects.source())));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(8, CounterType.LEVEL),
+                Conditions.countersOnSourceAtLeast(8, CounterType.LEVEL),
                 new SetBasePowerToughnessEffect(8, 8, Subjects.source())));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(8, CounterType.LEVEL),
+                Conditions.countersOnSourceAtLeast(8, CounterType.LEVEL),
                 new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.source())));
     }
 }

@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -22,7 +22,7 @@ public class QuestForRenewal extends Card {
                 new MayEffect(PutCountersEffect.onSelf(CounterType.QUEST),
                         "Put a quest counter on Quest for Renewal?"));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(4, CounterType.QUEST),
+                Conditions.countersOnSourceAtLeast(4, CounterType.QUEST),
                 new UntapAllPermanentsYouControlDuringEachOtherPlayersStepEffect(
                         TurnStep.UNTAP,
                         new PermanentIsCreaturePredicate())));

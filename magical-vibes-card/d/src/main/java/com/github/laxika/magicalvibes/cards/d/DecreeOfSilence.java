@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -19,7 +19,7 @@ public class DecreeOfSilence extends Card {
                 new CounterSpellEffect(),
                 PutCountersEffect.onSelf(CounterType.DEPLETION),
                 new ConditionalEffect(
-                        new SourceCounterThreshold(3, CounterType.DEPLETION),
+                        Conditions.countersOnSourceAtLeast(3, CounterType.DEPLETION),
                         new SacrificeSelfEffect()));
         addTrigger(Triggers.youCycleThisCard(), new MayEffect(new CounterSpellEffect(), "Counter target spell?"));
         addCycling("{4}{U}{U}");

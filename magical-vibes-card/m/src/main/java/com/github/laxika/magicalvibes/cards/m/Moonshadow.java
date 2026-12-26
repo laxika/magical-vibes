@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
@@ -25,7 +25,7 @@ public class Moonshadow extends Card {
                                 Triggers.PERMANENT_CARD,
                                 ObjectRelation.ANOTHER_YOU_OWN)),
                 TriggerOptions.ONE_OR_MORE
-                        .withInterveningIf(new SourceCounterThreshold(1, CounterType.MINUS_ONE_MINUS_ONE)),
+                        .withInterveningIf(Conditions.countersOnSourceAtLeast(1, CounterType.MINUS_ONE_MINUS_ONE)),
                 RemoveCountersEffect.fromSelf(CounterType.MINUS_ONE_MINUS_ONE, 1));
     }
 }

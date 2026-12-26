@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -26,7 +26,7 @@ public class WardenOfTheInnerSky extends Card {
 
     public WardenOfTheInnerSky() {
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(3, CounterType.ANY),
+                Conditions.countersOnSourceAtLeast(3, CounterType.ANY),
                 new GrantKeywordEffect(Set.of(Keyword.FLYING, Keyword.VIGILANCE), Subjects.source())));
 
         addActivatedAbility(new ActivatedAbility(

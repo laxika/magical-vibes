@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
 import com.github.laxika.magicalvibes.model.amount.ManaSpentToCast;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -34,7 +34,7 @@ public class SmolderingEgg extends Card {
         addTrigger(Triggers.youCastSpell().withFilter(instantOrSorcery),
                 PutCountersEffect.onSelf(CounterType.EMBER, new ManaSpentToCast()),
                 new ConditionalEffect(
-                        new SourceCounterThreshold(7, CounterType.EMBER),
+                        Conditions.countersOnSourceAtLeast(7, CounterType.EMBER),
                         SequenceEffect.of(
                                 RemoveCountersEffect.fromSelf(CounterType.EMBER, new CountersOnSource(CounterType.EMBER)),
                                 new TransformSelfEffect())));

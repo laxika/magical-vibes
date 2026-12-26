@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.k;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.cards.a.AutumnTailKitsuneSage;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.EnchantedByAtLeastAuras;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.TransformToBackFaceEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
@@ -16,7 +16,7 @@ public class KitsuneMystic extends Card {
         setFlippedHalf(new AutumnTailKitsuneSage());
 
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
-                TriggerOptions.DEFAULT.withInterveningIf(new EnchantedByAtLeastAuras(2)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.aurasOnSourceAtLeast(2)),
                 new TransformToBackFaceEffect(true));
     }
 

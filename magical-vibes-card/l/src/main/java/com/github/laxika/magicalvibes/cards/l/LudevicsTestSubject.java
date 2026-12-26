@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -26,7 +26,8 @@ public class LudevicsTestSubject extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false, "{1}{U}",
                 List.of(PutCountersEffect.onSelf(CounterType.HATCHLING),
-                        new ConditionalEffect(new SourceCounterThreshold(5, CounterType.HATCHLING), SequenceEffect.of(
+                        new ConditionalEffect(Conditions.countersOnSourceAtLeast(5, CounterType.HATCHLING),
+                                SequenceEffect.of(
                                 RemoveCountersEffect.allFromSelf(CounterType.HATCHLING),
                                 new TransformSelfEffect()))),
                 "{1}{U}: Put a hatchling counter on Ludevic's Test Subject. Then if there are five or more hatchling counters on it, remove all of them and transform it."

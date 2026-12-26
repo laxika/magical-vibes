@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -44,7 +44,7 @@ public class LavabrinkFloodgates extends Card {
         addTrigger(Triggers.upkeep(ActivePlayer.ANY), SequenceEffect.of(
                 putOrRemove,
                 new ConditionalEffect(
-                        new SourceCounterThreshold(3, CounterType.DOOM),
+                        Conditions.countersOnSourceAtLeast(3, CounterType.DOOM),
                         SequenceEffect.of(new SacrificeSelfEffect(),
                                 new ConditionalEffect(HappenedThisWay.sacrificed(), new QueueReflexiveAbilityEffect(DealDamageEffect.toEachCreature(6)))))));
     }

@@ -10,8 +10,8 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.OpponentsWhoLostLifeThisTurn;
 import com.github.laxika.magicalvibes.model.condition.AllConditions;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.ControllerTurn;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateEmblemEffect;
@@ -37,7 +37,7 @@ public class KaitoBaneOfNightmares extends Card {
         addStaticEffect(new ConditionalEffect(
                 new AllConditions(List.of(
                         new ControllerTurn(),
-                        new SourceCounterThreshold(1, CounterType.LOYALTY)
+                        Conditions.countersOnSourceAtLeast(1, CounterType.LOYALTY)
                 )),
                 new AnimatePermanentsEffect(new Fixed(3), new Fixed(4), List.of(CardSubtype.NINJA),
                         Set.of(Keyword.HEXPROOF), null, Set.of(CardType.CREATURE), Subjects.source(),

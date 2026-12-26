@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -29,7 +29,7 @@ public class LastLightOfDurinsDay extends Card {
 
     public LastLightOfDurinsDay() {
         CardEffect summonDragon = new ConditionalEffect(
-                new SourceCounterThreshold(6, CounterType.QUEST),
+                Conditions.countersOnSourceAtLeast(6, CounterType.QUEST),
                 SequenceEffect.of(new SacrificeSelfEffect(),
                         new ConditionalEffect(HappenedThisWay.sacrificed(),
                                 SearchLibraryAndOrGraveyardForCardToBattlefieldEffect.inZones(

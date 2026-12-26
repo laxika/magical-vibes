@@ -6,7 +6,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -25,8 +26,8 @@ import java.util.Set;
 @CardRegistration(set = "AFR", collectorNumber = "17")
 public class GrandMasterOfFlowers extends Card {
 
-    private static final SourceCounterThreshold SEVEN_LOYALTY =
-            new SourceCounterThreshold(7, CounterType.LOYALTY);
+    private static final Condition SEVEN_LOYALTY =
+            Conditions.countersOnSourceAtLeast(7, CounterType.LOYALTY);
 
     private static final PermanentPredicateTargetFilter CREATURE_WITHOUT_COMBAT_KEYWORDS =
             new PermanentPredicateTargetFilter(

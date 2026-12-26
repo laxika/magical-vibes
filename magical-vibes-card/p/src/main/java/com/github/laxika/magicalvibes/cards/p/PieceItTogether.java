@@ -2,25 +2,21 @@ package com.github.laxika.magicalvibes.cards.p;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.AllOf;
+import com.github.laxika.magicalvibes.model.amount.SourceIntensity;
+import com.github.laxika.magicalvibes.model.condition.AmountComparison;
 import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceIntensityThreshold;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ControllerExtraTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.InitializeSourceIntensityEffect;
 import com.github.laxika.magicalvibes.model.effect.IntensifyNamedCardsEffect;
 
-import java.util.List;
-
 @CardRegistration(set = "YBRO", collectorNumber = "5")
 public class PieceItTogether extends Card {
 
     private static final String CARD_NAME = "Piece It Together";
-    private static final Condition INTENSITY_FOUR = new AllOf(List.of(
-            new SourceIntensityThreshold(4),
-            new NotCondition(new SourceIntensityThreshold(5))));
+    private static final Condition INTENSITY_FOUR = AmountComparison.exactly(new SourceIntensity(), 4);
 
     public PieceItTogether() {
         // Starting intensity 1.

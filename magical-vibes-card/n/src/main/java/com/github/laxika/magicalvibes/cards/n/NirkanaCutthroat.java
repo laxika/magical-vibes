@@ -7,8 +7,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -32,18 +32,18 @@ public class NirkanaCutthroat extends Card {
 
         addStaticEffect(new RemoveKeywordEffect(Keyword.FIRST_STRIKE, Subjects.source()));
         addStaticEffect(new ConditionalEffect(
-                new NotCondition(new SourceCounterThreshold(1, CounterType.LEVEL)),
+                new NotCondition(Conditions.countersOnSourceAtLeast(1, CounterType.LEVEL)),
                 new RemoveKeywordEffect(Keyword.DEATHTOUCH, Subjects.source())));
         addStaticEffect(new ConditionalEffect(
                 new AllOf(List.of(
-                        new SourceCounterThreshold(1, CounterType.LEVEL),
-                        new NotCondition(new SourceCounterThreshold(3, CounterType.LEVEL)))),
+                        Conditions.countersOnSourceAtLeast(1, CounterType.LEVEL),
+                        new NotCondition(Conditions.countersOnSourceAtLeast(3, CounterType.LEVEL)))),
                 new SetBasePowerToughnessEffect(4, 3, Subjects.source())));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(3, CounterType.LEVEL),
+                Conditions.countersOnSourceAtLeast(3, CounterType.LEVEL),
                 new SetBasePowerToughnessEffect(5, 4, Subjects.source())));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(3, CounterType.LEVEL),
+                Conditions.countersOnSourceAtLeast(3, CounterType.LEVEL),
                 new GrantKeywordEffect(Keyword.FIRST_STRIKE, Subjects.source())));
     }
 }

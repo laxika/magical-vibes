@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.EquipActivatedAbility;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AttachedBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EquipEffect;
@@ -35,7 +35,7 @@ public class GavelOfTheRighteous extends Card {
         CountersOnSource counters = new CountersOnSource(CounterType.ANY);
         addStaticEffect(new AttachedBoostEffect(counters, counters, Subjects.attachedCreature()));
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(4, CounterType.ANY),
+                Conditions.countersOnSourceAtLeast(4, CounterType.ANY),
                 new GrantKeywordEffect(Keyword.DOUBLE_STRIKE, Subjects.attachedCreature())));
 
         addActivatedAbility(new EquipActivatedAbility("{3}"));

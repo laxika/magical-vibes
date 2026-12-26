@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -23,7 +23,7 @@ public class LatticeBladeMantis extends Card {
 
         addTrigger(Triggers.attacks(), new MayEffect(
                 new ConditionalEffect(
-                        new SourceCounterThreshold(1, CounterType.OIL),
+                        Conditions.countersOnSourceAtLeast(1, CounterType.OIL),
                         SequenceEffect.of(
                                 RemoveCountersEffect.fromSelf(CounterType.OIL, 1),
                                 new UntapPermanentsEffect(Subjects.source()),
