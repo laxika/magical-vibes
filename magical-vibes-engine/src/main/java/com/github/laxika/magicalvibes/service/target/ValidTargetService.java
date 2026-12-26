@@ -1555,8 +1555,8 @@ public class ValidTargetService {
                 || targetFilter instanceof PermanentPredicateTargetFilter;
     }
 
-    /** Whether {@code source}, a triggered ability with at most one target filter, could target the permanent. */
-    public boolean isValidTriggeredAbilityPermanentTarget(GameData gameData, TargetSource source, Permanent target) {
+    /** Whether {@code source}, an ability with at most one target filter, could target the permanent. */
+    public boolean isValidAbilityPermanentTarget(GameData gameData, TargetSource source, Permanent target) {
         TargetFilter filter = source.filters().isEmpty() ? null : source.filters().getFirst();
         return isValidAbilityPermanentTarget(gameData, source,
                 new ActivatedAbility(false, null, source.effects(), "", filter), target, null, null);

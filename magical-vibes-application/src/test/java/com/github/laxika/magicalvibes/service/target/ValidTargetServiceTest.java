@@ -101,7 +101,7 @@ class ValidTargetServiceTest {
         Permanent target = new Permanent(new Card());
         when(gameQueryService.hasKeyword(gameData, target, Keyword.SHROUD)).thenReturn(true);
 
-        assertThat(validTargetService.isValidTriggeredAbilityPermanentTarget(gameData,
+        assertThat(validTargetService.isValidAbilityPermanentTarget(gameData,
                 targetabilityService.triggeredAbility(gameData, source, (UUID) null, player1Id,
                         List.of(DealDamageEffect.toTargetCreature(1)), null), target)).isFalse();
     }
@@ -114,7 +114,7 @@ class ValidTargetServiceTest {
         when(gameQueryService.hasKeyword(gameData, target, Keyword.HEXPROOF)).thenReturn(true);
         when(gameQueryService.findPermanentController(gameData, target.getId())).thenReturn(player2Id);
 
-        assertThat(validTargetService.isValidTriggeredAbilityPermanentTarget(gameData,
+        assertThat(validTargetService.isValidAbilityPermanentTarget(gameData,
                 targetabilityService.triggeredAbility(gameData, source, (UUID) null, player1Id,
                         List.of(DealDamageEffect.toTargetCreature(1)), null), target)).isFalse();
     }

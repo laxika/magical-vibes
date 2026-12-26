@@ -13274,14 +13274,10 @@ public class GameQueryService {
     }
 
     /**
-     * Whether another permanent's static "[these creatures] block each combat if able" (Grand Melee's "all creatures"),
-     * or a floating one (Predatory Rampage), names {@code blocker}: the rule isn't the blocker's, so its losing its own
+     * How many static "[these creatures] block each combat if able" of other permanents (Grand Melee's "all creatures"),
+     * and floating ones (Predatory Rampage), name {@code blocker}: the rule isn't the blocker's, so its losing its own
      * abilities doesn't free it.
      */
-    public boolean isNamedByMustBlockSet(GameData gameData, Permanent blocker) {
-        return mustBlockSetsNaming(gameData, blocker) > 0;
-    }
-
     private int mustBlockSetsNaming(GameData gameData, Permanent blocker) {
         UUID blockerControllerId = findPermanentController(gameData, blocker.getId());
         if (blockerControllerId == null) {

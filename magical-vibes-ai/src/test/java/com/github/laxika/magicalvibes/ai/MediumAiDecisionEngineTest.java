@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.cards.o.ObeliskOfEsper;
 import com.github.laxika.magicalvibes.cards.f.FenHauler;
 import com.github.laxika.magicalvibes.cards.c.CloseEncounter;
 import com.github.laxika.magicalvibes.cards.w.WaxmaneBaku;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.condition.ControlledCommanderAsCast;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
@@ -1563,6 +1564,28 @@ class MediumAiDecisionEngineTest {
 
         assertThat(blocker.isBlocking()).isTrue();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.BlockerDeclaration.class)).isNull();
+    }
+
+    @Test
+    @DisplayName("Medium AI declares a blocker that was given \"blocks each combat if able\"")
+    void honorsGrantedMustBlockAbility() {
+        Permanent attacker = harness.addToBattlefieldAndReturn(human, new GrizzlyBears());
+        attacker.setSummoningSick(false);
+        attacker.setAttacking(true);
+        Permanent blocker = harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears());
+        blocker.setSummoningSick(false);
+        gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, null,
+                new GrantEffectEffect(new MustBlockEachCombatEffect(), Subjects.target()), blocker.getId(),
+                Duration.UNTIL_END_OF_TURN));
+
+        harness.forceActivePlayer(human);
+        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
+        harness.clearPriorityPassed();
+        harness.beginBlockerDeclarationInput();
+
+        ai.handleEvent(AiDecisionKind.BLOCKER_DECLARATION);
+
+        assertThat(blocker.isBlocking()).isTrue();
     }
 
     @Test

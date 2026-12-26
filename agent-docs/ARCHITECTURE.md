@@ -99,7 +99,7 @@ application → engine, websocket, ai (config @Imports)
   it pays for (`ManaPaidFor`) and strategies build contexts with `AiGameActions.manaSpendContext`. Which
   permanents the AI may target is the engine's `ValidTargetService` (`AiTargetSelector` picks targets through it;
   every targeted estimate and Hard's blocker removal ask `SpellEvaluator.legalTargets`, which takes the effect whose
-  target it is) — never hand-rolled keyword checks; a warded target's cost is `TriggerIndex.wardCosts`. A "choose one"
+  target it is and judges an activated ability's as that ability of its permanent) — never hand-rolled keyword checks; a warded target's cost is `TriggerIndex.wardCosts`. A "choose one"
   ability whose mode is chosen as it is activated is one `AbilityPlay` per mode. An estimate runs in one
   `GameQueryService.withQueryScope`.
 - **`magical-vibes-webservice`**: `GameMessageHandler` adapts wire messages to `GameService`

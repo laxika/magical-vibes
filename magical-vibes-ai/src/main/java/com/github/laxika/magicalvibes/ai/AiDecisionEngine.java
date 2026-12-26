@@ -45,7 +45,6 @@ import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockUnlessPaysEf
 import com.github.laxika.magicalvibes.model.effect.CastTimeCreatureTypeChoiceEffect;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.MustBlockEachCombatEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.model.effect.SpreeAdditionalManaCost;
@@ -2810,7 +2809,7 @@ public abstract class AiDecisionEngine {
                         blockerIndices, defenderBattlefield, attackerBattlefield);
             }
 
-            if (hasMustBlockIfAbleRequirement(gameData, blocker)
+            if (gameQueryService.mustBlockRequirementCount(gameData, blocker) > 0
                     && !hasAssignmentForBlocker(repaired, blockerIdx)) {
                 List<Integer> legalAttackers = attackerIndices.stream()
                         .filter(attackerIdx -> isIndexInRange(attackerIdx, attackerBattlefield))
@@ -2960,18 +2959,6 @@ public abstract class AiDecisionEngine {
                 .filter(attackerIdx -> canBlockPair(
                         gameData, blocker, attackerBattlefield.get(attackerIdx), defenderBattlefield))
                 .toList();
-    }
-
-    private boolean hasMustBlockIfAbleRequirement(GameData gameData, Permanent blocker) {
-        if (gameData.hasFloatingEffectOnPermanent(blocker.getId(), MustBlockEachCombatEffect.class)) {
-            return true;
-        }
-        if (blocker.getCard().getStaticEffects().stream()
-                .anyMatch(MustBlockEachCombatEffect.class::isInstance)
-                || gameQueryService.hasAuraWithEffect(gameData, blocker, MustBlockEachCombatEffect.class)) {
-            return true;
-        }
-        return gameQueryService.isNamedByMustBlockSet(gameData, blocker);
     }
 
     private void addRequiredBlock(

@@ -40,4 +40,10 @@ public record TargetSource(Kind kind, Card card, Permanent permanent, UUID contr
     public TargetSource withEffects(List<CardEffect> effects) {
         return new TargetSource(kind, card, permanent, controllerId, colors, effects, filters);
     }
+
+    /** This source with {@code filter} as the only restriction on its target, {@code null} for none. */
+    public TargetSource withFilter(TargetFilter filter) {
+        return new TargetSource(kind, card, permanent, controllerId, colors, effects,
+                filter == null ? List.of() : List.of(filter));
+    }
 }

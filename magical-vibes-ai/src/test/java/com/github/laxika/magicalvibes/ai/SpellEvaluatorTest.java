@@ -1,51 +1,40 @@
 package com.github.laxika.magicalvibes.ai;
 
-import com.github.laxika.magicalvibes.cards.m.MindRot;
-import com.github.laxika.magicalvibes.cards.i.IvoryMask;
-import com.github.laxika.magicalvibes.cards.i.Island;
-import com.github.laxika.magicalvibes.cards.a.AlexiosDeimosOfKosmos;
-import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
-import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
-import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
-import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.cards.c.CrystallineArmor;
-import com.github.laxika.magicalvibes.cards.h.HuntersFeast;
-import com.github.laxika.magicalvibes.model.amount.ChosenCreatureOrWarpedCardPower;
-import com.github.laxika.magicalvibes.cards.h.HillGiant;
-import com.github.laxika.magicalvibes.cards.c.CloseEncounter;
-import com.github.laxika.magicalvibes.cards.c.CripplingFear;
-import com.github.laxika.magicalvibes.cards.d.DefensiveManeuvers;
-import com.github.laxika.magicalvibes.cards.i.InciteRebellion;
-import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.cards.a.ActOfTreason;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
+import com.github.laxika.magicalvibes.cards.a.AlexiosDeimosOfKosmos;
 import com.github.laxika.magicalvibes.cards.a.AltarsReap;
 import com.github.laxika.magicalvibes.cards.b.BenalishMarshal;
-import com.github.laxika.magicalvibes.cards.b.BloodthroneVampire;
+import com.github.laxika.magicalvibes.cards.b.Blastoderm;
+import com.github.laxika.magicalvibes.cards.b.Blaze;
 import com.github.laxika.magicalvibes.cards.b.BlindingBeam;
+import com.github.laxika.magicalvibes.cards.b.BloodthroneVampire;
+import com.github.laxika.magicalvibes.cards.c.CloseEncounter;
 import com.github.laxika.magicalvibes.cards.c.CrawWurm;
+import com.github.laxika.magicalvibes.cards.c.CripplingFear;
+import com.github.laxika.magicalvibes.cards.c.CrystallineArmor;
 import com.github.laxika.magicalvibes.cards.d.DarksteelAxe;
+import com.github.laxika.magicalvibes.cards.d.DefensiveManeuvers;
 import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.d.DoomBlade;
-import com.github.laxika.magicalvibes.cards.s.Swamp;
-import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
-import com.github.laxika.magicalvibes.model.trigger.Triggers;
-import com.github.laxika.magicalvibes.cards.r.RoyalAssassin;
-import com.github.laxika.magicalvibes.cards.t.TrollAscetic;
-import com.github.laxika.magicalvibes.cards.g.GlaringSpotlight;
-import com.github.laxika.magicalvibes.model.effect.CantBeChosenEffect;
 import com.github.laxika.magicalvibes.cards.e.EntrancingMelody;
 import com.github.laxika.magicalvibes.cards.f.FalkenrathNoble;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
+import com.github.laxika.magicalvibes.cards.g.GlaringSpotlight;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HealingGrace;
 import com.github.laxika.magicalvibes.cards.h.HexMagic;
 import com.github.laxika.magicalvibes.cards.h.Hibernation;
+import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.cards.h.HuntersFeast;
+import com.github.laxika.magicalvibes.cards.i.InciteRebellion;
 import com.github.laxika.magicalvibes.cards.i.InspiringCleric;
-import com.github.laxika.magicalvibes.cards.s.Solitude;
+import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.i.IvoryMask;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.MidnightHaunting;
+import com.github.laxika.magicalvibes.cards.m.MindRot;
 import com.github.laxika.magicalvibes.cards.m.MoggFanatic;
 import com.github.laxika.magicalvibes.cards.n.Nekrataal;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
@@ -54,13 +43,28 @@ import com.github.laxika.magicalvibes.cards.p.PrismaticEnding;
 import com.github.laxika.magicalvibes.cards.p.Pyroclasm;
 import com.github.laxika.magicalvibes.cards.r.RelentlessAssault;
 import com.github.laxika.magicalvibes.cards.r.RodOfRuin;
+import com.github.laxika.magicalvibes.cards.r.RoyalAssassin;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.cards.s.ShivanDragon;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.Solitude;
 import com.github.laxika.magicalvibes.cards.s.Stun;
+import com.github.laxika.magicalvibes.cards.s.Swamp;
+import com.github.laxika.magicalvibes.cards.t.TrollAscetic;
 import com.github.laxika.magicalvibes.cards.w.WallOfFire;
+import com.github.laxika.magicalvibes.cards.w.WhiteKnight;
 import com.github.laxika.magicalvibes.cards.w.WildGrowth;
 import com.github.laxika.magicalvibes.cards.w.WrathOfGod;
+import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
+import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
+import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
+import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
+import com.github.laxika.magicalvibes.model.amount.ChosenCreatureOrWarpedCardPower;
+import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
+import com.github.laxika.magicalvibes.model.trigger.Triggers;
+import com.github.laxika.magicalvibes.model.effect.CantBeChosenEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
@@ -70,7 +74,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.cards.b.Blaze;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.amount.XValue;
@@ -565,9 +568,47 @@ class SpellEvaluatorTest {
     @Test
     @DisplayName("+1/+1 counter on target creature scores count * 3.5")
     void counterOnTargetCreatureScoring() {
+        harness.addToBattlefield(player1, new GrizzlyBears());
         double value = spellEvaluator.evaluateAbilityEffects(
                 gd, List.of(new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 2)), player1.getId());
         assertThat(value).isEqualTo(7.0); // 2 * 3.5
+    }
+
+    @Test
+    @DisplayName("+1/+1 counter on target creature is worth nothing without an own creature it can target")
+    void counterOnTargetCreatureNeedsATarget() {
+        List<CardEffect> counter = List.of(new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 2));
+        assertThat(spellEvaluator.evaluateAbilityEffects(gd, counter, player1.getId())).isZero();
+
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.addToBattlefield(player1, new Blastoderm()); // shroud
+        assertThat(spellEvaluator.evaluateAbilityEffects(gd, counter, player1.getId())).isZero();
+    }
+
+    @Test
+    @DisplayName("A pump spell is worth nothing while the AI's only creature has shroud")
+    void pumpNeedsACreatureItCanTarget() {
+        harness.addToBattlefield(player1, new Blastoderm());
+        assertThat(spellEvaluator.estimateSpellValue(gd, new GiantGrowth(), player1.getId())).isZero();
+
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        assertThat(spellEvaluator.estimateSpellValue(gd, new GiantGrowth(), player1.getId())).isPositive();
+    }
+
+    @Test
+    @DisplayName("An activated ability is worth only what it can do to creatures its permanent's ability can target")
+    void activatedAbilityJudgesTargetsAsItsPermanents() {
+        Permanent assassin = harness.addToBattlefieldAndReturn(player1, new RoyalAssassin());
+        ActivatedAbility ability = assassin.getCard().getActivatedAbilities(Zone.BATTLEFIELD).getFirst();
+        Permanent untapped = harness.addToBattlefieldAndReturn(player2, new SerraAngel());
+        assertThat(spellEvaluator.evaluateActivatedAbility(gd, ability, assassin, player1.getId())).isZero();
+
+        Permanent knight = harness.addToBattlefieldAndReturn(player2, new WhiteKnight()); // protection from black
+        knight.tap();
+        assertThat(spellEvaluator.evaluateActivatedAbility(gd, ability, assassin, player1.getId())).isZero();
+
+        untapped.tap();
+        assertThat(spellEvaluator.evaluateActivatedAbility(gd, ability, assassin, player1.getId())).isPositive();
     }
 
     @Test

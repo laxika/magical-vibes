@@ -151,6 +151,7 @@ public class SpellEvaluator {
     private final BoardEvaluator boardEvaluator;
     private final ManaSpendRules manaSpendRules;
     private final TargetabilityService targetabilityService;
+    private final SizeGatedRemovalPump sizeGatedRemovalPump;
     private final ValidTargetService validTargetService;
     private final TriggerIndex triggerIndex;
 
@@ -173,12 +174,31 @@ public class SpellEvaluator {
         this.predicateEvaluationService = new PredicateEvaluationService(gameQueryService);
         this.amountEvaluationService = new AmountEvaluationService(predicateEvaluationService, gameQueryService);
         this.gameQueryService = gameQueryService;
+        this.sizeGatedRemovalPump = new SizeGatedRemovalPump(gameQueryService, amountEvaluationService);
         this.boardEvaluator = boardEvaluator;
         this.manaSpendRules = manaSpendRules;
         this.targetabilityService = new TargetabilityService(gameQueryService);
         this.validTargetService = validTargetService;
         this.triggerIndex = new TriggerIndex(gameQueryService, new GrantedTriggeredAbilitySupport(gameQueryService),
                 predicateEvaluationService);
+    }
+
+    /**
+     * What an effect being valued belongs to: {@code card} as it is cast, or the activated {@code ability} of
+     * {@code permanent}, the other two {@code null}.
+     */
+    private record EffectOrigin(Card card, Permanent permanent, ActivatedAbility ability) {
+
+        /** An ability whose source the estimate doesn't know. */
+        private static final EffectOrigin UNKNOWN = new EffectOrigin(null, null, null);
+
+        private static EffectOrigin of(Card card) {
+            return new EffectOrigin(card, null, null);
+        }
+
+        private int maxTargets() {
+            return card == null ? 1 : Math.max(1, card.getMaxTargets());
+        }
     }
 
     /**
@@ -203,7 +223,8 @@ public class SpellEvaluator {
         if (sacrificeCostConsumesOnlyBeneficiary(gameData, ability, permanent, aiPlayerId)) {
             return 0;
         }
-        double value = evaluateAbilityEffects(gameData, ability.getEffects(), aiPlayerId)
+        double value = evaluateAbilityEffects(gameData, new EffectOrigin(null, permanent, ability), ability.getEffects(),
+                aiPlayerId)
                 - evaluateAbilityCosts(gameData, ability, permanent, aiPlayerId);
 
         List<Card> estimatedExiledCards = estimatedGraveyardCardsExiledForCost(
@@ -456,11 +477,16 @@ public class SpellEvaluator {
     }
 
     /**
-     * Evaluates the value of activating an ability by scoring its non-cost effects.
+     * Evaluates the value of an ability whose source isn't known by scoring its non-cost effects.
      * Uses the same evaluation logic as spell effects, plus ability-specific effects
      * like BoostEffect.self and RegenerateEffect.
      */
     public double evaluateAbilityEffects(GameData gameData, List<CardEffect> effects, UUID aiPlayerId) {
+        return evaluateAbilityEffects(gameData, EffectOrigin.UNKNOWN, effects, aiPlayerId);
+    }
+
+    private double evaluateAbilityEffects(GameData gameData, EffectOrigin origin, List<CardEffect> effects,
+                                          UUID aiPlayerId) {
         UUID opponentId = getOpponentId(gameData, aiPlayerId);
         List<Permanent> oppBattlefield = gameData.playerBattlefields.getOrDefault(opponentId, List.of());
         List<Permanent> aiBattlefield = gameData.playerBattlefields.getOrDefault(aiPlayerId, List.of());
@@ -468,7 +494,7 @@ public class SpellEvaluator {
         double value = 0;
         for (CardEffect effect : AiUtils.withDrawsDelayedFromOwnLibrary(effects)) {
             if (effect instanceof CostEffect) continue;
-            value += evaluateAbilityEffect(gameData, effect, aiPlayerId, opponentId,
+            value += evaluateAbilityEffect(gameData, origin, effect, aiPlayerId, opponentId,
                     aiBattlefield, oppBattlefield);
         }
         return value;
@@ -548,11 +574,11 @@ public class SpellEvaluator {
         UUID controllerId = pending.sourceControllerId();
         if (controllerId == null || controllerId.equals(payerId)) {
             UUID opponentId = getOpponentId(gameData, payerId);
-            return evaluateAbilityEffect(gameData, branch, payerId, opponentId,
+            return evaluateAbilityEffect(gameData, EffectOrigin.UNKNOWN, branch, payerId, opponentId,
                     gameData.playerBattlefields.getOrDefault(payerId, List.of()),
                     gameData.playerBattlefields.getOrDefault(opponentId, List.of()));
         }
-        return -evaluateAbilityEffect(gameData, branch, controllerId, payerId,
+        return -evaluateAbilityEffect(gameData, EffectOrigin.UNKNOWN, branch, controllerId, payerId,
                 gameData.playerBattlefields.getOrDefault(controllerId, List.of()),
                 gameData.playerBattlefields.getOrDefault(payerId, List.of()));
     }
@@ -597,18 +623,18 @@ public class SpellEvaluator {
                 : Math.max(3.0, gameQueryService.getPermanentManaValue(gameData, permanent) * 3.0);
     }
 
-    private double evaluateAbilityEffect(GameData gameData, CardEffect effect,
+    private double evaluateAbilityEffect(GameData gameData, EffectOrigin origin, CardEffect effect,
                                          UUID aiPlayerId, UUID opponentId,
                                          List<Permanent> aiBattlefield, List<Permanent> oppBattlefield) {
         // "[P] may pay. If they do, X. If they don't, Y" asked of this AI: paying is worth what X gains over Y.
         if (effect instanceof UnlessPaysEffect unless) {
-            double paid = unless.ifPaid() == null ? 0 : evaluateAbilityEffect(gameData, unless.ifPaid(),
+            double paid = unless.ifPaid() == null ? 0 : evaluateAbilityEffect(gameData, origin, unless.ifPaid(),
                     aiPlayerId, opponentId, aiBattlefield, oppBattlefield);
             int lifeLost = unless.ifNotPaid() == null ? 0
                     : payerLosesLife(gameData, unless.ifNotPaid(), unless.payer(), aiPlayerId);
             double notPaid = unless.ifNotPaid() == null ? 0 : lifeLost < 0 ? lifeLost * 1.5
-                    : evaluateAbilityEffect(gameData, unless.ifNotPaid(), aiPlayerId, opponentId, aiBattlefield,
-                    oppBattlefield);
+                    : evaluateAbilityEffect(gameData, origin, unless.ifNotPaid(), aiPlayerId, opponentId,
+                    aiBattlefield, oppBattlefield);
             return paid - notPaid;
         }
         // Self-pump (e.g. Shivan Dragon's {R}: +1/+0)
@@ -650,15 +676,17 @@ public class SpellEvaluator {
                 && counters.counterType() == CounterType.PLUS_ONE_PLUS_ONE
                 && (counters.subject().declaresTarget()
                 || counters.subject() instanceof PermanentSubject.Triggering)) {
-            return amountEvaluationService.evaluate(gameData, counters.amount(),
+            double value = amountEvaluationService.evaluate(gameData, counters.amount(),
                     AmountContext.forEstimation(aiPlayerId)) * 3.5;
+            return counters.subject().declaresTarget()
+                    ? bestTargetValue(gameData, origin, effect, aiBattlefield, aiPlayerId, p -> true, p -> value) : value;
         }
         // Tap target permanent
         if (effect instanceof TapPermanentsEffect tap && tap.subject() instanceof PermanentSubject.Target) {
-            return evaluateTargetTapValue(gameData, null, effect, oppBattlefield, opponentId, aiPlayerId);
+            return evaluateTargetTapValue(gameData, origin, effect, oppBattlefield, opponentId, aiPlayerId);
         }
         // Fall through to the standard effect evaluation
-        return evaluateSingleEffect(gameData, null, effect, aiPlayerId, opponentId,
+        return evaluateSingleEffect(gameData, origin, effect, aiPlayerId, opponentId,
                 aiBattlefield, oppBattlefield);
     }
 
@@ -694,9 +722,9 @@ public class SpellEvaluator {
         return 4.0 + gameData.manaValueOf(card) * 0.5;
     }
 
-    private double evaluateTargetTapValue(GameData gameData, Card card, CardEffect effect,
+    private double evaluateTargetTapValue(GameData gameData, EffectOrigin origin, CardEffect effect,
                                           List<Permanent> oppBattlefield, UUID opponentId, UUID aiPlayerId) {
-        return bestTargetValue(gameData, card, effect, oppBattlefield, aiPlayerId, p -> !p.isTapped(),
+        return bestTargetValue(gameData, origin, effect, oppBattlefield, aiPlayerId, p -> !p.isTapped(),
                 p -> boardEvaluator.creatureScore(gameData, p, opponentId, aiPlayerId) * 0.3);
     }
 
@@ -725,9 +753,9 @@ public class SpellEvaluator {
             // Evaluate by scanning effects across all slots
             baseValue = 0;
 
-            baseValue += evaluateEffects(gameData, card, card.getCastingCostsAndSpellEffects(),
+            baseValue += evaluateEffects(gameData, EffectOrigin.of(card), card.getCastingCostsAndSpellEffects(),
                     aiPlayerId, opponentId, aiBattlefield, oppBattlefield);
-            baseValue += evaluateEffects(gameData, card, card.getOwnEntryEffects(),
+            baseValue += evaluateEffects(gameData, EffectOrigin.of(card), card.getOwnEntryEffects(),
                     aiPlayerId, opponentId, aiBattlefield, oppBattlefield);
 
             // Aura evaluation
@@ -1020,11 +1048,12 @@ public class SpellEvaluator {
 
         // Removal (destroy / exile / single-target bounce) — see removalScore for the per-kind factors
         if (AiUtils.unconditional(effect) instanceof RemovalEffect rem && rem.removalKind() != null) {
-            return removalScore(gameData, card, effect, rem.removalKind(), oppBattlefield, opponentId, aiPlayerId);
+            return removalScore(gameData, EffectOrigin.of(card), effect, rem.removalKind(), oppBattlefield, opponentId,
+                    aiPlayerId);
         }
         if (effect instanceof ControlStealingEffect steal
                 && Duration.PERMANENT.equals(steal.controlDuration())) {
-            return bestTargetThreat(gameData, card, effect, oppBattlefield, opponentId, aiPlayerId) * 1.8;
+            return bestTargetThreat(gameData, EffectOrigin.of(card), effect, oppBattlefield, opponentId, aiPlayerId) * 1.8;
         }
         if (AiUtils.drawOf(effect) instanceof CardDrawingEffect draw) {
             Double score = drawScore(gameData, draw, aiPlayerId);
@@ -1046,8 +1075,10 @@ public class SpellEvaluator {
         if (effect instanceof DamageDealingEffect dmg && dmg.canDamageCreatures()) {
             int damage = estimateDamageAmount(gameData, card, dmg.damageAmount(), aiPlayerId);
             return dmg.canDamagePlayers()
-                    ? evaluateDamageEffect(gameData, card, effect, damage, oppBattlefield, opponentId, aiPlayerId)
-                    : evaluateDamageToCreature(gameData, card, effect, damage, oppBattlefield, opponentId, aiPlayerId);
+                    ? evaluateDamageEffect(gameData, EffectOrigin.of(card), effect, damage, oppBattlefield, opponentId,
+                    aiPlayerId)
+                    : evaluateDamageToCreature(gameData, EffectOrigin.of(card), effect, damage, oppBattlefield, opponentId,
+                    aiPlayerId);
         }
         if (effect instanceof LifeGainEffect gain && !gainsForTargetPlayer(gain)) {
             int gainAmount = amountEvaluationService.evaluate(gameData, gain.lifeGainAmount(),
@@ -1056,7 +1087,7 @@ public class SpellEvaluator {
         }
         if (effect instanceof DiscardEffect discard
                 && discard.player().declaresTarget() && !discard.random()) {
-            if (!canTargetPlayer(gameData, card, effect, opponentId, aiPlayerId)) {
+            if (!canTargetPlayer(gameData, EffectOrigin.of(card), effect, opponentId, aiPlayerId)) {
                 return 0;
             }
             int opponentHandSize = gameData.playerHands.getOrDefault(opponentId, List.of()).size();
@@ -1084,25 +1115,25 @@ public class SpellEvaluator {
                 : 0;
     }
 
-    private double evaluateEffects(GameData gameData, Card card, List<CardEffect> effects,
+    private double evaluateEffects(GameData gameData, EffectOrigin origin, List<CardEffect> effects,
                                    UUID aiPlayerId, UUID opponentId,
                                    List<Permanent> aiBattlefield, List<Permanent> oppBattlefield) {
         double value = 0;
         for (CardEffect effect : effects) {
-            value += evaluateSingleEffect(gameData, card, effect, aiPlayerId, opponentId,
+            value += evaluateSingleEffect(gameData, origin, effect, aiPlayerId, opponentId,
                     aiBattlefield, oppBattlefield);
         }
         return value;
     }
 
-    private double evaluateSingleEffect(GameData gameData, Card card, CardEffect effect,
+    private double evaluateSingleEffect(GameData gameData, EffectOrigin origin, CardEffect effect,
                                         UUID aiPlayerId, UUID opponentId,
                                         List<Permanent> aiBattlefield, List<Permanent> oppBattlefield) {
         // Modal spells: evaluate each option and return the best value
         if (effect instanceof ChooseOneEffect coe) {
             double bestValue = 0;
             for (ChooseOneEffect.ChooseOneOption option : coe.options()) {
-                double optionValue = evaluateEffects(gameData, card, option.effects(),
+                double optionValue = evaluateEffects(gameData, origin, option.effects(),
                         aiPlayerId, opponentId, aiBattlefield, oppBattlefield);
                 bestValue = Math.max(bestValue, optionValue);
             }
@@ -1110,7 +1141,7 @@ public class SpellEvaluator {
         }
         if (effect instanceof TargetPlayerChoosesOneEffect choice) {
             return choice.options().stream()
-                    .mapToDouble(option -> evaluateSingleEffect(gameData, card, option.effect(),
+                    .mapToDouble(option -> evaluateSingleEffect(gameData, origin, option.effect(),
                             aiPlayerId, opponentId, aiBattlefield, oppBattlefield))
                     .max()
                     .orElse(0);
@@ -1120,7 +1151,7 @@ public class SpellEvaluator {
         if (effect instanceof SequenceEffect sequence) {
             double total = 0;
             for (CardEffect step : sequence.steps()) {
-                total += evaluateSingleEffect(gameData, card, step,
+                total += evaluateSingleEffect(gameData, origin, step,
                         aiPlayerId, opponentId, aiBattlefield, oppBattlefield);
             }
             return total + drawsForExiledHand(gameData, sequence, aiPlayerId);
@@ -1128,28 +1159,28 @@ public class SpellEvaluator {
 
         // Removal (destroy / exile / single-target bounce) — see removalScore for the per-kind factors
         if (AiUtils.unconditional(effect) instanceof RemovalEffect rem && rem.removalKind() != null) {
-            return removalScore(gameData, card, effect, rem.removalKind(), oppBattlefield, opponentId, aiPlayerId);
+            return removalScore(gameData, origin, effect, rem.removalKind(), oppBattlefield, opponentId, aiPlayerId);
         }
 
         if (effect instanceof TapPermanentsEffect tap && tap.subject() instanceof PermanentSubject.Target) {
-            return evaluateTargetTapValue(gameData, card, effect, oppBattlefield, opponentId, aiPlayerId);
+            return evaluateTargetTapValue(gameData, origin, effect, oppBattlefield, opponentId, aiPlayerId);
         }
 
         // Steal (opponent loses creature + we gain it)
         if (effect instanceof ControlStealingEffect steal
                 && Duration.PERMANENT.equals(steal.controlDuration())) {
-            return bestTargetThreat(gameData, card, effect, oppBattlefield, opponentId, aiPlayerId) * 1.8;
+            return bestTargetThreat(gameData, origin, effect, oppBattlefield, opponentId, aiPlayerId) * 1.8;
         }
         // Temporary steal (attack with opponent's creature this turn)
         if (effect instanceof ControlStealingEffect steal
                 && Duration.UNTIL_END_OF_TURN.equals(steal.controlDuration())) {
-            return bestTargetThreat(gameData, card, effect, oppBattlefield, opponentId, aiPlayerId) * 1.2;
+            return bestTargetThreat(gameData, origin, effect, oppBattlefield, opponentId, aiPlayerId) * 1.2;
         }
 
         // Extra combat phase (Relentless Assault) — worth the attack damage it adds;
         // 0 when nothing gets an additional attack, so the cast is never a pure waste.
         if (effect instanceof AdditionalCombatPhaseEffect extraCombat && extraCombat.followedByMainPhase()) {
-            return extraCombatDamageGain(gameData, card, aiPlayerId) * 1.2;
+            return extraCombatDamageGain(gameData, origin.card(), aiPlayerId) * 1.2;
         }
 
         // "Can't block this turn" (Panic Attack, Stun, …) — only useful when the AI can
@@ -1157,7 +1188,7 @@ public class SpellEvaluator {
         // targeting never looks like a free cast.
         PermanentSubject keptFromBlocking = keptFromBlocking(effect);
         if (keptFromBlocking != null) {
-            return evaluateCantBlockValue(gameData, card, effect, keptFromBlocking, aiPlayerId, opponentId,
+            return evaluateCantBlockValue(gameData, origin, effect, keptFromBlocking, aiPlayerId, opponentId,
                     aiBattlefield, oppBattlefield);
         }
 
@@ -1165,24 +1196,24 @@ public class SpellEvaluator {
         // falls through to the player-damage branches below, whose recipient
         // decides the sign — a fact no descriptive interface method expresses.
         if (effect instanceof DamageDealingEffect dmg && dmg.canDamageCreatures()) {
-            int damage = estimateDamageAmount(gameData, card, dmg.damageAmount(), aiPlayerId);
+            int damage = estimateDamageAmount(gameData, origin.card(), dmg.damageAmount(), aiPlayerId);
             return dmg.canDamagePlayers()
-                    ? evaluateDamageEffect(gameData, card, effect, damage, oppBattlefield, opponentId, aiPlayerId)
-                    : evaluateDamageToCreature(gameData, card, effect, damage, oppBattlefield, opponentId, aiPlayerId);
+                    ? evaluateDamageEffect(gameData, origin, effect, damage, oppBattlefield, opponentId, aiPlayerId)
+                    : evaluateDamageToCreature(gameData, origin, effect, damage, oppBattlefield, opponentId, aiPlayerId);
         }
         if (effect instanceof DealDamageEffect dmg && dmg.players() != null && dmg.players().declaresTarget()) {
-            return canTargetPlayer(gameData, card, effect, opponentId, aiPlayerId)
-                    ? estimateDamageAmount(gameData, card, dmg.damage(), aiPlayerId) * 1.5 : 0;
+            return canTargetPlayer(gameData, origin, effect, opponentId, aiPlayerId)
+                    ? estimateDamageAmount(gameData, origin.card(), dmg.damage(), aiPlayerId) * 1.5 : 0;
         }
         if (effect instanceof DealDamageEffect dmg && dmg.players() instanceof PlayerSubject.You) {
-            return -estimateDamageAmount(gameData, card, dmg.damage(), aiPlayerId) * 1.5;
+            return -estimateDamageAmount(gameData, origin.card(), dmg.damage(), aiPlayerId) * 1.5;
         }
 
         // Board wipes; a set the AI's opponents control ("each creature target opponent controls", Simoon; "destroy all
         // creatures target player controls", aimed at the opponent) spares the AI's own battlefield.
         // A filtered set ("each creature without flying", Tremor) is scored over the creatures it is dealt to.
         if (effect instanceof DealDamageEffect aoe && aoe.sweepsBoard()) {
-            int damage = estimateDamageAmount(gameData, card, aoe.damage(), aiPlayerId);
+            int damage = estimateDamageAmount(gameData, origin.card(), aoe.damage(), aiPlayerId);
             return evaluateBoardWipeDamage(gameData, damage, aiPlayerId, opponentId,
                     inSweptSet(gameData, aoe.subject(), aiBattlefield, aiPlayerId),
                     inSweptSet(gameData, aoe.subject(), oppBattlefield, aiPlayerId));
@@ -1190,7 +1221,7 @@ public class SpellEvaluator {
         if (effect instanceof DealDamageEffect aoe && aoe.dealers() == null
                 && aoe.recipient() == DealDamageEffect.Recipient.EACH_PERMANENT
                 && aoe.subject() instanceof PermanentSubject.ControlledBy set && namesOpponentsOnly(set.players())) {
-            int damage = estimateDamageAmount(gameData, card, aoe.damage(), aiPlayerId);
+            int damage = estimateDamageAmount(gameData, origin.card(), aoe.damage(), aiPlayerId);
             FilterContext filterContext = FilterContext.of(gameData).withSourceControllerId(aiPlayerId);
             List<Permanent> dealt = oppBattlefield.stream()
                     .filter(p -> predicateEvaluationService.matchesPermanentPredicate(p, set.filter(), filterContext))
@@ -1199,8 +1230,8 @@ public class SpellEvaluator {
         }
         if (effect instanceof DealDamageEffect each && each.dealers() == null
                 && each.recipient() == DealDamageEffect.Recipient.EACH_TARGET) {
-            int damage = estimateDamageAmount(gameData, card, each.damage(), aiPlayerId);
-            return evaluateDamageToEachTarget(gameData, card, each, damage, oppBattlefield, opponentId, aiPlayerId);
+            int damage = estimateDamageAmount(gameData, origin.card(), each.damage(), aiPlayerId);
+            return evaluateDamageToEachTarget(gameData, origin, each, damage, oppBattlefield, opponentId, aiPlayerId);
         }
         if (effect instanceof DestroyTargetPermanentEffect wipe && wipe.sweepsBoard()) {
             return evaluateDestroyAllValue(gameData, wipe.setFilter(), aiPlayerId, opponentId,
@@ -1216,7 +1247,7 @@ public class SpellEvaluator {
             Permanent spared = except.excluded() instanceof PermanentSubject.TargetDeclaredElsewhere
                     ? aiBattlefield.stream()
                             .filter(p -> gameQueryService.isCreature(gameData, p))
-                            .filter(legalTargets(gameData, card, null, aiPlayerId))
+                            .filter(legalTargets(gameData, origin, null, aiPlayerId))
                             .max(Comparator.comparingDouble(
                                     p -> boardEvaluator.creatureScore(gameData, p, aiPlayerId, opponentId)))
                             .orElse(null)
@@ -1268,7 +1299,7 @@ public class SpellEvaluator {
         }
 
         // Life — scaled by danger level: more valuable when AI is under pressure
-        if (effect instanceof LifeGainEffect gain && gainsForSelf(card, gain)) {
+        if (effect instanceof LifeGainEffect gain && gainsForSelf(origin.card(), gain)) {
             int gainAmount = amountEvaluationService.evaluate(gameData, gain.lifeGainAmount(),
                     AmountContext.forEstimation(aiPlayerId));
             return gainAmount * 0.5 * lifeGainMultiplier(gameData, aiPlayerId, opponentId);
@@ -1285,7 +1316,7 @@ public class SpellEvaluator {
                 // Formerly only the X-scaled drain (Exsanguinate) was scored; the fixed
                 // "each opponent loses N life" variants were not — kept faithful.
                 if (lose.controllerGainsLifeLost() && amountEvaluationService.referencesXValue(lose.amount())) {
-                    int estimatedX = estimateMaxX(gameData, card, aiPlayerId);
+                    int estimatedX = estimateMaxX(gameData, origin.card(), aiPlayerId);
                     if (estimatedX <= 0) return 0;
                     return estimatedX * 1.5 + estimatedX * 0.5 * lifeGainMultiplier(gameData, aiPlayerId, opponentId); // drain value
                 }
@@ -1298,7 +1329,7 @@ public class SpellEvaluator {
         // Discard
         if (effect instanceof DiscardEffect discard
                 && discard.player().declaresTarget() && !discard.random()) {
-            if (!canTargetPlayer(gameData, card, effect, opponentId, aiPlayerId)) {
+            if (!canTargetPlayer(gameData, origin, effect, opponentId, aiPlayerId)) {
                 return 0;
             }
             int opponentHandSize = gameData.playerHands.getOrDefault(opponentId, List.of()).size();
@@ -1322,15 +1353,25 @@ public class SpellEvaluator {
         // P/T boost to target creature
         if (CreatureBoostEffect.targetedBoost(effect) instanceof CreatureBoostEffect boost) {
             AmountContext ctx = AmountContext.forEstimation(aiPlayerId);
-            return amountEvaluationService.evaluate(gameData, boost.powerBoost(), ctx) * 2.0
+            double value = amountEvaluationService.evaluate(gameData, boost.powerBoost(), ctx) * 2.0
                     + amountEvaluationService.evaluate(gameData, boost.toughnessBoost(), ctx);
+            if (value <= 0) {
+                return value;
+            }
+            // One of the opponent's creatures is worth pumping when that lets a removal spell reach it.
+            List<Permanent> worthPumping = new ArrayList<>(aiBattlefield);
+            if (origin.card() != null) {
+                worthPumping.addAll(sizeGatedRemovalPump.findEnabledOpponentCreatures(gameData, origin.card(),
+                        aiPlayerId, opponentId));
+            }
+            return bestTargetValue(gameData, origin, effect, worthPumping, aiPlayerId, p -> true, p -> value);
         }
 
         // Divided damage among creatures (fixed total, no player targets — e.g. Ignite Disorder)
         if (effect instanceof DealDividedDamageEffect divided
                 && divided.mode() == DivisionMode.CHOSEN && !divided.etbAssignments()
                 && !divided.canTargetPlayers() && divided.totalDamage() instanceof Fixed fixedTotal) {
-            return evaluateDamageToCreature(gameData, card, effect, fixedTotal.value(), oppBattlefield, opponentId,
+            return evaluateDamageToCreature(gameData, origin, effect, fixedTotal.value(), oppBattlefield, opponentId,
                     aiPlayerId);
         }
 
@@ -1584,7 +1625,7 @@ public class SpellEvaluator {
         }
 
         // Detrimental aura - value based on neutralizing opponent's best creature
-        return bestTargetThreat(gameData, card, null, oppBattlefield, opponentId, aiPlayerId) * 0.8;
+        return bestTargetThreat(gameData, EffectOrigin.of(card), null, oppBattlefield, opponentId, aiPlayerId) * 0.8;
     }
 
     /** The creatures {@code effect} says can't block this turn or combat, {@code null} for any other effect. */
@@ -1604,7 +1645,7 @@ public class SpellEvaluator {
      * subject is capped at the spell's max targets; a set scores every matching
      * untapped opposing creature.
      */
-    private double evaluateCantBlockValue(GameData gameData, Card card, CardEffect effect,
+    private double evaluateCantBlockValue(GameData gameData, EffectOrigin origin, CardEffect effect,
                                           PermanentSubject subject, UUID aiPlayerId, UUID opponentId,
                                           List<Permanent> aiBattlefield, List<Permanent> oppBattlefield) {
         boolean hasAttacker = aiBattlefield.stream().anyMatch(p -> canAttackThisTurn(gameData, p));
@@ -1625,7 +1666,7 @@ public class SpellEvaluator {
         // A target player's or every player's creatures: all of them; the rest of a target's controller's creatures
         // (Mark for Death) and an Aura's host are not scored.
         int maxNeutralized = switch (subject) {
-            case PermanentSubject.Target ignored -> card != null && card.getMaxTargets() > 0 ? card.getMaxTargets() : 1;
+            case PermanentSubject.Target ignored -> origin.maxTargets();
             case PermanentSubject.ControlledBy set when !(set.players() instanceof PlayerSubject.ControllerOf) ->
                     blockers.size();
             default -> 0;
@@ -1633,11 +1674,11 @@ public class SpellEvaluator {
         if (maxNeutralized <= 0) return 0;
 
         Predicate<Permanent> reached = subject instanceof PermanentSubject.Target
-                ? legalTargets(gameData, card, effect, aiPlayerId) : p -> true;
+                ? legalTargets(gameData, origin, effect, aiPlayerId) : p -> true;
         return blockers.stream()
                 .filter(reached)
                 .mapToDouble(p -> boardEvaluator.creatureScore(gameData, p, opponentId, aiPlayerId) * 0.3
-                        - targetingCost(gameData, card, effect, p, aiPlayerId))
+                        - targetingCost(gameData, origin, effect, p, aiPlayerId))
                 .filter(value -> value > 0)
                 .limit(maxNeutralized)
                 .sum();
@@ -1708,25 +1749,25 @@ public class SpellEvaluator {
         return amountEvaluationService.evaluate(gameData, amount, AmountContext.forEstimation(aiPlayerId));
     }
 
-    private double evaluateDamageEffect(GameData gameData, Card card, CardEffect effect, int damage,
+    private double evaluateDamageEffect(GameData gameData, EffectOrigin origin, CardEffect effect, int damage,
                                         List<Permanent> oppBattlefield, UUID opponentId, UUID aiPlayerId) {
-        double bestKillValue = bestKillValue(gameData, card, effect, damage, oppBattlefield, opponentId, aiPlayerId);
-        double faceDamage = canTargetPlayer(gameData, card, effect, opponentId, aiPlayerId) ? damage * 1.5 : 0;
+        double bestKillValue = bestKillValue(gameData, origin, effect, damage, oppBattlefield, opponentId, aiPlayerId);
+        double faceDamage = canTargetPlayer(gameData, origin, effect, opponentId, aiPlayerId) ? damage * 1.5 : 0;
         return Math.max(bestKillValue, faceDamage);
     }
 
     /** Damage that can only hit a creature: the best it kills, else a point per damage while it can hit one at all. */
-    private double evaluateDamageToCreature(GameData gameData, Card card, CardEffect effect, int damage,
+    private double evaluateDamageToCreature(GameData gameData, EffectOrigin origin, CardEffect effect, int damage,
                                             List<Permanent> oppBattlefield, UUID opponentId, UUID aiPlayerId) {
-        double bestKillValue = bestKillValue(gameData, card, effect, damage, oppBattlefield, opponentId, aiPlayerId);
+        double bestKillValue = bestKillValue(gameData, origin, effect, damage, oppBattlefield, opponentId, aiPlayerId);
         return bestKillValue > 0 ? bestKillValue
-                : bestTargetValue(gameData, card, effect, oppBattlefield, aiPlayerId, p -> true, p -> damage * 1.0);
+                : bestTargetValue(gameData, origin, effect, oppBattlefield, aiPlayerId, p -> true, p -> damage * 1.0);
     }
 
     /** The threat of the best opposing creature {@code damage} kills, so lords and abilities count for more. */
-    private double bestKillValue(GameData gameData, Card card, CardEffect effect, int damage,
+    private double bestKillValue(GameData gameData, EffectOrigin origin, CardEffect effect, int damage,
                                  List<Permanent> oppBattlefield, UUID opponentId, UUID aiPlayerId) {
-        return bestTargetValue(gameData, card, effect, oppBattlefield, aiPlayerId,
+        return bestTargetValue(gameData, origin, effect, oppBattlefield, aiPlayerId,
                 p -> gameQueryService.getEffectiveToughness(gameData, p) <= damage,
                 p -> boardEvaluator.creatureThreatScore(gameData, p, opponentId, aiPlayerId));
     }
@@ -1735,28 +1776,27 @@ public class SpellEvaluator {
      * "N damage to each of [up to] N targets": each target is the opponent's creature it kills, by threat, or the
      * opponent when a player can be targeted, the best of them summed up to the card's target count.
      */
-    private double evaluateDamageToEachTarget(GameData gameData, Card card, DealDamageEffect each, int damage,
+    private double evaluateDamageToEachTarget(GameData gameData, EffectOrigin origin, DealDamageEffect each, int damage,
                                               List<Permanent> oppBattlefield, UUID opponentId, UUID aiPlayerId) {
         List<Permanent> targets = oppBattlefield.stream()
                 .filter(p -> gameQueryService.isCreature(gameData, p))
-                .filter(legalTargets(gameData, card, each, aiPlayerId))
+                .filter(legalTargets(gameData, origin, each, aiPlayerId))
                 .toList();
         List<Double> values = new ArrayList<>(targets.stream()
                 .filter(p -> gameQueryService.getEffectiveToughness(gameData, p) <= damage)
                 .map(p -> boardEvaluator.creatureThreatScore(gameData, p, opponentId, aiPlayerId)
-                        - targetingCost(gameData, card, each, p, aiPlayerId))
+                        - targetingCost(gameData, origin, each, p, aiPlayerId))
                 .filter(value -> value > 0)
                 .toList());
         if (each.targetSpec().admits(TargetPredicate.Kind.PLAYER)
-                && canTargetPlayer(gameData, card, each, opponentId, aiPlayerId)) {
+                && canTargetPlayer(gameData, origin, each, opponentId, aiPlayerId)) {
             values.add(damage * 1.5);
         }
         if (values.isEmpty()) {
             return targets.isEmpty() ? 0 : damage * 1.0;
         }
         values.sort(Comparator.reverseOrder());
-        int maxTargets = card == null ? 1 : Math.max(1, card.getMaxTargets());
-        return values.stream().limit(maxTargets).mapToDouble(Double::doubleValue).sum();
+        return values.stream().limit(origin.maxTargets()).mapToDouble(Double::doubleValue).sum();
     }
 
     /** "Destroy all [X] target player controls": the AI aims it at an opponent. */
@@ -1908,7 +1948,7 @@ public class SpellEvaluator {
      * forced onto the AI's own board, so the least valuable own legal creature is scored as a
      * loss — this stops the AI from casting e.g. Nekrataal just to destroy its own Serra Angel.
      */
-    private double removalScore(GameData gameData, Card card, CardEffect effect, RemovalKind kind,
+    private double removalScore(GameData gameData, EffectOrigin origin, CardEffect effect, RemovalKind kind,
                                 List<Permanent> oppBattlefield, UUID opponentId, UUID aiPlayerId) {
         double kindFactor = switch (kind) {
             case DESTROY -> 1.0;
@@ -1916,7 +1956,7 @@ public class SpellEvaluator {
             case BOUNCE -> 0.6;
         };
 
-        Predicate<Permanent> legal = legalTargets(gameData, card, effect, aiPlayerId);
+        Predicate<Permanent> legal = legalTargets(gameData, origin, effect, aiPlayerId);
         List<Permanent> legalOppTargets = oppBattlefield.stream()
                 .filter(p -> gameQueryService.isCreature(gameData, p))
                 .filter(legal)
@@ -1924,7 +1964,7 @@ public class SpellEvaluator {
         if (!legalOppTargets.isEmpty()) {
             double best = legalOppTargets.stream()
                     .mapToDouble(p -> boardEvaluator.creatureThreatScore(gameData, p, opponentId, aiPlayerId)
-                            - targetingCost(gameData, card, effect, p, aiPlayerId))
+                            - targetingCost(gameData, origin, effect, p, aiPlayerId))
                     .max()
                     .orElse(0);
             return Math.max(best, 0) * kindFactor;
@@ -1949,40 +1989,53 @@ public class SpellEvaluator {
      * of the effect's target group or mode, at any X the caster could pay for, and the rest the cast and the UI check).
      * An instant or sorcery is checked as the spell that targets, and so is what an Aura enchants or a spell chooses as
      * it is cast, for which {@code effect} is null; any other effect comes from its card's own enters trigger, so it is
-     * checked as that triggered ability. An effect that targets nothing reaches every permanent. {@code source} is null
-     * on the activated-ability path, which doesn't know its source: then only what stops an ability whatever its source
-     * counts.
+     * checked as that triggered ability. An effect that targets nothing reaches every permanent.
      */
     public Predicate<Permanent> legalTargets(GameData gameData, Card source, CardEffect effect, UUID controllerId) {
-        if (!isTargeted(source, effect)) {
+        return legalTargets(gameData, EffectOrigin.of(source), effect, controllerId);
+    }
+
+    /**
+     * As {@link #legalTargets(GameData, Card, CardEffect, UUID)}; an effect of an activated ability is checked as that
+     * ability of its permanent, and one whose source isn't known only for what stops an ability whatever its source.
+     */
+    private Predicate<Permanent> legalTargets(GameData gameData, EffectOrigin origin, CardEffect effect,
+                                              UUID controllerId) {
+        if (!isTargeted(origin, effect)) {
             return target -> true;
         }
-        TargetSource targeting = targetSource(gameData, source, effect, controllerId);
-        if (source == null) {
+        TargetSource targeting = targetSource(gameData, origin, effect, controllerId);
+        if (targeting.card() == null) {
             return target -> targetabilityService.reason(gameData, target, targeting).isEmpty();
         }
-        List<TargetFilter> filters = targetFilters(source, effect);
+        List<TargetFilter> filters = targetFilters(origin, effect);
         if (!targeting.isSpell()) {
-            List<TargetSource> triggers = filters.stream().map(filter -> targetabilityService.triggeredAbility(gameData,
-                    source, (UUID) null, controllerId, List.of(effect), filter)).toList();
-            return target -> triggers.stream().anyMatch(trigger ->
-                    validTargetService.isValidTriggeredAbilityPermanentTarget(gameData, trigger, target));
+            List<TargetSource> abilities = filters.stream().map(targeting::withFilter).toList();
+            return target -> abilities.stream().anyMatch(ability ->
+                    validTargetService.isValidAbilityPermanentTarget(gameData, ability, target));
         }
+        Card source = origin.card();
         int maxX = estimateMaxX(gameData, source, controllerId);
         return target -> filters.stream().anyMatch(filter -> IntStream.rangeClosed(0, maxX).anyMatch(x ->
                 validTargetService.isValidMultiTargetPermanent(gameData, targeting, target, filter, x)));
     }
 
-    /** Whether {@code effect} of {@code card} (null: the target of the card itself) has a target. */
-    private static boolean isTargeted(Card card, CardEffect effect) {
+    /** Whether {@code effect} of {@code origin} (null: the target of the card itself) has a target. */
+    private static boolean isTargeted(EffectOrigin origin, CardEffect effect) {
+        Card card = origin.card();
         return effect == null || effect.targetSpec() != TargetSpec.NONE
                 || card != null && (card.getTargetFilter() != null || card.getEffectTargetIndex(effect) >= 0);
     }
 
-    /** What targets for {@code effect} of {@code source}: see {@link #legalTargets}. */
-    private TargetSource targetSource(GameData gameData, Card source, CardEffect effect, UUID controllerId) {
+    /** What targets for {@code effect} of {@code origin}: see {@link #legalTargets}. */
+    private TargetSource targetSource(GameData gameData, EffectOrigin origin, CardEffect effect, UUID controllerId) {
+        Card source = origin.card();
         if (source == null) {
-            return targetabilityService.activatedAbility(gameData, null, null, controllerId, List.of(), List.of());
+            Permanent permanent = origin.permanent();
+            return permanent == null
+                    ? targetabilityService.activatedAbility(gameData, null, null, controllerId, List.of(), List.of())
+                    : targetabilityService.activatedAbility(gameData, permanent.getCard(), permanent.getId(), controllerId,
+                            List.of(effect), List.of());
         }
         if (effect == null) {
             return targetabilityService.spell(gameData, source, controllerId);
@@ -1994,10 +2047,15 @@ public class SpellEvaluator {
     }
 
     /**
-     * The filters {@code effect}'s target has to match one of: its target group's, those of the modes of {@code card}
-     * that have it, or the card's own; a null one restricts nothing.
+     * The filters {@code effect}'s target has to match one of: its activated ability's, its target group's, those of the
+     * modes of its card that have it, or the card's own; a null one restricts nothing.
      */
-    private static List<TargetFilter> targetFilters(Card card, CardEffect effect) {
+    private static List<TargetFilter> targetFilters(EffectOrigin origin, CardEffect effect) {
+        if (origin.ability() != null) {
+            List<TargetFilter> groups = origin.ability().getMultiTargetFilters();
+            return groups.isEmpty() ? Collections.singletonList(origin.ability().getTargetFilter()) : groups;
+        }
+        Card card = origin.card();
         int group = effect == null ? -1 : card.getEffectTargetIndex(effect);
         if (group >= 0 && group < card.getMultiTargetFilters().size()) {
             return Collections.singletonList(card.getMultiTargetFilters().get(group));
@@ -2017,52 +2075,55 @@ public class SpellEvaluator {
         return ofModes.isEmpty() ? Collections.singletonList(card.getTargetFilter()) : ofModes;
     }
 
-    /** Whether {@code effect} of {@code card} may choose {@code playerId} as its target, if it has one at all. */
-    private boolean canTargetPlayer(GameData gameData, Card card, CardEffect effect, UUID playerId, UUID aiPlayerId) {
-        return !isTargeted(card, effect) || targetabilityService.playerReason(gameData, playerId,
-                targetSource(gameData, card, effect, aiPlayerId)).isEmpty();
+    /** Whether {@code effect} of {@code origin} may choose {@code playerId} as its target, if it has one at all. */
+    private boolean canTargetPlayer(GameData gameData, EffectOrigin origin, CardEffect effect, UUID playerId,
+                                    UUID aiPlayerId) {
+        return !isTargeted(origin, effect) || targetabilityService.playerReason(gameData, playerId,
+                targetSource(gameData, origin, effect, aiPlayerId)).isEmpty();
     }
 
     /**
-     * The value of the best opposing creature among those {@code reached} that {@code effect} of {@code card} can target,
-     * less what targeting it costs; 0 when none is worth it.
+     * The value of the best creature of {@code battlefield} among those {@code reached} that {@code effect} of
+     * {@code origin} can target, less what targeting it costs; 0 when none is worth it.
      */
-    private double bestTargetValue(GameData gameData, Card card, CardEffect effect, List<Permanent> oppBattlefield,
-                                   UUID aiPlayerId, Predicate<Permanent> reached,
+    private double bestTargetValue(GameData gameData, EffectOrigin origin, CardEffect effect,
+                                   List<Permanent> battlefield, UUID aiPlayerId, Predicate<Permanent> reached,
                                    ToDoubleFunction<Permanent> value) {
-        double best = oppBattlefield.stream()
+        double best = battlefield.stream()
                 .filter(p -> gameQueryService.isCreature(gameData, p))
                 .filter(reached)
-                .filter(legalTargets(gameData, card, effect, aiPlayerId))
-                .mapToDouble(p -> value.applyAsDouble(p) - targetingCost(gameData, card, effect, p, aiPlayerId))
+                .filter(legalTargets(gameData, origin, effect, aiPlayerId))
+                .mapToDouble(p -> value.applyAsDouble(p) - targetingCost(gameData, origin, effect, p, aiPlayerId))
                 .max()
                 .orElse(0);
         return Math.max(best, 0);
     }
 
     /** {@link #bestTargetValue} by the creatures' threat. */
-    private double bestTargetThreat(GameData gameData, Card card, CardEffect effect, List<Permanent> oppBattlefield,
-                                    UUID opponentId, UUID aiPlayerId) {
-        return bestTargetValue(gameData, card, effect, oppBattlefield, aiPlayerId, p -> true,
+    private double bestTargetThreat(GameData gameData, EffectOrigin origin, CardEffect effect,
+                                    List<Permanent> oppBattlefield, UUID opponentId, UUID aiPlayerId) {
+        return bestTargetValue(gameData, origin, effect, oppBattlefield, aiPlayerId, p -> true,
                 p -> boardEvaluator.creatureThreatScore(gameData, p, opponentId, aiPlayerId));
     }
 
     /**
-     * What aiming {@code effect} of {@code card} at {@code target} costs the AI on top of the card, nothing for an effect
+     * What aiming {@code effect} of {@code origin} at {@code target} costs the AI on top of the card, nothing for an effect
      * that targets nothing: the target's ward and other "counter it unless that player pays" abilities (CR 702.21a), as
      * the engine lists them ({@link TriggerIndex#wardCosts}): the mana value of a mana ward, the life a ward asks and
      * any other ransom as {@link #ransomCost} prices it. {@link Double#POSITIVE_INFINITY} when the AI can't pay, so the
      * spell or ability would be countered: the mana its untapped sources make, less the card's own mana value, doesn't
      * cover the ward's mana, or the ransom is one the AI never pays.
      */
-    private double targetingCost(GameData gameData, Card card, CardEffect effect, Permanent target, UUID aiPlayerId) {
-        if (!isTargeted(card, effect)) {
+    private double targetingCost(GameData gameData, EffectOrigin origin, CardEffect effect, Permanent target,
+                                 UUID aiPlayerId) {
+        if (!isTargeted(origin, effect)) {
             return 0;
         }
         List<CostEffect> costs = triggerIndex.wardCosts(gameData, target, aiPlayerId);
         if (costs.isEmpty()) {
             return 0;
         }
+        Card card = origin.card();
         int manaLeft = virtualManaPool(gameData, aiPlayerId).getTotalAllMana()
                 - (card == null || gameData.baseManaCostOf(card) == null ? 0
                 : gameData.manaCostOf(card).getManaValue());

@@ -1177,13 +1177,11 @@ class CombatBlockServiceTest extends BaseCardTest {
         gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, player1.getId(),
                 new MustBlockEachCombatEffect(), bears.getId(), Duration.UNTIL_END_OF_TURN));
         assertThat(gqs.mustBlockRequirementCount(gd, bears)).isEqualTo(1);
-        assertThat(gqs.isNamedByMustBlockSet(gd, bears)).isFalse();
 
         gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("test", null, player1.getId(),
                 new MustBlockEachCombatEffect(Subjects.creaturesYourOpponentsControl()), player1.getId(),
                 Duration.UNTIL_END_OF_TURN));
         assertThat(gqs.mustBlockRequirementCount(gd, bears)).isEqualTo(2);
-        assertThat(gqs.isNamedByMustBlockSet(gd, bears)).isTrue();
         assertThat(gqs.mustBlockRequirementCount(gd, addCreatureReady(player1, new HillGiant()))).isZero();
 
         gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, player1.getId(),

@@ -227,22 +227,6 @@ whether one change did it.
 
 ---
 
-## 110. Two AI estimates still judge targets without the engine's targetability
-
-**Found:** 2026-12-24, refactors entry 104
-
-**Problem.** `SpellEvaluator` scores targeted power/toughness boosts and +1/+1 counter spells by the AI's creatures without
-asking `legalTargets`, so a creature no such spell can target still gives them a value. The estimate of an activated
-ability judges its targets with the ability's source card, not as the ability of its permanent, so a "can't be the target of
-abilities" rule is read as if a spell asked.
-
-**Proposed direction.** Pass `legalTargets` the kind of source (`TargetabilityService.activatedAbility` for abilities) and
-let the boost and counter branches take their best creature from `bestTargetValue`.
-
-Likewise `AiDecisionEngine.hasMustBlockIfAbleRequirement` keeps a yes/no copy of `GameQueryService.mustBlockRequirementCount` (entry 89).
-
----
-
 ## 111. One "redirect the next damage" effect instead of a shield record per wording
 
 **Found:** 2026-12-24, after the preventions became one effect.
