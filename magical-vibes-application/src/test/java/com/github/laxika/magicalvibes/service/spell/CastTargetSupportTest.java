@@ -334,6 +334,61 @@ class CastTargetSupportTest {
         }
     }
 
+    @Nested
+    @DisplayName("A target that leaves none for a later group")
+    class DeadEndTarget {
+
+        @Test
+        @DisplayName("doesn't stop the cast while another choice completes it, and isn't offered (CR 601.2c)")
+        void isPassedOver() {
+            Card instant = spell(CardType.INSTANT);
+            bounds(instant, new TargetGroupBounds(0, 1, 1), new TargetGroupBounds(1, 1, 1));
+            allowOnly(List.of(PLAYER1_ID), List.of(PLAYER2_ID), List.of(PLAYER2_ID, secondCreature.getId()));
+
+            assertThat(support.hasLegalTargets(gd, instant, List.of(), PLAYER1_ID, 0, false, List::of)).isTrue();
+            assertThat(support.castableTargets(gd, instant, List.of(), PLAYER1_ID, 0, false, List.of()))
+                    .containsExactly(PLAYER2_ID);
+            support.begin(gd, PLAYER1_ID, castChoice(instant), instant, List.of(), 0, false, List.of(), "Choose.");
+            verify(playerInputService).beginPermanentChoice(eq(gd), eq(PLAYER1_ID), eq(List.of(PLAYER2_ID)), any(),
+                    eq("Choose a target for Spell."));
+        }
+
+        @Test
+        @DisplayName("leaves the spell without legal targets when every choice is one")
+        void everyChoiceIsADeadEnd() {
+            Card instant = spell(CardType.INSTANT);
+            bounds(instant, new TargetGroupBounds(0, 1, 1), new TargetGroupBounds(1, 1, 1));
+            allowOnly(List.of(PLAYER1_ID), List.of(PLAYER2_ID));
+
+            assertThat(support.hasLegalTargets(gd, instant, List.of(), PLAYER1_ID, 0, false, List::of)).isFalse();
+            assertThat(support.castableTargets(gd, instant, List.of(), PLAYER1_ID, 0, false, List.of())).isEmpty();
+        }
+
+        @Test
+        @DisplayName("is refused in the answer to a group whose number of targets may vary")
+        void isRefusedInAGroupAnswer() {
+            Card instant = spell(CardType.INSTANT);
+            bounds(instant, new TargetGroupBounds(0, 1, 2), new TargetGroupBounds(1, 1, 1));
+            MultiPermanentChoiceContext.FreeCastTargetGroup group = new MultiPermanentChoiceContext.FreeCastTargetGroup(
+                    new PermanentChoiceContext.FreeCastTargets(castChoice(instant), instant, PLAYER1_ID, List.of(), 0,
+                            false, List.of(), List.of()), 1);
+
+            // Both creatures together leave the second group none.
+            assertThatThrownBy(() -> support.validateGroupAnswer(gd, group,
+                    List.of(firstCreature.getId(), secondCreature.getId())))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessage("Those targets leave no legal target for the rest of the spell");
+            support.validateGroupAnswer(gd, group, List.of(firstCreature.getId()));
+        }
+
+        @SafeVarargs
+        private void allowOnly(List<UUID>... legal) {
+            lenient().when(targetLegalityService.allowsTargetsChosenSoFar(eq(gd), any(), anyList(), anyList(), any(),
+                    anyInt(), anyBoolean(), anyList()))
+                    .thenAnswer(invocation -> List.of(legal).contains(invocation.<List<UUID>>getArgument(2)));
+        }
+    }
+
     private PermanentChoiceContext.FreeCastTargets askedTargets() {
         PermanentChoiceContext context = lastPermanentChoiceContext(playerInputService);
         assertThat(context).isInstanceOf(PermanentChoiceContext.FreeCastTargets.class);

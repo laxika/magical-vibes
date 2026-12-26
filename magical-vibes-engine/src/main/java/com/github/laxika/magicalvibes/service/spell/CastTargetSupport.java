@@ -25,6 +25,7 @@ import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService.TargetGroupBounds;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
@@ -237,6 +238,11 @@ public class CastTargetSupport {
         if (!loneTarget && !allows(gameData, group.progress().withTargets(targetIds))) {
             throw new IllegalStateException("Those targets can't be chosen together");
         }
+        PermanentChoiceContext.FreeCastTargets chosen = group.progress().withTargets(targetIds);
+        if (!loneTarget && !leavesLegalTargetSet(gameData, chosen.withGroupFinished(chosen.chosenInGroup()),
+                bounds(gameData, chosen))) {
+            throw new IllegalStateException("Those targets leave no legal target for the rest of the spell");
+        }
     }
 
     /** Takes every target chosen for a group whose number may vary, and asks for the next group. */
@@ -259,7 +265,7 @@ public class CastTargetSupport {
                 progress = progress.withGroupFinished(chosen);
                 continue;
             }
-            List<UUID> candidates = candidates(gameData, progress);
+            List<UUID> candidates = completableCandidates(gameData, progress, bounds);
             if (candidates.isEmpty()) {
                 if (chosen < group.min()) {
                     // Every group could be given its least targets before the first was asked, so only a target
@@ -318,31 +324,110 @@ public class CastTargetSupport {
                         progress.chosenTargets(), sizes));
     }
 
-    /**
-     * Whether a full legal set of targets exists (CR 601.2c): every group given its least number of targets, each
-     * the first that stays legal with those chosen before it.
-     */
+    /** Whether a full legal set of targets exists (CR 601.2c): every group given its least number of targets. */
     private boolean hasLegalGroupTargetSet(GameData gameData, Card card, List<CardEffect> spellEffects,
                                            UUID controllerId, int xValue, boolean kicked) {
         PermanentChoiceContext.FreeCastTargets progress = new PermanentChoiceContext.FreeCastTargets(null, card,
                 controllerId, spellEffects, xValue, kicked, List.of(), List.of());
-        for (TargetGroupBounds group : bounds(gameData, progress)) {
-            for (int slot = 0; slot < group.min(); slot++) {
-                List<UUID> candidates = candidates(gameData, progress);
-                if (candidates.isEmpty()) {
-                    return false;
-                }
-                progress = progress.withTargets(List.of(candidates.getFirst()));
-            }
-            progress = progress.withGroupFinished(group.min());
-        }
-        return true;
+        return leavesLegalTargetSet(gameData, progress, bounds(gameData, progress));
     }
 
     private List<UUID> firstCandidates(GameData gameData, Card card, List<CardEffect> spellEffects,
                                        UUID controllerId, int xValue, boolean kicked) {
-        return candidates(gameData, new PermanentChoiceContext.FreeCastTargets(null, card, controllerId, spellEffects,
-                xValue, kicked, List.of(), List.of()));
+        PermanentChoiceContext.FreeCastTargets progress = new PermanentChoiceContext.FreeCastTargets(null, card,
+                controllerId, spellEffects, xValue, kicked, List.of(), List.of());
+        return completableCandidates(gameData, progress, bounds(gameData, progress));
+    }
+
+    /**
+     * The {@link #candidates} that leave every target still required a legal choice: every target must be chosen
+     * (CR 601.2c), so one that leaves none for a later target (Searing Blaze's player who controls no creature) isn't
+     * offered.
+     */
+    private List<UUID> completableCandidates(GameData gameData, PermanentChoiceContext.FreeCastTargets progress,
+                                             List<TargetGroupBounds> bounds) {
+        return gameQueryService.withQueryScope(gameData, () -> candidates(gameData, progress).stream()
+                .filter(id -> leavesLegalTargetSet(gameData, progress.withTargets(List.of(id)), bounds))
+                .toList());
+    }
+
+    /** Whether the targets chosen so far can be completed: every group given its least number of legal targets. */
+    private boolean leavesLegalTargetSet(GameData gameData, PermanentChoiceContext.FreeCastTargets progress,
+                                         List<TargetGroupBounds> bounds) {
+        return gameQueryService.withQueryScope(gameData,
+                () -> leavesLegalTargetSet(gameData, progress, bounds, new HashSet<>()));
+    }
+
+    /** Tries each candidate for the next required target in turn, {@code tried} holding the choices already judged. */
+    private boolean leavesLegalTargetSet(GameData gameData, PermanentChoiceContext.FreeCastTargets chosen,
+                                         List<TargetGroupBounds> bounds, Set<ChosenTargets> tried) {
+        PermanentChoiceContext.FreeCastTargets progress = chosen;
+        while (progress.groupSizes().size() < bounds.size()
+                && progress.chosenInGroup() >= bounds.get(progress.groupSizes().size()).min()) {
+            progress = progress.withGroupFinished(progress.chosenInGroup());
+        }
+        int group = progress.groupSizes().size();
+        if (group >= bounds.size()) {
+            return true;
+        }
+        if (!tried.add(ChosenTargets.of(progress))) {
+            return false;
+        }
+        List<UUID> candidates = candidates(gameData, progress);
+        int missing = bounds.get(group).min() - progress.chosenInGroup();
+        if (candidates.size() < missing) {
+            return false;
+        }
+        boolean lastRequiredGroup = bounds.stream().skip(group + 1L).allMatch(later -> later.min() == 0);
+        if (lastRequiredGroup && (missing == 1 || progress.card().getMultiTargetConstraint() == null)) {
+            return true;
+        }
+        if (!progress.chosenTargets().isEmpty() && !laterGroupsHaveCandidates(gameData, progress, bounds)) {
+            return false;
+        }
+        for (UUID candidate : candidates) {
+            if (leavesLegalTargetSet(gameData, progress.withTargets(List.of(candidate)), bounds, tried)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Whether each group after the one being chosen has enough candidates beside the targets chosen so far, the groups
+     * between left empty: refuses a hopeless choice without trying the groups between together. Asked once the first
+     * target is chosen, as a restriction may judge every other target by it.
+     */
+    private boolean laterGroupsHaveCandidates(GameData gameData, PermanentChoiceContext.FreeCastTargets chosen,
+                                              List<TargetGroupBounds> bounds) {
+        PermanentChoiceContext.FreeCastTargets progress = chosen;
+        while (progress.groupSizes().size() < bounds.size() - 1) {
+            progress = progress.withGroupFinished(progress.chosenInGroup());
+            int required = bounds.get(progress.groupSizes().size()).min();
+            if (required > 0 && candidates(gameData, progress).size() < required) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * The targets chosen so far as far as they decide which others may join them: the first, by which a restriction may
+     * judge the rest, and each group's, in any order.
+     */
+    private record ChosenTargets(UUID first, List<Set<UUID>> groups) {
+
+        private static ChosenTargets of(PermanentChoiceContext.FreeCastTargets progress) {
+            List<UUID> targets = progress.chosenTargets();
+            List<Set<UUID>> groups = new ArrayList<>();
+            int from = 0;
+            for (int size : progress.groupSizes()) {
+                groups.add(Set.copyOf(targets.subList(from, from + size)));
+                from += size;
+            }
+            groups.add(Set.copyOf(targets.subList(from, targets.size())));
+            return new ChosenTargets(targets.isEmpty() ? null : targets.getFirst(), groups);
+        }
     }
 
     /**

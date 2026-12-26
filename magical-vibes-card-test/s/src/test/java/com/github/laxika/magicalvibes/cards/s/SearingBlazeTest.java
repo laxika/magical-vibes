@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.j.JaceTheMindSculptor;
@@ -276,5 +278,39 @@ class SearingBlazeTest extends BaseCardTest {
         harness.assertLife(player2, 17);
         assertThat(creature.getMarkedDamage()).isEqualTo(3);
         harness.assertInGraveyard(player1, "Tectonic Edge");
+    }
+
+    @Test
+    @DisplayName("A cast that asks for its targets offers only the player who controls a creature to target")
+    void stepwiseCastOffersOnlyThePlayerWithACreature() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new LeatherbackBaloth());
+        harness.setHand(player1, List.of(new SearingBlaze()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.setLife(player2, 20);
+
+        harness.beginCast(player1, PlayCardRequest.forCard(0).build());
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .containsExactly(player2.getId());
+        harness.handlePermanentChosen(player1, player2.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .containsExactly(creature.getId());
+        harness.handlePermanentChosen(player1, creature.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 19);
+        assertThat(creature.getMarkedDamage()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A cast that asks for its targets can't begin while no player controls a creature")
+    void stepwiseCastNeedsACreature() {
+        harness.setHand(player1, List.of(new SearingBlaze()));
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        assertThatThrownBy(() -> harness.beginCast(player1, PlayCardRequest.forCard(0).build()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("The spell has no legal target");
+        harness.assertInHand(player1, "Searing Blaze");
     }
 }

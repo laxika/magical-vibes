@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.s.SearingBlaze;
 import com.github.laxika.magicalvibes.cards.l.LongstalkBrawl;
 import com.github.laxika.magicalvibes.cards.s.SublimeEpiphany;
 import com.github.laxika.magicalvibes.cards.k.Kianne;
@@ -4272,5 +4273,38 @@ class RandomAiDecisionEngineTest {
 
         assertThat(gameData.stack).hasSize(1);
         assertThat(baku.getCounterCount(CounterType.KI)).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({SearingBlaze.class, GrizzlyBears.class, Mountain.class})
+    @DisplayName("Random AI casts Searing Blaze at the opponent and their creature while it controls no creature itself")
+    void castsSearingBlazeWithoutCreatureOfItsOwn() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer1();
+        Player opponent = harness.getPlayer2();
+        Permanent bears = harness.addToBattlefieldAndReturn(opponent, new GrizzlyBears());
+        harness.addToBattlefield(aiPlayer, new Mountain());
+        harness.addToBattlefield(aiPlayer, new Mountain());
+        SearingBlaze blaze = new SearingBlaze();
+        harness.setHand(aiPlayer, List.of(blaze));
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            createAlwaysActivateEngine(harness, aiPlayer).handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard().getId()).isEqualTo(blaze.getId());
+            assertThat(entry.getTargetIds()).containsExactly(opponent.getId(), bears.getId());
+        });
     }
 }
