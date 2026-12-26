@@ -3,12 +3,14 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.c.CaptainOfTheMists;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.r.Redirect;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SeedsOfStrength;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -22,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BattleMammoth.class, CaptainOfTheMists.class, GrizzlyBears.class, Forest.class, Shock.class,
-        SeedsOfStrength.class})
+        SeedsOfStrength.class, Redirect.class})
 class BattleMammothTest extends BaseCardTest {
 
     @Test
@@ -210,5 +212,47 @@ class BattleMammothTest extends BaseCardTest {
         harness.castInstant(player2, 0, first.getId());
 
         assertThat(gd.stack).hasSize(3);
+    }
+
+    @Test
+    @DisplayName("Cannot be foretold during an opponent's turn")
+    void cannotForetellDuringOpponentsTurn() {
+        harness.forceActivePlayer(player2);
+        harness.setHand(player1, List.of(new BattleMammoth()));
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        assertThatThrownBy(() -> harness.foretell(player1, 0)).isInstanceOf(IllegalStateException.class);
+
+        harness.assertInHand(player1, "Battle Mammoth");
+    }
+
+    @Test
+    @DisplayName("Does not trigger again for an unchanged target when another target of the spell is changed")
+    void doesNotRetriggerForUnchangedTargetWhenAnotherTargetChanges() {
+        Permanent mammoth = harness.addToBattlefieldAndReturn(player1, new BattleMammoth());
+        Permanent oldTarget = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Permanent newTarget = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        SeedsOfStrength seeds = new SeedsOfStrength();
+        harness.setHand(player2, List.of(seeds, new Redirect()));
+        harness.addMana(player2, ManaColor.GREEN, 1);
+        harness.addMana(player2, ManaColor.WHITE, 1);
+        harness.addMana(player2, ManaColor.BLUE, 2);
+
+        harness.castInstant(player2, 0, List.of(mammoth.getId(), mammoth.getId(), oldTarget.getId()));
+        assertThat(gd.stack).hasSize(2);
+        harness.castInstant(player2, 0, seeds.getId());
+        harness.passBothPriorities();
+
+        // Keep the first two targets, then change only the third.
+        harness.handleMayAbilityChosen(player2, false);
+        harness.handleMayAbilityChosen(player2, false);
+        harness.handleMayAbilityChosen(player2, true);
+        harness.handlePermanentChosen(player2, newTarget.getId());
+
+        assertThat(gd.stack.getFirst().getDeclaredTargetIds())
+                .containsExactly(mammoth.getId(), mammoth.getId(), newTarget.getId());
+        assertThat(gd.stack)
+                .filteredOn(entry -> entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY)
+                .hasSize(1);
     }
 }
