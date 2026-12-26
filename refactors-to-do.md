@@ -334,6 +334,38 @@ made abilities set their own). Let the two tokens use `withTargetFilter`, and le
 
 ---
 
+## 119. The largest evaluators are always interpreted: their switch methods are too long for HotSpot to compile
+
+**Status:** open · **Found:** 2026-12-26, entry 97's stage 5a, from JFR profiles of the AI search and the class files (`javap -c`)
+
+**Problem.** HotSpot never compiles a method of more than 8,000 bytes of bytecode (`DontCompileHugeMethods`, on by default; not to be changed by a JVM flag).
+Such a method runs in the interpreter forever, in production too. All there are in domain, engine and ai (main f4662ef6b7d; `java
+~/.cache/mv-refactor/scratch/R97/huge/Huge.java 8001 <module>/build/classes/java/main ...` lists them in seconds):
+
+| method | bytes | reached by the AI search (JFR, boards with threshold creatures, 86,049 samples) |
+|---|---|---|
+| `PredicateEvaluationService.matchesPermanentPredicate(Permanent, PermanentPredicate, FilterContext)` | 19,014 | yes, 127 samples; more on boards whose effects filter permanents |
+| `ConditionEvaluationService.isMet(.., Integer)`, since entry 97 `isMetByType` | 18,091 | yes, the hottest: 6,989 samples in the method itself (8%), 19,575 with what it calls |
+| `LibraryChoiceHandlerService.handleLibraryCardChosen(GameData, Player, int, boolean)` | 13,825 | no |
+| `CardSubtype.<clinit>` | 11,408 | no, runs once: leave it |
+| `AmountEvaluationService.evaluate`, since entry 97 `evaluateByType` | 8,970 | 6 samples before entry 97's stage 5a, 7,077 (8%) once thresholds were amounts |
+| `PredicateEvaluationService.matchesCardPredicateInternal` | 8,027 | yes, 7,859 samples in the method itself (9%), most for a null filter |
+
+What it costs, by a probe with a 290-case switch over record types (`huge/Sw2.java`): JIT as in production, interpreted 185-215 ns a call, the same switch
+compiled 5-22 ns, a front of three `instanceof` 3 ns; with the test JVMs' C1 only 280-430, 143-255 and 5 ns.
+
+Entry 97 gave `isMet` and `evaluate` such a front (`AmountComparison`; `Fixed`, `CardsInGraveyard`, `PermanentCount`): what the static abilities of a board ask in
+every assembly. Every other condition, amount and predicate still enters an interpreted switch. Keep the fronts short: they are no place for each new type.
+
+**Proposed direction.** `matchesCardPredicateInternal` (27 bytes over) and `evaluateByType` (970 over; `SourcePower`, `ManaSpentToCast`, `TurnsBegunSinceForetell`,
+`SourceIntensity` have the longest bodies) come under the limit by moving a few case bodies into methods. `isMetByType` (about 450 cases) and
+`matchesPermanentPredicate` don't: the bare cases alone come near or over 8,000 bytes, so they need sealed families of the condition and predicate types, with one switch per
+family that stays exhaustive (a `default` would lose the compile error for a forgotten type). `matchesCardPredicate` should also answer a null filter before
+the switch. An architecture test over the class files that fails for any method over the limit (but `CardSubtype.<clinit>`) keeps it so: both amounts and card
+predicates crossed it unnoticed. Measure with `tools/cpucost` on boards that use what is changed; the standard boards hide it.
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 

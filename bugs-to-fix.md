@@ -244,28 +244,6 @@ wasn't. **Fix.** A gift step (which opponent, or none) before the targets.
 
 ---
 
-## 701. A "threshold" keyword stays off after the creature card that turns it on dies
-
-**Found:** 2026-12-25, refactors entry 97, reproduced on c3a9a2dd8d7 (the test fails there).
-
-With six cards in your graveyard, a creature you control dies as the seventh. "As long as seven or more cards are in your graveyard, this
-creature has flying" applies from then on (CR 611.3a), but the creature has no flying until something else changes the board.
-
-`RulesEventPipeline` puts the cards that just died into `GameData.graveyardLookBackExcludedCardIds` while it matches the batch's triggers,
-because leaves-the-battlefield abilities look back (CR 603.10a), and `ConditionEvaluationService.countMatchingGraveyardCards` leaves them out.
-A conditional keyword grant is applied in the layered pass (`LayerSystemService.admitsConditionalWrapper`), so the board computed during the
-matching has the threshold off. `computeBoardFingerprint` doesn't hash the set, so the same board is handed out after the batch.
-The reproduction has a permanent with a dies ability that doesn't trigger; in the variants tried where one triggered, the wrapped effect was
-a boost, which the pass doesn't collect.
-27 card files have both `GraveyardCardThreshold` and `GrantKeywordEffect` (Mystic Crusader, Centaur Chieftain, Putrid Imp); not each was checked.
-
-**Likely fix:** mix `graveyardLookBackExcludedCardIds` into `computeBoardFingerprint` while it isn't empty. Test ready:
-`~/.cache/mv-refactor/scratch/R97/stage5-GraveyardThresholdMechanicTest.java` (application module, `mechanics/`; it uses
-`Conditions.cardsInGraveyardAtLeast(7)`, which reads `CardsInGraveyard` and doesn't reproduce the bug yet: until stage 5 of entry 97 write
-`new GraveyardCardThreshold(7, null)` there).
-
----
-
 ## 702. The same object can't be the target of two instances of the word "target" unless the card says so in code
 
 **Found:** 2026-12-25, refactor 86 (triggered abilities' targets), at the review of its stage 3. Not caused by it.
