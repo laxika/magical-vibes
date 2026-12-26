@@ -2,12 +2,12 @@ package com.github.laxika.magicalvibes.service.interaction;
 
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ClashPlacementState;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.PlayersAsked;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
@@ -120,8 +120,11 @@ public class ScryInteractionHandler implements InteractionHandler<PendingInterac
             }
         }
 
-        if (gameData.clashPlacement.active && player.getId().equals(gameData.clashPlacement.currentPlayerId)) {
-            recordClashPlacement(gameData, player, scryCards, scrycastCardIndex, bottomCardOrder);
+        // A clashed card stays on top of the library until every clashing player has decided (CR 701.30c).
+        if (gameData.answerPlayersAsked(new PlayersAsked.Cards(player.getId(),
+                bottomCardOrder.stream().map(place -> scryCards.get(place).getId()).toList()))) {
+            gameData.interaction.clearAwaitingInput();
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -225,23 +228,6 @@ public class ScryInteractionHandler implements InteractionHandler<PendingInterac
         // Resumes the remaining effects on the same spell/ability (e.g. Foresee: "Scry 4, then draw
         // two cards.") before auto-passing. The hand-rolled version this replaced auto-passed even
         // when those resumed effects had opened a new prompt.
-        inputCompletionService.finish(gameData);
-    }
-
-    /**
-     * A clash placement only records the decision: the card stays on top of the library until every
-     * clashing player has decided, then {@code PlaceClashCardsEffectHandler} moves them together
-     * (CR 701.30c).
-     */
-    private void recordClashPlacement(GameData gameData, Player player, List<Card> cards,
-                                      Integer scrycastCardIndex, List<Integer> bottomCardOrder) {
-        if (scrycastCardIndex != null) {
-            throw new IllegalStateException("Scrycast is not available when placing a clashed card");
-        }
-        gameData.clashPlacement.placements.add(new ClashPlacementState.Placement(
-                player.getId(), cards.getFirst().getId(), !bottomCardOrder.isEmpty()));
-        gameData.clashPlacement.currentPlayerId = null;
-        gameData.interaction.clearAwaitingInput();
         inputCompletionService.finish(gameData);
     }
 

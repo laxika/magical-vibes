@@ -10,6 +10,9 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.RepeatEffect;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -93,7 +96,9 @@ public class RepeatEffectHandler implements NormalEffectHandlerBean {
                 }
             }
             case RepeatEffect.MayRepeat may -> {
-                CardEffect again = new MayEffect(repeat, may.prompt());
+                CardEffect again = may.manaCost() == null ? new MayEffect(repeat, may.prompt())
+                        : new UnlessPaysEffect(Subjects.you(), new PayManaCost(may.manaCost()), null, repeat,
+                                may.prompt());
                 if (may.offeredWhile() != null) {
                     again = new ConditionalEffect(may.offeredWhile(), again);
                 }

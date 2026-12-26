@@ -7,7 +7,15 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.EncoreEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfFromGraveyardCost;
-import com.github.laxika.magicalvibes.model.effect.EumidianWastewakerEffect;
+import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.amount.CardSubjectCount;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.EachDiscardsOrSacrificesEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import java.util.List;
 
@@ -16,7 +24,12 @@ import java.util.List;
 public class EumidianWastewaker extends Card {
 
     public EumidianWastewaker() {
-        addTrigger(Triggers.attacks(), new EumidianWastewakerEffect());
+        CardPredicate land = new CardTypePredicate(CardType.LAND);
+        addTrigger(Triggers.attacks(), SequenceEffect.of(
+                new EachDiscardsOrSacrificesEffect(Subjects.allOf(Subjects.you(), Subjects.defendingPlayer())),
+                new DrawCardEffect(new CardSubjectCount(Subjects.inAGraveyard(Subjects.allOf(
+                        Subjects.cardsThisWay(StepKind.DISCARD, land),
+                        Subjects.cardsThisWay(StepKind.SACRIFICE, land)))))));
         addActivatedAbility(AbilityZones.GRAVEYARD, new ActivatedAbility(
                 false,
                 "{6}{B}{B}",

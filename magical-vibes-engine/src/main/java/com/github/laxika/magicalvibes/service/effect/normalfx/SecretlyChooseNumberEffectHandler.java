@@ -56,7 +56,7 @@ public class SecretlyChooseNumberEffectHandler implements NormalEffectHandlerBea
                             + " for ").append(cardName).text(".").build(), cardName));
             return;
         }
-        entry.setProgress(null);
+        entry.endProgress(effectIndex);
         gameData.rerunCurrentEffectAfterInteraction = false;
         Map<UUID, Integer> numbers = new LinkedHashMap<>();
         asked.answers(PlayersAsked.Number.class).forEach(given -> numbers.put(given.playerId(), given.value()));

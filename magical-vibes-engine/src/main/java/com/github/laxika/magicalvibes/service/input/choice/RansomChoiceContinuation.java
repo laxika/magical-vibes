@@ -36,7 +36,7 @@ public class RansomChoiceContinuation implements ListChoiceContinuation<ChoiceCo
                 .findFirst().orElse(null);
         if (chosen != null) {
             StackEntry entry = gameData.pendingEffectResolutionEntry;
-            entry.setUnlessAnswer(entry.unlessAnswer(gameData.pendingEffectResolutionIndex).choosing(chosen.place()));
+            entry.setProgress(entry.unlessAnswer(gameData.pendingEffectResolutionIndex).choosing(chosen.place()));
         }
         mayAbilityHandlerService.getObject().completeResolutionTimeMayChoiceAgain(gameData, player, chosen != null,
                 chosen != null ? chosen.question() : context.alternatives().getFirst().question());

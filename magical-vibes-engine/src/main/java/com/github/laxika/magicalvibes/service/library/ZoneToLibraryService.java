@@ -74,36 +74,6 @@ public class ZoneToLibraryService {
     }
 
     /**
-     * Moves every permanent owned by {@code playerId} — scanned across all battlefields, so
-     * permanents someone else has stolen come home too — into that player's library
-     * (owner-routed by the removal service). Shuffling is again the caller's job.
-     *
-     * <p>Tokens go to the library along with everything else: this is a battlefield-to-library
-     * move, not a death, so no dies triggers fire. They are then dropped, because a token ceases
-     * to exist once it leaves the battlefield (CR 111.7) and shuffling one into a library would
-     * only put a card there that can never be drawn.
-     *
-     * @return how many permanents left the battlefield
-     */
-    public int moveOwnedPermanentsIntoLibrary(GameData gameData, UUID playerId) {
-        List<Permanent> owned = new ArrayList<>();
-        gameData.forEachPermanent((controllerId, perm) -> {
-            UUID ownerId = gameData.stolenCreatures.getOrDefault(perm.getId(), controllerId);
-            if (ownerId.equals(playerId)) {
-                owned.add(perm);
-            }
-        });
-
-        int moved = permanentRemovalService.removeAllToLibraryBottom(gameData, owned).size();
-
-        List<Card> library = gameData.playerDecks.get(playerId);
-        if (library != null) {
-            library.removeIf(Card::isToken);
-         }
-         return moved;
-    }
-
-    /**
      * Moves the cards of {@code playerId}'s graveyard into their library, firing the departure notification; a token
      * there ceases to exist instead (CR 111.7).
      *
@@ -120,8 +90,9 @@ public class ZoneToLibraryService {
     }
 
     /**
-     * Moves the permanents each of {@code ownerIds} owns into their libraries as one event (CR 608.2e), tokens dropped
-     * from the libraries afterwards as {@link #moveOwnedPermanentsIntoLibrary} does. Shuffling is the caller's job.
+     * Moves the permanents each of {@code ownerIds} owns, whoever controls them, into their libraries as one event
+     * (CR 608.2e). Shuffling is the caller's job. Tokens go there too, as this is no death, and are then dropped: a
+     * token that left the battlefield ceases to exist (CR 111.7).
      *
      * @return how many permanents of each owner left the battlefield
      */

@@ -1053,8 +1053,6 @@ public class GameData {
      */
     @Survives(value = {TURN, GAME}, why = "The effect that restarts it is still resolving.")
     public int effectResolutionDepth;
-    /** Progress state for placing the cards revealed by a clash (CR 701.30c). */
-    public final ClashPlacementState clashPlacement = new ClashPlacementState();
     /**
      * The cards a player has picked so far for one "discard N cards" choice, in the order picked. They leave the hand
      * when picked so later picks index the remaining cards, but stay hidden and are discarded together after the last
@@ -1070,10 +1068,6 @@ public class GameData {
      * together once the last card is chosen (CR 101.4).
      */
     public final List<StagedHandExile> stagedHandExiles = new ArrayList<>();
-    /** Progress state for Eumidian Wastewaker's attack-trigger discard-or-sacrifice choices. */
-    public final EumidianWastewakerState eumidianWastewaker = new EumidianWastewakerState();
-    /** Progress state for Forgotten Lore and Shrouded Lore's repeating graveyard-choice flow. */
-    public final ForgottenLoreState forgottenLore = new ForgottenLoreState();
 
     /**
      * An activation stopped to ask its player which objects pay one of its costs, or an X, kind of counter or side of
@@ -1231,7 +1225,6 @@ public class GameData {
     public final Deque<LibraryBottomReorderRequest> pendingLibraryBottomReorders = new ArrayDeque<>();
     /** The next permanent-auction pick, held while an as-enters choice or Aura host choice for the previous pick is answered. */
     public CardChoiceContext.AuctionPick pendingAuctionNext;
-    public final WarpWorldOperationState warpWorldOperation = new WarpWorldOperationState();
     /** Tracks exile-until-source-leaves connections (O-ring style).
      *  Maps source permanent UUID to the exiled cards + owner info.
      *  When the source permanent leaves the battlefield, the exiled cards return.

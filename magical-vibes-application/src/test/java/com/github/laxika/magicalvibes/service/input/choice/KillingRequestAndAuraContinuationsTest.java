@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.WarpWorldService;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationPipeline;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
@@ -378,7 +377,7 @@ class KillingRequestAndAuraContinuationsTest {
             battlefieldEntryService = mock(BattlefieldEntryService.class);
             continuation = new PendingAuraPlacementContinuation(gameQueryService, mock(GameLogService.class),
                     auraAttachmentService, mock(EquipSupport.class), battlefieldEntryService,
-                    mock(CreatureControlService.class), provider(mock(WarpWorldService.class)));
+                    mock(CreatureControlService.class));
             aura = card("Pacifism");
             aura.setSubtypes(List.of(CardSubtype.AURA));
             original = card("Pacifism");

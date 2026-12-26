@@ -31,7 +31,7 @@ Owner: `ResolutionCostPaymentService`.
 Why: hand-rolled payments forgot the tax-paid event (Tax Taker), judged life by "can the life total change" (CR 119.8) and countered on a paid cost's shortfall (CR 118.12).
 
 ### An "unless" payer's choice is kept on the resolving entry (CR 118.12, 101.4)
-Every player the payer subject names is asked in APNAP order, every one even after another paid; the answers, the players left and an all-of ransom's parts still to pay live on the waiting entry (`StackEntry.unlessAnswer`), and `UnlessPaysEffectHandler.nextStep` picks the branch once nobody is left, the players who chose to pay then the entry's accepted players (the branch for those who didn't, `UnlessPaysEffect.eachUnless`).
+Every player the payer subject names is asked in APNAP order, every one even after another paid; the answers, the players left and an all-of ransom's parts still to pay are the waiting entry's progress (`UnlessAnswer`, read with `StackEntry.unlessAnswer(index)`), and `UnlessPaysEffectHandler.nextStep` picks the branch once nobody is left, the players who chose to pay then the entry's accepted players (the branch for those who didn't, `UnlessPaysEffect.eachUnless`).
 A ransom that can be paid in more than one way ("unless they sacrifice a permanent or discard a card") is one list of the ways that player could pay plus not paying; with one way left it is a yes/no question.
 Owner: `UnlessPaysEffectHandler`, `UnlessAnswer`, `ChoiceContext.RansomChoice`.
 Why: a global flag could be taken by another question answered during the payment's own choice.
@@ -114,10 +114,15 @@ Why: reading the zones from the pick made a pick of nothing a library search and
 Owner: `InteractionState`, `ManaPaymentIntent`.
 Why: reconnect replay and answer matching break otherwise.
 
+### How far a resolution has come is never kept on `GameData`
+First choice: write the process as ordinary steps (`RepeatEffect`, `UnlessPaysEffect`, `ChooseCardEffect` and what they record), so the steps left are the progress. Else it is a kind of the sealed `EntryProgress` on the entry (`StackEntry.setProgress` / `endProgress(index)`); an entry has one open at a time, and beginning or ending another effect's throws.
+Owner: `StackEntry`, `EntryProgress`; `ResolutionProgressArchTest` fails for a new holder on `GameData` that isn't named there with its reason.
+Why: a holder there outlived a resolution that was cut off, and a nested resolution of the same kind overwrote it.
+
 ### Players an effect asks one after another are the entry's progress (CR 101.4)
-An effect that asks several players before anything happens keeps who is left and what the others answered in `StackEntry.progress` as an immutable `PlayersAsked`, read by its own place in the entry (`playersAsked(index)`). While it is there the effect is resolved again after each answer; no `rerunCurrentEffectAfterInteraction`. The answering side only calls `GameData.answerPlayersAsked`. The effect drops players who left (`among`), and clears the slot and a stale rerun flag before it acts. Cards are only named (`DiscardFollowUp.naming`, shared with ransoms paid together) and then discarded at once. Numbers (`PlayersAsked.Number`) chosen in secret (`SecretlyChooseNumberEffect`) are neither logged nor shown before the last player answered. A payment of any amount is made in the run its answer starts, then `carriedOut`, or its player is asked again (`again`); a bidding keeps the standing bid as its one answer and each bidder goes to the end of `remaining`.
-Owner: `PlayersAsked`, `EffectResolutionService`, `CardChoiceHandlerService.nameCard`.
-Why: progress in `GameData` was overwritten by a nested resolution of the same kind and stayed set after one was cut off.
+An effect that asks several players before anything happens keeps who is left and what the others answered in `StackEntry.progress` as an immutable `PlayersAsked`, read by its own place in the entry (`playersAsked(index)`). While it is there the effect is resolved again after each answer; no `rerunCurrentEffectAfterInteraction`. The answering side only calls `GameData.answerPlayersAsked`. The effect drops players who left (`among`), and clears the slot and a stale rerun flag before it acts. Cards are only named (`DiscardFollowUp.naming`, shared with ransoms paid together) and then discarded at once. Numbers (`PlayersAsked.Number`) chosen in secret (`SecretlyChooseNumberEffect`) are neither logged nor shown before the last player answered. A payment of any amount is made in the run its answer starts, then `carriedOut`, or its player is asked again (`again`); a bidding keeps the standing bid as its one answer and each bidder goes to the end of `remaining`. A clash keeps each revealed card its player puts on the bottom (`Cards`, none for the top) and moves them together (CR 701.30c). A player asked two things in a row (discard or sacrifice, then which) answers once, after the second.
+Owner: `PlayersAsked`, `EffectResolutionService`, `CardChoiceHandlerService.nameCard`, `EachDiscardsOrSacrificesEffectHandler`.
+Why: acting at each answer lets a later player see what an earlier one did, and splits one event's triggers.
 
 ## Resolution scratchpad
 

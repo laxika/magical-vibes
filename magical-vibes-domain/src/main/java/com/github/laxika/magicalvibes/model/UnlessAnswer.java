@@ -30,7 +30,7 @@ import java.util.UUID;
 public record UnlessAnswer(int effectIndex, List<UUID> remainingPayers, List<UUID> paidPlayerIds,
                            List<Integer> alternatives,
                            UUID payingPlayerId, List<CostEffect> partsToPay, List<Choice> choices,
-                           List<UUID> remainingObjects, List<UUID> unpaidObjectIds) {
+                           List<UUID> remainingObjects, List<UUID> unpaidObjectIds) implements EntryProgress {
 
     /**
      * One player's choice to pay a ransom paid together: the permanents (to sacrifice or tap) or the cards of their hand
@@ -79,6 +79,11 @@ public record UnlessAnswer(int effectIndex, List<UUID> remainingPayers, List<UUI
         choices = List.copyOf(choices);
         remainingObjects = List.copyOf(remainingObjects);
         unpaidObjectIds = List.copyOf(unpaidObjectIds);
+    }
+
+    @Override
+    public boolean goesOnWith(EntryProgress earlier) {
+        return earlier instanceof UnlessAnswer other && other.effectIndex == effectIndex;
     }
 
     public UnlessAnswer(int effectIndex, List<UUID> remainingPayers, List<UUID> paidPlayerIds,

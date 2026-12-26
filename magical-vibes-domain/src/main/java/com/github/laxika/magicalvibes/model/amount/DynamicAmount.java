@@ -214,6 +214,7 @@ public sealed interface DynamicAmount permits
         PlayersMeeting,
         PlayerCount,
         PermanentSubjectCount,
+        CardSubjectCount,
         PlayersWhoLostGame,
         PlayersWithCardsInHandAtLeast,
         PlayersWhoDiscardedThisTurn,

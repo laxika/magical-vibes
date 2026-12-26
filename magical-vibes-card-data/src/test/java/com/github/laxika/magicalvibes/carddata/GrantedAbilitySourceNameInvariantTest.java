@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.ChooseLandOfEachBasicTypeThen
 import com.github.laxika.magicalvibes.model.effect.ChooseUpToThreeNonlandPermanentsThenOpponentChoosesOneEffect;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerChoosesPermanentsThenDestroyRestEffect;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerChoosesPlanarModeEffect;
-import com.github.laxika.magicalvibes.model.effect.EumidianWastewakerEffect;
 import com.github.laxika.magicalvibes.model.effect.MoveCounterFromSourceToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerDestroysPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.RaidingPartyEffect;
@@ -58,7 +57,6 @@ class GrantedAbilitySourceNameInvariantTest {
             ChooseUpToThreeNonlandPermanentsThenOpponentChoosesOneEffect.class,
             EachPlayerChoosesPermanentsThenDestroyRestEffect.class,
             EachPlayerChoosesPlanarModeEffect.class,
-            EumidianWastewakerEffect.class,
             MoveCounterFromSourceToTargetCreatureEffect.class,
             PlayerDestroysPermanentsEffect.class,
             RaidingPartyEffect.class,

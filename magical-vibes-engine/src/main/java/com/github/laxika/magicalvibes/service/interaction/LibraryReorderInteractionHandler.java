@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.DrawService;
-import com.github.laxika.magicalvibes.service.WarpWorldService;
+import com.github.laxika.magicalvibes.service.library.LibraryBottomOrderService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.choice.ChoiceContinuationRegistry;
 import lombok.extern.slf4j.Slf4j;
@@ -34,28 +34,28 @@ public class LibraryReorderInteractionHandler implements InteractionHandler<Pend
     @Lazy
     private com.github.laxika.magicalvibes.service.planar.PlanechaseService planechase;
     private final GameLogService gameLogService;
-    private final WarpWorldService warpWorldService;
+    private final LibraryBottomOrderService libraryBottomOrderService;
     private final InputCompletionService inputCompletionService;
     private final DrawService drawService;
     private final ChoiceContinuationRegistry choiceContinuationRegistry;
 
     @Autowired
     public LibraryReorderInteractionHandler(GameLogService gameLogService,
-                                            WarpWorldService warpWorldService,
+                                            LibraryBottomOrderService libraryBottomOrderService,
                                             InputCompletionService inputCompletionService,
                                             @Lazy DrawService drawService,
                                             ChoiceContinuationRegistry choiceContinuationRegistry) {
         this.gameLogService = gameLogService;
-        this.warpWorldService = warpWorldService;
+        this.libraryBottomOrderService = libraryBottomOrderService;
         this.inputCompletionService = inputCompletionService;
         this.drawService = drawService;
         this.choiceContinuationRegistry = choiceContinuationRegistry;
     }
 
     public LibraryReorderInteractionHandler(GameLogService gameLogService,
-                                            WarpWorldService warpWorldService,
+                                            LibraryBottomOrderService libraryBottomOrderService,
                                             InputCompletionService inputCompletionService) {
-        this(gameLogService, warpWorldService, inputCompletionService, null, null);
+        this(gameLogService, libraryBottomOrderService, inputCompletionService, null, null);
     }
 
     @Override
@@ -209,11 +209,8 @@ public class LibraryReorderInteractionHandler implements InteractionHandler<Pend
         drawService.resolveDrawCards(gameData, reorderDeckOwnerId, interaction.drawAfterReorder());
 
         if (reorderedToBottom && !gameData.pendingLibraryBottomReorders.isEmpty()) {
-            warpWorldService.beginNextPendingLibraryBottomReorder(gameData);
+            libraryBottomOrderService.beginNextPendingLibraryBottomReorder(gameData);
             return;
-        }
-        if (reorderedToBottom && gameData.warpWorldOperation.sourceName != null) {
-            warpWorldService.finalizePendingWarpWorld(gameData);
         }
 
         // Resumes the remaining effects on the same spell/ability (e.g. Ponder: "Look at top 3,

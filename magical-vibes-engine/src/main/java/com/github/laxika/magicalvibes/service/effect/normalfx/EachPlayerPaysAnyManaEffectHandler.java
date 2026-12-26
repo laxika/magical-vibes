@@ -87,7 +87,7 @@ public class EachPlayerPaysAnyManaEffectHandler implements NormalEffectHandlerBe
                 return;
             }
         }
-        entry.setProgress(null);
+        entry.endProgress(effectIndex);
     }
 
     /** Pays the answered amount and adds it to the step; {@code false}, and nothing paid, while the pool can't cover it. */

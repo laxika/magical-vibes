@@ -444,8 +444,7 @@ public class GameService {
                     tfu.playerId().equals(player.getId());
             case PendingInteraction.ColorChoice cc ->
                     cc.playerId().equals(player.getId())
-                            && (cc.context() instanceof ChoiceContext.ForgottenLorePaymentChoice
-                            || cc.context() instanceof ChoiceContext.RansomChoice ransom && ransom.asksForMana()
+                            && (cc.context() instanceof ChoiceContext.RansomChoice ransom && ransom.asksForMana()
                             || cc.context() instanceof ChoiceContext.CastStepChoice step
                             && (step.step() == com.github.laxika.magicalvibes.model.CastStep.PAYMENT
                             || step.asksAssistingPlayer()));

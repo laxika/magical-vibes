@@ -23,7 +23,10 @@ public record PlayersAsked(int effectIndex, List<UUID> remaining, List<Answer> a
         UUID playerId();
     }
 
-    /** The cards of their hand a player chose, in the order chosen; they stay there until everyone has answered. */
+    /**
+     * The cards a player chose, in the order chosen, or none; they stay where they are until everyone has answered. For
+     * a clash it is the revealed card if it goes to the bottom of their library.
+     */
     public record Cards(UUID playerId, List<UUID> cardIds) implements Answer {
         public Cards {
             Objects.requireNonNull(playerId, "playerId");
@@ -49,6 +52,11 @@ public record PlayersAsked(int effectIndex, List<UUID> remaining, List<Answer> a
     public PlayersAsked {
         remaining = List.copyOf(remaining);
         answers = List.copyOf(answers);
+    }
+
+    @Override
+    public boolean goesOnWith(EntryProgress earlier) {
+        return earlier instanceof PlayersAsked other && other.effectIndex == effectIndex;
     }
 
     /** Before anyone was asked. */

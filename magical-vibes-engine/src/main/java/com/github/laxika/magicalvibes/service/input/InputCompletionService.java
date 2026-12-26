@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
-import com.github.laxika.magicalvibes.service.WarpWorldService;
+import com.github.laxika.magicalvibes.service.library.LibraryBottomOrderService;
 import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.StackResolutionService;
 import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
@@ -71,7 +71,7 @@ public class InputCompletionService {
             loseLifeAsEntersHandler;
     @Autowired
     @Lazy
-    private WarpWorldService warpWorldService;
+    private LibraryBottomOrderService libraryBottomOrderService;
     @Autowired
     @Lazy
     private DrawService drawService;
@@ -224,9 +224,9 @@ public class InputCompletionService {
             return;
         }
         // Cards waiting to be ordered for the bottom of a library are out of it until then, so they are ordered as part
-        // of the resolution, whatever is on the stack (CR 401.4). Warp World orders its own once its Auras are placed.
-        if (!gameData.pendingLibraryBottomReorders.isEmpty() && gameData.warpWorldOperation.sourceName == null) {
-            warpWorldService.beginNextPendingLibraryBottomReorder(gameData);
+        // of the resolution, whatever is on the stack (CR 401.4).
+        if (!gameData.pendingLibraryBottomReorders.isEmpty()) {
+            libraryBottomOrderService.beginNextPendingLibraryBottomReorder(gameData);
             if (gameData.interaction.isAwaitingInput()) return;
         }
         var queuedManaChoice = gameData.pendingInteractions.stream()
@@ -356,7 +356,7 @@ public class InputCompletionService {
                 }
             }
             if (gameData.stack.isEmpty() && !gameData.pendingLibraryBottomReorders.isEmpty()) {
-                warpWorldService.beginNextPendingLibraryBottomReorder(gameData);
+                libraryBottomOrderService.beginNextPendingLibraryBottomReorder(gameData);
                 if (gameData.interaction.isAwaitingInput()) {
                     return;
                 }

@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.f.FuryCharm;
 import com.github.laxika.magicalvibes.cards.k.KavuPredator;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -29,8 +28,17 @@ class ShroudedLoreTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, player2.getId());
     }
 
-    private PendingInteraction.GraveyardChoice activeGraveyardChoice() {
-        return gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+    /** The opponent is asked to choose among exactly these cards of the caster's graveyard. */
+    private void assertOpponentChoosesAmong(Card... cards) {
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.playerId()).isEqualTo(player2.getId());
+        assertThat(choice.cards()).containsExactlyInAnyOrder(cards);
+    }
+
+    private void opponentChooses(Card card) {
+        harness.handleMultipleCardsChosen(player2, List.of(card.getId()));
     }
 
     @Test
@@ -43,13 +51,10 @@ class ShroudedLoreTest extends BaseCardTest {
 
         castShroudedLore(spell, 1);
 
-        PendingInteraction.GraveyardChoice choice = activeGraveyardChoice();
-        assertThat(choice).isNotNull();
-        assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.cardPool()).containsExactly(chosenCard, otherCard);
+        assertOpponentChoosesAmong(chosenCard, otherCard);
 
-        harness.handleGraveyardCardChosen(player2, 0);
-        harness.handleListChoice(player1, ChoiceContext.ForgottenLorePaymentChoice.DECLINE);
+        opponentChooses(chosenCard);
+        harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(chosenCard);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(otherCard, spell);
@@ -61,22 +66,21 @@ class ShroudedLoreTest extends BaseCardTest {
         Card firstCard = new KavuPredator();
         Card secondCard = new FuryCharm();
         ShroudedLore spell = new ShroudedLore();
-        harness.setGraveyard(player1, List.of(firstCard, secondCard));
+        Card thirdCard = new KavuPredator();
+        harness.setGraveyard(player1, List.of(firstCard, secondCard, thirdCard));
 
         castShroudedLore(spell, 2);
 
-        harness.handleGraveyardCardChosen(player2, 0);
-        harness.handleListChoice(player1, ChoiceContext.ForgottenLorePaymentChoice.payOption("{B}"));
+        opponentChooses(firstCard);
+        harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.GraveyardChoice second = activeGraveyardChoice();
-        assertThat(second).isNotNull();
-        assertThat(second.cardPool()).containsExactly(secondCard);
+        assertOpponentChoosesAmong(secondCard, thirdCard);
 
-        harness.handleGraveyardCardChosen(player2, 0);
-        harness.handleListChoice(player1, ChoiceContext.ForgottenLorePaymentChoice.DECLINE);
+        opponentChooses(secondCard);
+        harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(secondCard);
-        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(firstCard, spell);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(firstCard, thirdCard, spell);
     }
 
     @Test
@@ -89,7 +93,7 @@ class ShroudedLoreTest extends BaseCardTest {
 
         castShroudedLore(spell, 0);
 
-        harness.handleGraveyardCardChosen(player2, 0);
+        opponentChooses(chosenCard);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerHands.get(player1.getId())).contains(chosenCard);
@@ -104,18 +108,14 @@ class ShroudedLoreTest extends BaseCardTest {
 
         castShroudedLore(spell, 2);
 
-        harness.handleGraveyardCardChosen(player2, 0);
-        harness.handleListChoice(player1, ChoiceContext.ForgottenLorePaymentChoice.payOption("{B}"));
+        harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.ColorChoice payment =
-                gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        PendingInteraction.MayAbilityChoice payment =
+                gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
         assertThat(payment).isNotNull();
         assertThat(payment.playerId()).isEqualTo(player1.getId());
-        assertThat(payment.options()).containsExactly(
-                ChoiceContext.ForgottenLorePaymentChoice.payOption("{B}"),
-                ChoiceContext.ForgottenLorePaymentChoice.DECLINE);
 
-        harness.handleListChoice(player1, ChoiceContext.ForgottenLorePaymentChoice.DECLINE);
+        harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(onlyCard);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(spell);
@@ -129,11 +129,11 @@ class ShroudedLoreTest extends BaseCardTest {
 
         castShroudedLore(spell, 1);
 
-        PendingInteraction.ColorChoice payment =
-                gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        PendingInteraction.MayAbilityChoice payment =
+                gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
         assertThat(payment).isNotNull();
         assertThat(payment.playerId()).isEqualTo(player1.getId());
-        harness.handleListChoice(player1, ChoiceContext.ForgottenLorePaymentChoice.DECLINE);
+        harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -162,11 +162,9 @@ class ShroudedLoreTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(firstCard, secondCard));
 
         castShroudedLore(spell, 1);
-        harness.handleGraveyardCardChosen(player2, 0);
-        harness.handleListChoice(player1, ChoiceContext.ForgottenLorePaymentChoice.payOption("{B}"));
+        opponentChooses(firstCard);
+        harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(activeGraveyardChoice().cardPool()).containsExactly(secondCard);
-        harness.handleGraveyardCardChosen(player2, 0);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(secondCard);
@@ -182,15 +180,14 @@ class ShroudedLoreTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(firstCard, secondCard));
 
         castShroudedLore(firstSpell, 1);
-        harness.handleGraveyardCardChosen(player2, 0);
-        harness.handleListChoice(player1, ChoiceContext.ForgottenLorePaymentChoice.payOption("{B}"));
-        harness.handleGraveyardCardChosen(player2, 0);
+        opponentChooses(firstCard);
+        harness.handleMayAbilityChosen(player1, true);
 
         ShroudedLore secondSpell = new ShroudedLore();
         castShroudedLore(secondSpell, 0);
 
-        assertThat(activeGraveyardChoice().cardPool()).containsExactly(firstCard, firstSpell);
-        harness.handleGraveyardCardChosen(player2, 0);
+        assertOpponentChoosesAmong(firstCard, firstSpell);
+        opponentChooses(firstCard);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(firstCard);

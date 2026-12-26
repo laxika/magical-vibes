@@ -55,6 +55,7 @@ import com.github.laxika.magicalvibes.model.amount.AttachedPermanentColorCount;
 import com.github.laxika.magicalvibes.model.amount.AttachmentsOnSource;
 import com.github.laxika.magicalvibes.model.amount.BasicLandTypesAmongControlledLands;
 import com.github.laxika.magicalvibes.model.amount.BeheldPower;
+import com.github.laxika.magicalvibes.model.amount.CardSubjectCount;
 import com.github.laxika.magicalvibes.model.amount.CardTypesAmongCardsDiscardedThisWay;
 import com.github.laxika.magicalvibes.model.amount.CardTypesAmongCardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.CardTypesAmongTriggeringCards;
@@ -385,8 +386,8 @@ public class AmountEvaluationService {
     private final GameQueryService gameQueryService;
     private final ConditionEvaluationService conditionEvaluationService;
     /**
-     * Resolves the players a {@link PlayerCount} and the permanents a {@link PermanentSubjectCount} counts; absent where
-     * this service is built by hand.
+     * Resolves the players a {@link PlayerCount} and the permanents and cards a {@link PermanentSubjectCount} and
+     * a {@link CardSubjectCount} count; absent where this service is built by hand.
      */
     @Autowired(required = false)
     @org.springframework.context.annotation.Lazy
@@ -588,6 +589,8 @@ public class AmountEvaluationService {
                     : subjectResolutionService.players(gameData, ctx.stackEntry(), null, count.players()).size();
             case PermanentSubjectCount count -> ctx.stackEntry() == null || subjectResolutionService == null ? 0
                     : subjectResolutionService.permanents(gameData, ctx.stackEntry(), null, count.permanents()).size();
+            case CardSubjectCount count -> ctx.stackEntry() == null || subjectResolutionService == null ? 0
+                    : subjectResolutionService.locatedCards(gameData, ctx.stackEntry(), null, count.cards()).size();
             case PlayersWhoLostGame ignored ->
                     gameData.playersWhoLostGameThisMatch.size();
             case TotalCountersAmongPlayersAndPermanents ignored ->

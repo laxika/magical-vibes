@@ -3097,6 +3097,21 @@ class SubjectResolutionServiceTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("lastOf names only the last of the cards a step moved, and nothing when it moved none")
+        void lastOfTheCards() {
+            Card first = new GrizzlyBears();
+            Card last = new HillGiant();
+            harness.setGraveyard(player1, List.of(last, first));
+            StackEntry entry = entry(player1, null, null);
+            CardSubject lastMilled = Subjects.lastOf(Subjects.cardsThisWay(StepKind.MILL));
+
+            assertThat(subjects.cards(gd, entry, EFFECT, lastMilled)).isEmpty();
+            entry.recordStep(StepKind.MILL, StepOutcome.ofObjects(List.of(first.getId(), last.getId()), List.of()));
+
+            assertThat(subjects.cards(gd, entry, EFFECT, lastMilled)).containsExactly(last);
+        }
+
+        @Test
         @DisplayName("A filter over the cards an exile step exiled face down sees no characteristics")
         void faceDownExiledCardMatchesNoFilter() {
             Card bears = new GrizzlyBears();

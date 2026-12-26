@@ -325,10 +325,10 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     record LossReplacementChoice(UUID playerId, String lossReason) implements PermanentChoiceContext {}
 
     /**
-     * Eumidian Wastewaker: {@code playerId} chooses the permanent they will sacrifice; nothing is sacrificed until the
-     * defending player has chosen too, then everything happens together (CR 101.4).
+     * The permanent {@code playerId} chooses for an effect that asks several players one after another: kept as their
+     * answer ({@code PlayersAsked.Permanents}), nothing happening to it until everyone has chosen (CR 101.4).
      */
-    record EumidianWastewakerSacrifice(UUID playerId) implements PermanentChoiceContext {}
+    record PlayersAskedPermanent(UUID playerId) implements PermanentChoiceContext {}
 
     /** The chosen creature is destroyed, or exiled instead when {@code exile} is true (Doomfall). */
     record DestroyChosenCreature(UUID choosingPlayerId, String sourceCardName, boolean exile,

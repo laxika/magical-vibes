@@ -302,25 +302,25 @@ class PermanentChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("Eumidian Wastewaker refuses a permanent when it isn't that player's turn to choose")
-        void wastewakerRefusedWhenNotThatPlayersPick() {
-            StackEntry trigger = askingWastewaker(bob);
+        @DisplayName("A permanent is refused when it isn't that player's turn to choose")
+        void refusedWhenNotThatPlayersPick() {
+            StackEntry trigger = asking(bob);
 
             assertThatThrownBy(() -> continuation.validate(gameData, alice,
-                    new PermanentChoiceContext.EumidianWastewakerSacrifice(alice.getId()), UUID.randomUUID()))
+                    new PermanentChoiceContext.PlayersAskedPermanent(alice.getId()), UUID.randomUUID()))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("No pending Eumidian Wastewaker sacrifice choice");
+                    .hasMessageContaining("No player is asked");
             assertThat(trigger.playersAsked(0).answers()).isEmpty();
         }
 
         @Test
-        @DisplayName("Eumidian Wastewaker records the chosen permanent without sacrificing it")
-        void wastewakerRecords() {
-            StackEntry trigger = askingWastewaker(alice);
+        @DisplayName("The permanent one of several asked players chooses is kept as their answer, nothing happening to it")
+        void recordsTheChosenPermanent() {
+            StackEntry trigger = asking(alice);
             UUID chosenId = UUID.randomUUID();
 
             Epilogue ending = continuation.apply(gameData, alice,
-                    new PermanentChoiceContext.EumidianWastewakerSacrifice(alice.getId()), chosenId);
+                    new PermanentChoiceContext.PlayersAskedPermanent(alice.getId()), chosenId);
 
             assertThat(trigger.playersAsked(0).remaining()).isEmpty();
             assertThat(trigger.playersAsked(0).answers())
@@ -328,8 +328,8 @@ class PermanentChoiceContinuationsTest {
             assertThat(ending).isEqualTo(Epilogue.FINISH);
         }
 
-        /** Its trigger, waiting for {@code player}'s choice. */
-        private StackEntry askingWastewaker(Player player) {
+        /** A trigger waiting for {@code player}'s choice. */
+        private StackEntry asking(Player player) {
             StackEntry trigger = new StackEntry(StackEntryType.ACTIVATED_ABILITY, new Card(), alice.getId(), "trigger",
                     List.of());
             trigger.setProgress(PlayersAsked.asking(0, List.of(player.getId())));

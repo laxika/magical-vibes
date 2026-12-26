@@ -121,7 +121,7 @@ public class StackEntry {
      */
     @Getter(AccessLevel.NONE) @Setter private boolean parkedAtStackDoor;
     /** How far this entry's choices have come, or {@code null}; read by its kind ({@link #progress(Class)}). */
-    @Getter(AccessLevel.NONE) @Setter private EntryProgress progress;
+    @Getter(AccessLevel.NONE) private EntryProgress progress;
     /**
      * Whether this entry is an ability a resolving spell or ability made ({@code TriggeredAbilityStackService.putMade}):
      * a reflexive ability (CR 603.12) or a delayed one (CR 603.7). Its targets are those its effects declare, or the
@@ -784,8 +784,6 @@ public class StackEntry {
     }
     /** The resolution scratchpad: results an earlier step left for later steps to read. */
     private ResolutionResults resolutionResults = ResolutionResults.EMPTY;
-    /** Where the payers of the "unless" effect this entry is resolving stand, or {@code null} (CR 118.12a). */
-    private UnlessAnswer unlessAnswer;
     /**
      * The step kinds whose steps add to the one before instead of replacing it while a repeat that adds them up
      * resolves ({@code RepeatEffect.AddingUp}). An immutable set, which a copy of the entry shares.
@@ -806,23 +804,6 @@ public class StackEntry {
 
         PlayerRuns {
             finished = List.copyOf(finished);
-        }
-    }
-
-    /** The state of the "unless" effect at {@code effectIndex}, or {@code null} before anyone was asked. */
-    public UnlessAnswer unlessAnswer(int effectIndex) {
-        return unlessAnswer != null && unlessAnswer.effectIndex() == effectIndex ? unlessAnswer : null;
-    }
-
-    /** Records where the payers of the "unless" effect at {@code answer.effectIndex()} stand. */
-    public void setUnlessAnswer(UnlessAnswer answer) {
-        unlessAnswer = answer;
-    }
-
-    /** Ends the state of the "unless" effect at {@code effectIndex} (its branch was chosen). */
-    public void clearUnlessAnswer(int effectIndex) {
-        if (unlessAnswer != null && unlessAnswer.effectIndex() == effectIndex) {
-            unlessAnswer = null;
         }
     }
 
@@ -1919,6 +1900,39 @@ public class StackEntry {
     /** This entry's progress of kind {@code type}, or {@code null} when it has none of that kind. */
     public <T extends EntryProgress> T progress(Class<T> type) {
         return type.isInstance(progress) ? type.cast(progress) : null;
+    }
+
+    /**
+     * Keeps how far this entry's choices have come, or {@code null} once they are over. An entry pauses for one thing at
+     * a time, so what it keeps goes on with what it kept.
+     *
+     * @throws IllegalStateException when the choices of another effect or kind are still open: they would be lost
+     */
+    public void setProgress(EntryProgress next) {
+        if (progress != null && next != null && !next.goesOnWith(progress)) {
+            throw new IllegalStateException("The entry still waits for " + progress + ", so it can't begin " + next);
+        }
+        progress = next;
+    }
+
+    /**
+     * Drops what the effect at {@code effectIndex} kept, once its choices are over; nothing if it kept nothing.
+     *
+     * @throws IllegalStateException when the choices of another effect or kind are still open: they would be lost
+     */
+    public void endProgress(int effectIndex) {
+        if (progress != null && playersAsked(effectIndex) == null && unlessAnswer(effectIndex) == null) {
+            throw new IllegalStateException("The entry still waits for " + progress + ", not for effect " + effectIndex);
+        }
+        progress = null;
+    }
+
+    /**
+     * Where the payers of the "unless" effect at {@code effectIndex} stand (CR 118.12a), or {@code null} before anyone
+     * was asked and once its branch was chosen.
+     */
+    public UnlessAnswer unlessAnswer(int effectIndex) {
+        return progress instanceof UnlessAnswer answer && answer.effectIndex() == effectIndex ? answer : null;
     }
 
     /** The players the effect at {@code effectIndex} is asking one after another, or {@code null} if it asks none. */

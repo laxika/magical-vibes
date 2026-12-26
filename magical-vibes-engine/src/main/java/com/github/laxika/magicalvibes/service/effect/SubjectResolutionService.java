@@ -356,6 +356,10 @@ public class SubjectResolutionService {
             case CardSubject.SacrificedAsCost ignored -> sacrificedAsCost(gameData, entry);
             case CardSubject.ExiledWithSource with -> exiledWithSource(gameData, entry, effect, with);
             case CardSubject.TopOf top -> locatedCards(gameData, entry, effect, top.cards()).stream().limit(1).toList();
+            case CardSubject.LastOf last -> {
+                List<LocatedCard> named = locatedCards(gameData, entry, effect, last.cards());
+                yield named.isEmpty() ? List.of() : List.of(named.getLast());
+            }
             case CardSubject.LinkedChosen chosen -> {
                 Permanent source = entry.getSourcePermanentId() == null ? null
                         : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());

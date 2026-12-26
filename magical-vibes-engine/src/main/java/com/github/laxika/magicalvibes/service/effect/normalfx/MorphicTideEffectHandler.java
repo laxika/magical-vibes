@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import com.github.laxika.magicalvibes.service.library.ZoneToLibraryService;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -47,11 +46,9 @@ public class MorphicTideEffectHandler implements NormalEffectHandlerBean {
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         MorphicTideEffect tide = (MorphicTideEffect) effect;
         List<UUID> players = subjectResolutionService.players(gameData, entry, effect, tide.players());
-        Map<UUID, Integer> shuffledPermanentCounts = new LinkedHashMap<>();
-        for (UUID playerId : players) {
-            shuffledPermanentCounts.put(playerId,
-                    zoneToLibraryService.moveOwnedPermanentsIntoLibrary(gameData, playerId));
-        }
+        // Every player's permanents leave at the same time (CR 608.2e).
+        Map<UUID, Integer> shuffledPermanentCounts =
+                zoneToLibraryService.moveOwnedPermanentsIntoLibraries(gameData, players);
         for (UUID playerId : players) {
             LibraryShuffleHelper.shuffleLibrary(gameData, playerId);
         }
@@ -61,7 +58,7 @@ public class MorphicTideEffectHandler implements NormalEffectHandlerBean {
         List<MovedCard> whereTheyAre = new ArrayList<>();
         for (UUID playerId : players) {
             List<Card> library = gameData.playerDecks.getOrDefault(playerId, List.of());
-            int revealCount = Math.min(shuffledPermanentCounts.get(playerId), library.size());
+            int revealCount = Math.min(shuffledPermanentCounts.getOrDefault(playerId, 0), library.size());
             if (revealCount == 0) {
                 continue;
             }

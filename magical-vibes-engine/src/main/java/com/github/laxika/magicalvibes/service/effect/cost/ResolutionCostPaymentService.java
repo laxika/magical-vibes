@@ -1127,7 +1127,7 @@ public class ResolutionCostPaymentService {
         }
         UnlessAnswer state = entry.unlessAnswer(gameData.pendingEffectResolutionIndex);
         if (state != null && payerId.equals(state.currentPayer())) {
-            entry.setUnlessAnswer(state.promising(objectIds));
+            entry.setProgress(state.promising(objectIds));
         }
     }
 

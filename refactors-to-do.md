@@ -52,45 +52,6 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 81. Per-card resolution progress lives on `GameData` instead of the resolving stack entry
-
-**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (choices)
-
-**Problem.** `GameData` holds 18 per-card progress holders for effects that pause mid-resolution: `TormentState`,
-`ForbiddenRitualState`, `VillainousChoiceState`, `WintersChillState`, `ForgottenLoreState`, `EumidianWastewakerState`,
-`GoblinGameState`, `LifeBidState`, `ScytheSpecterState`, `CaitCageBrawlerState`, `ExpertLevelSafeState`,
-`EachPlayerPayManaState`, `WhirlwindDenialState`, `CloneOperationState`, `WarpWorldOperationState` and others. Their
-classes total 919 lines, and `GameData.simulationFrameCopy` spends 224 hand-written lines copying them. They are driven
-by "store the answer in a global, set `rerunCurrentEffectAfterInteraction = true`".
-
-**Why it matters.**
-- **Verified copy gap.** `TormentState.deferEachIteration` and `targetedFlow` are set by `TormentOfHailfireEffectHandler`
-  but not copied by `simulationFrameCopy`, which copies every other Torment field. An AI simulation taken during a
-  deferred or targeted Torment starts from the wrong state.
-- **Stale state risk.** Each holder's `active` guard is reset only when its handler finishes normally, so a flow cut off
-  part-way leaves stale state. `resolution.md` already moved `unless` answers onto `StackEntry.unlessAnswer` for this
-  reason.
-
-**Proposed direction.** A typed progress slot on `StackEntry` (`entry.progress(TormentProgress.class)`), copied with the
-entry and gone when the entry leaves the stack. A penalty or mode answer is written into that slot by one generic "resume
-with answer" context instead of a `ChoiceContext` and handler per card. This moves these families toward the step model of
-`leave-battlefield-redesign.md` step 14. Estimated 1,100–1,300 lines removed.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 81: move per-card resolution progress from GameData holders onto the resolving StackEntry.
-Read AGENTS.md, agent-docs/ARCHITECTURE.md (simulation copies) and agent-docs/architecture/resolution.md, and step 14 of
-leave-battlefield-redesign.md. First write a failing deep-copy test: a simulation copy taken during a deferred Torment of
-Hailfire keeps deferEachIteration and targetedFlow. List the GameData *State holders, their fields and their handlers,
-and propose the StackEntry progress slot and the generic resume-with-answer context; show me. Then migrate one holder per
-run, deleting its GameData field, copy lines, ChoiceContext record and handler branch, and record the progress in step
-14's Findings if it retires rerunCurrentEffectAfterInteraction users. Run only the touched test classes by FQCN. Don't
-commit.
-```
-
----
-
 ## 82. Library searches and hand-card choices are flag records read by giant interpreters
 
 **Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (choices)

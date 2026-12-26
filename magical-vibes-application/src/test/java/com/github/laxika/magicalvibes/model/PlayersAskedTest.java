@@ -121,4 +121,41 @@ class PlayersAskedTest {
 
         assertThat(outer.playersAsked(1)).isSameAs(asked);
     }
+
+    @Test
+    @DisplayName("An entry refuses to begin the choices of another effect or kind while some are open")
+    void openChoicesAreNeverOverwritten() {
+        StackEntry entry = entry();
+        UnlessAnswer payment = UnlessAnswer.asking(1, List.of(first, second));
+        entry.setProgress(payment);
+
+        assertThatThrownBy(() -> entry.setProgress(asked)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> entry.setProgress(UnlessAnswer.asking(2, List.of(first))))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(entry.unlessAnswer(1)).isSameAs(payment);
+
+        entry.setProgress(payment.answered(true));
+        assertThat(entry.unlessAnswer(1).anyPaid()).isTrue();
+
+        entry.endProgress(1);
+        entry.setProgress(asked);
+        assertThatThrownBy(() -> entry.setProgress(PlayersAsked.asking(0, List.of(first))))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> entry.setProgress(payment)).isInstanceOf(IllegalStateException.class);
+        assertThat(entry.playersAsked(1)).isSameAs(asked);
+    }
+
+    @Test
+    @DisplayName("Only the effect whose choices are open can end them")
+    void onlyItsOwnEffectEndsTheChoices() {
+        StackEntry entry = entry();
+        entry.endProgress(0);
+        entry.setProgress(asked);
+
+        assertThatThrownBy(() -> entry.endProgress(0)).isInstanceOf(IllegalStateException.class);
+        assertThat(entry.playersAsked(1)).isSameAs(asked);
+
+        entry.endProgress(1);
+        assertThat(entry.playersAsked(1)).isNull();
+    }
 }

@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import com.github.laxika.magicalvibes.model.replacement.MoveOutcome;
 import java.util.List;
 
 /**
@@ -33,14 +34,22 @@ public class DepartPermanentsEffectHandler implements NormalEffectHandlerBean {
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        List<DepartureIntent> intents = ((DepartPermanentsEffect) effect).intents().stream()
+        var depart = (DepartPermanentsEffect) effect;
+        List<DepartureIntent> intents = depart.intents().stream()
                 .filter(intent -> canDepart(gameData, intent))
                 .toList();
         if (intents.isEmpty()) {
             entry.recordDepartures(List.of());
             return;
         }
-        stepDepartureSupport.depart(gameData, entry, effect, DepartureBatch.of(intents));
+        DepartureBatch batch = DepartureBatch.of(intents);
+        for (DepartureIntent intent : intents) {
+            MoveOutcome outcome = depart.settled().get(intent.permanentId());
+            if (outcome != null) {
+                batch = batch.withOutcome(intent.permanentId(), outcome);
+            }
+        }
+        stepDepartureSupport.depart(gameData, entry, effect, batch);
     }
 
     private boolean canDepart(GameData gameData, DepartureIntent intent) {

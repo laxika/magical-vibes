@@ -18,12 +18,12 @@ import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.effect.normalfx.EachDiscardsOrSacrificesEffectHandler;
 import com.github.laxika.magicalvibes.service.GameService;
 import com.github.laxika.magicalvibes.service.battlefield.CreaturePositioningSupport;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
@@ -35,19 +35,16 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.ObjectProvider;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.Function;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -71,41 +68,35 @@ class ListChoiceContinuationsTest {
     }
 
     @Nested
-    @DisplayName("Chosen mode")
-    class ChosenMode {
+    @DisplayName("Discard or sacrifice")
+    class DiscardOrSacrifice {
 
-        private GameLogService gameLogService;
-        private ChosenModeContinuation continuation;
+        private final GameLogService gameLogService = mock(GameLogService.class);
+        private final EachDiscardsOrSacrificesEffectHandler handler = mock(EachDiscardsOrSacrificesEffectHandler.class);
+        private final DiscardOrSacrificeContinuation continuation =
+                new DiscardOrSacrificeContinuation(gameLogService, handler);
 
-        @BeforeEach
-        void setUp() {
-            gameLogService = mock(GameLogService.class);
-            continuation = new ChosenModeContinuation(gameLogService);
-        }
-
-        private void assertRecorded(ChoiceContext context, String chosen, Function<GameData, String> recorded) {
-            Epilogue ending = continuation.apply(gameData, alice, context, answer(context, List.of(chosen), chosen));
-
-            assertThat(ending).isEqualTo(Epilogue.FINISH);
-            assertThat(recorded.apply(gameData)).isEqualTo(chosen);
-            ArgumentCaptor<GameLogEntry> entry = ArgumentCaptor.forClass(GameLogEntry.class);
-            verify(gameLogService).append(eq(gameData), entry.capture());
-            assertThat(entry.getValue().renderFor(null)).isEqualTo("Alice chooses \"" + chosen + "\" for Source.");
+        private Epilogue answered(String chosen) {
+            ChoiceContext context = new ChoiceContext.DiscardOrSacrificeChoice(alice.getId());
+            return continuation.apply(gameData, alice, (ChoiceContext.DiscardOrSacrificeChoice) context,
+                    answer(context, List.of(chosen), chosen));
         }
 
         @Test
-        @DisplayName("Records an each-player sacrifice-or-discard pick on its progress state")
-        void eachPlayerSacrificeOrDiscard() {
-            assertRecorded(new ChoiceContext.EachPlayerSacrificeOrDiscardChoice(alice.getId(), "Source"),
-                    ChoiceContext.EachPlayerSacrificeOrDiscardChoice.DISCARD,
-                    gd -> gd.eumidianWastewaker.chosenMode);
+        @DisplayName("A player who chooses to discard is asked which card, and the resolution waits for it")
+        void asksWhichCard() {
+            when(handler.askWhichAfterChoosing(gameData, true)).thenReturn(true);
+
+            assertThat(answered(ChoiceContext.DiscardOrSacrificeChoice.DISCARD)).isEqualTo(Epilogue.NONE);
         }
 
         @Test
-        @DisplayName("Records a Forgotten Lore repeat payment on its progress state")
-        void forgottenLore() {
-            assertRecorded(new ChoiceContext.ForgottenLorePaymentChoice(alice.getId(), "Source", "{G}"),
-                    ChoiceContext.ForgottenLorePaymentChoice.DECLINE, gd -> gd.forgottenLore.chosenMode);
+        @DisplayName("A player with one permanent to sacrifice is asked nothing more, and the resolution goes on")
+        void goesOnWithALonePermanent() {
+            when(handler.askWhichAfterChoosing(gameData, false)).thenReturn(false);
+
+            assertThat(answered(ChoiceContext.DiscardOrSacrificeChoice.SACRIFICE)).isEqualTo(Epilogue.FINISH);
+            verify(handler).askWhichAfterChoosing(gameData, false);
         }
     }
 
@@ -127,7 +118,7 @@ class ListChoiceContinuationsTest {
 
         private Epilogue answered(String key) {
             entry = com.github.laxika.magicalvibes.testutil.TestStackDoor.triggered(new Card(), alice.getId(), "Source", List.of());
-            entry.setUnlessAnswer(UnlessAnswer.asking(0, List.of(alice.getId())).offering(List.of(0, 1)));
+            entry.setProgress(UnlessAnswer.asking(0, List.of(alice.getId())).offering(List.of(0, 1)));
             gameData.pendingEffectResolutionEntry = entry;
             gameData.pendingEffectResolutionIndex = 0;
             @SuppressWarnings("unchecked")

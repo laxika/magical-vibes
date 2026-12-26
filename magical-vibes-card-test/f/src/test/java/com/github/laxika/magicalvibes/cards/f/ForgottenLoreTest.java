@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredForest;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -30,8 +29,17 @@ class ForgottenLoreTest extends BaseCardTest {
         return spell;
     }
 
-    private PendingInteraction.GraveyardChoice activeGraveyardChoice() {
-        return gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+    /** The opponent is asked to choose among exactly these cards of the caster's graveyard. */
+    private void assertOpponentChoosesAmong(Card... cards) {
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.playerId()).isEqualTo(player2.getId());
+        assertThat(choice.cards()).containsExactlyInAnyOrder(cards);
+    }
+
+    private void opponentChooses(Card card) {
+        harness.handleMultipleCardsChosen(player2, List.of(card.getId()));
     }
 
     @Test
@@ -43,13 +51,10 @@ class ForgottenLoreTest extends BaseCardTest {
 
         ForgottenLore spell = castForgottenLore(1);
 
-        PendingInteraction.GraveyardChoice choice = activeGraveyardChoice();
-        assertThat(choice).isNotNull();
-        assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.cardPool()).containsExactly(chosenCard, otherCard);
+        assertOpponentChoosesAmong(chosenCard, otherCard);
 
-        harness.handleGraveyardCardChosen(player2, 0);
-        harness.handleListChoice(player1, ChoiceContext.ForgottenLorePaymentChoice.DECLINE);
+        opponentChooses(chosenCard);
+        harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(chosenCard);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(otherCard, spell);
@@ -60,23 +65,22 @@ class ForgottenLoreTest extends BaseCardTest {
     void payingRepeatsAndExcludesChosenCards() {
         Card firstCard = new FyndhornElves();
         Card secondCard = new SnowCoveredForest();
-        harness.setGraveyard(player1, List.of(firstCard, secondCard));
+        Card thirdCard = new FyndhornElves();
+        harness.setGraveyard(player1, List.of(firstCard, secondCard, thirdCard));
 
         ForgottenLore spell = castForgottenLore(2);
 
-        harness.handleGraveyardCardChosen(player2, 0);
-        harness.handleListChoice(player1, ChoiceContext.ForgottenLorePaymentChoice.PAY);
+        opponentChooses(firstCard);
+        harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.GraveyardChoice second = activeGraveyardChoice();
-        assertThat(second).isNotNull();
-        assertThat(second.cardPool()).containsExactly(secondCard);
+        assertOpponentChoosesAmong(secondCard, thirdCard);
 
-        harness.handleGraveyardCardChosen(player2, 0);
-        harness.handleListChoice(player1, ChoiceContext.ForgottenLorePaymentChoice.DECLINE);
+        opponentChooses(secondCard);
+        harness.handleMayAbilityChosen(player1, false);
 
         // Only the last chosen card is returned.
         assertThat(gd.playerHands.get(player1.getId())).contains(secondCard);
-        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(firstCard, spell);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(firstCard, thirdCard, spell);
     }
 
     @Test
@@ -88,7 +92,7 @@ class ForgottenLoreTest extends BaseCardTest {
 
         castForgottenLore(0);
 
-        harness.handleGraveyardCardChosen(player2, 0);
+        opponentChooses(chosenCard);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerHands.get(player1.getId())).contains(chosenCard);
@@ -102,8 +106,7 @@ class ForgottenLoreTest extends BaseCardTest {
 
         castForgottenLore(1);
 
-        harness.handleGraveyardCardChosen(player2, 0);
-        harness.handleListChoice(player1, ChoiceContext.ForgottenLorePaymentChoice.PAY);
+        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).contains(onlyCard);
@@ -117,17 +120,13 @@ class ForgottenLoreTest extends BaseCardTest {
 
         castForgottenLore(2);
 
-        harness.handleGraveyardCardChosen(player2, 0);
-        harness.handleListChoice(player1, ChoiceContext.ForgottenLorePaymentChoice.PAY);
+        harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.ColorChoice payment = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        PendingInteraction.MayAbilityChoice payment = gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
         assertThat(payment).isNotNull();
         assertThat(payment.playerId()).isEqualTo(player1.getId());
-        assertThat(payment.options()).containsExactly(
-                ChoiceContext.ForgottenLorePaymentChoice.PAY,
-                ChoiceContext.ForgottenLorePaymentChoice.DECLINE);
 
-        harness.handleListChoice(player1, ChoiceContext.ForgottenLorePaymentChoice.DECLINE);
+        harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(onlyCard);
     }
@@ -142,16 +141,11 @@ class ForgottenLoreTest extends BaseCardTest {
 
         ForgottenLore spell = castForgottenLore(2);
 
-        harness.handleGraveyardCardChosen(player2, 0);
-        harness.handleListChoice(player1, ChoiceContext.ForgottenLorePaymentChoice.PAY);
-        harness.handleGraveyardCardChosen(player2, 0);
-        harness.handleListChoice(player1, ChoiceContext.ForgottenLorePaymentChoice.PAY);
+        opponentChooses(firstCard);
+        harness.handleMayAbilityChosen(player1, true);
+        opponentChooses(secondCard);
+        harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.GraveyardChoice last = activeGraveyardChoice();
-        assertThat(last).isNotNull();
-        assertThat(last.cardPool()).containsExactly(thirdCard);
-
-        harness.handleGraveyardCardChosen(player2, 0);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(thirdCard);
@@ -165,10 +159,10 @@ class ForgottenLoreTest extends BaseCardTest {
 
         castForgottenLore(1);
 
-        PendingInteraction.ColorChoice payment = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        PendingInteraction.MayAbilityChoice payment = gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
         assertThat(payment).isNotNull();
         assertThat(payment.playerId()).isEqualTo(player1.getId());
-        harness.handleListChoice(player1, ChoiceContext.ForgottenLorePaymentChoice.DECLINE);
+        harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -181,12 +175,12 @@ class ForgottenLoreTest extends BaseCardTest {
 
         ForgottenLore spell = castForgottenLore(2);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNotNull();
-        harness.handleListChoice(player1, ChoiceContext.ForgottenLorePaymentChoice.PAY);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
+        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNotNull();
-        harness.handleListChoice(player1, ChoiceContext.ForgottenLorePaymentChoice.DECLINE);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
+        harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -203,16 +197,14 @@ class ForgottenLoreTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SnowCoveredForest());
 
         ForgottenLore spell = castForgottenLore(0);
-        harness.handleGraveyardCardChosen(player2, 0);
+        opponentChooses(firstCard);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
         gs.tapPermanent(gd, player1, 0);
-        harness.handleListChoice(player1, ChoiceContext.ForgottenLorePaymentChoice.PAY);
-        assertThat(activeGraveyardChoice().cardPool()).containsExactly(secondCard);
-        harness.handleGraveyardCardChosen(player2, 0);
+        harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNotNull();
-        harness.handleListChoice(player1, ChoiceContext.ForgottenLorePaymentChoice.DECLINE);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
+        harness.handleMayAbilityChosen(player1, false);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(secondCard);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(firstCard, spell);
     }
@@ -225,12 +217,11 @@ class ForgottenLoreTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SnowCoveredForest());
 
         ForgottenLore spell = castForgottenLore(1);
-        harness.handleGraveyardCardChosen(player2, 0);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
         gs.tapPermanent(gd, player1, 0);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(2);
-        harness.handleListChoice(player1, ChoiceContext.ForgottenLorePaymentChoice.DECLINE);
+        harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(chosenCard);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(spell);
@@ -239,11 +230,11 @@ class ForgottenLoreTest extends BaseCardTest {
     @Test
     @DisplayName("The opponent can't decline the graveyard choice")
     void graveyardChoiceIsMandatory() {
-        harness.setGraveyard(player1, List.of(new FyndhornElves()));
+        harness.setGraveyard(player1, List.of(new FyndhornElves(), new SnowCoveredForest()));
 
         castForgottenLore(1);
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player2, -1))
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player2, List.of()))
                 .isInstanceOf(IllegalStateException.class);
     }
 

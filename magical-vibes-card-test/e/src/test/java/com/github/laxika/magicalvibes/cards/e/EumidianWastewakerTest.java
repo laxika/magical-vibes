@@ -37,7 +37,7 @@ class EumidianWastewakerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleListChoice(player1,
-                ChoiceContext.EachPlayerSacrificeOrDiscardChoice.DISCARD);
+                ChoiceContext.DiscardOrSacrificeChoice.DISCARD);
         harness.handleCardChosen(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId()))
@@ -76,7 +76,7 @@ class EumidianWastewakerTest extends BaseCardTest {
 
         harness.passBothPriorities();
         harness.handleListChoice(player1,
-                ChoiceContext.EachPlayerSacrificeOrDiscardChoice.DISCARD);
+                ChoiceContext.DiscardOrSacrificeChoice.DISCARD);
         harness.handleCardChosen(player1, 0);
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -99,7 +99,7 @@ class EumidianWastewakerTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        harness.handleListChoice(player1, ChoiceContext.EachPlayerSacrificeOrDiscardChoice.DISCARD);
+        harness.handleListChoice(player1, ChoiceContext.DiscardOrSacrificeChoice.DISCARD);
         harness.handleCardChosen(player1, 0);
 
         harness.assertNotOnBattlefield(player2, "Forest");
@@ -123,7 +123,7 @@ class EumidianWastewakerTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, bears.getId());
-        harness.handleListChoice(player2, ChoiceContext.EachPlayerSacrificeOrDiscardChoice.DISCARD);
+        harness.handleListChoice(player2, ChoiceContext.DiscardOrSacrificeChoice.DISCARD);
         harness.handleCardChosen(player2, 0);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
@@ -149,7 +149,7 @@ class EumidianWastewakerTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        harness.handleListChoice(player1, ChoiceContext.EachPlayerSacrificeOrDiscardChoice.DISCARD);
+        harness.handleListChoice(player1, ChoiceContext.DiscardOrSacrificeChoice.DISCARD);
         harness.handleCardChosen(player1, 0);
 
         PendingInteraction.ColorChoice defendingChoice =
@@ -160,7 +160,7 @@ class EumidianWastewakerTest extends BaseCardTest {
                 .containsExactly("Forest");
         harness.assertNotInGraveyard(player1, "Forest");
 
-        harness.handleListChoice(player2, ChoiceContext.EachPlayerSacrificeOrDiscardChoice.SACRIFICE);
+        harness.handleListChoice(player2, ChoiceContext.DiscardOrSacrificeChoice.SACRIFICE);
 
         harness.assertInGraveyard(player1, "Forest");
         harness.assertInGraveyard(player2, "Forest");
@@ -182,11 +182,11 @@ class EumidianWastewakerTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        harness.handleListChoice(player1, ChoiceContext.EachPlayerSacrificeOrDiscardChoice.SACRIFICE);
+        harness.handleListChoice(player1, ChoiceContext.DiscardOrSacrificeChoice.SACRIFICE);
         harness.handlePermanentChosen(player1, findPermanent(player1, "Forest").getId());
 
         assertThat(findPermanents(player1, "Forest")).hasSize(1);
-        harness.handleListChoice(player2, ChoiceContext.EachPlayerSacrificeOrDiscardChoice.DISCARD);
+        harness.handleListChoice(player2, ChoiceContext.DiscardOrSacrificeChoice.DISCARD);
         harness.handleCardChosen(player2, 0);
 
         harness.assertNotOnBattlefield(player1, "Forest");
@@ -207,9 +207,9 @@ class EumidianWastewakerTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        harness.handleListChoice(player1, ChoiceContext.EachPlayerSacrificeOrDiscardChoice.DISCARD);
+        harness.handleListChoice(player1, ChoiceContext.DiscardOrSacrificeChoice.DISCARD);
         harness.handleCardChosen(player1, 0);
-        harness.handleListChoice(player2, ChoiceContext.EachPlayerSacrificeOrDiscardChoice.DISCARD);
+        harness.handleListChoice(player2, ChoiceContext.DiscardOrSacrificeChoice.DISCARD);
         harness.handleCardChosen(player2, 0);
 
         harness.assertNotInGraveyard(player1, "Forest");
@@ -229,7 +229,7 @@ class EumidianWastewakerTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        harness.handleListChoice(player1, ChoiceContext.EachPlayerSacrificeOrDiscardChoice.DISCARD);
+        harness.handleListChoice(player1, ChoiceContext.DiscardOrSacrificeChoice.DISCARD);
         harness.handleCardChosen(player1, 0);
 
         harness.assertInGraveyard(player2, "Ashaya, Soul of the Wild");
@@ -247,7 +247,7 @@ class EumidianWastewakerTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        harness.handleListChoice(player1, ChoiceContext.EachPlayerSacrificeOrDiscardChoice.DISCARD);
+        harness.handleListChoice(player1, ChoiceContext.DiscardOrSacrificeChoice.DISCARD);
         harness.handleCardChosen(player1, 0);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -268,7 +268,7 @@ class EumidianWastewakerTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, findPermanent(player1, "Forest").getId());
-        harness.handleListChoice(player2, ChoiceContext.EachPlayerSacrificeOrDiscardChoice.DISCARD);
+        harness.handleListChoice(player2, ChoiceContext.DiscardOrSacrificeChoice.DISCARD);
         harness.handleCardChosen(player2, 0);
         harness.assertOnBattlefield(player1, "Forest");
         harness.handleMayAbilityChosen(player2, true);
@@ -276,5 +276,38 @@ class EumidianWastewakerTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Forest");
         assertThat(gd.playerDecks.get(player2.getId()).getFirst().getName()).isEqualTo("Forest");
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+    }
+
+    @Test
+    @CardUsed({com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet.class,
+            com.github.laxika.magicalvibes.cards.n.NecromancersMagemark.class})
+    @DisplayName("A sacrificed creature's death replacement is chosen before the other player's discard, Library of Leng or not")
+    void deathReplacementIsAskedBeforeADiscardThatMayGoOnTheLibrary() {
+        addCreatureReady(player1, new EumidianWastewaker());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.addToBattlefieldAndReturn(player1, new com.github.laxika.magicalvibes.cards.n.NecromancersMagemark())
+                .setAttachedTo(bears.getId());
+        harness.addToBattlefield(player2, new com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet());
+        harness.addToBattlefield(player2, new com.github.laxika.magicalvibes.cards.l.LibraryOfLeng());
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of(new Forest()));
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleListChoice(player2, ChoiceContext.DiscardOrSacrificeChoice.DISCARD);
+        harness.handleCardChosen(player2, 0);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
+                .isInstanceOf(ChoiceContext.ZoneMoveChoice.class);
+        harness.handleListChoice(player1, "Return it to its owner's hand (Necromancer's Magemark)");
+        assertThat(gd.playerHands.get(player2.getId())).extracting(card -> card.getName()).containsExactly("Forest");
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(bears);
+
+        harness.handleMayAbilityChosen(player2, true);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
+        assertThat(gd.playerHands.get(player1.getId())).contains(bears.getCard());
+        assertThat(gd.playerDecks.get(player2.getId()).getFirst().getName()).isEqualTo("Forest");
     }
 }

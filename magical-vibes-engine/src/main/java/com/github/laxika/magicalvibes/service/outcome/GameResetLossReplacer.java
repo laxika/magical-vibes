@@ -87,7 +87,7 @@ public class GameResetLossReplacer implements LossReplacer {
         List<Card> library = gameData.playerDecks.computeIfAbsent(
                 losingPlayerId, id -> Collections.synchronizedList(new ArrayList<>()));
 
-        zoneToLibraryService.moveOwnedPermanentsIntoLibrary(gameData, losingPlayerId);
+        zoneToLibraryService.moveOwnedPermanentsIntoLibraries(gameData, List.of(losingPlayerId));
         zoneToLibraryService.moveHandAndGraveyardIntoLibrary(gameData, losingPlayerId);
 
         LibraryShuffleHelper.shuffleLibrary(gameData, losingPlayerId);

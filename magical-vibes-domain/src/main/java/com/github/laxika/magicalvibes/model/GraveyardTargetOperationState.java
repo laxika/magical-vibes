@@ -166,14 +166,6 @@ public class GraveyardTargetOperationState {
     public boolean resolutionTimeExileOneOfEachCardTypeChoiceMade;
     /** The cards chosen for the one-card-of-each-card-type graveyard exile. */
     public List<UUID> resolutionTimeExileOneOfEachCardTypeChosenCardIds;
-    /**
-     * Resolution-time "target opponent chooses a card in your graveyard" (Forgotten Lore or Shrouded
-     * Lore). When set,
-     * {@code GraveyardChoiceHandlerService.handleGraveyardCardChosen} only records the chosen card on
-     * {@code GameData.forgottenLore} and resumes the paused resolution — the card is not moved. Set by
-     * {@code ForgottenLoreEffectHandler}.
-     */
-    public boolean resolutionTimeForgottenLoreResume;
     /** Whether Wake to Slaughter is awaiting the opponent's choice between its two targets. */
     public boolean resolutionTimeWakeToSlaughterResume;
     /** Card the opponent just chose to return to hand for Wake to Slaughter. */

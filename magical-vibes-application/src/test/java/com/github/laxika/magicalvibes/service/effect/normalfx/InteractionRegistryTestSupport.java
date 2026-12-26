@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.networking.SessionManager;
 import com.github.laxika.magicalvibes.networking.service.CardViewFactory;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.WarpWorldService;
+import com.github.laxika.magicalvibes.service.library.LibraryBottomOrderService;
 import com.github.laxika.magicalvibes.service.input.ChoiceHandlerService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.LibraryChoiceHandlerService;
@@ -32,7 +32,7 @@ final class InteractionRegistryTestSupport {
         InteractionHandlerRegistry registry = new InteractionHandlerRegistry(
                 () -> mock(com.github.laxika.magicalvibes.service.event.GameMutationCoordinator.class));
         registry.register(new LibraryReorderInteractionHandler(
-                gameLogService, mock(WarpWorldService.class), mock(InputCompletionService.class)));
+                gameLogService, mock(LibraryBottomOrderService.class), mock(InputCompletionService.class)));
         registry.register(new ScryInteractionHandler(
                 gameLogService, mock(InputCompletionService.class)));
         registry.register(new ColorChoiceInteractionHandler(mock(ChoiceHandlerService.class)));

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.cards.e.ExtractorDemon;
 import com.github.laxika.magicalvibes.cards.c.Confiscate;
 import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -26,7 +27,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({MorphicTide.class, Panopticon.class, GrizzlyBears.class, GloriousAnthem.class,
-        Pacifism.class, OrbOfDreams.class, Confiscate.class})
+        Pacifism.class, OrbOfDreams.class, Confiscate.class,
+        ExtractorDemon.class})
 class MorphicTideTest extends BaseCardTest {
 
     private PlanechaseService planar;
@@ -215,5 +217,23 @@ class MorphicTideTest extends BaseCardTest {
         card.setType(CardType.BATTLE);
         card.setDefense(5);
         return card;
+    }
+
+    @Test
+    @DisplayName("Every player's permanents leave at the same time, so a leaving permanent sees the others leave (CR 603.10a)")
+    void permanentsOfEveryPlayerLeaveTogether() {
+        harness.setLibrary(player1, List.of());
+        harness.setLibrary(player2, List.of());
+        harness.addToBattlefield(player1, new ExtractorDemon());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        gd.planechase.deck.addFirst(new MorphicTide());
+
+        harness.inMutationScope(() -> planar.reveal(gd, true));
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
+                .isEqualTo(player1.getId());
+        harness.handlePermanentChosen(player1, player2.getId());
+        assertThat(gd.stack).extracting(trigger -> trigger.getCard().getName()).contains("Extractor Demon");
     }
 }

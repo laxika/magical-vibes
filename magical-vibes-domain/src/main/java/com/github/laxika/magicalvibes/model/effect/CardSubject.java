@@ -33,7 +33,8 @@ import java.util.Objects;
 public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubject.TargetCard,
         CardSubject.TriggeringCards, CardSubject.TriggeringCardsInHand, CardSubject.SourceCard, CardSubject.InYourGraveyard,
         CardSubject.InAGraveyard, CardSubject.OwnedBy,
-        CardSubject.InGraveyards, CardSubject.InExile, CardSubject.ExiledWithSource, CardSubject.TopOf, CardSubject.Except,
+        CardSubject.InGraveyards, CardSubject.InExile, CardSubject.ExiledWithSource, CardSubject.TopOf, CardSubject.LastOf,
+        CardSubject.Except,
         CardSubject.AllOf,
         CardSubject.TargetExiledCard, CardSubject.TopOfGraveyard, CardSubject.InHand, CardSubject.InLibrary,
         CardSubject.TopmostInLibrary, CardSubject.InCommandZone, CardSubject.ExiledAsCost, CardSubject.SacrificedAsCost,
@@ -460,6 +461,27 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
             Objects.requireNonNull(cards, "cards");
             if (cards.declaresTarget()) {
                 throw new IllegalArgumentException("The top card of a pile is no target: " + cards);
+            }
+        }
+
+        @Override
+        public boolean inHiddenZone() {
+            return cards.inHiddenZone();
+        }
+    }
+
+    /**
+     * "The last chosen card" of several choices added up ({@code RepeatEffect.addingUp} of {@code StepKind.CHOOSE}): the
+     * last of the cards {@code cards} names; none when it names none.
+     *
+     * @param cards among which cards, in the order they were chosen
+     */
+    record LastOf(CardSubject cards) implements CardSubject {
+
+        public LastOf {
+            Objects.requireNonNull(cards, "cards");
+            if (cards.declaresTarget()) {
+                throw new IllegalArgumentException("The last of several cards is no target: " + cards);
             }
         }
 

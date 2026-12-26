@@ -101,7 +101,7 @@ public class EffectCompletionChoiceContinuation implements PermanentChoiceContin
                 PermanentChoiceContext.AttachSacrificedEquipmentToTarget.class,
                 PermanentChoiceContext.PutCounterOnEitherTarget.class,
                 PermanentChoiceContext.AttachTargetAuraToAnotherPermanentOfSameType.class,
-                PermanentChoiceContext.EumidianWastewakerSacrifice.class,
+                PermanentChoiceContext.PlayersAskedPermanent.class,
                 PermanentChoiceContext.LossReplacementChoice.class,
                 PermanentChoiceContext.MeldPartnerChoice.class,
                 PermanentChoiceContext.BalduvianWarlordChoosesAttacker.class,
@@ -119,13 +119,13 @@ public class EffectCompletionChoiceContinuation implements PermanentChoiceContin
     @Override
     public void validate(GameData gameData, Player player, PermanentChoiceContext context, UUID chosenId) {
         switch (context) {
-            case PermanentChoiceContext.EumidianWastewakerSacrifice ctx -> {
+            case PermanentChoiceContext.PlayersAskedPermanent ctx -> {
                 PlayersAsked asked = gameData.pendingEffectResolutionEntry == null ? null
                         : gameData.pendingEffectResolutionEntry.playersAsked(gameData.pendingEffectResolutionIndex);
                 if (asked == null || !ctx.playerId().equals(asked.current())
                         || !ctx.playerId().equals(gameQueryService.findPermanentController(gameData, chosenId))) {
                     throw new IllegalStateException(
-                            "No pending Eumidian Wastewaker sacrifice choice for this permanent");
+                            "No player is asked for this permanent");
                 }
             }
             case PermanentChoiceContext.MeldPartnerChoice ctx ->
@@ -152,9 +152,7 @@ public class EffectCompletionChoiceContinuation implements PermanentChoiceContin
                     putCounterOnEitherTargetEffectHandler.completeChoice(gameData, chosenId, ctx);
             case PermanentChoiceContext.AttachTargetAuraToAnotherPermanentOfSameType ctx ->
                     attachTargetAuraHandler.attachChosen(gameData, chosenId, ctx);
-            // Records the permanent the player chose to sacrifice without sacrificing it yet; the paused trigger
-            // asks the next player, and once every player has chosen, all of them are sacrificed together (CR 101.4).
-            case PermanentChoiceContext.EumidianWastewakerSacrifice ctx ->
+            case PermanentChoiceContext.PlayersAskedPermanent ctx ->
                     gameData.answerPlayersAsked(new PlayersAsked.Permanents(ctx.playerId(), List.of(chosenId)));
             // The losing player picked which loss replacement applies (CR 616.1).
             case PermanentChoiceContext.LossReplacementChoice ctx -> gameOutcomeService.applyChosenLossReplacement(

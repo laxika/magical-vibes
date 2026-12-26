@@ -485,7 +485,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   ransom is read for each payer (`alternatives(…, payerId)`). How it runs: the payers are `players(payer)`
   (APNAP, CR 101.4), named once; a player who left the game or has no way at all to pay is dropped, every other one asked, even after
   another paid. The state is the entry's `UnlessAnswer(effectIndex, remainingPayers, anyPaid, alternatives, payingPlayerId, partsToPay)`
-  (`StackEntry.unlessAnswer(effectIndex)` / `setUnlessAnswer` / `clearUnlessAnswer`), not `resolvedMayAccepted`; `UnlessPaysEffectHandler.nextStep` (called by
+  (a kind of `EntryProgress`: `StackEntry.unlessAnswer(effectIndex)` / `setProgress` / `endProgress(effectIndex)`), not `resolvedMayAccepted`; `UnlessPaysEffectHandler.nextStep` (called by
   `EffectResolutionService` before the handler) returns ASK, PAID, NOT_PAID (the branch, once, after the last answer), NOTHING (the
   spell left) or PAYING (an all-of part asks); `answer` (from `MayAbilityHandlerService.handleResolutionTimeMayChoice`) pays and is
   idempotent for a Lich's Duel Mastery re-ask; an `AnyOfCost` the payer could pay in one way is that way's yes/no

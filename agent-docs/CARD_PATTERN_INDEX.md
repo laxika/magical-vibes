@@ -513,7 +513,7 @@ This index has been split into smaller files for faster lookup. Each file is und
 | token enters, target another player to copy it, once-per-turn conditional draw | `l/LucyMacLeanPositivelyArmed.java` + `CreateTokenCopyOfEnteringTokenForTargetPlayerEffect` |
 | first token creation each turn may copy another creature | `e/EsixFractalBloom.java` + `EsixFractalBloomEffect` + `CreateTokenCopyOfChosenCreatureEffect` |
 | encore, graveyard ability creates hasty copies attacking each opponent | `i/ImpulsivePilferer.java` + `EncoreEffect` |
-| attack trigger makes you and defending player discard or sacrifice, then draws for lands put into graveyards | `e/EumidianWastewaker.java` + `EumidianWastewakerEffect` |
+| attack trigger makes you and defending player discard or sacrifice, then draws for lands put into graveyards | `e/EumidianWastewaker.java` + `EachDiscardsOrSacrificesEffect` |
 | static encore grant to creature cards matching any of several subtypes | `GrantGraveyardAbilityToCardsEffect(filter, PerCard.ENCORE_FOR_MANA_VALUE)` |
 | static encore grant to artifact creature cards | `GrantGraveyardAbilityToCardsEffect(filter, PerCard.ENCORE_FOR_MANA_COST)` |
 | landfall, land enters trigger | CARD_PATTERNS_CREATURES_TRIGGERED.md |

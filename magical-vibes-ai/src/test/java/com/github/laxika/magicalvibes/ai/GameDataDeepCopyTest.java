@@ -2407,7 +2407,7 @@ class GameDataDeepCopyTest {
     @DisplayName("Deep copy keeps where an \"unless\" payment's payers stand, and answering on the copy leaves the original's")
     void deepCopyKeepsTheUnlessAnswerIndependently() {
         StackEntry entry = TestStackDoor.triggered(new SerraAngel(), player1.getId(), "Ward trigger", List.of());
-        entry.setUnlessAnswer(com.github.laxika.magicalvibes.model.UnlessAnswer.asking(0,
+        entry.setProgress(com.github.laxika.magicalvibes.model.UnlessAnswer.asking(0,
                 List.of(player1.getId(), player2.getId())).answered(true));
         gd.stack.add(entry);
 
@@ -2416,8 +2416,8 @@ class GameDataDeepCopyTest {
 
         assertThat(copied.unlessAnswer(0).anyPaid()).isTrue();
         assertThat(copied.unlessAnswer(0).remainingPayers()).containsExactly(player2.getId());
-        copied.setUnlessAnswer(copied.unlessAnswer(0).answered(false));
-        copied.clearUnlessAnswer(0);
+        copied.setProgress(copied.unlessAnswer(0).answered(false));
+        copied.endProgress(0);
         assertThat(copied.unlessAnswer(0)).isNull();
         assertThat(entry.unlessAnswer(0).remainingPayers()).containsExactly(player2.getId());
     }

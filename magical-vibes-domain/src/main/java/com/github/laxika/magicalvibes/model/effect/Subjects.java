@@ -666,6 +666,11 @@ public final class Subjects {
         return new CardSubject.TopOf(cards);
     }
 
+    /** "The last chosen card" after choices added up: {@code lastOf(cardsThisWay(StepKind.CHOOSE))}. */
+    public static CardSubject lastOf(CardSubject cards) {
+        return new CardSubject.LastOf(cards);
+    }
+
     /** "The rest": those of {@code cards} that {@code excluded} doesn't name. */
     public static CardSubject except(CardSubject cards, CardSubject excluded) {
         return new CardSubject.Except(cards, excluded);

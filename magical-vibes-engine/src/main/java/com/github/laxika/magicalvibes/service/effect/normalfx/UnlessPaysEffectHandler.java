@@ -96,7 +96,7 @@ import org.springframework.stereotype.Component;
 /**
  * "[Do something] unless [a player pays a cost]" (CR 118.12a). The payer is asked as the effect resolves, the
  * resolution waiting on this effect; the answer ({@code MayAbilityHandlerService}) pays the cost and records the
- * payer's choice on the resolving entry ({@link StackEntry#setUnlessAnswer}), and the resolution runs this effect again,
+ * payer's choice on the resolving entry ({@link StackEntry#setProgress}), and the resolution runs this effect again,
  * which {@code EffectResolutionService} then resolves as the branch the choice made ({@code ifPaid} or
  * {@code ifNotPaid}, CR 118.12: the choice to pay, not what happened). The choice is the entry's, not the game's, so a
  * question another ability asks while a payment's own choice is made (which card to discard, which creature to blight)
@@ -454,9 +454,9 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
                     .withAmountByPlayer(notPaidForByPlayer(gameData, entry, unless, unpaid)));
             if (unless.paidTogether() && !state.choices().isEmpty()) {
                 // The choices wait on the entry for paymentMadeTogether, made before the branch.
-                entry.setUnlessAnswer(state);
+                entry.setProgress(state);
             } else {
-                entry.clearUnlessAnswer(index);
+                entry.endProgress(index);
             }
             return unpaid.isEmpty() ? Step.NOTHING : Step.NOT_PAID;
         }
@@ -468,13 +468,13 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
             }
             if (unless.paidTogether() && state.anyPaid()) {
                 // The choices wait on the entry for paymentMadeTogether, which the resolution asks next.
-                entry.setUnlessAnswer(state);
+                entry.setProgress(state);
                 return Step.PAID;
             }
-            entry.clearUnlessAnswer(index);
+            entry.endProgress(index);
             return state.anyPaid() ? Step.PAID : Step.NOT_PAID;
         }
-        entry.setUnlessAnswer(state);
+        entry.setProgress(state);
         return Step.ASK;
     }
 
@@ -531,7 +531,7 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
         PayXManaCost xCost = (PayXManaCost) ransom.cost();
         if (x <= 0) {
             gameLogService.append(gameData, GameLog.text(payerName + " declines to " + ransom.declined() + "."));
-            entry.setUnlessAnswer(state.answered(false));
+            entry.setProgress(state.answered(false));
             return null;
         }
         PayManaCost paid = ResolutionCostPaymentService.paidWith(xCost, x);
@@ -557,7 +557,7 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
         TriggeredAbilityStackService.markActionTaken(gameData, entry);
         gameLogService.append(gameData, GameLog.text(payerName + " pays " + xCost.withX(x) + "."));
         log.info("Game {} - {} pays {} ({})", gameData.id, payerName, xCost.withX(x), entry.getCard().getName());
-        entry.setUnlessAnswer(state.answered(true));
+        entry.setProgress(state.answered(true));
         return null;
     }
 
@@ -715,7 +715,7 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
         if (!unless.paidTogether() || state == null) {
             return List.of();
         }
-        entry.clearUnlessAnswer(index);
+        entry.endProgress(index);
         return costPayment.payTogether(gameData, entry,
                 alternatives(gameData, entry, unless).stream().map(Ransom::cost).toList(), state.choices());
     }
@@ -1287,7 +1287,7 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
                         payment, state.choices());
                 outcome = choice.outcome();
                 if (outcome == ResolutionCostPaymentService.Outcome.PAID) {
-                    entry.setUnlessAnswer(state.promising(choice.objectIds()));
+                    entry.setProgress(state.promising(choice.objectIds()));
                 }
                 if (outcome != ResolutionCostPaymentService.Outcome.NOT_PAID) {
                     TriggeredAbilityStackService.markActionTaken(gameData, entry);
@@ -1297,7 +1297,7 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
             } else if (ransom.cost() instanceof AllOfCost allOf) {
                 // All or nothing (CR 601.2h, 118.3): every part payable from what they have now, or nothing is paid.
                 if (costPayment.canPayNow(gameData, player.getId(), allOf, ability.sourceCard(), entry)) {
-                    entry.setUnlessAnswer(state.answered(true));
+                    entry.setProgress(state.answered(true));
                     outcome = payParts(gameData, entry, index, player, manaFirst(allOf), payment);
                 } else {
                     outcome = ResolutionCostPaymentService.Outcome.NOT_PAID;
@@ -1311,7 +1311,7 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
                     return false;
                 }
                 if (outcome != ResolutionCostPaymentService.Outcome.NOT_PAID) {
-                    entry.setUnlessAnswer(state.answered(true));
+                    entry.setProgress(state.answered(true));
                 }
             }
             if (outcome != ResolutionCostPaymentService.Outcome.NOT_PAID) {
@@ -1338,7 +1338,7 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
             gameLogService.append(gameData, GameLog.text(player.getUsername() + outcome + "."));
         }
         log.info("Game {} - {}{} ({})", gameData.id, player.getUsername(), outcome, ability.sourceCard().getName());
-        entry.setUnlessAnswer(accepted ? state.withoutChosenAlternative() : state.answered(false));
+        entry.setProgress(accepted ? state.withoutChosenAlternative() : state.answered(false));
         return true;
     }
 
@@ -1367,14 +1367,14 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
             if (outcome == ResolutionCostPaymentService.Outcome.ASKING) {
                 UnlessAnswer state = entry.unlessAnswer(index);
                 if (state != null) {
-                    entry.setUnlessAnswer(state.paying(payer.getId(), rest));
+                    entry.setProgress(state.paying(payer.getId(), rest));
                 }
                 return outcome;
             }
         }
         UnlessAnswer state = entry.unlessAnswer(index);
         if (state != null) {
-            entry.setUnlessAnswer(state.paying(payer.getId(), List.of()));
+            entry.setProgress(state.paying(payer.getId(), List.of()));
         }
         gameData.closeExileBatch();
         return ResolutionCostPaymentService.Outcome.PAID;

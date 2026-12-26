@@ -13,7 +13,9 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.RepeatEffect;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -431,6 +433,22 @@ class RepeatEffectHandlerTest {
 
             assertThat(entry.getEffectsToResolve()).containsExactly(repeat, DRAW,
                     new ConditionalEffect(condition, new MayEffect(repeat, "Again?")));
+        }
+
+        @Test
+        @DisplayName("\"You may pay. If you do, repeat this process\" puts the payment after the repetition")
+        void insertsThePaymentForARepetition() {
+            RepeatEffect repeat = RepeatEffect.youMayPayToRepeat("{G}", DRAW);
+            StackEntry entry = resolving(repeat);
+
+            handler.resolve(gd, entry, repeat);
+
+            assertThat(entry.getEffectsToResolve()).hasSize(3).startsWith(repeat, DRAW);
+            assertThat(entry.getEffectsToResolve().getLast()).isInstanceOfSatisfying(UnlessPaysEffect.class, pay -> {
+                assertThat(pay.ransom()).isEqualTo(new PayManaCost("{G}"));
+                assertThat(pay.ifPaid()).isEqualTo(repeat);
+                assertThat(pay.ifNotPaid()).isNull();
+            });
         }
     }
 

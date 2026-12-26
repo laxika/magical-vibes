@@ -1848,34 +1848,14 @@ public sealed interface ChoiceContext {
     }
 
     /**
-     * Each-player discard-or-sacrifice effect: the affected player chooses to sacrifice a permanent
-     * or discard a card. Offered options are pruned to what they can do.
+     * "Each discard a card or sacrifice a permanent" ({@code EachDiscardsOrSacrificesEffect}): {@code playerId}, who can
+     * do both, chooses which; the card or permanent is asked next.
      */
-    record EachPlayerSacrificeOrDiscardChoice(UUID affectedPlayerId, String sourceCardName)
-            implements ChoiceContext {
+    record DiscardOrSacrificeChoice(UUID playerId) implements ChoiceContext {
 
         public static final String SACRIFICE = "Sacrifice a permanent";
         public static final String DISCARD = "Discard a card";
     }
-
-    /**
-     * Forgotten Lore and Shrouded Lore: after the targeted opponent has chosen a card in the
-     * controller's graveyard, the controller chooses whether to pay the configured mana cost and
-     * repeat the process. Only offered when the controller can afford it and at least one unchosen
-     * card remains. Answered by {@code ChosenModeContinuation}.
-     */
-    record ForgottenLorePaymentChoice(UUID affectedPlayerId, String sourceCardName, String repeatManaCost)
-            implements ChoiceContext {
-
-        public static final String PAY = "Pay {G}";
-        public static final String DECLINE = "Don't pay";
-
-        public static String payOption(String repeatManaCost) {
-            return "Pay " + repeatManaCost;
-        }
-    }
-
-
 
     record TimeTravelActionChoice(UUID controllerId, String sourceCardName,
                                   List<TimeTravelTarget> targets, int targetIndex,

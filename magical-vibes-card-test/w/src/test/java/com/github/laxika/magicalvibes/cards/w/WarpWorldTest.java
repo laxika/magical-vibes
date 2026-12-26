@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.cards.e.ExtractorDemon;
 import com.github.laxika.magicalvibes.cards.i.IchorWellspring;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -42,7 +43,8 @@ import static org.assertj.core.api.Assertions.assertThat;
         RagingGoblin.class, Pacifism.class, Persuasion.class, Dehydration.class,
         RemoveSoul.class, RootMaze.class, NyxbornCourser.class, OrbOfDreams.class,
         AngelicChorus.class, SoulWarden.class, YukoraThePrisoner.class, OmenOfTheSun.class,
-        CurseOfThePiercedHeart.class, WeatheredRunestone.class})
+        CurseOfThePiercedHeart.class, WeatheredRunestone.class,
+        ExtractorDemon.class})
 class WarpWorldTest extends BaseCardTest {
 
     @Test
@@ -140,8 +142,8 @@ class WarpWorldTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        assertThat(gd.interaction.pendingAuraCard()).isNotNull();
-        assertThat(gd.interaction.pendingAuraCard().getName()).isEqualTo("Pacifism");
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
+                .isEqualTo(player1.getId());
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds()).hasSize(2);
 
         UUID chosenTarget = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds().stream().findFirst().orElseThrow();
@@ -593,5 +595,22 @@ class WarpWorldTest extends BaseCardTest {
         harness.assertOnBattlefield(player2, "Rod of Ruin");
         harness.assertNotOnBattlefield(player2, "Glorious Anthem");
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Every player's permanents leave at the same time, so a leaving permanent sees the others leave (CR 603.10a)")
+    void permanentsOfEveryPlayerLeaveTogether() {
+        harness.setLibrary(player1, List.of());
+        harness.setLibrary(player2, List.of());
+        harness.addToBattlefield(player1, new ExtractorDemon());
+        harness.addToBattlefield(player2, new RagingGoblin());
+
+        harness.castFromHand(player1, new WarpWorld(), "{5}{R}{R}{R}");
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
+                .isEqualTo(player1.getId());
+        harness.handlePermanentChosen(player1, player2.getId());
+        assertThat(gd.stack).extracting(trigger -> trigger.getCard().getName()).containsExactly("Extractor Demon");
     }
 }

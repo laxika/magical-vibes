@@ -65,7 +65,7 @@ public class BidLifeEffectHandler implements NormalEffectHandlerBean {
         UUID next = asked.current();
         gameData.rerunCurrentEffectAfterInteraction = false;
         if (next == null || high != null && next.equals(high.playerId())) {
-            entry.setProgress(null);
+            entry.endProgress(entry.getResolvingEffectIndex());
             entry.recordStep(StepKind.BID, high == null ? StepOutcome.NONE
                     : StepOutcome.ofAmount(high.value(), List.of(high.playerId())));
             return;

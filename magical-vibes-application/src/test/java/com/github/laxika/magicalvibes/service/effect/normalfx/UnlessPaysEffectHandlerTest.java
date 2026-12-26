@@ -943,7 +943,7 @@ class UnlessPaysEffectHandlerTest {
         StackEntry entry = TestStackDoor.triggered(dragon, player1Id, dragon.getName(), List.of(effect));
         lenient().when(subjectResolutionService.players(gd, entry, effect, effect.payer()))
                 .thenReturn(List.of(player1Id));
-        entry.setUnlessAnswer(UnlessAnswer.asking(0, List.of(player1Id)));
+        entry.setProgress(UnlessAnswer.asking(0, List.of(player1Id)));
         return entry;
     }
 
@@ -1066,7 +1066,7 @@ class UnlessPaysEffectHandlerTest {
         StackEntry entry = anyOfEntry(DISCARD, PAY_TWO, PAY_LIFE);
         when(costPayment.pay(any(), any(), any(), any())).thenReturn(ResolutionCostPaymentService.Outcome.NOT_PAID);
         handler.nextStep(gd, entry, unlessOf(entry), 0);
-        entry.setUnlessAnswer(entry.unlessAnswer(0).choosing(1));
+        entry.setProgress(entry.unlessAnswer(0).choosing(1));
 
         handler.answer(gd, new Player(player1Id, "Player1"), true, new PendingMayAbility(entry.getCard(), player1Id,
                 List.of(unlessOf(entry)), GameText.plain("Pay {2}?"), null, "{2}"), unlessOf(entry));
@@ -1099,7 +1099,7 @@ class UnlessPaysEffectHandlerTest {
         assertThat(handler.nextStep(gd, entry, effect, 0)).isEqualTo(UnlessPaysEffectHandler.Step.ASK);
         assertThat(entry.unlessAnswer(0).remainingPayers())
                 .containsExactly(player1Id, player1Id, player2Id, player2Id);
-        entry.setUnlessAnswer(entry.unlessAnswer(0).promising(List.of()).promising(List.of())
+        entry.setProgress(entry.unlessAnswer(0).promising(List.of()).promising(List.of())
                 .answered(false).promising(List.of()));
 
         assertThat(handler.nextStep(gd, entry, effect, 0)).isEqualTo(UnlessPaysEffectHandler.Step.PAID);

@@ -235,7 +235,7 @@ public class DiscardEffectHandler implements NormalEffectHandlerBean {
             }
         }
         // The choices are over before the discards, which may ask questions of their own.
-        entry.setProgress(null);
+        entry.endProgress(entry.getResolvingEffectIndex());
         gameData.rerunCurrentEffectAfterInteraction = false;
         playerInteractionSupport.discardChosenCards(gameData, state, controllerId);
     }

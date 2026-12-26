@@ -21,7 +21,8 @@ import java.util.UUID;
  *   <li>{@link ForEachTarget}: once for each target of its target group, that target being {@code target()} in
  *       that repetition, the targets taken in turn order ("for each of them, ...": {@link #forEachTarget});</li>
  *   <li>{@link MayRepeat}: once, then again each time its controller chooses to after a repetition ("you may repeat
- *       this process any number of times": {@link #youMayRepeat}).</li>
+ *       this process any number of times": {@link #youMayRepeat}), or each time they pay for it ("you may pay {G}. If
+ *       you do, repeat this process": {@link #youMayPayToRepeat}).</li>
  *   <li>{@link ForEachPlayer}: once for each player its subject names, in turn order from the active player, that
  *       player being {@code Subjects.triggeringPlayer()} ("that player") in their run; each run reads only its own
  *       steps' results, and after the last run what the runs did adds up ({@link #forEachPlayer}).</li>
@@ -74,9 +75,10 @@ public record RepeatEffect(Loop loop, CardEffect effect) implements CardEffect {
     /**
      * Once, then again each time its controller answers yes to {@code prompt} after a repetition; asked only while
      * {@code offeredWhile} holds (a repetition that could do nothing isn't offered), or always when it is
-     * {@code null}.
+     * {@code null}. With a {@code manaCost} the controller pays it to repeat ("you may pay {G}. If you do, repeat this
+     * process").
      */
-    public record MayRepeat(String prompt, Condition offeredWhile) implements Loop {
+    public record MayRepeat(String prompt, Condition offeredWhile, String manaCost) implements Loop {
 
         public MayRepeat {
             Objects.requireNonNull(prompt, "prompt");
@@ -227,7 +229,16 @@ public record RepeatEffect(Loop loop, CardEffect effect) implements CardEffect {
      * {@code offeredWhile} holds.
      */
     public static RepeatEffect youMayRepeat(CardEffect effect, String prompt, Condition offeredWhile) {
-        return new RepeatEffect(new MayRepeat(prompt, offeredWhile), Objects.requireNonNull(effect, "effect"));
+        return new RepeatEffect(new MayRepeat(prompt, offeredWhile, null), Objects.requireNonNull(effect, "effect"));
+    }
+
+    /**
+     * "[Effect]. You may pay {@code manaCost}. If you do, repeat this process.", asked after each repetition the
+     * controller could pay for.
+     */
+    public static RepeatEffect youMayPayToRepeat(String manaCost, CardEffect effect) {
+        return new RepeatEffect(new MayRepeat("Pay " + manaCost + " to repeat this process?", null,
+                Objects.requireNonNull(manaCost, "manaCost")), Objects.requireNonNull(effect, "effect"));
     }
 
     /** A {@link ForEachTarget} loop declares the targets of the effect it performs for each of them. */
