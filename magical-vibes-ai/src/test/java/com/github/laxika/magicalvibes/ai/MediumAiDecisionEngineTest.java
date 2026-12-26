@@ -96,6 +96,8 @@ import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.cards.t.TorrentOfSouls;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.k.KolaghansCommand;
+import com.github.laxika.magicalvibes.cards.m.MishrasCommand;
+import com.github.laxika.magicalvibes.cards.c.CharixTheRagingIsle;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.a.AlphaMyr;
 import com.github.laxika.magicalvibes.cards.s.StormtideLeviathan;
@@ -2727,6 +2729,27 @@ class MediumAiDecisionEngineTest {
         assertThat(gd.stack.getFirst().getTargetId()).isNull();
         assertThat(gd.stack.getFirst().getTargetIds())
                 .containsExactly(elemental.getId(), human.getId());
+    }
+
+    @Test
+    @CardUsed({MishrasCommand.class, CharixTheRagingIsle.class, Mountain.class})
+    @DisplayName("Medium AI leaves mana for a target's tax when it announces a modal spell's X, and pays both")
+    void announcesModalXItCanPayBesideTargetingTax() {
+        giveAiPriority();
+        giveAiMountains(8);
+        Permanent charix = harness.addToBattlefieldAndReturn(human, new CharixTheRagingIsle());
+        MishrasCommand command = new MishrasCommand();
+        harness.setHand(aiPlayer, List.of(command));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard().getId()).isEqualTo(command.getId());
+            assertThat(entry.getTargetIds()).contains(charix.getId());
+            assertThat(entry.getXValue()).isEqualTo(5);
+        });
+        assertThat(gd.playerBattlefields.get(aiPlayer.getId()))
+                .filteredOn(Permanent::isTapped).hasSize(8);
     }
 
     @Test

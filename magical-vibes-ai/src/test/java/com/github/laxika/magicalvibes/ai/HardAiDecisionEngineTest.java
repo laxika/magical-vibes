@@ -96,6 +96,8 @@ import com.github.laxika.magicalvibes.cards.k.KjeldoranRoyalGuard;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.l.Lure;
 import com.github.laxika.magicalvibes.cards.k.KolaghansCommand;
+import com.github.laxika.magicalvibes.cards.m.MishrasCommand;
+import com.github.laxika.magicalvibes.cards.c.CharixTheRagingIsle;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.m.Mulldrifter;
 import com.github.laxika.magicalvibes.cards.n.Nekrataal;
@@ -3370,6 +3372,30 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Cryptic Command");
         assertThat(gd.stack.getFirst().getTargetId()).isEqualTo(target.getId());
+    }
+
+    @Test
+    @CardUsed({MishrasCommand.class, CharixTheRagingIsle.class, Mountain.class})
+    @DisplayName("Hard AI leaves mana for a target's tax when it announces a modal spell's X, and pays both")
+    void announcesModalXItCanPayBesideTargetingTax() {
+        HardAiDecisionEngine ai = createHardAi(player1);
+        pinLibrariesAndHands();
+        giveAiPriority(player1);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        givePlayerMountains(player1, 8);
+        Permanent charix = harness.addToBattlefieldAndReturn(player2, new CharixTheRagingIsle());
+        MishrasCommand command = new MishrasCommand();
+        harness.setHand(player1, List.of(command));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard().getId()).isEqualTo(command.getId());
+            assertThat(entry.getTargetIds()).contains(charix.getId());
+            assertThat(entry.getXValue()).isEqualTo(5);
+        });
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .filteredOn(Permanent::isTapped).hasSize(8);
     }
 
     @Test

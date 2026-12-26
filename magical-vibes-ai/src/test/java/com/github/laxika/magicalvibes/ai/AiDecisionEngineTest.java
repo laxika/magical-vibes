@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.cards.g.GoldmeadowStalwart;
 import com.github.laxika.magicalvibes.cards.k.KinsbaileAspirant;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsSourcePermanentPredicate;
+import com.github.laxika.magicalvibes.model.effect.IncreaseOpponentCostForTargetingControlledPermanentEffect;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
@@ -1629,6 +1631,28 @@ class AiDecisionEngineTest {
         assertThat(plan.modeIndex()).isZero();
         assertThat(plan.targetIds()).containsExactlyInAnyOrder(first.getId(), second.getId());
         assertThat(ai.announcedModalXValue(intervention, plan.modeIndex())).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("prepareModalSpellCast drops an \"X target\" mode's taxed target when the tax leaves too little for X")
+    @CardUsed({HeliodsIntervention.class, Ornithopter.class, Plains.class})
+    void prepareModalSpellCastFitsXTargetsToTargetingTax() {
+        giveAiPriority();
+        giveAiPlains(5);
+        Permanent untaxed = harness.addToBattlefieldAndReturn(human, new Ornithopter());
+        Card taxedArtifact = new Card();
+        taxedArtifact.setName("Taxed Relic");
+        taxedArtifact.setType(CardType.ARTIFACT);
+        taxedArtifact.addStaticEffect(new IncreaseOpponentCostForTargetingControlledPermanentEffect(
+                new PermanentIsSourcePermanentPredicate(), 2, false));
+        harness.addToBattlefield(human, taxedArtifact);
+        HeliodsIntervention intervention = new HeliodsIntervention();
+
+        var plan = ai.prepareModalSpellCast(gd, intervention);
+
+        assertThat(plan).isNotNull();
+        assertThat(plan.targetIds()).containsExactly(untaxed.getId());
+        assertThat(ai.announcedModalXValue(intervention, plan.modeIndex())).isEqualTo(1);
     }
 
     @Test

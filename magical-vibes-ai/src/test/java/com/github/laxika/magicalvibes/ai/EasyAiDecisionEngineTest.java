@@ -88,6 +88,8 @@ import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.MerfolkOfThePearlTrident;
 import com.github.laxika.magicalvibes.cards.m.Mindslaver;
 import com.github.laxika.magicalvibes.cards.k.KolaghansCommand;
+import com.github.laxika.magicalvibes.cards.m.MishrasCommand;
+import com.github.laxika.magicalvibes.cards.c.CharixTheRagingIsle;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.m.Mulldrifter;
 import com.github.laxika.magicalvibes.cards.o.OrcishConscripts;
@@ -1187,6 +1189,27 @@ class EasyAiDecisionEngineTest {
             assertThat(testGd.stack.getFirst().getTargetId()).isNull();
             assertThat(testGd.stack.getFirst().getTargetIds())
                     .containsExactly(elemental.getId(), human.getId());
+        }
+
+        @Test
+        @CardUsed({MishrasCommand.class, CharixTheRagingIsle.class, Mountain.class})
+        @DisplayName("Easy AI leaves mana for a target's tax when it announces a modal spell's X, and pays both")
+        void announcesModalXItCanPayBesideTargetingTax() {
+            giveAiPriority();
+            giveManaSources(Mountain::new, 8);
+            Permanent charix = testHarness.addToBattlefieldAndReturn(human, new CharixTheRagingIsle());
+            MishrasCommand command = new MishrasCommand();
+            testHarness.setHand(aiTestPlayer, List.of(command));
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getCard().getId()).isEqualTo(command.getId());
+                assertThat(entry.getTargetIds()).contains(charix.getId());
+                assertThat(entry.getXValue()).isEqualTo(5);
+            });
+            assertThat(testGd.playerBattlefields.get(aiTestPlayer.getId()))
+                    .filteredOn(Permanent::isTapped).hasSize(8);
         }
 
         @Test

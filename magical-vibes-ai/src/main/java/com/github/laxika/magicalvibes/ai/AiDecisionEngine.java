@@ -4372,8 +4372,9 @@ public abstract class AiDecisionEngine {
 
     /**
      * Plans the X an ordinary {X} modal spell announces beside {@code plan}'s modes (CR 601.2b): the largest the AI
-     * can pay, held to the targets an "X target" mode found — preferring targets it doesn't control — and to a
-     * graveyard target's mana value where a mode returns a card "with mana value X or less". The X is remembered for
+     * can pay on top of what its chosen targets change the cost by (CR 601.2f), held to the targets an "X target" mode
+     * found — preferring targets it doesn't control — and to a graveyard target's mana value where a mode returns a
+     * card "with mana value X or less". The X is remembered for
      * {@link #announcedModalXValue}; when it can pay no X of at least 1 it announces none, which is X = 0. Returns
      * {@code plan} as it is when the cost paid has no {X}, and null when a graveyard target's mana value exceeds X.
      */
@@ -4387,12 +4388,9 @@ public abstract class AiDecisionEngine {
         if (cost == null || !cost.hasX()) {
             return plan;
         }
-        int costModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card);
-        int x = manaManager.calculateMaxAffordableX(gameData, aiPlayer.getId(), card, cost, virtualPool,
-                spellContext(gameData, virtualPool, card, 0), costModifier);
-        x = manaManager.clampByXValueCap(gameData, aiPlayer.getId(), card, x);
         List<Integer> modeIndices = coe.decodeModeIndices(plan.modeIndex());
         List<UUID> targetIds = plan.targetIds();
+        int x;
         if (modeIndices.size() == 1 && coe.options().get(modeIndices.getFirst()).xScaledTargets()) {
             ChooseOneEffect.ChooseOneOption mode = coe.options().get(modeIndices.getFirst());
             if (mode.minTargets() > 0) {
@@ -4402,9 +4400,19 @@ public abstract class AiDecisionEngine {
                 if (!othersTargets.isEmpty()) {
                     targetIds = othersTargets;
                 }
+            }
+            x = maxAffordableModalX(gameData, card, cost, virtualPool, plan.targetId(), targetIds);
+            // Dropping a target may lift a tax on it, so what X can be is asked again for the targets left.
+            while (targetIds.size() > Math.max(0, x)) {
+                targetIds = targetIds.subList(0, targetIds.size() - 1);
+                x = maxAffordableModalX(gameData, card, cost, virtualPool, plan.targetId(), targetIds);
+            }
+            targetIds = List.copyOf(targetIds);
+            if (mode.minTargets() > 0) {
                 x = Math.min(x, targetIds.size());
             }
-            targetIds = List.copyOf(targetIds.subList(0, Math.max(0, Math.min(x, targetIds.size()))));
+        } else {
+            x = maxAffordableModalX(gameData, card, cost, virtualPool, plan.targetId(), targetIds);
         }
         boolean returnsAtMostX = modeIndices.stream()
                 .flatMap(modeIndex -> coe.options().get(modeIndex).effects().stream())
@@ -4419,6 +4427,19 @@ public abstract class AiDecisionEngine {
             plannedModalXValues.put(card.getId(), new PlannedModalX(plan.modeIndex(), x));
         }
         return new ModalCastPlan(plan.modeIndex(), plan.targetId(), targetIds, plan.damageAssignments());
+    }
+
+    /**
+     * The largest X the AI can pay for {@code cost}, a modal {@code card}'s, once these targets have changed what it
+     * costs (CR 601.2f): Charix, the Raging Isle makes a spell that targets it cost {2} more.
+     */
+    private int maxAffordableModalX(GameData gameData, Card card, ManaCost cost, ManaPool virtualPool, UUID targetId,
+                                    List<UUID> targetIds) {
+        int costModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card)
+                + computeTargetingTax(gameData, card, targetId, targetIds);
+        int x = manaManager.calculateMaxAffordableX(gameData, aiPlayer.getId(), card, cost, virtualPool,
+                spellContext(gameData, virtualPool, card, 0), costModifier);
+        return manaManager.clampByXValueCap(gameData, aiPlayer.getId(), card, x);
     }
 
     /** Whether {@code id} is the AI player or a permanent on its battlefield. */
