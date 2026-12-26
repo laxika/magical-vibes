@@ -47,6 +47,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.effect.BushidoEffect;
 import com.github.laxika.magicalvibes.service.trigger.WatchedAbilities;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.amount.Comparison;
 import com.github.laxika.magicalvibes.model.amount.PlayerCount;
 import com.github.laxika.magicalvibes.model.amount.PermanentSubjectCount;
 import com.github.laxika.magicalvibes.model.amount.AllCountersOnSource;
@@ -464,10 +465,24 @@ public class AmountEvaluationService {
         if (amount instanceof CardsInGraveyard count) {
             return countGraveyardCards(gameData, count, ctx);
         }
+        if (amount instanceof CardsInHand count) {
+            return countHandCards(gameData, count, ctx);
+        }
         if (amount instanceof PermanentCount count) {
             return countPermanents(gameData, count, ctx);
         }
         return evaluateByType(gameData, amount, ctx);
+    }
+
+    /**
+     * Whether {@code amount} compares this way with {@code other}. A count of permanents stops at the one that decides
+     * it: a filter can ask for the static bonuses of every permanent it looks at, and these for the same condition.
+     */
+    boolean holds(GameData gameData, DynamicAmount amount, Comparison comparison, int other, AmountContext ctx) {
+        int value = amount instanceof PermanentCount count && !count.declaredAttackersOnly()
+                ? countPermanents(gameData, count, ctx, comparison.decidedAt(other))
+                : evaluate(gameData, amount, ctx);
+        return comparison.holds(value, other);
     }
 
     private int evaluateByType(GameData gameData, DynamicAmount amount, AmountContext ctx) {
@@ -1637,7 +1652,7 @@ public class AmountEvaluationService {
                 : new AmountContext(controllerId, dyingPermanent, null, record.getXValue(), record.getEventValue(),
                 false, null, List.of(), null, record, null, null, 0, 0, List.of());
         if (amount instanceof PermanentCount count) {
-            return countPermanents(gameData, count, context, true);
+            return countPermanentsAtDeath(gameData, count, context);
         }
         return evaluate(gameData, amount, context);
     }
@@ -2223,7 +2238,7 @@ public class AmountEvaluationService {
         if (count.declaredAttackersOnly()) {
             return (int) declaredAttackers(gameData, count.filter(), ctx).count();
         }
-        return countPermanents(gameData, count, ctx, false);
+        return countPermanents(gameData, count, ctx, Integer.MAX_VALUE);
     }
 
     /**
@@ -2411,28 +2426,33 @@ public class AmountEvaluationService {
         return playerCounters + permanentCounters;
     }
 
-    private int countPermanents(GameData gameData, PermanentCount count, AmountContext ctx,
-                                boolean includeSourceIfAbsent) {
+    /** The permanents {@code count} counts, or some number from {@code enough} up once there are that many. */
+    private int countPermanents(GameData gameData, PermanentCount count, AmountContext ctx, int enough) {
         FilterContext filterContext = countedPermanentContext(gameData, ctx);
-        int matches = count.scope() == CountScope.CONTROLLER || GameQueryService.isStaticEvaluationActive()
-                ? countOnBattlefields(gameData, count, ctx, filterContext)
+        return count.scope() == CountScope.CONTROLLER || GameQueryService.isStaticEvaluationActive()
+                ? countOnBattlefields(gameData, count, ctx, filterContext, enough)
                 : gameQueryService.withQueryScope(gameData,
-                        () -> countOnBattlefields(gameData, count, ctx, filterContext));
-        if (includeSourceIfAbsent) {
-            // Look-back (CR 603.10a): permanents that died in the same event were still on the battlefield
-            // immediately before it, so they count too. The source itself is handled below.
-            for (DepartureSnapshot leaving : gameData.leavingTogether.values()) {
-                Permanent permanent = leaving.permanent();
-                if ((ctx.sourcePermanent() != null && permanent.getId().equals(ctx.sourcePermanent().getId()))
-                        || !isPlayerInScope(gameData, leaving.controllerId(), count.scope(), ctx)) {
-                    continue;
-                }
-                if (predicateEvaluationService.matchesPermanentPredicate(permanent, count.filter(), filterContext)) {
-                    matches += countContribution(gameData, permanent, count.filter());
-                }
+                        () -> countOnBattlefields(gameData, count, ctx, filterContext, enough));
+    }
+
+    /**
+     * Look-back (CR 603.10a): the permanents that died in the same event, the source among them, were still on the
+     * battlefield immediately before it, so they count too.
+     */
+    private int countPermanentsAtDeath(GameData gameData, PermanentCount count, AmountContext ctx) {
+        FilterContext filterContext = countedPermanentContext(gameData, ctx);
+        int matches = countPermanents(gameData, count, ctx, Integer.MAX_VALUE);
+        for (DepartureSnapshot leaving : gameData.leavingTogether.values()) {
+            Permanent permanent = leaving.permanent();
+            if ((ctx.sourcePermanent() != null && permanent.getId().equals(ctx.sourcePermanent().getId()))
+                    || !isPlayerInScope(gameData, leaving.controllerId(), count.scope(), ctx)) {
+                continue;
+            }
+            if (predicateEvaluationService.matchesPermanentPredicate(permanent, count.filter(), filterContext)) {
+                matches += countContribution(gameData, permanent, count.filter());
             }
         }
-        if (includeSourceIfAbsent && !count.excludeSource() && ctx.sourcePermanent() != null
+        if (!count.excludeSource() && ctx.sourcePermanent() != null
                 && isPlayerInScope(gameData, ctx.controllerId(), count.scope(), ctx)
                 && gameQueryService.findPermanentById(gameData, ctx.sourcePermanent().getId()) == null
                 && predicateEvaluationService.matchesPermanentPredicate(ctx.sourcePermanent(), count.filter(), filterContext)) {
@@ -2442,7 +2462,7 @@ public class AmountEvaluationService {
     }
 
     private int countOnBattlefields(GameData gameData, PermanentCount count, AmountContext ctx,
-                                    FilterContext filterContext) {
+                                    FilterContext filterContext, int enough) {
         int matches = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (!isPlayerInScope(gameData, playerId, count.scope(), ctx)) continue;
@@ -2452,6 +2472,9 @@ public class AmountEvaluationService {
                 if ((!count.excludeSource() || !isSource(permanent, ctx))
                         && matchesCountedPermanent(permanent, count.filter(), filterContext)) {
                     matches += countContribution(gameData, permanent, count.filter());
+                    if (matches >= enough) {
+                        return matches;
+                    }
                 }
             }
         }
@@ -4972,8 +4995,7 @@ public class AmountEvaluationService {
         int yours = SaturatingMath.add(evaluate(gameData, compared.amount(), you), compared.margin());
         int meeting = 0;
         for (UUID playerId : players) {
-            if (compared.comparison().holds(evaluate(gameData, compared.amount(), you.withControllerId(playerId)),
-                    yours)) {
+            if (holds(gameData, compared.amount(), compared.comparison(), yours, you.withControllerId(playerId))) {
                 meeting++;
             }
         }

@@ -21,6 +21,7 @@ import com.github.laxika.magicalvibes.model.amount.TreasureManaSpentToActivate;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.condition.AmountComparison;
 import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -34,10 +35,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.when;
 
 /** {@link AmountComparison} as {@link ConditionEvaluationService} judges it in each kind of context. */
 @ExtendWith(MockitoExtension.class)
@@ -95,6 +99,49 @@ class ConditionEvaluationServiceAmountComparisonTest {
                 .containsExactly(1, 2);
         assertThat(List.of(1, 2, 3)).filteredOn(n -> met(
                 AmountComparison.greaterThan(LIBRARY, new Fixed(n)), context)).containsExactly(1);
+    }
+
+    @Test
+    @DisplayName("A count of permanents compares alike at zero, one fewer, exactly the number and one more")
+    void countsOfPermanentsAtTheirEdges() {
+        PermanentPredicate filter = new PermanentTruePredicate();
+        PermanentCount count = new PermanentCount(filter, CountScope.CONTROLLER);
+        ConditionContext context = ConditionContext.forCasting(controllerId);
+        lenient().when(predicateEvaluationService.matchesPermanentPredicate(any(Permanent.class), eq(filter), any()))
+                .thenReturn(true);
+        List<Permanent> battlefield = new ArrayList<>();
+        gd.playerBattlefields.put(controllerId, battlefield);
+
+        for (int permanents = 0; permanents <= 3; permanents++) {
+            for (int other = -1; other <= 4; other++) {
+                for (Comparison comparison : Comparison.values()) {
+                    assertThat(met(new AmountComparison(count, comparison, new Fixed(other)), context))
+                            .as("%d %s %d", permanents, comparison, other)
+                            .isEqualTo(comparison.holds(permanents, other));
+                }
+            }
+            battlefield.add(new Permanent(new Card()));
+        }
+    }
+
+    @Test
+    @DisplayName("A count of permanents looks at no more of them than decide the comparison")
+    void countsOfPermanentsStopOnceDecided() {
+        gd.playerBattlefields.put(controllerId, new ArrayList<>(
+                List.of(new Permanent(new Card()), new Permanent(new Card()), new Permanent(new Card()))));
+
+        assertThat(List.of(looksAt(Comparison.AT_LEAST), looksAt(Comparison.LESS_THAN), looksAt(Comparison.AT_MOST),
+                looksAt(Comparison.EXACTLY), looksAt(Comparison.GREATER_THAN))).containsExactly(1, 1, 2, 2, 2);
+    }
+
+    /** How many permanents a comparison with 1 asks its filter about, all of them matching. */
+    private int looksAt(Comparison comparison) {
+        AtomicInteger asked = new AtomicInteger();
+        when(predicateEvaluationService.matchesPermanentPredicate(any(Permanent.class), any(), any()))
+                .thenAnswer(invocation -> asked.incrementAndGet() > 0);
+        met(new AmountComparison(new PermanentCount(new PermanentTruePredicate(), CountScope.CONTROLLER), comparison,
+                new Fixed(1)), ConditionContext.forCasting(controllerId));
+        return asked.get();
     }
 
     @Test

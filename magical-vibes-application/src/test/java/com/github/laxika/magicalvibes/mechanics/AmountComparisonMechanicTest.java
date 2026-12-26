@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.cards.m.MindStone;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.DepartureSnapshot;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -38,6 +39,7 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
+import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -47,6 +49,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -281,6 +284,41 @@ class AmountComparisonMechanicTest extends BaseCardTest {
         assertThat(met(Conditions.controlsNoOther(creature), context)).isFalse();
         assertThat(met(Conditions.controlsOtherAtLeast(1, creature), context)).isTrue();
         assertThat(met(Conditions.otherPermanentsOnBattlefieldAtLeast(2, creature), context)).isTrue();
+    }
+
+    @Test
+    @DisplayName("One creature that counts as five decides a comparison at once, whichever creature comes first")
+    void creatureThatCountsAsSeveralAtTheEdges() {
+        PermanentIsCreaturePredicate creature = new PermanentIsCreaturePredicate();
+        Permanent source = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.addToBattlefield(player1, new FiveKidsInATrenchcoat());
+        ConditionContext context = ConditionContext.forPermanent(source, player1.getId());
+
+        assertThat(met(Conditions.controlsAtLeast(6, creature), context)).isTrue();
+        assertThat(met(Conditions.controlsAtLeast(7, creature), context)).isFalse();
+        assertThat(met(Conditions.controlsAtMost(6, creature), context)).isTrue();
+        assertThat(met(Conditions.controlsAtMost(5, creature), context)).isFalse();
+        assertThat(met(Conditions.controlsOtherAtLeast(5, creature), context)).isTrue();
+        assertThat(met(Conditions.controlsOtherAtLeast(6, creature), context)).isFalse();
+        assertThat(met(AmountComparison.exactly(PermanentCount.creaturesYouControl(), 6), context)).isTrue();
+        assertThat(met(AmountComparison.exactly(PermanentCount.creaturesYouControl(), 3), context)).isFalse();
+    }
+
+    @Test
+    @DisplayName("A count as its source died has the source and what died with it, unless it counts others")
+    void countAsTheSourceDied() {
+        Permanent source = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent together = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        gd.playerBattlefields.get(player1.getId()).removeAll(List.of(source, together));
+        gd.leavingTogether.put(together.getId(), new DepartureSnapshot(together, player1.getId(), true,
+                Map.of(), List.of()));
+        PermanentCount creatures = PermanentCount.creaturesYouControl();
+        AmountEvaluationService amounts = GameTestEngineContext.get().getBean(AmountEvaluationService.class);
+
+        assertThat(amounts.evaluateAtDeath(gd, creatures, player1.getId(), source)).isEqualTo(3);
+        assertThat(amounts.evaluateAtDeath(gd, new PermanentCount(creatures.filter(), CountScope.CONTROLLER, true),
+                player1.getId(), source)).isEqualTo(2);
     }
 
     @Test

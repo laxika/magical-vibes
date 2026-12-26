@@ -475,13 +475,13 @@ public class ConditionEvaluationService {
             return false;
         }
         AmountContext context = amountContext(gameData, ctx, eventValue);
-        return compared.comparison().holds(amountEvaluationService.evaluate(gameData, compared.amount(), context),
-                amountEvaluationService.evaluate(gameData, compared.other(), context));
+        return amountEvaluationService.holds(gameData, compared.amount(), compared.comparison(),
+                amountEvaluationService.evaluate(gameData, compared.other(), context), context);
     }
 
     private boolean playerMeets(GameData gameData, PlayerMeets meets, ConditionContext ctx,
                                 Integer eventValue) {
-        List<UUID> players = playersInScope(gameData, meets.players(), ctx, eventValue);
+        List<UUID> players = playersInScope(gameData, meets.players(), ctx, amountContext(gameData, ctx, eventValue));
         return !players.isEmpty() && (meets.each()
                 ? players.stream().allMatch(player -> isMet(gameData, meets.condition(), ctx.withControllerId(player),
                 eventValue))
@@ -494,20 +494,21 @@ public class ConditionEvaluationService {
         if (ctx.controllerId() == null) {
             return false;
         }
-        List<UUID> players = playersInScope(gameData, compared.players(), ctx, eventValue);
-        int meeting = players.isEmpty() ? 0 : amountEvaluationService.countPlayersMeeting(gameData, compared, players,
-                amountContext(gameData, ctx, eventValue));
+        AmountContext you = amountContext(gameData, ctx, eventValue);
+        List<UUID> players = playersInScope(gameData, compared.players(), ctx, you);
+        int meeting = players.isEmpty() ? 0
+                : amountEvaluationService.countPlayersMeeting(gameData, compared, players, you);
         return meeting > 0 && (!compared.each() || meeting == players.size());
     }
 
     /** The players in the game a condition about {@code scope} is judged for; none when they can't be determined. */
-    private List<UUID> playersInScope(GameData gameData, CountScope scope, ConditionContext ctx, Integer eventValue) {
+    private List<UUID> playersInScope(GameData gameData, CountScope scope, ConditionContext ctx,
+                                      AmountContext amounts) {
         if (scope == CountScope.DEFENDING_PLAYER) {
             // Also asked before an attack is declared ("can't attack unless defending player is poisoned").
             return inGame(gameData, defendingPlayer(gameData, ctx));
         }
-        List<UUID> players = amountEvaluationService.playersInScope(gameData, scope,
-                amountContext(gameData, ctx, eventValue));
+        List<UUID> players = amountEvaluationService.playersInScope(gameData, scope, amounts);
         return players.isEmpty() && scope == CountScope.TARGET_PLAYER
                 ? inGame(gameData, thatPlayer(gameData, ctx)) : players;
     }
@@ -547,10 +548,17 @@ public class ConditionEvaluationService {
     private boolean isMet(GameData gameData, Condition condition, ConditionContext ctx,
                           Integer eventValue) {
         // The switch over every condition is too long for HotSpot to compile (it interprets a method of more than 8,000
-        // bytecodes forever), so the thresholds the static abilities of a board ask all the time don't enter it.
-        return condition instanceof AmountComparison comparison
-                ? amountComparison(gameData, comparison, ctx, eventValue)
-                : isMetByType(gameData, condition, ctx, eventValue);
+        // bytecodes forever), so the comparisons the static abilities of a board ask all the time don't enter it.
+        if (condition instanceof AmountComparison comparison) {
+            return amountComparison(gameData, comparison, ctx, eventValue);
+        }
+        if (condition instanceof PlayerComparison comparison) {
+            return playerComparison(gameData, comparison, ctx, eventValue);
+        }
+        if (condition instanceof PlayerMeets meets) {
+            return playerMeets(gameData, meets, ctx, eventValue);
+        }
+        return isMetByType(gameData, condition, ctx, eventValue);
     }
 
     private boolean isMetByType(GameData gameData, Condition condition, ConditionContext ctx, Integer eventValue) {
