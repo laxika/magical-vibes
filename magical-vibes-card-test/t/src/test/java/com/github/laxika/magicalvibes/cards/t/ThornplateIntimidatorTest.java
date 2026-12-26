@@ -3,10 +3,14 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.e.ErtaisTrickery;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.p.Ponder;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -15,7 +19,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ThornplateIntimidator.class, Forest.class, GrizzlyBears.class, ErtaisTrickery.class})
+@CardUsed({ThornplateIntimidator.class, Forest.class, GrizzlyBears.class, ErtaisTrickery.class, Ponder.class})
 class ThornplateIntimidatorTest extends BaseCardTest {
 
     @Test
@@ -155,6 +159,43 @@ class ThornplateIntimidatorTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Thornplate Intimidator");
+    }
+
+    @Test
+    @DisplayName("After a sacrifice picked from the list, Ponder orders the library once and goes on to its shuffle and draw")
+    void ponderGoesOnAfterAnEarlierUnlessListWasAnswered() {
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.setHand(player2, List.of(new Forest()));
+        castIntimidator(player2.getId());
+        payUnlessAlternative(player2, "Sacrifice");
+        assertPonderResolvesOnce();
+    }
+
+    @Test
+    @DisplayName("After every way to pay on the list was declined, Ponder orders the library once and goes on")
+    void ponderGoesOnAfterAnEarlierUnlessListWasDeclined() {
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.setHand(player2, List.of(new Forest()));
+        castIntimidator(player2.getId());
+        payUnlessAlternative(player2, null);
+        assertPonderResolvesOnce();
+    }
+
+    private void assertPonderResolvesOnce() {
+        Forest first = new Forest();
+        GrizzlyBears second = new GrizzlyBears();
+        Forest third = new Forest();
+        harness.setLibrary(player1, List.of(first, second, third));
+        harness.castFromHand(player1, new Ponder(), "{U}");
+        harness.passBothPriorities();
+
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(1, 0, 2)));
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(second);
+        harness.assertInGraveyard(player1, "Ponder");
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
     private void castIntimidator(UUID targetId) {

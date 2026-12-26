@@ -33,6 +33,7 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.ShuffleLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.condition.Metalcraft;
@@ -273,6 +274,51 @@ class EffectResolutionServiceTest {
 
         assertThat(entry.getEffectsToResolve()).containsExactly(wrapped);
         assertThat(gd.pendingEffectResolutionEntry).isSameAs(entry);
+        assertThat(gd.pendingEffectResolutionIndex).isZero();
+    }
+
+    @Test
+    @DisplayName("A finished resolution leaves no re-run signal for the next one, which goes on after its own answer")
+    void finishedResolutionLeavesNoRerunSignal() {
+        CardEffect draw = new DrawCardEffect(1);
+        StackEntry finished = createEntry(createCard("Finished"), player1Id, List.of(draw));
+        EffectHandler handler = stubHandler(draw);
+        gd.rerunCurrentEffectAfterInteraction = true;
+
+        effectResolutionService.resolveEffects(gd, finished);
+
+        assertThat(gd.rerunCurrentEffectAfterInteraction).isFalse();
+        StackEntry asking = createEntry(createCard("Asking"), player1Id, List.of(draw));
+        doAnswer(invocation -> {
+            gd.interaction.beginInteraction(new PendingInteraction.LibraryReorder(player1Id,
+                    List.of(createCard("First"), createCard("Second")), false, player1Id, "Order them."));
+            return null;
+        }).when(handler).resolve(gd, asking, draw);
+        effectResolutionService.resolveEffects(gd, asking);
+        assertThat(gd.pendingEffectResolutionEntry).isSameAs(asking);
+        assertThat(gd.pendingEffectResolutionIndex).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A resolution finishing inside another effect's handler keeps that effect's re-run signal")
+    void resolutionInsideAHandlerKeepsTheRerunSignal() {
+        CardEffect outerEffect = new DrawCardEffect(1);
+        CardEffect innerEffect = new ShuffleLibraryEffect(false);
+        StackEntry inner = createEntry(createCard("Inner"), player1Id, List.of(innerEffect));
+        StackEntry outer = createEntry(createCard("Outer"), player1Id, List.of(outerEffect));
+        EffectHandler outerHandler = stubHandler(outerEffect);
+        stubHandler(innerEffect);
+        doAnswer(invocation -> {
+            gd.rerunCurrentEffectAfterInteraction = true;
+            effectResolutionService.resolveEffects(gd, inner);
+            gd.interaction.beginInteraction(new PendingInteraction.LibraryReorder(player1Id,
+                    List.of(createCard("First"), createCard("Second")), false, player1Id, "Order them."));
+            return null;
+        }).when(outerHandler).resolve(gd, outer, outerEffect);
+
+        effectResolutionService.resolveEffects(gd, outer);
+
+        assertThat(gd.pendingEffectResolutionEntry).isSameAs(outer);
         assertThat(gd.pendingEffectResolutionIndex).isZero();
     }
 

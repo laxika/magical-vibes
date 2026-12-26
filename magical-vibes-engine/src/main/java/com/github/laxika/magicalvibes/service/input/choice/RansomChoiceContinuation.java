@@ -28,6 +28,9 @@ public class RansomChoiceContinuation implements ListChoiceContinuation<ChoiceCo
 
     @Override
     public Epilogue apply(GameData gameData, Player player, ChoiceContext.RansomChoice context, ListAnswer answer) {
+        // The index the resolution resumes at already says the effect runs again. Cleared before the payment, which may
+        // set it for a pause of its own; left set, it would make the next effect that asks something repeat forever.
+        gameData.rerunCurrentEffectAfterInteraction = false;
         ChoiceContext.RansomChoice.Alternative chosen = context.alternatives().stream()
                 .filter(way -> way.key().equals(answer.key()))
                 .findFirst().orElse(null);

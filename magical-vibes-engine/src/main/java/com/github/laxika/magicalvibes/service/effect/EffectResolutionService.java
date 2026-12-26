@@ -728,6 +728,11 @@ public class EffectResolutionService {
         } else {
             gameData.pendingEffectResolutionEntry = null;
             gameData.pendingEffectResolutionIndex = 0;
+            if (gameData.effectResolutionDepth == 1) {
+                // No resolution is left whose effect could run again: a flag still set here would make the next spell
+                // or ability repeat the effect it stops at. One resolving inside a handler leaves that handler's alone.
+                gameData.rerunCurrentEffectAfterInteraction = false;
+            }
         }
         gameData.discardPaidAsCost = false;
         entry.setResolvingEffectIndex(-1);

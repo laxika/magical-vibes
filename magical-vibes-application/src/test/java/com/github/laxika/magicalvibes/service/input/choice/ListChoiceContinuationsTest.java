@@ -167,6 +167,21 @@ class ListChoiceContinuationsTest {
 
             verify(mayAbilityHandlerService).completeResolutionTimeMayChoiceAgain(gameData, alice, false, discard);
         }
+
+        @Test
+        @DisplayName("The answer clears the re-run signal before the payment, which may set it for a pause of its own")
+        void clearsTheRerunSignalBeforeThePayment() {
+            gameData.rerunCurrentEffectAfterInteraction = true;
+            org.mockito.Mockito.doAnswer(invocation -> {
+                assertThat(gameData.rerunCurrentEffectAfterInteraction).isFalse();
+                gameData.rerunCurrentEffectAfterInteraction = true;
+                return null;
+            }).when(mayAbilityHandlerService).completeResolutionTimeMayChoiceAgain(gameData, alice, true, pay);
+
+            answered("1");
+
+            assertThat(gameData.rerunCurrentEffectAfterInteraction).isTrue();
+        }
     }
 
     @Nested
