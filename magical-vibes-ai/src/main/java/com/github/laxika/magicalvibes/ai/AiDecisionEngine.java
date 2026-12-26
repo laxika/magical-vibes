@@ -552,7 +552,7 @@ public abstract class AiDecisionEngine {
     /**
      * Answers a pay-{X} amount prompt. For mana payments belonging to this AI, spare mana
      * is floated first (CR 605.3a opens the tap window during the prompt); the strategy
-     * then pays what is actually floating. Other number picks, such as how often a cast pays a
+     * then pays what is actually floating. An X only one color of mana may pay taps only for that color. Other number picks, such as how often a cast pays a
      * multikicker, which is only announced here and paid at its payment step, go straight to the
      * strategy default.
      */
@@ -567,7 +567,10 @@ public abstract class AiDecisionEngine {
         if (choice != null && choice.manaPayment() && !announcesRepeats
                 && aiPlayer.getId().equals(choice.playerId())) {
             int spare = spareManaForPayment(gameData);
-            if (spare > 0) {
+            if (choice.xColor() != null) {
+                manaManager.tapSourcesForColoredX(gameData, aiPlayer.getId(), new ManaCost(choice.manaCost()),
+                        Math.min(spare, choice.maxValue()), choice.xColor(), manaTapAction(), RESOLUTION_COST);
+            } else if (spare > 0) {
                 manaManager.tapLandsForCost(gameData, aiPlayer.getId(), "{" + spare + "}", 0,
                         manaTapAction(), true, RESOLUTION_COST);
             }

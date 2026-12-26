@@ -707,6 +707,35 @@ public class AiManaManager {
         }
     }
 
+    /**
+     * Taps mana sources for {@code cost} with the largest X, at most {@code mostX}, that they and the mana already
+     * floating can pay when only {@code xColor} mana may be spent on X. Sources that would ask for a color are left
+     * alone, as another choice is open; none is tapped when no X of at least 1 can be paid.
+     */
+    void tapSourcesForColoredX(GameData gameData, UUID playerId, ManaCost cost, int mostX, ManaColor xColor,
+                               ManaTapAction action, ManaPaidFor paidFor) {
+        ManaPool currentPool = gameData.playerManaPools.get(playerId);
+        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
+        if (battlefield == null) {
+            return;
+        }
+        ManaSpendContext context = contextFor(gameData, playerId, currentPool, paidFor);
+        Set<ManaColor> xColors = Set.of(xColor);
+        for (int candidate = mostX; candidate >= 1; candidate--) {
+            int x = candidate;
+            if (cost.canPay(currentPool, context, x, xColors, 0)) {
+                return;
+            }
+            ManaPaymentPlan plan = findPaymentPlanWithRequirement(gameData, playerId, cost, currentPool, true, false,
+                    Set.of(), (pool, ignored) -> cost.canPay(pool, context, x, xColors, 0));
+            if (plan != null) {
+                executePaymentPlan(gameData, playerId, battlefield,
+                        pool -> cost.canPay(pool, context, x, xColors, 0), action, plan);
+                return;
+            }
+        }
+    }
+
     private static boolean isXSpellPaid(ManaCost cost, Card card, ManaPool pool, ManaSpendContext context, int xValue,
                                         int costModifier) {
         if (card.getXColorRestrictions() != null) {

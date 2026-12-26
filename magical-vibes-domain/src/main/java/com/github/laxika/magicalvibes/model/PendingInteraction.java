@@ -139,15 +139,32 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * {@code lifePayment} marks "pay any amount of life" prompts, whose number is life the player pays
      * ({@link #lifePayment(UUID, int, String, String)}). {@code divisionRecipientId} names the permanent the number is
      * for in a division made as an effect resolves ({@link #forResolutionDivision}). {@code castStep} names the cast
-     * whose X this announces, its caster asked by the engine ({@link #forCastStep}). The prompt and the card name are
+     * whose X this announces, its caster asked by the engine ({@link #forCastStep}). {@code xColor} is the only color of
+     * mana the X may be paid with, or null for any ({@link #payingColor}). The prompt and the card name are
      * {@link GameText}, rendered for the player they are sent to, so a face-down object they name is named only to a
      * player who may look at it (CR 708.5, 708.6).
      */
     record XValueChoice(UUID playerId, int minValue, int maxValue, GameText prompt, GameText cardName,
                         boolean manaPayment, String manaCost, PendingMayAbility graveyardCastAbility,
                         ChoiceContext.CounterDistributionAssignment distribution, boolean lifePayment,
-                        UUID divisionRecipientId, ChoiceContext.CastStepChoice castStep)
+                        UUID divisionRecipientId, ChoiceContext.CastStepChoice castStep, ManaColor xColor)
             implements PendingInteraction {
+
+        /** A number choice that asks for no mana of one color only. */
+        public XValueChoice(UUID playerId, int minValue, int maxValue, GameText prompt, GameText cardName,
+                            boolean manaPayment, String manaCost, PendingMayAbility graveyardCastAbility,
+                            ChoiceContext.CounterDistributionAssignment distribution, boolean lifePayment,
+                            UUID divisionRecipientId, ChoiceContext.CastStepChoice castStep) {
+            this(playerId, minValue, maxValue, prompt, cardName, manaPayment, manaCost, graveyardCastAbility,
+                    distribution, lifePayment, divisionRecipientId, castStep, null);
+        }
+
+        /** "Pay any amount of {R}": a number from 0 to {@code maxValue}, the mana of {@code color} the player pays. */
+        public static XValueChoice payingColor(UUID playerId, int maxValue, String prompt, String cardName,
+                                               ManaColor color) {
+            return new XValueChoice(playerId, 0, maxValue, plainText(prompt), plainText(cardName), true, "{X}",
+                    null, null, false, null, null, java.util.Objects.requireNonNull(color, "color"));
+        }
 
         public XValueChoice(UUID playerId, int minValue, int maxValue, GameText prompt, GameText cardName,
                             boolean manaPayment, String manaCost, PendingMayAbility graveyardCastAbility) {

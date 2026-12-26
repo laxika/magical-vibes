@@ -271,6 +271,22 @@ class SpecializedInteractionAiStrategiesTest {
     }
 
     @Test
+    @DisplayName("An X only red mana may pay is capped at the floating red mana")
+    void xValueChoiceCountsOnlyTheColorItMayBePaidWith() throws Exception {
+        ManaPool manaPool = new ManaPool();
+        manaPool.add(ManaColor.GREEN, 3);
+        manaPool.add(ManaColor.RED, 1);
+        gameData.playerManaPools.put(aiPlayerId, manaPool);
+
+        new XValueChoiceAiStrategy().answer(
+                PendingInteraction.XValueChoice.payingColor(
+                        aiPlayerId, 2, "Pay any amount of {R}.", "Leyline Tyrant", ManaColor.RED),
+                context);
+
+        assertThat(capturedAnswer()).isEqualTo(new InteractionAnswer.NumberChosen(1));
+    }
+
+    @Test
     @DisplayName("X value choice counts mana spendable only on costs with {X}")
     void xValueChoiceUsesXCostOnlyMana() throws Exception {
         ManaPool manaPool = new ManaPool();

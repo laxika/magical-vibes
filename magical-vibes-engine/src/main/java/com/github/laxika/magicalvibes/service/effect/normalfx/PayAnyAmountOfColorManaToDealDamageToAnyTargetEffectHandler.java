@@ -88,11 +88,11 @@ public class PayAnyAmountOfColorManaToDealDamageToAnyTargetEffectHandler impleme
 
     private void beginChoice(GameData gameData, StackEntry entry, ManaCost xCost, ManaColor color) {
         int maxAmount = maxAmount(gameData, entry.getControllerId(), xCost, color);
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.XValueChoice(
+        interactionHandlerRegistry.begin(gameData, PendingInteraction.XValueChoice.payingColor(
                 entry.getControllerId(), maxAmount,
                 "You may pay any amount of {" + color.getCode() + "} for "
                         + entry.getCard().getName() + ". It deals that much damage to any target.",
-                entry.getCard().getName(), true));
+                entry.getCard().getName(), color));
     }
 
     /** The most {@code color} mana {@code playerId} could pay, with the mana their untapped sources could add. */

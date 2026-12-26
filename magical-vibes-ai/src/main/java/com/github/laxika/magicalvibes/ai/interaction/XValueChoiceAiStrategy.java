@@ -7,18 +7,21 @@ import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.PendingActivation;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import lombok.extern.slf4j.Slf4j;
 
+import java.util.Set;
+
 /**
  * Answers X value choices: the AI always chooses the maximum available X. For mana
  * payments the max is potential-based (the prompt allows tapping sources while it is
  * open), so the answer is capped at what is actually floating. When the prompt carries
  * a full mana cost, that cost determines the maximum legal X so fixed colored components
- * are reserved. The decision engine floats spare mana before dispatching here
+ * are reserved, and an X only one color of mana may pay counts no other mana. The decision engine floats spare mana before dispatching here
  * ({@code AiDecisionEngine.handleXValueChoice}). A life payment ("pay any amount of life") is
  * capped at half the AI's life, rounded down, so it never pays the life it needs to stay alive. A share of a division
  * made as an effect resolves gives an opponent's permanent the damage it needs to be destroyed, so the rest can reach
@@ -68,9 +71,12 @@ class XValueChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction
             if (pool == null) {
                 chosenValue = 0;
             } else if (interaction.manaCost() != null) {
-                chosenValue = Math.min(chosenValue, new ManaCost(interaction.manaCost()).calculateMaxX(pool,
-                        ctx.gameActions().manaSpendContext(ctx.gameData(), pool, new ManaPaidFor.ResolutionCost()),
-                        0));
+                ManaCost cost = new ManaCost(interaction.manaCost());
+                ManaSpendContext spend = ctx.gameActions().manaSpendContext(ctx.gameData(), pool,
+                        new ManaPaidFor.ResolutionCost());
+                chosenValue = Math.min(chosenValue, interaction.xColor() == null
+                        ? cost.calculateMaxX(pool, spend, 0)
+                        : cost.calculateMaxX(pool, spend, Set.of(interaction.xColor()), 0));
             } else {
                 int payable = pool.getTotal() + pool.getRestrictedMana(restriction ->
                         restriction instanceof ManaRestriction.ArtifactSpells

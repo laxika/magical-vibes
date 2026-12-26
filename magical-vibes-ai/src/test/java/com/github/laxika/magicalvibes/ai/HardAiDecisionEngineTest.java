@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.l.LeylineTyrant;
 import com.github.laxika.magicalvibes.cards.l.LongstalkBrawl;
 import com.github.laxika.magicalvibes.cards.t.Terminate;
 import com.github.laxika.magicalvibes.cards.s.StandardBearer;
@@ -4434,5 +4435,35 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
             assertThat(entry.getCard()).isSameAs(terminate);
             assertThat(entry.getTargetId()).isEqualTo(flagbearer.getId());
         });
+    }
+
+    @Test
+    @CardUsed({LeylineTyrant.class, Forest.class, Mountain.class})
+    @DisplayName("Hard AI pays \"any amount of {R}\" with its red mana only, leaving other mana alone")
+    void paysAnyAmountOfRedWithRedManaOnly() {
+        HardAiDecisionEngine ai = createHardAi(player1);
+        giveAiPriority(player1);
+        gd.status = GameStatus.RUNNING;
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of());
+        Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+        Permanent firstMountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
+        Permanent secondMountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        Permanent tyrant = harness.addToBattlefieldAndReturn(player1, new LeylineTyrant());
+        tyrant.setMarkedDamage(5);
+        harness.runStateBasedActions();
+        harness.passBothPriorities();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class)).isNotNull();
+
+        ai.handleEvent(AiDecisionKind.INTERACTION);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class)).isNull();
+        assertThat(forest.isTapped()).isFalse();
+        assertThat(firstMountain.isTapped()).isTrue();
+        assertThat(secondMountain.isTapped()).isTrue();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
     }
 }

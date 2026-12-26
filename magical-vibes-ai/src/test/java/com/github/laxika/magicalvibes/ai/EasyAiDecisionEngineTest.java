@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.l.LeylineTyrant;
 import com.github.laxika.magicalvibes.cards.l.LongstalkBrawl;
 import com.github.laxika.magicalvibes.cards.t.Terminate;
 import com.github.laxika.magicalvibes.cards.s.StandardBearer;
@@ -4631,5 +4632,50 @@ class EasyAiDecisionEngineTest {
             assertThat(entry.getCard()).isSameAs(terminate);
             assertThat(entry.getTargetId()).isEqualTo(flagbearer.getId());
         });
+    }
+
+    @Test
+    @CardUsed({LeylineTyrant.class, Forest.class, Mountain.class})
+    @DisplayName("Easy AI pays \"any amount of {R}\" with its red mana only, leaving other mana alone")
+    void paysAnyAmountOfRedWithRedManaOnly() {
+        GameTestHarness testHarness = new GameTestHarness();
+        Player testAiPlayer = testHarness.getPlayer2();
+        GameData testGameData = testHarness.getGameData();
+        testHarness.skipMulligan();
+        testHarness.clearMessages();
+        testHarness.getSessionManager().registerPlayer(new FakeConnection("ai-easy-red-payment-test"),
+                testAiPlayer.getId(), "Bob");
+        EasyAiDecisionEngine ai = new EasyAiDecisionEngine(
+                testGameData.id, testAiPlayer, testHarness.getGameRegistry(),
+                testHarness.getGameService(), testHarness.getGameQueryService(),
+                testHarness.getBlockLegalityService(), testHarness.getCombatAttackService(),
+                testHarness.getGameActionAvailabilityService(), testHarness.getCastingCostService(),
+                testHarness.getCastingPermissionService(), testHarness.getTargetValidationService(),
+                testHarness.getTargetLegalityService());
+        testHarness.forceActivePlayer(testAiPlayer);
+        testHarness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        testHarness.clearPriorityPassed();
+        testGameData.status = GameStatus.RUNNING;
+        testHarness.setHand(testAiPlayer, List.of());
+        testHarness.setHand(testHarness.getPlayer1(), List.of());
+        Permanent forest = testHarness.addToBattlefieldAndReturn(testAiPlayer, new Forest());
+        Permanent firstMountain = testHarness.addToBattlefieldAndReturn(testAiPlayer, new Mountain());
+        Permanent secondMountain = testHarness.addToBattlefieldAndReturn(testAiPlayer, new Mountain());
+        testHarness.addMana(testAiPlayer, ManaColor.GREEN, 1);
+        Permanent tyrant = testHarness.addToBattlefieldAndReturn(testAiPlayer, new LeylineTyrant());
+        tyrant.setMarkedDamage(5);
+        testHarness.runStateBasedActions();
+        testHarness.passBothPriorities();
+        assertThat(testGameData.interaction.activeInteraction(PendingInteraction.XValueChoice.class)).isNotNull();
+
+        ai.handleEvent(AiDecisionKind.INTERACTION);
+
+        assertThat(testGameData.interaction.activeInteraction(PendingInteraction.XValueChoice.class)).isNull();
+        assertThat(forest.isTapped()).isFalse();
+        assertThat(firstMountain.isTapped()).isTrue();
+        assertThat(secondMountain.isTapped()).isTrue();
+        assertThat(testGameData.playerManaPools.get(testAiPlayer.getId()).get(ManaColor.RED)).isZero();
+        assertThat(testGameData.playerManaPools.get(testAiPlayer.getId()).get(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(testGameData.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
     }
 }
