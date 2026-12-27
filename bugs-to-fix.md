@@ -432,3 +432,16 @@ mana value X or less." Nothing asks the AI again, so in the test games it did no
 **Likely fix:** when the AI picks targets for an activated ability with a counter-removal X, judge them with the greatest X the
 counters allow (as is done for an X paid with mana), and don't activate without a target. An AI whose X was refused should also
 give the activation up, as it gives up a cast. Dominate and Blue Sun's Twilight have the same target text; not checked.
+
+---
+
+## 718. An AI plans one energy counter for two mana abilities
+
+**Found:** 2026-12-27, AI games of R131 (the same game does it on main before R131, for a spell).
+
+Two Aether Hubs ("{T}, Pay {E}: Add one mana of any color") and one energy counter: `ManaPaymentPlanner` prices the energy but
+never adds it up, so a plan may use both abilities. The engine refuses the second ("You need at least one energy counter"),
+the mana made so far stays in the pool and the spell isn't cast. A cost can't be paid without the resources for it (CR 118.3).
+
+**Likely fix:** `Search.take` keeps the energy (and other resources its uses share: cards in hand, counters of one permanent
+taken by two abilities) spent so far, as it does life, and refuses a use there is none left for.
