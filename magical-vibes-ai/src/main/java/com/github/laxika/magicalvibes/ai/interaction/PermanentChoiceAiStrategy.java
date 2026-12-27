@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
-import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.PowerBasedTapCost;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import lombok.extern.slf4j.Slf4j;
@@ -19,8 +18,7 @@ import java.util.UUID;
  * creature (by effective power), then the opponent's highest-mana-value permanent, then its
  * own cheapest permanent, then the first valid ID. Ported verbatim from the legacy AI choice handling.
  *
- * <p>Sacrifice costs on activated abilities additionally avoid sacrificing the ability's
- * source while other legal fodder remains (keep Viscera Seer online to sac the rest).
+ * <p>What an activated ability's cost sacrifices is {@link AbilitySacrificeChoice}'s to say.
  * Crew and saddle costs stop tapping creatures as soon as the required power is met. The object a stopped cast's
  * unnamed cost takes is chosen by the decision engine's cost planner before this strategy is asked
  * ({@code AiDecisionEngine#answerCastCost}).
@@ -61,25 +59,11 @@ class PermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInteract
             return;
         }
 
-        // Activated-ability sacrifice costs: keep the outlet, sac cheapest other fodder first, one already tapped for
-        // its mana before one that could still make some
-        UUID abilitySourceId = sacrificeAbilitySourceToPreserve(interaction.context());
-        if (abilitySourceId != null) {
-            UUID fodder = ownField.stream()
-                    .filter(p -> validIds.contains(p.getId()))
-                    .filter(p -> !p.getId().equals(abilitySourceId))
-                    .min(Comparator.<Permanent>comparingInt(
-                                    p -> ctx.gameQueryService().getPermanentManaValue(gameData, p))
-                            .thenComparing(p -> !p.isTapped()))
-                    .map(Permanent::getId)
-                    .orElse(null);
-            if (fodder != null) {
-                log.info("AI: Choosing sacrifice fodder {} (preserving outlet {}) in game {}",
-                        fodder, abilitySourceId, ctx.gameId());
-                ctx.gameActions().answerInteraction(
-                        new InteractionAnswer.PermanentChosen(fodder));
-                return;
-            }
+        UUID fodder = AbilitySacrificeChoice.choose(gameData, ctx.gameQueryService(), interaction);
+        if (fodder != null) {
+            log.info("AI: Choosing {} to sacrifice for an ability's cost in game {}", fodder, ctx.gameId());
+            ctx.gameActions().answerInteraction(new InteractionAnswer.PermanentChosen(fodder));
+            return;
         }
 
         if (interaction.context() instanceof PermanentChoiceContext.RecordChosenPermanents choice) {
@@ -128,22 +112,5 @@ class PermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInteract
                 && costChoice.costEffect() instanceof PowerBasedTapCost
                 && costChoice.remaining() <= 0
                 && interaction.validPlayerIds().contains(aiPlayerId);
-    }
-
-    /**
-     * When paying an activated ability's sacrifice cost, returns the ability source id so the
-     * AI can prefer other creatures as fodder and keep the outlet available.
-     */
-    private static UUID sacrificeAbilitySourceToPreserve(PermanentChoiceContext context) {
-        if (!(context instanceof PermanentChoiceContext.ActivatedAbilityCostChoice costChoice)) {
-            return null;
-        }
-        if (!(costChoice.costEffect() instanceof CostEffect cost)) {
-            return null;
-        }
-        if (!cost.sacrificesChosenPermanent()) {
-            return null;
-        }
-        return costChoice.sourcePermanentId();
     }
 }

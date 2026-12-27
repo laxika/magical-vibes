@@ -1,9 +1,11 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.a.AshnodsAltar;
 import com.github.laxika.magicalvibes.cards.d.DeathPulse;
 import com.github.laxika.magicalvibes.cards.e.EarthRumble;
 import com.github.laxika.magicalvibes.ai.simulation.HeadlessSimulationContext;
 import com.github.laxika.magicalvibes.ai.simulation.MCTSEngine;
+import com.github.laxika.magicalvibes.cards.p.PhyrexianAltar;
 import com.github.laxika.magicalvibes.cards.s.SiegeWurm;
 import com.github.laxika.magicalvibes.cards.s.SolRing;
 import com.github.laxika.magicalvibes.cards.a.AgadeemsAwakening;
@@ -15,7 +17,6 @@ import com.github.laxika.magicalvibes.cards.b.Blaze;
 import com.github.laxika.magicalvibes.cards.c.CityOfBrass;
 import com.github.laxika.magicalvibes.cards.c.Corrupt;
 import com.github.laxika.magicalvibes.cards.c.CostlyPlunder;
-import com.github.laxika.magicalvibes.cards.c.CrystallineCrawler;
 import com.github.laxika.magicalvibes.cards.d.DanceOfTheManse;
 import com.github.laxika.magicalvibes.cards.d.DefilerOfVigor;
 import com.github.laxika.magicalvibes.cards.d.DesolationGiant;
@@ -452,12 +453,13 @@ class AiHandCastStepsTest {
 
     @ParameterizedTest
     @EnumSource
-    @CardUsed({DesolationGiant.class, Terrarion.class, Mountain.class, Island.class})
-    @DisplayName("Casts a spell unkicked when only mana it doesn't know how to make would pay the kicker")
+    @CardUsed({DesolationGiant.class, PhyrexianAltar.class, Ornithopter.class, Mountain.class})
+    @DisplayName("Casts a spell unkicked when only creatures it would have to sacrifice for mana pay the kicker")
     void leavesOutAKickerItCannotPay(Difficulty difficulty) {
         lands(4, Mountain::new);
-        lands(2, Island::new);
-        put(player1, new Terrarion());
+        put(player1, new PhyrexianAltar());
+        put(player1, new Ornithopter());
+        put(player1, new Ornithopter());
         DesolationGiant giant = new DesolationGiant();
         hand(giant);
 
@@ -469,12 +471,30 @@ class AiHandCastStepsTest {
 
     @ParameterizedTest
     @EnumSource
-    @CardUsed({SelflessSafewright.class, CrystallineCrawler.class, GrizzlyBears.class, Plains.class, Forest.class})
-    @DisplayName("Taps a creature for convoke when its other permanents' mana abilities aren't ones it uses")
-    void convokesInsteadOfRemovingACounter(Difficulty difficulty) {
+    @CardUsed({DesolationGiant.class, Terrarion.class, Mountain.class, Island.class})
+    @DisplayName("Pays a kicker with a mana ability that turns mana into other colors")
+    void kicksWithConvertedMana(Difficulty difficulty) {
+        lands(4, Mountain::new);
+        lands(2, Island::new);
+        put(player1, new Terrarion());
+        DesolationGiant giant = new DesolationGiant();
+        hand(giant);
+
+        castPlanned(difficulty);
+
+        assertThat(gd.stack).filteredOn(entry -> entry.getCard().getId().equals(giant.getId())).singleElement()
+                .satisfies(entry -> assertThat(entry.isKicked()).isTrue());
+        assertThat(tappedLands()).isEqualTo(6);
+    }
+
+    @ParameterizedTest
+    @EnumSource
+    @CardUsed({SelflessSafewright.class, AshnodsAltar.class, GrizzlyBears.class, Plains.class, Forest.class})
+    @DisplayName("Taps a creature for convoke rather than sacrifice it for mana")
+    void convokesInsteadOfSacrificing(Difficulty difficulty) {
         lands(3, Plains::new);
         lands(1, Forest::new);
-        put(player1, new CrystallineCrawler()).setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        put(player1, new AshnodsAltar());
         Permanent bears = put(player1, new GrizzlyBears());
         SelflessSafewright safewright = new SelflessSafewright();
         hand(safewright);
@@ -558,18 +578,19 @@ class AiHandCastStepsTest {
     @ParameterizedTest
     @EnumSource
     @CardUsed({ShivanDragon.class, EvendoBrushrazer.class, Mountain.class})
-    @DisplayName("Goes on to its next decision when a spell can't be paid for after a mana ability asked something")
-    void goesOnAfterAPaymentThatFellShort(Difficulty difficulty) {
+    @DisplayName("Doesn't begin a spell that several mana abilities would have to sacrifice the same land for")
+    void countsALandToSacrificeOnce(Difficulty difficulty) {
         for (int i = 0; i < 3; i++) {
             put(player1, new EvendoBrushrazer()).setSummoningSick(false);
         }
-        lands(2, Mountain::new);
+        lands(1, Mountain::new);
         ShivanDragon dragon = new ShivanDragon();
         hand(dragon);
 
         act(difficulty);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(dragon);
+        assertThat(tappedLands()).isZero();
         assertThat(gd.priorityPassedBy).contains(player1.getId());
     }
 

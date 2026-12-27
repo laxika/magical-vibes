@@ -95,20 +95,6 @@ makes. Likely fix: let hand-size readers take "cards that count as gone" through
 
 ---
 
-## 116. The AI's mana payment doesn't know mana abilities that have another cost than tapping
-
-**Found:** 2026-12-25, refactors entry 103.
-
-`PotentialManaService` counts abilities that cost mana or remove a counter (Terrarion, Crystalline Crawler), which
-`AiManaManager.canPay` and `tapSourcesPaying` never use. The AI therefore leaves out a kicker, or taps more creatures for
-convoke, where a player could pay with those permanents, and gives up a spell only they could pay for.
-
-The simulator has the same gap one step on: when a mana ability it activates for a cast asks a question of its own (Evendo
-Brushrazer's "sacrifice a land"), `CastStepPolicy` answers the payment step with nothing and that line ends, so the search
-doesn't see casts paid that way. The live AI answers the question and then pays.
-
----
-
 ## 128. The two evaluators of conditions and predicates are single classes of 3,700 and 6,200 lines
 
 **Found:** 2026-12-27, splitting their switches by family (refactors entry 119)

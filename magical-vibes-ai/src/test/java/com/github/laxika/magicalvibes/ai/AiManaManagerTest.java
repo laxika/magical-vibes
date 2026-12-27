@@ -115,6 +115,19 @@ class AiManaManagerTest {
         return new ManaDue(manaCost, 0, new ManaPaidFor.Spell(new Card()), null);
     }
 
+    /** Taps for a spell only mana of creatures can be spent on. */
+    private void tapForCreatureSpell(String cost, AiManaManager.ManaTapAction action) {
+        Card spell = new Card();
+        spell.setRequiresCreatureMana(true);
+        manager.tapSourcesFor(gd, player1Id, new ManaDue(cost, 0, new ManaPaidFor.Spell(spell), null), 0, action,
+                Set.of());
+    }
+
+    private void tapForX(Card spell, int x, int additionalGeneric, AiManaManager.ManaTapAction action) {
+        manager.tapSourcesFor(gd, player1Id, ManaDue.of(spell.getParsedManaCost(), x, additionalGeneric, List.of(),
+                ManaPaidFor.Spell.of(spell, false, x), null), 0, action, Set.of());
+    }
+
     private AiManaManager manager;
 
     private GameData gd;
@@ -1552,7 +1565,6 @@ class AiManaManagerTest {
             Permanent emptySource = new Permanent(sourceCard);
             emptySource.setSummoningSick(false);
             gd.playerBattlefields.get(player1Id).add(emptySource);
-            when(gameQueryService.isCreature(gd, emptySource)).thenReturn(true);
             when(gameQueryService.canActivateManaAbility(gd, emptySource)).thenReturn(true);
             Permanent forest = addUntappedLand("Forest", ManaColor.GREEN);
             List<Integer> tappedIndices = new ArrayList<>();
@@ -1652,7 +1664,6 @@ class AiManaManagerTest {
             Permanent perm = new Permanent(card);
             perm.setSummoningSick(true);
             gd.playerBattlefields.get(player1Id).add(perm);
-            when(gameQueryService.isCreature(gd, perm)).thenReturn(true);
             when(gameQueryService.canActivateManaAbility(gd, perm)).thenReturn(true);
             when(gameQueryService.isSummoningSickForTapCost(gd, perm, player1Id)).thenReturn(true);
 
@@ -2135,6 +2146,7 @@ class AiManaManagerTest {
             Permanent forest = addUntappedLand("Forest", ManaColor.GREEN);
             lenient().when(gameQueryService.isCreature(gd, marbleDiamond)).thenReturn(false);
             lenient().when(gameQueryService.canActivateManaAbility(gd, marbleDiamond)).thenReturn(true);
+            lenient().when(gameQueryService.isArtifact(gd, marbleDiamond)).thenReturn(true);
             lenient().when(gameQueryService.isCreature(gd, stoker)).thenReturn(true);
             lenient().when(gameQueryService.canActivateManaAbility(gd, stoker)).thenReturn(true);
 
@@ -2348,8 +2360,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(1), eq(0));
 
-            manager.tapCreaturesForCostExcluding(gd, player1Id, new ManaCost("{G}"), 0, action, Set.of(),
-                    CAST);
+            tapForCreatureSpell("{G}", action);
 
             // Index 1 because the land is at index 0
             verify(action).tap(1, 0);
@@ -2361,8 +2372,7 @@ class AiManaManagerTest {
             gd.playerManaPools.get(player1Id).add(ManaColor.GREEN, 1, ManaProvenance.of(ManaSourceTrait.CREATURE));
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapCreaturesForCostExcluding(gd, player1Id, new ManaCost("{G}"), 0, action, Set.of(),
-                    CAST);
+            tapForCreatureSpell("{G}", action);
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -2377,8 +2387,7 @@ class AiManaManagerTest {
             gd.playerBattlefields.get(player1Id).add(perm);
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapCreaturesForCostExcluding(gd, player1Id, new ManaCost("{G}"), 0, action, Set.of(),
-                    CAST);
+            tapForCreatureSpell("{G}", action);
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -2394,8 +2403,7 @@ class AiManaManagerTest {
             when(gameQueryService.isSummoningSickForTapCost(gd, perm, player1Id)).thenReturn(true);
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapCreaturesForCostExcluding(gd, player1Id, new ManaCost("{G}"), 0, action, Set.of(),
-                    CAST);
+            tapForCreatureSpell("{G}", action);
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -2411,8 +2419,7 @@ class AiManaManagerTest {
             when(gameQueryService.canActivateManaAbility(gd, perm)).thenReturn(false);
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapCreaturesForCostExcluding(gd, player1Id, new ManaCost("{G}"), 0, action, Set.of(),
-                    CAST);
+            tapForCreatureSpell("{G}", action);
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -2423,8 +2430,7 @@ class AiManaManagerTest {
             gd.playerBattlefields.remove(player1Id);
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapCreaturesForCostExcluding(gd, player1Id, new ManaCost("{G}"), 0, action, Set.of(),
-                    CAST);
+            tapForCreatureSpell("{G}", action);
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -2442,8 +2448,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(0), any());
 
-            manager.tapCreaturesForCostExcluding(gd, player1Id, new ManaCost("{1}{G}"), 0, action, Set.of(),
-                    CAST);
+            tapForCreatureSpell("{1}{G}", action);
 
             verify(action).tap(eq(0), any());
             verify(action, never()).tap(eq(1), any());
@@ -2464,8 +2469,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(any(int.class), any());
 
-            manager.tapCreaturesForCostExcluding(gd, player1Id, new ManaCost("{G}{G}"), 0, action, Set.of(),
-                    CAST);
+            tapForCreatureSpell("{G}{G}", action);
 
             verify(action).tap(eq(0), any());
             verify(action).tap(eq(1), any());
@@ -2486,8 +2490,7 @@ class AiManaManagerTest {
             xSpell.setManaCost("{X}{R}");
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapLandsForXSpellExcluding(gd, player1Id, xSpell, xSpell.getParsedManaCost(), 2, 0, action,
-                    Set.of(), CAST);
+            tapForX(xSpell, 2, 0, action);
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -2508,8 +2511,7 @@ class AiManaManagerTest {
             }).when(action).tap(any(int.class), eq(0));
 
             // xValue=1, so total cost is {1}{R} = 2 mana
-            manager.tapLandsForXSpellExcluding(gd, player1Id, xSpell, xSpell.getParsedManaCost(), 1, 0, action,
-                    Set.of(), CAST);
+            tapForX(xSpell, 1, 0, action);
 
             verify(action).tap(0, 0);
             verify(action).tap(1, 0);
@@ -2532,8 +2534,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(any(int.class), eq(0));
 
-            manager.tapLandsForXSpellExcluding(gd, player1Id, xSpell, xSpell.getParsedManaCost(), 2, -1, action,
-                    Set.of(), CAST);
+            tapForX(xSpell, 2, -1, action);
 
             verify(action).tap(0, 0);
             verify(action).tap(1, 0);
@@ -2556,8 +2557,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(0), eq(0));
 
-            manager.tapLandsForXSpellExcluding(gd, player1Id, xSpell, xSpell.getParsedManaCost(), 1, 0, action,
-                    Set.of(), CAST);
+            tapForX(xSpell, 1, 0, action);
 
             verify(action).tap(0, 0);
         }
@@ -2570,8 +2570,7 @@ class AiManaManagerTest {
             xSpell.setManaCost("{X}{R}");
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapLandsForXSpellExcluding(gd, player1Id, xSpell, xSpell.getParsedManaCost(), 1, 0, action,
-                    Set.of(), CAST);
+            tapForX(xSpell, 1, 0, action);
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -2593,8 +2592,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(0), any());
 
-            manager.tapLandsForXSpellExcluding(gd, player1Id, xSpell, xSpell.getParsedManaCost(), 2, 0, action,
-                    Set.of(), CAST);
+            tapForX(xSpell, 2, 0, action);
 
             verify(action).tap(eq(0), any());
             verify(action, never()).tap(eq(1), any());
@@ -2620,8 +2618,7 @@ class AiManaManagerTest {
             }).when(action).tap(any(int.class), any());
 
             // xValue=2, so total cost is {2}{R} = 3 mana
-            manager.tapLandsForXSpellExcluding(gd, player1Id, xSpell, xSpell.getParsedManaCost(), 2, 0, action,
-                    Set.of(), CAST);
+            tapForX(xSpell, 2, 0, action);
 
             verify(action).tap(eq(0), any());
             verify(action).tap(eq(1), any());
@@ -2643,8 +2640,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(1), eq(0));
 
-            manager.tapLandsForXSpellExcluding(gd, player1Id, xSpell, xSpell.getParsedManaCost(), 0, 0, action,
-                    Set.of(), CAST);
+            tapForX(xSpell, 0, 0, action);
 
             // Sphere at index 0 skipped, Mountain at index 1 tapped
             verify(action, never()).tap(eq(0), any());
@@ -2675,8 +2671,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(any(int.class), eq(0));
 
-            manager.tapLandsForXSpellExcluding(gd, player1Id, xSpell, xSpell.getParsedManaCost(), 1, 0, action,
-                    Set.of(), CAST);
+            tapForX(xSpell, 1, 0, action);
 
             verify(action, never()).tap(eq(0), any());
             verify(action).tap(1, 0);
@@ -2698,8 +2693,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(1), eq(0));
 
-            manager.tapLandsForXSpellExcluding(gd, player1Id, xSpell, xSpell.getParsedManaCost(), 0, 0, action,
-                    Set.of(), CAST);
+            tapForX(xSpell, 0, 0, action);
 
             // Mox Opal at index 0 skipped, Mountain at index 1 tapped
             verify(action, never()).tap(eq(0), any());

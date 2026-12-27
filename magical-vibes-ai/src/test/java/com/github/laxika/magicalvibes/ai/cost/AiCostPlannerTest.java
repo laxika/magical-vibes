@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai.cost;
 
+import com.github.laxika.magicalvibes.cards.p.PhyrexianAltar;
 import com.github.laxika.magicalvibes.cards.s.ShrapnelBlast;
 import com.github.laxika.magicalvibes.cards.m.MindStone;
 import com.github.laxika.magicalvibes.cards.l.LotusPetal;
@@ -22,7 +23,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.InfernalHarvest;
 import com.github.laxika.magicalvibes.cards.j.JoinTheMaestros;
 import com.github.laxika.magicalvibes.cards.m.MarchOfSwirlingMist;
-import com.github.laxika.magicalvibes.cards.r.RakdosSignet;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.cards.s.ShivanDragon;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
@@ -236,12 +236,13 @@ class AiCostPlannerTest {
     }
 
     @Test
-    @DisplayName("Delve exiles a card more than the engine asks when only a mana ability that costs mana would pay for it")
+    @DisplayName("Delve exiles a card more than the engine asks when only a sacrificed creature's mana would pay for it")
     void delveDoesNotCountManaTheAiCannotMake() {
         for (int i = 0; i < 4; i++) {
             harness.addToBattlefield(player1, new Swamp());
         }
-        harness.addToBattlefield(player1, new RakdosSignet());
+        harness.addToBattlefield(player1, new PhyrexianAltar());
+        harness.addToBattlefield(player1, new Ornithopter());
         GrizzlyBears firstBears = new GrizzlyBears();
         GrizzlyBears secondBears = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(new ShivanDragon(), firstBears, secondBears));
@@ -252,12 +253,13 @@ class AiCostPlannerTest {
     }
 
     @Test
-    @DisplayName("Delve exiles a card for mana only a mana ability that costs mana would pay, though the engine asks none")
+    @DisplayName("Delve exiles a card for mana only a sacrificed creature would pay, though the engine asks none")
     void delveExilesThoughTheEngineAsksForNone() {
         for (int i = 0; i < 5; i++) {
             harness.addToBattlefield(player1, new Swamp());
         }
-        harness.addToBattlefield(player1, new RakdosSignet());
+        harness.addToBattlefield(player1, new PhyrexianAltar());
+        harness.addToBattlefield(player1, new Ornithopter());
         GrizzlyBears bears = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(new ShivanDragon(), bears));
         Card tasigur = castFromHand(new TasigurTheGoldenFang());
@@ -267,12 +269,13 @@ class AiCostPlannerTest {
     }
 
     @Test
-    @DisplayName("A hand exile that reduces the cost doesn't count mana only a mana ability that costs mana would make")
+    @DisplayName("A hand exile that reduces the cost doesn't count mana only a sacrificed creature would make")
     void handExileDoesNotCountManaTheAiCannotMake() {
         for (int i = 0; i < 3; i++) {
             harness.addToBattlefield(player1, new Swamp());
         }
-        harness.addToBattlefield(player1, new RakdosSignet());
+        harness.addToBattlefield(player1, new PhyrexianAltar());
+        harness.addToBattlefield(player1, new Ornithopter());
         Card march = new Card();
         march.setName("March Creature");
         march.setType(CardType.CREATURE);

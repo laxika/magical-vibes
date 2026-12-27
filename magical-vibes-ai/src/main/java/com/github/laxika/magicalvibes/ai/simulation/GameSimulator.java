@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.ai.simulation;
 import com.github.laxika.magicalvibes.ai.cost.AiCostPlanner;
 import com.github.laxika.magicalvibes.ai.cost.CastCostChoice;
 import com.github.laxika.magicalvibes.ai.cost.CostValuation;
+import com.github.laxika.magicalvibes.ai.interaction.AbilitySacrificeChoice;
 import com.github.laxika.magicalvibes.ai.interaction.ChosenCardUse;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -1124,7 +1125,7 @@ public class GameSimulator {
             GameData active = gd.session.active();
             PendingInteraction asked = active.interaction.activeInteraction();
             if (asked == null || !player.getId().equals(asked.decidingPlayerId())
-                    || CastStepPrompt.of(active) == null) {
+                    || CastStepPrompt.of(active) == null && !castStepPolicy.isPaymentInterrupted(active)) {
                 return;
             }
             resolveInteraction(active, player, asked);
@@ -1250,6 +1251,15 @@ public class GameSimulator {
             case PendingInteraction.CardPick pick -> gameService.handleInteractionAnswer(gd, senderFor(gd, player),
                     new InteractionAnswer.CardsChosen(ChosenCardUse.choosable(pick).stream()
                             .limit(pick.count().max()).map(Card::getId).toList()));
+            case PendingInteraction.PermanentChoice choice
+                    when AbilitySacrificeChoice.choose(gd, gameQueryService, choice) != null ->
+                    gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.PermanentChosen(
+                            AbilitySacrificeChoice.choose(gd, gameQueryService, choice)));
+            // How many counters a mana ability removes for a payment: as many as it may, for the most mana.
+            case PendingInteraction.XValueChoice choice when castStepPolicy.isPaymentInterrupted(gd)
+                    && choice.maxValue() != Integer.MAX_VALUE ->
+                    gameService.handleInteractionAnswer(gd, senderFor(gd, player),
+                            new InteractionAnswer.NumberChosen(choice.maxValue()));
             // Everything else answers mechanically from the record's legal options
             // (first index / first permanent / up-to-max cards / minimum number / accept).
             default -> resolveWithOptions(gd, player, awaiting.legalOptions());

@@ -30,11 +30,14 @@ import com.github.laxika.magicalvibes.service.spell.StoppedCastQuestion;
 import com.github.laxika.magicalvibes.service.trigger.WatchedAbilities;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.WeakHashMap;
 
 import static com.github.laxika.magicalvibes.service.ActingSeat.senderFor;
 
@@ -52,6 +55,9 @@ final class CastStepPolicy {
     private final TargetPolarityClassifier polarityClassifier;
     private final SizeGatedRemovalPump sizeGatedRemovalPump;
     private final AiCostPlanner costPlanner;
+    /** By simulated game, the payment a mana ability's own question interrupted. Searches run in parallel. */
+    private final Map<GameData, PendingInteraction> interruptedPayments =
+            Collections.synchronizedMap(new WeakHashMap<>());
 
     CastStepPolicy(GameService gameService, GameQueryService gameQueryService, AiCastPayment castPayment,
                    TargetPolarityClassifier polarityClassifier, SizeGatedRemovalPump sizeGatedRemovalPump,
@@ -92,15 +98,34 @@ final class CastStepPolicy {
 
     /**
      * Answers {@code prompt} for {@code player} when this policy has an answer for its step and shape; returns false,
-     * answering nothing, otherwise, leaving it to the simulator's generic answers.
+     * answering nothing, otherwise, leaving it to the simulator's generic answers. A payment step is only begun when a
+     * mana ability activated for it asks a question of its own ({@link #isPaymentInterrupted}): it is asked again after
+     * that one.
      */
     boolean answer(GameData gameData, Player player, CastStepPrompt prompt) {
+        if (prompt.interaction() instanceof PendingInteraction.ColorChoice choice
+                && choice.context() instanceof ChoiceContext.CastStepChoice step && step.step() == CastStep.PAYMENT) {
+            String key = castPayment.answerPayment(gameData, player.getId(), choice,
+                    interruptedPayments.remove(gameData) == choice, () -> true, tapsIn(gameService, gameData, player));
+            if (key == null) {
+                interruptedPayments.put(gameData, choice);
+            } else {
+                gameService.handleInteractionAnswer(gameData, senderFor(gameData, player),
+                        new InteractionAnswer.ListOptionChosen(key));
+            }
+            return true;
+        }
         InteractionAnswer answer = chooseAnswer(gameData, player, prompt);
         if (answer == null) {
             return false;
         }
         gameService.handleInteractionAnswer(gameData, senderFor(gameData, player), answer);
         return true;
+    }
+
+    /** Whether {@code gameData} is in the middle of a cast's payment that a mana ability's question interrupted. */
+    boolean isPaymentInterrupted(GameData gameData) {
+        return interruptedPayments.containsKey(gameData);
     }
 
     private InteractionAnswer chooseAnswer(GameData gameData, Player player, CastStepPrompt prompt) {
@@ -111,11 +136,6 @@ final class CastStepPolicy {
             return cost;
         }
         return switch (prompt.interaction()) {
-            case PendingInteraction.ColorChoice choice
-                    when choice.context() instanceof ChoiceContext.CastStepChoice step
-                    && step.step() == CastStep.PAYMENT ->
-                    new InteractionAnswer.ListOptionChosen(castPayment.answerPayment(gameData, playerId, choice,
-                            false, () -> true, tapsIn(gameService, gameData, player)));
             case PendingInteraction.ColorChoice choice when choice.context() instanceof ChoiceContext.CastStepChoice -> {
                 List<String> keys = enabledKeys(choice);
                 yield keys.isEmpty() ? null : new InteractionAnswer.ListOptionChosen(keys.getFirst());

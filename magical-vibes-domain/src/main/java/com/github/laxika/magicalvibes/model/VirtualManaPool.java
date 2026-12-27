@@ -27,6 +27,7 @@ public class VirtualManaPool extends ManaPool {
     private int flexibleOvercount;
     private final EnumMap<ManaColor, Integer> perColorOvercount;
     private int creatureManaOvercount;
+    private boolean upperBound;
 
     public VirtualManaPool() {
         super();
@@ -48,6 +49,17 @@ public class VirtualManaPool extends ManaPool {
     @Override
     public int getFlexibleOvercount() {
         return flexibleOvercount;
+    }
+
+    /** Marks this pool as holding mana that not every payment can have at once, whatever its totals say. */
+    public void markUpperBound() {
+        upperBound = true;
+    }
+
+    /** Also true when a source counts once for each of its options, which the totals alone don't tell apart. */
+    @Override
+    public boolean isUpperBound() {
+        return upperBound || flexibleOvercount > 0;
     }
 
     public void addPerColorOvercount(ManaColor color, int amount) {

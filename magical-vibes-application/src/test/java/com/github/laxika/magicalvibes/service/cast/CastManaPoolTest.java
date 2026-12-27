@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.cast;
 
+import com.github.laxika.magicalvibes.cards.b.BloodPet;
+import com.github.laxika.magicalvibes.cards.b.BorosSignet;
 import com.github.laxika.magicalvibes.cards.d.DiamondLion;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -18,7 +20,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** {@link PotentialManaService#buildVirtualManaPoolForCast}: the mana a player could pay for a spell with. */
-@CardUsed({DiamondLion.class, Forest.class})
+@CardUsed({DiamondLion.class, Forest.class, BorosSignet.class, BloodPet.class})
 class CastManaPoolTest extends BaseCardTest {
 
     private PotentialManaService service;
@@ -38,7 +40,7 @@ class CastManaPoolTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Forest());
 
         assertThat(service.buildVirtualManaPool(gd, player1.getId()).getTotal()).isEqualTo(4);
-        VirtualManaPool pool = service.buildVirtualManaPoolForCast(gd, player1.getId(), Set.of());
+        VirtualManaPool pool = service.buildVirtualManaPoolForCast(gd, player1.getId(), Set.of(), ability -> false);
         assertThat(pool.getTotal()).isEqualTo(1);
         assertThat(pool.get(ManaColor.GREEN)).isEqualTo(1);
     }
@@ -49,7 +51,27 @@ class CastManaPoolTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
         harness.addToBattlefield(player1, new Forest());
 
-        assertThat(service.buildVirtualManaPoolForCast(gd, player1.getId(), Set.of(forest.getId())).getTotal())
+        assertThat(service.buildVirtualManaPoolForCast(gd, player1.getId(), Set.of(forest.getId()),
+                ability -> false).getTotal())
                 .isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Of the abilities that cost more than tapping, those asked for count, and make the pool an upper bound")
+    void countsTheCostlierAbilitiesAskedFor() {
+        harness.addToBattlefield(player1, new Forest());
+        harness.addToBattlefield(player1, new BorosSignet());
+        harness.addToBattlefield(player1, new BloodPet());
+
+        VirtualManaPool tapping = service.buildVirtualManaPoolForCast(gd, player1.getId(), Set.of(), ability -> false);
+        assertThat(tapping.getTotal()).isEqualTo(1);
+        assertThat(tapping.isUpperBound()).isFalse();
+
+        VirtualManaPool converting = service.buildVirtualManaPoolForCast(gd, player1.getId(), Set.of(),
+                ability -> ability.getManaCost() != null);
+        assertThat(converting.getTotal()).isEqualTo(2);
+        assertThat(converting.get(ManaColor.WHITE)).isEqualTo(1);
+        assertThat(converting.get(ManaColor.BLACK)).isZero();
+        assertThat(converting.isUpperBound()).isTrue();
     }
 }

@@ -1646,8 +1646,8 @@ class RandomAiDecisionEngineTest {
 
     @Test
     @CardUsed({TasigurTheGoldenFang.class, RakdosSignet.class, GrizzlyBears.class, Swamp.class})
-    @DisplayName("Random AI delves enough cards when a mana source it can't use would have paid part of the cost")
-    void delvesBeyondTheMinimumThatCountsASignet() {
+    @DisplayName("Random AI delves only the cards for the mana its lands and a Signet don't make")
+    void delvesOnlyWhatASignetLeavesUnpaid() {
         GameTestHarness harness = new GameTestHarness();
         harness.skipMulligan();
         GameData gameData = harness.getGameData();
@@ -1675,8 +1675,8 @@ class RandomAiDecisionEngineTest {
 
         assertThat(gameData.stack).singleElement()
                 .satisfies(entry -> assertThat(entry.getCard()).isSameAs(tasigur));
-        assertThat(gameData.playerGraveyards.get(aiPlayer.getId())).isEmpty();
-        assertThat(gameData.getPlayerExiledCards(aiPlayer.getId())).hasSize(2);
+        assertThat(gameData.playerGraveyards.get(aiPlayer.getId())).hasSize(1);
+        assertThat(gameData.getPlayerExiledCards(aiPlayer.getId())).hasSize(1);
     }
 
     @Test

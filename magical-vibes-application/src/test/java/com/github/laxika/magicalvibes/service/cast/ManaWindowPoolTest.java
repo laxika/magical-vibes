@@ -6,6 +6,10 @@ import com.github.laxika.magicalvibes.cards.s.StormtideLeviathan;
 import com.github.laxika.magicalvibes.cards.z.ZodiacGoat;
 import com.github.laxika.magicalvibes.cards.p.PriestOfYawgmoth;
 import com.github.laxika.magicalvibes.cards.h.Haruspex;
+import com.github.laxika.magicalvibes.cards.h.HeritageDruid;
+import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.cards.p.PentadPrism;
+import com.github.laxika.magicalvibes.cards.t.TreasonousOgre;
 import com.github.laxika.magicalvibes.cards.p.PetalmaneBaku;
 import com.github.laxika.magicalvibes.cards.s.SpringjackPasture;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -44,7 +48,8 @@ import static org.assertj.core.api.Assertions.assertThat;
         SimicSignet.class, UnknownShores.class, FireLitThicket.class, SkyshroudElf.class, BorosGuildgate.class,
         PriestOfTitania.class, Plains.class, Swamp.class, SpringjackPasture.class, PetalmaneBaku.class,
         Haruspex.class, PriestOfYawgmoth.class, ZodiacGoat.class, Millstone.class,
-        Mountain.class, StormtideLeviathan.class})
+        Mountain.class, StormtideLeviathan.class, PentadPrism.class, TreasonousOgre.class, HeritageDruid.class,
+        LlanowarElves.class})
 class ManaWindowPoolTest extends BaseCardTest {
 
     private VirtualManaPool pool() {
@@ -75,6 +80,37 @@ class ManaWindowPoolTest extends BaseCardTest {
 
         assertThat(new ManaCost("{4}").canPayResolutionCost(pool())).isTrue();
         assertThat(new ManaCost("{5}").canPayResolutionCost(pool())).isFalse();
+    }
+
+    @Test
+    @DisplayName("An ability that removes a counter counts once for each counter")
+    void counterCostCountsOncePerCounter() {
+        harness.addToBattlefieldAndReturn(player1, new PentadPrism()).setCounterCount(CounterType.CHARGE, 3);
+
+        assertThat(new ManaCost("{3}").canPayResolutionCost(pool())).isTrue();
+        assertThat(new ManaCost("{4}").canPayResolutionCost(pool())).isFalse();
+    }
+
+    @Test
+    @DisplayName("An ability that costs life counts as often as its player can pay that life")
+    void lifeCostCountsAsOftenAsLifeLasts() {
+        harness.addToBattlefield(player1, new TreasonousOgre());
+        harness.setLife(player1, 7);
+
+        assertThat(new ManaCost("{R}{R}").canPayResolutionCost(pool())).isTrue();
+        assertThat(new ManaCost("{3}").canPayResolutionCost(pool())).isFalse();
+    }
+
+    @Test
+    @DisplayName("An ability that taps other permanents counts once for each set of untapped ones")
+    void tapOthersCountsOncePerSet() {
+        harness.addToBattlefield(player1, new HeritageDruid());
+        for (int i = 0; i < 5; i++) {
+            harness.addToBattlefieldAndReturn(player1, new LlanowarElves()).setSummoningSick(true);
+        }
+
+        assertThat(new ManaCost("{6}").canPayResolutionCost(pool())).isTrue();
+        assertThat(new ManaCost("{7}").canPayResolutionCost(pool())).isFalse();
     }
 
     @Test

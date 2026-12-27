@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -160,8 +161,8 @@ public final class AiCostPlanner {
 
     /**
      * {@code part} taking at least as many cards as leave mana {@code playerId}'s sources can pay, when its cards
-     * reduce the cast's mana. The minimum the engine offers also counts mana the AI doesn't know how to make (a mana
-     * ability that costs mana, such as a Signet's), so the payment step would give up a cast paying no more. Unchanged
+     * reduce the cast's mana. The minimum the engine offers also counts mana the AI doesn't make (a creature's it would
+     * have to sacrifice) or can't make all at once, so the payment step would give up a cast paying no more. Unchanged
      * when no number of cards is enough.
      */
     private CostCandidates coveringMana(GameData gameData, UUID playerId, CostCandidates part) {
@@ -252,7 +253,7 @@ public final class AiCostPlanner {
 
     /**
      * The permanents tapped for the convoke or improvise {@code asked} asks: the fewest it names itself. That count
-     * includes mana the AI doesn't know how to make (a mana ability that removes a counter, or costs mana), and
+     * includes mana the AI doesn't make (a creature's it would have to sacrifice) or can't make all at once, and
      * the mana of the permanents it names, so when its mana sources can't pay the rest, more of those {@code choice}
      * offers until they can, or else others that can ({@link #tapsBesideMana}).
      */
@@ -316,11 +317,11 @@ public final class AiCostPlanner {
 
     /**
      * Whether the mana sources of {@code playerId}, all of whose mana {@code pool} holds, pay the cost of {@code spell}:
-     * by the plan the payment step looks for when {@code pool} counts a source once for each of its options.
+     * by the plan the payment step looks for when {@code pool} is an upper bound.
      */
     private boolean paysWithMana(GameData gameData, UUID playerId, Card spell, ManaCost cost, int additionalGeneric,
                                  ManaPool pool) {
-        return pool.getFlexibleOvercount() > 0
+        return pool.isUpperBound()
                 ? manaManager.canPay(gameData, playerId,
                 manaManager.dueFor(gameData, playerId, spell, cost, 0, additionalGeneric), Set.of())
                 : paysWithTaps(gameData, playerId, spell, cost, additionalGeneric, pool, List.of());
@@ -391,11 +392,19 @@ public final class AiCostPlanner {
         return found;
     }
 
+    /**
+     * Whether {@code tapped} of {@code helpers} pay the cost with the mana of the other sources: by the plan the payment
+     * step looks for once they have paid their part, when those sources' mana is an upper bound.
+     */
     private boolean paysBesideTaps(GameData gameData, UUID playerId, Card spell, ManaCost cost, int additionalGeneric,
                                    Map<UUID, Set<ManaColor>> helpers, List<UUID> tapped) {
-        return paysWithTaps(gameData, playerId, spell, cost, additionalGeneric,
-                manaManager.buildVirtualManaPoolForCast(gameData, playerId, Set.copyOf(tapped)),
+        ManaPool pool = manaManager.buildVirtualManaPoolForCast(gameData, playerId, Set.copyOf(tapped));
+        ManaPaidFor.Spell paidFor = new ManaPaidFor.Spell(spell);
+        ManaSpendContext context = manaManager.contextFor(gameData, playerId, pool, paidFor);
+        List<ManaColor> paid = ConvokePaymentSupport.choose(cost, pool, context, additionalGeneric,
                 tapped.stream().map(helpers::get).toList());
+        return paid != null && (!pool.isUpperBound() || manaManager.canPay(gameData, playerId,
+                ManaDue.of(cost, 0, additionalGeneric, paid, paidFor, context.permissions()), Set.copyOf(tapped)));
     }
 
     /** Whether {@code pool} and permanents paying {@code colors} or generic mana pay the cost of {@code spell}. */

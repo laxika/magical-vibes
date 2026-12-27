@@ -1,5 +1,10 @@
 package com.github.laxika.magicalvibes.service.cast;
 
+import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
+import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 
@@ -63,6 +68,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * Builds {@link VirtualManaPool}s describing the mana a player could produce right now:
@@ -162,12 +168,19 @@ public class PotentialManaService {
      * The mana {@code playerId} could pay for a spell with, without the mana of the permanents
      * {@code excludedPermanentIds}: as {@link #buildVirtualManaPoolWithout}, leaving out abilities that read "Activate
      * only as an instant" (Diamond Lion). Those need priority, so they can't be activated while a spell is
-     * being cast (CR 602.5e, 601.2g).
+     * being cast (CR 602.5e, 601.2g). The mana abilities {@code more} accepts that don't just tap their source for mana,
+     * or that cost mana, count as in {@link #buildManaWindowPool}; with one of them the pool is an upper bound.
      */
     public VirtualManaPool buildVirtualManaPoolForCast(GameData gameData, UUID playerId,
-                                                       Set<UUID> excludedPermanentIds) {
-        return gameQueryService.withQueryScope(gameData, () -> buildVirtualManaPoolInScope(
-                gameData, playerId, excludedPermanentIds, false, new SourceChecks(true)));
+                                                       Set<UUID> excludedPermanentIds,
+                                                       Predicate<ActivatedAbility> more) {
+        return gameQueryService.withQueryScope(gameData, () -> {
+            SourceChecks checks = new SourceChecks(true);
+            VirtualManaPool virtual = buildVirtualManaPoolInScope(gameData, playerId, excludedPermanentIds, false,
+                    checks);
+            addOtherManaAbilities(virtual, gameData, playerId, excludedPermanentIds, false, checks, more);
+            return virtual;
+        });
     }
 
     /**
@@ -195,8 +208,8 @@ public class PotentialManaService {
      * abilities that don't tap and can be activated now, such as a sacrifice-for-mana ability (Blood Pet, Ashnod's
      * Altar), and of those that cost mana the rest of the pool can pay ({@link #addConversionToVirtualPool}). A
      * question bounded by this pool never leaves out mana the player could make: an ability that adds X mana for an X
-     * its cost gives it (Springjack Pasture) counts with the most X that cost could take. An ability whose cost
-     * sacrifices other permanents counts once for each set of permanents the cost could take. The pool may overcount (a
+     * its cost gives it (Springjack Pasture) counts with the most X that cost could take. An ability counts as
+     * often as its cost could be paid with the counters, life and permanents there are. The pool may overcount (a
      * creature fed to two such abilities, or sacrificed after its own mana was counted; the mana of the color a
      * conversion was paid with); the payment itself is checked against the real pool.
      */
@@ -220,57 +233,72 @@ public class PotentialManaService {
         return gameQueryService.withQueryScope(gameData, () -> {
             SourceChecks checks = new SourceChecks();
             VirtualManaPool virtual = buildVirtualManaPoolInScope(gameData, playerId, Set.of(), specialAction, checks);
-            List<ManaConversion> conversions = new ArrayList<>();
-            for (Permanent permanent : List.copyOf(gameData.playerBattlefields.getOrDefault(playerId, List.of()))) {
-                if (!gameQueryService.canActivateManaAbility(gameData, permanent)) {
-                    continue;
-                }
-                boolean isCreature = gameQueryService.isCreature(gameData, permanent);
-                List<ActivatedAbility> abilities = activatedAbilitiesFor(gameData, permanent, permanent.getCard());
-                List<Integer> paidTapAbilities = new ArrayList<>();
-                for (int abilityIndex = 0; abilityIndex < abilities.size(); abilityIndex++) {
-                    ActivatedAbility ability = abilities.get(abilityIndex);
-                    if (!AbilityActivationService.isManaAbility(ability)) {
-                        continue;
-                    }
-                    if (ability.getManaCost() != null) {
-                        if (ability.isRequiresTap()) {
-                            paidTapAbilities.add(abilityIndex);
-                        } else {
-                            conversions.add(new ManaConversion(permanent, isCreature, abilities, List.of(abilityIndex)));
-                        }
-                        continue;
-                    }
-                    int mostX = abilityActivationService.mostXOfCosts(gameData, playerId, permanent, ability);
-                    if (ability.isRequiresTap() && mostX > 0) {
-                        // The pool counted it for an X of 0: it is the source's other way to be tapped, for more.
-                        paidTapAbilities.add(abilityIndex);
-                        continue;
-                    }
-                    if (ability.isRequiresTap() || !abilityActivationService.canActivateAbility(
-                            gameData, playerId, permanent, abilityIndex, NO_MANA_AVAILABLE)) {
-                        continue;
-                    }
-                    List<EnumMap<ManaColor, Integer>> options = manaOptionsFor(ability, permanent, gameData, playerId,
-                            specialAction, mostX);
-                    for (int activation = activationsPayable(gameData, playerId, permanent, ability, 1);
-                         activation > 0; activation--) {
-                        addOneActivationToVirtualPool(virtual, gameData, permanent, isCreature, options);
-                    }
-                }
-                if (!paidTapAbilities.isEmpty()) {
-                    conversions.add(new ManaConversion(permanent, isCreature, abilities, paidTapAbilities));
-                }
-            }
-            // One conversion may pay for another (a Signet's mana for a filter land), so they are tried until none is
-            // payable any more.
-            boolean converted = !conversions.isEmpty();
-            while (converted) {
-                converted = conversions.removeIf(conversion ->
-                        addConversionToVirtualPool(virtual, gameData, playerId, conversion, specialAction, checks));
-            }
+            addOtherManaAbilities(virtual, gameData, playerId, Set.of(), specialAction, checks, ability -> true);
             return virtual;
         });
+    }
+
+    /**
+     * Adds the mana of {@code playerId}'s mana abilities that {@code counted} accepts and that
+     * {@link #buildVirtualManaPoolInScope} leaves out: those that don't tap their source, cost mana, or give an X.
+     */
+    private void addOtherManaAbilities(VirtualManaPool virtual, GameData gameData, UUID playerId,
+                                       Set<UUID> excludedPermanentIds, boolean specialAction, SourceChecks checks,
+                                       Predicate<ActivatedAbility> counted) {
+        List<ManaConversion> conversions = new ArrayList<>();
+        for (Permanent permanent : List.copyOf(gameData.playerBattlefields.getOrDefault(playerId, List.of()))) {
+            if (excludedPermanentIds.contains(permanent.getId())) {
+                continue;
+            }
+            List<ActivatedAbility> abilities = activatedAbilitiesFor(gameData, permanent, permanent.getCard());
+            if (abilities.stream().noneMatch(ability -> AbilityActivationService.isManaAbility(ability)
+                    && counted.test(ability)) || !canActivateManaAbility(gameData, permanent, checks)) {
+                continue;
+            }
+            boolean isCreature = gameQueryService.isCreature(gameData, permanent);
+            List<Integer> paidTapAbilities = new ArrayList<>();
+            for (int abilityIndex = 0; abilityIndex < abilities.size(); abilityIndex++) {
+                ActivatedAbility ability = abilities.get(abilityIndex);
+                if (!AbilityActivationService.isManaAbility(ability) || !counted.test(ability)) {
+                    continue;
+                }
+                if (ability.getManaCost() != null) {
+                    if (ability.isRequiresTap()) {
+                        paidTapAbilities.add(abilityIndex);
+                    } else {
+                        conversions.add(new ManaConversion(permanent, isCreature, abilities, List.of(abilityIndex)));
+                    }
+                    continue;
+                }
+                int mostX = abilityActivationService.mostXOfCosts(gameData, playerId, permanent, ability);
+                if (ability.isRequiresTap() && mostX > 0) {
+                    // The pool counted it for an X of 0: it is the source's other way to be tapped, for more.
+                    paidTapAbilities.add(abilityIndex);
+                    continue;
+                }
+                if (ability.isRequiresTap() || !abilityActivationService.canActivateAbility(
+                        gameData, playerId, permanent, abilityIndex, NO_MANA_AVAILABLE)) {
+                    continue;
+                }
+                List<EnumMap<ManaColor, Integer>> options = manaOptionsFor(ability, permanent, gameData, playerId,
+                        specialAction, mostX);
+                for (int activation = activationsPayable(gameData, playerId, permanent, ability);
+                     activation > 0; activation--) {
+                    virtual.markUpperBound();
+                    addOneActivationToVirtualPool(virtual, gameData, permanent, isCreature, options);
+                }
+            }
+            if (!paidTapAbilities.isEmpty()) {
+                conversions.add(new ManaConversion(permanent, isCreature, abilities, paidTapAbilities));
+            }
+        }
+        // One conversion may pay for another (a Signet's mana for a filter land), so they are tried until none is
+        // payable any more.
+        boolean converted = !conversions.isEmpty();
+        while (converted) {
+            converted = conversions.removeIf(conversion ->
+                    addConversionToVirtualPool(virtual, gameData, playerId, conversion, specialAction, checks));
+        }
     }
 
     /**
@@ -340,6 +368,7 @@ public class PotentialManaService {
         if (added == 0) {
             return false;
         }
+        virtual.markUpperBound();
         for (EnumMap<ManaColor, Integer> output : outputs) {
             output.forEach((color, amount) ->
                     addManaToVirtualPool(virtual, gameData, source, color, amount, conversion.isCreature()));
@@ -377,40 +406,61 @@ public class PotentialManaService {
         return replaced;
     }
 
+    /** As {@link #activationsPayable(GameData, UUID, Permanent, ActivatedAbility, int)}, for one that costs no mana. */
+    public int activationsPayable(GameData gameData, UUID playerId, Permanent source, ActivatedAbility ability) {
+        return activationsPayable(gameData, playerId, source, ability, Integer.MAX_VALUE);
+    }
+
     /**
      * How many times in a row {@code ability}, legal to activate now, could be activated for its costs, at most
-     * {@code payableByMana} times: once when it sacrifices its source or pays any other cost but life, else once for
-     * each set of permanents its exact-count {@link SacrificePermanentCost} could take.
+     * {@code payableByMana} times: once when nothing it takes runs out by number, else once for each set of counters it
+     * removes, of permanents its exact-count {@link SacrificePermanentCost} or its {@link TapMultiplePermanentsCost}
+     * could take, and for each time its player can pay its life.
      */
     private int activationsPayable(GameData gameData, UUID playerId, Permanent source, ActivatedAbility ability,
                                    int payableByMana) {
         int activations = payableByMana;
-        if (ability.getManaCost() != null) {
-            if (ability.getMaxActivationsPerTurn() != null) {
-                activations = Math.min(activations, ability.getMaxActivationsPerTurn());
-            }
-            if (ability.getEffects().stream().anyMatch(effect -> effect instanceof CostEffect
-                    && !(effect instanceof PayLifeCost) && !(effect instanceof SacrificePermanentCost))) {
-                activations = 1;
-            }
-        } else {
-            activations = Integer.MAX_VALUE;
+        if (ability.getMaxActivationsPerTurn() != null) {
+            activations = Math.min(activations, ability.getMaxActivationsPerTurn());
         }
+        List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(playerId, List.of());
+        boolean once = false;
         for (CardEffect effect : ability.getEffects()) {
-            if (effect instanceof SacrificePermanentCost cost && cost.exactCount()
-                    && predicateEvaluationService != null) {
-                FilterContext context = FilterContext.of(gameData).withSourcePermanentId(source.getId());
-                long candidates = gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                        .filter(permanent -> !cost.excludeSource() || !permanent.getId().equals(source.getId()))
-                        .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(
-                                permanent, cost.filter(), context))
-                        .filter(permanent -> gameQueryService.canChooseToSacrificeForCosts(
-                                gameData, permanent, cost.filter()))
-                        .count();
-                activations = Math.min(activations, (int) (candidates / cost.count()));
+            if (!(effect instanceof CostEffect)) {
+                continue;
+            }
+            switch (effect) {
+                case SacrificePermanentCost cost when cost.exactCount() && predicateEvaluationService != null -> {
+                    FilterContext context = FilterContext.of(gameData).withSourcePermanentId(source.getId());
+                    long candidates = battlefield.stream()
+                            .filter(permanent -> !cost.excludeSource() || !permanent.getId().equals(source.getId()))
+                            .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(
+                                    permanent, cost.filter(), context))
+                            .filter(permanent -> gameQueryService.canChooseToSacrificeForCosts(
+                                    gameData, permanent, cost.filter()))
+                            .count();
+                    activations = Math.min(activations, (int) (candidates / cost.count()));
+                }
+                case TapMultiplePermanentsCost cost when cost.count() instanceof Fixed(int count) && count > 0
+                        && predicateEvaluationService != null -> {
+                    FilterContext context = FilterContext.of(gameData).withSourcePermanentId(source.getId());
+                    long candidates = battlefield.stream()
+                            .filter(permanent -> !permanent.isTapped())
+                            .filter(permanent -> !cost.excludeSource() || !permanent.getId().equals(source.getId()))
+                            .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(
+                                    permanent, cost.filter(), context))
+                            .count();
+                    activations = Math.min(activations, (int) (candidates / count));
+                }
+                case RemoveCounterFromSourceCost cost when cost.count() > 0
+                        && cost.counterType() != CounterType.ANY ->
+                        activations = Math.min(activations, source.getCounterCount(cost.counterType()) / cost.count());
+                case PayLifeCost cost when cost.amount() instanceof Fixed(int life) && life > 0 ->
+                        activations = Math.min(activations, gameData.getLife(playerId) / life);
+                default -> once = true;
             }
         }
-        return activations == Integer.MAX_VALUE ? 1 : Math.max(1, activations);
+        return once || activations == Integer.MAX_VALUE ? 1 : Math.max(1, activations);
     }
 
     /**
@@ -836,6 +886,9 @@ public class PotentialManaService {
                 continue;
             }
 
+            if (virtual instanceof VirtualManaPool bounded && takesLife(ability)) {
+                bounded.markUpperBound();
+            }
             for (EnumMap<ManaColor, Integer> abilityByColor : manaOptionsFor(ability, permanent, gameData, playerId, specialAction)) {
                 int abilityTotal = 0;
                 for (Map.Entry<ManaColor, Integer> e : abilityByColor.entrySet()) {
@@ -875,6 +928,12 @@ public class PotentialManaService {
             }
             vmp.addCreatureManaOvercount(creatureManaAdded - maxCreatureManaOption);
         }
+    }
+
+    /** Whether activating {@code ability} takes life of its player, which runs out though the mana doesn't. */
+    private static boolean takesLife(ActivatedAbility ability) {
+        return ability.getEffects().stream().anyMatch(effect -> effect instanceof PayLifeCost
+                || effect instanceof DealDamageEffect damage && damage.players() instanceof PlayerSubject.You);
     }
 
     /**
@@ -1221,6 +1280,21 @@ public class PotentialManaService {
     public boolean canTapForManaWhileCasting(ActivatedAbility ability, int abilityIndex, Permanent permanent,
                                              GameData gameData, UUID playerId) {
         return !needsPriority(ability) && canTapForManaNow(ability, abilityIndex, permanent, gameData, playerId);
+    }
+
+    /**
+     * Whether {@code playerId} can activate the mana ability at {@code abilityIndex} of {@code permanent} now, paying its
+     * mana cost from {@code pool}.
+     */
+    public boolean canActivateWith(ManaPool pool, GameData gameData, UUID playerId, Permanent permanent,
+                                   int abilityIndex) {
+        return abilityActivationService.canActivateAbility(gameData, playerId, permanent, abilityIndex, pool);
+    }
+
+    /** The generic mana by which the cost of the ability at {@code abilityIndex} of {@code permanent} is changed now. */
+    public int genericCostChange(GameData gameData, UUID playerId, Permanent permanent, int abilityIndex) {
+        return abilityActivationService.getActivatedAbilityAdditionalGenericCost(gameData, playerId, permanent,
+                abilityIndex, null, null);
     }
 
     /**

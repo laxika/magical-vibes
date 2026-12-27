@@ -191,7 +191,7 @@ public class CastCostChoice {
         UUID playerId = candidate.playerId();
         Card card = candidate.face();
         ManaCost cost = gameData.manaCostOf(card);
-        return !hypothetical && (pool.getFlexibleOvercount() > 0 || !card.getCastingCosts().isEmpty()
+        return !hypothetical && (pool.isUpperBound() || !card.getCastingCosts().isEmpty()
                 || !AiCostPlanner.chosenModeCosts(card, request).isEmpty())
                 || cost != null && cost.hasPhyrexianMana()
                 || gameQueryService.canPayBlackManaWithLife(gameData, playerId)

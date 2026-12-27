@@ -296,6 +296,14 @@ public class ManaPool {
     }
 
     /**
+     * Whether this pool may promise more than one payment can give, so that what it covers needs a plan to be sure of:
+     * never for the mana a player has.
+     */
+    public boolean isUpperBound() {
+        return false;
+    }
+
+    /**
      * Inflation of {@link #getTotal()} from sources whose mana abilities are mutually
      * exclusive (only one ability activates per tap). Always 0 for a plain pool;
      * overridden by {@link VirtualManaPool}.
