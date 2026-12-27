@@ -20,6 +20,7 @@ import com.github.laxika.magicalvibes.model.effect.MayNotUntapDuringUntapStepEff
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
+import com.github.laxika.magicalvibes.service.effect.LayerSystemService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.model.effect.SkipDrawStepEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipStepOrPhaseKind;
@@ -530,7 +531,9 @@ public class UntapStepService {
                 return;
             }
             for (Permanent source : battlefield) {
-                if (source.isFaceDown() || gameQueryService.hasLostAllAbilities(gameData, source)) {
+                if (source.isFaceDown() || LayerSystemService.currentCard(gameData, source).getStaticEffects().stream()
+                        .noneMatch(UntapStepReplacementEffect.class::isInstance)
+                        || gameQueryService.hasLostAllAbilities(gameData, source)) {
                     continue;
                 }
                 if (applyUntapReplacement(gameData, permanent, permanentControllerId,
@@ -652,14 +655,14 @@ public class UntapStepService {
     }
 
     private boolean matchingStaticPreventsUntap(GameData gameData, Permanent permanent) {
-        return gameData.anyPermanentMatches(source -> !source.isFaceDown()
+        return gameQueryService.withQueryScope(gameData, () -> gameData.anyPermanentMatches(source -> !source.isFaceDown()
                 && !gameQueryService.hasLostAllAbilities(gameData, source)
                 && gameQueryService.asTextChanged(gameData, source, source.getCard().getStaticEffects()).stream()
                 .anyMatch(e -> e instanceof MatchingPermanentsDoesntUntapEffect lock
                         // Source-relative filters (An-Zerrin Ruins' chosen creature type) need the
                         // locking permanent as the filter's source, not just the game state.
                         && predicateEvaluationService.matchesPermanentPredicate(permanent, lock.filter(),
-                                FilterContext.of(gameData).withSourceCardId(source.getCard().getId()))));
+                                FilterContext.of(gameData).withSourceCardId(source.getCard().getId())))));
     }
 
     /**

@@ -985,6 +985,15 @@ public class AiManaManager {
                                                               boolean creaturesOnly,
                                                               Set<UUID> excludedPermanentIds,
                                                               boolean whileCasting) {
+        return gameQueryService.withQueryScope(gameData, () -> collectManaSourceOptionsInScope(gameData, playerId,
+                skipChoiceSources, creaturesOnly, excludedPermanentIds, whileCasting));
+    }
+
+    private List<ManaSourceOptions> collectManaSourceOptionsInScope(GameData gameData, UUID playerId,
+                                                                     boolean skipChoiceSources,
+                                                                     boolean creaturesOnly,
+                                                                     Set<UUID> excludedPermanentIds,
+                                                                     boolean whileCasting) {
         List<ManaSourceOptions> sources = new ArrayList<>();
         List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(playerId, List.of());
         for (Permanent permanent : battlefield) {

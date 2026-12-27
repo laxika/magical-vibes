@@ -146,6 +146,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -971,6 +972,8 @@ class AiTargetSelectorTest {
             mockTvs = mock(TargetValidationService.class);
             TargetLegalityService mockTls = mock(TargetLegalityService.class);
             lenient().when(mockGqs.computeStaticBonus(any(), any())).thenReturn(GameQueryService.StaticBonus.NONE);
+            lenient().when(mockGqs.withQueryScope(any(), any()))
+                    .thenAnswer(invocation -> invocation.<Supplier<?>>getArgument(1).get());
             unitSelector = new AiTargetSelector(mockGqs, mockTvs, mockTls);
 
             aiId = UUID.randomUUID();

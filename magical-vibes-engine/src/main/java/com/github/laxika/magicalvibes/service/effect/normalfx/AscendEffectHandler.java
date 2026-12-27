@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.planar.PlanarObject;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.effect.LayerSystemService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -41,10 +42,10 @@ public class AscendEffectHandler implements NormalEffectHandlerBean {
             if (battlefield != null && battlefield.size() >= 10) {
                 Card ascendSource = battlefield.stream()
                         .filter(perm -> !perm.isFaceDown())
+                        .filter(perm -> LayerSystemService.currentCard(gameData, perm).getStaticEffects().stream()
+                                .anyMatch(AscendEffect.class::isInstance))
                         .filter(perm -> !gameQueryService.hasLostAllAbilities(gameData, perm))
                         .map(Permanent::getCard)
-                        .filter(card -> card.getStaticEffects().stream()
-                                .anyMatch(AscendEffect.class::isInstance))
                         .findFirst()
                         .orElse(null);
                 if (ascendSource != null) {

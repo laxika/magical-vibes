@@ -1580,6 +1580,11 @@ public class GameQueryService {
      * Used for Domain counting.
      */
     public Set<CardSubtype> effectiveBasicLandTypes(GameData gameData, Permanent permanent) {
+        return gameData == null ? basicLandTypes(null, permanent)
+                : withQueryScope(gameData, () -> basicLandTypes(gameData, permanent));
+    }
+
+    private Set<CardSubtype> basicLandTypes(GameData gameData, Permanent permanent) {
         Set<CardSubtype> result = EnumSet.noneOf(CardSubtype.class);
         for (CardSubtype subtype : BASIC_LAND_SUBTYPES) {
             if (hasEffectiveSubtype(gameData, permanent, subtype)) {
@@ -1623,25 +1628,17 @@ public class GameQueryService {
 
     /** Returns the mana colors granted intrinsically by the permanent's effective basic land types. */
     public Set<ManaColor> intrinsicBasicLandManaColors(GameData gameData, Permanent permanent) {
-        if (permanent == null || !isLand(gameData, permanent)) {
+        return permanent == null ? Set.of()
+                : withQueryScope(gameData, () -> intrinsicBasicLandManaColorsInScope(gameData, permanent));
+    }
+
+    private Set<ManaColor> intrinsicBasicLandManaColorsInScope(GameData gameData, Permanent permanent) {
+        if (!isLand(gameData, permanent)) {
             return Set.of();
         }
-        CharacteristicState activeState = LayerSystemService.activeStateFor(permanent.getId());
-        if (activeState != null) {
-            if (gameData.losesAllAbilitiesByEffect(permanent) || activeState.isLosesAllAbilities()) {
-                return Set.of();
-            }
-        } else {
-            LayerSystemService.Pass pass = layerSystemService.beginPass(gameData);
-            try {
-                CharacteristicState state = pass.board().states().get(permanent.getId());
-                if (gameData.losesAllAbilitiesByEffect(permanent)
-                        || state != null && state.isLosesAllAbilities()) {
-                    return Set.of();
-                }
-            } finally {
-                layerSystemService.endPass(pass);
-            }
+        CharacteristicState state = LayerSystemService.activeStateFor(permanent.getId());
+        if (gameData.losesAllAbilitiesByEffect(permanent) || state != null && state.isLosesAllAbilities()) {
+            return Set.of();
         }
         Set<ManaColor> colors = EnumSet.noneOf(ManaColor.class);
         for (CardSubtype subtype : effectiveBasicLandTypes(gameData, permanent)) {
@@ -2280,9 +2277,12 @@ public class GameQueryService {
      */
     public List<HandAlternativeCost> handAlternativeCosts(GameData gameData, UUID playerId, Card card,
                                                           Integer xValue, Zone sourceZone) {
-        if (card == null) {
-            return List.of();
-        }
+        return card == null ? List.of() : withQueryScope(gameData,
+                () -> handAlternativeCostsInScope(gameData, playerId, card, xValue, sourceZone));
+    }
+
+    private List<HandAlternativeCost> handAlternativeCostsInScope(GameData gameData, UUID playerId, Card card,
+                                                                  Integer xValue, Zone sourceZone) {
         List<HandAlternativeCost> costs = new ArrayList<>();
         card.getCastingOption(AlternateHandCast.class).map(HandAlternativeCost::printed).ifPresent(costs::add);
         findGrantedProwlAlternateCast(gameData, playerId, card)
@@ -3518,13 +3518,13 @@ public class GameQueryService {
                 .anyMatch(floating -> ((SpendManaAsAnyColorEffect) floating.effect()).fromColor() == fromColor);
         return floated || gameData.anyPermanentMatches(permanent ->
                 !permanent.isFaceDown()
-                        && !hasLostPrintedAbilities(gameData, permanent)
-                        && permanent.getCard().getStaticEffects().stream()
+                        && LayerSystemService.currentCard(gameData, permanent).getStaticEffects().stream()
                         .filter(SpendManaAsAnyColorEffect.class::isInstance)
                         .map(SpendManaAsAnyColorEffect.class::cast)
                         .filter(permission -> permission.fromColor() == fromColor)
                         .anyMatch(permission -> permission.allPlayers()
-                                || playerId.equals(findPermanentController(gameData, permanent.getId()))));
+                                || playerId.equals(findPermanentController(gameData, permanent.getId())))
+                        && !hasLostPrintedAbilities(gameData, permanent));
     }
 
     /** Returns whether the given card's own perpetual permission allows any mana to cast it. */
@@ -3538,9 +3538,9 @@ public class GameQueryService {
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
         return battlefield != null && battlefield.stream()
                 .filter(permanent -> !permanent.isFaceDown())
-                .filter(permanent -> !hasLostAllAbilities(gameData, permanent))
-                .anyMatch(permanent -> permanent.getCard().getStaticEffects().stream()
-                        .anyMatch(PayBlackManaWithLifeEffect.class::isInstance));
+                .filter(permanent -> LayerSystemService.currentCard(gameData, permanent).getStaticEffects().stream()
+                        .anyMatch(PayBlackManaWithLifeEffect.class::isInstance))
+                .anyMatch(permanent -> !hasLostAllAbilities(gameData, permanent));
     }
 
     /** Returns whether a player may look at opposing face-down creatures. */
@@ -6653,6 +6653,10 @@ public class GameQueryService {
      * resolved "can't be blocked this turn" effects, its own static effects, attached auras/equipment, and granted effects.
      */
     public boolean hasCantBeBlocked(GameData gameData, Permanent creature) {
+        return withQueryScope(gameData, () -> hasCantBeBlockedInScope(gameData, creature));
+    }
+
+    private boolean hasCantBeBlockedInScope(GameData gameData, Permanent creature) {
         if (gameData.hasFloatingEffectOnPermanent(creature.getId(), CantBeBlockedEffect.class)) return true;
         synchronized (gameData.floatingEffects) {
             for (FloatingContinuousEffect floating : gameData.floatingEffects) {
@@ -9322,9 +9326,12 @@ public class GameQueryService {
      */
     public boolean hasProtectionFromSource(GameData gameData, Permanent target, Permanent source,
                                            Set<CardColor> sourceColors, UUID lastControllerId) {
-        if (target == null) {
-            return false;
-        }
+        return target != null && withQueryScope(gameData, () -> hasProtectionFromSourceInScope(
+                gameData, target, source, sourceColors, lastControllerId));
+    }
+
+    private boolean hasProtectionFromSourceInScope(GameData gameData, Permanent target, Permanent source,
+                                                   Set<CardColor> sourceColors, UUID lastControllerId) {
         UUID currentControllerId = findPermanentController(gameData, source.getId());
         UUID sourceControllerId = currentControllerId != null ? currentControllerId : lastControllerId;
         if (hasProtectionFromOpponents(gameData, target, sourceControllerId)) {
@@ -9501,9 +9508,12 @@ public class GameQueryService {
 
     public boolean hasProtectionFromSource(GameData gameData, Permanent target, Card sourceCard,
                                            UUID sourceControllerId) {
-        if (target == null) {
-            return false;
-        }
+        return target != null && withQueryScope(gameData,
+                () -> hasProtectionFromSourceInScope(gameData, target, sourceCard, sourceControllerId));
+    }
+
+    private boolean hasProtectionFromSourceInScope(GameData gameData, Permanent target, Card sourceCard,
+                                                   UUID sourceControllerId) {
         UUID protectionSourcePlayerId = sourceControllerId != null
                 ? sourceControllerId
                 : sourceCard.getOwnerId();

@@ -858,6 +858,10 @@ public class TriggerIndex {
      * order them against a "loses all abilities" effect (CR 613.1f, 613.7: Aura Flux after Humility still grants).
      */
     public List<TriggeredAbility> permanentAbilities(GameData gameData, Permanent permanent) {
+        return gameQueryService.withQueryScope(gameData, () -> permanentAbilitiesInScope(gameData, permanent));
+    }
+
+    private List<TriggeredAbility> permanentAbilitiesInScope(GameData gameData, Permanent permanent) {
         GameQueryService.StaticBonus staticBonus = gameQueryService.computeStaticBonus(gameData, permanent);
         boolean lostAll = staticBonus.losesAllAbilities() || staticBonus.losesAllNonManaAbilities();
         List<TriggeredAbility> abilities = new ArrayList<>();

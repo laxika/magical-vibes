@@ -640,6 +640,11 @@ public class PotentialManaService {
      * no replacement changes its type, so the land's own mana abilities describe it.
      */
     public LandManaReplacementService.Preview landManaPreview(GameData gameData, UUID playerId, Permanent land) {
+        return gameQueryService.withQueryScope(gameData, () -> landManaPreviewInScope(gameData, playerId, land));
+    }
+
+    private LandManaReplacementService.Preview landManaPreviewInScope(GameData gameData, UUID playerId,
+                                                                      Permanent land) {
         List<ManaColor> overriddenColors = gameQueryService.getOverriddenLandManaColors(gameData, land);
         if (landManaReplacementService == null || playerId == null) {
             return land.getCard().hasType(CardType.LAND)

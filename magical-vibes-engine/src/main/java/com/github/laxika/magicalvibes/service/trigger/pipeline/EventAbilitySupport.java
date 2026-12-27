@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.trigger.Trigger;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.LayerSystemService;
@@ -39,14 +40,16 @@ class EventAbilitySupport {
     private final TriggeredAbilityStackService stackService;
     private final ConditionEvaluationService conditionEvaluationService;
     private final GameLogService gameLogService;
+    private final GameQueryService gameQueryService;
 
     EventAbilitySupport(TriggerIndex triggerIndex, @Lazy TriggeredAbilityStackService stackService,
                         @Lazy ConditionEvaluationService conditionEvaluationService,
-                        @Lazy GameLogService gameLogService) {
+                        @Lazy GameLogService gameLogService, @Lazy GameQueryService gameQueryService) {
         this.triggerIndex = triggerIndex;
         this.stackService = stackService;
         this.conditionEvaluationService = conditionEvaluationService;
         this.gameLogService = gameLogService;
+        this.gameQueryService = gameQueryService;
     }
 
     /**
@@ -57,6 +60,16 @@ class EventAbilitySupport {
      */
     List<TriggeredAbility> abilities(GameData gameData, Permanent permanent, Trigger watched) {
         return abilities(gameData, permanent, watched, null);
+    }
+
+    /**
+     * Whether any permanent on the battlefield has an ability that watches {@code watched}, asked in one query scope: a
+     * scan that can't hold a scope of its own, because the abilities it finds resolve while it goes on, asks this first
+     * and is spared when none is there.
+     */
+    boolean anyPermanentWatches(GameData gameData, Trigger watched) {
+        return gameQueryService.withQueryScope(gameData, () -> gameData.anyPermanentMatches(
+                permanent -> !abilities(gameData, permanent, watched).isEmpty()));
     }
 
     /**

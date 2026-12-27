@@ -523,16 +523,18 @@ public class CastTargetSupport {
                     graveyard.forEach(graveyardCard -> candidates.add(graveyardCard.getId())));
         }
 
-        boolean teamwork = validTargetService.hasAvailableTeamworkPayment(gameData, card, controllerId);
-        List<UUID> legal = new ArrayList<>();
-        for (UUID candidate : candidates) {
-            if (isLegalTarget(gameData, card, spellEffects, controllerId, xValue, candidate, false)
-                    || teamwork
-                    && isLegalTarget(gameData, card, spellEffects, controllerId, xValue, candidate, true)) {
-                legal.add(candidate);
+        return gameQueryService.withQueryScope(gameData, () -> {
+            boolean teamwork = validTargetService.hasAvailableTeamworkPayment(gameData, card, controllerId);
+            List<UUID> legal = new ArrayList<>();
+            for (UUID candidate : candidates) {
+                if (isLegalTarget(gameData, card, spellEffects, controllerId, xValue, candidate, false)
+                        || teamwork
+                        && isLegalTarget(gameData, card, spellEffects, controllerId, xValue, candidate, true)) {
+                    legal.add(candidate);
+                }
             }
-        }
-        return legal;
+            return legal;
+        });
     }
 
     /**

@@ -2120,6 +2120,13 @@ public class AbilityActivationService {
     public boolean canActivateAbility(GameData gameData, UUID playerId, Permanent permanent,
                                       int abilityIndex, ManaPool manaPool, UUID targetId,
                                       List<UUID> targetIds) {
+        return gameQueryService.withQueryScope(gameData, () -> canActivateAbilityInScope(gameData, playerId, permanent,
+                abilityIndex, manaPool, targetId, targetIds));
+    }
+
+    private boolean canActivateAbilityInScope(GameData gameData, UUID playerId, Permanent permanent,
+                                              int abilityIndex, ManaPool manaPool, UUID targetId,
+                                              List<UUID> targetIds) {
         List<ActivatedAbility> abilities = getEffectiveActivatedAbilities(gameData, permanent);
         if (abilityIndex < 0 || abilityIndex >= abilities.size()) {
             return false;
@@ -2250,6 +2257,15 @@ public class AbilityActivationService {
                                                        ActivatedAbility ability, int abilityIndex, int xValue,
                                                        ManaPool manaPool, int additionalGenericCost,
                                                        List<UUID> selectedCreatureManaPaymentIds) {
+        return gameQueryService.withQueryScope(gameData, () -> checkActivationLegalityInScope(gameData, playerId,
+                permanent, ability, abilityIndex, xValue, manaPool, additionalGenericCost,
+                selectedCreatureManaPaymentIds));
+    }
+
+    private Optional<GameText> checkActivationLegalityInScope(GameData gameData, UUID playerId, Permanent permanent,
+                                                              ActivatedAbility ability, int abilityIndex, int xValue,
+                                                              ManaPool manaPool, int additionalGenericCost,
+                                                              List<UUID> selectedCreatureManaPaymentIds) {
         List<CardEffect> abilityEffects = ability.getEffects();
 
         if (abilityEffects.stream().anyMatch(effect -> effect instanceof UnattachEquipmentEffect unattach

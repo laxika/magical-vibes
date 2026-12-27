@@ -975,6 +975,11 @@ protection pairs) once per damage step; the dealing loop then runs on that pre-d
 (CR 510.4 simultaneity), while casualty determination stays on live queries so it sees infect
 counters placed during the step. `GameQueryService.getEffectiveCombatDamage` also opens a scope
 internally to share one pass across its power/toughness/battlefield-scan reads.
+Every other question that asks the layers more than once opens a scope of its own too (cast and activation legality,
+mana sources, targetability, one permanent's triggered abilities, the detection half of the state-based actions):
+opening a pass with nothing changed still fingerprints the board, and tens of thousands of those per iteration were
+half of the Hard AI's search. A scan whose finds resolve as it goes on (the tapped-for-mana triggers, CR 605.4a) can't
+hold a scope; it asks in one whether anything is there to find (`EventAbilitySupport.anyPermanentWatches`).
 `TargetTriggers.trigger` detects every becomes-the-target trigger of one targeting event inside
 one scope (CR 603.2: they all trigger on the same event). Each target runs a scan of the
 controller's battlefield per kind of becomes-the-target ability, so unscoped this was targets × scans × permanents fingerprints of an O(board)

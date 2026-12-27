@@ -153,6 +153,10 @@ public class ActivationSources {
      * {@link ActivationUseLedger#useIndex}, not by the position here.
      */
     public List<ActivatedAbility> battlefieldAbilities(GameData gameData, Permanent permanent) {
+        return gameQueryService.withQueryScope(gameData, () -> battlefieldAbilitiesInScope(gameData, permanent));
+    }
+
+    private List<ActivatedAbility> battlefieldAbilitiesInScope(GameData gameData, Permanent permanent) {
         GameQueryService.StaticBonus staticBonus = gameQueryService.computeStaticBonus(gameData, permanent);
         List<ActivatedAbility> printed = TextChangeTransformer.readActivatedAbilities(gameData, permanent);
         List<ActivatedAbility> abilities;

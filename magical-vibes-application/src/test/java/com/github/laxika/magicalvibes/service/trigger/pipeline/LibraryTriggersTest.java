@@ -152,7 +152,7 @@ class LibraryTriggersTest {
             return true;
         });
         EventAbilitySupport abilities = new EventAbilitySupport(triggerIndex, stackService, conditionEvaluationService,
-                gameLogService);
+                gameLogService, gameQueryService);
         sut = new LibraryTriggers(abilities, triggerIndex, stackService, predicateEvaluationService,
                 conditionEvaluationService, gameQueryService, gameOutcomeService, gameLogService, playerInputService,
                 stateTriggerService);

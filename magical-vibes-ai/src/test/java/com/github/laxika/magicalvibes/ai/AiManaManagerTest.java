@@ -448,12 +448,16 @@ class AiManaManagerTest {
     class QueryScopes {
 
         private final AtomicInteger scopeDepth = new AtomicInteger();
+        /** The scopes opened outside any other: one opened within a scope shares it. */
+        private final AtomicInteger sharedScopes = new AtomicInteger();
         private final List<Integer> depthsAtSourceChecks = new ArrayList<>();
 
         @BeforeEach
         void trackScopes() {
             lenient().doAnswer(invocation -> {
-                scopeDepth.incrementAndGet();
+                if (scopeDepth.getAndIncrement() == 0) {
+                    sharedScopes.incrementAndGet();
+                }
                 try {
                     return ((Supplier<?>) invocation.getArgument(1)).get();
                 } finally {
@@ -494,8 +498,8 @@ class AiManaManagerTest {
         }
 
         private void assertSourcesCheckedInOneScope() {
-            verify(gameQueryService).withQueryScope(eq(gd), any());
-            assertThat(depthsAtSourceChecks).hasSize(3).containsOnly(1);
+            assertThat(sharedScopes).hasValue(1);
+            assertThat(depthsAtSourceChecks).hasSize(3).allMatch(depth -> depth > 0);
         }
     }
 

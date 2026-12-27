@@ -207,6 +207,10 @@ public class CastingPermissionService {
      * stopped by a restriction on its mana value only if every X would be ({@link #isSpellRestrictedByResolvedFilter}).
      */
     public Optional<GameText> checkSpellProhibitions(GameData gameData, UUID playerId, Card face) {
+        return gameQueryService.withQueryScope(gameData, () -> checkSpellProhibitionsInScope(gameData, playerId, face));
+    }
+
+    private Optional<GameText> checkSpellProhibitionsInScope(GameData gameData, UUID playerId, Card face) {
         if (isCardPlayRestrictedInHand(gameData, playerId, face)) {
             return notPlayable("an effect stops it being played from your hand");
         }
@@ -748,6 +752,11 @@ public class CastingPermissionService {
 
     public boolean isSpellCastingRestrictedByMostRecentSpell(GameData gameData, Card card,
                                                               Integer chosenX) {
+        return gameQueryService.withQueryScope(gameData,
+                () -> isSpellCastingRestrictedByMostRecentSpellInScope(gameData, card, chosenX));
+    }
+
+    private boolean isSpellCastingRestrictedByMostRecentSpellInScope(GameData gameData, Card card, Integer chosenX) {
         Card mostRecentSpell = gameData.getMostRecentSpellCastThisTurn();
         for (UUID pid : gameData.orderedPlayerIds) {
             List<Permanent> bf = gameData.playerBattlefields.get(pid);

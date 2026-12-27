@@ -97,6 +97,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -169,6 +170,8 @@ class AbilityActivationServiceTest {
 
     @BeforeEach
     void setUp() {
+        lenient().when(gameQueryService.withQueryScope(any(), any()))
+                .thenAnswer(invocation -> invocation.<Supplier<?>>getArgument(1).get());
         PrintedCharacteristics.stubCardTypes(gameQueryService);
         PrintedCharacteristics.stubCasts(predicateEvaluationService, gameQueryService);
         lenient().when(gameQueryService.removableCounterCount(any(), any(), any())).thenCallRealMethod();

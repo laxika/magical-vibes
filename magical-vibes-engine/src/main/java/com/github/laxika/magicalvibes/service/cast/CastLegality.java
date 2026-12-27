@@ -167,7 +167,8 @@ public class CastLegality {
      * its targets and costs are judged by the cast with what it announces.
      */
     public Optional<GameText> check(GameData gameData, CastCandidate candidate, int xValue) {
-        return checkMayBeginCast(gameData, candidate).or(() -> checkTiming(gameData, candidate, xValue));
+        return gameQueryService.withQueryScope(gameData, () -> checkMayBeginCast(gameData, candidate)
+                .or(() -> checkTiming(gameData, candidate, xValue)));
     }
 
     /**
@@ -267,9 +268,9 @@ public class CastLegality {
      */
     public boolean cardAvailable(GameData gameData, CastCandidate candidate, ManaPool pool,
                                  int additionalGenericCost) {
-        return !waysFromItsZone(gameData, candidate,
+        return gameQueryService.withQueryScope(gameData, () -> !waysFromItsZone(gameData, candidate,
                 isInItsHand(gameData, candidate), pool, 0, additionalGenericCost,
-                buildSpellPlayabilityContext(gameData, candidate.playerId())).isEmpty();
+                buildSpellPlayabilityContext(gameData, candidate.playerId())).isEmpty());
     }
 
     /**
@@ -279,8 +280,8 @@ public class CastLegality {
      */
     public boolean availableAsPrinted(GameData gameData, CastCandidate candidate, ManaPool pool,
                                       int additionalGenericCost) {
-        return !waysOfCard(gameData, candidate, pool, 0,
-                additionalGenericCost, buildSpellPlayabilityContext(gameData, candidate.playerId())).isEmpty();
+        return gameQueryService.withQueryScope(gameData, () -> !waysOfCard(gameData, candidate, pool, 0,
+                additionalGenericCost, buildSpellPlayabilityContext(gameData, candidate.playerId())).isEmpty());
     }
 
     /**
@@ -309,9 +310,10 @@ public class CastLegality {
 
     private boolean castableAsItself(GameData gameData, CastCandidate candidate, ManaPool pool,
                                      int additionalGenericCost, boolean namedCosts) {
-        return waysFromItsZone(gameData, candidate, isInItsHand(gameData, candidate), pool, 0, additionalGenericCost,
+        return gameQueryService.withQueryScope(gameData, () -> waysFromItsZone(gameData, candidate,
+                isInItsHand(gameData, candidate), pool, 0, additionalGenericCost,
                 buildSpellPlayabilityContext(gameData, candidate.playerId(), namedCosts)).keySet().stream()
-                .anyMatch(face -> isCastAsItself(candidate.face(), face));
+                .anyMatch(face -> isCastAsItself(candidate.face(), face)));
     }
 
     /** How a face may be used now: not at all, cast as a spell, or played as a land. */

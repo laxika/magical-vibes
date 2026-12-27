@@ -509,20 +509,8 @@ public class BattlefieldPlacementService {
                 returning.completeAwaitedReturn(permanent.getOriginalCard().getId(), permanent.getId());
             }
         }
-        // Its characteristics as it entered, which the turn history keeps ("a creature entered this turn").
-        Card enteredCharacteristics = permanent.getCard().createRuntimeCopy();
-        java.util.Set<CardType> entryTypes = gameQueryService.getEffectiveCardTypes(gameData, permanent);
-        enteredCharacteristics.setType(entryTypes.stream().findFirst().orElse(null));
-        enteredCharacteristics.setAdditionalTypes(entryTypes.stream()
-                .filter(type -> type != enteredCharacteristics.getType())
-                .collect(java.util.stream.Collectors.toSet()));
-        enteredCharacteristics.setSubtypes(java.util.Arrays.stream(CardSubtype.values())
-                .filter(subtype -> gameQueryService.hasEffectiveSubtype(gameData, permanent, subtype))
-                .toList());
-        enteredCharacteristics.setKeywords(java.util.Arrays.stream(Keyword.values())
-                .filter(keyword -> gameQueryService.hasKeyword(gameData, permanent, keyword))
-                .collect(java.util.stream.Collectors.toCollection(() -> EnumSet.noneOf(Keyword.class))));
-        enteredCharacteristics.freeze();
+        Card enteredCharacteristics = gameQueryService.withQueryScope(gameData,
+                () -> characteristicsAsEntered(gameData, permanent));
         if (permanent.getPutOntoBattlefieldBy() == null) {
             permanent.setPutOntoBattlefieldBy(puttingPlayerId);
         }
@@ -582,6 +570,24 @@ public class BattlefieldPlacementService {
             landEquilibriumSupport.applyPlan(gameData, controllerId, permanent,
                     landEquilibriumPlan, request.landPlayZone());
         }
+    }
+
+    /** The characteristics {@code permanent} entered with, which the turn history keeps ("a creature entered this turn"). */
+    private Card characteristicsAsEntered(GameData gameData, Permanent permanent) {
+        Card characteristics = permanent.getCard().createRuntimeCopy();
+        java.util.Set<CardType> types = gameQueryService.getEffectiveCardTypes(gameData, permanent);
+        characteristics.setType(types.stream().findFirst().orElse(null));
+        characteristics.setAdditionalTypes(types.stream()
+                .filter(type -> type != characteristics.getType())
+                .collect(java.util.stream.Collectors.toSet()));
+        characteristics.setSubtypes(java.util.Arrays.stream(CardSubtype.values())
+                .filter(subtype -> gameQueryService.hasEffectiveSubtype(gameData, permanent, subtype))
+                .toList());
+        characteristics.setKeywords(java.util.Arrays.stream(Keyword.values())
+                .filter(keyword -> gameQueryService.hasKeyword(gameData, permanent, keyword))
+                .collect(java.util.stream.Collectors.toCollection(() -> EnumSet.noneOf(Keyword.class))));
+        characteristics.freeze();
+        return characteristics;
     }
 
     /**

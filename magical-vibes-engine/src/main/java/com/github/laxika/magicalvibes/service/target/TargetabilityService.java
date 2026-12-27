@@ -159,6 +159,10 @@ public class TargetabilityService {
 
     /** Why {@code source} can't target {@code target}, or empty if nothing stops it. */
     public Optional<GameText> reason(GameData gameData, Permanent target, TargetSource source) {
+        return gameQueryService.withQueryScope(gameData, () -> reasonInScope(gameData, target, source));
+    }
+
+    private Optional<GameText> reasonInScope(GameData gameData, Permanent target, TargetSource source) {
         if (stoppedByPeaceTalks(gameData, source)) {
             return Optional.of(peaceTalksReason());
         }

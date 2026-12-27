@@ -29,6 +29,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import com.github.laxika.magicalvibes.model.effect.CantBeDestroyedByLethalDamageUnlessSingleSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterLimitEffect;
 import com.github.laxika.magicalvibes.model.effect.PlaneswalkersYouControlSurviveZeroLoyaltyEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnAllCardsExiledWithSourceToOwnerGraveyardEffect;
@@ -473,42 +474,65 @@ public class StateBasedActionService {
             }
             return depart(gameData, pending, Map.of(), processedIds);
         }
-        List<Permanent> permanents = new ArrayList<>();
-        gameData.forEachPermanent((playerId, permanent) -> permanents.add(permanent));
-
         List<DeathEntry> toDie = new ArrayList<>();
         List<DeathEntry> lethalDamageCandidates = new ArrayList<>();
         gameQueryService.withQueryScope(gameData, () -> {
-            for (Permanent p : permanents) {
-                if (processedIds.contains(p.getId())) {
-                    continue;
-                }
-                if (gameQueryService.isCreature(gameData, p)
-                        && gameQueryService.getEffectiveToughness(gameData, p) <= 0) {
-                    toDie.add(new DeathEntry(p, DeathReason.ZERO_TOUGHNESS));
-                } else if (gameQueryService.isCreature(gameData, p)
-                        && isDestroyedByLethalDamage(gameData, p)
-                        && !gameQueryService.hasKeyword(gameData, p, Keyword.INDESTRUCTIBLE)) {
-                    // CR 704.5g — creature with lethal damage is destroyed, and
-                    // CR 704.5h — creature dealt damage by a deathtouch source since the last check
-                    // is destroyed (regeneration can replace either)
-                    lethalDamageCandidates.add(new DeathEntry(p, DeathReason.LETHAL_DAMAGE));
-                } else if (gameQueryService.isPlaneswalker(gameData, p)
-                        && (gameQueryService.isToughnessAsLoyaltyPermanent(gameData, p)
-                        ? gameQueryService.getEffectiveToughness(gameData, p) <= 0
-                        : p.getCounterCount(CounterType.LOYALTY) <= 0)
-                        && !survivesZeroLoyalty(gameData, p)) {
-                    toDie.add(new DeathEntry(p, DeathReason.ZERO_LOYALTY));
-                } else if (gameQueryService.isBattle(gameData, p)
-                        && p.getCounterCount(CounterType.DEFENSE) <= 0
-                        && !battleDefeatSupport.hasDefeatTriggerOnStack(gameData, p.getId())) {
-                    // CR 704.5v — battle with no defense counters is put into the graveyard unless a
-                    // "when this battle is defeated" ability is still on the stack.
-                    toDie.add(new DeathEntry(p, DeathReason.ZERO_DEFENSE));
-                }
-            }
+            findStateBasedDepartures(gameData, processedIds, toDie, lethalDamageCandidates);
             return null;
         });
+
+        List<DepartureIntent> intents = new ArrayList<>();
+        Map<UUID, DeathReason> reasons = new HashMap<>();
+        for (DeathEntry entry : toDie) {
+            // CR 704.5s: the Saga's controller sacrifices it.
+            intents.add(new DepartureIntent(entry.permanent().getId(), entry.reason() == DeathReason.FINAL_CHAPTER
+                    ? DepartureCause.STATE_BASED_SACRIFICE : DepartureCause.STATE_BASED));
+            reasons.put(entry.permanent().getId(), entry.reason());
+        }
+        // CR 704.5g/704.5h: regeneration can replace these, so they are destructions.
+        for (DeathEntry entry : lethalDamageCandidates) {
+            intents.add(new DepartureIntent(entry.permanent().getId(), DepartureCause.STATE_BASED_DESTROY));
+            reasons.put(entry.permanent().getId(), entry.reason());
+        }
+        return depart(gameData, DepartureBatch.of(intents), reasons, processedIds);
+    }
+
+    /**
+     * Finds what this check puts into a graveyard, in one query scope of its caller: {@code lethalDamageCandidates} are
+     * destroyed by lethal damage (CR 704.5g, 704.5h), {@code toDie} is everything else.
+     */
+    private void findStateBasedDepartures(GameData gameData, Set<UUID> processedIds, List<DeathEntry> toDie,
+                                          List<DeathEntry> lethalDamageCandidates) {
+        List<Permanent> permanents = new ArrayList<>();
+        gameData.forEachPermanent((playerId, permanent) -> permanents.add(permanent));
+        for (Permanent p : permanents) {
+            if (processedIds.contains(p.getId())) {
+                continue;
+            }
+            if (gameQueryService.isCreature(gameData, p)
+                    && gameQueryService.getEffectiveToughness(gameData, p) <= 0) {
+                toDie.add(new DeathEntry(p, DeathReason.ZERO_TOUGHNESS));
+            } else if (gameQueryService.isCreature(gameData, p)
+                    && isDestroyedByLethalDamage(gameData, p)
+                    && !gameQueryService.hasKeyword(gameData, p, Keyword.INDESTRUCTIBLE)) {
+                // CR 704.5g — creature with lethal damage is destroyed, and
+                // CR 704.5h — creature dealt damage by a deathtouch source since the last check
+                // is destroyed (regeneration can replace either)
+                lethalDamageCandidates.add(new DeathEntry(p, DeathReason.LETHAL_DAMAGE));
+            } else if (gameQueryService.isPlaneswalker(gameData, p)
+                    && (gameQueryService.isToughnessAsLoyaltyPermanent(gameData, p)
+                    ? gameQueryService.getEffectiveToughness(gameData, p) <= 0
+                    : p.getCounterCount(CounterType.LOYALTY) <= 0)
+                    && !survivesZeroLoyalty(gameData, p)) {
+                toDie.add(new DeathEntry(p, DeathReason.ZERO_LOYALTY));
+            } else if (gameQueryService.isBattle(gameData, p)
+                    && p.getCounterCount(CounterType.DEFENSE) <= 0
+                    && !battleDefeatSupport.hasDefeatTriggerOnStack(gameData, p.getId())) {
+                // CR 704.5v — battle with no defense counters is put into the graveyard unless a
+                // "when this battle is defeated" ability is still on the stack.
+                toDie.add(new DeathEntry(p, DeathReason.ZERO_DEFENSE));
+            }
+        }
 
         Set<UUID> dying = new HashSet<>();
         toDie.forEach(entry -> dying.add(entry.permanent().getId()));
@@ -534,21 +558,6 @@ public class StateBasedActionService {
                 toDie.add(new DeathEntry(aura, DeathReason.ILLEGAL_AURA));
             }
         }
-
-        List<DepartureIntent> intents = new ArrayList<>();
-        Map<UUID, DeathReason> reasons = new HashMap<>();
-        for (DeathEntry entry : toDie) {
-            // CR 704.5s: the Saga's controller sacrifices it.
-            intents.add(new DepartureIntent(entry.permanent().getId(), entry.reason() == DeathReason.FINAL_CHAPTER
-                    ? DepartureCause.STATE_BASED_SACRIFICE : DepartureCause.STATE_BASED));
-            reasons.put(entry.permanent().getId(), entry.reason());
-        }
-        // CR 704.5g/704.5h: regeneration can replace these, so they are destructions.
-        for (DeathEntry entry : lethalDamageCandidates) {
-            intents.add(new DepartureIntent(entry.permanent().getId(), DepartureCause.STATE_BASED_DESTROY));
-            reasons.put(entry.permanent().getId(), entry.reason());
-        }
-        return depart(gameData, DepartureBatch.of(intents), reasons, processedIds);
     }
 
     /**
@@ -683,29 +692,44 @@ public class StateBasedActionService {
     }
 
     private boolean enforceCounterLimits(GameData gameData) {
+        List<CounterLimit> exceeded = new ArrayList<>();
+        gameQueryService.withQueryScope(gameData, () -> {
+            gameData.forEachPermanent((playerId, permanent) -> collectExceededCounterLimits(gameData, permanent, exceeded));
+            return null;
+        });
         boolean changed = false;
-        List<Permanent> permanents = new ArrayList<>();
-        gameData.forEachPermanent((playerId, permanent) -> permanents.add(permanent));
-        for (Permanent permanent : permanents) {
-            List<com.github.laxika.magicalvibes.model.effect.CardEffect> effects = new ArrayList<>();
-            if (!gameData.losesAllAbilitiesByEffect(permanent)) {
-                effects.addAll(permanent.getCard().getStaticEffects());
-            }
-            effects.addAll(gameQueryService.getGrantedEffects(gameData, permanent));
-            for (com.github.laxika.magicalvibes.model.effect.CardEffect effect : effects) {
-                if (!(effect instanceof CounterLimitEffect limit)
-                        || gameData.removesOwnStaticAbility(permanent.getId(), effect.getClass())) {
-                    continue;
-                }
-                int current = permanent.getCounterCount(limit.counterType());
-                if (current > limit.maximum()) {
-                    permanent.setCounterCount(limit.counterType(), limit.maximum());
-                    gameData.reportCountersRemoved(permanent);
-                    changed = true;
-                }
+        for (CounterLimit exceededLimit : exceeded) {
+            Permanent permanent = exceededLimit.permanent();
+            CounterLimitEffect limit = exceededLimit.limit();
+            if (permanent.getCounterCount(limit.counterType()) > limit.maximum()) {
+                permanent.setCounterCount(limit.counterType(), limit.maximum());
+                gameData.reportCountersRemoved(permanent);
+                changed = true;
             }
         }
         return changed;
+    }
+
+    /** A limit on the counters of {@code permanent} that it exceeds. */
+    private record CounterLimit(Permanent permanent, CounterLimitEffect limit) {
+    }
+
+    private void collectExceededCounterLimits(GameData gameData, Permanent permanent, List<CounterLimit> exceeded) {
+        if (permanent.getCounters().isEmpty()) {
+            return;
+        }
+        List<CardEffect> effects = new ArrayList<>();
+        if (!gameData.losesAllAbilitiesByEffect(permanent)) {
+            effects.addAll(permanent.getCard().getStaticEffects());
+        }
+        effects.addAll(gameQueryService.getGrantedEffects(gameData, permanent));
+        for (CardEffect effect : effects) {
+            if (effect instanceof CounterLimitEffect limit
+                    && !gameData.removesOwnStaticAbility(permanent.getId(), effect.getClass())
+                    && permanent.getCounterCount(limit.counterType()) > limit.maximum()) {
+                exceeded.add(new CounterLimit(permanent, limit));
+            }
+        }
     }
 
     /**

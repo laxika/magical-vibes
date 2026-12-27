@@ -286,10 +286,10 @@ class CombatDamageServiceTest {
                 .getDeclaredConstructor(com.github.laxika.magicalvibes.service.trigger.pipeline.TriggerIndex.class,
                         com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService.class,
                         com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService.class,
-                        GameLogService.class);
+                        GameLogService.class, GameQueryService.class);
         eventAbilitySupportConstructor.setAccessible(true);
         Object eventAbilitySupport = eventAbilitySupportConstructor.newInstance(
-                triggerIndex, stackService, conditionEvaluationService, gameLogService);
+                triggerIndex, stackService, conditionEvaluationService, gameLogService, gameQueryService);
         var damageDealtTriggers = new com.github.laxika.magicalvibes.service.trigger.pipeline.DamageDealtTriggers(
                 triggerIndex, stackService, gameQueryService, predicateEvaluationService, conditionEvaluationService,
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.target.TargetLegalityService.class),

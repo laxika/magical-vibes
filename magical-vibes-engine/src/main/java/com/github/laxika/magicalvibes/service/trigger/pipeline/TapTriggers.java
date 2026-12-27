@@ -118,12 +118,13 @@ public class TapTriggers {
     }
 
     /**
-     * Triggers the abilities {@code event} triggers. A permanent becoming tapped has its abilities found under one
+     * Triggers the abilities {@code event} triggers. A permanent becoming tapped or untapped has its abilities found under one
      * {@linkplain GameQueryService#withQueryScope query scope}: judging them changes nothing the layers read (it puts
      * abilities through the stack door and marks the "one or more" ones of the tap batch), so the board is
-     * fingerprinted once per tap. The tap is in the turn history as it is matched (its batch is pending),
+     * fingerprinted once per event. The tap is in the turn history as it is matched (its batch is pending),
      * so "for the first time" counts it. The tapped-for-mana events stay unscoped: a triggered mana ability
-     * resolves as it triggers (CR 605.4a), and what its effects change a later scan must see. A mana ability that
+     * resolves as it triggers (CR 605.4a), and what its effects change a later scan must see. They scan the battlefield
+     * only when a permanent watches the event ({@link EventAbilitySupport#anyPermanentWatches}). A mana ability that
      * produced no mana triggers none of them (CR 106.12a).
      */
     public void trigger(GameData gameData, TapEvent event) {
@@ -135,10 +136,18 @@ public class TapTriggers {
                 becameTapped(gameData, tapped);
                 return null;
             });
-            case TapEvent.BecameUntapped untapped -> becameUntapped(gameData, untapped.permanent());
-            case TapEvent.UntappedDuringUntapStep step -> untapStep(gameData, step.controllerId(),
-                    step.untappedCount());
-            case TapEvent.TappedForTeamwork teamwork -> tappedForTeamwork(gameData, teamwork.creature());
+            case TapEvent.BecameUntapped untapped -> gameQueryService.withQueryScope(gameData, () -> {
+                becameUntapped(gameData, untapped.permanent());
+                return null;
+            });
+            case TapEvent.UntappedDuringUntapStep step -> gameQueryService.withQueryScope(gameData, () -> {
+                untapStep(gameData, step.controllerId(), step.untappedCount());
+                return null;
+            });
+            case TapEvent.TappedForTeamwork teamwork -> gameQueryService.withQueryScope(gameData, () -> {
+                tappedForTeamwork(gameData, teamwork.creature());
+                return null;
+            });
             case TapEvent.SelfTappedForMana self -> selfTappedForMana(gameData, self.permanent(), self.controllerId());
             case TapEvent.LandTappedForMana land -> landTapped(gameData, land.tappingPlayerId(), land.landId(),
                     land.produced());
@@ -182,7 +191,9 @@ public class TapTriggers {
     private void landTapped(GameData gameData, UUID tappingPlayerId, UUID tappedLandId,
                             ProducedMana produced) {
         boolean[] anyTriggered = {false};
+        boolean watched = abilities.anyPermanentWatches(gameData, PLAYER_TAPS_LAND);
         gameData.forEachBattlefield((playerId, battlefield) -> {
+            if (!watched) return;
             for (Permanent perm : List.copyOf(battlefield)) {
                 // "That player" of an intervening "if" ("if it's not that player's turn": Price of Glory) is the
                 // player who tapped the land, the entry's non-targeting target as it resolves.
@@ -245,7 +256,7 @@ public class TapTriggers {
     private void creatureTapped(GameData gameData, UUID tappingPlayerId, UUID tappedCreatureId,
                                 ProducedMana produced) {
         List<Permanent> battlefield = gameData.playerBattlefields.get(tappingPlayerId);
-        if (battlefield == null) return;
+        if (battlefield == null || !abilities.anyPermanentWatches(gameData, YOU_TAP_CREATURE)) return;
         for (Permanent perm : List.copyOf(battlefield)) {
             for (List<TapRead> reads : strictReads(abilities.abilities(gameData, perm, YOU_TAP_CREATURE),
                     YOU_TAP_CREATURE)) {
@@ -268,6 +279,7 @@ public class TapTriggers {
                 && gameQueryService.isToken(gameData, tappedPermanent)
                 ? List.of(YOU_TAP_NONLAND_PERMANENT, YOU_TAP_ARTIFACT_TOKEN) : List.of(YOU_TAP_NONLAND_PERMANENT);
         for (Trigger trigger : watched) {
+            if (!abilities.anyPermanentWatches(gameData, trigger)) continue;
             for (Permanent perm : List.copyOf(battlefield)) {
                 for (List<TapRead> reads : strictReads(abilities.abilities(gameData, perm, trigger), trigger)) {
                     collect(gameData, source(perm, tappingPlayerId, reads, perm.getCard(), null),
@@ -287,7 +299,9 @@ public class TapTriggers {
         // The permanent may have left the battlefield as a cost of the mana ability (a Treasure): the ability triggers
         // as that mana ability resolves and produces mana, wherever the permanent is then (CR 106.12a).
         UUID tappedPermanentId = event.permanent().getId();
+        boolean watched = abilities.anyPermanentWatches(gameData, PLAYER_TAPS_PERMANENT);
         gameData.forEachPermanent((controllerId, permanent) -> {
+            if (!watched) return;
             TriggerJudge judge = conditionEvaluationService.judge(gameData,
                     ConditionContext.forPermanent(permanent, controllerId));
             for (List<TapRead> reads : readAsJudged(abilities.abilities(gameData, permanent, PLAYER_TAPS_PERMANENT),
@@ -350,6 +364,9 @@ public class TapTriggers {
      */
     private boolean landAbilityAddedMana(GameData gameData, UUID playerId, UUID landId, ProducedMana produced) {
         boolean anyTriggered = false;
+        if (!abilities.anyPermanentWatches(gameData, LAND_ABILITY_ADDS_MANA)) {
+            return false;
+        }
         for (Permanent perm : List.copyOf(gameData.playerBattlefields.getOrDefault(playerId, List.of()))) {
             TriggerJudge judge = conditionEvaluationService.judge(gameData,
                     ConditionContext.forPermanent(perm, playerId));
