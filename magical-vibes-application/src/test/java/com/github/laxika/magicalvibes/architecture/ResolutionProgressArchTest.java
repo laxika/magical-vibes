@@ -124,7 +124,7 @@ class ResolutionProgressArchTest {
             entry("still the progress of one kind of effect: to be moved onto its entry, never copied", List.of(
                     "pendingAttackingCopyOpponents", "pendingAttackingCopyChoices",
                     "pendingReverseMiracleSearch",
-                    "pendingDividedDamageTargetId", "pendingConnive",
+                    "pendingDividedDamageTargetId",
                     "pendingAuctionNext", "pendingGraveyardReturnQueue", "pendingGraveyardReturnBatch",
                     "pendingExileTopCardRepeat", "pendingFreeCastQueue", "pendingFreeCastAsCopyIds",
                     "pendingFreeCastLifeLosses", "pendingFreeCastLandPlayIds", "pendingFreeCastAdventureIds",

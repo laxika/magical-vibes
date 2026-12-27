@@ -1,13 +1,16 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.PendingConnive;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.StepOutcome;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.AfterCountersPutEffect;
@@ -19,6 +22,8 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawBeforeConniveReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawDiscardAndConniveEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawDiscardAndConniveEffect.Part;
+import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -32,6 +37,10 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class DrawDiscardAndConniveEffectHandler implements NormalEffectHandlerBean, GoesOnAfterCounters {
+
+    /** "Each nonland card discarded this way": one put into the library unrevealed isn't known to be one (CR 701.9c). */
+    private static final DynamicAmount NONLAND_DISCARDED =
+            AmountThisWay.discardedCards(new CardNotPredicate(new CardTypePredicate(CardType.LAND)));
 
     private final PlayerInteractionSupport playerInteractionSupport;
     private final GameQueryService gameQueryService;
@@ -130,66 +139,65 @@ public class DrawDiscardAndConniveEffectHandler implements NormalEffectHandlerBe
         UUID controllerId = connivingPlayerId(gameData, entry, e, sourcePermanentId);
         PermanentSubject conniver = sourcePermanentId == null ? e.subject() : Subjects.named(sourcePermanentId);
 
-        if (e.part() == Part.WHOLE) {
-            int replacementDraws = gameQueryService.countPlayerControlledStaticEffects(
-                    gameData, controllerId, DrawBeforeConniveReplacementEffect.class);
-            if (replacementDraws > 0) {
-                continueWith(entry, new DrawDiscardAndConniveEffect(e.amount(), conniver, Part.DRAWS));
-                playerInteractionSupport.applyDrawCards(gameData, controllerId, replacementDraws);
-                return;
-            }
-        }
         Permanent source = sourcePermanentId == null
                 ? null : gameQueryService.findPermanentById(gameData, sourcePermanentId);
         int amount = Math.max(0, amountEvaluationService.evaluate(gameData, e.amount(),
                 AmountContext.forStackEntry(entry, source)));
+        if (amount == 0) {
+            // A permanent that would connive 0 doesn't connive (CR 701.50e).
+            return;
+        }
+        if (e.part() == Part.WHOLE) {
+            int replacementDraws = gameQueryService.countPlayerControlledStaticEffects(
+                    gameData, controllerId, DrawBeforeConniveReplacementEffect.class);
+            if (replacementDraws > 0) {
+                continueWith(entry, new DrawDiscardAndConniveEffect(new Fixed(amount), conniver, Part.DRAWS));
+                playerInteractionSupport.applyDrawCards(gameData, controllerId, replacementDraws);
+                return;
+            }
+        }
         if (e.part() != Part.DISCARDS) {
             continueWith(entry, new DrawDiscardAndConniveEffect(new Fixed(amount), conniver, Part.DISCARDS));
             playerInteractionSupport.applyDrawCards(gameData, controllerId, amount);
             return;
         }
 
-        gameData.pendingConnive = null;
+        continueWith(entry, new DrawDiscardAndConniveEffect(e.amount(), conniver, Part.COUNTERS));
+        entry.recordStep(StepKind.DISCARD, StepOutcome.NONE);
         List<Card> hand = gameData.playerHands.get(controllerId);
-        int discardAmount = Math.min(amount, hand == null ? 0 : hand.size());
-        // CR 701.50b: a permanent no longer on the battlefield connives using its last known information.
-        Permanent lastKnownSource = source == null && sourcePermanentId != null
-                && entry.getSourcePermanentSnapshot() != null
-                && sourcePermanentId.equals(entry.getSourcePermanentSnapshot().getId())
-                ? entry.getSourcePermanentSnapshot()
-                : source == null && sourcePermanentId != null && entry.getTriggeringPermanentSnapshot() != null
-                && sourcePermanentId.equals(entry.getTriggeringPermanentSnapshot().getId())
-                ? entry.getTriggeringPermanentSnapshot() : null;
-        if (sourcePermanentId != null && discardAmount > 0) {
-            gameData.pendingConnive = new PendingConnive(sourcePermanentId, discardAmount,
-                    lastKnownSource, controllerId);
-            continueWith(entry, new DrawDiscardAndConniveEffect(e.amount(), conniver, Part.COUNTERS));
-        }
-
         gameData.discardCausedByOpponent = false;
-        playerInteractionSupport.resolveDiscardCards(gameData, controllerId, discardAmount);
-        if (discardAmount == 0 && source != null) {
-            ActionEvents.connived(gameData, source);
-        } else if (discardAmount == 0 && lastKnownSource != null) {
-            ActionEvents.connived(gameData, lastKnownSource, controllerId);
+        playerInteractionSupport.resolveDiscardCards(gameData, controllerId,
+                Math.min(amount, hand == null ? 0 : hand.size()));
+    }
+
+    /**
+     * Puts a +1/+1 counter on the conniving permanent for each nonland card discarded, all at once (CR 701.50d); then
+     * it has connived. One no longer on the battlefield connives using its last known information (CR 701.50b).
+     */
+    private void putCounters(GameData gameData, StackEntry entry, DrawDiscardAndConniveEffect e) {
+        List<UUID> conniver = subjectResolutionService.permanentIds(gameData, entry, e, e.subject());
+        if (conniver.isEmpty()) {
+            return;
+        }
+        UUID conniverId = conniver.getFirst();
+        Permanent live = gameQueryService.findPermanentById(gameData, conniverId);
+        if (live != null) {
+            int nonland = amountEvaluationService.evaluate(gameData, NONLAND_DISCARDED,
+                    AmountContext.forStackEntry(entry, live));
+            simultaneousCounterSupport.putThenGoOn(gameData, entry, List.of(new ChoiceContext.PlannedCounters(
+                    live.getId(), CounterType.PLUS_ONE_PLUS_ONE, nonland,
+                    gameQueryService.findPermanentController(gameData, live.getId()))), e);
+            return;
+        }
+        Permanent lastKnown = isPermanent(entry.getSourcePermanentSnapshot(), conniverId)
+                ? entry.getSourcePermanentSnapshot() : entry.getTriggeringPermanentSnapshot();
+        if (isPermanent(lastKnown, conniverId)) {
+            ActionEvents.connived(gameData, lastKnown, connivingPlayerId(gameData, entry, e, conniverId));
         }
     }
 
-    /** Puts a +1/+1 counter on the conniving permanent for each nonland card discarded; then it has connived. */
-    private void putCounters(GameData gameData, StackEntry entry, DrawDiscardAndConniveEffect e) {
-        PendingConnive discards = gameData.pendingConnive;
-        gameData.pendingConnive = null;
-        if (discards == null) {
-            return;
-        }
-        Permanent source = gameQueryService.findPermanentById(gameData, discards.sourcePermanentId());
-        if (source != null) {
-            simultaneousCounterSupport.putThenGoOn(gameData, entry, List.of(new ChoiceContext.PlannedCounters(
-                    source.getId(), CounterType.PLUS_ONE_PLUS_ONE, discards.nonlandDiscards(),
-                    gameQueryService.findPermanentController(gameData, source.getId()))), e);
-        } else if (discards.lastKnownSource() != null) {
-            ActionEvents.connived(gameData, discards.lastKnownSource(), discards.lastKnownControllerId());
-        }
+    private static boolean isPermanent(Permanent snapshot, UUID permanentId) {
+        return snapshot != null && snapshot.getId().equals(permanentId);
     }
 
     @Override

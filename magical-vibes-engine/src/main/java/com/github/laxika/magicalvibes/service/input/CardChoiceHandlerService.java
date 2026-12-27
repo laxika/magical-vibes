@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.MovedCard;
-import com.github.laxika.magicalvibes.model.PendingConnive;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PlayersAsked;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
@@ -328,7 +327,6 @@ public class CardChoiceHandlerService {
             battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, playerId, card, null, false);
         }
 
-        checkPendingConniveOnDiscard(gameData, playerId, card);
     }
 
     /**
@@ -1150,19 +1148,6 @@ public class CardChoiceHandlerService {
             log.info("Game {} - Aura target gone, {} returned to hand", gameData.id, card.getName());
             return null;
         }
-    }
-
-    private void checkPendingConniveOnDiscard(GameData gameData, UUID playerId, Card discardedCard) {
-        PendingConnive pending = gameData.pendingConnive;
-        if (pending == null || pending.remainingDiscards() <= 0) {
-            return;
-        }
-        // A card put into the library unrevealed has undefined characteristics (CR 701.9c), so it isn't a nonland card.
-        boolean nonland = !gameData.isDiscardedIntoLibrary(playerId, discardedCard)
-                && !discardedCard.hasType(CardType.LAND);
-        // The counters follow as the connive's next step, once the last card is discarded.
-        gameData.pendingConnive = pending.withRemainingDiscards(pending.remainingDiscards() - 1)
-                .withNonlandDiscards(pending.nonlandDiscards() + (nonland ? 1 : 0));
     }
 
     private boolean hasEnterBattlefieldOnDiscardEffect(Card card) {

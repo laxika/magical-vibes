@@ -1109,7 +1109,6 @@ public class GameData {
      * finishes, and when the resolution ends.
      */
     public boolean discardPaidAsCost;
-    public PendingConnive pendingConnive;
     /** The extra turns to come, soonest first: the most recently created one (CR 500.7). */
     public final Deque<ExtraTurnGrant> extraTurns = new ArrayDeque<>();
 
