@@ -327,3 +327,48 @@ nothing stops the AI from repeating an activation that changed nothing (casts ha
 
 **Direction.** In `HardAiDecisionEngine`'s ability search, don't offer an ability again in a step when its last activation left hand, battlefields and mana as they
 were; or at least don't offer an {X} ability whose affordable X is 0.
+
+---
+
+## 711. An AI that chooses the attackers of its opponent's creatures plans with its own
+
+**Found:** 2026-12-27, attack requirements get one judge (refactors entry 113); read from the code, not run.
+
+**Rule.** Master Warcraft: "You choose which creatures attack this turn", so its controller declares the active player's creatures as attackers (ruling 2005-10-01: regardless of whose turn it is).
+
+**What the engine does.** The declaration prompt then goes to the chooser, with indices of the active player's battlefield. `EasyAiDecisionEngine`, `MediumAiDecisionEngine` and `HardAiDecisionEngine`
+`.handleAttackers` take `activeDecisionPlayerId` for the attacking player, which is the chooser, and look those indices up on the chooser's own battlefield: they weigh the wrong creatures, or
+fail with an index out of bounds when the chooser has fewer permanents. `getMaxAffordableAttackers` and `prepareAttackersForTax` count the chooser's mana for the active player's costs.
+
+**Likely fix.** Take the attacking player from `gameData.activePlayerId` there, and have a chooser who isn't the active player attack with as little as the engine accepts
+(`CombatAttackService.requirementObeyingDeclaration` of nothing), since the attack is on itself. A test per AI: it resolves Master Warcraft on its opponent's turn with fewer permanents than they have.
+
+---
+
+## 712. The client locks one choice of required attackers when the restrictions leave several
+
+**Found:** 2026-12-27, attack requirements get one judge (refactors entry 113); read from the code, not run.
+
+**Rule.** CR 508.1d: a declaration is legal when it obeys as many requirements as any that disobeys no restriction does, so of two creatures that attack if able, under Silent Arbiter ("no more than one
+creature can attack each combat"), the player may attack with either.
+
+**What the engine does.** `handleDeclareAttackersStep` sends one such choice as `mustAttackIndices`, and `game.component.ts` selects those creatures and doesn't let the player take them back (the
+`mustAttackIndices().has(index)` return as an attacker is clicked), so the other choice, which the engine accepts, can't be made.
+
+**Likely fix.** Send as required only the creatures that attack in every accepted declaration (ask the judge again without each creature of the one found), or only preselect them in the client and leave the
+verdict to the engine, whose message now names the creature.
+
+---
+
+## 713. Whoever chooses a player's attackers with Master Warcraft has them all attack that player's opponent
+
+**Found:** 2026-12-27, attack requirements get one judge (refactors entry 113); read from the code; what is refused was reproduced.
+
+**Rule.** Ruling 2008-04-01: with a planeswalker on the defending side, the controller of Master Warcraft chooses the complete group of attacking creatures, then the active player chooses for each who
+or what it attacks (CR 508.1b).
+
+**What the engine does.** `CombatAttackService.declareAttackers` takes one declaration from the chooser and refuses any target but the defending player ("Only the active player can choose what an attacker
+attacks"), and the active player is never asked. So no attack on a planeswalker or battle can be made, and a creature that must attack a planeswalker if able attacks the player instead (the requirement
+count takes the defending player for the only target then, so that such a board has an accepted declaration).
+
+**Likely fix.** After the chooser's declaration, ask the active player for each attacker's target when there is more than one, and judge the requirements on the finished declaration.
