@@ -22,6 +22,8 @@ import java.util.ArrayList;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.SmartInitializingSingleton;
+import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
+import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
@@ -80,6 +82,13 @@ public class GameEngineConfig implements SmartInitializingSingleton {
                 () -> applicationContext.getBean(PermanentChoiceHandlerService.class),
                 () -> applicationContext.getBean(PermanentChoiceTriggerHandlerService.class),
                 () -> applicationContext.getBean(VotingSupport.class));
+    }
+
+    /** Before any service is made: every {@code @Lazy} one is injected as a {@link DirectLazyProxyResolver} proxy. */
+    @Bean
+    public static BeanFactoryPostProcessor directLazyProxies() {
+        return beanFactory -> ((DefaultListableBeanFactory) beanFactory)
+                .setAutowireCandidateResolver(new DirectLazyProxyResolver());
     }
 
     @Bean

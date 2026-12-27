@@ -103,6 +103,9 @@ application → engine, websocket, ai (config @Imports)
   target it is and judges an activated ability's as that ability of its permanent) — never hand-rolled keyword checks; a warded target's cost is `TriggerIndex.wardCosts`. A "choose one"
   ability whose mode is chosen as it is activated is one `AbilityPlay` per mode. An estimate runs in one
   `GameQueryService.withQueryScope`.
+- **`@Lazy` between services**: `DirectLazyProxyResolver` (set up in `GameEngineConfig`) injects a class through a proxy
+  that calls it directly, and an interface through Spring's reflective one. Inject the class where a service is
+  asked often.
 - **`magical-vibes-webservice`**: `GameMessageHandler` adapts wire messages to `GameService`
   calls and routes login, lobby, draft and deck messages. Owns the JPA entities and repositories.
 - **`magical-vibes-application`**: the Spring Boot composition root (`MagicalVibesApplication`
