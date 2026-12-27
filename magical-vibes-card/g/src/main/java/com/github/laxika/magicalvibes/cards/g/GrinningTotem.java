@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.AllowPlayCardsFromExileEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.SearchTargetLibraryEffect;
@@ -38,7 +38,7 @@ public class GrinningTotem extends Card {
                         new AllowPlayCardsFromExileEffect(Subjects.cardsThisWay(StepKind.EXILE),
                                 Duration.UNTIL_CONTROLLERS_NEXT_UPKEEP, false, false, false),
                         RegisterDelayedStepTriggerEffect.aboutExiled(Triggers.upkeep(ActivePlayer.YOU),
-                                new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.cardsThisWay(StepKind.EXILE)))
+                                new PutCardsIntoGraveyardEffect(Subjects.cardsThisWay(StepKind.EXILE)))
                                 .onlyIfAnyStillExiled()),
                 "{2}, {T}, Sacrifice Grinning Totem: Search target opponent's library for a card and exile it. "
                         + "Then that player shuffles. Until the beginning of your next upkeep, you may play that card. "

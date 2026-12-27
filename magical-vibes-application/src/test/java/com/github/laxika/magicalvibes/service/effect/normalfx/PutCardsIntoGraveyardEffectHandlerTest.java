@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -31,22 +31,22 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class PutExiledCardsIntoOwnersGraveyardEffectHandlerTest {
+class PutCardsIntoGraveyardEffectHandlerTest {
 
     @Mock private SubjectResolutionService subjectResolutionService;
     @Mock private GraveyardService graveyardService;
     @Mock private GameLogService gameLogService;
 
-    private PutExiledCardsIntoOwnersGraveyardEffectHandler handler;
+    private PutCardsIntoGraveyardEffectHandler handler;
     private GameData gd;
     private UUID ownerId;
     private StackEntry entry;
-    private final PutExiledCardsIntoOwnersGraveyardEffect effect =
-            new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.cardsThisWay(StepKind.CHOOSE));
+    private final PutCardsIntoGraveyardEffect effect =
+            new PutCardsIntoGraveyardEffect(Subjects.cardsThisWay(StepKind.CHOOSE));
 
     @BeforeEach
     void setUp() {
-        handler = new PutExiledCardsIntoOwnersGraveyardEffectHandler(
+        handler = new PutCardsIntoGraveyardEffectHandler(
                 subjectResolutionService, graveyardService, gameLogService);
         ownerId = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", ownerId, "Player1");

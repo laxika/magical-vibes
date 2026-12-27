@@ -10,9 +10,9 @@ import java.util.Objects;
  * owner's graveyard, face-down ones included. The step records how many were put into a graveyard this way
  * ({@code StepKind.PUT_INTO_GRAVEYARD}).
  */
-public record PutExiledCardsIntoOwnersGraveyardEffect(CardSubject cards) implements CardEffect {
+public record PutCardsIntoGraveyardEffect(CardSubject cards) implements CardEffect {
 
-    public PutExiledCardsIntoOwnersGraveyardEffect {
+    public PutCardsIntoGraveyardEffect {
         Objects.requireNonNull(cards, "cards");
         if (cards.inHiddenZone()) {
             throw new IllegalArgumentException("The step names cards in exile or chosen in a library: " + cards);

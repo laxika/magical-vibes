@@ -123,7 +123,7 @@ public record SearchTargetLibraryEffect(DynamicAmount count,
     public List<CardEffect> followingSteps() {
         CardEffect move = switch (destination) {
             case HAND -> new PutCardsIntoHandEffect(Subjects.foundThisWay());
-            case GRAVEYARD -> new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.foundThisWay());
+            case GRAVEYARD -> new PutCardsIntoGraveyardEffect(Subjects.foundThisWay());
             case EXILE -> ExileCardsEffect.cards(Subjects.foundThisWay());
             case BATTLEFIELD_UNDER_SEARCHER ->
                     new PutCardsOntoBattlefieldEffect(Subjects.foundThisWay()).underControlOf(Subjects.you());

@@ -12,8 +12,8 @@ import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CostModificationScope;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceCastCostForMatchingSpellsEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCardTypeFromAttachedPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
@@ -39,7 +39,7 @@ public class NyleaKeenEyed extends Card {
                 List.of(new RevealTopCardOfLibraryEffect(Subjects.you()),
                         new PutCardsIntoHandEffect(Subjects.revealedThisWay(creatureCard)),
                         new ConditionalEffect(HappenedThisWay.toACard(StepKind.REVEAL, new CardNotPredicate(creatureCard)),
-                                new MayEffect(new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.revealedThisWay()),
+                                new MayEffect(new PutCardsIntoGraveyardEffect(Subjects.revealedThisWay()),
                                 "Put the revealed card into your graveyard?"))),
                 "{2}{G}: Reveal the top card of your library. If it's a creature card, put it into "
                         + "your hand. Otherwise, you may put it into your graveyard."));

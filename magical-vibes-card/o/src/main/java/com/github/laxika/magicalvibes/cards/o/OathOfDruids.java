@@ -6,8 +6,8 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.MayChoicePlayer;
 import com.github.laxika.magicalvibes.model.effect.DeclareTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealCardsFromTopUntilEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -38,7 +38,7 @@ public class OathOfDruids extends Card {
                                 new RevealCardsFromTopUntilEffect(Subjects.activePlayer(), creatureCard),
                                 new PutCardsOntoBattlefieldEffect(Subjects.revealedThisWay(creatureCard))
                                         .underControlOf(Subjects.activePlayer()),
-                                new PutExiledCardsIntoOwnersGraveyardEffect(
+                                new PutCardsIntoGraveyardEffect(
                                         Subjects.restRevealedThisWay(creatureCard))),
                         "Reveal cards from the top of your library until you reveal a creature card?",
                         null,

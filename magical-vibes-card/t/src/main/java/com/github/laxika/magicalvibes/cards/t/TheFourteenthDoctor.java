@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CopyCreatureCardInGraveyardOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
@@ -24,7 +24,7 @@ public class TheFourteenthDoctor extends Card {
         var doctor = new CardSubtypePredicate(CardSubtype.DOCTOR);
         addTrigger(Triggers.youCastThisSpell(),
                 RevealTopCardOfLibraryEffect.topCards(Subjects.you(), new Fixed(14)),
-                new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.revealedThisWay(doctor)),
+                new PutCardsIntoGraveyardEffect(Subjects.revealedThisWay(doctor)),
                 PutCardsIntoLibraryEffect.onBottomInRandomOrder(Subjects.revealedThisWay(new CardNotPredicate(doctor))));
         addStaticEffect(CopyCreatureCardInGraveyardOnEnterEffect.of(Subjects.cardsInYourGraveyard(
                         new CardAllOfPredicate(List.of(

@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealCardsFromTopUntilEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -23,6 +23,6 @@ public class Foster extends Card {
                 UnlessPaysEffect.youMayPay("{1}", SequenceEffect.of(
                                 new RevealCardsFromTopUntilEffect(creatureCard),
                                 new PutCardsIntoHandEffect(Subjects.revealedThisWay(creatureCard)),
-                                new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.revealedThisWay()))).withPrompt("Pay {1} to reveal cards until you reveal a creature card?"));
+                                new PutCardsIntoGraveyardEffect(Subjects.revealedThisWay()))).withPrompt("Pay {1} to reveal cards until you reveal a creature card?"));
     }
 }

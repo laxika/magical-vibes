@@ -340,7 +340,7 @@ public record SearchLibraryEffect(
     private CardEffect movesTo(LibrarySearchDestination place, CardSubject cards) {
         return switch (place) {
             case HAND -> new PutCardsIntoHandEffect(cards);
-            case GRAVEYARD -> new PutExiledCardsIntoOwnersGraveyardEffect(cards);
+            case GRAVEYARD -> new PutCardsIntoGraveyardEffect(cards);
             case EXILE -> ExileCardsEffect.cards(cards);
             case EXILE_IMPRINT -> ExileCardsEffect.cards(cards).imprintingOnSource();
             case EXILE_WITH_SOURCE -> ExileCardsEffect.cardsWithSource(cards);

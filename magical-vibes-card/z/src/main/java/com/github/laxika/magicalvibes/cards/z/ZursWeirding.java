@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayWithHandsRevealedEffect;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
@@ -25,6 +25,6 @@ public class ZursWeirding extends Card {
                 new RevealTopCardOfLibraryEffect(Subjects.triggeringPlayer()),
                 UnlessPaysEffect.unlessPaysLife(Subjects.except(Subjects.eachPlayer(), Subjects.triggeringPlayer()), 2,
                                 new DrawCardEffect(1, Subjects.triggeringPlayer()))
-                        .ifPaid(new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.cardsThisWay(StepKind.REVEAL)))));
+                        .ifPaid(new PutCardsIntoGraveyardEffect(Subjects.cardsThisWay(StepKind.REVEAL)))));
     }
 }

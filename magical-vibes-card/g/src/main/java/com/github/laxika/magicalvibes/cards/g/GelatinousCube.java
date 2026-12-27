@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentUntilSourceLeavesEffect;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardManaValueEqualsXPredicate;
@@ -41,7 +41,7 @@ public class GelatinousCube extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{X}{B}",
-                List.of(new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.targetCardExiledWithSource(
+                List.of(new PutCardsIntoGraveyardEffect(Subjects.targetCardExiledWithSource(
                         new CardAllOfPredicate(List.of(
                                 new CardTypePredicate(CardType.CREATURE),
                                 new CardManaValueEqualsXPredicate()))))),

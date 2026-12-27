@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
@@ -31,7 +31,7 @@ public class ImpromptuRaid extends Card {
                 List.of(new RevealTopCardOfLibraryEffect(Subjects.you()),
                         new PutCardsOntoBattlefieldEffect(Subjects.revealedThisWay(creatureCard))
                                 .underControlOf(Subjects.you()),
-                        new PutExiledCardsIntoOwnersGraveyardEffect(
+                        new PutCardsIntoGraveyardEffect(
                                 Subjects.revealedThisWay(new CardNotPredicate(creatureCard))),
                         new GrantKeywordEffect(Keyword.HASTE, Subjects.returnedThisResolution(), Duration.PERMANENT),
                         RegisterDelayedStepTriggerEffect.aboutPutOntoBattlefield(

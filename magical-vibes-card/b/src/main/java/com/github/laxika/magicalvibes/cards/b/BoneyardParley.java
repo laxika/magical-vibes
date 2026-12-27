@@ -7,8 +7,8 @@ import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.ChoosePlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SeparateIntoPilesEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -28,7 +28,7 @@ public class BoneyardParley extends Card {
                 "creature cards").separatedBy(Subjects.playersThisWay(StepKind.CHOOSE)));
         addSpellEffect(new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE))
                 .underControlOf(Subjects.you()));
-        addSpellEffect(new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.except(
+        addSpellEffect(new PutCardsIntoGraveyardEffect(Subjects.except(
                 Subjects.cardsThisWay(StepKind.EXILE), Subjects.cardsThisWay(StepKind.CHOOSE))));
     }
 }

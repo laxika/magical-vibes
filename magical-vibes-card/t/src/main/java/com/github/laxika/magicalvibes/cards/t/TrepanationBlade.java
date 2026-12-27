@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealCardsFromTopUntilEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -25,7 +25,7 @@ public class TrepanationBlade extends Card {
         addTrigger(Triggers.attacks(),
                 new RevealCardsFromTopUntilEffect(Subjects.defendingPlayer(), new CardTypePredicate(CardType.LAND)),
                 BoostEffect.of(Subjects.triggering(), new AmountThisWay(StepKind.REVEAL), new Fixed(0)),
-                new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.revealedThisWay()));
+                new PutCardsIntoGraveyardEffect(Subjects.revealedThisWay()));
 
         // Equip {2}
         addActivatedAbility(new EquipActivatedAbility("{2}"));

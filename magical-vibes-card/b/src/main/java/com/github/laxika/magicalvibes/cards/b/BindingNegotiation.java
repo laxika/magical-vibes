@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardsFromTargetHandEffect;
 import com.github.laxika.magicalvibes.model.effect.HandChoiceDestination;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
@@ -31,7 +31,7 @@ public class BindingNegotiation extends Card {
                 SequenceEffect.of(
                         ChooseCardEffect.upTo(Subjects.faceUpExiledCards(Subjects.targetPlayerDeclaredElsewhere(), null),
                                 1, "a face-up exiled card they own"),
-                        new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.cardsThisWay(StepKind.CHOOSE))),
+                        new PutCardsIntoGraveyardEffect(Subjects.cardsThisWay(StepKind.CHOOSE))),
                 0, false));
     }
 }

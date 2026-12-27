@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.AllowPlayCardsFromExileEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileBottomMatchingCardOfLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -24,7 +24,7 @@ public class BankJob extends Card {
                         new ExileBottomMatchingCardOfLibraryEffect(new CardTypePredicate(CardType.CREATURE)),
                         AllowPlayCardsFromExileEffect.thisTurn(Subjects.cardsThisWay(StepKind.EXILE)).mayOnlyCast(),
                         RegisterDelayedStepTriggerEffect.aboutExiled(Triggers.endStep(ActivePlayer.ANY),
-                                        new PutExiledCardsIntoOwnersGraveyardEffect(
+                                        new PutCardsIntoGraveyardEffect(
                                                 Subjects.cardsThisWay(StepKind.EXILE)),
                                         CreateTokenEffect.ofTreasureToken(1))
                                 .onlyIfAnyStillExiled()));

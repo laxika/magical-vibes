@@ -7,8 +7,8 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -30,7 +30,7 @@ public class CovenantOfMinds extends Card {
                         "Put the revealed cards into your opponent's hand? If not, they go to their graveyard"
                                 + " and your opponent draws five cards.",
                         SequenceEffect.of(
-                                new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.cardsThisWay(StepKind.REVEAL)),
+                                new PutCardsIntoGraveyardEffect(Subjects.cardsThisWay(StepKind.REVEAL)),
                                 new DrawCardEffect(5)),
                         MayChoicePlayer.TARGET_PLAYER));
     }

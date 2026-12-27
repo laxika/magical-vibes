@@ -15,7 +15,7 @@ import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileDiscardedCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -51,7 +51,7 @@ public class CurrencyConverter extends Card {
                 List.of(
                         ChooseCardEffect.oneOf(Subjects.exiledWithSource(),
                                 "a card exiled with this artifact to put into its owner's graveyard"),
-                        new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.cardsThisWay(StepKind.CHOOSE)),
+                        new PutCardsIntoGraveyardEffect(Subjects.cardsThisWay(StepKind.CHOOSE)),
                         new ConditionalEffect(HappenedThisWay.toACard(StepKind.CHOOSE, land),
                                 CreateTokenEffect.ofTreasureToken(1)),
                         new ConditionalEffect(

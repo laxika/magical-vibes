@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentUntilSourceLeavesEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardExiledWithSourceToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -218,8 +218,8 @@ public class GainActivatedAbilitiesOfExiledCardsSelfEffectHandler implements Sta
         if (effect instanceof ConditionalEffect conditional) {
             return new ConditionalEffect(conditional.condition(), linkGainedEffect(conditional.wrapped(), link));
         }
-        if (effect instanceof PutExiledCardsIntoOwnersGraveyardEffect put) {
-            return new PutExiledCardsIntoOwnersGraveyardEffect(relinkExiledWithSource(put.cards(), link));
+        if (effect instanceof PutCardsIntoGraveyardEffect put) {
+            return new PutCardsIntoGraveyardEffect(relinkExiledWithSource(put.cards(), link));
         }
         if (effect instanceof CreateTokenCopyOfImprintedCardEffect copy && !copy.requiresImprintedXCost()) {
             return copy.ofCardExiledBy(link);

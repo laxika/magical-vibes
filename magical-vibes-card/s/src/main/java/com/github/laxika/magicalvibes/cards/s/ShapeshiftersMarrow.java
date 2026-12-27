@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfSubjectEffect;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -23,6 +23,6 @@ public class ShapeshiftersMarrow extends Card {
         addTrigger(Triggers.upkeep(ActivePlayer.OPPONENT), SequenceEffect.of(
                 new RevealTopCardOfLibraryEffect(Subjects.triggeringPlayer()),
                 BecomeCopyOfSubjectEffect.of(Subjects.cardsThisWay(StepKind.REVEAL, creatureCard)),
-                new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.cardsThisWay(StepKind.REVEAL, creatureCard))));
+                new PutCardsIntoGraveyardEffect(Subjects.cardsThisWay(StepKind.REVEAL, creatureCard))));
     }
 }

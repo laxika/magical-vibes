@@ -3,8 +3,8 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealCardsFromTopUntilEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -20,6 +20,6 @@ public class CurseOfUnbinding extends Card {
         addTrigger(Triggers.upkeep(ActivePlayer.ENCHANTED_PLAYER),
                 new RevealCardsFromTopUntilEffect(Subjects.enchantedPlayer(), creatureCard),
                 new PutCardsOntoBattlefieldEffect(Subjects.revealedThisWay(creatureCard)).underControlOf(Subjects.you()),
-                new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.restRevealedThisWay(creatureCard)));
+                new PutCardsIntoGraveyardEffect(Subjects.restRevealedThisWay(creatureCard)));
     }
 }

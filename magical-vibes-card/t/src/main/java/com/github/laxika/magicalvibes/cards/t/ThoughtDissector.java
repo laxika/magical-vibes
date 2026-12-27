@@ -8,8 +8,8 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealCardsFromTopUntilEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -32,7 +32,7 @@ public class ThoughtDissector extends Card {
                         new PutCardsOntoBattlefieldEffect(Subjects.revealedThisWay(artifactCard)).underControlOf(Subjects.you()),
                         new ConditionalEffect(HappenedThisWay.toACard(StepKind.REVEAL, artifactCard),
                                 new SacrificeSelfEffect()),
-                        new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.restRevealedThisWay(artifactCard))),
+                        new PutCardsIntoGraveyardEffect(Subjects.restRevealedThisWay(artifactCard))),
                 "{X}, {T}: Target opponent reveals cards from the top of their library until an artifact card or X cards are revealed, whichever comes first. If an artifact card is revealed this way, put it onto the battlefield under your control and sacrifice this artifact. Put the rest of the revealed cards into that player's graveyard.",
                 new PlayerPredicateTargetFilter(
                         new PlayerRelationPredicate(PlayerRelation.OPPONENT),

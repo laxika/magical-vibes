@@ -8,8 +8,8 @@ import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -28,7 +28,7 @@ public class DinasGuidance extends Card {
                 new ChooseOneEffect.ChooseOneOption("Put it into your hand",
                         new PutCardsIntoHandEffect(Subjects.foundThisWay())),
                 new ChooseOneEffect.ChooseOneOption("Put it into your graveyard",
-                        new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.foundThisWay())))))));
+                        new PutCardsIntoGraveyardEffect(Subjects.foundThisWay())))))));
         addSpellEffect(new ShuffleLibraryEffect(false));
     }
 }

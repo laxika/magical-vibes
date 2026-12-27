@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenLinkedToCardsExiledThisWayEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -46,7 +46,7 @@ public class HofriGhostforge extends Card {
         return new CreateTokenCopyOfTargetPermanentEffect(List.of(CardSubtype.SPIRIT), Set.of(), null, null, Map.of(),
                 false, false, false, false, false, false, null, Set.of(), false,
                 List.of(new TriggeredAbility(Triggers.leavesBattlefield(ObjectRelation.THIS),
-                        new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.exiledWithSource()))),
+                        new PutCardsIntoGraveyardEffect(Subjects.exiledWithSource()))),
                 List.of(), false, false, new Fixed(1), false, Set.of(), false);
     }
 }

@@ -7,8 +7,8 @@ import com.github.laxika.magicalvibes.model.condition.SourceCardInGraveyard;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealCardsFromTopUntilEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -30,7 +30,7 @@ public class Gamekeeper extends Card {
                                 ExileCardsEffect.cards(Subjects.sourceCard()),
                                 new RevealCardsFromTopUntilEffect(creatureCard),
                                 new PutCardsOntoBattlefieldEffect(Subjects.revealedThisWay(creatureCard)),
-                                new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.restRevealedThisWay(creatureCard))),
+                                new PutCardsIntoGraveyardEffect(Subjects.restRevealedThisWay(creatureCard))),
                         "Exile Gamekeeper and reveal cards from the top of your library?")));
     }
 }

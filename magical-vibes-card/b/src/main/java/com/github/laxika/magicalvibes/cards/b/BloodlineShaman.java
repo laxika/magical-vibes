@@ -5,8 +5,8 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.ChooseSubtypeAtResolutionEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -27,7 +27,7 @@ public class BloodlineShaman extends Card {
                 List.of(ChooseSubtypeAtResolutionEffect.creatureType(),
                         new RevealTopCardOfLibraryEffect(Subjects.you()),
                         new PutCardsIntoHandEffect(Subjects.revealedThisWay(creatureOfChosenType)),
-                        new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.revealedThisWay(new CardNotPredicate(creatureOfChosenType)))),
+                        new PutCardsIntoGraveyardEffect(Subjects.revealedThisWay(new CardNotPredicate(creatureOfChosenType)))),
                 "{T}: Choose a creature type. Reveal the top card of your library. If that card is a creature card of the chosen type, put it into your hand. Otherwise, put it into your graveyard."
         ));
     }

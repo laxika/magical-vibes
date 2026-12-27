@@ -7,8 +7,8 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SeekLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -34,6 +34,6 @@ public class SongOfSeasons extends Card {
         addSpellEffect(ChooseCardEffect.oneOf(sought, "one of those cards to put onto the battlefield"));
         addSpellEffect(new PutCardsOntoBattlefieldEffect(chosen));
         addSpellEffect(ChooseCardEffect.oneOf(sought, "one of the other cards to put into your graveyard"));
-        addSpellEffect(new PutExiledCardsIntoOwnersGraveyardEffect(chosen));
+        addSpellEffect(new PutCardsIntoGraveyardEffect(chosen));
     }
 }

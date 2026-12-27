@@ -3,8 +3,8 @@ package com.github.laxika.magicalvibes.cards.n;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
@@ -20,6 +20,6 @@ public class NeurokFamiliar extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new RevealTopCardOfLibraryEffect(Subjects.you()),
                 new PutCardsIntoHandEffect(Subjects.revealedThisWay(artifactCard)),
-                new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.revealedThisWay(new CardNotPredicate(artifactCard))));
+                new PutCardsIntoGraveyardEffect(Subjects.revealedThisWay(new CardNotPredicate(artifactCard))));
     }
 }

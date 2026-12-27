@@ -5,8 +5,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -25,7 +25,7 @@ public class OverTheTop extends Card {
                 RevealTopCardOfLibraryEffect.topCards(Subjects.eachPlayer(), new PermanentCount(
                         new PermanentNotPredicate(new PermanentIsLandPredicate()), CountScope.CONTROLLER)),
                 new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.REVEAL, permanentCard)),
-                new PutExiledCardsIntoOwnersGraveyardEffect(
+                new PutCardsIntoGraveyardEffect(
                         Subjects.cardsThisWay(StepKind.REVEAL, new CardNotPredicate(permanentCard)))));
     }
 }

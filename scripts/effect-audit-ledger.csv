@@ -9396,3 +9396,4 @@ SearchLibraryForOneCardOfEachSubtypeEffect,absorbed,entry 82,"refactors entry 82
 SearchLibraryAndGraveyardForCardsToHandEffect,absorbed,entry 82,"refactors entry 82: SearchLibraryEffect(...).andFor(...).inLibraryAndGraveyard() (Nissa's Encouragement, Journey for the Elixir, Verdant Crescendo)"
 SearchLibraryForUpToTwoBasicLandsThenRollD20Effect,split,entry 82,"refactors entry 82: SearchLibraryEffect(2, basicLand, REVEAL_ONLY) + RollD20Effect over movers of foundThisWay() (Druid of the Emerald Grove)"
 D20BasicLandPlacementEffect,absorbed,entry 82,"refactors entry 82: the branches of that RollD20Effect are PutCardsIntoHandEffect, ChooseCardEffect and PutCardsOntoBattlefieldEffect"
+PutExiledCardsIntoOwnersGraveyardEffect,survivor,entry 82,"refactors entry 82: renamed to PutCardsIntoGraveyardEffect, since it takes cards from exile, a library or a hand"

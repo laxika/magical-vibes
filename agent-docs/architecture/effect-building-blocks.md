@@ -814,7 +814,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   Chandra, Torch of Defiance and Vaan, Street Thief; `ExileResolutionCastSupport` answers it, the caster announcing face, modes, kicker, X and targets as `CastSessionService` asks; entry 16 C17: any cast records CAST,
   so "if you don't cast it" after a library cast is `ConditionalEffect(NotCondition(HappenedThisWay.cast()), X)`, Yennett; "up to two
   … from among them" is a second offer, in a `ConditionalEffect` for spell mastery, the caster choosing the order, CR 608.2g, Talent of the
-  Telepath, whose rest go to the graveyard by `PutExiledCardsIntoOwnersGraveyardEffect(revealedThisWay())`), `CastCardWithoutPayingManaCostIfAbleEffect`,
+  Telepath, whose rest go to the graveyard by `PutCardsIntoGraveyardEffect(revealedThisWay())`), `CastCardWithoutPayingManaCostIfAbleEffect`,
   `MayCastAnySpellFromHandWithoutPayingManaCostEffect` (`anyNumber`, `upTo`, `orElse`),
   `CopyImprintedCardAndMayCastCopyEffect.of(cards)` (`.castingUpTo`, `.castingAnyNumber`, `.castingIfAble`, `.castBy`, `.costingLess`; a copy
   created in and cast from its card's zone, CR 707.12), `ExileTopCardsAndMayCastSpellsEffect`
@@ -1007,7 +1007,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   Familiar, Island Sanctuary, Parallel Thoughts, Chains of Mephistopheles (its "they draw a card" is replaced by a second Chains,
   not by itself), Abundance (`mayInstead(ChooseOneAtResolutionEffect(Land / Nonland: reveal-until + "that card" to hand + the rest
   on the bottom))`), Zur's Weirding (reveal the top card + `UnlessPaysEffect.unlessPaysLife(except(eachPlayer(), triggeringPlayer()),
-  2, draw).ifPaid(PutExiledCardsIntoOwnersGraveyardEffect(cardsThisWay(REVEAL)))`), Breathstealer's Crypt (draw +
+  2, draw).ifPaid(PutCardsIntoGraveyardEffect(cardsThisWay(REVEAL)))`), Breathstealer's Crypt (draw +
   `RevealCardsFromHandEffect.cards(triggeringPlayer(), cardsThisWay(DRAW))` + a pay-or-discard on a revealed creature). A payload's
   draw instruction is its own: its unreplaced card is its "that card", not the replaced instruction's (CR 121.6c), so with two
   Crypts only the one whose draw wasn't replaced reveals. Shared Fate: `ChoosePlayerEffect` over the drawer's opponents with a library

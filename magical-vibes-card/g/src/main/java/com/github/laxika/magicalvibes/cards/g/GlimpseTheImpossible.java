@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardMayPlayThisTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -55,7 +55,7 @@ public class GlimpseTheImpossible extends Card {
     public GlimpseTheImpossible() {
         addSpellEffect(new ExileTopCardMayPlayThisTurnEffect(3, false));
         addSpellEffect(RegisterDelayedStepTriggerEffect.aboutExiled(Triggers.endStep(ActivePlayer.ANY),
-                        new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.cardsThisWay(StepKind.EXILE)),
+                        new PutCardsIntoGraveyardEffect(Subjects.cardsThisWay(StepKind.EXILE)),
                         ELDRAZI_SPAWN_TOKEN.withAmount(new AmountThisWay(StepKind.PUT_INTO_GRAVEYARD)))
                 .onlyIfAnyStillExiled());
     }

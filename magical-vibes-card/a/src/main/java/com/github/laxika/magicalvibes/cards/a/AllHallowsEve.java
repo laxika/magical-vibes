@@ -13,7 +13,7 @@ import com.github.laxika.magicalvibes.model.condition.SourceCardInExileWithCount
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerReturnsCardsFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSpellEffect;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersFromExiledCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -41,7 +41,7 @@ public class AllHallowsEve extends Card {
                 SequenceEffect.of(
                         new RemoveCountersFromExiledCardsEffect(Subjects.exiledCards(Subjects.you(),
                                 new CardAllOfPredicate(List.of(new CardIsSelfPredicate(), scream))), CounterType.SCREAM),
-                        new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.exiledCards(Subjects.you(),
+                        new PutCardsIntoGraveyardEffect(Subjects.exiledCards(Subjects.you(),
                                 new CardAllOfPredicate(List.of(new CardIsSelfPredicate(), new CardNotPredicate(scream))))),
                         new ConditionalEffect(new AllOf(List.of(new HappenedThisWay(StepKind.REMOVE_COUNTERS),
                                 new NotCondition(new SourceCardInExileWithCounter(CounterType.SCREAM)))),

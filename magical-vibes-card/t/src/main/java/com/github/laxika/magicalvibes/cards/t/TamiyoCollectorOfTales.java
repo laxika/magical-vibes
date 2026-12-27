@@ -9,8 +9,8 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardNameAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.OpponentEffectsCantCauseDiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.OpponentEffectsCantCauseSacrificeEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -33,7 +33,7 @@ public class TamiyoCollectorOfTales extends Card {
                 List.of(ChooseCardNameAtResolutionEffect.excluding(CardType.LAND),
                         RevealTopCardOfLibraryEffect.topCards(Subjects.you(), new Fixed(4)),
                         new PutCardsIntoHandEffect(Subjects.revealedThisWay(named)),
-                        new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.restRevealedThisWay(named))),
+                        new PutCardsIntoGraveyardEffect(Subjects.restRevealedThisWay(named))),
                 "+1: Choose a nonland card name, then reveal the top four cards of your library. Put all cards with the chosen name from among them into your hand and the rest into your graveyard."
         ));
 

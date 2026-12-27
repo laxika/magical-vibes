@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
@@ -27,7 +27,7 @@ import java.util.UUID;
  */
 @Component
 @RequiredArgsConstructor
-public class PutExiledCardsIntoOwnersGraveyardEffectHandler implements NormalEffectHandlerBean {
+public class PutCardsIntoGraveyardEffectHandler implements NormalEffectHandlerBean {
 
     private final SubjectResolutionService subjectResolutionService;
     private final GraveyardService graveyardService;
@@ -35,12 +35,12 @@ public class PutExiledCardsIntoOwnersGraveyardEffectHandler implements NormalEff
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
-        return PutExiledCardsIntoOwnersGraveyardEffect.class;
+        return PutCardsIntoGraveyardEffect.class;
     }
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        var put = (PutExiledCardsIntoOwnersGraveyardEffect) effect;
+        var put = (PutCardsIntoGraveyardEffect) effect;
         var cards = subjectResolutionService.locatedCards(gameData, entry, put, put.cards());
         entry.recordStep(StepKind.PUT_INTO_GRAVEYARD, StepOutcome.NONE);
         Map<UUID, List<Card>> fromLibraries = new LinkedHashMap<>();

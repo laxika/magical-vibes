@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -36,7 +36,7 @@ public class PortentOfCalamity extends Card {
                                 new ChooseCardEffect.Each(new CardTypePredicate(CardType.KINDRED), "a kindred card"))
                         .offeringEachOnce());
         addSpellEffect(ExileCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE)));
-        addSpellEffect(new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.revealedThisWay()));
+        addSpellEffect(new PutCardsIntoGraveyardEffect(Subjects.revealedThisWay()));
         addSpellEffect(new ConditionalEffect(HappenedThisWay.atLeast(StepKind.EXILE, 4),
                         SequenceEffect.of(
                                 ChooseCardEffect.upTo(Subjects.cardsThisWay(StepKind.EXILE, new CardNotPredicate(landCard)), 1,

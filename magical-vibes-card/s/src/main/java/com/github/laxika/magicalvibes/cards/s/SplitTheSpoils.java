@@ -6,8 +6,8 @@ import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.ChoosePlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SeparateIntoPilesEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
@@ -26,7 +26,7 @@ public class SplitTheSpoils extends Card {
         addSpellEffect(SeparateIntoPilesEffect.cards(Subjects.cardsThisWay(StepKind.EXILE),
                 Subjects.playersThisWay(StepKind.CHOOSE), "permanent cards"));
         addSpellEffect(new PutCardsIntoHandEffect(Subjects.cardsThisWay(StepKind.CHOOSE)));
-        addSpellEffect(new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.except(
+        addSpellEffect(new PutCardsIntoGraveyardEffect(Subjects.except(
                 Subjects.cardsThisWay(StepKind.EXILE), Subjects.cardsThisWay(StepKind.CHOOSE))));
     }
 }

@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.effect.AllowPlayCardsFromExileEffect
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
@@ -25,7 +25,7 @@ public class MnemonicBetrayal extends Card {
                         new CardNotPredicate(new CardTypePredicate(CardType.LAND)))).mayOnlyCast()
                 .withAnyManaType());
         addSpellEffect(RegisterDelayedStepTriggerEffect.aboutExiled(Triggers.endStep(ActivePlayer.ANY),
-                        new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.cardsThisWay(StepKind.EXILE)))
+                        new PutCardsIntoGraveyardEffect(Subjects.cardsThisWay(StepKind.EXILE)))
                 .onlyIfAnyStillExiled());
         addSpellEffect(new ExileSpellEffect());
     }

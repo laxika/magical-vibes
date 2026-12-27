@@ -6,8 +6,8 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
@@ -20,7 +20,7 @@ public class MurmursFromBeyond extends Card {
         addSpellEffect(ChoosePlayerEffect.opponent());
         addSpellEffect(ChooseCardEffect.oneOf(Subjects.revealedThisWay(), "a revealed card to put into the graveyard")
                 .by(Subjects.playersThisWay(StepKind.CHOOSE)));
-        addSpellEffect(new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.cardsThisWay(StepKind.CHOOSE)));
+        addSpellEffect(new PutCardsIntoGraveyardEffect(Subjects.cardsThisWay(StepKind.CHOOSE)));
         addSpellEffect(new PutCardsIntoHandEffect(Subjects.revealedThisWay()));
     }
 }

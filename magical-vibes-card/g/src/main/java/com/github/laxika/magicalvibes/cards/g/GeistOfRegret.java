@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellEffect;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -27,9 +27,9 @@ public class GeistOfRegret extends Card {
 
         addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(
                 ChooseCardEffect.atRandom(Subjects.cardsInYourLibrary(instant), "an instant card"),
-                new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.cardsThisWay(StepKind.CHOOSE)),
+                new PutCardsIntoGraveyardEffect(Subjects.cardsThisWay(StepKind.CHOOSE)),
                 ChooseCardEffect.atRandom(Subjects.cardsInYourLibrary(sorcery), "a sorcery card"),
-                new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.cardsThisWay(StepKind.CHOOSE))));
+                new PutCardsIntoGraveyardEffect(Subjects.cardsThisWay(StepKind.CHOOSE))));
         addTrigger(Triggers.youCastSpell().withFilter(instantOrSorcery).castFrom(Zone.GRAVEYARD),
                 new CopyTriggeringSpellEffect());
     }

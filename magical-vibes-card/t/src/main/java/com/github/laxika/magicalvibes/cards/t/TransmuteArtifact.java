@@ -11,8 +11,8 @@ import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleLibraryEffect;
@@ -45,7 +45,7 @@ public class TransmuteArtifact extends Card {
                 UnlessPaysEffect.unlessYouPay(
                                 PayManaCost.withGenericIncrease("{0}", new Sum(AmountThisWay.searchedManaValue(),
                                         new Scaled(AmountThisWay.sacrificedManaValue(), -1))),
-                                new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.foundThisWay()))
+                                new PutCardsIntoGraveyardEffect(Subjects.foundThisWay()))
                         .ifPaid(new PutCardsOntoBattlefieldEffect(Subjects.foundThisWay()))));
         // Then shuffle.
         addSpellEffect(new ConditionalEffect(HappenedThisWay.sacrificed(), new ShuffleLibraryEffect(false)));

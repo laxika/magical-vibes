@@ -9,8 +9,8 @@ import com.github.laxika.magicalvibes.model.effect.ChoosePlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.IntuitionEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -31,7 +31,7 @@ public class BurningRuneDemon extends Card {
                 ChooseCardEffect.oneOf(Subjects.revealedThisWay(), "a card to put into the hand")
                         .by(Subjects.playersThisWay(StepKind.CHOOSE)),
                 new PutCardsIntoHandEffect(Subjects.cardsThisWay(StepKind.CHOOSE)),
-                new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.revealedThisWay()),
+                new PutCardsIntoGraveyardEffect(Subjects.revealedThisWay()),
                 new ShuffleLibraryEffect(false)),
                 "Search your library for exactly two cards with different names?"));
     }

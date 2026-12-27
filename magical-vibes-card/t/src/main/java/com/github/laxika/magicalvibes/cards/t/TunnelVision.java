@@ -7,8 +7,8 @@ import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardNameAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealCardsFromTopUntilEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleLibraryEffect;
@@ -24,7 +24,7 @@ public class TunnelVision extends Card {
         addSpellEffect(new ChooseCardNameAtResolutionEffect());
         addSpellEffect(new RevealCardsFromTopUntilEffect(Subjects.targetPlayer(), named));
         addSpellEffect(new ConditionalEffect(HappenedThisWay.toACard(StepKind.REVEAL, named), SequenceEffect.of(
-                new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.restRevealedThisWay(named)),
+                new PutCardsIntoGraveyardEffect(Subjects.restRevealedThisWay(named)),
                 PutCardsIntoLibraryEffect.onTop(Subjects.revealedThisWay(named)))));
         addSpellEffect(new ConditionalEffect(new NotCondition(HappenedThisWay.toACard(StepKind.REVEAL, named)),
                 new ShuffleLibraryEffect(true)));

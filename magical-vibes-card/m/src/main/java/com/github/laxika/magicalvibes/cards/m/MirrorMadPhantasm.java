@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealCardsFromTopUntilEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleTargetPermanentIntoLibraryEffect;
@@ -31,7 +31,7 @@ public class MirrorMadPhantasm extends Card {
                                 new RevealCardsFromTopUntilEffect(thatPlayer, named),
                                 new PutCardsOntoBattlefieldEffect(Subjects.revealedThisWay(named))
                                         .underControlOf(thatPlayer),
-                                new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.restRevealedThisWay(named))))),
+                                new PutCardsIntoGraveyardEffect(Subjects.restRevealedThisWay(named))))),
                 "{1}{U}: Mirror-Mad Phantasm's owner shuffles it into their library. If that player does, they reveal cards from the top of their library until a card named Mirror-Mad Phantasm is revealed. The player puts that card onto the battlefield and all other cards revealed this way into their graveyard."
         ));
     }
