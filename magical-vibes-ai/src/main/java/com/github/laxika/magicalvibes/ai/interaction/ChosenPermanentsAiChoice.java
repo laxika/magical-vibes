@@ -42,7 +42,8 @@ import java.util.UUID;
 
 /**
  * The AI's answer to a {@link ChoosePermanentsEffect}: its own strongest where the steps after the choice keep or
- * improve what is chosen (spare it from a wipe or a can't-block rule, tap it for a reward, give it a boon Role, ...),
+ * improve what is chosen (spare it from a wipe or a can't-block rule, tap it for a reward, give it a boon Role, ...)
+ * or it pays mana for each, as many as its floating mana pays for,
  * the opponents' strongest otherwise, its own weakest when it must choose among its own (an edict it is the target
  * of), as many as must be chosen, no two sharing a quality that must differ. Of a choice that takes in its hand
  * ({@link ChoosePermanentsEffect#handToo}) it gives up its cheapest hand cards before its weakest permanents.
@@ -61,12 +62,13 @@ final class ChosenPermanentsAiChoice {
     static List<UUID> choose(AiInteractionContext ctx, ChoosePermanentsEffect choice, List<UUID> validIds,
                              List<UUID> validHandCardIds, int minimum, int maximum) {
         GameData gameData = ctx.gameData();
-        if (choice.paidFor() != null && choice.paidFor().mana()) {
+        boolean paysForChosen = choice.paidFor() != null && choice.paidFor().mana();
+        if (paysForChosen) {
             // The answer must be one its mana pool pays now: no more than the floating mana pays for.
             maximum = Math.min(maximum, timesPoolPays(gameData.playerManaPools.get(ctx.aiPlayerId()),
                     ((PayManaCost) choice.paidFor().ransom()).manaCost(), maximum));
         }
-        boolean favorsChosen = favorsChosen(gameData, gameData.pendingEffectResolutionEntry, ctx.aiPlayerId());
+        boolean favorsChosen = paysForChosen || favorsChosen(gameData, gameData.pendingEffectResolutionEntry, ctx.aiPlayerId());
         List<Permanent> own = new ArrayList<>();
         List<Permanent> others = new ArrayList<>();
         gameData.forEachBattlefield((playerId, battlefield) -> {
@@ -143,7 +145,7 @@ final class ChosenPermanentsAiChoice {
     }
 
     /** How many times, up to {@code most}, {@code pool} pays {@code manaCost}. */
-    private static int timesPoolPays(ManaPool pool, String manaCost, int most) {
+    static int timesPoolPays(ManaPool pool, String manaCost, int most) {
         if (pool == null) {
             return 0;
         }

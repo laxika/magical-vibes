@@ -82,6 +82,15 @@ class MultiPermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInt
             if (chosen.isEmpty() && validPermanentIds != null && !validPermanentIds.isEmpty()) {
                 chosen = List.of(validPermanentIds.getFirst());
             }
+        } else if (interaction.context() instanceof MultiPermanentChoiceContext.PayManaPerCreatureUntap untap) {
+            chosen = gameData.playerBattlefields.getOrDefault(ctx.aiPlayerId(), List.of()).stream()
+                    .filter(permanent -> validPermanentIds.contains(permanent.getId()))
+                    .sorted(Comparator.comparingInt((Permanent permanent) ->
+                            ctx.gameQueryService().getEffectivePower(gameData, permanent)).reversed())
+                    .limit(ChosenPermanentsAiChoice.timesPoolPays(gameData.playerManaPools.get(ctx.aiPlayerId()),
+                            untap.manaCost(), interaction.maxCount()))
+                    .map(Permanent::getId)
+                    .toList();
         } else if (interaction.context() instanceof MultiPermanentChoiceContext.ActivatedAbilityCostPermanents cost
                 && cost.fewest() != null) {
             chosen = cost.fewest();

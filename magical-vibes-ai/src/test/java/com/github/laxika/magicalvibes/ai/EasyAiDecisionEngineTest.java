@@ -3093,7 +3093,8 @@ class EasyAiDecisionEngineTest {
             unrestricted.setSummoningSick(false);
             combatHarness.forceActivePlayer(combatAiPlayer);
 
-            List<Integer> result = combatAi.prepareAttackersForTax(combatGd, List.of(0, 2));
+            List<Integer> result = List.copyOf(
+                    combatAi.combatTax.affordableAttackers(combatGd, List.of(0, 2), true).keySet());
 
             assertThat(result).containsExactly(2);
         }
@@ -3111,7 +3112,8 @@ class EasyAiDecisionEngineTest {
             secondAura.setAttachedTo(secondRestricted.getId());
             combatHarness.forceActivePlayer(combatAiPlayer);
 
-            List<Integer> result = combatAi.prepareAttackersForTax(combatGd, List.of(0, 2));
+            List<Integer> result = List.copyOf(
+                    combatAi.combatTax.affordableAttackers(combatGd, List.of(0, 2), true).keySet());
 
             assertThat(result).containsExactly(0);
         }
@@ -3489,8 +3491,6 @@ class EasyAiDecisionEngineTest {
         UUID opponentId = gd.orderedPlayerIds.get(1);
         UUID planeswalkerId = UUID.randomUUID();
         when(combatAttackService.requirementObeyingDeclaration(gd, Map.of(0, opponentId, 1, opponentId)))
-                .thenReturn(Map.of(1, planeswalkerId));
-        when(combatAttackService.requirementObeyingDeclaration(gd, Map.of(1, opponentId)))
                 .thenReturn(Map.of(1, planeswalkerId));
         when(combatAttackService.requirementObeyingDeclaration(gd, Map.of())).thenReturn(Map.of(0, opponentId));
         when(messageHandler.handleDeclareAttackers(any())).thenReturn("Not enough mana to pay attack tax", (String) null);

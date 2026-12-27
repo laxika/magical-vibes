@@ -3376,21 +3376,6 @@ public class CastingCostService {
     }
 
     /**
-     * The Phyrexian symbols one creature pays to attack the opponent who demands the most of them (Norn's Annex):
-     * empty when no opponent of {@code attackingPlayerId} taxes attacks this way, an upper bound otherwise.
-     */
-    public List<ManaColor> getPhyrexianAttackPaymentsPerCreature(GameData gameData, UUID attackingPlayerId) {
-        List<ManaColor> most = List.of();
-        for (UUID defenderId : opponentsOf(gameData, attackingPlayerId)) {
-            List<ManaColor> payments = phyrexianAttackPaymentsImposedBy(gameData, defenderId);
-            if (payments.size() > most.size()) {
-                most = payments;
-            }
-        }
-        return most;
-    }
-
-    /**
      * The Phyrexian symbols one creature pays to attack {@code attackTargetId} (a player, or a planeswalker that
      * player controls): the attack taxes of the attacked player's permanents (Norn's Annex: "can't attack you or
      * planeswalkers you control unless their controller pays"). An attack on a battle pays none.

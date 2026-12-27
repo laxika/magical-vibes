@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 
-import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
@@ -28,29 +27,26 @@ import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
-import com.github.laxika.magicalvibes.model.effect.AddManaOnEnchantedLandTapEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardChosenColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardRestrictedManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.effect.AwardManaOfColorsEffect;
-import com.github.laxika.magicalvibes.model.effect.AwardManaOfColorsLandsCouldProduceEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaProducingEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaSpendRestriction;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
-import com.github.laxika.magicalvibes.model.effect.RemoveCountersForManaEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
+import com.github.laxika.magicalvibes.service.ability.ActivationMana;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.replacement.mana.LandManaReplacementService;
 import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityEffectHandlerRegistry;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import com.github.laxika.magicalvibes.service.trigger.WatchedAbilities;
 import org.springframework.beans.factory.annotation.Autowired;
 import com.github.laxika.magicalvibes.service.effect.ManaProductionSupport;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
@@ -65,6 +61,7 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -174,8 +171,21 @@ public class PotentialManaService {
     public VirtualManaPool buildVirtualManaPoolForCast(GameData gameData, UUID playerId,
                                                        Set<UUID> excludedPermanentIds,
                                                        Predicate<ActivatedAbility> more) {
+        return buildVirtualManaPoolWith(gameData, playerId, excludedPermanentIds, more, new SourceChecks(true));
+    }
+
+    /**
+     * As {@link #buildVirtualManaPool(GameData, UUID)}, with the mana abilities {@code more} accepts too, as in
+     * {@link #buildVirtualManaPoolForCast}: for a player who activates mana abilities while they have priority, before
+     * the ability they pay for.
+     */
+    public VirtualManaPool buildVirtualManaPoolWith(GameData gameData, UUID playerId, Predicate<ActivatedAbility> more) {
+        return buildVirtualManaPoolWith(gameData, playerId, Set.of(), more, new SourceChecks());
+    }
+
+    private VirtualManaPool buildVirtualManaPoolWith(GameData gameData, UUID playerId, Set<UUID> excludedPermanentIds,
+                                                     Predicate<ActivatedAbility> more, SourceChecks checks) {
         return gameQueryService.withQueryScope(gameData, () -> {
-            SourceChecks checks = new SourceChecks(true);
             VirtualManaPool virtual = buildVirtualManaPoolInScope(gameData, playerId, excludedPermanentIds, false,
                     checks);
             addOtherManaAbilities(virtual, gameData, playerId, excludedPermanentIds, false, checks, more);
@@ -629,35 +639,6 @@ public class PotentialManaService {
     }
 
     /**
-     * Returns whether tapping this source for mana would open a choice interaction. Combat-cost
-     * payment must remain inside its existing declaration prompt, so the AI excludes these sources
-     * rather than replacing that prompt before the declaration is submitted.
-     */
-    public boolean wouldTapForManaOpenChoice(GameData gameData, Permanent permanent) {
-        if (hasAttachedManaChoiceTrigger(gameData, permanent)) {
-            return true;
-        }
-
-        List<ManaColor> overriddenColors = gameQueryService.getOverriddenLandManaColors(gameData, permanent);
-        if (permanent.getCard().hasType(CardType.LAND)) {
-            LandManaReplacementService.Preview landPreview = landManaPreview(gameData,
-                    gameQueryService.findPermanentController(gameData, permanent.getId()), permanent);
-            if (landPreview != null) {
-                return landPreview.opensChoice();
-            }
-            if (overriddenColors.size() > 1) {
-                return true;
-            }
-        }
-        if (overriddenColors.size() == 1) {
-            return false;
-        }
-
-        List<ActivatedAbility> abilities = activatedAbilitiesFor(gameData, permanent, permanent.getCard());
-        return wouldManaAbilityTriggerChoice(abilities) || wouldAskHowManyCountersToRemove(abilities, permanent);
-    }
-
-    /**
      * The mana one mana ability of {@code land} would produce for {@code playerId} once the
      * land-mana replacements are applied, or {@code null} when none changes its type or lowers its
      * amount. Mirrors {@code ActivatedAbilityExecutionService}, which runs each land mana ability's
@@ -731,13 +712,13 @@ public class PotentialManaService {
         int amount = estimateLandManaAmount(land, gameData, overriddenColors.isEmpty() ? null : overriddenColors.getFirst());
         ManaColor fixedColor = gameQueryService.fixedLandManaColor(gameData, land);
         if (fixedColor != null) {
-            return amount > 0 ? new LandManaReplacementService.Preview(Set.of(fixedColor), amount, false) : null;
+            return amount > 0 ? new LandManaReplacementService.Preview(Set.of(fixedColor), amount) : null;
         }
         if (gameQueryService.landManaProducesColorOfChoice(gameData, land)) {
-            return amount > 0 ? new LandManaReplacementService.Preview(Set.copyOf(ManaColor.COLORS), amount, true) : null;
+            return amount > 0 ? new LandManaReplacementService.Preview(Set.copyOf(ManaColor.COLORS), amount) : null;
         }
         Set<ManaColor> twisted = gameQueryService.twistedLandManaColors(gameData, land);
-        return twisted.isEmpty() ? null : new LandManaReplacementService.Preview(twisted, 1, twisted.size() > 1);
+        return twisted.isEmpty() ? null : new LandManaReplacementService.Preview(twisted, 1);
     }
 
     private static void addProducedColors(List<CardEffect> effects, Set<ManaColor> colors) {
@@ -763,86 +744,6 @@ public class PotentialManaService {
         } else {
             addTwistedManaToVirtualPool(virtual, colors, preview.amount(), isCreature, isBasicLandSource(gameData, land));
         }
-    }
-
-    private static boolean hasAttachedManaChoiceTrigger(GameData gameData, Permanent manaSource) {
-        boolean[] found = {false};
-        gameData.forEachPermanent((controllerId, attachment) -> {
-            if (found[0] || !attachment.isAttached()
-                    || !manaSource.getId().equals(attachment.getAttachedTo())) {
-                return;
-            }
-            found[0] = WatchedAbilities.rawEffects(WatchedAbilities.printed(attachment.getCard(),
-                    Triggers.playerTapsLandForMana(), Zone.BATTLEFIELD)).stream()
-                    .filter(AddManaOnEnchantedLandTapEffect.class::isInstance)
-                    .map(AddManaOnEnchantedLandTapEffect.class::cast)
-                    .map(AddManaOnEnchantedLandTapEffect::mana)
-                    .anyMatch(PotentialManaService::manaEffectOpensChoice);
-        });
-        return found[0];
-    }
-
-    private static boolean manaEffectOpensChoice(CardEffect effect) {
-        return effect instanceof AwardAnyColorManaEffect
-                || (effect instanceof AwardManaOfColorsEffect ofColors && ofColors.colors().size() > 1)
-                || effect instanceof AwardManaOfColorsLandsCouldProduceEffect;
-    }
-
-    /**
-     * Builds a virtual mana pool excluding sources whose mana tap would open an interactive
-     * choice, whether from the source itself, a replacement, or an attached mana trigger.
-     * Used when computing affordable attackers for attack tax, to keep the declaration prompt
-     * active while mana abilities are activated.
-     */
-    public VirtualManaPool buildSafeVirtualManaPool(GameData gameData, UUID playerId) {
-        return gameQueryService.withQueryScope(gameData, () -> buildSafeVirtualManaPoolInScope(gameData, playerId));
-    }
-
-    private VirtualManaPool buildSafeVirtualManaPoolInScope(GameData gameData, UUID playerId) {
-        VirtualManaPool virtual = new VirtualManaPool();
-
-        ManaPool current = gameData.playerManaPools.get(playerId);
-        if (current != null) {
-            current.getUnits().forEach(virtual::add);
-        }
-
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield != null) {
-            for (Permanent perm : battlefield) {
-                if (perm.isTapped()) {
-                    continue;
-                }
-                if (wouldTapForManaOpenChoice(gameData, perm)) {
-                    continue;
-                }
-                boolean isCreature = gameQueryService.isCreature(gameData, perm);
-                if (gameQueryService.isSummoningSickForTapCost(gameData, perm, playerId)) {
-                    continue;
-                }
-                if (!gameQueryService.canActivateManaAbility(gameData, perm)) {
-                    continue;
-                }
-                List<ManaColor> overriddenColors = gameQueryService.getOverriddenLandManaColors(gameData, perm);
-                ManaColor overriddenColor = overriddenColors.size() == 1 ? overriddenColors.getFirst() : null;
-                LandManaReplacementService.Preview landPreview = landManaPreview(gameData, playerId, perm);
-                if (landPreview != null) {
-                    addLandPreviewToVirtualPool(virtual, gameData, perm, landPreview, isCreature);
-                } else if (overriddenColor != null) {
-                    addManaToVirtualPool(virtual, gameData, perm, overriddenColor, 1, isCreature);
-                } else if (overriddenColors.size() > 1) {
-                    // Multi-type land override prompts for a color — skip in the safe pool.
-                } else if (!gameQueryService.intrinsicBasicLandManaColors(gameData, perm).isEmpty()) {
-                    addIntrinsicBasicLandManaToVirtualPool(virtual, gameData, playerId, perm, isCreature);
-                } else {
-                    // Skip activated mana abilities that would trigger a color choice
-                    if (!wouldManaAbilityTriggerChoice(perm.getCard())) {
-                        addActivatedManaAbilitiesToVirtualPool(perm.getCard(), virtual, isCreature, perm, gameData, playerId);
-                    }
-                }
-            }
-        }
-
-        return virtual;
     }
 
     /**
@@ -1291,6 +1192,17 @@ public class PotentialManaService {
         return abilityActivationService.canActivateAbility(gameData, playerId, permanent, abilityIndex, pool);
     }
 
+    /**
+     * The mana {@code playerId} takes to activate the ability at {@code abilityIndex} of {@code source} at
+     * {@code targetId}, {@code tappedForMana} the creatures tapped rather than pay some of it ({@code null} for an
+     * ability no creature may pay for); empty when no mana would let them.
+     */
+    public Optional<ActivationMana> activationMana(GameData gameData, UUID playerId, Permanent source, int abilityIndex,
+                                                   UUID targetId, List<UUID> tappedForMana) {
+        return abilityActivationService.activationMana(gameData, playerId, source, abilityIndex,
+                gameData.playerManaPools.get(playerId), targetId, tappedForMana);
+    }
+
     /** The generic mana by which the cost of the ability at {@code abilityIndex} of {@code permanent} is changed now. */
     public int genericCostChange(GameData gameData, UUID playerId, Permanent permanent, int abilityIndex) {
         return abilityActivationService.getActivatedAbilityAdditionalGenericCost(gameData, playerId, permanent,
@@ -1385,42 +1297,6 @@ public class PotentialManaService {
         return ability.isRequiresTap()
                 && ability.getManaCost() == null
                 && AbilityActivationService.isManaAbility(ability);
-    }
-
-    /**
-     * Returns true if the card's activated mana abilities would trigger an interactive
-     * color choice prompt (e.g. AwardAnyColorManaEffect on Birds of Paradise,
-     * AwardManaOfColorsEffect with multiple colors, or AwardManaOfColorsLandsCouldProduceEffect on
-     * Fellwar Stone).
-     */
-    public static boolean wouldManaAbilityTriggerChoice(Card card) {
-        return wouldManaAbilityTriggerChoice(card.getActivatedAbilities(Zone.BATTLEFIELD));
-    }
-
-    private static boolean wouldManaAbilityTriggerChoice(List<ActivatedAbility> abilities) {
-        for (ActivatedAbility ability : abilities) {
-            if (!isFreeTapManaAbility(ability)) {
-                continue;
-            }
-            for (CardEffect effect : ability.getEffects()) {
-                if (manaEffectOpensChoice(effect)) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    /**
-     * Whether a free tap mana ability of {@code permanent} would ask how many counters to remove (the Mana Batteries,
-     * the storage lands). With none of those counters on it there is nothing to choose, so nothing is asked.
-     */
-    private static boolean wouldAskHowManyCountersToRemove(List<ActivatedAbility> abilities, Permanent permanent) {
-        return abilities.stream()
-                .filter(PotentialManaService::isFreeTapManaAbility)
-                .flatMap(ability -> ability.getEffects().stream())
-                .anyMatch(effect -> effect instanceof RemoveCountersForManaEffect remove
-                        && permanent.getCounterCount(remove.counterType()) > 0);
     }
 
     /**

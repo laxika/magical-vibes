@@ -27,6 +27,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPaymentIntent;
 import com.github.laxika.magicalvibes.model.ManaPool;
@@ -167,7 +168,8 @@ class AiCastPaymentTest {
         AiManaManager.ManaTapAction tapping = tap();
 
         // The Gate's {R} beside the Guardian's two mana in any combination of colors.
-        manaManager.tapSourcesForCost(gd, player.getId(), "{R}{U}{B}", 0, new AiManaManager.ManaTapAction() {
+        ManaBill bill = new ManaBill(new ManaCost("{R}{U}{B}"), new ManaPaidFor.ResolutionCost(), PaymentWorth.ABILITY);
+        manaManager.pay(gd, player.getId(), bill, new AiManaManager.ManaTapAction() {
             @Override
             public void tap(int permanentIndex, Integer abilityIndex) {
                 tapping.tap(permanentIndex, abilityIndex);
@@ -178,7 +180,7 @@ class AiCastPaymentTest {
                 harness.getGameService().handleInteractionAnswer(gd, player,
                         new InteractionAnswer.ListOptionChosen(key));
             }
-        }, new ManaPaidFor.Spell(new Divination()));
+        });
 
         ManaPool pool = gd.playerManaPools.get(player.getId());
         assertThat(pool.get(ManaColor.RED)).isEqualTo(1);

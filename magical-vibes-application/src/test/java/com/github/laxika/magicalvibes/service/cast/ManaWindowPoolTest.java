@@ -278,8 +278,7 @@ class ManaWindowPoolTest extends BaseCardTest {
 
         PotentialManaService service = GameTestEngineContext.get().getBean(PotentialManaService.class);
         assertThat(List.of(pool(), service.buildVirtualManaPool(gd, player1.getId()),
-                service.buildLandOnlyVirtualManaPool(gd, player1.getId()),
-                service.buildSafeVirtualManaPool(gd, player1.getId()))).allSatisfy(pool -> {
+                service.buildLandOnlyVirtualManaPool(gd, player1.getId()))).allSatisfy(pool -> {
             assertThat(new ManaCost("{U}").canPay(pool)).isTrue();
             assertThat(new ManaCost("{R}").canPay(pool)).isTrue();
             assertThat(new ManaCost("{2}").canPay(pool)).isFalse();
@@ -290,5 +289,20 @@ class ManaWindowPoolTest extends BaseCardTest {
 
         assertThat(canPay("{U}{R}")).isTrue();
         assertThat(canPay("{3}")).isFalse();
+    }
+
+    @Test
+    @DisplayName("The plain pool counts an ability that isn't just tapped for only when the caller asks for it")
+    void countsTheAbilitiesTheCallerNames() {
+        PotentialManaService service = GameTestEngineContext.get().getBean(PotentialManaService.class);
+        harness.addToBattlefield(player1, new Swamp());
+        Permanent prism = harness.addToBattlefieldAndReturn(player1, new PentadPrism());
+        prism.setCounterCount(CounterType.CHARGE, 1);
+
+        VirtualManaPool named = service.buildVirtualManaPoolWith(gd, player1.getId(), ability -> !ability.isRequiresTap());
+
+        assertThat(new ManaCost("{B}{R}").canPay(named)).isTrue();
+        assertThat(service.buildVirtualManaPoolWith(gd, player1.getId(), ability -> false).getTotal()).isEqualTo(1);
+        assertThat(service.buildVirtualManaPool(gd, player1.getId()).getTotal()).isEqualTo(1);
     }
 }

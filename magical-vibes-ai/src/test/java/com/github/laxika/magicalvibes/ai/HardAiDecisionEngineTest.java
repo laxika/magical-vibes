@@ -49,7 +49,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
-import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
 import com.github.laxika.magicalvibes.testutil.TestCards;
 import com.github.laxika.magicalvibes.ai.simulation.GameSimulator;
@@ -2452,7 +2451,8 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         unrestricted.setSummoningSick(false);
 
         harness.forceActivePlayer(player1);
-        List<Integer> result = createHardAi(player1).prepareAttackersForTax(gd, List.of(0, 2));
+        List<Integer> result = List.copyOf(
+                    createHardAi(player1).combatTax.affordableAttackers(gd, List.of(0, 2), true).keySet());
 
         assertThat(result).containsExactly(2);
     }
@@ -2470,7 +2470,8 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         secondAura.setAttachedTo(secondRestricted.getId());
 
         harness.forceActivePlayer(player1);
-        List<Integer> result = createHardAi(player1).prepareAttackersForTax(gd, List.of(0, 2));
+        List<Integer> result = List.copyOf(
+                    createHardAi(player1).combatTax.affordableAttackers(gd, List.of(0, 2), true).keySet());
 
         assertThat(result).containsExactly(0);
     }
@@ -5050,9 +5051,33 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
     }
 
     @Test
-    @CardUsed({DiamondLion.class, VectisGloves.class, GrizzlyBears.class})
-    @DisplayName("Hard AI equips Grizzly Bears after sacrificing Diamond Lion, which stood before the Equipment, for mana")
+    @CardUsed({LotusPetal.class, VectisGloves.class, GrizzlyBears.class})
+    @DisplayName("Hard AI equips Grizzly Bears after sacrificing artifacts that stood before the Equipment for mana")
     void activatesAbilityAfterSacrificingEarlierPermanentForMana() {
+        pinLibrariesAndHands();
+        giveAiPriority(player1);
+        harness.setHand(player1, List.of());
+        harness.addToBattlefield(player1, new LotusPetal());
+        harness.addToBattlefield(player1, new LotusPetal());
+        Permanent gloves = harness.addToBattlefieldAndReturn(player1, new VectisGloves());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        HardAiDecisionEngine ai = createHardAi(player1);
+        MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
+        Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
+                .thenReturn(new SimulationAction.ActivateAbility(gloves.getId(), 0, null, bears.getId()));
+        ai.setMctsEngine(mcts);
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(gloves, bears);
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getTargetId()).isEqualTo(bears.getId()));
+    }
+
+    @Test
+    @CardUsed({DiamondLion.class, VectisGloves.class, GrizzlyBears.class})
+    @DisplayName("Hard AI doesn't sacrifice a creature for the mana to equip another")
+    void keepsManaCreatureRatherThanEquip() {
         pinLibrariesAndHands();
         giveAiPriority(player1);
         harness.setHand(player1, List.of());
@@ -5068,9 +5093,8 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(gloves, bears);
-        assertThat(gd.stack).singleElement()
-                .satisfies(entry -> assertThat(entry.getTargetId()).isEqualTo(bears.getId()));
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(lion, gloves, bears);
+        assertThat(gd.stack).isEmpty();
     }
 
     @Test

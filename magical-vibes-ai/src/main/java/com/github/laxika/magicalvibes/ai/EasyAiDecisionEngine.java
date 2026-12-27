@@ -203,9 +203,6 @@ public class EasyAiDecisionEngine extends ScoredAiDecisionEngine {
                 gameData, actingPlayerId, availableIndices);
         attackerIndices = enforceMustAttack(attackerIndices, mustAttackIndices);
 
-        // Cap attackers to what we can afford given attack tax, and tap mana to pay
-        attackerIndices = prepareAttackersForTax(gameData, attackerIndices);
-
         log.info("AI: Declaring {} attackers in game {}", attackerIndices.size(), gameId);
         sendAttackerDeclaration(new DeclareAttackersRequest(attackerIndices, null));
     }

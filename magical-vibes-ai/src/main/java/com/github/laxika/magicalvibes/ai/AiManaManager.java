@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
+import com.github.laxika.magicalvibes.service.ability.ActivationMana;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -19,9 +20,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.VirtualManaPool;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.CostEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileSelfCost;
-import com.github.laxika.magicalvibes.model.effect.TapCreaturesForManaCost;
 import com.github.laxika.magicalvibes.model.effect.DamageDealingEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaProducingEffect;
@@ -31,16 +29,16 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.BiPredicate;
+import java.util.function.IntFunction;
+import java.util.function.Predicate;
 
 /**
  * Shared mana management logic for AI: virtual mana pool calculation,
@@ -102,6 +100,15 @@ public class AiManaManager {
     }
 
     /**
+     * The mana {@code playerId} could make for an activated ability: as {@link #buildVirtualManaPool}, with the mana of the
+     * abilities a payment is planned with besides those that just tap their source. It may promise more than one
+     * payment can give; {@link AiCostPayment#planAbility} tells.
+     */
+    public VirtualManaPool buildVirtualManaPoolForAbility(GameData gameData, UUID playerId) {
+        return potentialManaService.buildVirtualManaPoolWith(gameData, playerId, ManaPaymentPlanner::plans);
+    }
+
+    /**
      * The mana {@code playerId} could pay for a spell with: as {@link #buildVirtualManaPool}, without the abilities that
      * can't be activated while casting ({@link PotentialManaService#buildVirtualManaPoolForCast}), but with those a spell's
      * payment is planned with besides the ones that just tap their source ({@link ManaPaymentPlanner#plans}). It may
@@ -160,158 +167,57 @@ public class AiManaManager {
         return potentialManaService.activatedAbilitiesFor(gameData, permanent, permanent.getCard());
     }
 
-    void tapLandsForCost(GameData gameData, UUID aiPlayerId, String manaCostStr, int costModifier, ManaTapAction action,
-                         ManaPaidFor paidFor) {
-        tapLandsForCost(gameData, aiPlayerId, manaCostStr, costModifier, action, false, paidFor);
+    /** The mana {@code playerId} takes to activate an ability ({@link PotentialManaService#activationMana}). */
+    Optional<ActivationMana> activationMana(GameData gameData, UUID playerId, Permanent source, int abilityIndex,
+                                            UUID targetId, List<UUID> targetIds) {
+        return potentialManaService.activationMana(gameData, playerId, source, abilityIndex, targetId, targetIds);
     }
 
-    public void tapSourcesForCost(GameData gameData, UUID playerId, String manaCost,
-                                  int additionalGenericCost, ManaTapAction action, ManaPaidFor paidFor) {
-        tapLandsForCost(gameData, playerId, manaCost, additionalGenericCost, action, paidFor);
+    /** Whether {@code playerId}'s pool and mana sources pay {@code bill}. */
+    public boolean canPay(GameData gameData, UUID playerId, ManaBill bill) {
+        return canPay(paymentOf(gameData, playerId, bill));
     }
 
-    public void tapSourcesForCost(GameData gameData, UUID playerId, ManaCost cost,
-                                  int additionalGenericCost, ManaTapAction action, ManaPaidFor paidFor) {
-        tapLandsForCostExcluding(gameData, playerId, cost, additionalGenericCost, action, false, Set.of(), paidFor);
+    /** Activates the mana abilities that pay {@code bill} for the least, none when they can't pay it. */
+    public PaymentResult pay(GameData gameData, UUID playerId, ManaBill bill, ManaTapAction action) {
+        return pay(paymentOf(gameData, playerId, bill), action);
     }
 
-    /**
-     * Taps mana sources for the cost of an activated ability, sparing the permanents the activation still needs:
-     * {@code sourcePermanentId}, the ability's source when it has a {@code {T}} cost and so can't be tapped for mana
-     * too, {@code tappedForMana}, the creatures that pay one mana each of the cost ({@link #creaturesPayingMana},
-     * {@code null} for an ability no creature may pay for), and {@code targetId} when giving mana would take it off the
-     * battlefield ({@link #poolKeepingTarget}).
-     *
-     * @return whether the ability can still be activated at {@code targetId}: false when it was a permanent and the
-     *         cost of a mana ability took it off the battlefield
-     */
-    public boolean tapSourcesForAbilityCost(
-            GameData gameData, UUID playerId, String manaCost, int additionalGenericCost,
-            ManaTapAction action, UUID sourcePermanentId, UUID targetId, List<UUID> tappedForMana,
-            ManaPaidFor paidFor) {
-        Set<UUID> excludedPermanentIds = new HashSet<>(tappedForMana == null ? List.of() : tappedForMana);
-        int generic = additionalGenericCost - excludedPermanentIds.size();
-        if (manaCost == null && generic <= 0) {
-            return true;
-        }
-        if (sourcePermanentId != null) {
-            excludedPermanentIds.add(sourcePermanentId);
-        }
-        if (leavesBattlefieldForMana(gameData, playerId, targetId)) {
-            excludedPermanentIds.add(targetId);
-        }
-        boolean targetsPermanent = targetId != null && gameQueryService.findPermanentById(gameData, targetId) != null;
-        tapLandsForCostExcluding(gameData, playerId, manaCost == null ? "{0}" : manaCost, generic, action, false,
-                excludedPermanentIds, paidFor);
-        return !targetsPermanent || gameQueryService.findPermanentById(gameData, targetId) != null;
-    }
-
-    /**
-     * The mana {@code playerId} can pay an ability at {@code targetId} with: {@code virtualPool}, all they could make,
-     * without the mana of a target that leaves the battlefield to give it (Diamond Lion). Its mana abilities are
-     * activated before the ability is, so it would be no target any more.
-     */
-    public ManaPool poolKeepingTarget(GameData gameData, UUID playerId, ManaPool virtualPool, UUID targetId) {
-        return leavesBattlefieldForMana(gameData, playerId, targetId)
-                ? buildVirtualManaPoolWithout(gameData, playerId, Set.of(targetId))
-                : virtualPool;
-    }
-
-    /** Whether {@code permanentId} is a permanent of {@code playerId}'s with a mana ability whose cost it is itself. */
-    private boolean leavesBattlefieldForMana(GameData gameData, UUID playerId, UUID permanentId) {
-        Permanent permanent = permanentId == null ? null
-                : findPermanent(gameData.playerBattlefields.getOrDefault(playerId, List.of()), permanentId);
-        return permanent != null && activatedAbilitiesFor(gameData, permanent).stream()
-                .filter(AiManaManager::isFreeTapManaAbility)
-                .flatMap(ability -> ability.getEffects().stream())
-                .anyMatch(effect -> effect instanceof ExileSelfCost
-                        || effect instanceof CostEffect cost && cost.consumesSourcePermanent());
-    }
-
-    /**
-     * The creatures {@code playerId} taps rather than pay mana of {@code ability}'s cost ({@link
-     * TapCreaturesForManaCost}): as few as let their mana pay the rest, those giving the least mana first and of those
-     * the weakest. A creature named here gives no mana, as it can't be tapped or sacrificed for mana and tapped for the
-     * cost too, nor does {@code targetId} when that would take it off the battlefield ({@link #poolKeepingTarget}).
-     *
-     * @param payable whether the ability can be activated with the mana of a pool and those creatures tapped
-     * @return the creatures, none when the mana alone pays the cost or nothing does; {@code null} when the ability has
-     *         no such cost
-     */
-    public List<UUID> creaturesPayingMana(GameData gameData, UUID playerId, Permanent source, ActivatedAbility ability,
-                                          UUID targetId, BiPredicate<ManaPool, List<UUID>> payable) {
-        if (ability.getEffects().stream().noneMatch(TapCreaturesForManaCost.class::isInstance)) {
-            return null;
-        }
-        Map<UUID, Integer> manaWithout = new HashMap<>();
-        List<Permanent> creatures = new ArrayList<>();
-        for (Permanent permanent : gameData.playerBattlefields.getOrDefault(playerId, List.of())) {
-            if (!permanent.isTapped() && !permanent.isTapRestrictedUnlessAttacking()
-                    && !(ability.isRequiresTap() && permanent.getId().equals(source.getId()))
-                    && gameQueryService.isCreature(gameData, permanent)) {
-                creatures.add(permanent);
-                manaWithout.put(permanent.getId(),
-                        buildVirtualManaPoolWithout(gameData, playerId, Set.of(permanent.getId())).getTotal());
+    /** The largest number from 1 to {@code most} whose {@code bill} {@code playerId} can pay, 0 when there is none. */
+    public int mostPayable(GameData gameData, UUID playerId, int most, IntFunction<ManaBill> bill) {
+        for (int number = most; number >= 1; number--) {
+            if (canPay(gameData, playerId, bill.apply(number))) {
+                return number;
             }
         }
-        creatures.sort(Comparator.comparingInt((Permanent creature) -> -manaWithout.get(creature.getId()))
-                .thenComparingInt(creature -> gameQueryService.getEffectivePower(gameData, creature)));
+        return 0;
+    }
 
-        Set<UUID> excludedPermanentIds = new HashSet<>();
-        if (ability.isRequiresTap()) {
-            excludedPermanentIds.add(source.getId());
+    boolean canPay(ManaPaymentPlanner.Payment payment) {
+        return planner.canPay(payment);
+    }
+
+    PaymentResult pay(ManaPaymentPlanner.Payment payment, ManaTapAction action) {
+        ManaPaymentPlanner.Plan plan = planner.cheapest(payment);
+        if (plan == null) {
+            return PaymentResult.UNPAID;
         }
-        if (leavesBattlefieldForMana(gameData, playerId, targetId)) {
-            excludedPermanentIds.add(targetId);
-        }
-        List<UUID> tapped = new ArrayList<>();
-        for (int count = 0; count <= creatures.size(); count++) {
-            if (count > 0) {
-                UUID creatureId = creatures.get(count - 1).getId();
-                tapped.add(creatureId);
-                excludedPermanentIds.add(creatureId);
-            }
-            if (payable.test(buildVirtualManaPoolWithout(gameData, playerId, excludedPermanentIds),
-                    List.copyOf(tapped))) {
-                return List.copyOf(tapped);
-            }
-        }
-        return List.of();
+        UUID decision = activeDecision(payment.gameData());
+        execute(payment, plan, action);
+        return !Objects.equals(activeDecision(payment.gameData()), decision) ? PaymentResult.ASKED
+                : payment.paid().test(payment.gameData().playerManaPools.get(payment.playerId())) ? PaymentResult.PAID
+                : PaymentResult.UNPAID;
     }
 
-    void tapLandsForCost(GameData gameData, UUID aiPlayerId, String manaCostStr, int costModifier, ManaTapAction action,
-                         boolean skipChoiceSources, ManaPaidFor paidFor) {
-        tapLandsForCost(gameData, aiPlayerId, manaCostStr, costModifier, action, skipChoiceSources, null, paidFor);
-    }
-
-    /**
-     * @param excludePermanentId a permanent that must never be used as a mana source, or null —
-     *                           e.g. the source of a {T}-ability whose mana cost is being paid
-     *                           (tapping it for mana would make its own ability unactivatable)
-     */
-    void tapLandsForCost(GameData gameData, UUID aiPlayerId, String manaCostStr, int costModifier, ManaTapAction action,
-                         boolean skipChoiceSources, UUID excludePermanentId, ManaPaidFor paidFor) {
-        Set<UUID> excludedPermanentIds = excludePermanentId == null
-                ? Set.of()
-                : Set.of(excludePermanentId);
-        tapLandsForCostExcluding(gameData, aiPlayerId, manaCostStr, costModifier, action,
-                skipChoiceSources, excludedPermanentIds, paidFor);
-    }
-
-    void tapLandsForCostExcluding(GameData gameData, UUID aiPlayerId, String manaCostStr,
-                                  int costModifier, ManaTapAction action, boolean skipChoiceSources,
-                                  Set<UUID> excludedPermanentIds, ManaPaidFor paidFor) {
-        tapLandsForCostExcluding(gameData, aiPlayerId, new ManaCost(manaCostStr),
-                costModifier, action, skipChoiceSources, excludedPermanentIds, paidFor);
-    }
-
-    void tapLandsForCostExcluding(GameData gameData, UUID aiPlayerId, ManaCost cost,
-                                  int costModifier, ManaTapAction action, boolean skipChoiceSources,
-                                  Set<UUID> excludedPermanentIds, ManaPaidFor paidFor) {
-        ManaPool pool = gameData.playerManaPools.get(aiPlayerId);
-        ManaSpendContext context = contextFor(gameData, aiPlayerId, pool, paidFor);
-        pay(new ManaPaymentPlanner.Payment(gameData, aiPlayerId, pool, held -> cost.canPay(held, context, costModifier),
-                ManaPaymentPlanner.Sources.ANY, excludedPermanentIds, skipChoiceSources, null), cost, action);
+    private ManaPaymentPlanner.Payment paymentOf(GameData gameData, UUID playerId, ManaBill bill) {
+        ManaSpendContext context = contextFor(gameData, playerId, bill.paidFor());
+        ManaCost cost = bill.cost();
+        int x = bill.x();
+        Predicate<ManaPool> paid = bill.xColor() == null ? held -> cost.canPay(held, context, x, 0)
+                : held -> cost.canPay(held, context, x, Set.of(bill.xColor()), 0);
+        return ManaPaymentPlanner.Payment.of(gameData, playerId, paid, bill.worth())
+                .sparing(bill.excluded(), bill.kept())
+                .besides(new ManaPaymentPlanner.OtherCosts(null, List.of(), null, bill.life()));
     }
 
     /**
@@ -374,19 +280,26 @@ public class AiManaManager {
                 : ManaPaymentPlanner.Sources.ANY;
         ManaDue owed = moreGeneric == 0 ? due : new ManaDue(due.manaCost(), due.additionalGeneric() + moreGeneric,
                 due.paidFor(), due.permissions());
-        return new ManaPaymentPlanner.Payment(gameData, playerId, pool, held -> covers(held, context, cost, owed),
-                sources, excludedPermanentIds, false, due.paidFor());
+        return ManaPaymentPlanner.Payment.of(gameData, playerId, held -> covers(held, context, cost, owed),
+                        PaymentWorth.ofSpell(gameData.manaValueOf(spell) + due.paidFor().xValue()))
+                .sparing(excludedPermanentIds, Set.of())
+                .ofSpell(sources);
     }
 
     /**
-     * Taps mana sources for {@code due}, spent as it may be, and {@code moreGeneric} generic mana besides, as many as
-     * there are when they fall short, none of them among {@code excludedPermanentIds}: only creatures, or basic lands,
-     * for a spell only their mana can cast, and for one that restricts the mana its X is paid with, sources of that
-     * mana.
+     * Taps mana sources for {@code due} and {@code moreGeneric} generic mana besides, none of them among
+     * {@code excludedPermanentIds}, for a cast that is made whatever they give: when no plan pays it, as with mana that
+     * only some spells may be paid with ({@link ManaPaymentPlanner} counts none of that), every source until it is paid.
      */
     void tapSourcesFor(GameData gameData, UUID playerId, ManaDue due, int moreGeneric, ManaTapAction action,
                        Set<UUID> excludedPermanentIds) {
-        pay(paymentOf(gameData, playerId, due, moreGeneric, excludedPermanentIds), new ManaCost(due.manaCost()), action);
+        ManaPaymentPlanner.Payment payment = paymentOf(gameData, playerId, due, moreGeneric, excludedPermanentIds);
+        ManaPaymentPlanner.Plan plan = planner.cheapest(payment);
+        if (plan != null) {
+            execute(payment, plan, action);
+        } else {
+            tapEverything(payment, new ManaCost(due.manaCost()), action);
+        }
     }
 
     /** Whether {@code pool} pays {@code due}, with only the mana that may be spent on its spell. */
@@ -413,23 +326,10 @@ public class AiManaManager {
         return new ManaCost("{X}" + cost.toManaCostString());
     }
 
-    /**
-     * Activates the cheapest mana abilities that pay {@code payment}, whose mana cost is {@code cost}, or else every
-     * source it may tap, those giving a color the cost still needs first.
-     */
-    private void pay(ManaPaymentPlanner.Payment payment, ManaCost cost, ManaTapAction action) {
-        ManaPaymentPlanner.Plan plan = planner.cheapest(payment);
-        if (plan != null) {
-            execute(payment, plan, action);
-        } else {
-            tapEverything(payment, cost, action);
-        }
-    }
-
+    /** Taps every source {@code payment} may use until it is paid, those giving a color {@code cost} still needs first. */
     private void tapEverything(ManaPaymentPlanner.Payment payment, ManaCost cost, ManaTapAction action) {
         GameData gameData = payment.gameData();
         List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(payment.playerId(), List.of());
-        // Only a new prompt ends the taps, not the one the payment is made in (an attacker declaration's tax).
         UUID initialDecision = activeDecision(gameData);
         Set<UUID> visited = new HashSet<>(payment.excluded());
         while (Objects.equals(activeDecision(gameData), initialDecision)) {
@@ -508,37 +408,6 @@ public class AiManaManager {
     }
 
     /**
-     * Taps mana sources for {@code cost} with the largest X, at most {@code mostX}, that they and the mana already
-     * floating can pay when only {@code xColor} mana may be spent on X. Sources that would ask for a color are left
-     * alone, as another choice is open; none is tapped when no X of at least 1 can be paid.
-     */
-    void tapSourcesForColoredX(GameData gameData, UUID playerId, ManaCost cost, int mostX, ManaColor xColor,
-                               ManaTapAction action, ManaPaidFor paidFor) {
-        ManaPool pool = gameData.playerManaPools.get(playerId);
-        ManaSpendContext context = contextFor(gameData, playerId, pool, paidFor);
-        for (int candidate = mostX; candidate >= 1; candidate--) {
-            int x = candidate;
-            ManaPaymentPlanner.Payment payment = new ManaPaymentPlanner.Payment(gameData, playerId, pool,
-                    held -> cost.canPay(held, context, x, Set.of(xColor), 0), ManaPaymentPlanner.Sources.ANY, Set.of(),
-                    true, null);
-            ManaPaymentPlanner.Plan plan = planner.cheapest(payment);
-            if (plan != null) {
-                execute(payment, plan, action);
-                return;
-            }
-        }
-    }
-
-    private static Permanent findPermanent(List<Permanent> battlefield, UUID permanentId) {
-        for (Permanent permanent : battlefield) {
-            if (permanent.getId().equals(permanentId)) {
-                return permanent;
-            }
-        }
-        return null;
-    }
-
-    /**
      * Picks the battlefield index of the best untapped mana source to tap next,
      * prioritizing sources that produce a color still unmet by the current cost.
      * Permanents in {@code visited} are skipped (already picked in a previous iteration)
@@ -571,9 +440,6 @@ public class AiManaManager {
             }
 
             Card card = perm.getCard();
-            if (payment.skipChoiceSources() && potentialManaService.wouldTapForManaOpenChoice(gameData, perm)) {
-                continue;
-            }
             if (chooseBestManaAbilityIndex(card, cost, currentPool, perm, gameData, aiPlayerId) == null) {
                 continue;
             }
@@ -723,17 +589,6 @@ public class AiManaManager {
     public Set<ManaColor> getProducedColors(Card card) {
         return ManaPaymentPlanner.producedColors(card);
     }
-
-    /**
-     * Builds a virtual mana pool excluding sources whose mana tap would open an interactive
-     * choice. Used when computing affordable attackers for attack tax so payment cannot replace
-     * the active declaration prompt.
-     */
-    public VirtualManaPool buildSafeVirtualManaPool(GameData gameData, UUID aiPlayerId) {
-        return potentialManaService.buildSafeVirtualManaPool(gameData, aiPlayerId);
-    }
-
-    // ── Helpers ──────────────────────────────────────────────────────
 
     /**
      * Chooses the best activated mana ability index for a permanent, prioritizing

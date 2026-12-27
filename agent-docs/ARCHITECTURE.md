@@ -96,10 +96,14 @@ application → engine, websocket, ai (config @Imports)
   `ai.cost.AiCostPlanner` (one strategy over the engine's own candidates and bounds, `CostCandidates`, with a
   per-AI `CostValuation` hook); the live AI answers the same cost prompts through it too
   (`AiDecisionEngine.answerCastCost`). `AiCastPayment` pays a cast's payment step and
-  Phyrexian mana for both the live AI and the simulator. One search, `ManaPaymentPlanner`, says whether a cost can be paid and with which mana abilities
-  (`AiManaManager.canPay`, `tapSourcesPaying`), so those can't disagree; a virtual pool that is an upper bound
-  (`ManaPool.isUpperBound`) only suggests a payment, the plan decides. For a spell it also uses abilities that cost mana, a
-  counter, life or their source, by price: an AI taps before it spends. The AI judges a mana payment as the engine does: `AiManaManager` takes what
+  Phyrexian mana for both the live AI and the simulator; `AiCostPayment` does it for activated abilities and what a
+  question asks for as something resolves, `AiCombatTax` for attacks and blocks. One search, `ManaPaymentPlanner`, says
+  whether a cost can be paid and with which mana abilities (`AiManaManager.canPay` and `pay` of a `ManaBill`,
+  `tapSourcesPaying` for a cast), so those can't disagree: an AI never judges a pool and then taps. `pay` tells
+  `ASKED` when a mana ability asked something of its own; leave the cost to be paid once that is answered. A virtual pool
+  that is an upper bound (`ManaPool.isUpperBound`) only suggests a payment, the plan decides. Besides tapping sources the
+  plan uses abilities that cost mana, a counter, life or their source, by price: an AI taps before it spends, and
+  `PaymentWorth` alone says what each kind of payment may take. The AI judges a mana payment as the engine does: `AiManaManager` takes what
   it pays for (`ManaPaidFor`) and strategies build contexts with `AiGameActions.manaSpendContext`. Which
   permanents the AI may target is the engine's `ValidTargetService` (`AiTargetSelector` picks targets through it;
   every targeted estimate and Hard's blocker removal ask `SpellEvaluator.legalTargets`, which takes the effect whose

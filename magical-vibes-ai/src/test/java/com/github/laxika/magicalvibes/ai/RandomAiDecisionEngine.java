@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.ManaCost;
-import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -16,7 +15,6 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockAloneEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.MustBeBlockedByAllCreaturesEffect;
 import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
@@ -65,7 +63,6 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
     private final Random rng;
     private final FuzzTelemetry telemetry;
     private final Map<AbilityActivationKey, Integer> abilityActivationsThisTurn = new HashMap<>();
-    private UUID plannedGraveyardExileCostCardId;
     private int trackedActivationTurn = Integer.MIN_VALUE;
 
     private record AbilityActivationKey(UUID permanentId, int abilityIndex) {}
@@ -93,21 +90,6 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
         PendingInteraction active = gameData.interaction.activeInteraction();
         if (active != null && AiUtils.isRespondingFor(gameData, aiPlayer.getId(), active.decidingPlayerId())) {
             telemetry.recordInteractionPrompt(active.getClass().getSimpleName());
-        }
-        if (active instanceof PendingInteraction.GraveyardExileCostChoice choice
-                && plannedGraveyardExileCostCardId != null) {
-            List<Card> graveyard = gameData.playerGraveyards.getOrDefault(aiPlayer.getId(), List.of());
-            for (int i = 0; i < graveyard.size(); i++) {
-                if (graveyard.get(i).getId().equals(plannedGraveyardExileCostCardId)
-                        && choice.validIndices().contains(i)) {
-                    plannedGraveyardExileCostCardId = null;
-                    final int chosenIndex = i;
-                    send(() -> gameActions.answerInteraction(
-                            new InteractionAnswer.GraveyardCardChosen(chosenIndex)));
-                    return;
-                }
-            }
-            plannedGraveyardExileCostCardId = null;
         }
         super.handleInteractionPrompt(gameData);
     }
@@ -185,7 +167,7 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
             trackedActivationTurn = gameData.turnNumber;
         }
 
-        ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
+        ManaPool virtualPool = manaManager.buildVirtualManaPoolForAbility(gameData, aiPlayer.getId());
 
         record AbilityCandidate(Permanent permanent, int abilityIndex, ActivatedAbility ability,
                                 Integer modalChoice) {}
@@ -256,78 +238,22 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                 }
             }
 
-            UUID announcedTargetId = targetId;
-            List<UUID> tappedForMana = manaManager.creaturesPayingMana(
-                    gameData, aiPlayer.getId(), permanent, candidate.ability(), announcedTargetId,
-                    (pool, creatures) -> canActivateAbility(gameData, permanent, candidate.ability(),
-                            candidate.abilityIndex(), pool, announcedTargetId, creatures));
-            if (!canActivateAbility(
-                    gameData, permanent, candidate.ability(), candidate.abilityIndex(),
-                    manaManager.poolKeepingTarget(gameData, aiPlayer.getId(), virtualPool, targetId),
-                    targetId, tappedForMana)) {
+            AiCostPayment.AbilityPlan plan = planAbility(gameData, permanent, candidate.ability(),
+                    candidate.abilityIndex(), targetId);
+            if (plan == null) {
                 continue;
             }
-
-            int additionalGenericCost =
-                    gameActions.getActivatedAbilityAdditionalGenericCost(
-                            gameData, permanent, candidate.abilityIndex(), targetId, null);
-            ExileCardsFromGraveyardCost dynamicManaCost =
-                    findPayExiledCardManaCost(candidate.ability());
-            Card plannedGraveyardCard = null;
-            if (dynamicManaCost != null) {
-                plannedGraveyardCard = chooseAffordableGraveyardCostCard(
-                        gameData, dynamicManaCost, virtualPool, additionalGenericCost);
-                if (plannedGraveyardCard == null) {
-                    telemetry.recordSkip("ability: dynamic mana cost unpayable",
-                            permanent.getCard().getName());
-                    continue;
-                }
+            PaymentResult payment = costPayment.pay(plan, manaTapAction());
+            if (payment == PaymentResult.ASKED) {
+                return true; // Will resume after the mana ability's question resolves
             }
-
-            String manaCost = plannedGraveyardCard != null
-                    ? plannedGraveyardCard.getManaCost()
-                    : candidate.ability().getManaCost();
-            if (manaCost != null || additionalGenericCost > 0) {
-                // A {T}-ability's own source must not be tapped for mana
-                boolean targetKept = manaManager.tapSourcesForAbilityCost(
-                        gameData, aiPlayer.getId(), manaCost,
-                        additionalGenericCost, manaTapAction(),
-                        candidate.ability().isRequiresTap() ? candidate.permanent().getId() : null,
-                        targetId, tappedForMana,
-                        ManaPaidFor.ability(candidate.permanent(), candidate.ability()));
-                if (gameData.interaction.isAwaitingInput()) {
-                    return true; // Mana ability triggered a pending choice; will resume after it resolves
-                }
-                if (!targetKept) {
-                    continue;
-                }
+            if (payment == PaymentResult.UNPAID) {
+                continue;
             }
-
             // Re-resolve the index at send time: paying mana costs can remove
             // permanents from the battlefield (e.g. sacrifice-for-mana artifacts),
             // shifting or invalidating indexes captured during collection.
             int permIdx = battlefield.indexOf(permanent);
-            if (permIdx < 0) {
-                continue;
-            }
-
-            ManaPool actualPool = gameData.playerManaPools.get(aiPlayer.getId());
-            if (dynamicManaCost != null) {
-                plannedGraveyardCard = chooseAffordableGraveyardCostCard(
-                        gameData, dynamicManaCost, actualPool, additionalGenericCost);
-                if (plannedGraveyardCard == null) {
-                    continue;
-                }
-            }
-
-            // Re-verify with the engine against the ACTUAL pool: tapping can under-deliver
-            // relative to the virtual-pool plan (e.g. the {T}-ability's own source was the
-            // only untapped producer left), and a doomed request is rejected silently.
-            if (!canActivateAbility(gameData, permanent, candidate.ability(),
-                    candidate.abilityIndex(), actualPool,
-                    targetId, tappedForMana)) {
-                continue;
-            }
 
             log.info("Random AI: Activating ability {} on {} in game {}", candidate.abilityIndex(),
                     permanent.getCard().getName(), gameId);
@@ -339,12 +265,9 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
             SpecialActionSnapshot specialActionBefore = candidate.ability().isSpecialAction()
                     ? SpecialActionSnapshot.of(gameData, aiPlayer.getId(), permanent)
                     : null;
-            plannedGraveyardExileCostCardId = plannedGraveyardCard != null
-                    ? plannedGraveyardCard.getId()
-                    : null;
             send(() -> gameActions.handleActivateAbility(
                     new ActivateAbilityRequest(finalPermIdx, abilIdx, candidate.modalChoice(),
-                            finalTargetId, null, tappedForMana, null)));
+                            finalTargetId, null, plan.tappedForMana(), null)));
 
             // The engine rejects some invalid activations by returning silently. If the
             // AI treated such an activation as its action for this priority, no state
@@ -357,15 +280,10 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                     || (specialActionBefore != null
                             && specialActionBefore.changed(gameData, aiPlayer.getId(), permanent));
             if (!activated) {
-                plannedGraveyardExileCostCardId = null;
                 log.warn("Random AI: ActivateAbility failed silently in game {}. Permanent='{}' abilityIndex={} step={} activePlayer={}",
                         gameId, permanent.getCard().getName(), candidate.abilityIndex(),
                         gameData.currentStep, gameData.activePlayerId);
                 continue;
-            }
-            if (!(gameData.interaction.activeInteraction()
-                    instanceof PendingInteraction.GraveyardExileCostChoice)) {
-                plannedGraveyardExileCostCardId = null;
             }
             abilityActivationsThisTurn.merge(
                     new AbilityActivationKey(permanent.getId(), candidate.abilityIndex()), 1, Integer::sum);
@@ -397,34 +315,6 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
         boolean changed(GameData gameData, UUID playerId, Permanent source) {
             return !equals(of(gameData, playerId, source));
         }
-    }
-
-    private ExileCardsFromGraveyardCost findPayExiledCardManaCost(ActivatedAbility ability) {
-        return ability.getEffects().stream()
-                .filter(ExileCardsFromGraveyardCost.class::isInstance)
-                .map(ExileCardsFromGraveyardCost.class::cast)
-                .filter(ExileCardsFromGraveyardCost::payExiledCardManaCost)
-                .findFirst()
-                .orElse(null);
-    }
-
-    private Card chooseAffordableGraveyardCostCard(
-            GameData gameData, ExileCardsFromGraveyardCost cost, ManaPool manaPool,
-            int additionalGenericCost) {
-        List<Card> affordable = gameData.playerGraveyards
-                .getOrDefault(aiPlayer.getId(), List.of())
-                .stream()
-                .filter(card -> cost.requiredType() == null || card.hasType(cost.requiredType()))
-                .filter(card -> cost.predicate() == null
-                        || predicateEvaluationService.matchesCardPredicate(card, cost.predicate(), null, gameData))
-                .filter(card -> card.getManaCost() != null)
-                .filter(card -> new ManaCost(card.getManaCost())
-                        .canPay(manaPool, additionalGenericCost))
-                .toList();
-        if (affordable.isEmpty()) {
-            return null;
-        }
-        return affordable.get(rng.nextInt(affordable.size()));
     }
 
     // ===== Random Spell Casting =====
@@ -719,8 +609,7 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
         attackerIndices = enforceMustAttack(attackerIndices, mustAttackIndices);
 
         // CR 508.1c: if only one attacker selected and it can't attack alone, try to
-        // pair it with another available attacker before tax prep. prepareAttackersForTax
-        // applies a final safety net if it can't.
+        // pair it with another available attacker.
         if (attackerIndices.size() == 1) {
             Permanent sole = battlefield.get(attackerIndices.getFirst());
             if (sole.getCard().getStaticEffects().stream()
@@ -734,9 +623,6 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                 }
             }
         }
-
-        // Cap attackers to what we can afford given attack tax, and tap mana to pay
-        attackerIndices = prepareAttackersForTax(gameData, attackerIndices);
 
         log.info("Random AI: Declaring {} of {} attackers in game {}",
                 attackerIndices.size(), availableIndices.size(), gameId);
@@ -817,17 +703,7 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
 
         List<BlockerAssignment> assignments = new ArrayList<>();
         boolean[] blockerUsed = new boolean[battlefield.size()];
-        // Block taxes (Hipparion) are budgeted against what is already floating: the fuzzer picks
-        // blockers at random rather than around a payment plan, and CR 509.1c never requires
-        // paying. Anything short of that is still caught by the shared affordability pass, which
-        // floats mana for what it keeps.
-        int blockTaxBudget = gameData.playerManaPools.get(aiPlayer.getId()).getTotal();
-        // Board-wide block life costs (Heat Wave) come out of the AI's life total, and can't be
-        // paid at all while its life total is locked.
-        int blockLifeTaxBudget = gameQueryService.canPlayerLoseLife(gameData, aiPlayer.getId())
-                ? gameData.getLife(aiPlayer.getId())
-                : 0;
-
+        // What the blocks cost is left to the shared pass that drops those that can't be paid for.
         for (int attackerIdx : sortedAttackers) {
             Permanent attacker = opponentBattlefield.get(attackerIdx);
             int minimumBlockers = AiUtils.minimumBlockersRequiredToBlock(
@@ -844,10 +720,6 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                 if (blockerUsed[blockerIdx]) continue;
                 Permanent blocker = battlefield.get(blockerIdx);
                 if (!canBlock(gameData, blocker, attacker)) continue;
-                // CR 509.1f: the whole block cost is paid at once, and CR 509.1c never requires
-                // paying it — so a block we can't cover simply isn't declared.
-                if (blockTaxFor(gameData, blocker, attacker) > blockTaxBudget) continue;
-                if (blockLifeTaxFor(gameData, blocker, attacker) > blockLifeTaxBudget) continue;
                 candidates.add(blockerIdx);
             }
             if (candidates.isEmpty()) continue;
@@ -896,18 +768,6 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
             if (chosen.size() > maximumBlockers) {
                 chosen = chosen.subList(0, maximumBlockers);
             }
-            int chosenTax = 0;
-            int chosenLifeTax = 0;
-            for (int blockerIdx : chosen) {
-                Permanent blocker = battlefield.get(blockerIdx);
-                chosenTax += blockTaxFor(gameData, blocker, attacker);
-                chosenLifeTax += blockLifeTaxFor(gameData, blocker, attacker);
-            }
-            if (chosenTax > blockTaxBudget) continue;
-            if (chosenLifeTax > blockLifeTaxBudget) continue;
-            blockTaxBudget -= chosenTax;
-            blockLifeTaxBudget -= chosenLifeTax;
-
             for (int blockerIdx : chosen) {
                 assignments.add(new BlockerAssignment(blockerIdx, attackerIdx));
                 blockerUsed[blockerIdx] = true;
@@ -987,25 +847,6 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                                                     Set<Integer> selectedBlockers, int blockerIdx) {
         return combatAttackService.hasUnmetBlockCompanionRestriction(gameData, battlefield.get(blockerIdx),
                 selectedBlockers.stream().map(battlefield::get).toList());
-    }
-
-    /**
-     * Generic mana the AI would owe to declare this blocker against this attacker — Hipparion's
-     * {1} to block power 3 or greater, plus the Aura taxes on either creature (Awesome Presence,
-     * Oppressive Rays). Delegates to the engine so the AI's affordability check and the engine's
-     * validation are computed from the same rule.
-     */
-    private int blockTaxFor(GameData gameData, Permanent blocker, Permanent attacker) {
-        return gameQueryService.getBlockManaTax(gameData, blocker, attacker);
-    }
-
-    /**
-     * Life the AI would owe to declare this blocker against this attacker under a board-wide
-     * block life cost (Heat Wave). Zero when the AI's life total can't change, since the engine
-     * rejects a block whose life cost can't be paid.
-     */
-    private int blockLifeTaxFor(GameData gameData, Permanent blocker, Permanent attacker) {
-        return gameQueryService.getGlobalBlockLifeTax(gameData, blocker, attacker);
     }
 
     /**
@@ -1099,7 +940,11 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
             return;
         }
 
-        boolean accept = rng.nextBoolean() && floatManaForMayCost(gameData);
+        PaymentResult payment = rng.nextBoolean() ? payMayCost(gameData) : PaymentResult.UNPAID;
+        if (payment == PaymentResult.ASKED) {
+            return;
+        }
+        boolean accept = payment == PaymentResult.PAID;
         log.info("Random AI: {} may ability '{}' in game {}",
                 accept ? "Accepting" : "Declining", mayChoice.description().renderPublic(), gameId);
         send(() -> gameActions.answerInteraction(new InteractionAnswer.MayAbilityChosen(accept)));

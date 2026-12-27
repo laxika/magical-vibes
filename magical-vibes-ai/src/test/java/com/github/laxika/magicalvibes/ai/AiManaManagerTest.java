@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.ai;
 
-import com.github.laxika.magicalvibes.cards.f.FellwarStone;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
@@ -29,7 +28,6 @@ import com.github.laxika.magicalvibes.model.amount.MatchingCardsInHand;
 import com.github.laxika.magicalvibes.model.effect.AddManaOnEnchantedLandTapEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
-import com.github.laxika.magicalvibes.model.effect.AwardManaOfColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.DamageDealingEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
@@ -109,7 +107,6 @@ class AiManaManagerTest {
     private AbilityActivationService abilityActivationService;
 
     /** A spell cast whose card the payment doesn't need. */
-    private static final ManaPaidFor CAST = new ManaPaidFor.Spell(null);
 
     private static ManaDue castOf(String manaCost) {
         return new ManaDue(manaCost, 0, new ManaPaidFor.Spell(new Card()), null);
@@ -498,14 +495,6 @@ class AiManaManagerTest {
         @DisplayName("Checks every source of the land-only pool inside one shared query scope")
         void landOnlyPoolChecksSourcesInOneScope() {
             assertThat(manager.buildLandOnlyVirtualManaPool(gd, player1Id).get(ManaColor.GREEN)).isEqualTo(3);
-
-            assertSourcesCheckedInOneScope();
-        }
-
-        @Test
-        @DisplayName("Checks every source of the safe pool inside one shared query scope")
-        void safePoolChecksSourcesInOneScope() {
-            assertThat(manager.buildSafeVirtualManaPool(gd, player1Id).get(ManaColor.GREEN)).isEqualTo(3);
 
             assertSourcesCheckedInOneScope();
         }
@@ -1175,56 +1164,6 @@ class AiManaManagerTest {
         }
     }
 
-    @Nested
-    @DisplayName("buildSafeVirtualManaPool")
-    class BuildSafeVirtualManaPool {
-
-        /**
-         * The safe pool exists to plan attacks without opening a mana-color prompt during attacker
-         * declaration, so every source that would ask for a color is left out.
-         */
-        @Test
-        @DisplayName("excludes an any-color land, which would prompt for a color")
-        void excludesAnyColorLand() {
-            Card card = createAnyColorLand("City of Brass");
-            Permanent perm = new Permanent(card);
-            perm.setSummoningSick(false);
-            gd.playerBattlefields.get(player1Id).add(perm);
-            lenient().when(gameQueryService.isCreature(gd, perm)).thenReturn(false);
-            lenient().when(gameQueryService.canActivateManaAbility(gd, perm)).thenReturn(true);
-            lenient().when(gameQueryService.getOverriddenLandManaColors(gd, perm)).thenReturn(List.of());
-
-            assertThat(manager.buildSafeVirtualManaPool(gd, player1Id).getTotal()).isZero();
-        }
-
-        @Test
-        @DisplayName("still counts a plain land, which needs no choice")
-        void includesPlainLand() {
-            addUntappedLand("Forest", ManaColor.GREEN);
-
-            VirtualManaPool pool = manager.buildSafeVirtualManaPool(gd, player1Id);
-            assertThat(pool.get(ManaColor.GREEN)).isEqualTo(1);
-            assertThat(pool.getTotal()).isEqualTo(1);
-        }
-
-        @Test
-        @DisplayName("excludes a land whose attached mana aura would prompt for a color")
-        void excludesLandWithAttachedManaChoiceTrigger() {
-            Permanent island = addUntappedLand("Island", ManaColor.BLUE);
-            attachManaChoiceAura(island);
-
-            assertThat(manager.buildSafeVirtualManaPool(gd, player1Id).getTotal()).isZero();
-        }
-
-        @Test
-        @DisplayName("excludes a creature whose granted mana ability would prompt for a color")
-        void excludesCreatureWithGrantedManaChoiceAbility() {
-            addUntappedCreatureWithGrantedAnyColorManaAbility("Bat");
-
-            assertThat(manager.buildSafeVirtualManaPool(gd, player1Id).getTotal()).isZero();
-        }
-    }
-
     // ── isFreeTapManaAbility ────────────────────────────────────────
 
     @Nested
@@ -1284,11 +1223,11 @@ class AiManaManagerTest {
         }
     }
 
-    // ── tapLandsForCost ─────────────────────────────────────────────
+
 
     @Nested
-    @DisplayName("tapLandsForCost")
-    class TapLandsForCost {
+    @DisplayName("tapping for a cast")
+    class TapSourcesForCast {
 
         @Test
         @DisplayName("does not count a mana creature both as a source and as another source's tap cost")
@@ -1316,7 +1255,7 @@ class AiManaManagerTest {
             addUntappedLand("Swamp", ManaColor.BLACK);
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapLandsForCost(gd, player1Id, "{3}{G}{G}", 0, action, CAST);
+            manager.tapSourcesFor(gd, player1Id, castOf("{3}{G}{G}"), 0, action, Set.of());
 
             verify(action).tap(eq(0), any());
         }
@@ -1329,10 +1268,11 @@ class AiManaManagerTest {
             addUntappedLand("Mountain", ManaColor.RED);
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
 
-            manager.tapLandsForCost(gd, player1Id, "{R}", 0, action, CAST);
+            manager.tapSourcesFor(gd, player1Id, castOf("{R}"), 0, action, Set.of());
             verify(action, never()).tap(anyInt(), any());
 
-            manager.tapLandsForCost(gd, player1Id, "{R}", 0, action, new ManaPaidFor.ResolutionCost());
+            manager.pay(gd, player1Id, new ManaBill(new ManaCost("{R}"), new ManaPaidFor.ResolutionCost(),
+                    PaymentWorth.ABILITY), action);
             verify(action).tap(eq(0), any());
         }
 
@@ -1371,7 +1311,7 @@ class AiManaManagerTest {
                 when(gameQueryService.twistedLandManaColors(gd, mountain)).thenReturn(Set.of(ManaColor.BLUE));
 
                 AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-                manager.tapLandsForCost(gd, player1Id, "{U}", 0, action, CAST);
+                manager.tapSourcesFor(gd, player1Id, castOf("{U}"), 0, action, Set.of());
 
                 verify(action).tap(1, 0);
                 verify(action, never()).tap(eq(0), any());
@@ -1390,7 +1330,7 @@ class AiManaManagerTest {
                 // Tapping delivers the twisted colors, exactly as the engine would.
                 AiManaManager.ManaTapAction action = (permanentIndex, abilityIndex) ->
                         gd.playerManaPools.get(player1Id).add(permanentIndex == 0 ? ManaColor.WHITE : ManaColor.BLUE, 1);
-                manager.tapLandsForCost(gd, player1Id, "{W}", 0, action, CAST);
+                manager.tapSourcesFor(gd, player1Id, castOf("{W}"), 0, action, Set.of());
 
                 assertThat(gd.playerManaPools.get(player1Id).get(ManaColor.WHITE)).isEqualTo(1);
                 assertThat(gd.playerManaPools.get(player1Id).get(ManaColor.BLUE)).isZero();
@@ -1406,7 +1346,7 @@ class AiManaManagerTest {
                 lenient().when(gameQueryService.fixedLandManaColor(gd, plains)).thenReturn(ManaColor.BLACK);
 
                 AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-                manager.tapLandsForCost(gd, player1Id, "{B}", 0, action, CAST);
+                manager.tapSourcesFor(gd, player1Id, castOf("{B}"), 0, action, Set.of());
 
                 verify(action).tap(0, 0);
                 verify(action, never()).tap(eq(1), any());
@@ -1433,7 +1373,7 @@ class AiManaManagerTest {
                         .thenReturn(List.of(ManaColor.BLUE));
 
                 AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-                manager.tapLandsForCost(gd, player1Id, "{W}", 0, action, CAST);
+                manager.tapSourcesFor(gd, player1Id, castOf("{W}"), 0, action, Set.of());
 
                 verify(action).tap(1, 0);
                 verify(action, never()).tap(eq(0), any());
@@ -1458,7 +1398,7 @@ class AiManaManagerTest {
 
                 AiManaManager.ManaTapAction action = (permanentIndex, abilityIndex) ->
                         gd.playerManaPools.get(player1Id).add(ManaColor.BLUE);
-                manager.tapLandsForCost(gd, player1Id, "{U}{U}", 0, action, CAST);
+                manager.tapSourcesFor(gd, player1Id, castOf("{U}{U}"), 0, action, Set.of());
 
                 assertThat(gd.playerManaPools.get(player1Id).get(ManaColor.BLUE)).isEqualTo(2);
             }
@@ -1471,7 +1411,7 @@ class AiManaManagerTest {
             addUntappedLand(ManaColor.GREEN);
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapLandsForCost(gd, player1Id, "{1}{G}", 0, action, CAST);
+            manager.tapSourcesFor(gd, player1Id, castOf("{1}{G}"), 0, action, Set.of());
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -1483,7 +1423,7 @@ class AiManaManagerTest {
             denyActivation(addUntappedBrickCounterArtifact("Pyramid of the Pantheon", 0));
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapLandsForCost(gd, player1Id, "{4}{B}", 0, action, CAST);
+            manager.tapSourcesFor(gd, player1Id, castOf("{4}{B}"), 0, action, Set.of());
 
             verify(action).tap(0, 0);
             verify(action, never()).tap(eq(1), any());
@@ -1496,7 +1436,7 @@ class AiManaManagerTest {
             addUntappedBrickCounterArtifact("Pyramid of the Pantheon", 3);
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapLandsForCost(gd, player1Id, "{4}{B}", 0, action, CAST);
+            manager.tapSourcesFor(gd, player1Id, castOf("{4}{B}"), 0, action, Set.of());
 
             verify(action).tap(1, 1);
         }
@@ -1511,7 +1451,7 @@ class AiManaManagerTest {
                 gd.playerManaPools.get(player1Id).add(ManaColor.GREEN, 1);
             };
 
-            manager.tapLandsForCost(gd, player1Id, "{G}", 0, action, CAST);
+            manager.tapSourcesFor(gd, player1Id, castOf("{G}"), 0, action, Set.of());
             assertThat(gd.playerManaPools.get(player1Id).get(ManaColor.GREEN)).isEqualTo(1);
         }
 
@@ -1530,7 +1470,7 @@ class AiManaManagerTest {
                 gd.interaction.beginInteractionAhead(
                         new PendingInteraction.MayAbilityChoice(player1Id, GameText.plain("Add an additional {U}?"), null));
             };
-            manager.tapLandsForCost(gd, player1Id, "{U}{U}", 0, action, CAST);
+            manager.tapSourcesFor(gd, player1Id, castOf("{U}{U}"), 0, action, Set.of());
 
             assertThat(tappedIndices).hasSize(1);
         }
@@ -1544,7 +1484,7 @@ class AiManaManagerTest {
 
             AiManaManager.ManaTapAction action = (permanentIndex, abilityIndex) ->
                     gd.playerManaPools.get(player1Id).add(ManaColor.BLUE, 1);
-            manager.tapLandsForCost(gd, player1Id, "{U}{U}", 0, action, CAST);
+            manager.tapSourcesFor(gd, player1Id, castOf("{U}{U}"), 0, action, Set.of());
 
             assertThat(gd.playerManaPools.get(player1Id).get(ManaColor.BLUE)).isEqualTo(2);
         }
@@ -1576,57 +1516,12 @@ class AiManaManagerTest {
                 }
             };
 
-            manager.tapLandsForCost(gd, player1Id, "{1}", 0, action, CAST);
+            manager.tapSourcesFor(gd, player1Id, castOf("{1}"), 0, action, Set.of());
 
             assertThat(tappedIndices)
                     .containsExactly(gd.playerBattlefields.get(player1Id).indexOf(forest))
                     .doesNotContain(gd.playerBattlefields.get(player1Id).indexOf(emptySource));
             assertThat(gd.playerManaPools.get(player1Id).getTotal()).isEqualTo(1);
-        }
-
-        @Test
-        @DisplayName("taps for a tax on an ability with no printed mana cost")
-        void tapsForTaxOnAbilityWithoutManaCost() {
-            addUntappedLand("Forest", ManaColor.GREEN);
-            addUntappedLand("Plains", ManaColor.WHITE);
-
-            AiManaManager.ManaTapAction action = (permanentIndex, abilityIndex) ->
-                    gd.playerManaPools.get(player1Id).add(ManaColor.COLORLESS, 1);
-
-            manager.tapSourcesForAbilityCost(gd, player1Id, null, 2, action, null, null, null, CAST);
-
-            assertThat(gd.playerManaPools.get(player1Id).getTotal()).isEqualTo(2);
-        }
-
-        @Test
-        @DisplayName("leaves a target that is sacrificed for mana out of the payment of an ability")
-        void targetSacrificedForManaIsNeverTapped() {
-            Permanent target = addUntappedChargeCounterColorlessManaArtifact("Shrine", 3);
-            Permanent forest = addUntappedLand("Forest", ManaColor.GREEN);
-            when(gameQueryService.findPermanentById(gd, target.getId())).thenReturn(target);
-            List<Integer> tappedIndices = new ArrayList<>();
-            AiManaManager.ManaTapAction action = (permanentIndex, abilityIndex) -> {
-                tappedIndices.add(permanentIndex);
-                gd.playerManaPools.get(player1Id).add(ManaColor.GREEN, 1);
-            };
-
-            boolean targetKept = manager.tapSourcesForAbilityCost(
-                    gd, player1Id, "{1}", 0, action, null, target.getId(), null, CAST);
-
-            assertThat(targetKept).isTrue();
-            assertThat(tappedIndices).containsExactly(gd.playerBattlefields.get(player1Id).indexOf(forest));
-        }
-
-        @Test
-        @DisplayName("reports a target that a mana ability's cost took off the battlefield")
-        void reportsTargetLostToTheCostOfAManaAbility() {
-            Permanent target = addUntappedLand("Plains", ManaColor.WHITE);
-            when(gameQueryService.findPermanentById(gd, target.getId())).thenReturn(target, (Permanent) null);
-            AiManaManager.ManaTapAction action = (permanentIndex, abilityIndex) ->
-                    gd.playerManaPools.get(player1Id).add(ManaColor.WHITE, 1);
-
-            assertThat(manager.tapSourcesForAbilityCost(
-                    gd, player1Id, "{1}", 0, action, null, target.getId(), null, CAST)).isFalse();
         }
 
         @Test
@@ -1639,7 +1534,7 @@ class AiManaManagerTest {
                 gd.playerManaPools.get(player1Id).add(ManaColor.GREEN, 1);
             };
 
-            manager.tapLandsForCost(gd, player1Id, "{2}", 0, action, false, source.getId(), CAST);
+            manager.tapSourcesFor(gd, player1Id, castOf("{2}"), 0, action, Set.of(source.getId()));
 
             // Only the forest could be tapped; the excluded source is skipped even though
             // the cost is not fully met
@@ -1652,7 +1547,7 @@ class AiManaManagerTest {
             addTappedLand(ManaColor.GREEN);
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapLandsForCost(gd, player1Id, "{G}", 0, action, CAST);
+            manager.tapSourcesFor(gd, player1Id, castOf("{G}"), 0, action, Set.of());
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -1668,7 +1563,7 @@ class AiManaManagerTest {
             when(gameQueryService.isSummoningSickForTapCost(gd, perm, player1Id)).thenReturn(true);
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapLandsForCost(gd, player1Id, "{G}", 0, action, CAST);
+            manager.tapSourcesFor(gd, player1Id, castOf("{G}"), 0, action, Set.of());
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -1685,7 +1580,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(0), eq(0));
 
-            manager.tapLandsForCost(gd, player1Id, "{G}", 0, action, CAST);
+            manager.tapSourcesFor(gd, player1Id, castOf("{G}"), 0, action, Set.of());
 
             verify(action).tap(0, 0);
         }
@@ -1702,7 +1597,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(0), any(Integer.class));
 
-            manager.tapLandsForCost(gd, player1Id, "{R}", 0, action, CAST);
+            manager.tapSourcesFor(gd, player1Id, castOf("{R}"), 0, action, Set.of());
 
             // Should use ability index 0 (red) since we need red mana
             verify(action).tap(eq(0), eq(0));
@@ -1714,7 +1609,7 @@ class AiManaManagerTest {
             gd.playerBattlefields.remove(player1Id);
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapLandsForCost(gd, player1Id, "{G}", 0, action, CAST);
+            manager.tapSourcesFor(gd, player1Id, castOf("{G}"), 0, action, Set.of());
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -1736,7 +1631,7 @@ class AiManaManagerTest {
             }).when(action).tap(eq(0), any(Integer.class));
 
             // Cost is {1} — only generic, so painless colorless (index 0) should be preferred
-            manager.tapLandsForCost(gd, player1Id, "{1}", 0, action, CAST);
+            manager.tapSourcesFor(gd, player1Id, castOf("{1}"), 0, action, Set.of());
 
             verify(action).tap(0, 0); // ability index 0 = colorless (no pain)
         }
@@ -1784,7 +1679,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(any(int.class), any());
 
-            manager.tapLandsForCost(gd, player1Id, "{3}", 0, action, CAST);
+            manager.tapSourcesFor(gd, player1Id, castOf("{3}"), 0, action, Set.of());
 
             var ordered = inOrder(action);
             ordered.verify(action).tap(
@@ -1812,7 +1707,7 @@ class AiManaManagerTest {
             }).when(action).tap(eq(0), any(Integer.class));
 
             // Cost is {R} — needs red, so painful red (index 1) should be preferred over painless colorless
-            manager.tapLandsForCost(gd, player1Id, "{R}", 0, action, CAST);
+            manager.tapSourcesFor(gd, player1Id, castOf("{R}"), 0, action, Set.of());
 
             verify(action).tap(0, 1); // ability index 1 = red (with pain, but needed)
         }
@@ -1826,7 +1721,7 @@ class AiManaManagerTest {
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
             // Cost is {2}{G} but modifier is -1, so effective cost is {1}{G} = 2 total
             // We have 1G + 1C = 2 total, which should be enough
-            manager.tapLandsForCost(gd, player1Id, "{2}{G}", -1, action, CAST);
+            manager.tapSourcesFor(gd, player1Id, castOf("{2}{G}"), -1, action, Set.of());
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -1846,7 +1741,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(0), any());
 
-            manager.tapLandsForCost(gd, player1Id, "{1}{G}", 0, action, CAST);
+            manager.tapSourcesFor(gd, player1Id, castOf("{1}{G}"), 0, action, Set.of());
 
             verify(action).tap(eq(0), any());
             verify(action, never()).tap(eq(1), any());
@@ -1870,7 +1765,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(any(int.class), any());
 
-            manager.tapLandsForCost(gd, player1Id, "{4}", 0, action, CAST);
+            manager.tapSourcesFor(gd, player1Id, castOf("{4}"), 0, action, Set.of());
 
             // All 4 lands should be tapped to pay the {4} cost
             verify(action).tap(eq(0), any());
@@ -1895,112 +1790,10 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(0), any());
 
-            manager.tapLandsForCost(gd, player1Id, "{2}", 0, action, CAST);
+            manager.tapSourcesFor(gd, player1Id, castOf("{2}"), 0, action, Set.of());
 
             verify(action).tap(eq(0), any());
             verify(action, never()).tap(eq(1), any());
-        }
-
-        @Test
-        @DisplayName("skips Fellwar Stone when paying an attack tax")
-        void skipsFellwarStoneDuringAttackTaxPayment() {
-            addUntappedLand("Plains", ManaColor.WHITE);
-
-            Permanent fellwarStone = new Permanent(new FellwarStone());
-            fellwarStone.setSummoningSick(false);
-            gd.playerBattlefields.get(player1Id).add(fellwarStone);
-            lenient().when(gameQueryService.isCreature(gd, fellwarStone)).thenReturn(false);
-            lenient().when(gameQueryService.canActivateManaAbility(gd, fellwarStone)).thenReturn(true);
-            lenient().when(gameQueryService.getOverriddenLandManaColors(gd, fellwarStone)).thenReturn(List.of());
-
-            gd.interaction.beginInteraction(new PendingInteraction.AttackerDeclaration(player1Id));
-            List<Integer> tappedIndices = new ArrayList<>();
-            AiManaManager.ManaTapAction action = (permanentIndex, abilityIndex) -> {
-                tappedIndices.add(permanentIndex);
-                if (permanentIndex == 0) {
-                    gd.playerManaPools.get(player1Id).add(ManaColor.WHITE);
-                } else {
-                    gd.interaction.beginInteraction(new PendingInteraction.ColorChoice(
-                            player1Id, null, null, null, List.of("WHITE", "BLUE"), "Choose a color."));
-                }
-            };
-
-            manager.tapLandsForCost(gd, player1Id, "{2}", 0, action, true, CAST);
-
-            assertThat(tappedIndices).containsExactly(0);
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.AttackerDeclaration.class);
-        }
-
-        @Test
-        @DisplayName("skips fixed multi-color mana abilities when paying an attack tax")
-        void skipsFixedMultiColorManaAbilityDuringAttackTaxPayment() {
-            Permanent plains = addUntappedLand("Plains", ManaColor.WHITE);
-            Card cluestone = new Card();
-            cluestone.setName("Fixed Color Mana Source");
-            cluestone.setType(CardType.ARTIFACT);
-            cluestone.addActivatedAbility(new ActivatedAbility(
-                    true, null,
-                    List.of(new AwardManaOfColorsEffect(List.of(ManaColor.GREEN, ManaColor.WHITE))),
-                    "Add {G} or {W}."));
-            Permanent cluestonePermanent = new Permanent(cluestone);
-            cluestonePermanent.setSummoningSick(false);
-            gd.playerBattlefields.get(player1Id).add(cluestonePermanent);
-            lenient().when(gameQueryService.isCreature(gd, cluestonePermanent)).thenReturn(false);
-            lenient().when(gameQueryService.canActivateManaAbility(gd, cluestonePermanent)).thenReturn(true);
-            lenient().when(gameQueryService.getOverriddenLandManaColors(gd, cluestonePermanent)).thenReturn(List.of());
-
-            gd.interaction.beginInteraction(new PendingInteraction.AttackerDeclaration(player1Id));
-            List<Integer> tappedIndices = new ArrayList<>();
-            AiManaManager.ManaTapAction action = (permanentIndex, abilityIndex) -> {
-                tappedIndices.add(permanentIndex);
-                if (permanentIndex == gd.playerBattlefields.get(player1Id).indexOf(plains)) {
-                    gd.playerManaPools.get(player1Id).add(ManaColor.WHITE);
-                }
-            };
-
-            manager.tapLandsForCost(gd, player1Id, "{2}", 0, action, true, CAST);
-
-            assertThat(tappedIndices).containsExactly(gd.playerBattlefields.get(player1Id).indexOf(plains));
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.AttackerDeclaration.class);
-        }
-
-        @Test
-        @DisplayName("skips a land with a choice-triggering mana aura during attack tax payment")
-        void skipsLandWithAttachedManaChoiceTriggerDuringAttackTaxPayment() {
-            Permanent island = addUntappedLand("Island", ManaColor.BLUE);
-            attachManaChoiceAura(island);
-            addUntappedLand("Mountain", ManaColor.RED);
-
-            gd.interaction.beginInteraction(new PendingInteraction.AttackerDeclaration(player1Id));
-            List<Integer> tappedIndices = new ArrayList<>();
-            AiManaManager.ManaTapAction action = (permanentIndex, abilityIndex) -> {
-                tappedIndices.add(permanentIndex);
-                gd.playerManaPools.get(player1Id).add(ManaColor.RED);
-            };
-
-            manager.tapLandsForCost(gd, player1Id, "{1}", 0, action, true, CAST);
-
-            assertThat(tappedIndices).containsExactly(2);
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.AttackerDeclaration.class);
-        }
-
-        @Test
-        @DisplayName("skips a granted choice mana ability during attack tax payment")
-        void skipsGrantedManaChoiceAbilityDuringAttackTaxPayment() {
-            addUntappedCreatureWithGrantedAnyColorManaAbility("Bat");
-            addUntappedLand("Mountain", ManaColor.RED);
-
-            gd.interaction.beginInteraction(new PendingInteraction.AttackerDeclaration(player1Id));
-            List<Integer> tappedIndices = new ArrayList<>();
-            AiManaManager.ManaTapAction action = (permanentIndex, abilityIndex) -> {
-                tappedIndices.add(permanentIndex);
-                gd.playerManaPools.get(player1Id).add(ManaColor.RED);
-            };
-
-            manager.tapLandsForCost(gd, player1Id, "{1}", 0, action, true, CAST);
-
-            assertThat(tappedIndices).containsExactly(1);
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.AttackerDeclaration.class);
         }
 
         @Test
@@ -2009,7 +1802,7 @@ class AiManaManagerTest {
             denyActivation(addUntappedChargeCounterArtifact("Sphere of the Suns", 0));
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapLandsForCost(gd, player1Id, "{1}", 0, action, CAST);
+            manager.tapSourcesFor(gd, player1Id, castOf("{1}"), 0, action, Set.of());
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -2025,7 +1818,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(0), eq(0));
 
-            manager.tapLandsForCost(gd, player1Id, "{1}", 0, action, CAST);
+            manager.tapSourcesFor(gd, player1Id, castOf("{1}"), 0, action, Set.of());
 
             verify(action).tap(0, 0);
         }
@@ -2042,7 +1835,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(1), eq(0));
 
-            manager.tapLandsForCost(gd, player1Id, "{1}", 0, action, CAST);
+            manager.tapSourcesFor(gd, player1Id, castOf("{1}"), 0, action, Set.of());
 
             // Sphere at index 0 should be skipped, Forest at index 1 tapped
             verify(action, never()).tap(eq(0), any());
@@ -2061,7 +1854,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(1), eq(0));
 
-            manager.tapLandsForCost(gd, player1Id, "{1}", 0, action, CAST);
+            manager.tapSourcesFor(gd, player1Id, castOf("{1}"), 0, action, Set.of());
 
             // Mox Opal at index 0 should be skipped, Forest at index 1 tapped
             verify(action, never()).tap(eq(0), any());
@@ -2079,7 +1872,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(0), eq(0));
 
-            manager.tapLandsForCost(gd, player1Id, "{1}", 0, action, CAST);
+            manager.tapSourcesFor(gd, player1Id, castOf("{1}"), 0, action, Set.of());
 
             verify(action).tap(0, 0);
         }
@@ -2108,7 +1901,7 @@ class AiManaManagerTest {
             }).when(action).tap(eq(0), eq(0));
 
             // Cost is {1}{G} — needs both colorless from Shrine and green from Forest
-            manager.tapLandsForCost(gd, player1Id, "{1}{G}", 0, action, CAST);
+            manager.tapSourcesFor(gd, player1Id, castOf("{1}{G}"), 0, action, Set.of());
 
             // Color-aware order: Forest tapped first (matches unmet G), then Shrine for generic.
             // Shrine sacrificing itself between iterations doesn't break the loop since each
@@ -2167,7 +1960,7 @@ class AiManaManagerTest {
                 }
             };
 
-            manager.tapLandsForCost(gd, player1Id, "{3}{R}{R}", 0, action, CAST);
+            manager.tapSourcesFor(gd, player1Id, castOf("{3}{R}{R}"), 0, action, Set.of());
 
             assertThat(activationOrder.indexOf("Marble Diamond"))
                     .isLessThan(activationOrder.indexOf("Krark-Clan Stoker"));
@@ -2188,7 +1981,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(1), eq(0));
 
-            manager.tapLandsForCost(gd, player1Id, "{R}", 0, action, CAST);
+            manager.tapSourcesFor(gd, player1Id, castOf("{R}"), 0, action, Set.of());
 
             verify(action).tap(1, 0);
             verify(action, never()).tap(eq(0), any());
@@ -2214,7 +2007,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(any(int.class), eq(0));
 
-            manager.tapLandsForCost(gd, player1Id, "{1}{R}{R}", 0, action, CAST);
+            manager.tapSourcesFor(gd, player1Id, castOf("{1}{R}{R}"), 0, action, Set.of());
 
             // Both Mountains must be tapped for the RR requirement
             verify(action).tap(2, 0);
@@ -2239,7 +2032,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(1), eq(0));
 
-            manager.tapLandsForCost(gd, player1Id, "{R}", 0, action, CAST);
+            manager.tapSourcesFor(gd, player1Id, castOf("{R}"), 0, action, Set.of());
 
             verify(action).tap(1, 0);
             verify(action, never()).tap(eq(0), any());
@@ -2274,7 +2067,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(any(int.class), eq(0));
 
-            manager.tapLandsForCost(gd, player1Id, "{1}{G}", 0, action, CAST);
+            manager.tapSourcesFor(gd, player1Id, castOf("{1}{G}"), 0, action, Set.of());
 
             verify(action, never()).tap(eq(0), any());
             verify(action).tap(1, 0);
@@ -2315,7 +2108,7 @@ class AiManaManagerTest {
                 addUntappedLand("Plains", ManaColor.WHITE);
 
                 AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-                manager.tapLandsForCost(gd, player1Id, "{2}", 0, action, CAST);
+                manager.tapSourcesFor(gd, player1Id, castOf("{2}"), 0, action, Set.of());
 
                 verify(action).tap(1, 0);
                 verify(action).tap(2, 0);

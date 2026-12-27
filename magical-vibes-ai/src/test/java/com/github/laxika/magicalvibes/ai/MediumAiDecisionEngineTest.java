@@ -51,7 +51,6 @@ import com.github.laxika.magicalvibes.model.effect.MustBlockEachCombatEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
-import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
 import com.github.laxika.magicalvibes.testutil.TestCards;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -1499,7 +1498,8 @@ class MediumAiDecisionEngineTest {
         unrestricted.setSummoningSick(false);
 
         harness.forceActivePlayer(aiPlayer);
-        List<Integer> result = ai.prepareAttackersForTax(gd, List.of(0, 2));
+        List<Integer> result = List.copyOf(
+                    ai.combatTax.affordableAttackers(gd, List.of(0, 2), true).keySet());
 
         assertThat(result).containsExactly(2);
     }
@@ -1517,7 +1517,8 @@ class MediumAiDecisionEngineTest {
         secondAura.setAttachedTo(secondRestricted.getId());
 
         harness.forceActivePlayer(aiPlayer);
-        List<Integer> result = ai.prepareAttackersForTax(gd, List.of(0, 2));
+        List<Integer> result = List.copyOf(
+                    ai.combatTax.affordableAttackers(gd, List.of(0, 2), true).keySet());
 
         assertThat(result).containsExactly(0);
     }

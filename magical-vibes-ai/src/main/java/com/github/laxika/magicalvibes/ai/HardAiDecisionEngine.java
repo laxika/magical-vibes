@@ -27,7 +27,6 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -1839,7 +1838,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             }
         }
 
-        ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
+        ManaPool virtualPool = manaManager.buildVirtualManaPoolForAbility(gameData, aiPlayer.getId());
 
         List<AbilityCandidate> candidates = new ArrayList<>();
 
@@ -1868,8 +1867,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                 if (!canActivateAbility(gameData, permanent, ability, abilIdx, virtualPool)) continue;
 
                 for (AbilityPlay play : AbilityPlay.of(permanent, ability)) {
-                    AbilityCandidate candidate = abilityCandidate(
-                            gameData, permanent, abilIdx, play, virtualPool);
+                    AbilityCandidate candidate = abilityCandidate(gameData, permanent, abilIdx, play);
                     if (candidate != null) {
                         candidates.add(candidate);
                     }
@@ -1877,70 +1875,43 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             }
         }
 
-        if (candidates.isEmpty()) return false;
-
         candidates.sort(Comparator.comparingDouble(AbilityCandidate::value).reversed());
-        AbilityCandidate best = candidates.getFirst();
-
-        // Tap mana for the ability cost; a {T}-ability's own source must not be tapped for mana
-        int additionalGenericCost =
-                gameActions.getActivatedAbilityAdditionalGenericCost(
-                        gameData, best.permanent(), best.abilityIndex(), best.targetId(), null);
-        if (best.ability().getTotalManaCost() != null || additionalGenericCost > 0) {
-            boolean targetKept = manaManager.tapSourcesForAbilityCost(
-                    gameData, aiPlayer.getId(), best.ability().getTotalManaCost(),
-                    additionalGenericCost, manaTapAction(),
-                    best.ability().isRequiresTap() ? best.permanent().getId() : null, best.targetId(),
-                    best.tappedForMana(), ManaPaidFor.ability(best.permanent(), best.ability()));
-            if (gameData.interaction.isAwaitingInput()) {
-                return true; // Mana ability triggered a pending choice
-            }
-            if (!targetKept) {
-                return false;
+        for (AbilityCandidate candidate : candidates) {
+            AiCostPayment.AbilityPlan plan = planAbility(gameData, candidate.permanent(), candidate.ability(),
+                    candidate.abilityIndex(), candidate.targetId());
+            if (plan != null) {
+                log.info("AI (Hard): Activating ability {} on {} (value={}) in game {}",
+                        candidate.abilityIndex(), candidate.permanent().getCard().getName(),
+                        String.format("%.1f", candidate.value()), gameId);
+                return payAndActivate(gameData, plan, candidate.mode());
             }
         }
-
-        // A mana ability can take a permanent off the battlefield (Diamond Lion), shifting the ones after it.
-        final int permIdx = battlefield.indexOf(best.permanent());
-        if (permIdx < 0) {
-            return false;
-        }
-
-        // Re-verify with the engine against the ACTUAL pool: tapping can under-deliver
-        // relative to the virtual-pool plan (e.g. the {T}-ability's own source was the
-        // only untapped producer left), and a doomed request is rejected silently.
-        if (!canActivateAbility(gameData, best.permanent(), best.ability(), best.abilityIndex(),
-                gameData.playerManaPools.get(aiPlayer.getId()), best.targetId(), best.tappedForMana())) {
-            return false;
-        }
-
-        log.info("AI (Hard): Activating ability {} on {} (value={}) in game {}",
-                best.abilityIndex(), best.permanent().getCard().getName(),
-                String.format("%.1f", best.value()), gameId);
-
-        final int abilIdx = best.abilityIndex();
-        final UUID finalTargetId = best.targetId();
-        send(() -> gameActions.handleActivateAbility(
-                new ActivateAbilityRequest(permIdx, abilIdx, best.mode(), finalTargetId, null,
-                        best.tappedForMana(), null)));
-        return true;
+        return false;
     }
 
     private record AbilityCandidate(int abilityIndex, ActivatedAbility ability, Integer mode,
-                                    Permanent permanent, double value, UUID targetId,
-                                    List<UUID> tappedForMana) {}
+                                    Permanent permanent, double value, UUID targetId) {}
 
-    /** The creatures tapped rather than pay mana of an ability's cost, null when it has no such cost. */
-    private List<UUID> creaturesPayingMana(GameData gameData, Permanent permanent, ActivatedAbility ability,
-                                           int abilityIndex, UUID targetId) {
-        return manaManager.creaturesPayingMana(gameData, aiPlayer.getId(), permanent, ability, targetId,
-                (pool, creatures) -> canActivateAbility(
-                        gameData, permanent, ability, abilityIndex, pool, targetId, creatures));
+    /**
+     * Pays for {@code plan} and activates its ability.
+     *
+     * @return whether this decision is over: the ability was activated, or a mana ability asks a question first
+     */
+    private boolean payAndActivate(GameData gameData, AiCostPayment.AbilityPlan plan, Integer mode) {
+        PaymentResult payment = costPayment.pay(plan, manaTapAction());
+        if (payment != PaymentResult.PAID) {
+            return payment == PaymentResult.ASKED;
+        }
+        // A mana ability can take a permanent off the battlefield (Lotus Petal), shifting the ones after it.
+        int permanentIndex = gameData.playerBattlefields.get(aiPlayer.getId()).indexOf(plan.source());
+        send(() -> gameActions.handleActivateAbility(new ActivateAbilityRequest(permanentIndex, plan.abilityIndex(),
+                mode, plan.targetId(), null, plan.tappedForMana(), null)));
+        return true;
     }
 
     /** The target, timing and worth of one play of an ability of {@code permanent}, or null when it isn't worth making. */
     private AbilityCandidate abilityCandidate(GameData gameData, Permanent permanent, int abilIdx,
-                                              AbilityPlay play, ManaPool virtualPool) {
+                                              AbilityPlay play) {
         ActivatedAbility ability = play.ability();
         // Spell-targeting abilities (counterspell-type, e.g. Spiketail Hatchling):
         // use the same evaluation logic as hand counterspells
@@ -1948,13 +1919,6 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             UUID spellTargetId = targetSelector.chooseSpellTarget(
                     gameData, ability.getTargetFilter(), aiPlayer.getId());
             if (spellTargetId == null) return null;
-            List<UUID> tappedForMana = creaturesPayingMana(gameData, permanent, ability, abilIdx, spellTargetId);
-            if (!canActivateAbility(
-                    gameData, permanent, ability, abilIdx, virtualPool,
-                    spellTargetId, tappedForMana)) {
-                return null;
-            }
-
             int abilityManaValue = ability.getTotalManaCost() != null
                     ? new ManaCost(ability.getTotalManaCost()).getManaValue() : 0;
             double value = evaluateCounterspellValue(gameData, abilityManaValue, spellTargetId);
@@ -1962,8 +1926,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                     gameData, ability, permanent, aiPlayer.getId());
             if (value <= 0) return null;
 
-            return new AbilityCandidate(abilIdx, ability, play.mode(), permanent, value, spellTargetId,
-                    tappedForMana);
+            return new AbilityCandidate(abilIdx, ability, play.mode(), permanent, value, spellTargetId);
         }
 
         // Find target before timing evaluation so pump abilities can verify that the
@@ -1976,14 +1939,6 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                     gameData, ability, aiPlayer.getId(), permanent);
             if (targetId == null) return null;
         }
-        List<UUID> tappedForMana = creaturesPayingMana(gameData, permanent, ability, abilIdx, targetId);
-        if (!canActivateAbility(
-                gameData, permanent, ability, abilIdx,
-                manaManager.poolKeepingTarget(gameData, aiPlayer.getId(), virtualPool, targetId),
-                targetId, tappedForMana)) {
-            return null;
-        }
-
         // Timing-awareness: skip pump abilities outside useful combat/threat windows,
         // and draw abilities outside the opponent's end step. Loyalty abilities are
         // already gated to sorcery speed by canActivateAbility.
@@ -1996,7 +1951,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
 
         if (value <= 0) return null;
 
-        return new AbilityCandidate(abilIdx, ability, play.mode(), permanent, value, targetId, tappedForMana);
+        return new AbilityCandidate(abilIdx, ability, play.mode(), permanent, value, targetId);
     }
 
     /**
@@ -2025,68 +1980,24 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
      */
     private boolean executeMctsAbility(GameData gameData,
                                        SimulationAction.ActivateAbility action) {
-        List<Permanent> battlefield = gameData.playerBattlefields
-                .getOrDefault(aiPlayer.getId(), List.of());
-        int permanentIndex = -1;
-        for (int i = 0; i < battlefield.size(); i++) {
-            if (battlefield.get(i).getId().equals(action.permanentId())) {
-                permanentIndex = i;
-                break;
-            }
-        }
-        if (permanentIndex < 0) {
+        Permanent permanent = gameData.playerBattlefields.getOrDefault(aiPlayer.getId(), List.of()).stream()
+                .filter(candidate -> candidate.getId().equals(action.permanentId())).findFirst().orElse(null);
+        if (permanent == null) {
             return false;
         }
-
-        Permanent permanent = battlefield.get(permanentIndex);
         List<ActivatedAbility> abilities = buildEffectiveAbilityList(gameData, permanent);
         if (action.abilityIndex() < 0 || action.abilityIndex() >= abilities.size()) {
             return false;
         }
         ActivatedAbility ability = AbilityPlay.withMode(abilities.get(action.abilityIndex()), action.mode()).ability();
-        ManaPool virtualPool = manaManager.poolKeepingTarget(gameData, aiPlayer.getId(),
-                manaManager.buildVirtualManaPool(gameData, aiPlayer.getId()), action.targetId());
-        List<UUID> tappedForMana = creaturesPayingMana(
-                gameData, permanent, ability, action.abilityIndex(), action.targetId());
-        if (!canActivateAbility(
-                gameData, permanent, ability, action.abilityIndex(), virtualPool,
-                action.targetId(), tappedForMana)) {
-            return false;
-        }
-
-        int additionalGenericCost =
-                gameActions.getActivatedAbilityAdditionalGenericCost(
-                        gameData, permanent, action.abilityIndex(), action.targetId(), null);
-        if (ability.getTotalManaCost() != null || additionalGenericCost > 0) {
-            boolean targetKept = manaManager.tapSourcesForAbilityCost(
-                    gameData, aiPlayer.getId(), ability.getTotalManaCost(), additionalGenericCost,
-                    manaTapAction(),
-                    ability.isRequiresTap() ? permanent.getId() : null, action.targetId(), tappedForMana,
-                    ManaPaidFor.ability(permanent, ability));
-            if (gameData.interaction.isAwaitingInput()) {
-                return true;
-            }
-            if (!targetKept) {
-                return false;
-            }
-        }
-
-        if (!canActivateAbility(gameData, permanent, ability, action.abilityIndex(),
-                gameData.playerManaPools.get(aiPlayer.getId()), action.targetId(), tappedForMana)) {
-            return false;
-        }
-
-        // A mana ability can take a permanent off the battlefield (Diamond Lion), shifting the ones after it.
-        int selectedPermanentIndex = battlefield.indexOf(permanent);
-        if (selectedPermanentIndex < 0) {
+        AiCostPayment.AbilityPlan plan = planAbility(gameData, permanent, ability, action.abilityIndex(),
+                action.targetId());
+        if (plan == null) {
             return false;
         }
         log.info("AI (Hard/MCTS): Activating ability {} on {} targeting {} in game {}",
                 action.abilityIndex(), permanent.getCard().getName(), action.targetId(), gameId);
-        send(() -> gameActions.handleActivateAbility(
-                new ActivateAbilityRequest(selectedPermanentIndex, action.abilityIndex(), action.mode(),
-                        action.targetId(), null, tappedForMana, null)));
-        return true;
+        return payAndActivate(gameData, plan, action.mode());
     }
 
     /**
@@ -2280,7 +2191,6 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         // the opponent's face with remaining mana would kill them, go all-in.
         if (isAlphaStrikePlusBurnLethal(gameData, allInIndices)) {
             List<Integer> attackerIndices = new ArrayList<>(allInIndices);
-            attackerIndices = prepareAttackersForTax(gameData, attackerIndices);
             log.info("AI (Hard): Alpha strike + burn is lethal! Declaring {} attackers in game {}",
                     attackerIndices.size(), gameId);
             sendAttackerDeclaration(new DeclareAttackersRequest(attackerIndices, null));
@@ -2293,7 +2203,6 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         List<Integer> pumpLethalAttackers = findPumpLethalAttackers(gameData, availableIndices, allInIndices);
         if (!pumpLethalAttackers.isEmpty()) {
             List<Integer> attackerIndices = enforceMustAttack(pumpLethalAttackers, mustAttackIndices);
-            attackerIndices = prepareAttackersForTax(gameData, attackerIndices);
             log.info("AI (Hard): Attack + pump is lethal! Declaring {} attackers in game {}",
                     attackerIndices.size(), gameId);
             sendAttackerDeclaration(new DeclareAttackersRequest(attackerIndices, null));
@@ -2312,7 +2221,6 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                     raceState.aiClock(), raceState.opponentClock(), gameId);
             List<Integer> attackerIndices = combatSimulator.filterFreeGiveawayAttackers(
                     gameData, actingPlayerId, allInIndices, mustAttackIndices);
-            attackerIndices = prepareAttackersForTax(gameData, attackerIndices);
             log.info("AI (Hard): Declaring {} aggressive attackers in game {}", attackerIndices.size(), gameId);
             sendAttackerDeclaration(new DeclareAttackersRequest(attackerIndices, null));
             return;
@@ -2331,8 +2239,6 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             if (bestAction instanceof SimulationAction.DeclareAttackers da) {
                 // Ensure must-attack creatures are included in the MCTS result
                 List<Integer> attackerIndices = enforceMustAttack(da.attackerIndices(), mustAttackIndices);
-                // Cap attackers to what we can afford given attack tax, and tap mana to pay
-                attackerIndices = prepareAttackersForTax(gameData, attackerIndices);
                 log.info("AI (Hard/MCTS): Declaring {} attackers in game {}", attackerIndices.size(), gameId);
                 sendAttackerDeclaration(new DeclareAttackersRequest(attackerIndices, null));
                 return;
@@ -2364,9 +2270,6 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
 
         List<Integer> attackerIndices = combatSimulator.findBestAttackers(
                 gameData, actingPlayerId, availableIndices, mustAttackIndices, threatEstimate);
-
-        // Cap attackers to what we can afford given attack tax, and tap mana to pay
-        attackerIndices = prepareAttackersForTax(gameData, attackerIndices);
 
         log.info("AI (Hard): Declaring {} attackers in game {}", attackerIndices.size(), gameId);
         sendAttackerDeclaration(new DeclareAttackersRequest(attackerIndices, null));
@@ -3100,27 +3003,27 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
     }
 
     /**
-     * What accepting {@code pending} is worth to this AI after what it costs: {@code cost}, the mana it is charged, or
+     * What accepting {@code pending} is worth to this AI after what it costs: {@code manaCost}, the mana it is charged, or
      * else the {@code ransom} of an "unless" payment ({@code null} for none). Negative infinity when the mana can't be
      * paid.
      */
-    private double acceptanceValue(GameData gameData, PendingMayAbility pending, CostEffect ransom, ManaCost cost,
-                                   ManaPaidFor paidFor) {
+    private double acceptanceValue(GameData gameData, PendingMayAbility pending, CostEffect ransom, String manaCost) {
         double value = mayAbilityValue(gameData, pending);
         // A ransom other than mana (life, damage, a sacrifice, a discard) costs what it takes; life or damage at or
         // above the AI's life total is never paid. A mana ransom is weighed from the mana itself.
-        if (cost == null) {
+        if (manaCost == null || manaCost.isEmpty()) {
             return ransom != null && aiPlayer.getId().equals(pending.controllerId())
                     ? value - spellEvaluator.ransomCost(gameData, ransom, aiPlayer.getId()) : value;
         }
-        ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
-        if (!cost.canPay(virtualPool, manaManager.contextFor(gameData, aiPlayer.getId(), virtualPool, paidFor), 0)) {
+        ManaBill bill = costPayment.billOf(gameData, aiPlayer.getId(), pending, manaCost);
+        if (!manaManager.canPay(gameData, aiPlayer.getId(), bill)) {
             return Double.NEGATIVE_INFINITY;
         }
         // Paying only has an opportunity cost when the mana competes with a spell the AI could otherwise cast; spare
         // mana that would go unspent anyway is free.
-        return manaPaymentDeniesACast(gameData, cost.getManaValue(), virtualPool)
-                ? value - cost.getManaValue() * 1.5 : value;
+        int manaValue = bill.cost().getManaValue();
+        return manaPaymentDeniesACast(gameData, manaValue,
+                manaManager.buildVirtualManaPool(gameData, aiPlayer.getId())) ? value - manaValue * 1.5 : value;
     }
 
     /** The ways to pay {@code ransom} worth more to this AI than what they cost, the best first. */
@@ -3129,9 +3032,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                                                                            ChoiceContext.RansomChoice ransom) {
         Map<ChoiceContext.RansomChoice.Alternative, Double> values = new LinkedHashMap<>();
         for (ChoiceContext.RansomChoice.Alternative way : ransom.alternatives()) {
-            String manaCost = way.question().manaCost();
-            double value = acceptanceValue(gameData, way.question(), way.cost(),
-                    manaCost == null ? null : new ManaCost(manaCost), RESOLUTION_COST);
+            double value = acceptanceValue(gameData, way.question(), way.cost(), way.question().manaCost());
             if (value > 0) {
                 values.put(way, value);
             }
@@ -3185,21 +3086,17 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                 .map(effect -> askedRansom(gameData, (UnlessPaysEffect) effect)).orElse(null);
         // The question's own cost is the one accepting charges: a madness or miracle offer shows its cost increases and
         // reductions.
-        ManaCost cost = mayChoice.manaCost() != null && !mayChoice.manaCost().isEmpty()
-                ? new ManaCost(mayChoice.manaCost()) : null;
-        double value = acceptanceValue(gameData, pending, ransom, cost, mayCostPaidFor(gameData));
-        boolean accept = value > 0;
-        if (accept && cost != null && !floatManaForMayCost(gameData)) {
-            // The engine pays may-costs from the actual mana pool; when the cost could not
-            // be floated (e.g. only color-choice sources were available), decline.
-            accept = false;
+        double value = acceptanceValue(gameData, pending, ransom, mayChoice.manaCost());
+        PaymentResult payment = value > 0 ? payMayCost(gameData) : PaymentResult.UNPAID;
+        if (payment == PaymentResult.ASKED) {
+            return;
         }
-        boolean finalAccept = accept;
+        boolean accept = payment == PaymentResult.PAID;
         log.info("AI (Hard): {} may ability '{}' (value={}) in game {}",
                 accept ? "Accepting" : "Declining", pending.description().renderPublic(),
                 String.format("%.1f", value), gameId);
         send(() -> gameActions.answerInteraction(
-                new InteractionAnswer.MayAbilityChosen(finalAccept)));
+                new InteractionAnswer.MayAbilityChosen(accept)));
     }
 
     /**

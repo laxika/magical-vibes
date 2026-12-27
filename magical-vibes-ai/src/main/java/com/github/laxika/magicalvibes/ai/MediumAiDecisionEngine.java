@@ -118,9 +118,6 @@ public class MediumAiDecisionEngine extends ScoredAiDecisionEngine {
         List<Integer> attackerIndices = combatSimulator.findBestAttackers(
                 gameData, actingPlayerId, availableIndices, mustAttackIndices);
 
-        // Cap attackers to what we can afford given attack tax, and tap mana to pay
-        attackerIndices = prepareAttackersForTax(gameData, attackerIndices);
-
         log.info("AI (Medium): Declaring {} attackers in game {}", attackerIndices.size(), gameId);
         sendAttackerDeclaration(new DeclareAttackersRequest(attackerIndices, null));
     }

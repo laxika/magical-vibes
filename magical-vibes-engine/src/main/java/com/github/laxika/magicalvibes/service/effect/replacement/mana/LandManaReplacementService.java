@@ -97,12 +97,10 @@ public class LandManaReplacementService {
      * What tapping {@code land} for {@code baseAmount} mana of {@code baseColors} could produce for
      * {@code playerId} under the active replacements, computed without changing the game.
      *
-     * @param colors      every type the mana could end up as, over every order the player may choose
-     * @param amount      the largest amount any order produces
-     * @param opensChoice whether the tap would stop for a decision: the order of the replacements
-     *                    or the color of the mana
+     * @param colors every type the mana could end up as, over every order the player may choose
+     * @param amount the largest amount any order produces
      */
-    public record Preview(Set<ManaColor> colors, int amount, boolean opensChoice) {}
+    public record Preview(Set<ManaColor> colors, int amount) {}
 
     /**
      * The {@link Preview} of {@code land}'s mana, or {@code null} when no replacement changes its
@@ -115,16 +113,14 @@ public class LandManaReplacementService {
         Set<LandManaEvent> outcomes = replacementOrderService.possibleOutcomes(gameData, event);
         Set<ManaColor> colors = EnumSet.noneOf(ManaColor.class);
         int amount = 0;
-        boolean severalColors = false;
         for (LandManaEvent outcome : outcomes) {
             colors.addAll(outcome.colors());
             amount = Math.max(amount, outcome.amount());
-            severalColors |= outcome.colors().size() > 1;
         }
         if (colors.equals(Set.copyOf(baseColors))) {
             return null;
         }
-        return new Preview(colors, amount, outcomes.size() > 1 || severalColors);
+        return new Preview(colors, amount);
     }
 
     /**
@@ -147,16 +143,14 @@ public class LandManaReplacementService {
         Set<LandManaEvent> outcomes = replacementOrderService.possibleOutcomes(gameData, event);
         Set<ManaColor> colors = EnumSet.noneOf(ManaColor.class);
         int amount = baseAmount;
-        boolean severalColors = false;
         for (LandManaEvent outcome : outcomes) {
             colors.addAll(outcome.colors());
             amount = Math.min(amount, outcome.amount());
-            severalColors |= outcome.colors().size() > 1;
         }
         if (colors.isEmpty() || (colors.equals(Set.copyOf(baseColors)) && amount >= baseAmount)) {
             return null;
         }
-        return new Preview(colors, amount, outcomes.size() > 1 || severalColors);
+        return new Preview(colors, amount);
     }
 
     /**

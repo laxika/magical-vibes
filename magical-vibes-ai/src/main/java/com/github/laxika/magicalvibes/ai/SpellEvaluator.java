@@ -587,7 +587,7 @@ public class SpellEvaluator {
      * Whether {@code effect} takes its own source away from its controller: sacrificed, destroyed, exiled, bounced,
      * phased out or handed to another player ("an opponent gains control of it"), alone or as a step of a sequence.
      */
-    private static boolean removesSource(CardEffect effect) {
+    static boolean removesSource(CardEffect effect) {
         if (effect instanceof SequenceEffect sequence) {
             return sequence.steps().stream().anyMatch(SpellEvaluator::removesSource);
         }

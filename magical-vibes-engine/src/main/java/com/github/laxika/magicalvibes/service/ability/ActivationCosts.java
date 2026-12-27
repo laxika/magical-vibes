@@ -240,6 +240,11 @@ public class ActivationCosts {
         return OptionalInt.of(payable);
     }
 
+    /** The cards of its payer's graveyard {@code cost} could exile. */
+    List<Card> graveyardCardsFor(CostContext context, ExileCardsFromGraveyardCost cost, int xValue) {
+        return costHandlerRegistry.handlerFor(cost).candidates(context, cost, xValue).graveyardCards();
+    }
+
     @SuppressWarnings("unchecked")
     private <C extends CostEffect> Optional<GameText> checkPayable(CostContext context, ActivatedAbility ability,
                                                                    C cost, int xValue, boolean manaAbility) {
@@ -439,6 +444,13 @@ public class ActivationCosts {
             }
         }
         return most;
+    }
+
+    /** The permanents that could be tapped for the waterbend costs among {@code costs}. */
+    List<UUID> waterbendCandidates(CostContext context, List<CostEffect> costs, int xValue) {
+        return costs.stream().filter(WaterbendCost.class::isInstance).map(WaterbendCost.class::cast)
+                .flatMap(cost -> waterbendHandler(cost).candidates(context, cost, xValue).permanentIds().stream())
+                .distinct().toList();
     }
 
     /** The generic mana the permanents {@code objects} names for the waterbend costs among {@code costs} pay. */

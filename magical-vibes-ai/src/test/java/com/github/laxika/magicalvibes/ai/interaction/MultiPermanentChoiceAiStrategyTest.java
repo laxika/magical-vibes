@@ -164,19 +164,22 @@ class MultiPermanentChoiceAiStrategyTest {
     }
 
     @Test
-    @DisplayName("A choice paid for with mana chooses no more than the AI's mana pool pays now")
+    @DisplayName("A choice paid for with mana chooses the AI's own strongest, no more than its mana pool pays now")
     void choosesNoMoreThanItsPoolPaysFor() throws Exception {
         Permanent first = creature("First", 3);
         Permanent second = creature("Second", 2);
-        gameData.playerBattlefields.get(opponentId).addAll(List.of(first, second));
+        Permanent opposing = creature("Opposing", 6);
+        gameData.playerBattlefields.get(aiPlayerId).addAll(List.of(second, first));
+        gameData.playerBattlefields.get(opponentId).add(opposing);
         when(gameQueryService.getEffectivePower(gameData, first)).thenReturn(3);
+        when(gameQueryService.getEffectivePower(gameData, second)).thenReturn(2);
         com.github.laxika.magicalvibes.model.ManaPool pool = new com.github.laxika.magicalvibes.model.ManaPool();
         pool.add(com.github.laxika.magicalvibes.model.ManaColor.COLORLESS, 3);
         gameData.playerManaPools.put(aiPlayerId, pool);
 
         ChoosePermanentsEffect choose = ChoosePermanentsEffect.anyNumber(Subjects.allCreatures(), "any number")
                 .payingForEach(new com.github.laxika.magicalvibes.model.effect.PayManaCost("{2}"));
-        answerChoice(choose, List.of(first, second), 2, null);
+        answerChoice(choose, List.of(second, first, opposing), 3, null);
 
         assertChosen(List.of(first.getId()));
     }

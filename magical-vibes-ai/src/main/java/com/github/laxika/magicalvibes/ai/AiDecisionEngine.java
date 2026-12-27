@@ -58,11 +58,9 @@ import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
-import com.github.laxika.magicalvibes.service.input.MayAbilityHandlerService;
 import com.github.laxika.magicalvibes.model.ManaPaymentIntent;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.model.VirtualManaPool;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnControlledCreatureCost;
@@ -98,7 +96,6 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Deque;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -108,6 +105,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.IntFunction;
 import java.util.function.Predicate;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -149,6 +147,8 @@ public abstract class AiDecisionEngine {
     protected final AiTargetSelector targetSelector;
     protected final AiChoiceHandler choiceHandler;
     private final AiCastPayment castPayment;
+    protected final AiCostPayment costPayment;
+    protected final AiCombatTax combatTax;
     /** Whether this AI casts a card from a hand or its command zone, and the cost it pays. */
     protected final CastCostChoice castCosts;
     protected final CastCostChoice hypotheticalCastCosts;
@@ -241,6 +241,9 @@ public abstract class AiDecisionEngine {
                 targetLegalityService, boardEvaluator);
         this.choiceHandler = new AiChoiceHandler(gameId, aiPlayer.getId(), gameQueryService, gameActions);
         this.castPayment = new AiCastPayment(manaManager, gameQueryService, castingCostService);
+        this.costPayment = new AiCostPayment(manaManager, gameQueryService);
+        this.combatTax = new AiCombatTax(manaManager, gameQueryService, castingCostService, combatAttackService,
+                blockLegalityService);
         SpellEvaluator spellEvaluator = new SpellEvaluator(gameQueryService, boardEvaluator,
                 actionAvailabilityService.manaSpendRules(), targetSelector.validTargetService());
         this.zoneCastValuation = new ZoneCastValuation(actionAvailabilityService.castLegality(),
@@ -347,17 +350,12 @@ public abstract class AiDecisionEngine {
             if (!hasPriority(gameData)) return false;
             GameActionAvailabilityService.DelayedTriggerPayment payment = actionAvailabilityService
                     .getAvailableDelayedTriggerPayments(gameData, playerId).stream()
-                    .filter(p -> isDelayedTriggerPaymentWorthIt(gameData, p))
+                    .filter(p -> isDelayedTriggerPaymentWorthIt(gameData, p)
+                            && manaManager.canPay(gameData, playerId, billOf(p)))
                     .findFirst().orElse(null);
             if (payment == null) return false;
-            ManaCost cost = new ManaCost(payment.manaCost());
-            ManaPaidFor paidFor = new ManaPaidFor.SpecialAction();
-            if (!cost.canPayForSpecialAction(gameData.playerManaPools.get(playerId),
-                    manaManager.contextFor(gameData, playerId, paidFor))) {
-                manaManager.tapSourcesForCost(gameData, playerId, payment.manaCost(), 0, manaTapAction(), paidFor);
-                if (gameData.interaction.isAwaitingInput()) return true;
-                if (!cost.canPayForSpecialAction(gameData.playerManaPools.get(playerId),
-                        manaManager.contextFor(gameData, playerId, paidFor))) return false;
+            if (manaManager.pay(gameData, playerId, billOf(payment), manaTapAction()) != PaymentResult.PAID) {
+                return gameData.interaction.isAwaitingInput();
             }
             int obligationsBefore = gameData.temporaryGlobalTriggeredAbilities.size();
             log.info("AI: Paying {} for {}'s delayed ability in game {}", payment.manaCost(),
@@ -366,6 +364,10 @@ public abstract class AiDecisionEngine {
             if (gameData.temporaryGlobalTriggeredAbilities.size() >= obligationsBefore) return false;
         }
         return false;
+    }
+
+    private static ManaBill billOf(GameActionAvailabilityService.DelayedTriggerPayment payment) {
+        return new ManaBill(new ManaCost(payment.manaCost()), new ManaPaidFor.SpecialAction(), PaymentWorth.ABILITY);
     }
 
     /**
@@ -519,9 +521,12 @@ public abstract class AiDecisionEngine {
                     new InteractionAnswer.MayAbilityChosen(false)));
             return;
         }
-        if (!floatManaForMayCost(gameData)) {
-            // Accepting would fizzle on the payment — decline outright.
-            log.info("AI: Declining may ability (cannot float its mana cost) in game {}", gameId);
+        PaymentResult payment = payMayCost(gameData);
+        if (payment == PaymentResult.ASKED) {
+            return;
+        }
+        if (payment == PaymentResult.UNPAID) {
+            log.info("AI: Declining may ability (can't pay its mana cost) in game {}", gameId);
             send(() -> gameActions.answerInteraction(
                     new InteractionAnswer.MayAbilityChosen(false)));
             return;
@@ -554,10 +559,10 @@ public abstract class AiDecisionEngine {
 
     /**
      * Answers a pay-{X} amount prompt. For mana payments belonging to this AI, spare mana
-     * is floated first (CR 605.3a opens the tap window during the prompt); the strategy
-     * then pays what is actually floating. An X only one color of mana may pay taps only for that color. Other number picks, such as how often a cast pays a
-     * multikicker, which is only announced here and paid at its payment step, go straight to the
-     * strategy default.
+     * is floated first (CR 605.3a opens the tap window during the prompt), only of the one color that may pay for
+     * an X that asks for one; the strategy then pays what is actually floating. Other number picks, such as how often a
+     * cast pays a multikicker, which is only announced here and paid at its payment step, go straight to the strategy
+     * default.
      */
     protected void handleXValueChoice(GameData gameData) {
         PendingInteraction.XValueChoice choice =
@@ -569,13 +574,10 @@ public abstract class AiDecisionEngine {
                 && choice.castStep().step() == CastStep.REPEATS;
         if (choice != null && choice.manaPayment() && !announcesRepeats
                 && aiPlayer.getId().equals(choice.playerId())) {
-            int spare = spareManaForPayment(gameData);
-            if (choice.xColor() != null) {
-                manaManager.tapSourcesForColoredX(gameData, aiPlayer.getId(), new ManaCost(choice.manaCost()),
-                        Math.min(spare, choice.maxValue()), choice.xColor(), manaTapAction(), RESOLUTION_COST);
-            } else if (spare > 0) {
-                manaManager.tapLandsForCost(gameData, aiPlayer.getId(), "{" + spare + "}", 0,
-                        manaTapAction(), true, RESOLUTION_COST);
+            String manaCost = choice.manaCost() == null ? "{X}" : choice.manaCost();
+            if (floatSpareMana(gameData, manaCost, choice.xColor(), RESOLUTION_COST, choice.maxValue())
+                    == PaymentResult.ASKED) {
+                return;
             }
         }
         choiceHandler.handleActiveInteraction(gameData);
@@ -606,60 +608,53 @@ public abstract class AiDecisionEngine {
         PendingInteraction.TurnFaceUpXValueChoice choice =
                 gameData.interaction.activeInteraction(PendingInteraction.TurnFaceUpXValueChoice.class);
         if (choice != null && aiPlayer.getId().equals(choice.playerId())) {
-            ManaCost cost = new ManaCost(choice.manaCost());
-            ManaPaidFor paidFor = new ManaPaidFor.SpecialAction(ManaPaidFor.SpecialActionKind.TURN_FACE_UP,
-                    gameQueryService.findPermanentById(gameData, choice.permanentId()), null);
-            int maxX = cost.calculateMaxX(gameData.playerManaPools.get(aiPlayer.getId()),
-                    manaManager.contextFor(gameData, aiPlayer.getId(), paidFor), 0);
-            if (maxX < choice.maxValue()) {
-                manaManager.tapLandsForCost(gameData, aiPlayer.getId(), choice.manaCost(),
-                        choice.maxValue(), manaTapAction(), true, paidFor);
+            ManaBill bill = new ManaBill(new ManaCost(choice.manaCost()), new ManaPaidFor.SpecialAction(
+                    ManaPaidFor.SpecialActionKind.TURN_FACE_UP,
+                    gameQueryService.findPermanentById(gameData, choice.permanentId()), null), PaymentWorth.ONLY_TAPS);
+            PaymentResult payment = costPayment.payMost(gameData, aiPlayer.getId(), choice.maxValue(), bill::withX,
+                    manaTapAction());
+            if (payment == PaymentResult.UNPAID) {
+                payment = manaManager.pay(gameData, aiPlayer.getId(), bill, manaTapAction());
+            }
+            if (payment == PaymentResult.ASKED) {
+                return;
             }
         }
         choiceHandler.handleActiveInteraction(gameData);
     }
 
     /**
-     * Floats mana for the active may-pay prompt when the choice is this AI's and carries a
-     * mana cost — the engine pays may-costs from the actual pool, so the mana must be
-     * floating before answering yes (CR 605.3a opens the tap window during the prompt).
-     * X costs are paid with everything floating, so only spare mana is floated for them.
-     * Returns false when the cost could not be floated and accepting would fizzle.
+     * Pays the mana cost of the active may question when it is this AI's and has one: the engine takes it from the pool
+     * as the answer is yes, so the mana must be floating by then (CR 605.3a opens the tap window during the prompt). An
+     * X is paid with everything floating, so only spare mana is floated for it.
      */
-    protected boolean floatManaForMayCost(GameData gameData) {
+    protected PaymentResult payMayCost(GameData gameData) {
         PendingInteraction.MayAbilityChoice mayChoice =
                 gameData.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
-        if (mayChoice == null || !aiPlayer.getId().equals(mayChoice.playerId())
-                || mayChoice.manaCost() == null || mayChoice.manaCost().isEmpty()) {
-            return true;
+        ManaBill bill = mayChoice == null || !aiPlayer.getId().equals(mayChoice.playerId()) ? null
+                : costPayment.billOf(gameData, mayChoice);
+        if (bill == null) {
+            return PaymentResult.PAID;
         }
-        ManaPaidFor paidFor = mayCostPaidFor(gameData);
-        if (new ManaCost(mayChoice.manaCost()).hasX()) {
-            int spare = spareManaForPayment(gameData);
-            if (spare > 0) {
-                manaManager.tapLandsForCost(gameData, aiPlayer.getId(), "{" + spare + "}", 0,
-                        manaTapAction(), true, paidFor);
-            }
-            return gameData.playerManaPools.get(aiPlayer.getId()).getTotal() > 0;
-        }
-        return floatMana(gameData, mayChoice.manaCost(), paidFor);
-    }
-
-    /** Taps this AI's mana sources for {@code manaCost}, a cost with no {X}; whether its pool can pay it then. */
-    private boolean floatMana(GameData gameData, String manaCost, ManaPaidFor paidFor) {
-        manaManager.tapLandsForCost(gameData, aiPlayer.getId(), manaCost, 0, manaTapAction(), true, paidFor);
-        return new ManaCost(manaCost).canPay(gameData.playerManaPools.get(aiPlayer.getId()),
-                manaManager.contextFor(gameData, aiPlayer.getId(), paidFor), 0);
+        return bill.cost().hasX()
+                ? floatSpareMana(gameData, mayChoice.manaCost(), null, bill.paidFor(), Integer.MAX_VALUE)
+                : manaManager.pay(gameData, aiPlayer.getId(), bill, manaTapAction());
     }
 
     /**
-     * What this AI's mana pays for when it accepts the may-pay question it is asked, as the engine pays it
-     * ({@link MayAbilityHandlerService#paidFor}): a cast for a madness or miracle cost, a free cast's mana, or a cost
-     * paid while a spell or ability resolves.
+     * Pays {@code manaCost} with as large an X, or as often when it has none, as this AI has mana to spare for, up to
+     * {@code most}, with nothing but what its mana sources are tapped for.
      */
-    protected ManaPaidFor mayCostPaidFor(GameData gameData) {
-        return gameData.pendingMayAbilities.isEmpty() ? RESOLUTION_COST
-                : MayAbilityHandlerService.paidFor(gameData, aiPlayer.getId(), gameData.pendingMayAbilities.getFirst());
+    private PaymentResult floatSpareMana(GameData gameData, String manaCost, ManaColor xColor, ManaPaidFor paidFor,
+                                         int most) {
+        ManaCost cost = new ManaCost(manaCost);
+        int spare = spareManaForPayment(gameData);
+        int payable = cost.hasX() ? (spare - cost.getManaValue()) / cost.getXSymbolCount()
+                : spare / Math.max(1, cost.getManaValue());
+        ManaBill once = new ManaBill(cost, paidFor, PaymentWorth.ONLY_TAPS).withXColor(xColor);
+        IntFunction<ManaBill> bill = cost.hasX() ? once::withX
+                : AiCostPayment.repeated(manaCost, paidFor, PaymentWorth.ONLY_TAPS);
+        return costPayment.payMost(gameData, aiPlayer.getId(), Math.min(most, payable), bill, manaTapAction());
     }
 
     /**
@@ -726,19 +721,27 @@ public abstract class AiDecisionEngine {
 
     /**
      * Answers which way to pay an "unless" payment ({@link ChoiceContext.RansomChoice}): the first of
-     * {@link #waysWorthPaying} whose mana, if it takes any, could be floated (CR 605.3a), else none; none when another
+     * {@link #waysWorthPaying} whose mana, if it takes any, is paid for (CR 605.3a), else none; none when another
      * player already paid it.
      */
     private void answerRansomChoice(GameData gameData, ChoiceContext.RansomChoice ransom) {
         List<ChoiceContext.RansomChoice.Alternative> ways =
                 com.github.laxika.magicalvibes.service.effect.normalfx.UnlessPaysEffectHandler
                         .anotherPlayerAlreadyPaid(gameData) ? List.of() : waysWorthPaying(gameData, ransom);
-        String answer = ways.stream()
-                .filter(way -> way.question().manaCost() == null
-                        || floatMana(gameData, way.question().manaCost(), RESOLUTION_COST))
-                .findFirst()
-                .map(ChoiceContext.RansomChoice.Alternative::key)
-                .orElse(ChoiceContext.RansomChoice.DECLINE);
+        String key = ChoiceContext.RansomChoice.DECLINE;
+        for (ChoiceContext.RansomChoice.Alternative way : ways) {
+            PaymentResult payment = way.question().manaCost() == null ? PaymentResult.PAID
+                    : manaManager.pay(gameData, aiPlayer.getId(), costPayment.billOf(gameData, aiPlayer.getId(),
+                    way.question(), way.question().manaCost()), manaTapAction());
+            if (payment == PaymentResult.ASKED) {
+                return;
+            }
+            if (payment == PaymentResult.PAID) {
+                key = way.key();
+                break;
+            }
+        }
+        String answer = key;
         log.info("AI: Answering {} to an unless payment in game {}", answer, gameId);
         send(() -> gameActions.answerInteraction(new InteractionAnswer.ListOptionChosen(answer)));
     }
@@ -827,12 +830,23 @@ public abstract class AiDecisionEngine {
             case PendingInteraction.TurnFaceUpXValueChoice ignored ->
                     handleTurnFaceUpXValueChoice(gameData);
             case PendingInteraction.Scry ignored -> handleScry(gameData);
+            case PendingInteraction.MultiPermanentChoice choice when AiCostPayment.manaForEach(choice) != null ->
+                    handlePaidPermanentChoice(gameData, choice);
             case null -> { }
             default -> {
                 if (!answerEtbTargetPrompt(gameData, gameData.interaction.activeInteraction())) {
                     choiceHandler.handleActiveInteraction(gameData);
                 }
             }
+        }
+    }
+
+    /** Chooses as many permanents as this AI has mana to spare for, each of which it pays for as it answers. */
+    private void handlePaidPermanentChoice(GameData gameData, PendingInteraction.MultiPermanentChoice choice) {
+        if (!aiPlayer.getId().equals(choice.playerId())
+                || floatSpareMana(gameData, AiCostPayment.manaForEach(choice), null, RESOLUTION_COST,
+                Math.min(choice.maxCount(), choice.validIds().size())) != PaymentResult.ASKED) {
+            choiceHandler.handleActiveInteraction(gameData);
         }
     }
 
@@ -1496,212 +1510,11 @@ public abstract class AiDecisionEngine {
     }
 
     /**
-     * Returns the maximum number of attackers the AI can afford given the current
-     * attack taxes (e.g. Windborn Muse / Ghostly Prison / Norn's Annex). The AI
-     * never treats its last life point as spendable, so it cannot choose an attack
-     * declaration that immediately loses the game. Returns {@link Integer#MAX_VALUE}
-     * if there is no attack tax.
+     * The blocks among {@code assignments} whose additional costs the defending player can pay, without those left
+     * illegal by leaving out others. The engine refuses a declaration as a unit, which would cost the AI every block
+     * instead of the one it can't pay for.
      */
-    protected int getMaxAffordableAttackers(GameData gameData) {
-        UUID actingPlayerId = activeDecisionPlayerId(gameData);
-        int taxPerCreature = castingCostService.getAttackPaymentPerCreature(gameData, actingPlayerId);
-        List<ManaColor> phyrexianPayments = castingCostService.getPhyrexianAttackPaymentsPerCreature(
-                gameData, actingPlayerId);
-        if (taxPerCreature <= 0 && phyrexianPayments.isEmpty()) {
-            return Integer.MAX_VALUE;
-        }
-        // Use safe pool that excludes mana sources requiring a color choice
-        // (e.g. Birds of Paradise) to avoid overwriting the ATTACKER_DECLARATION state.
-        VirtualManaPool virtualPool = manaManager.buildSafeVirtualManaPool(gameData, actingPlayerId);
-        int totalMana = virtualPool.getTotal();
-        int lifePaymentUnits = gameQueryService.canPlayerLoseLife(gameData, actingPlayerId)
-                ? Math.max(0, gameData.getLife(actingPlayerId) - 1) / 2
-                : 0;
-
-        int upperBound = Integer.MAX_VALUE;
-        if (taxPerCreature > 0) {
-            upperBound = totalMana / taxPerCreature;
-        }
-        if (!phyrexianPayments.isEmpty()) {
-            long phyrexianUpperBound = ((long) totalMana + lifePaymentUnits) / phyrexianPayments.size();
-            upperBound = (int) Math.min(upperBound, Math.min(Integer.MAX_VALUE, phyrexianUpperBound));
-        }
-
-        int low = 0;
-        int high = upperBound;
-        while (low < high) {
-            int candidate = low + (high - low + 1) / 2;
-            if (canAffordAttackTax(candidate, (long) taxPerCreature * candidate, phyrexianPayments,
-                    virtualPool, totalMana, lifePaymentUnits)) {
-                low = candidate;
-            } else {
-                high = candidate - 1;
-            }
-        }
-        return low;
-    }
-
-    private boolean canAffordAttackTax(int attackerCount, long genericRequired,
-                                       List<ManaColor> phyrexianPayments, VirtualManaPool virtualPool,
-                                       int totalMana, int lifePaymentUnits) {
-        if (genericRequired > totalMana) {
-            return false;
-        }
-
-        return phyrexianLifePaymentUnits(attackerCount, genericRequired,
-                phyrexianPayments, virtualPool, totalMana) <= lifePaymentUnits;
-    }
-
-    private long phyrexianLifePaymentUnits(int attackerCount, long genericRequired,
-                                            List<ManaColor> phyrexianPayments,
-                                            VirtualManaPool virtualPool, int totalMana) {
-        long phyrexianRequired = (long) phyrexianPayments.size() * attackerCount;
-        if (phyrexianRequired == 0) {
-            return 0;
-        }
-
-        long matchingColoredMana = 0;
-        for (ManaColor color : ManaColor.values()) {
-            long symbolsOfColor = phyrexianPayments.stream().filter(color::equals).count();
-            if (symbolsOfColor == 0) {
-                continue;
-            }
-            int available = virtualPool.get(color);
-            matchingColoredMana += Math.min((long) available, symbolsOfColor * attackerCount);
-        }
-
-        long manaLeftAfterGenericTax = Math.max(0, totalMana - genericRequired);
-        long phyrexianPaidWithMana = Math.min(matchingColoredMana, manaLeftAfterGenericTax);
-        return phyrexianRequired - phyrexianPaidWithMana;
-    }
-
-    /**
-     * Caps the attacker list to the maximum affordable given the attack tax,
-     * then taps lands to pay the tax before the declaration is sent.
-     * Uses only mana sources that won't trigger interactive choices (e.g. skips
-     * Birds of Paradise) to avoid corrupting the ATTACKER_DECLARATION interaction state.
-     *
-     * <p>Only attackers of a declaration the engine's attack restrictions and requirements accept are paid
-     * for ({@link #legalAttackers}), so mana isn't spent on one that can't attack beside the others.
-     */
-    protected List<Integer> prepareAttackersForTax(GameData gameData, List<Integer> attackerIndices) {
-        UUID actingPlayerId = activeDecisionPlayerId(gameData);
-        attackerIndices = List.copyOf(legalAttackers(gameData, attackerIndices).keySet());
-        List<ManaColor> phyrexianPayments = castingCostService.getPhyrexianAttackPaymentsPerCreature(
-                gameData, actingPlayerId);
-        List<Permanent> battlefield = gameData.playerBattlefields.get(actingPlayerId);
-        boolean hasGenericTax = battlefield != null && attackerIndices.stream()
-                .filter(index -> index >= 0 && index < battlefield.size())
-                .anyMatch(index -> genericAttackTax(gameData, actingPlayerId, battlefield.get(index)) > 0);
-        if (phyrexianPayments.isEmpty() && !hasGenericTax) {
-            return attackerIndices;
-        }
-        if (battlefield == null) {
-            return List.of();
-        }
-
-        VirtualManaPool virtualPool = manaManager.buildSafeVirtualManaPool(gameData, actingPlayerId);
-        int totalMana = virtualPool.getTotal();
-        int lifePaymentUnits = gameQueryService.canPlayerLoseLife(gameData, actingPlayerId)
-                ? Math.max(0, gameData.getLife(actingPlayerId) - 1) / 2
-                : 0;
-        List<Integer> capped = new ArrayList<>();
-        long totalGenericTax = 0;
-        for (int attackerIndex : attackerIndices) {
-            if (attackerIndex < 0 || attackerIndex >= battlefield.size()) {
-                continue;
-            }
-            long candidateGenericTax = totalGenericTax
-                    + genericAttackTax(gameData, actingPlayerId, battlefield.get(attackerIndex));
-            int candidateCount = capped.size() + 1;
-            if (canAffordAttackTax(candidateCount, candidateGenericTax, phyrexianPayments,
-                    virtualPool, totalMana, lifePaymentUnits)) {
-                capped.add(attackerIndex);
-                totalGenericTax = candidateGenericTax;
-            }
-        }
-        capped.retainAll(legalAttackers(gameData, capped).keySet());
-        totalGenericTax = capped.stream()
-                .mapToLong(index -> genericAttackTax(gameData, actingPlayerId, battlefield.get(index)))
-                .sum();
-        if (capped.isEmpty()) {
-            return List.of();
-        }
-        if (!phyrexianPayments.isEmpty() && !isPhyrexianLifePaymentWorthwhile(
-                gameData, capped, totalGenericTax, phyrexianPayments)) {
-            return List.of();
-        }
-        // Tap lands to put enough mana in the pool to pay the tax.
-        // skipChoiceSources=true avoids mana abilities like Birds of Paradise that
-        // require a color choice, which would overwrite the ATTACKER_DECLARATION state.
-        StringBuilder taxCost = new StringBuilder();
-        if (totalGenericTax > 0) {
-            taxCost.append('{').append(totalGenericTax).append('}');
-        }
-        for (int i = 0; i < capped.size(); i++) {
-            for (ManaColor color : phyrexianPayments) {
-                taxCost.append('{').append(color.getCode()).append('}');
-            }
-        }
-        String taxCostStr = taxCost.toString();
-        manaManager.tapLandsForCost(gameData, actingPlayerId, taxCostStr, 0, manaTapAction(), true,
-                new ManaPaidFor.CombatCost());
-        // A mana source used to pay the tax may have been one of the selected attackers
-        // (e.g. Leaden Myr tapped for mana). Remove any attackers that are now tapped.
-        return capped.stream()
-                .filter(idx -> idx < battlefield.size() && !battlefield.get(idx).isTapped())
-                .toList();
-    }
-
-    /**
-     * Generic mana the engine charges for {@code attacker} to attack the opponent, the target the AI attacks by
-     * default: the defender's taxes, which may depend on the attacker (Nils, Discipline Enforcer), plus those on the
-     * attacker itself.
-     */
-    private long genericAttackTax(GameData gameData, UUID attackingPlayerId, Permanent attacker) {
-        return (long) castingCostService.getAttackPaymentPerCreature(gameData, attackingPlayerId,
-                AiUtils.getOpponentId(gameData, attackingPlayerId), attacker)
-                + gameQueryService.getCreatureAttackTax(gameData, attacker);
-    }
-
-    private boolean isPhyrexianLifePaymentWorthwhile(GameData gameData, List<Integer> attackerIndices,
-                                                      long genericTax,
-                                                      List<ManaColor> phyrexianPayments) {
-        UUID actingPlayerId = activeDecisionPlayerId(gameData);
-        VirtualManaPool virtualPool = manaManager.buildSafeVirtualManaPool(gameData, actingPlayerId);
-        long lifeCost = 2L * phyrexianLifePaymentUnits(attackerIndices.size(), genericTax,
-                phyrexianPayments, virtualPool, virtualPool.getTotal());
-        if (lifeCost == 0) {
-            return true;
-        }
-
-        List<Permanent> battlefield = gameData.playerBattlefields.get(actingPlayerId);
-        if (battlefield == null) {
-            return false;
-        }
-        long totalPower = attackerIndices.stream()
-                .filter(index -> index >= 0 && index < battlefield.size())
-                .mapToLong(index -> Math.max(0, gameQueryService.getEffectivePower(gameData, battlefield.get(index))))
-                .sum();
-        UUID opponentId = gameQueryService.getOpponentId(gameData, actingPlayerId);
-        boolean potentiallyLethal = totalPower >= gameData.getLife(opponentId);
-        return potentiallyLethal || totalPower >= lifeCost;
-    }
-
-    /**
-     * Trims a blocker declaration to the blocks whose additional costs the defending player can
-     * actually pay, and floats the mana those costs need.
-     *
-     * <p>CR 509.1d locks in the total cost of every declared block, CR 509.1e then gives the
-     * defending player a window to activate mana abilities, and CR 509.1f requires the whole cost
-     * to be paid at once — so the engine validates the declaration as a unit and rejects all of it
-     * when the pool or life total falls short, costing the AI every block instead of the one it
-     * couldn't pay for. Paying is never mandatory (CR 509.1c), so giving up the unaffordable
-     * blocks is the legal way out: attackers are considered in order of damage prevented per mana
-     * spent, so the biggest threats keep their blockers.
-     */
-    protected List<BlockerAssignment> prepareBlockersForTax(GameData gameData,
-                                                            List<BlockerAssignment> assignments) {
+    protected List<BlockerAssignment> affordableBlocks(GameData gameData, List<BlockerAssignment> assignments) {
         if (assignments.isEmpty()) {
             return assignments;
         }
@@ -1712,47 +1525,46 @@ public abstract class AiDecisionEngine {
                 || !indicesInRange(assignments, defenderBattlefield, attackerBattlefield)) {
             return assignments;
         }
-        assignments = dropIncompleteAllDefendingCreatureBlocks(
+        List<BlockerAssignment> complete = dropIncompleteAllDefendingCreatureBlocks(
                 gameData, defenderBattlefield, attackerBattlefield, assignments);
-        if (assignments.isEmpty()) {
-            return assignments;
+        List<BlockerAssignment> affordable = combatTax.affordableBlocks(gameData, defenderId, complete,
+                mayTapFor(gameData, defenderId));
+        if (affordable.size() == complete.size()) {
+            return complete;
         }
-        BlockTax tax = new BlockTax(gameData, defenderBattlefield, attackerBattlefield);
-        if (tax.mana(assignments) == 0 && tax.life(assignments) == 0) {
-            return assignments;
-        }
+        log.info("AI: Dropping {} of {} blocks in game {} whose block cost can't be paid",
+                complete.size() - affordable.size(), complete.size(), gameId);
+        return dropIncompleteAllDefendingCreatureBlocks(gameData, defenderBattlefield, attackerBattlefield,
+                dropBlocksLeftUnderfilled(gameData, defenderBattlefield, attackerBattlefield, affordable));
+    }
 
-        // Only the defending player can pay, so their own mana sources are tappable only when
-        // this AI holds that seat (Melee hands the declaration to the attacking player instead).
-        boolean canTapForTax = defenderId.equals(aiPlayer.getId());
-        int manaBudget = canTapForTax
-                ? manaManager.buildSafeVirtualManaPool(gameData, defenderId).getTotal()
-                : gameData.playerManaPools.get(defenderId).getTotal();
-        int lifeBudget = gameQueryService.canPlayerLoseLife(gameData, defenderId)
-                ? gameData.getLife(defenderId)
-                : 0;
+    /**
+     * Whether this AI activates {@code payerId}'s mana abilities for a combat cost: not when an effect has it decide on
+     * another player's attackers or blockers (Melee), whose player then pays with what is in their pool.
+     */
+    private boolean mayTapFor(GameData gameData, UUID payerId) {
+        return payerId.equals(activeDecisionPlayerId(gameData));
+    }
 
-        List<BlockerAssignment> affordable = tax.affordableBlocks(assignments, manaBudget, lifeBudget);
-        int manaOwed = tax.mana(affordable);
-        if (canTapForTax && manaOwed > 0) {
-            manaManager.tapLandsForCost(gameData, defenderId, "{" + manaOwed + "}", 0,
-                    manaTapAction(), true, new ManaPaidFor.CombatCost());
-            // A mana source tapped for the cost may have been one of the blockers (Llanowar Elves),
-            // and a source can still refuse to tap — re-fit against what actually happened.
-            affordable = affordable.stream()
-                    .filter(a -> !defenderBattlefield.get(a.blockerIndex()).isTapped())
-                    .toList();
-            affordable = tax.affordableBlocks(affordable,
-                    gameData.playerManaPools.get(defenderId).getTotal(), lifeBudget);
+    /**
+     * Pays for {@code assignments} and declares them.
+     *
+     * @return why they weren't declared, {@code null} when they were or the payment asked a question, after which the
+     *         engine asks for blockers again
+     */
+    private String payAndDeclareBlockers(GameData gameData, List<BlockerAssignment> assignments) {
+        if (gameData != null && !assignments.isEmpty()) {
+            UUID defenderId = gameQueryService.getOpponentId(gameData, gameData.activePlayerId);
+            PaymentResult payment = combatTax.payForBlocks(gameData, defenderId, assignments,
+                    mayTapFor(gameData, defenderId), manaTapAction());
+            if (payment == PaymentResult.ASKED) {
+                return null;
+            }
+            if (payment == PaymentResult.UNPAID) {
+                return "the blocks' cost can't be paid";
+            }
         }
-        if (affordable.size() != assignments.size()) {
-            log.info("AI: Dropping {} of {} blocks in game {} whose block cost can't be paid",
-                    assignments.size() - affordable.size(), assignments.size(), gameId);
-        }
-        List<BlockerAssignment> legal = dropBlocksLeftUnderfilled(
-                gameData, defenderBattlefield, attackerBattlefield, affordable);
-        return dropIncompleteAllDefendingCreatureBlocks(
-                gameData, defenderBattlefield, attackerBattlefield, legal);
+        return gameActions.handleDeclareBlockers(new DeclareBlockersRequest(assignments));
     }
 
     private boolean indicesInRange(List<BlockerAssignment> assignments, List<Permanent> defenderBattlefield,
@@ -1834,215 +1646,48 @@ public abstract class AiDecisionEngine {
     }
 
     /**
-     * The additional cost of a set of declared blocks, computed the way
-     * {@code CombatBlockService.declareBlockers} computes it: pair-specific mana is summed per
-     * blocker-attacker pair, while board-wide mana and life are charged once per blocker; life
-     * uses the highest applicable rate (CR 509.1d — one locked-in total).
-     */
-    private final class BlockTax {
-
-        private final GameData gameData;
-        private final List<Permanent> defenderBattlefield;
-        private final List<Permanent> attackerBattlefield;
-
-        private BlockTax(GameData gameData, List<Permanent> defenderBattlefield,
-                         List<Permanent> attackerBattlefield) {
-            this.gameData = gameData;
-            this.defenderBattlefield = defenderBattlefield;
-            this.attackerBattlefield = attackerBattlefield;
-        }
-
-        private int mana(List<BlockerAssignment> assignments) {
-            return mana(assignments, Map.of());
-        }
-
-        private int mana(List<BlockerAssignment> assignments, Map<UUID, Integer> alreadyCharged) {
-            int pairTax = assignments.stream().mapToInt(this::pairMana).sum();
-            Map<UUID, Integer> charged = globalManaByBlocker(assignments, alreadyCharged);
-            int globalTax = charged.entrySet().stream()
-                    .mapToInt(entry -> entry.getValue() - alreadyCharged.getOrDefault(entry.getKey(), 0))
-                    .sum();
-            return pairTax + globalTax;
-        }
-
-        private int pairMana(BlockerAssignment assignment) {
-            return gameQueryService.getBlockManaTax(gameData, blocker(assignment), attacker(assignment));
-        }
-
-        private Map<UUID, Integer> globalManaByBlocker(List<BlockerAssignment> assignments,
-                                                        Map<UUID, Integer> alreadyCharged) {
-            Map<UUID, Integer> charged = new HashMap<>(alreadyCharged);
-            for (BlockerAssignment assignment : assignments) {
-                int manaTax = gameQueryService.getGlobalBlockManaTax(gameData, blocker(assignment));
-                if (manaTax > 0) {
-                    charged.merge(blocker(assignment).getId(), manaTax, Math::max);
-                }
-            }
-            return charged;
-        }
-
-        private int life(List<BlockerAssignment> assignments) {
-            return lifeByBlocker(assignments, new HashMap<>()).values().stream()
-                    .mapToInt(Integer::intValue)
-                    .sum();
-        }
-
-        private Map<UUID, Integer> lifeByBlocker(List<BlockerAssignment> assignments,
-                                                 Map<UUID, Integer> alreadyCharged) {
-            Map<UUID, Integer> charged = new HashMap<>(alreadyCharged);
-            for (BlockerAssignment assignment : assignments) {
-                int lifeTax = gameQueryService.getGlobalBlockLifeTax(
-                        gameData, blocker(assignment), attacker(assignment));
-                if (lifeTax > 0) {
-                    charged.merge(blocker(assignment).getId(), lifeTax, Math::max);
-                }
-            }
-            return charged;
-        }
-
-        /**
-         * The largest subset of {@code assignments} the budgets cover, decided one attacker at a
-         * time so no attacker is left blocked by fewer creatures than it may legally be blocked by.
-         * Blocks preventing the most damage per mana are considered first, free ones before all of
-         * them.
-         */
-        private List<BlockerAssignment> affordableBlocks(List<BlockerAssignment> assignments,
-                                                         int manaBudget, int lifeBudget) {
-            Map<Integer, List<BlockerAssignment>> byAttacker = assignments.stream()
-                    .collect(Collectors.groupingBy(BlockerAssignment::attackerIndex,
-                            LinkedHashMap::new, Collectors.toList()));
-            List<List<BlockerAssignment>> ranked = new ArrayList<>(byAttacker.values());
-            ranked.sort(Comparator.comparingDouble(group -> -damagePreventedPerMana(group)));
-
-            Set<BlockerAssignment> kept = new LinkedHashSet<>();
-            Map<UUID, Integer> lifeCharged = new HashMap<>();
-            Map<UUID, Integer> manaCharged = new HashMap<>();
-            int manaSpent = 0;
-            for (List<BlockerAssignment> group : ranked) {
-                List<BlockerAssignment> fitted = fitToBudget(
-                        group, manaBudget - manaSpent, lifeBudget, lifeCharged, manaCharged);
-                if (fitted.isEmpty()) {
-                    continue;
-                }
-                manaSpent += mana(fitted, manaCharged);
-                lifeCharged = lifeByBlocker(fitted, lifeCharged);
-                manaCharged = globalManaByBlocker(fitted, manaCharged);
-                kept.addAll(fitted);
-            }
-            return assignments.stream().filter(kept::contains).toList();
-        }
-
-        /**
-         * The blockers of one attacker that still fit the remaining budgets, cheapest first.
-         * Empty when what fits is fewer than the attacker may legally be blocked by (menace), since
-         * an underfilled block is an illegal declaration rather than a cheaper one.
-         */
-        private List<BlockerAssignment> fitToBudget(List<BlockerAssignment> group, int manaLeft,
-                                                    int lifeBudget, Map<UUID, Integer> lifeCharged,
-                                                    Map<UUID, Integer> manaCharged) {
-            Permanent groupAttacker = attacker(group.getFirst());
-            if (requiresAllDefendingCreaturesToBlock(groupAttacker)) {
-                int groupMana = mana(group, manaCharged);
-                int groupLife = lifeByBlocker(group, lifeCharged).values().stream()
-                        .mapToInt(Integer::intValue)
-                        .sum();
-                return groupMana <= manaLeft && groupLife <= lifeBudget ? group : List.of();
-            }
-
-            List<BlockerAssignment> fitted = new ArrayList<>();
-            Map<UUID, Integer> life = lifeCharged;
-            Map<UUID, Integer> globalMana = new HashMap<>(manaCharged);
-            int manaSpent = 0;
-            for (BlockerAssignment assignment : group.stream()
-                    .sorted(Comparator.comparingInt(this::pairMana))
-                    .toList()) {
-                int manaTax = mana(List.of(assignment), globalMana);
-                Map<UUID, Integer> withAssignment = lifeByBlocker(List.of(assignment), life);
-                int lifeSpent = withAssignment.values().stream().mapToInt(Integer::intValue).sum();
-                if (manaSpent + manaTax > manaLeft || lifeSpent > lifeBudget) {
-                    continue;
-                }
-                manaSpent += manaTax;
-                globalMana = globalManaByBlocker(List.of(assignment), globalMana);
-                life = withAssignment;
-                fitted.add(assignment);
-            }
-            int minimumBlockers = AiUtils.minimumBlockersRequiredToBlock(
-                    gameData, gameQueryService, groupAttacker);
-            return fitted.size() >= minimumBlockers ? fitted : List.of();
-        }
-
-        private boolean requiresAllDefendingCreaturesToBlock(Permanent attacker) {
-            BlockLegalityContext context =
-                    blockLegalityService.createBlockLegalityContext(gameData, defenderBattlefield);
-            return blockLegalityService.requiresAllDefendingCreaturesToBlock(context, attacker);
-        }
-
-        private double damagePreventedPerMana(List<BlockerAssignment> group) {
-            int damagePrevented = gameQueryService.getEffectivePower(gameData, attacker(group.getFirst()));
-            int manaTax = mana(group);
-            return manaTax == 0 ? Double.MAX_VALUE : (double) damagePrevented / manaTax;
-        }
-
-        private Permanent blocker(BlockerAssignment assignment) {
-            return defenderBattlefield.get(assignment.blockerIndex());
-        }
-
-        private Permanent attacker(BlockerAssignment assignment) {
-            return attackerBattlefield.get(assignment.attackerIndex());
-        }
-    }
-
-    /**
-     * Declares attackers, first made a declaration the engine's attack restrictions and requirements accept.
+     * Declares the creatures {@code request} names attacking, first made a declaration the engine's attack restrictions
+     * and requirements accept and this AI can pay for ({@link AiCombatTax#affordableAttackers}), and pays for it.
      *
-     * <p>The engine can still refuse it for its mana costs, and refuses a declaration as a unit, so the step then still
-     * awaits one, with no later priority pass to try again from. The declaration closest to attacking with nothing
-     * needs no cost (CR 508.1d), so it is sent then.
+     * <p>The engine can still refuse it, and refuses a declaration as a unit, so the step then still awaits one, with no
+     * later priority pass to try again from. The declaration closest to attacking with nothing needs no cost
+     * (CR 508.1d), so it is sent then.
      */
     protected void sendAttackerDeclaration(DeclareAttackersRequest request) {
-        String rejection = attemptAttackerDeclaration(legalDeclaration(request.attackerIndices()));
+        GameData gameData = gameRegistry.getActive(gameId);
+        if (gameData == null) {
+            return;
+        }
+        boolean mayTap = mayTapFor(gameData, gameData.activePlayerId);
+        Map<Integer, UUID> attackers = combatTax.affordableAttackers(gameData, request.attackerIndices(), mayTap);
+        PaymentResult payment = combatTax.payForAttack(gameData, attackers, mayTap, manaTapAction());
+        if (payment == PaymentResult.ASKED) {
+            return;
+        }
+        String rejection = payment == PaymentResult.UNPAID ? "the attack's cost can't be paid"
+                : attemptAttackerDeclaration(attackers);
         if (rejection == null) {
             return;
         }
         log.warn("AI: Attacker declaration rejected in game {}: {}; falling back to the least attack.", gameId,
                 rejection);
-        rejection = attemptAttackerDeclaration(legalDeclaration(List.of()));
+        rejection = attemptAttackerDeclaration(combatTax.legalAttackers(gameData, List.of()));
         if (rejection != null) {
             log.error("AI: No legal attacker declaration found in game {}; last rejection: {}", gameId, rejection);
         }
     }
 
-    private DeclareAttackersRequest legalDeclaration(List<Integer> attackerIndices) {
-        GameData gameData = gameRegistry.getActive(gameId);
-        if (gameData == null) {
-            return new DeclareAttackersRequest(attackerIndices, null);
-        }
-        Map<Integer, UUID> attackers = legalAttackers(gameData, attackerIndices);
-        Map<Integer, String> targets = new LinkedHashMap<>();
-        attackers.forEach((index, targetId) -> targets.put(index, targetId.toString()));
-        return new DeclareAttackersRequest(List.copyOf(attackers.keySet()), targets);
-    }
-
-    /**
-     * What each creature attacks when those at {@code attackerIndices} attack the defending player, or in the closest
-     * declaration to that which the engine's attack restrictions and requirements accept.
-     */
-    private Map<Integer, UUID> legalAttackers(GameData gameData, List<Integer> attackerIndices) {
-        UUID defenderId = AiUtils.getOpponentId(gameData, gameData.activePlayerId);
-        Map<Integer, UUID> attackers = new LinkedHashMap<>();
-        attackerIndices.forEach(index -> attackers.put(index, defenderId));
-        return combatAttackService.requirementObeyingDeclaration(gameData, attackers);
-    }
-
     /** Returns the rejection reason, or null when the declaration was accepted or the game is over. */
-    private String attemptAttackerDeclaration(DeclareAttackersRequest request) {
+    private String attemptAttackerDeclaration(Map<Integer, UUID> attackers) {
         GameData gameData = gameRegistry.getActive(gameId);
         if (gameData == null || gameData.status == GameStatus.FINISHED) {
             return null;
         }
         try {
-            return gameActions.handleDeclareAttackers(request);
+            Map<Integer, String> targets = new LinkedHashMap<>();
+            attackers.forEach((index, targetId) -> targets.put(index, targetId.toString()));
+            return gameActions.handleDeclareAttackers(
+                    new DeclareAttackersRequest(List.copyOf(attackers.keySet()), targets));
         } catch (Exception e) {
             log.warn("AI: Attacker declaration threw in game {}: {}", gameId, e.getMessage(), e);
             return e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
@@ -2052,7 +1697,7 @@ public abstract class AiDecisionEngine {
     /**
      * Sends a blocker declaration with automatic fallback to a legal declaration if the original
      * declaration fails server-side validation. Blocks the defending player can't pay the
-     * additional cost for are dropped, and their mana floated, before sending. The engine's own
+     * additional cost for are dropped, and the rest paid for, before sending. The engine's own
      * requirement search has the last word on the blocks (CR 509.1c), so a requirement the repairs
      * here don't model is obeyed too.
      */
@@ -2073,7 +1718,7 @@ public abstract class AiDecisionEngine {
         }
         DeclareBlockersRequest affordable = gameData == null
                 ? requirementLegal
-                : new DeclareBlockersRequest(prepareBlockersForTax(gameData, requirementLegal.blockerAssignments()));
+                : new DeclareBlockersRequest(affordableBlocks(gameData, requirementLegal.blockerAssignments()));
         if (gameData != null) {
             affordable = new DeclareBlockersRequest(
                     fitBlockersToNonManaCosts(gameData, affordable.blockerAssignments()));
@@ -2087,7 +1732,7 @@ public abstract class AiDecisionEngine {
 
         String rejection;
         try {
-            rejection = gameActions.handleDeclareBlockers(affordable);
+            rejection = payAndDeclareBlockers(gameData, affordable.blockerAssignments());
         } catch (Exception e) {
             log.warn("AI: Blocker declaration threw in game {}: {}. Falling back to a legal declaration.",
                     gameId, e.getMessage(), e);
@@ -2114,13 +1759,13 @@ public abstract class AiDecisionEngine {
             fallbackAssignments = capBlockersToLegalMaximum(gameData, fallbackAssignments);
             fallbackAssignments = fitBlockersToNonManaCosts(gameData, fallbackAssignments);
             fallbackAssignments = normalizeBlockerAssignments(gameData, fallbackAssignments);
-            fallbackAssignments = prepareBlockersForTax(gameData, fallbackAssignments);
+            fallbackAssignments = affordableBlocks(gameData, fallbackAssignments);
             fallbackAssignments = fitBlockersToNonManaCosts(gameData, fallbackAssignments);
             fallbackAssignments = normalizeBlockerAssignments(gameData, fallbackAssignments);
             fallbackAssignments = gameActions.requirementObeyingBlockers(fallbackAssignments);
         }
         try {
-            String rejection = gameActions.handleDeclareBlockers(new DeclareBlockersRequest(fallbackAssignments));
+            String rejection = payAndDeclareBlockers(gameData, fallbackAssignments);
             if (rejection != null) {
                 log.error("AI: Fallback blocker declaration rejected in game {}: {}", gameId, rejection);
             }
@@ -3638,7 +3283,8 @@ public abstract class AiDecisionEngine {
     /**
      * Checks whether an activated ability could legally be activated right now, by asking the
      * engine's own legality validator ({@code AbilityActivationService}) with mana affordability
-     * measured against {@code virtualPool}. On top of engine legality this applies AI policy:
+     * measured against {@code virtualPool}, which may promise more than one payment can give:
+     * {@link #planAbility} tells. On top of engine legality this applies AI policy:
      * never pay life down to 0 (legal, but suicidal), and skip X-based tap costs — the AI
      * doesn't model X, so it would only ever activate them as a pointless X=0 no-op — and abilities
      * with exactly X targets whose X can't be 1 or more ({@link ExactXTargets}).
@@ -3652,14 +3298,14 @@ public abstract class AiDecisionEngine {
         return acceptsAbilityCosts(gameData, permanent, ability);
     }
 
-    protected boolean canActivateAbility(
-            GameData gameData, Permanent permanent, ActivatedAbility ability, int abilityIndex,
-            ManaPool virtualPool, UUID targetId, List<UUID> targetIds) {
-        if (!gameActions.canActivateAbility(
-                gameData, permanent, abilityIndex, virtualPool, targetId, targetIds)) {
-            return false;
-        }
-        return acceptsAbilityCosts(gameData, permanent, ability);
+    /**
+     * How this AI pays to activate {@code ability} at {@code targetId} ({@link AiCostPayment#planAbility}),
+     * {@code null} when it can't or, as {@link #canActivateAbility}, won't.
+     */
+    protected AiCostPayment.AbilityPlan planAbility(GameData gameData, Permanent permanent, ActivatedAbility ability,
+                                                    int abilityIndex, UUID targetId) {
+        return acceptsAbilityCosts(gameData, permanent, ability)
+                ? costPayment.planAbility(gameData, aiPlayer.getId(), permanent, ability, abilityIndex, targetId) : null;
     }
 
     private boolean acceptsAbilityCosts(GameData gameData, Permanent permanent, ActivatedAbility ability) {

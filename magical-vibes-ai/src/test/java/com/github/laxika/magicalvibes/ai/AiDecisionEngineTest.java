@@ -5,11 +5,13 @@ import com.github.laxika.magicalvibes.cards.c.CharixTheRagingIsle;
 import com.github.laxika.magicalvibes.cards.h.HagraMauling;
 import com.github.laxika.magicalvibes.cards.g.GoldmeadowStalwart;
 import com.github.laxika.magicalvibes.cards.k.KinsbaileAspirant;
+import com.github.laxika.magicalvibes.model.effect.GlobalAttackLifeTaxEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSourcePermanentPredicate;
 import com.github.laxika.magicalvibes.model.effect.IncreaseOpponentCostForTargetingControlledPermanentEffect;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
+import com.github.laxika.magicalvibes.networking.message.DeclareAttackersRequest;
 import com.github.laxika.magicalvibes.networking.message.BeginCastRequest;
 import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.cards.b.BeastMode;
@@ -890,7 +892,7 @@ class AiDecisionEngineTest {
     void controllerCanDeclareBlockersDuringControlledTurn() {
         setupBlockerPhase();
         gd.controlPlayer("Test", null, aiPlayer.getId(), human.getId(),
-                com.github.laxika.magicalvibes.model.effect.Duration.PERMANENT, false);
+                Duration.PERMANENT, false);
 
         Permanent humanBears = new Permanent(new GrizzlyBears());
         humanBears.setSummoningSick(false);
@@ -1994,80 +1996,78 @@ class AiDecisionEngineTest {
 
     // ===== Attack tax handling =====
 
-    @Test
-    @DisplayName("getMaxAffordableAttackers returns MAX_VALUE when no tax")
-    void maxAffordableAttackersNoTax() {
-        assertThat(ai.getMaxAffordableAttackers(gd)).isEqualTo(Integer.MAX_VALUE);
-    }
-
-    @Test
-    @DisplayName("getMaxAffordableAttackers limits based on available mana and tax")
-    void maxAffordableAttackersWithTax() {
-        // Baird imposes {1} per attacker tax
-        Permanent baird = new Permanent(new BairdStewardOfArgive());
-        baird.setSummoningSick(false);
-        gd.playerBattlefields.get(human.getId()).add(baird);
-
-        // AI has 3 untapped Plains = 3 virtual mana
-        giveAiPlains(3);
-
-        assertThat(ai.getMaxAffordableAttackers(gd)).isEqualTo(3);
-    }
-
-    @Test
-    @DisplayName("getMaxAffordableAttackers returns 0 when no mana available")
-    void maxAffordableAttackersNoMana() {
-        Permanent baird = new Permanent(new BairdStewardOfArgive());
-        baird.setSummoningSick(false);
-        gd.playerBattlefields.get(human.getId()).add(baird);
-
-        // No lands/mana for AI
-        assertThat(ai.getMaxAffordableAttackers(gd)).isEqualTo(0);
-    }
-
-    @Test
-    @DisplayName("getMaxAffordableAttackers will not spend the AI's last life on Norn's Annex")
-    void maxAffordableAttackersAvoidsSuicidalPhyrexianPayment() {
-        gd.playerBattlefields.get(human.getId()).add(new Permanent(new NornsAnnex()));
-        harness.setLife(aiPlayer, 2);
-
-        assertThat(ai.getMaxAffordableAttackers(gd)).isZero();
+    /** The creatures at {@code indices} the AI attacks with after what it can pay for. */
+    private List<Integer> affordableAttackers(List<Integer> indices) {
         harness.forceActivePlayer(aiPlayer);
-        assertThat(ai.prepareAttackersForTax(gd, List.of(0, 1))).isEmpty();
+        return List.copyOf(ai.combatTax.affordableAttackers(gd, indices, true).keySet());
     }
 
-    @Test
-    @DisplayName("getMaxAffordableAttackers may pay life for Norn's Annex while keeping one life")
-    void maxAffordableAttackersUsesOnlyNonlethalPhyrexianPayments() {
-        gd.playerBattlefields.get(human.getId()).add(new Permanent(new NornsAnnex()));
-        harness.setLife(aiPlayer, 3);
-
-        assertThat(ai.getMaxAffordableAttackers(gd)).isEqualTo(1);
-    }
-
-    @Test
-    @DisplayName("prepareAttackersForTax taps white mana for Norn's Annex instead of paying life")
-    void prepareAttackersForTaxTapsWhiteForPhyrexianPayment() {
-        gd.playerBattlefields.get(human.getId()).add(new Permanent(new NornsAnnex()));
-        harness.setLife(aiPlayer, 2);
-        giveAiPlains(1);
-
-        Permanent bears = new Permanent(new GrizzlyBears());
-        bears.setSummoningSick(false);
-        gd.playerBattlefields.get(aiPlayer.getId()).add(bears);
+    /** Has the AI declare the creatures at {@code indices} attacking, failing when the engine refuses it. */
+    private void attackWith(Integer... indices) {
         harness.forceActivePlayer(aiPlayer);
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        gd.interaction.beginInteraction(new PendingInteraction.AttackerDeclaration(aiPlayer.getId()));
+        harness.clearPriorityPassed();
+        harness.inMutationScope(() -> harness.getCombatAttackService().handleDeclareAttackersStep(gd));
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.sendAttackerDeclaration(new DeclareAttackersRequest(List.of(indices), null));
 
-        assertThat(ai.prepareAttackersForTax(gd, List.of(1))).containsExactly(1);
-        assertThat(gd.playerManaPools.get(aiPlayer.getId()).get(ManaColor.WHITE)).isEqualTo(1);
-        assertThat(gd.playerBattlefields.get(aiPlayer.getId()).getFirst().isTapped()).isTrue();
-        assertThat(gd.getLife(aiPlayer.getId())).isEqualTo(2);
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class)).isNull();
     }
 
     @Test
-    @DisplayName("prepareAttackersForTax declines a nonlethal 1/1 attack that costs 2 life")
-    void prepareAttackersForTaxDeclinesBadPhyrexianLifeTrade() {
+    @DisplayName("Will not spend the AI's last life on Norn's Annex")
+    void attackTaxNeverTakesTheLastLife() {
+        gd.playerBattlefields.get(human.getId()).add(new Permanent(new NornsAnnex()));
+        harness.setLife(aiPlayer, 2);
+        giveAiAttackers(2);
+
+        assertThat(affordableAttackers(List.of(0, 1))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Pays life for Norn's Annex for as many attackers as leave the AI one life")
+    void attackTaxPaysLifeWhileItKeepsOne() {
+        gd.playerBattlefields.get(human.getId()).add(new Permanent(new NornsAnnex()));
+        harness.setLife(aiPlayer, 3);
+        giveAiAttackers(2);
+
+        assertThat(affordableAttackers(List.of(0, 1))).containsExactly(0);
+    }
+
+    @Test
+    @DisplayName("Attacks with as many creatures as leave it a life after the life each costs")
+    void attackTaxPaidWithLifeKeepsOne() {
+        giveAiAttackers(3);
+        gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Sivitri, Dragon Master", null, human.getId(),
+                new GlobalAttackLifeTaxEffect(2), human.getId(), Duration.PERMANENT));
+        harness.setLife(aiPlayer, 5);
+
+        assertThat(affordableAttackers(List.of(0, 1, 2))).containsExactly(0, 1);
+    }
+
+    @Test
+    @DisplayName("Pays white mana for Norn's Annex instead of life")
+    void attackTaxIsPaidWithWhiteManaRatherThanLife() {
+        gd.playerBattlefields.get(human.getId()).add(new Permanent(new NornsAnnex()));
+        giveAiPlains(1);
+        Permanent bears = harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears());
+        bears.setSummoningSick(false);
+
+        attackWith(1);
+
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), bears.getId())).isTrue();
+        assertThat(gd.playerBattlefields.get(aiPlayer.getId()).getFirst().isTapped()).isTrue();
+        assertThat(gd.getLife(aiPlayer.getId())).isEqualTo(20);
+    }
+
+    @Test
+    @DisplayName("Attack tax declines a nonlethal 1/1 attack that costs 2 life")
+    void attackTaxDeclinesBadPhyrexianLifeTrade() {
         gd.playerBattlefields.get(human.getId()).add(new Permanent(new NornsAnnex()));
         harness.setLife(aiPlayer, 20);
         harness.setLife(human, 20);
@@ -2077,13 +2077,13 @@ class AiDecisionEngineTest {
         gd.playerBattlefields.get(aiPlayer.getId()).add(cadet);
 
         harness.forceActivePlayer(aiPlayer);
-        assertThat(ai.prepareAttackersForTax(gd, List.of(0))).isEmpty();
+        assertThat(affordableAttackers(List.of(0))).isEmpty();
         assertThat(gd.getLife(aiPlayer.getId())).isEqualTo(20);
     }
 
     @Test
-    @DisplayName("prepareAttackersForTax allows a lethal 1/1 attack that costs 2 life")
-    void prepareAttackersForTaxAllowsLethalPhyrexianLifeTrade() {
+    @DisplayName("Attack tax allows a lethal 1/1 attack that costs 2 life")
+    void attackTaxAllowsLethalPhyrexianLifeTrade() {
         gd.playerBattlefields.get(human.getId()).add(new Permanent(new NornsAnnex()));
         harness.setLife(aiPlayer, 3);
         harness.setLife(human, 1);
@@ -2093,29 +2093,23 @@ class AiDecisionEngineTest {
         gd.playerBattlefields.get(aiPlayer.getId()).add(cadet);
 
         harness.forceActivePlayer(aiPlayer);
-        assertThat(ai.prepareAttackersForTax(gd, List.of(0))).containsExactly(0);
+        assertThat(affordableAttackers(List.of(0))).containsExactly(0);
     }
 
     @Test
-    @DisplayName("getMaxAffordableAttackers accounts for dual land flexible overcount")
-    void maxAffordableAttackersDualLands() {
-        // Baird imposes {1} per attacker tax
-        Permanent baird = new Permanent(new BairdStewardOfArgive());
-        baird.setSummoningSick(false);
-        gd.playerBattlefields.get(human.getId()).add(baird);
-
-        // 2 Rootbound Crags = 2 actual mana (each produces R or G, but only 1 per land)
-        // Virtual pool total would be 4 (R+G per land) but effective is 2
+    @DisplayName("Counts a dual land as one mana toward an attack tax")
+    void attackTaxCountsADualLandOnce() {
+        giveAiAttackers(3);
+        gd.playerBattlefields.get(human.getId()).add(new Permanent(new BairdStewardOfArgive()));
         addUntappedLand(aiPlayer, RootboundCrag.class);
         addUntappedLand(aiPlayer, RootboundCrag.class);
 
-        // Should be 2, not 4 (which would be wrong without the flexibleOvercount correction)
-        assertThat(ai.getMaxAffordableAttackers(gd)).isEqualTo(2);
+        assertThat(affordableAttackers(List.of(0, 1, 2))).containsExactly(0, 1);
     }
 
     @Test
-    @DisplayName("prepareAttackersForTax caps attackers to affordable count")
-    void prepareAttackersForTaxCapsAttackers() {
+    @DisplayName("Caps attackers to affordable count")
+    void attackTaxCapsAttackers() {
         giveAiAttackers(4);
         Permanent baird = new Permanent(new BairdStewardOfArgive());
         baird.setSummoningSick(false);
@@ -2126,15 +2120,15 @@ class AiDecisionEngineTest {
 
         List<Integer> requested = List.of(0, 1, 2, 3);
         harness.forceActivePlayer(aiPlayer);
-        List<Integer> result = ai.prepareAttackersForTax(gd, requested);
+        List<Integer> result = affordableAttackers(requested);
 
         assertThat(result).hasSize(2);
         assertThat(result).containsExactly(0, 1);
     }
 
     @Test
-    @DisplayName("prepareAttackersForTax returns all attackers when affordable")
-    void prepareAttackersForTaxReturnsAllWhenAffordable() {
+    @DisplayName("Attack tax returns all attackers when affordable")
+    void attackTaxReturnsAllWhenAffordable() {
         giveAiAttackers(2);
         Permanent baird = new Permanent(new BairdStewardOfArgive());
         baird.setSummoningSick(false);
@@ -2144,15 +2138,15 @@ class AiDecisionEngineTest {
         giveAiPlains(3);
 
         harness.forceActivePlayer(aiPlayer);
-        List<Integer> result = ai.prepareAttackersForTax(gd, List.of(0, 1));
+        List<Integer> result = affordableAttackers(List.of(0, 1));
 
         // Both attackers should be kept (affordable)
         assertThat(result).containsExactly(0, 1);
     }
 
     @Test
-    @DisplayName("prepareAttackersForTax returns empty list when no mana for tax")
-    void prepareAttackersForTaxReturnsEmptyWhenBroke() {
+    @DisplayName("Attack tax returns empty list when no mana for tax")
+    void attackTaxReturnsEmptyWhenBroke() {
         giveAiAttackers(2);
         Permanent baird = new Permanent(new BairdStewardOfArgive());
         baird.setSummoningSick(false);
@@ -2160,28 +2154,28 @@ class AiDecisionEngineTest {
 
         // No lands/mana for AI
         harness.forceActivePlayer(aiPlayer);
-        List<Integer> result = ai.prepareAttackersForTax(gd, List.of(0, 1));
+        List<Integer> result = affordableAttackers(List.of(0, 1));
 
         assertThat(result).isEmpty();
     }
 
     @Test
-    @DisplayName("prepareAttackersForTax passes through when no tax")
-    void prepareAttackersForTaxNoOp() {
+    @DisplayName("Attack tax passes through when no tax")
+    void attackTaxNoOp() {
         for (int i = 0; i < 3; i++) {
             Permanent attacker = harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears());
             attacker.setSummoningSick(false);
         }
         List<Integer> original = List.of(0, 1, 2);
         harness.forceActivePlayer(aiPlayer);
-        List<Integer> result = ai.prepareAttackersForTax(gd, original);
+        List<Integer> result = affordableAttackers(original);
 
         assertThat(result).isEqualTo(original);
     }
 
     @Test
-    @DisplayName("prepareAttackersForTax respects the maximum attacker count")
-    void prepareAttackersForTaxRespectsMaximumAttackers() {
+    @DisplayName("Attack tax respects the maximum attacker count")
+    void attackTaxRespectsMaximumAttackers() {
         harness.addToBattlefield(human, new DuelingGrounds());
         for (int i = 0; i < 3; i++) {
             Permanent attacker = harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears());
@@ -2189,7 +2183,7 @@ class AiDecisionEngineTest {
         }
 
         harness.forceActivePlayer(aiPlayer);
-        List<Integer> result = ai.prepareAttackersForTax(gd, List.of(0, 1, 2));
+        List<Integer> result = affordableAttackers(List.of(0, 1, 2));
 
         assertThat(result).containsExactly(0);
     }
@@ -2232,7 +2226,7 @@ class AiDecisionEngineTest {
         gd.playerBattlefields.get(human.getId()).add(controlledCreature);
 
         gd.controlPlayer("Test", null, aiPlayer.getId(), human.getId(),
-                com.github.laxika.magicalvibes.model.effect.Duration.PERMANENT, false);
+                Duration.PERMANENT, false);
         harness.forceActivePlayer(human);
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
@@ -2244,40 +2238,25 @@ class AiDecisionEngineTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
-    // ===== prepareAttackersForTax skips choice-triggering mana sources =====
-
     @Test
-    @DisplayName("prepareAttackersForTax skips Birds of Paradise to avoid color choice")
-    void prepareAttackersForTaxSkipsBirdsOfParadise() {
-        // Setup: opponent controls Baird (tax {1} per attacker)
-        Permanent baird = new Permanent(new BairdStewardOfArgive());
-        baird.setSummoningSick(false);
-        gd.playerBattlefields.get(human.getId()).add(baird);
-
-        // AI has 1 Plains + 1 Birds of Paradise
-        // With safe pool: only 1 mana from Plains A?†’ can afford 1 attacker
-        // Without safe pool: 2 mana (Plains + BoP) A?†’ would try 2 attackers
+    @CardUsed({BirdsOfParadise.class, BairdStewardOfArgive.class, GrizzlyBears.class, Plains.class})
+    @DisplayName("Pays an attack tax with a creature that asks for a color of mana, choosing one, and attacks with the others")
+    void attackTaxIsPaidWithASourceAskingForAColor() {
         giveAiPlains(1);
-        Permanent bop = new Permanent(new BirdsOfParadise());
-        bop.setSummoningSick(false);
-        gd.playerBattlefields.get(aiPlayer.getId()).add(bop);
+        Permanent birds = harness.addToBattlefieldAndReturn(aiPlayer, new BirdsOfParadise());
+        birds.setSummoningSick(false);
+        Permanent first = harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears());
+        first.setSummoningSick(false);
+        Permanent second = harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears());
+        second.setSummoningSick(false);
+        harness.addToBattlefield(human, new BairdStewardOfArgive());
 
-        harness.forceActivePlayer(aiPlayer);
-        List<Integer> result = ai.prepareAttackersForTax(gd, List.of(0, 1, 2));
+        attackWith(2, 3);
 
-        // Should cap at 1 attacker (only Plains counted in safe pool)
-        assertThat(result).hasSize(1);
-        // Birds of Paradise should NOT be tapped
-        assertThat(bop.isTapped()).isFalse();
-        // Interaction state should still be null (no color choice triggered)
-        assertThat(gd.interaction.isAwaitingInput()).isFalse();
-    }
-
-    @Test
-    @CardUsed({BlueManaBattery.class, OppressiveRays.class, GrizzlyBears.class, Plains.class})
-    @DisplayName("AI does not count a charged Mana Battery toward an attack tax, as it would ask for a number of counters")
-    void attackTaxLeavesChargedManaBatteryUntapped() {
-        assertOppressiveRaysAttack(2, 2, false);
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), first.getId())).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), second.getId())).isTrue();
+        assertThat(birds.isTapped()).isTrue();
+        assertThat(gd.playerManaPools.get(aiPlayer.getId()).getTotal()).isZero();
     }
 
     @Test
@@ -2326,116 +2305,54 @@ class AiDecisionEngineTest {
     }
 
     @Test
-    @DisplayName("prepareAttackersForTax removes attackers that were tapped as mana sources")
-    void prepareAttackersForTaxRemovesTappedManaCreatures() {
-        // Setup: opponent controls Baird (tax {1} per attacker)
-        Permanent baird = new Permanent(new BairdStewardOfArgive());
-        baird.setSummoningSick(false);
-        gd.playerBattlefields.get(human.getId()).add(baird);
-
-        // AI battlefield: LlanowarElves (creature mana source) + GrizzlyBears (vanilla creature)
-        // No lands A?€�t only LlanowarElves can produce mana for the tax.
-        Permanent elves = new Permanent(new LlanowarElves());
+    @CardUsed({LlanowarElves.class, BairdStewardOfArgive.class, GrizzlyBears.class})
+    @DisplayName("Pays an attack tax with a mana creature only while that creature doesn't attack itself")
+    void attackTaxIsPaidByACreatureThatStaysHome() {
+        Permanent elves = harness.addToBattlefieldAndReturn(aiPlayer, new LlanowarElves());
         elves.setSummoningSick(false);
-        gd.playerBattlefields.get(aiPlayer.getId()).add(elves);
-
-        Permanent bears = new Permanent(new GrizzlyBears());
+        Permanent bears = harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears());
         bears.setSummoningSick(false);
-        gd.playerBattlefields.get(aiPlayer.getId()).add(bears);
+        harness.addToBattlefield(human, new BairdStewardOfArgive());
 
-        // Set up ATTACKER_DECLARATION state so tapping for tax is allowed
-        harness.forceActivePlayer(aiPlayer);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        gd.interaction.beginInteraction(new PendingInteraction.AttackerDeclaration(aiPlayer.getId()));
+        attackWith(0, 1);
 
-        // Both creatures are at indices 0 (elves) and 1 (bears) A?€�t request both as attackers
-        // Tax for 2 attackers = {2}, but only 1 mana available from elves.
-        // prepareAttackersForTax caps to 1, taps elves for mana, then should remove elves
-        // from the attacker list since it's now tapped.
-        List<Integer> result = ai.prepareAttackersForTax(gd, List.of(0, 1));
-
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), bears.getId())).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), elves.getId())).isFalse();
         assertThat(elves.isTapped()).isTrue();
-        // Elves (index 0) should be removed because it was tapped for mana
-        assertThat(result).doesNotContain(0);
     }
 
     @Test
-    @DisplayName("prepareAttackersForTax keeps attackers that were not tapped for mana")
-    void prepareAttackersForTaxKeepsUntappedAttackers() {
-        // Setup: opponent controls Baird (tax {1} per attacker)
-        Permanent baird = new Permanent(new BairdStewardOfArgive());
-        baird.setSummoningSick(false);
-        gd.playerBattlefields.get(human.getId()).add(baird);
-
-        // AI has: 1 Plains (mana source) + 1 GrizzlyBears (attacker)
-        giveAiPlains(1);
-        Permanent bears = new Permanent(new GrizzlyBears());
-        bears.setSummoningSick(false);
-        gd.playerBattlefields.get(aiPlayer.getId()).add(bears);
-
-        // Set up ATTACKER_DECLARATION state so tapping for tax is allowed
-        harness.forceActivePlayer(aiPlayer);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        gd.interaction.beginInteraction(new PendingInteraction.AttackerDeclaration(aiPlayer.getId()));
-
-        // Plains at index 0, Bears at index 1 A?€�t only Bears is an attacker
-        // Tax for 1 attacker = {1}, paid by tapping Plains
-        List<Integer> result = ai.prepareAttackersForTax(gd, List.of(1));
-
-        assertThat(bears.isTapped()).isFalse();
-        assertThat(result).containsExactly(1);
-    }
-
-    @Test
-    @DisplayName("prepareAttackersForTax pays a creature-specific attack tax")
-    void prepareAttackersForTaxPaysCreatureSpecificTax() {
+    @DisplayName("Pays a creature-specific attack tax")
+    void paysCreatureSpecificAttackTax() {
         giveAiPlains(1);
         Permanent marauder = new Permanent(new PhyrexianMarauder());
         marauder.setSummoningSick(false);
         marauder.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         gd.playerBattlefields.get(aiPlayer.getId()).add(marauder);
 
-        harness.forceActivePlayer(aiPlayer);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        gd.interaction.beginInteraction(new PendingInteraction.AttackerDeclaration(aiPlayer.getId()));
-
-        List<Integer> attackers = ai.prepareAttackersForTax(gd, List.of(1));
-        harness.getGameService().declareAttackers(gd, aiPlayer, attackers);
+        attackWith(1);
 
         assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), marauder.getId())).isTrue();
         assertThat(gd.playerManaPools.get(aiPlayer.getId()).getTotal()).isZero();
     }
 
     @Test
-    @DisplayName("prepareAttackersForTax removes all attackers when all were tapped for mana")
-    void prepareAttackersForTaxRemovesAllWhenAllTapped() {
-        // Setup: opponent controls Baird (tax {1} per attacker)
-        Permanent baird = new Permanent(new BairdStewardOfArgive());
-        baird.setSummoningSick(false);
-        gd.playerBattlefields.get(human.getId()).add(baird);
-
-        // AI has only 1 LlanowarElves A?€�t it's both the attacker and the only mana source.
-        Permanent elves = new Permanent(new LlanowarElves());
+    @CardUsed({LlanowarElves.class, BairdStewardOfArgive.class})
+    @DisplayName("Leaves a lone mana creature untapped rather than tap it for the tax on its own attack")
+    void attackTaxIsNeverPaidByTheAttacker() {
+        Permanent elves = harness.addToBattlefieldAndReturn(aiPlayer, new LlanowarElves());
         elves.setSummoningSick(false);
-        gd.playerBattlefields.get(aiPlayer.getId()).add(elves);
+        harness.addToBattlefield(human, new BairdStewardOfArgive());
 
-        // Set up ATTACKER_DECLARATION state so tapping for tax is allowed
-        harness.forceActivePlayer(aiPlayer);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        gd.interaction.beginInteraction(new PendingInteraction.AttackerDeclaration(aiPlayer.getId()));
+        attackWith(0);
 
-        // Request elves (index 0) as sole attacker. Tax = {1}, paid by tapping elves itself.
-        List<Integer> result = ai.prepareAttackersForTax(gd, List.of(0));
-
-        assertThat(elves.isTapped()).isTrue();
-        assertThat(result).isEmpty();
+        assertThat(elves.isTapped()).isFalse();
+        assertThat(gd.playerManaPools.get(aiPlayer.getId()).getTotal()).isZero();
     }
 
-    // ===== prepareAttackersForTax enforces CR 508.1c (can't attack alone) =====
-
     @Test
-    @DisplayName("prepareAttackersForTax drops lone Jackal Familiar even without an attack tax")
-    void prepareAttackersForTaxDropsLoneJackalWithoutTax() {
+    @DisplayName("Drops lone Jackal Familiar even without an attack tax")
+    void attackTaxDropsLoneJackalWithoutTax() {
         // No opponent tax source. AI has Jackal + Bears, only Jackal is requested as attacker.
         // Without this guard the AI would produce an illegal "Jackal attacks alone" declaration.
         Permanent jackal = new Permanent(new com.github.laxika.magicalvibes.cards.j.JackalFamiliar());
@@ -2447,14 +2364,14 @@ class AiDecisionEngineTest {
         gd.playerBattlefields.get(aiPlayer.getId()).add(bears);
 
         harness.forceActivePlayer(aiPlayer);
-        List<Integer> result = ai.prepareAttackersForTax(gd, List.of(0));
+        List<Integer> result = affordableAttackers(List.of(0));
 
         assertThat(result).isEmpty();
     }
 
     @Test
-    @DisplayName("prepareAttackersForTax drops Jackal Familiar when tax capping leaves it alone")
-    void prepareAttackersForTaxDropsJackalWhenTaxCapsCompanion() {
+    @DisplayName("Drops Jackal Familiar when tax capping leaves it alone")
+    void attackTaxDropsJackalWhenTaxCapsCompanion() {
         // Opponent has Baird (tax {1} per attacker).
         Permanent baird = new Permanent(new BairdStewardOfArgive());
         baird.setSummoningSick(false);
@@ -2475,14 +2392,14 @@ class AiDecisionEngineTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         gd.interaction.beginInteraction(new PendingInteraction.AttackerDeclaration(aiPlayer.getId()));
 
-        List<Integer> result = ai.prepareAttackersForTax(gd, List.of(0, 1));
+        List<Integer> result = affordableAttackers(List.of(0, 1));
 
         assertThat(result).isEmpty();
     }
 
     @Test
-    @DisplayName("prepareAttackersForTax keeps lone Jackal untouched when another attacker is present")
-    void prepareAttackersForTaxKeepsJackalWhenCompanionSurvives() {
+    @DisplayName("Keeps lone Jackal untouched when another attacker is present")
+    void attackTaxKeepsJackalWhenCompanionSurvives() {
         // No tax A?€�t multi-attacker list stays as-is.
         Permanent jackal = new Permanent(new com.github.laxika.magicalvibes.cards.j.JackalFamiliar());
         jackal.setSummoningSick(false);
@@ -2493,7 +2410,7 @@ class AiDecisionEngineTest {
         gd.playerBattlefields.get(aiPlayer.getId()).add(bears);
 
         harness.forceActivePlayer(aiPlayer);
-        List<Integer> result = ai.prepareAttackersForTax(gd, List.of(0, 1));
+        List<Integer> result = affordableAttackers(List.of(0, 1));
 
         assertThat(result).containsExactly(0, 1);
     }

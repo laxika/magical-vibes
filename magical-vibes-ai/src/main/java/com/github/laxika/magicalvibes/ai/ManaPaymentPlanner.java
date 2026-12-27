@@ -58,14 +58,15 @@ import java.util.function.Predicate;
  * Finds the mana abilities with which an AI pays a cost: of the payments its mana sources can make, the one that takes
  * the least from it. Whether a cost can be paid and how it is paid are both answered by this search, so they agree.
  *
- * <p>Every payment may use the abilities that tap their source and cost no mana. One for a spell also uses the others
- * {@link #plans} accepts: those without {@code {T}} (a counter, life, their source's sacrifice), and those that cost
- * mana themselves ({@link Conversion}). An ability that costs mana is used at most once a payment, after sources whose
- * mana pays for it, and that mana is spent as the engine will spend it, so only what is left counts.
+ * <p>Every payment may use the abilities that tap their source and cost no mana. One worth more than that
+ * ({@link PaymentWorth}) also uses the others {@link #plans} accepts: those without {@code {T}} (a counter, life, their
+ * source's sacrifice), and those that cost mana themselves ({@link Conversion}). An ability that costs mana is used at
+ * most once a payment, after sources whose mana pays for it, and that mana is spent as the engine will spend it, so only
+ * what is left counts.
  *
  * <p>The least taken is, in this order: untapped sources, counters and energy, an artifact or token made to be given up
- * for mana, life, and any other permanent. An AI never pays its last life, nor sacrifices a nontoken creature, a land or
- * another permanent of use for a spell of no greater mana value unless the ability also taps it.
+ * for mana, life, and any other permanent. An AI never pays its last life, and which of these it takes at all is the
+ * worth of the payment.
  */
 final class ManaPaymentPlanner {
 
@@ -99,14 +100,53 @@ final class ManaPaymentPlanner {
     /**
      * A payment to plan.
      *
-     * @param pool              the player's pool before it
-     * @param paid              whether a pool covers the cost
-     * @param excluded          permanents that may not be used
-     * @param skipChoiceSources whether sources that would ask a question are left out
-     * @param spell             the spell being cast, {@code null} for any other payment
+     * @param pool         the player's pool before it
+     * @param paid         whether a pool covers the cost
+     * @param excluded     permanents that may not be used
+     * @param kept         permanents that give only the mana they are tapped for at no other cost, and that no other
+     *                     ability's cost takes
+     * @param besides      what is paid besides the mana
+     * @param whileCasting whether a spell is being cast, so that no ability needing priority gives any mana
      */
     record Payment(GameData gameData, UUID playerId, ManaPool pool, Predicate<ManaPool> paid, Sources sources,
-                   Set<UUID> excluded, boolean skipChoiceSources, ManaPaidFor.Spell spell) {
+                   Set<UUID> excluded, Set<UUID> kept, OtherCosts besides, boolean whileCasting, PaymentWorth worth) {
+
+        /** Paying {@code paid} from {@code playerId}'s pool and any of their permanents. */
+        static Payment of(GameData gameData, UUID playerId, Predicate<ManaPool> paid, PaymentWorth worth) {
+            return new Payment(gameData, playerId, gameData.playerManaPools.get(playerId), paid, Sources.ANY, Set.of(),
+                    Set.of(), OtherCosts.NONE, false, worth);
+        }
+
+        Payment sparing(Set<UUID> newExcluded, Set<UUID> newKept) {
+            return new Payment(gameData, playerId, pool, paid, sources, newExcluded, newKept, besides, whileCasting,
+                    worth);
+        }
+
+        Payment besides(OtherCosts costs) {
+            return new Payment(gameData, playerId, pool, paid, sources, excluded, kept, costs, whileCasting, worth);
+        }
+
+        Payment ofSpell(Sources spendableSources) {
+            return new Payment(gameData, playerId, pool, paid, spendableSources, excluded, kept, besides, true, worth);
+        }
+    }
+
+    /**
+     * What is paid once the mana is there, which the mana abilities must leave: {@code costs} of the ability of
+     * {@code source}, {@code tapped} tapped permanents besides, and {@code life} besides what the costs take.
+     */
+    record OtherCosts(Permanent source, List<CostEffect> costs, Claim tapped, int life) {
+
+        static final OtherCosts NONE = new OtherCosts(null, List.of(), null, 0);
+
+        /** Whether these take of the same cards, counters or energy as {@code cost}: only one of the two is counted on. */
+        private boolean compete(CostEffect cost) {
+            return !(cost instanceof PayLifeCost || cost instanceof SacrificePermanentCost
+                    || cost.tappedPermanentCount() != null || cost.consumesSourcePermanent()
+                    || cost instanceof RemoveCounterFromSourceCost)
+                    && costs.stream().anyMatch(other -> other.getClass() == cost.getClass()
+                    || other instanceof HandCardCost && cost instanceof HandCardCost);
+        }
     }
 
     /**
@@ -164,10 +204,10 @@ final class ManaPaymentPlanner {
     }
 
     /**
-     * Whether a spell is also paid for with {@code ability}, a mana ability that isn't just tapped for: one that costs
-     * mana, or a counter, life or its source's sacrifice without {@code {T}}. Not one that asks for an X or needs its
-     * player to have priority, nor one that takes another permanent or a card without tapping its source: what those
-     * are worth depends on more than the spell.
+     * Whether a payment worth it is also made with {@code ability}, a mana ability that isn't just tapped for: one that
+     * costs mana, or a counter, life or its source's sacrifice without {@code {T}}. Not one that asks for an X or needs
+     * its player to have priority, nor one that takes another permanent or a card without tapping its source: what those
+     * are worth depends on more than what is paid for.
      */
     static boolean plans(ActivatedAbility ability) {
         String manaCost = ability.getManaCost();
@@ -224,6 +264,7 @@ final class ManaPaymentPlanner {
         private final List<ManaSource> sources = new ArrayList<>();
         private final List<Conversion> conversions = new ArrayList<>();
         private final int spareLife;
+        private final List<Claim> besides;
         private boolean[] sourcesTaken;
         private boolean[] conversionsTaken;
         private final List<ManaUse> uses = new ArrayList<>();
@@ -239,7 +280,8 @@ final class ManaPaymentPlanner {
         private Search(Payment payment, boolean firstPlanOnly) {
             this.payment = payment;
             this.firstPlanOnly = firstPlanOnly;
-            this.spareLife = payment.gameData().getLife(payment.playerId()) - 1;
+            this.spareLife = payment.gameData().getLife(payment.playerId()) - 1 - lifeBesides(payment);
+            this.besides = claimsBesides(payment);
         }
 
         /** Abilities that cost mana are tried only while nothing else pays, or only something worse than a source. */
@@ -378,22 +420,33 @@ final class ManaPaymentPlanner {
         private boolean claimsMet() {
             List<List<UUID>> candidates = new ArrayList<>();
             for (ManaUse use : uses) {
-                for (Claim claim : use.claims()) {
-                    Set<UUID> gone = claim.tapped() ? tapped : spent;
-                    List<UUID> left = claim.candidateIds().stream().filter(id -> !gone.contains(id)).toList();
-                    if (left.size() < claim.count()) {
-                        return false;
-                    }
-                    for (int i = 0; i < claim.count(); i++) {
-                        candidates.add(left);
-                    }
+                if (!claim(use.claims(), candidates)) {
+                    return false;
                 }
+            }
+            if (!claim(besides, candidates)) {
+                return false;
             }
             candidates.sort(Comparator.comparingInt(List::size));
             Map<UUID, Integer> takenBy = new HashMap<>();
             for (int i = 0; i < candidates.size(); i++) {
                 if (!assign(i, candidates, takenBy, new HashSet<>())) {
                     return false;
+                }
+            }
+            return true;
+        }
+
+        /** Adds what {@code claims} may take to {@code candidates}; false when the uses leave too few. */
+        private boolean claim(List<Claim> claims, List<List<UUID>> candidates) {
+            for (Claim claim : claims) {
+                List<UUID> left = claim.candidateIds().stream()
+                        .filter(id -> !spent.contains(id) && !(claim.tapped() && tapped.contains(id))).toList();
+                if (left.size() < claim.count()) {
+                    return false;
+                }
+                for (int i = 0; i < claim.count(); i++) {
+                    candidates.add(left);
                 }
             }
             return true;
@@ -436,7 +489,7 @@ final class ManaPaymentPlanner {
             if (!tapping.isEmpty()) {
                 uses.add(tapping);
             }
-            if (payment.spell() != null) {
+            if (payment.worth().otherAbilities() && !payment.kept().contains(permanent.getId())) {
                 addOtherUses(payment, permanent, uses, conversions);
             }
         }
@@ -504,8 +557,7 @@ final class ManaPaymentPlanner {
         GameData gameData = payment.gameData();
         UUID playerId = payment.playerId();
         if (permanent.isTapped() || !gameQueryService.canActivateManaAbility(gameData, permanent)
-                || gameQueryService.isSummoningSickForTapCost(gameData, permanent, playerId)
-                || payment.skipChoiceSources() && potentialManaService.wouldTapForManaOpenChoice(gameData, permanent)) {
+                || gameQueryService.isSummoningSickForTapCost(gameData, permanent, playerId)) {
             return List.of();
         }
         Card card = permanent.getCard();
@@ -521,7 +573,10 @@ final class ManaPaymentPlanner {
         List<ActivatedAbility> abilities = potentialManaService.activatedAbilitiesFor(gameData, permanent, card);
         for (int i = 0; i < abilities.size(); i++) {
             ActivatedAbility ability = abilities.get(i);
-            if (payment.spell() != null
+            if (competes(payment, permanent, ability)) {
+                continue;
+            }
+            if (payment.whileCasting()
                     ? potentialManaService.canTapForManaWhileCasting(ability, i, permanent, gameData, playerId)
                     : potentialManaService.canTapForManaNow(ability, i, permanent, gameData, playerId)) {
                 uses.addAll(usesOf(payment, permanent, ability, i));
@@ -530,7 +585,14 @@ final class ManaPaymentPlanner {
         return uses;
     }
 
-    /** Adds what {@code permanent} can give for a spell besides being tapped for mana at no mana cost ({@link #plans}). */
+    /** Whether {@code ability} gives up what {@code payment} keeps or needs for its other costs. */
+    private static boolean competes(Payment payment, Permanent permanent, ActivatedAbility ability) {
+        boolean kept = payment.kept().contains(permanent.getId());
+        return (kept || !payment.besides().costs().isEmpty()) && ability.getEffects().stream()
+                .anyMatch(effect -> effect instanceof CostEffect cost && (kept || payment.besides().compete(cost)));
+    }
+
+    /** Adds what {@code permanent} can give besides being tapped for mana at no mana cost ({@link #plans}). */
     private void addOtherUses(Payment payment, Permanent permanent, List<List<ManaUse>> sources,
                               List<Conversion> conversions) {
         GameData gameData = payment.gameData();
@@ -564,16 +626,17 @@ final class ManaPaymentPlanner {
         }
     }
 
-    /**
-     * Whether {@code payment}'s spell is worth what {@code ability} takes: a permanent of use only for a spell of
-     * greater mana value.
-     */
+    /** Whether {@code payment} is worth what {@code ability} takes ({@link PaymentWorth}). */
     private boolean worthSpending(Payment payment, Permanent permanent, ActivatedAbility ability) {
         GameData gameData = payment.gameData();
-        Card spell = payment.spell().card();
-        return ability.isRequiresTap() || !spendsSource(ability) || worth(gameData, permanent) <= TOKEN_CREATURE_PRICE
-                || spell != null && gameData.manaValueOf(spell) + payment.spell().xValue()
-                > gameQueryService.getPermanentManaValue(gameData, permanent);
+        PaymentWorth worth = payment.worth();
+        if (!worth.likeSpell()
+                && lifeTaken(gameData, payment.playerId(), permanent, ability.getEffects()) > 0) {
+            return false;
+        }
+        return ability.isRequiresTap() || !spendsSource(ability)
+                || worth(gameData, permanent) <= TOKEN_CREATURE_PRICE
+                || worth.manaValue() > gameQueryService.getPermanentManaValue(gameData, permanent);
     }
 
     /** How often {@code ability} can remove its counters from {@code permanent} without a creature dying of it. */
@@ -610,16 +673,26 @@ final class ManaPaymentPlanner {
         int life = lifeTaken(gameData, playerId, permanent, effects);
         int price = ACTIVATION_PRICE + life * LIFE_PRICE + versatilityPrice(gameData, permanent)
                 + (ability.isRequiresTap() ? tapTriggerPrice(gameData, permanent) : 0);
+        int givenUp = 0;
         List<Claim> claims = new ArrayList<>();
+        Set<UUID> spared = new HashSet<>(payment.excluded());
+        spared.addAll(payment.kept());
         for (CardEffect effect : effects) {
             if (effect instanceof CostEffect cost) {
-                Claim claim = claimOf(payment, permanent, cost);
+                Claim claim = claimOf(payment, permanent, cost, spared);
                 if (claim != null) {
                     claims.add(claim);
                 }
-                price += priceOf(gameData, permanent, cost, claim);
+                givenUp += priceOf(gameData, permanent, cost, claim);
+            } else if (effect instanceof RemoveCountersForManaEffect remove
+                    && permanent.getCounterCount(remove.counterType()) > 0) {
+                givenUp += COUNTER_PRICE;
             }
         }
+        if (!givesUp(payment.worth(), givenUp, life)) {
+            return List.of();
+        }
+        price += givenUp;
         ManaProvenance provenance = provenance(gameData, permanent);
         boolean spendsSource = spendsSource(ability);
         List<ManaUse> uses = new ArrayList<>();
@@ -630,6 +703,15 @@ final class ManaPaymentPlanner {
         return uses;
     }
 
+    /**
+     * Whether a payment of {@code worth} gives up counters, cards and permanents priced {@code givenUp} and {@code life}
+     * for one use of an ability.
+     */
+    private static boolean givesUp(PaymentWorth worth, int givenUp, int life) {
+        return worth.likeSpell()
+                || (worth.otherAbilities() ? givenUp <= ONE_SHOT_PRICE : givenUp < COUNTER_PRICE && life == 0);
+    }
+
     private static boolean spendsSource(ActivatedAbility ability) {
         return ability.getEffects().stream().anyMatch(effect -> effect instanceof ExileSelfCost
                 || effect instanceof CostEffect cost && cost.consumesSourcePermanent());
@@ -637,11 +719,9 @@ final class ManaPaymentPlanner {
 
     /** The life {@code effects} take from their controller, paid or as damage. */
     private int lifeTaken(GameData gameData, UUID playerId, Permanent permanent, List<CardEffect> effects) {
-        int life = 0;
+        int life = lifePaid(gameData, playerId, permanent, effects);
         for (CardEffect effect : effects) {
-            if (effect instanceof PayLifeCost pay) {
-                life += Math.max(0, amountEvaluationService.evaluateCost(gameData, pay.amount(), playerId, permanent, 0));
-            } else if (effect instanceof DamageDealingEffect damage && damage.damagesController()) {
+            if (effect instanceof DamageDealingEffect damage && damage.damagesController()) {
                 life += Math.max(0, amountEvaluationService.evaluate(gameData, damage.damageAmount(),
                         AmountContext.forManaAbility(permanent, playerId)));
             }
@@ -649,8 +729,42 @@ final class ManaPaymentPlanner {
         return life;
     }
 
-    /** The other permanents {@code cost} takes, {@code null} when it takes none or not a fixed number. */
-    private Claim claimOf(Payment payment, Permanent source, CostEffect cost) {
+    private int lifePaid(GameData gameData, UUID playerId, Permanent permanent, List<? extends CardEffect> costs) {
+        int life = 0;
+        for (CardEffect cost : costs) {
+            if (cost instanceof PayLifeCost pay) {
+                life += Math.max(0, amountEvaluationService.evaluateCost(gameData, pay.amount(), playerId, permanent, 0));
+            }
+        }
+        return life;
+    }
+
+    private int lifeBesides(Payment payment) {
+        OtherCosts besides = payment.besides();
+        return besides.life() + lifePaid(payment.gameData(), payment.playerId(), besides.source(), besides.costs());
+    }
+
+    /** The permanents {@code payment}'s other costs take. */
+    private List<Claim> claimsBesides(Payment payment) {
+        OtherCosts besides = payment.besides();
+        List<Claim> claims = new ArrayList<>();
+        if (besides.tapped() != null) {
+            claims.add(besides.tapped());
+        }
+        for (CostEffect cost : besides.costs()) {
+            Claim claim = claimOf(payment, besides.source(), cost, Set.of());
+            if (claim != null) {
+                claims.add(claim);
+            }
+        }
+        return claims;
+    }
+
+    /**
+     * The permanents {@code cost} takes besides {@code source} leaving, none of them among {@code sparedIds};
+     * {@code null} when it takes none or not a fixed number.
+     */
+    private Claim claimOf(Payment payment, Permanent source, CostEffect cost, Set<UUID> sparedIds) {
         GameData gameData = payment.gameData();
         boolean taps = cost.tappedPermanentCount() != null;
         int count;
@@ -670,7 +784,7 @@ final class ManaPaymentPlanner {
         List<UUID> candidates = new ArrayList<>();
         int least = Integer.MAX_VALUE;
         for (Permanent candidate : gameData.playerBattlefields.getOrDefault(payment.playerId(), List.of())) {
-            if (!(taps && candidate.isTapped()) && !payment.excluded().contains(candidate.getId())
+            if (!(taps && candidate.isTapped()) && !sparedIds.contains(candidate.getId())
                     && !(excludesSource && candidate.getId().equals(source.getId()))
                     && predicateEvaluationService.matchesPermanentPredicate(gameData, candidate,
                     cost.consumedPermanentFilter())) {

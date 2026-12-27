@@ -114,7 +114,21 @@ class BackFromTheBrinkTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("mana");
+        assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Refuses a creature whose mana cost the player can't pay while another's could be paid")
+    void refusesTheCreatureItCannotPayFor() {
+        harness.addToBattlefield(player1, new BackFromTheBrink());
+        harness.setGraveyard(player1, List.of(new ArmoredSkaab(), new GrizzlyBears()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+
         harness.activateAbility(player1, 0, null, null);
+
         assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("mana");

@@ -1,5 +1,10 @@
 package com.github.laxika.magicalvibes.ai.simulation;
 
+import com.github.laxika.magicalvibes.ai.AiCombatTax;
+import com.github.laxika.magicalvibes.ai.AiCostPayment;
+import com.github.laxika.magicalvibes.ai.ManaBill;
+import com.github.laxika.magicalvibes.ai.PaymentResult;
+import com.github.laxika.magicalvibes.ai.PaymentWorth;
 import com.github.laxika.magicalvibes.ai.cost.AiCostPlanner;
 import com.github.laxika.magicalvibes.ai.cost.CastCostChoice;
 import com.github.laxika.magicalvibes.ai.cost.CostValuation;
@@ -72,7 +77,6 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -80,6 +84,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
+import java.util.function.IntFunction;
 import java.util.stream.Collectors;
 
 import static com.github.laxika.magicalvibes.service.ActingSeat.senderFor;
@@ -151,6 +156,8 @@ public class GameSimulator {
     private final PlayCardRequestDispatchService castDispatch;
     private final CastStepPolicy castStepPolicy;
     private final CastCostChoice castCosts;
+    private final AiCostPayment costPayment;
+    private final AiCombatTax combatTax;
 
     GameSimulator(GameService gameService,
                   GameQueryService gameQueryService,
@@ -187,6 +194,9 @@ public class GameSimulator {
                 CostValuation.byValue(spellEvaluator));
         this.castCosts = new CastCostChoice(gameQueryService, actionAvailabilityService, castingCostService,
                 costPlanner, false);
+        this.costPayment = new AiCostPayment(manaManager, gameQueryService);
+        this.combatTax = new AiCombatTax(manaManager, gameQueryService, castingCostService, combatAttackService,
+                blockLegalityService);
         this.castStepPolicy = new CastStepPolicy(gameService, gameQueryService,
                 new AiCastPayment(manaManager, gameQueryService, castingCostService),
                 polarityClassifier, sizeGatedRemovalPump, costPlanner);
@@ -373,6 +383,21 @@ public class GameSimulator {
                     actions.add(new SimulationAction.DeclareBlockers(findLegalBlockerAssignments(gd, playerId)));
                 }
             }
+            case PendingInteraction.MayAbilityChoice choice -> {
+                ManaBill bill = acceptanceBill(gd, choice);
+                if (bill == null || manaManager.canPay(gd, choice.playerId(), bill)) {
+                    actions.add(new SimulationAction.MayAbilityChoice(true));
+                }
+                actions.add(new SimulationAction.MayAbilityChoice(false));
+            }
+            case PendingInteraction.ColorChoice choice when choice.context() instanceof ChoiceContext.RansomChoice ransom -> {
+                ransom.alternatives().stream()
+                        .filter(way -> way.question().manaCost() == null
+                                || manaManager.canPay(gd, choice.playerId(), ransomBill(gd, choice.playerId(), way)))
+                        .map(way -> new SimulationAction.ChooseColor(way.key()))
+                        .forEach(actions::add);
+                actions.add(new SimulationAction.ChooseColor(ChoiceContext.RansomChoice.DECLINE));
+            }
             // Every other kind enumerates generically from the record's legal options
             // (shapes without a SimulationAction mapping fall through to PassPriority
             // below and get resolved heuristically during rollout).
@@ -409,16 +434,21 @@ public class GameSimulator {
                     List<BlockerAssignment> assignments = db.blockerAssignments().stream()
                             .map(a -> new BlockerAssignment(a[0], a[1]))
                             .toList();
-                    gameService.declareBlockers(gd, senderFor(gd, player), assignments);
+                    declareBlockers(gd, player, assignments);
                 }
                 case SimulationAction.ChooseCard cc ->
                         gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.CardIndexChosen(cc.cardIndex()));
                 case SimulationAction.ChoosePermanent cp ->
                         gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.PermanentChosen(cp.permanentId()));
+                case SimulationAction.ChooseColor col when gd.interaction.activeInteraction()
+                        instanceof PendingInteraction.ColorChoice choice
+                        && choice.context() instanceof ChoiceContext.RansomChoice ransom ->
+                        payRansom(gd, player, ransom.alternatives().stream()
+                                .filter(way -> way.key().equals(col.color())).toList());
                 case SimulationAction.ChooseColor col ->
                         gameService.handleInteractionAnswer(gd, senderFor(gd, player), listAnswer(gd, col.color()));
                 case SimulationAction.MayAbilityChoice mac ->
-                        gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.MayAbilityChosen(mac.accept()));
+                        answerMay(gd, player, mac.accept());
                 case SimulationAction.ActivateAbility aa ->
                         executeActivatedAbility(gd, player, aa);
             }
@@ -708,7 +738,7 @@ public class GameSimulator {
     private List<SimulationAction.ActivateAbility> enumerateActivatedAbilities(GameData gd, UUID playerId) {
         List<SimulationAction.ActivateAbility> actions = new ArrayList<>();
         List<Permanent> battlefield = gd.playerBattlefields.getOrDefault(playerId, List.of());
-        ManaPool virtualPool = manaManager.buildVirtualManaPool(gd, playerId);
+        ManaPool virtualPool = manaManager.buildVirtualManaPoolForAbility(gd, playerId);
 
         for (int permanentIndex = 0; permanentIndex < battlefield.size(); permanentIndex++) {
             Permanent source = battlefield.get(permanentIndex);
@@ -726,7 +756,7 @@ public class GameSimulator {
                     continue;
                 }
                 for (AbilityPlay play : AbilityPlay.of(source, ability)) {
-                    enumerateAbilityPlay(gd, playerId, source, permanentIndex, abilityIndex, play, virtualPool, actions);
+                    enumerateAbilityPlay(gd, playerId, source, permanentIndex, abilityIndex, play, actions);
                 }
             }
         }
@@ -735,7 +765,7 @@ public class GameSimulator {
 
     /** Adds to {@code actions} the activations of one play of an ability, one for each target it may choose. */
     private void enumerateAbilityPlay(GameData gd, UUID playerId, Permanent source, int permanentIndex,
-                                      int abilityIndex, AbilityPlay play, ManaPool virtualPool,
+                                      int abilityIndex, AbilityPlay play,
                                       List<SimulationAction.ActivateAbility> actions) {
         ActivatedAbility ability = play.ability();
         int life = gd.getLife(playerId);
@@ -748,11 +778,10 @@ public class GameSimulator {
             return;
         }
 
-        if (!canActivateNamingCreatures(gd, playerId, source, ability, abilityIndex, virtualPool)) {
-            return;
-        }
         if (!ability.isNeedsTarget() || ability.isSoleTargetChosenByOpponent()) {
-            actions.add(new SimulationAction.ActivateAbility(source.getId(), abilityIndex, play.mode(), null));
+            if (costPayment.planAbility(gd, playerId, source, ability, abilityIndex, null) != null) {
+                actions.add(new SimulationAction.ActivateAbility(source.getId(), abilityIndex, play.mode(), null));
+            }
             return;
         }
 
@@ -761,35 +790,17 @@ public class GameSimulator {
         if (!validTargets.validGraveyardCardIds().isEmpty()) {
             return;
         }
-        if (validTargets.minTargets() == 0 && !ability.isExactXTargets()) {
+        if (validTargets.minTargets() == 0 && !ability.isExactXTargets()
+                && costPayment.planAbility(gd, playerId, source, ability, abilityIndex, null) != null) {
             actions.add(new SimulationAction.ActivateAbility(source.getId(), abilityIndex, play.mode(), null));
         }
         rankAbilityTargets(gd, playerId, source, ability, validTargets).stream()
-                .filter(targetId -> gameService.canActivateAbility(gd, playerId, source, abilityIndex,
-                        manaManager.poolKeepingTarget(gd, playerId, virtualPool, targetId), targetId, null))
+                .filter(targetId -> costPayment.planAbility(gd, playerId, source, ability, abilityIndex, targetId)
+                        != null)
                 .limit(MAX_TARGET_CANDIDATES)
                 .map(targetId -> new SimulationAction.ActivateAbility(
                         source.getId(), abilityIndex, play.mode(), targetId))
                 .forEach(actions::add);
-    }
-
-    /** The creatures tapped rather than pay mana of an ability's cost, null when it has no such cost. */
-    private List<UUID> creaturesPayingMana(GameData gd, UUID playerId, Permanent source, ActivatedAbility ability,
-                                           int abilityIndex, UUID targetId) {
-        return manaManager.creaturesPayingMana(gd, playerId, source, ability, targetId,
-                (pool, creatures) -> gameService.canActivateAbility(
-                        gd, playerId, source, abilityIndex, pool, targetId, creatures));
-    }
-
-    /**
-     * Whether an ability creatures may be tapped to pay for can be activated when no creature both gives mana and is
-     * tapped for the cost; true of every other ability.
-     */
-    private boolean canActivateNamingCreatures(GameData gd, UUID playerId, Permanent source, ActivatedAbility ability,
-                                               int abilityIndex, ManaPool virtualPool) {
-        List<UUID> tappedForMana = creaturesPayingMana(gd, playerId, source, ability, abilityIndex, null);
-        return tappedForMana == null || gameService.canActivateAbility(
-                gd, playerId, source, abilityIndex, virtualPool, null, tappedForMana);
     }
 
     /**
@@ -885,29 +896,15 @@ public class GameSimulator {
             return;
         }
         ActivatedAbility ability = abilities.get(action.abilityIndex());
-        int additionalGenericCost =
-                gameService.getActivatedAbilityAdditionalGenericCost(
-                        gd, player.getId(), source, action.abilityIndex(),
-                        action.targetId(), null);
-        List<UUID> tappedForMana = creaturesPayingMana(
-                gd, player.getId(), source, ability, action.abilityIndex(), action.targetId());
-        if (ability.getTotalManaCost() != null || additionalGenericCost > 0) {
-            boolean targetKept = manaManager.tapSourcesForAbilityCost(
-                    gd, player.getId(), ability.getTotalManaCost(), additionalGenericCost,
-                    CastStepPolicy.tapsIn(gameService, gd, player),
-                    ability.isRequiresTap() ? source.getId() : null, action.targetId(), tappedForMana,
-                    ManaPaidFor.ability(source, ability));
-            if (!targetKept || gd.interaction.isAwaitingInput()) {
-                return;
-            }
-        }
-
-        permanentIndex = findPermanentIndex(gd, player.getId(), action.permanentId());
-        if (permanentIndex >= 0) {
+        AiCostPayment.AbilityPlan plan = costPayment.planAbility(gd, player.getId(), source, ability,
+                action.abilityIndex(), action.targetId());
+        if (plan != null && costPayment.pay(plan, CastStepPolicy.tapsIn(gameService, gd, player))
+                == PaymentResult.PAID) {
             // An ability with exactly X targets announces no X here, so the engine asks for it (ExactXTargets).
             Integer announced = action.mode() == null && !ability.isExactXTargets() ? Integer.valueOf(0) : action.mode();
-            gameService.activateAbility(gd, senderFor(gd, player), permanentIndex, action.abilityIndex(),
-                    announced, action.targetId(), null, tappedForMana,
+            gameService.activateAbility(gd, senderFor(gd, player),
+                    findPermanentIndex(gd, player.getId(), action.permanentId()), action.abilityIndex(),
+                    announced, action.targetId(), null, plan.tappedForMana(),
                     null, null);
         }
     }
@@ -1147,14 +1144,87 @@ public class GameSimulator {
 
     /**
      * Declares the creatures at {@code attackerIndices} attacking the defending player, or the closest declaration the
-     * engine's restrictions and requirements accept.
+     * engine's restrictions and requirements accept and {@code player} can pay for, and pays for it.
      */
     private void declareAttackers(GameData gd, Player player, List<Integer> attackerIndices) {
+        boolean mayTap = player.getId().equals(gd.activePlayerId);
+        Map<Integer, UUID> attackers = combatTax.affordableAttackers(gd, attackerIndices, mayTap);
+        PaymentResult payment = combatTax.payForAttack(gd, attackers, mayTap,
+                CastStepPolicy.tapsIn(gameService, gd, player));
+        if (payment != PaymentResult.ASKED) {
+            Map<Integer, UUID> paid = payment == PaymentResult.PAID ? attackers
+                    : combatTax.legalAttackers(gd, List.of());
+            gameService.declareAttackers(gd, senderFor(gd, player), List.copyOf(paid.keySet()), paid);
+        }
+    }
+
+    /** Pays for the {@code assignments} the defending player can pay for, and declares them. */
+    private void declareBlockers(GameData gd, Player player, List<BlockerAssignment> assignments) {
         UUID defenderId = getOpponentId(gd, gd.activePlayerId);
-        Map<Integer, UUID> attackers = new LinkedHashMap<>();
-        attackerIndices.forEach(index -> attackers.put(index, defenderId));
-        Map<Integer, UUID> legal = combatAttackService.requirementObeyingDeclaration(gd, attackers);
-        gameService.declareAttackers(gd, senderFor(gd, player), List.copyOf(legal.keySet()), legal);
+        boolean mayTap = player.getId().equals(defenderId);
+        List<BlockerAssignment> blocks = combatTax.affordableBlocks(gd, defenderId, assignments, mayTap);
+        PaymentResult payment = combatTax.payForBlocks(gd, defenderId, blocks, mayTap,
+                CastStepPolicy.tapsIn(gameService, gd, player));
+        if (payment != PaymentResult.ASKED) {
+            gameService.declareBlockers(gd, senderFor(gd, player), payment == PaymentResult.PAID ? blocks : List.of());
+        }
+    }
+
+    /** What accepting {@code choice} costs, with the largest X its player can pay; {@code null} for no mana. */
+    private ManaBill acceptanceBill(GameData gd, PendingInteraction.MayAbilityChoice choice) {
+        ManaBill bill = costPayment.billOf(gd, choice);
+        return bill == null || !bill.cost().hasX() ? bill
+                : bill.withX(Math.max(1, manaManager.mostPayable(gd, choice.playerId(),
+                manaManager.buildVirtualManaPool(gd, choice.playerId()).getTotal(), bill::withX)));
+    }
+
+    private ManaBill ransomBill(GameData gd, UUID playerId, ChoiceContext.RansomChoice.Alternative way) {
+        return costPayment.billOf(gd, playerId, way.question(), way.question().manaCost());
+    }
+
+    /** Answers a may question, no when its mana can't be paid. */
+    private void answerMay(GameData gd, Player player, boolean accept) {
+        ManaBill bill = accept && gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice choice
+                ? acceptanceBill(gd, choice) : null;
+        PaymentResult payment = bill == null ? PaymentResult.PAID
+                : manaManager.pay(gd, player.getId(), bill, CastStepPolicy.tapsIn(gameService, gd, player));
+        if (payment != PaymentResult.ASKED) {
+            gameService.handleInteractionAnswer(gd, senderFor(gd, player),
+                    new InteractionAnswer.MayAbilityChosen(accept && payment == PaymentResult.PAID));
+        }
+    }
+
+    /** Pays the ransom asked for in the first of {@code ways} there is mana for, if it takes any; declines it with none. */
+    private void payRansom(GameData gd, Player player, List<ChoiceContext.RansomChoice.Alternative> ways) {
+        String answer = ChoiceContext.RansomChoice.DECLINE;
+        for (ChoiceContext.RansomChoice.Alternative way : ways) {
+            PaymentResult payment = way.question().manaCost() == null ? PaymentResult.PAID
+                    : manaManager.pay(gd, player.getId(), ransomBill(gd, player.getId(), way),
+                    CastStepPolicy.tapsIn(gameService, gd, player));
+            if (payment == PaymentResult.ASKED) {
+                return;
+            }
+            if (payment == PaymentResult.PAID) {
+                answer = way.key();
+                break;
+            }
+        }
+        gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.ListOptionChosen(answer));
+    }
+
+    /** Chooses as many of the permanents {@code choice} charges {@code manaCost} each for as {@code player} can pay. */
+    private void choosePaidPermanents(GameData gd, Player player, PendingInteraction.MultiPermanentChoice choice,
+                                      String manaCost) {
+        IntFunction<ManaBill> bill = AiCostPayment.repeated(manaCost, new ManaPaidFor.ResolutionCost(),
+                PaymentWorth.ONLY_TAPS);
+        int number = manaManager.mostPayable(gd, player.getId(), Math.min(choice.maxCount(), choice.validIds().size()),
+                bill);
+        PaymentResult payment = number == 0 ? PaymentResult.UNPAID : manaManager.pay(gd, player.getId(),
+                bill.apply(number), CastStepPolicy.tapsIn(gameService, gd, player));
+        if (payment != PaymentResult.ASKED) {
+            gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.PermanentsChosen(
+                    choice.validIds().stream().limit(payment == PaymentResult.PAID ? number : 0).toList()));
+        }
     }
 
     private void resolveInteraction(GameData gd, Player player, PendingInteraction awaiting) {
@@ -1174,7 +1244,7 @@ public class GameSimulator {
                 List<BlockerAssignment> assignments = blockers.stream()
                         .map(a -> new BlockerAssignment(a[0], a[1]))
                         .toList();
-                gameService.declareBlockers(gd, senderFor(gd, player), assignments);
+                declareBlockers(gd, player, assignments);
             }
             // Kinds with a real heuristic (which card is worth least, keyword priorities,
             // punisher declines, damage-assignment math, ordering picks) keep their policy.
@@ -1185,7 +1255,9 @@ public class GameSimulator {
                     gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.CardsChosen(
                             ChosenCardUse.chosenFromList(gd, choice, gameQueryService)));
             case PendingInteraction.ColorChoice ccCtx -> {
-                if (ccCtx.context() instanceof ChoiceContext.KeywordGrantChoice kgc) {
+                if (ccCtx.context() instanceof ChoiceContext.RansomChoice ransom) {
+                    payRansom(gd, player, ransom.alternatives());
+                } else if (ccCtx.context() instanceof ChoiceContext.KeywordGrantChoice kgc) {
                     gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.ListOptionChosen(kgc.options().getFirst().name()));
                 } else if (ccCtx.context() instanceof ChoiceContext.StorageMatrixUntapChoice) {
                     gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.ListOptionChosen("LAND"));
@@ -1252,6 +1324,9 @@ public class GameSimulator {
                     when choice.context() instanceof MultiPermanentChoiceContext.StaticOrbUntap untap ->
                     gameService.handleInteractionAnswer(gd, senderFor(gd, player),
                             new InteractionAnswer.PermanentsChosen(untap.withinCaps()));
+            case PendingInteraction.MultiPermanentChoice choice when AiCostPayment.manaForEach(choice) != null ->
+                    choosePaidPermanents(gd, player, choice, AiCostPayment.manaForEach(choice));
+            case PendingInteraction.MayAbilityChoice ignored -> answerMay(gd, player, true);
             case PendingInteraction.CardPick pick -> gameService.handleInteractionAnswer(gd, senderFor(gd, player),
                     new InteractionAnswer.CardsChosen(ChosenCardUse.choosable(pick).stream()
                             .limit(pick.count().max()).map(Card::getId).toList()));

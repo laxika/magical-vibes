@@ -85,7 +85,7 @@ class AiBlockCostTest {
     /**
      * Hard is left out: its MCTS search declines to block this board at all, with or without a
      * block cost in play, so there would be no free block to keep. Its cost handling is covered by
-     * the {@code prepareBlockersForTax} cases below, which every difficulty shares.
+     * the {@code affordableBlocks} cases below, which every difficulty shares.
      */
     @ParameterizedTest(name = "{0} AI")
     @ValueSource(strings = {"easy", "medium"})
@@ -117,7 +117,7 @@ class AiBlockCostTest {
         enterDeclareBlockers();
 
         List<BlockerAssignment> affordable = engineFor(difficulty)
-                .prepareBlockersForTax(gd, blockAllOf(attacker));
+                .affordableBlocks(gd, blockAllOf(attacker));
 
         assertThat(affordable).hasSize(1);
     }
@@ -137,26 +137,26 @@ class AiBlockCostTest {
         enterDeclareBlockers();
 
         List<BlockerAssignment> affordable = engineFor(difficulty)
-                .prepareBlockersForTax(gd, blockAllOf(attacker));
+                .affordableBlocks(gd, blockAllOf(attacker));
 
         assertThat(affordable).isEmpty();
     }
 
     @ParameterizedTest(name = "{0} AI")
     @ValueSource(strings = {"easy", "medium", "hard"})
-    @DisplayName("Blocks are given up once their life cost outgrows the life total")
+    @DisplayName("Blocks are given up once their life cost would take the last life")
     void dropsBlocksWhoseLifeCostExceedsTheLifeTotal(String difficulty) {
         // Heat Wave: nonblue creatures can't block the enchanting player's creatures unless their
         // controller pays 1 life for each blocking creature they control.
         harness.addToBattlefield(attackingPlayer, new HeatWave());
-        harness.setLife(aiPlayer, 1);
+        harness.setLife(aiPlayer, 2);
         Permanent firstAttacker = attacking(new GrizzlyBears());
         Permanent secondAttacker = attacking(new ScatheZombies());
         blocker(new HillGiant());
         blocker(new HillGiant());
         enterDeclareBlockers();
 
-        List<BlockerAssignment> affordable = engineFor(difficulty).prepareBlockersForTax(gd, List.of(
+        List<BlockerAssignment> affordable = engineFor(difficulty).affordableBlocks(gd, List.of(
                 assignment(0, firstAttacker), assignment(1, secondAttacker)));
 
         assertThat(affordable).hasSize(1);
@@ -179,7 +179,7 @@ class AiBlockCostTest {
                 assignment(blockerIndex, firstAttacker),
                 assignment(blockerIndex, secondAttacker));
 
-        assertThat(engineFor(difficulty).prepareBlockersForTax(gd, assignments))
+        assertThat(engineFor(difficulty).affordableBlocks(gd, assignments))
                 .containsExactlyElementsOf(assignments);
     }
 
@@ -193,7 +193,7 @@ class AiBlockCostTest {
         enterDeclareBlockers();
         List<BlockerAssignment> declared = blockAllOf(attacker);
 
-        assertThat(engineFor(difficulty).prepareBlockersForTax(gd, declared))
+        assertThat(engineFor(difficulty).affordableBlocks(gd, declared))
                 .isEqualTo(declared);
     }
 

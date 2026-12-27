@@ -23,7 +23,8 @@ import java.util.Set;
  * payments the max is potential-based (the prompt allows tapping sources while it is
  * open), so the answer is capped at what is actually floating. When the prompt carries
  * a full mana cost, that cost determines the maximum legal X so fixed colored components
- * are reserved, and an X only one color of mana may pay counts no other mana. The decision engine floats spare mana before dispatching here
+ * are reserved, or how often it is paid when it has no {X}, and an X only one color of mana may pay counts no other
+ * mana. The decision engine floats spare mana before dispatching here
  * ({@code AiDecisionEngine.handleXValueChoice}). A life payment ("pay any amount of life") is
  * capped at half the AI's life, rounded down, so it never pays the life it needs to stay alive. A share of a division
  * made as an effect resolves gives an opponent's permanent the damage it needs to be destroyed, so the rest can reach
@@ -85,7 +86,9 @@ class XValueChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction
                 ManaCost cost = new ManaCost(interaction.manaCost());
                 ManaSpendContext spend = ctx.gameActions().manaSpendContext(ctx.gameData(), pool,
                         new ManaPaidFor.ResolutionCost());
-                chosenValue = Math.min(chosenValue, interaction.xColor() == null
+                chosenValue = Math.min(chosenValue, !cost.hasX()
+                        ? ChosenPermanentsAiChoice.timesPoolPays(pool, interaction.manaCost(), chosenValue)
+                        : interaction.xColor() == null
                         ? cost.calculateMaxX(pool, spend, 0)
                         : cost.calculateMaxX(pool, spend, Set.of(interaction.xColor()), 0));
             } else {
