@@ -202,17 +202,6 @@ smaller step, the predicates follow if it reads better. No new layer of interfac
 
 ---
 
-## 129. Three conditions and a permanent predicate have no maker
-
-**Found:** 2026-12-27, sorting the conditions into families (refactors entry 119)
-
-`SourceEntryCostPaid`, `SourceIsFaceDown`, `TriggeringCardInExile` and `PermanentMaxManaValueColorsSpentToCastPredicate` are named only in their own file, their family's `permits` list and the
-evaluator: no card, effect or test makes one. Earlier folds took their last card away.
-
-**Likely fix.** Delete the four records, their cases and their `permits` lines, and what `ConditionEvaluationService` calls only for them. Check the agent-docs for their names.
-
----
-
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 

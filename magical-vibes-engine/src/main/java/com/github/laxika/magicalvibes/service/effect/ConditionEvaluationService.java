@@ -300,7 +300,6 @@ import com.github.laxika.magicalvibes.model.condition.SourceIsAttackingOrBlockin
 import com.github.laxika.magicalvibes.model.condition.SourceIsBlocked;
 import com.github.laxika.magicalvibes.model.condition.SourceIsCreature;
 import com.github.laxika.magicalvibes.model.condition.SourceIsEnchantment;
-import com.github.laxika.magicalvibes.model.condition.SourceIsFaceDown;
 import com.github.laxika.magicalvibes.model.condition.SourceIsHarnessed;
 import com.github.laxika.magicalvibes.model.condition.SourceIsMonstrous;
 import com.github.laxika.magicalvibes.model.condition.SourceIsMotivated;
@@ -316,7 +315,6 @@ import com.github.laxika.magicalvibes.model.condition.SourceIsTapped;
 import com.github.laxika.magicalvibes.model.condition.SourceRemainsTapped;
 import com.github.laxika.magicalvibes.model.condition.SourceLibraryPlayPermissionUsedThisTurn;
 import com.github.laxika.magicalvibes.model.condition.SourceIsToken;
-import com.github.laxika.magicalvibes.model.condition.SourceEntryCostPaid;
 import com.github.laxika.magicalvibes.model.condition.SourceRegeneratedThisTurn;
 import com.github.laxika.magicalvibes.model.condition.SourceRoomDoorUnlocked;
 import com.github.laxika.magicalvibes.model.condition.SourceStartedTurnUntapped;
@@ -351,7 +349,6 @@ import com.github.laxika.magicalvibes.model.condition.TopCardOfLibraryType;
 import com.github.laxika.magicalvibes.model.condition.TotalPermanentCountEven;
 import com.github.laxika.magicalvibes.model.condition.TriggeringPermanentHasKeyword;
 import com.github.laxika.magicalvibes.model.condition.TriggeringPermanentMatches;
-import com.github.laxika.magicalvibes.model.condition.TriggeringCardInExile;
 import com.github.laxika.magicalvibes.model.condition.CardsStillInZone;
 import com.github.laxika.magicalvibes.model.condition.TriggeringCardMatches;
 import com.github.laxika.magicalvibes.model.condition.TriggeringCardManaValueIsUncrossedChosenDigit;
@@ -899,16 +896,8 @@ public class ConditionEvaluationService {
                 Permanent source = sourcePermanent(gameData, ctx);
                 yield source != null && gameQueryService.isEnchantment(gameData, source);
             }
-            case SourceIsFaceDown ignored -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && source.isFaceDown();
-            }
             case SourceIsOnBattlefield ignored -> ctx.sourcePermanentId() != null
                     && gameQueryService.findPermanentById(gameData, ctx.sourcePermanentId()) != null;
-            case SourceEntryCostPaid ignored -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && source.isEntryCostPaid();
-            }
             case SourceIsTapped ignored -> {
                 Permanent source = sourcePermanent(gameData, ctx);
                 yield source != null && source.isTapped();
@@ -1143,8 +1132,6 @@ public class ConditionEvaluationService {
                         && ctx.triggeringSpell().manaSpentToCastThisSpell()
                         > gameQueryService.getEffectiveToughness(gameData, source);
             }
-            case TriggeringCardInExile ignored -> ctx.triggeringCard() != null
-                    && gameData.findExiledCard(ctx.triggeringCard().getId()) != null;
             case TriggeringPermanentPowerGreaterThanSourcePower ignored -> {
                 Permanent source = sourcePermanent(gameData, ctx);
                 if (source == null || ctx.triggeringPermanentPowerAtTrigger() == null) {

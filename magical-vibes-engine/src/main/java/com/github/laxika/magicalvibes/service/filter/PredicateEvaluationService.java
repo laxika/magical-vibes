@@ -397,7 +397,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentManaValueGreaterThan
 import com.github.laxika.magicalvibes.model.filter.PermanentManaValueLessThanSourceManaValuePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentManaValueLessThanXPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentManaValueParityPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentMaxManaValueColorsSpentToCastPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentMaxManaValuePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentManaValueAtMostEventValuePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentMaxManaValueXPredicate;
@@ -2512,18 +2511,6 @@ public class PredicateEvaluationService {
                     filterContext != null && filterContext.eventValue() != null
                             && gameQueryService.getPermanentManaValue(gameData, permanent)
                             <= filterContext.eventValue();
-            case PermanentMaxManaValueColorsSpentToCastPredicate ignored -> {
-                // During casting the colored-mana snapshot does not exist yet, so the target is
-                // potentially legal. Resolution-time checks use the snapshot taken during payment.
-                if (filterContext == null || filterContext.gameData() == null
-                        || filterContext.sourceCardId() == null
-                        || !filterContext.gameData().spellCastColorsSpent
-                        .containsKey(filterContext.sourceCardId())) {
-                    yield true;
-                }
-                yield gameQueryService.getPermanentManaValue(gameData, permanent) <= filterContext.gameData()
-                        .getSpellCastColorsSpent(filterContext.sourceCardId()).size();
-            }
             case PermanentMaxManaValuePredicate maxManaValuePredicate ->
                     gameQueryService.getPermanentManaValue(gameData, permanent) <= maxManaValuePredicate.maxManaValue();
             case PermanentMinManaValuePredicate minManaValuePredicate ->

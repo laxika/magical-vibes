@@ -10,7 +10,6 @@ public sealed interface TriggeringObjectCondition extends Condition permits
         SpellManaSpentGreaterThanSourcePower,
         SpellManaSpentGreaterThanSourceToughness,
         SpellManaValueEqualsSourceCounters,
-        TriggeringCardInExile,
         TriggeringCardManaValueIsUncrossedChosenDigit,
         TriggeringCardMatches,
         TriggeringPermanentHasGreaterPowerOrToughnessThanSource,
