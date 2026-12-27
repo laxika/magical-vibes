@@ -265,6 +265,46 @@ other changes (a counter threshold with a grant to its own source reads no keywo
 
 ---
 
+## 126. The one-card scenario fuzz gives up at the first question
+
+**Found:** 2026-12-27, running it on 16 cards.
+
+`SingleCardScenarioFuzzTest.resolveStack` counts a run as skipped as soon as a player has to choose anything, and the random boards ask a lot: of 60 runs
+Rottenmouth Viper got through 1, Polygraph Orb 2, Hag of Ceaseless Torment 15. A card whose own ability asks a question is practically not tested.
+
+**Likely fix.** Let the AI's interaction handling (what `RandomAiFuzzTest` uses for both players) answer the questions while the stack resolves, with a limit on their number.
+A cast that is refused is counted among the skipped ones too; count the two apart, so that a card that is never tested shows.
+
+---
+
+## 127. Cards from a hand or a hand and a graveyard are still chosen and put onto the battlefield by one effect
+
+**Found:** 2026-12-27, moving the hand picks to a choice step and a put step (refactors entry 82, stage 1)
+
+A card put from a hand is chosen by `ChooseCardEffect` (`pickingInHand()`) and put by `PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(CHOOSE))`. Three effects still do both, each with
+its own prompt and its own copy of what comes with entering:
+
+- `PutUpToCardsFromHandOntoBattlefieldEffect` (7 cards, e.g. Ugin, the Spirit Dragon, Last March of the Ents)
+- `PutUpToCardsFromHandOrGraveyardOntoBattlefieldEffect` (3 cards, e.g. Worldsoul's Rage)
+- `PutCardFromHandOrGraveyardOntoBattlefieldEffect` (6 cards, e.g. Swift Warkite, Nahiri, the Lithomancer)
+
+**Likely fix.** The first is `PutCardsOntoBattlefieldEffect.fromYourHand` with a number (`anyNumberFromYourHand` exists). The other two need one choice over the cards of two zones, which the card list
+(`MultiGraveyardChoice`) can already show. Their riders (haste and "return it at the next end step", an Equipment attached as it enters) exist as options of the put or as steps after it. Then the three
+effects and their handlers go.
+
+---
+
+## 128. The two evaluators of conditions and predicates are single classes of 3,700 and 6,200 lines
+
+**Found:** 2026-12-27, splitting their switches by family (refactors entry 119)
+
+`ConditionEvaluationService` and `PredicateEvaluationService` have one method per sealed family by now, but every family's code still sits in the same class with every collaborator any of them needs.
+
+**Likely fix.** One evaluator class per condition family first, with only the services it uses; the front class keeps the choice of the family and what all of them share. The conditions are the
+smaller step, the predicates follow if it reads better. No new layer of interfaces, and `tools/cpucost`-style measurements before and after: the AI's search asks both all the time.
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 
