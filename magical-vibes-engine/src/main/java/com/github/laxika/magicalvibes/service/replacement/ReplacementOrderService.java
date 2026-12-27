@@ -266,6 +266,10 @@ public class ReplacementOrderService {
         return event.chooserId();
     }
 
+    /**
+     * Asks which of {@code candidates} applies next, after a prompt already open. An event of a mana ability activated
+     * during a payment prompt asks in front of that prompt (CR 605.3a).
+     */
     private <E extends ReplacementEvent> void prompt(GameData gameData, E event, List<Candidate<E>> candidates) {
         List<ReplacementOption> options = candidates.stream().map(Candidate::option).toList();
         boolean division = isDivision(candidates);
@@ -290,7 +294,7 @@ public class ReplacementOrderService {
                 options.stream().map(option -> new ChoiceOption(option.key(), option.label())).toList(),
                 GameText.plain(!division ? PROMPT : ((DamageEvent) event).undivided().isRedirected()
                         ? REDIRECTION_DIVISION_PROMPT : DIVISION_PROMPT));
-        if (gameData.interaction.isAwaitingInput()) {
+        if (gameData.interaction.isAwaitingInput() && !gameData.interaction.nestsNewPrompt()) {
             gameData.queueInteraction(choice);
         } else {
             interactionHandlerRegistry.begin(gameData, choice);

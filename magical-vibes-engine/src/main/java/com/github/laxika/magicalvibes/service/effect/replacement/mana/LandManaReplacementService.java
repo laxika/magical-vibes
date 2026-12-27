@@ -194,6 +194,10 @@ public class LandManaReplacementService {
                 mana.amount(), mana.provenance());
     }
 
+    /**
+     * Asks for the color of the mana {@code event} ends as, after a prompt already open. A land tapped during a payment
+     * prompt asks in front of that prompt, so its mana can make the payment (CR 605.3a).
+     */
     private void askForColor(GameData gameData, LandManaEvent event) {
         ChoiceContext.ManaColorChoice mana = finalProduction(gameData, event);
         PendingInteraction.ColorChoice choice = new PendingInteraction.ColorChoice(
@@ -201,7 +205,7 @@ public class LandManaReplacementService {
                 event.colors().stream().sorted().map(Enum::name).toList(),
                 mana.restriction() == null ? "Choose a color of mana to add."
                         : "Choose a color of mana to add (" + mana.restriction().description() + ").");
-        if (gameData.interaction.isAwaitingInput()) {
+        if (gameData.interaction.isAwaitingInput() && !gameData.interaction.nestsNewPrompt()) {
             gameData.queueInteraction(choice);
         } else {
             interactionHandlerRegistry.begin(gameData, choice);

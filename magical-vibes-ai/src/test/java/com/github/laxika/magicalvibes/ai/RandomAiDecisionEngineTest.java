@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.p.PulseOfLlanowar;
+import com.github.laxika.magicalvibes.cards.p.Panharmonicon;
 import com.github.laxika.magicalvibes.cards.k.KazuulsCliffs;
 import com.github.laxika.magicalvibes.cards.k.KazuulsFury;
 import com.github.laxika.magicalvibes.cards.s.ShrapnelBlast;
@@ -4757,5 +4759,37 @@ class RandomAiDecisionEngineTest {
         assertThat(gameData.playerHands.get(aiPlayer.getId())).containsExactly(bears);
         assertThat(gameData.playerBattlefields.get(aiPlayer.getId())).contains(lion, forest);
         assertThat(forest.isTapped()).isFalse();
+    }
+
+    @Test
+    @CardUsed({PulseOfLlanowar.class, Panharmonicon.class, Forest.class})
+    @DisplayName("Random AI pays for a spell with basic lands whose mana Pulse of Llanowar makes a color of its choice")
+    void paysWithLandsProducingAColorOfItsChoice() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        harness.setHand(harness.getPlayer1(), List.of());
+        Panharmonicon panharmonicon = new Panharmonicon();
+        harness.setHand(aiPlayer, List.of(panharmonicon));
+        harness.addToBattlefield(aiPlayer, new PulseOfLlanowar());
+        for (int i = 0; i < 4; i++) {
+            harness.addToBattlefield(aiPlayer, new Forest());
+        }
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard()).isSameAs(panharmonicon));
+        assertThat(gameData.playerManaPools.get(aiPlayer.getId()).getTotal()).isZero();
     }
 }
