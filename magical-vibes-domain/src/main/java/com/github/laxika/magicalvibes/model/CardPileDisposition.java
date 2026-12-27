@@ -5,7 +5,6 @@ package com.github.laxika.magicalvibes.model;
  * disposed of once the controller has picked a pile.
  */
 public enum CardPileDisposition {
-    /** Brilliant Ultimatum: chosen pile is offered to be played/cast for free from exile; the rest stay exiled. */
     /** Fact-or-Fiction style (Unesh, Criosphinx Sovereign): chosen pile → controller's hand; other pile → controller's graveyard. */
     HAND,
     /** Intrude on the Mind: chosen pile → controller's hand; other pile → graveyard, then create a Thopter with counters. */

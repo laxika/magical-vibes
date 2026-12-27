@@ -384,3 +384,13 @@ count takes the defending player for the only target then, so that such a board 
 A player with two such effects chooses one of them for the damage dealt at once (Saving Grace ruling of 2017-07-14: all of it goes to one chosen creature). The engine runs one replacement event for each recipient and asks for each, so for damage dealt at once to the player and to a permanent of theirs, different creatures can be chosen.
 
 Likely fix: remember the gathering effect chosen in the open damage event (as `GameData.nextDamageShieldsUsedInOpenEvent` does for "the next time") and offer only that one for the event's other recipients.
+
+---
+
+## 715. The AI exiles its whole library with Dance with Calamity
+
+**Found:** 2026-12-27, reviewing the free casts (refactors entry 125); read from the code, and older than that change.
+
+"As many times as you choose, you may exile the top card of your library" asks "Exile the top card of your library?" again and again, and `MayAbilityChoiceAiStrategy` says yes to every such question. So the Easy and Medium AI go on until their library is empty: the total mana value is far over 13, nothing is cast, and they lose with their next draw. How the Hard AI values the question wasn't checked.
+
+**Likely fix.** Let the AI stop once the total mana value of the cards exiled this way is close to the 13 that `AmountComparison` allows (a push-your-luck rule such as: stop at 8 or more), and never answer yes when it would leave the library almost empty.
