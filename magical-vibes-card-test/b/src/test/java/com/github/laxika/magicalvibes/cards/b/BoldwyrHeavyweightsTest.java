@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
@@ -37,9 +36,10 @@ class BoldwyrHeavyweightsTest extends BaseCardTest {
         assertThat(search).isNotNull();
         // The opponent, not the controller, searches.
         assertThat(search.params().playerId()).isEqualTo(player2.getId());
-        // Only creature cards are offered, and they go onto the battlefield.
-        assertThat(search.params().cards()).allMatch(c -> c.hasType(CardType.CREATURE));
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.BATTLEFIELD);
+        // Only creature cards are offered, and the chosen one goes onto the opponent's battlefield.
+        assertThat(search.params().cards()).extracting(Card::getName).containsExactly("Grizzly Bears");
+        harness.handleCardChosen(player2, 0);
+        harness.assertOnBattlefield(player2, "Grizzly Bears");
     }
 
     @Test
