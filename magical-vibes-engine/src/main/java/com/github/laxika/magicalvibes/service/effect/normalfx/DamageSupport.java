@@ -1982,13 +1982,9 @@ public class DamageSupport {
         List<Card> exilableCards = graveyard == null ? List.of() : graveyard.stream()
                 .filter(card -> !card.isToken() && !gameData.dynamicTokenCardIds.contains(card.getId()))
                 .toList();
-        if (exilableCards.size() > damage && !gameData.interaction.isAwaitingInput()
-                && gameData.graveyardTargetOperation.replacementGraveyardExile == null) {
-            gameData.graveyardTargetOperation.replacementGraveyardExile =
-                    new GraveyardTargetOperationState.ReplacementGraveyardExileContext(playerId, damage);
-            playerInputService.getObject().beginMultiGraveyardChoice(gameData, playerId, exilableCards,
-                    damage, damage, "Choose " + damage + " card" + (damage == 1 ? "" : "s")
-                            + " from your graveyard to exile instead of being dealt damage.");
+        if (exilableCards.size() > damage && !gameData.interaction.isAwaitingInput()) {
+            playerInputService.getObject().beginExileForDamage(gameData, playerId, exilableCards, damage,
+                    " instead of being dealt damage");
             return damage;
         }
 

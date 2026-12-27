@@ -2488,14 +2488,6 @@ class GameDataDeepCopyTest {
     }
 
     @Test
-    @DisplayName("Deep copy keeps whether a collect-evidence choice pays an \"unless\" ransom")
-    void deepCopyKeepsCollectEvidenceAsResolutionCost() {
-        gd.graveyardTargetOperation.collectEvidenceAsResolutionCost = true;
-
-        assertThat(gd.simulationCopy().graveyardTargetOperation.collectEvidenceAsResolutionCost).isTrue();
-    }
-
-    @Test
     @DisplayName("Deep copy keeps the replacements applied to the draws made in an independent map")
     void deepCopyKeepsReplacementsAppliedToDrawsIndependent() {
         UUID cardId = UUID.randomUUID();

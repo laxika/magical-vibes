@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.LastKnownCardStats;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
 import com.github.laxika.magicalvibes.model.PendingPileSeparation;
 import com.github.laxika.magicalvibes.model.PendingTruthOrTaleCardChoice;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
@@ -601,11 +600,6 @@ public class GraveyardChoiceHandlerService {
             return;
         }
 
-        if (gameData.graveyardTargetOperation.replacementGraveyardExile != null) {
-            handleReplacementGraveyardExile(gameData, cardIds);
-            return;
-        }
-
         if (gameData.graveyardTargetOperation.castCostCards != null) {
             // Cards a cast exiles for delve (CR 702.66a) or that an additional cost of it takes (CR 601.2b); the cast
             // is made again with them. Evidence collected must reach its total mana value (CR 701.59a).
@@ -624,14 +618,6 @@ public class GraveyardChoiceHandlerService {
             }
             gameData.graveyardTargetOperation.castCostCards = null;
             castSessionService.answerCostCards(gameData, cardIds, costCards);
-            return;
-        }
-
-        if (gameData.graveyardTargetOperation.resolutionCostLibraryBottom != null) {
-            // Cards put on the bottom of a library to pay a ransom; the asking resolution resumes (CR 118.12).
-            gameData.interaction.clearAwaitingInput();
-            resolutionCostPaymentService.completeLibraryBottom(gameData, player, cardIds);
-            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -697,19 +683,6 @@ public class GraveyardChoiceHandlerService {
                 && selectedManaValue > multiGraveyardChoice.maxTotalManaValue()) {
             throw new IllegalStateException("Selected cards exceed the total mana value "
                     + multiGraveyardChoice.maxTotalManaValue() + " limit");
-        }
-
-        if (gameData.graveyardTargetOperation.collectEvidenceAsResolutionCost) {
-            // Evidence collected to pay a cost a resolving effect asked for (an "unless" ransom): the asking effect
-            // resumes with the choice to pay made (CR 118.12).
-            gameData.graveyardTargetOperation.collectEvidenceAsResolutionCost = false;
-            gameData.interaction.clearAwaitingInput();
-            resolutionCostPaymentService.completeCollectEvidence(gameData, player, cardIds.stream()
-                    .map(cardId -> gameQueryService.findCardInGraveyardById(gameData, cardId))
-                    .filter(java.util.Objects::nonNull)
-                    .toList());
-            inputCompletionService.finish(gameData);
-            return;
         }
 
         if (gameData.openCardPicks() != null) {
@@ -897,11 +870,6 @@ public class GraveyardChoiceHandlerService {
             }
         }
 
-        if (gameData.graveyardTargetOperation.cumulativeUpkeepPayment != null) {
-            handleCumulativeUpkeepPayment(gameData, player, cardIds);
-            return;
-        }
-
         if (activeSpellGraveyardChoiceEffect != null) {
             gameData.graveyardTargetOperation.spellGraveyardCardIdsByEffect.put(
                     activeSpellGraveyardChoiceEffect, List.copyOf(cardIds));
@@ -965,14 +933,6 @@ public class GraveyardChoiceHandlerService {
             gameData.graveyardTargetOperation.resolutionTimeExileThenEffectChoiceMade = true;
             gameData.graveyardTargetOperation.resolutionTimeExileThenEffectChosenCardId =
                     cardIds.isEmpty() ? null : cardIds.getFirst();
-            inputCompletionService.finish(gameData);
-            return;
-        }
-
-        if (gameData.graveyardTargetOperation.resolutionTimeExileOwnGraveyardResume) {
-            gameData.interaction.clearAwaitingInput();
-            gameData.graveyardTargetOperation.resolutionTimeExileOwnGraveyardResume = false;
-            graveyardService.exileChosenCardsFromGraveyard(gameData, player.getId(), cardIds);
             inputCompletionService.finish(gameData);
             return;
         }
@@ -1245,49 +1205,6 @@ public class GraveyardChoiceHandlerService {
             }
         }
         return false;
-    }
-
-    /**
-     * One payment of a cumulative upkeep "put N cards from a single graveyard on the bottom of their owner's library"
-     * (Jötun Grunt): the next payment is asked from the cards not yet chosen, and after the last the chosen cards go to
-     * the bottoms of their owners' libraries and the asking resolution resumes (CR 702.24a: each payment's choice is
-     * made separately, the whole cost paid at once).
-     */
-    private void handleCumulativeUpkeepPayment(GameData gameData, Player player, List<UUID> cardIds) {
-        GraveyardTargetOperationState.CumulativeUpkeepPaymentContext context =
-                gameData.graveyardTargetOperation.cumulativeUpkeepPayment;
-        List<UUID> selectedCardIds = new ArrayList<>(context.selectedCardIds());
-        selectedCardIds.addAll(cardIds);
-
-        gameData.interaction.clearAwaitingInput();
-        if (context.remainingPayments() > 1) {
-            int remainingPayments = context.remainingPayments() - 1;
-            gameData.graveyardTargetOperation.cumulativeUpkeepPayment =
-                    new GraveyardTargetOperationState.CumulativeUpkeepPaymentContext(context.payerId(),
-                            context.cardsPerPayment(), remainingPayments, selectedCardIds);
-            playerInputService.beginMultiGraveyardChoice(gameData, context.payerId(),
-                    com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService
-                            .graveyardCardsExcept(gameData, selectedCardIds),
-                    context.cardsPerPayment(), context.cardsPerPayment(), "Choose " + context.cardsPerPayment()
-                            + " cards from a single graveyard for cumulative upkeep ("
-                            + remainingPayments + " payment(s) remaining).");
-            return;
-        }
-
-        gameData.graveyardTargetOperation.cumulativeUpkeepPayment = null;
-        gameData.graveyardTargetOperation.singleGraveyard = false;
-        resolutionCostPaymentService.completeSingleGraveyardLibraryBottom(gameData, player, selectedCardIds,
-                context.cardsPerPayment());
-        inputCompletionService.finish(gameData);
-    }
-
-    private void handleReplacementGraveyardExile(GameData gameData, List<UUID> cardIds) {
-        GraveyardTargetOperationState.ReplacementGraveyardExileContext context =
-                gameData.graveyardTargetOperation.replacementGraveyardExile;
-        gameData.interaction.clearAwaitingInput();
-        gameData.graveyardTargetOperation.replacementGraveyardExile = null;
-        graveyardService.exileChosenCardsFromGraveyard(gameData, context.playerId(), cardIds);
-        inputCompletionService.finish(gameData);
     }
 
     private void validateGraveyardMultiTargetConstraint(GameData gameData, List<UUID> cardIds) {

@@ -122,6 +122,12 @@ class CardPromptAiAnswersTest {
                         CardChoiceContext.ExileFoundCards.SearchedZones.NONE, true))),
                 prompt("graveyard cards to put on the library as a cost", 2,
                         costs(SelectionCount.exactly(2), new PutCardsFromGraveyardOnBottomOfLibraryCost(2))),
+                prompt("graveyard cards to put on the library for an effect that asks for it", 2,
+                        exactly(2, new CardChoiceContext.ResolutionCostPayment(
+                                new PutCardsFromGraveyardOnBottomOfLibraryCost(2), List.of()))),
+                prompt("evidence to collect for an effect that asks for it", 3,
+                        upTo(3, new CardChoiceContext.ResolutionCostPayment(new CollectEvidenceCost(4), List.of()))),
+                prompt("graveyard cards to exile for damage", 2, exactly(2, new CardChoiceContext.ExileForDamage())),
                 prompt("graveyard cards of one graveyard to exile as a cost", 2, costs(SelectionCount.exactly(2),
                         ExileCardsFromGraveyardCost.fromSingleGraveyard(2, CardType.CREATURE))),
                 prompt("a spell to exile as a cost", 1,
@@ -157,6 +163,23 @@ class CardPromptAiAnswersTest {
 
     private static PendingInteraction costs(SelectionCount count, CostEffect cost) {
         return new PendingInteraction.CardPick(AI, CARDS, count, TEXT, new CardChoiceContext.ActivationCost(cost));
+    }
+
+    @Test
+    @DisplayName("The AI pays a cost of cards from a single graveyard with the first cards of the fullest one")
+    void paysFromTheFullestGraveyard() throws Exception {
+        AiGameActions gameActions = mock(AiGameActions.class);
+        GameData gameData = new GameData(UUID.randomUUID(), "test", AI, "AI");
+        gameData.orderedPlayerIds.addAll(List.of(AI, OPPONENT));
+        gameData.playerGraveyards.put(AI, List.of(CARDS.getFirst()));
+        gameData.playerGraveyards.put(OPPONENT, CARDS.subList(1, 3));
+        PendingInteraction interaction = exactly(2, new CardChoiceContext.ResolutionCostPayment(
+                PutCardsFromGraveyardOnBottomOfLibraryCost.fromSingleGraveyard(2, 1), List.of()));
+
+        AiInteractionStrategies.forInteraction(interaction).answer(interaction,
+                new AiInteractionContext(gameData, gameData.id, AI, mock(GameQueryService.class), gameActions));
+
+        verify(gameActions).answerInteraction(new InteractionAnswer.CardsChosen(IDS.subList(1, 3)));
     }
 
     static Stream<Arguments> cheapestPrompts() {

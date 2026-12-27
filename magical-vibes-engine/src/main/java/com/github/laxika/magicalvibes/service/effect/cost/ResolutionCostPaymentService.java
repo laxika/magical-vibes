@@ -1,11 +1,11 @@
 package com.github.laxika.magicalvibes.service.effect.cost;
 
+import com.github.laxika.magicalvibes.model.SelectionCount;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.DiscardFollowUp;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
 import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardsCost;
@@ -293,9 +293,6 @@ public class ResolutionCostPaymentService {
             return new Choice(Outcome.PAID, objectIds);
         }
     }
-
-    /** The plain "collect evidence" a ransom asks for; its completion needs no minimum, the choice checked it. */
-    private static final CollectEvidenceCost PLAIN_EVIDENCE = new CollectEvidenceCost(0);
 
     private final GameQueryService gameQueryService;
     private final LifeSupport lifeSupport;
@@ -697,10 +694,10 @@ public class ResolutionCostPaymentService {
                     yield Outcome.NOT_PAID;
                 }
                 List<Card> candidates = handlerCandidates(gameData, payerId, evidence, payment);
-                gameData.graveyardTargetOperation.collectEvidenceAsResolutionCost = true;
-                playerInputService.beginMultiGraveyardChoiceWithMinimumManaValue(gameData, payerId,
-                        new ArrayList<>(candidates), candidates.size(), evidence.minimumManaValue(),
-                        "Choose cards from your graveyard to collect evidence " + evidence.minimumManaValue() + ".");
+                interactionHandlerRegistry.begin(gameData, PendingInteraction.CardPick.upTo(candidates.size(), payerId,
+                        candidates, GameText.plain("Choose cards from your graveyard to collect evidence "
+                                + evidence.minimumManaValue() + "."),
+                        new CardChoiceContext.ResolutionCostPayment(evidence, List.of())));
                 yield Outcome.ASKING;
             }
             case ExileCardsFromGraveyardCost exile when exile.allForm() -> {
@@ -860,13 +857,7 @@ public class ResolutionCostPaymentService {
                 if (!handlerCanPay(gameData, payerId, bottom, payment.sourceCard(), payment.entry())) {
                     yield Outcome.NOT_PAID;
                 }
-                gameData.graveyardTargetOperation.cumulativeUpkeepPayment =
-                        new GraveyardTargetOperationState.CumulativeUpkeepPaymentContext(payerId,
-                                bottom.count(), bottom.payments(), List.of());
-                gameData.graveyardTargetOperation.singleGraveyard = true;
-                playerInputService.beginMultiGraveyardChoice(gameData, payerId, graveyardCardsExcept(gameData, List.of()),
-                        bottom.count(), bottom.count(), "Choose " + bottom.count()
-                                + " cards from a single graveyard for the first cumulative upkeep payment.");
+                askForPaymentFromSingleGraveyard(gameData, payerId, bottom, List.of());
                 yield Outcome.ASKING;
             }
             case PutCardsFromGraveyardOnBottomOfLibraryCost bottom -> {
@@ -883,11 +874,10 @@ public class ResolutionCostPaymentService {
                             .build());
                     yield Outcome.ASKING;
                 }
-                gameData.graveyardTargetOperation.resolutionCostLibraryBottom =
-                        new GraveyardTargetOperationState.ResolutionCostLibraryBottomContext(payerId, bottom.count());
-                playerInputService.beginMultiGraveyardChoice(gameData, payerId, new ArrayList<>(graveyard),
-                        bottom.count(), bottom.count(), "Choose " + bottom.count()
-                                + " cards from your graveyard to put on the bottom of your library.");
+                interactionHandlerRegistry.begin(gameData, new PendingInteraction.CardPick(payerId, graveyard,
+                        SelectionCount.exactly(bottom.count()), GameText.plain("Choose " + bottom.count()
+                                + " cards from your graveyard to put on the bottom of your library."),
+                        new CardChoiceContext.ResolutionCostPayment(bottom, List.of())));
                 yield Outcome.ASKING;
             }
             case ReturnCardFromGraveyardToHandCost toHand -> {
@@ -1296,7 +1286,7 @@ public class ResolutionCostPaymentService {
     }
 
     /** Every graveyard card but {@code chosen}, in turn order. */
-    public static List<Card> graveyardCardsExcept(GameData gameData, List<UUID> chosen) {
+    private static List<Card> graveyardCardsExcept(GameData gameData, List<UUID> chosen) {
         List<Card> cards = new ArrayList<>();
         for (UUID playerId : gameData.orderedPlayerIds) {
             gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
@@ -1470,7 +1460,6 @@ public class ResolutionCostPaymentService {
         }
     }
 
-
     /** The graveyard indices of {@code payerId}'s cards {@code toHand} may return, judged from the entry's source. */
     private List<Integer> graveyardReturnIndices(GameData gameData, UUID payerId,
                                                  ReturnCardFromGraveyardToHandCost toHand, StackEntry entry) {
@@ -1487,40 +1476,56 @@ public class ResolutionCostPaymentService {
     }
 
     /**
-     * Completes a {@link GraveyardTargetOperationState.ResolutionCostLibraryBottomContext}: the chosen cards, still in
-     * the payer's graveyard, go to the bottom of their library. The caller ends through the epilogue, which resumes
-     * the asking resolution.
+     * Asks for the cards of one more payment of {@code bottom}, "put N cards from a single graveyard on the bottom of
+     * their owner's library", those of the payments before being {@code earlier} (CR 702.24a: each payment's choice is
+     * made separately).
      */
-    public void completeLibraryBottom(GameData gameData, Player payer, List<UUID> cardIds) {
-        GraveyardTargetOperationState.ResolutionCostLibraryBottomContext context =
-                gameData.graveyardTargetOperation.resolutionCostLibraryBottom;
-        gameData.graveyardTargetOperation.resolutionCostLibraryBottom = null;
-        if (cardIds.size() != context.count()) {
-            throw new IllegalStateException("Choose exactly " + context.count() + " cards");
+    private void askForPaymentFromSingleGraveyard(GameData gameData, UUID payerId,
+                                                  PutCardsFromGraveyardOnBottomOfLibraryCost bottom,
+                                                  List<UUID> earlier) {
+        int remaining = bottom.payments() - earlier.size() / bottom.count();
+        String prompt = "Choose " + bottom.count() + " cards from a single graveyard for "
+                + (earlier.isEmpty() ? "the first cumulative upkeep payment."
+                : "cumulative upkeep (" + remaining + " payment(s) remaining).");
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.CardPick(payerId,
+                graveyardCardsExcept(gameData, earlier), SelectionCount.exactly(bottom.count()),
+                GameText.plain(prompt), new CardChoiceContext.ResolutionCostPayment(bottom, earlier)));
+    }
+
+    /** Refuses {@code chosen} when they don't make the payment {@code payment} asks for. */
+    public void checkGraveyardCards(GameData gameData, CardChoiceContext.ResolutionCostPayment payment,
+                                    List<Card> chosen) {
+        if (payment.cost() instanceof CollectEvidenceCost evidence
+                && chosen.stream().mapToInt(gameData::manaValueOf).sum() < evidence.minimumManaValue()) {
+            throw new IllegalStateException("Selected cards do not have enough total mana value");
         }
-        List<Card> graveyard = gameData.playerGraveyards.getOrDefault(payer.getId(), List.of());
-        PutCardsFromGraveyardOnBottomOfLibraryCost bottom = new PutCardsFromGraveyardOnBottomOfLibraryCost(
-                context.count());
-        costHandlers().handlerFor(bottom).pay(CostContext.resolution(gameData, payer, null, null), bottom, 0,
-                CostObjects.graveyardCards(graveyard.stream().filter(card -> cardIds.contains(card.getId()))
-                        .toList()));
+        if (payment.cost() instanceof PutCardsFromGraveyardOnBottomOfLibraryCost bottom && bottom.fromSingleGraveyard()
+                && chosen.stream().map(card -> gameQueryService.findGraveyardOwnerById(gameData, card.getId()))
+                .distinct().count() > 1) {
+            throw new IllegalStateException("All cards of a payment must be in a single graveyard");
+        }
     }
 
     /**
-     * Completes a cumulative upkeep's "put {@code cardsPerPayment} cards from a single graveyard on the bottom of their
-     * owner's library", once every payment's cards are chosen: they go to the bottoms of their owners' libraries
-     * together, the whole cost paid at once (CR 702.24a). A card no longer in a graveyard is left out.
+     * The payer chose {@code chosen} for {@code payment}: the whole cost is paid with them and the cards chosen for its
+     * earlier payments, or its next payment is asked for ({@code false}). The caller resumes the asking effect.
      */
-    public void completeSingleGraveyardLibraryBottom(GameData gameData, Player payer, List<UUID> cardIds,
-                                                     int cardsPerPayment) {
+    public boolean completeGraveyardCards(GameData gameData, Player payer,
+                                          CardChoiceContext.ResolutionCostPayment payment, List<Card> chosen) {
+        List<UUID> cardIds = new ArrayList<>(payment.earlier());
+        chosen.forEach(card -> cardIds.add(card.getId()));
+        if (payment.cost() instanceof PutCardsFromGraveyardOnBottomOfLibraryCost bottom
+                && cardIds.size() < bottom.count() * bottom.payments()) {
+            askForPaymentFromSingleGraveyard(gameData, payer.getId(), bottom, cardIds);
+            return false;
+        }
         List<Card> cards = cardIds.stream()
                 .map(cardId -> gameQueryService.findCardInGraveyardById(gameData, cardId))
                 .filter(java.util.Objects::nonNull)
                 .toList();
-        PutCardsFromGraveyardOnBottomOfLibraryCost bottom = PutCardsFromGraveyardOnBottomOfLibraryCost
-                .fromSingleGraveyard(cardsPerPayment, Math.max(1, cardIds.size() / cardsPerPayment));
-        costHandlers().handlerFor(bottom).pay(CostContext.resolution(gameData, payer, null, null), bottom, 0,
-                CostObjects.graveyardCards(cards));
+        costHandlers().handlerFor(payment.cost()).pay(CostContext.resolution(gameData, payer, null, null),
+                payment.cost(), 0, CostObjects.graveyardCards(cards));
+        return true;
     }
 
     /**
@@ -1660,17 +1665,6 @@ public class ResolutionCostPaymentService {
                                         StackEntry entry) {
         return costHandlers().handlerFor(toHand).candidates(sacrificeContext(gameData, payerId, null, entry), toHand, 0)
                 .permanentIds();
-    }
-
-
-    /**
-     * Completes the evidence collected for a {@link CollectEvidenceCost} ransom: the chosen cards, whose total mana value
-     * the choice checked, are exiled as one graveyard-leave batch and the evidence-collected event raised (CR 701.59a);
-     * the asking effect resumes where it waits.
-     */
-    public void completeCollectEvidence(GameData gameData, Player payer, List<Card> exiledCards) {
-        costHandlers().handlerFor(PLAIN_EVIDENCE).pay(CostContext.resolution(gameData, payer, null, null),
-                PLAIN_EVIDENCE, 0, CostObjects.graveyardCards(exiledCards));
     }
 
     /**
@@ -2190,7 +2184,6 @@ public class ResolutionCostPaymentService {
     private static CostContext sacrificeContext(GameData gameData, Player payer, Card sourceCard, StackEntry entry) {
         return CostContext.resolutionOf(gameData, payer, sourceCard, entry);
     }
-
 
     /** Any tap cost, to find the tap cost's handler by. */
     private static final TapMultiplePermanentsCost TAP_COST_KEY = new TapMultiplePermanentsCost(1, null);

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai.interaction;
 
+import com.github.laxika.magicalvibes.model.effect.PutCardsFromGraveyardOnBottomOfLibraryCost;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CardNames;
@@ -56,6 +57,11 @@ class CardPickAiStrategy implements AiInteractionStrategy<PendingInteraction.Car
                 || effect(interaction) instanceof TurtlesForeverEffect) {
             return differentlyNamed(gameData, cards);
         }
+        if (interaction.context() instanceof CardChoiceContext.ResolutionCostPayment payment
+                && payment.cost() instanceof PutCardsFromGraveyardOnBottomOfLibraryCost bottom
+                && bottom.fromSingleGraveyard()) {
+            return inFullestGraveyard(gameData, cards);
+        }
         if (exilesFromOwnGraveyardAsCost(interaction)) {
             return cards.stream().sorted(Comparator.comparingInt(gameData::manaValueOf)).toList();
         }
@@ -64,6 +70,14 @@ class CardPickAiStrategy implements AiInteractionStrategy<PendingInteraction.Car
                         .sorted(Comparator.comparingInt((Card card) -> gameData.manaValueOf(card)).reversed())
                         .toList()
                 : cards;
+    }
+
+    /** Those of {@code cards} in the graveyard that has the most of them: a payment comes from one graveyard. */
+    private static List<Card> inFullestGraveyard(GameData gameData, List<Card> cards) {
+        return gameData.orderedPlayerIds.stream()
+                .map(playerId -> gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
+                        .filter(cards::contains).toList())
+                .max(Comparator.comparingInt(List::size)).orElse(cards);
     }
 
     /** The first cards that can be found together in a search for cards with different names. */

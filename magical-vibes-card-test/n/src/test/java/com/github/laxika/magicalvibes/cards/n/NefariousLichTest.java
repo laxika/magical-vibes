@@ -130,8 +130,8 @@ class NefariousLichTest extends BaseCardTest {
     }
 
     private void chooseGraveyardCardsToExile(int count) {
-        PendingInteraction.MultiGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.playerId()).isEqualTo(player1.getId());
         harness.handleMultipleCardsChosen(player1, choice.validCardIds().subList(0, count));
     }

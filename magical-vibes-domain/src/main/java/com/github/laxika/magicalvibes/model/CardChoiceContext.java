@@ -199,6 +199,25 @@ public sealed interface CardChoiceContext {
     record ActivationCost(CostEffect cost) implements CardChoiceContext {
     }
 
+    /**
+     * The chosen graveyard cards pay {@code cost}, which a resolving effect has the deciding player pay or suffer for
+     * (CR 118.12a). A cost paid several times has its choices made payment by payment and is paid once the last is made
+     * (CR 702.24a): {@code earlier} are the cards chosen for the payments before.
+     */
+    record ResolutionCostPayment(CostEffect cost, List<UUID> earlier) implements CardChoiceContext {
+
+        public ResolutionCostPayment {
+            earlier = List.copyOf(earlier);
+        }
+    }
+
+    /**
+     * The chosen cards of the deciding player's graveyard are exiled for damage that isn't dealt to them: a replacement
+     * or prevention effect asks for them, which any damage event can begin, combat damage too.
+     */
+    record ExileForDamage() implements CardChoiceContext {
+    }
+
     /** The chosen hand cards are revealed, and the permanent {@code entry} puts enters amplified by them (CR 702.38a). */
     record AmplifyReveal(BattlefieldEntryRequest entry) implements CardChoiceContext {
     }

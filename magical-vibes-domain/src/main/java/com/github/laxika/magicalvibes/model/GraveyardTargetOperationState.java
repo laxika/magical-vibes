@@ -12,8 +12,6 @@ public class GraveyardTargetOperationState {
     public int independentTargetGroupIndex = -1;
     public final java.util.List<UUID> independentTargetCardIds = new java.util.ArrayList<>();
     public final java.util.List<Integer> independentTargetGroupSizes = new java.util.ArrayList<>();
-    /** Whether a collect-evidence choice is open that pays a cost a resolving effect asked for (an "unless" ransom). */
-    public boolean collectEvidenceAsResolutionCost;
 
     public Card card;
     public UUID controllerId;
@@ -33,32 +31,6 @@ public class GraveyardTargetOperationState {
      * Scarab Feast). Enforced in {@code GraveyardChoiceHandlerService.handleMultipleCardsChosen}.
      */
     public boolean singleGraveyard;
-    /** In-progress cumulative-upkeep payments, one single-graveyard choice per age counter. */
-    public CumulativeUpkeepPaymentContext cumulativeUpkeepPayment;
-    /** In-progress replacement effect that exiles a chosen number of cards from a player's graveyard. */
-    public ReplacementGraveyardExileContext replacementGraveyardExile;
-    /** In-progress resolution ransom that puts cards from the payer's graveyard on the bottom of their library. */
-    public ResolutionCostLibraryBottomContext resolutionCostLibraryBottom;
-
-    /**
-     * The payer of a cumulative upkeep "put {@code cardsPerPayment} cards from a single graveyard on the bottom of their
-     * owner's library" chooses each payment's cards from one graveyard, {@code remainingPayments} of them still to
-     * choose ({@code ResolutionCostPaymentService}); the cards are moved and the asking resolution resumes after the
-     * last.
-     */
-    public record CumulativeUpkeepPaymentContext(UUID payerId, int cardsPerPayment, int remainingPayments,
-                                                  List<UUID> selectedCardIds) {
-        public CumulativeUpkeepPaymentContext {
-            selectedCardIds = List.copyOf(selectedCardIds);
-        }
-    }
-
-    /**
-     * The payer of a resolution ransom "put {@code count} cards from your graveyard on the bottom of your library"
-     * chooses which ({@code ResolutionCostPaymentService}); the asking resolution resumes once they are put there.
-     */
-    public record ResolutionCostLibraryBottomContext(UUID payerId, int count) {
-    }
 
     /**
      * A cast through the cast session waiting for the cards one of its costs takes, named for that cost's {@code key}:
@@ -70,10 +42,6 @@ public class GraveyardTargetOperationState {
      */
     public record CastCostCards(GameData.SpellCastReplay cast, CostKey key, CastStep step, Zone zone,
                                 int minimumCardTypes, CardCostReduction reduction) {
-    }
-
-    /** Nefarious Lich: {@code playerId} chooses exactly {@code count} cards to exile instead of taking damage. */
-    public record ReplacementGraveyardExileContext(UUID playerId, int count) {
     }
 
     /** Target player for effects like "Target player shuffles ... from their graveyard" */
@@ -118,12 +86,6 @@ public class GraveyardTargetOperationState {
     public UUID spellCounterTargetId;
     /** Battlefield/player targets selected for a modal spell paired with this graveyard choice. */
     public List<UUID> permanentTargetIds;
-    /**
-     * The controller of Immortal Coil is choosing which cards of their own graveyard to exile for the
-     * damage it prevented. When set, {@code GraveyardChoiceHandlerService.handleMultipleCardsChosen}
-     * exiles the chosen cards. Set by {@code DamageSupport.applyImmortalCoilPrevention}.
-     */
-    public boolean resolutionTimeExileOwnGraveyardResume;
     /** Whether an optional graveyard exile with a follow-up is awaiting its answer. */
     public boolean resolutionTimeExileThenEffectResume;
     /** Whether the optional graveyard exile with a follow-up has been answered. */

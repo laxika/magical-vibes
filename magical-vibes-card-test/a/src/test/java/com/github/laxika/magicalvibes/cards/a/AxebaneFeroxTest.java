@@ -103,7 +103,7 @@ class AxebaneFeroxTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player2, 0, ferox.getId());
         harness.handleMayAbilityChosen(player2, true);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class))
                 .isNotNull();
 
         harness.handleMultipleCardsChosen(player2, List.of(first.getId(), second.getId()));
@@ -166,6 +166,8 @@ class AxebaneFeroxTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, ferox.getId());
         harness.handleMayAbilityChosen(player2, true);
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player2, List.of(second.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player2, List.of()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
         harness.handleMultipleCardsChosen(player2, List.of(first.getId(), second.getId()));

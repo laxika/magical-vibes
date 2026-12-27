@@ -33,11 +33,11 @@ class GurzigostTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.MultiGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.minCount()).isEqualTo(2);
-        assertThat(choice.maxCount()).isEqualTo(2);
+        assertThat(choice.count().min()).isEqualTo(2);
+        assertThat(choice.count().max()).isEqualTo(2);
         assertThat(choice.validCardIds()).containsExactly(
                 firstGraveyardCard.getId(), secondGraveyardCard.getId(), unchosenGraveyardCard.getId());
         harness.handleMultipleCardsChosen(player1,

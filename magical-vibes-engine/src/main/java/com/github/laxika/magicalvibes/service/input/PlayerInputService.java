@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input;
 
+import com.github.laxika.magicalvibes.model.SelectionCount;
 import com.github.laxika.magicalvibes.model.TriggerChoices;
 import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardNameOnEnterEffect;
@@ -472,6 +473,16 @@ public class PlayerInputService {
         return IntStream.rangeClosed(minForTarget, maxForTarget)
                 .mapToObj(Integer::toString)
                 .toList();
+    }
+
+    /**
+     * Asks {@code playerId} for exactly {@code count} of {@code cards}, cards of their graveyard, to exile for damage
+     * that isn't dealt to them; {@code ending} ends the question ({@code " instead of ..."}).
+     */
+    public void beginExileForDamage(GameData gameData, UUID playerId, List<Card> cards, int count, String ending) {
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.CardPick(playerId, cards,
+                SelectionCount.exactly(count), GameText.plain("Choose " + count + " card" + (count == 1 ? "" : "s")
+                + " from your graveyard to exile" + ending + "."), new CardChoiceContext.ExileForDamage()));
     }
 
     public void beginMultiGraveyardChoice(GameData gameData, UUID playerId, List<Card> cards, int maxCount, String prompt) {

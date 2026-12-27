@@ -2,14 +2,13 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromYourGraveyardEffect;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
-import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
+import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.state.StateTriggerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -28,7 +27,7 @@ public class ExileCardsFromYourGraveyardEffectHandler implements NormalEffectHan
     private final AmountEvaluationService amountEvaluationService;
     private final GraveyardService graveyardService;
     private final StateTriggerService stateTriggerService;
-    private final InteractionHandlerRegistry interactionHandlerRegistry;
+    private final PlayerInputService playerInputService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -45,10 +44,7 @@ public class ExileCardsFromYourGraveyardEffectHandler implements NormalEffectHan
         }
         List<Card> graveyard = gameData.playerGraveyards.getOrDefault(playerId, List.of());
         if (graveyard.size() > count && graveyard.stream().map(Card::getName).distinct().count() > 1) {
-            gameData.graveyardTargetOperation.resolutionTimeExileOwnGraveyardResume = true;
-            interactionHandlerRegistry.begin(gameData, new PendingInteraction.MultiGraveyardChoice(
-                    playerId, List.copyOf(graveyard), count, "Choose " + count + " card" + (count != 1 ? "s" : "")
-                    + " from your graveyard to exile.", count));
+            playerInputService.beginExileForDamage(gameData, playerId, graveyard, count, "");
             return;
         }
         graveyardService.exileCardsFromGraveyard(gameData, playerId, count);

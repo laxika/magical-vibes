@@ -34,7 +34,7 @@ class JTunGruntTest extends BaseCardTest {
 
         assertThat(grunt.getCounterCount(CounterType.AGE)).isEqualTo(1);
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
 
         harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
 
@@ -64,7 +64,7 @@ class JTunGruntTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMultipleCardsChosen(player1, List.of(ownFirst.getId(), ownSecond.getId()));
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(opponentFirst.getId(), opponentSecond.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(grunt);
@@ -127,7 +127,7 @@ class JTunGruntTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(
                 player1, List.of(ownFirst.getId(), opponentFirst.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(ownFirst, ownSecond);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(opponentFirst, opponentSecond);
 
@@ -164,7 +164,7 @@ class JTunGruntTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(
                 player1, List.of(first.getId(), third.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
 
         harness.handleMultipleCardsChosen(player1, List.of(fourth.getId(), third.getId()));
 
