@@ -394,3 +394,26 @@ Likely fix: remember the gathering effect chosen in the open damage event (as `G
 "As many times as you choose, you may exile the top card of your library" asks "Exile the top card of your library?" again and again, and `MayAbilityChoiceAiStrategy` says yes to every such question. So the Easy and Medium AI go on until their library is empty: the total mana value is far over 13, nothing is cast, and they lose with their next draw. How the Hard AI values the question wasn't checked.
 
 **Likely fix.** Let the AI stop once the total mana value of the cards exiled this way is close to the 13 that `AmountComparison` allows (a push-your-luck rule such as: stop at 8 or more), and never answer yes when it would leave the library almost empty.
+
+---
+
+## 716. A simulated game puts its triggered abilities through the live game's engine, which throws in the middle of the event
+
+**Found:** 2026-12-27, while testing the simulated payment of a mana ability that sacrifices a creature. AI search quality; no
+rule of the live game is broken.
+
+`GameData.simulationCopy()` copies `rulesEventListener` and `heldTriggerDoor`, which `GameSetupService` binds to the trigger
+pipeline of the engine that made the game. Hard's simulator is another Spring context (`HeadlessSimulationContext`) with its own
+`GameMutationCoordinator`, so `TriggeredAbilityStackService.triggerOnce` ends in the live `GameLogService.record`, which finds the
+copy in no action of its own coordinator and throws `IllegalStateException: Game logs may only be appended inside their game's
+mutation scope`. The first ability is on the stack by then; the others never trigger, the rest of the action is lost, and
+`GameSimulator` logs the exception at trace. Abilities that watch a permanent enter aren't hit, those that watch one die or be
+sacrificed are.
+
+Reproduction: two Blood Artists and a Grizzly Bears of player 1 on the battlefield, Pyroclasm in hand with {1}{R} floating.
+Simulated on a copy through `HeadlessSimulationContext.getSimulator()` (begin the cast, pass), one ability is on the stack once
+the three creatures have died. With `copy.setRulesEventListener(<the headless context's RulesEventPipeline>::process)` before it,
+all six are (CR 603.2, 603.10a: each Blood Artist sees both others and itself die).
+
+**Likely fix:** the simulator binds both to its own pipeline on every copy it is handed (at `MCTSEngine`'s copies, or as
+`GameSimulator` begins an action on a game not yet bound). It makes simulated games do more, so measure the search again.

@@ -106,6 +106,17 @@ smaller step, the predicates follow if it reads better. No new layer of interfac
 
 ---
 
+## 131. An AI pays activated abilities and resolution costs only with sources it just taps
+**Found:** 2026-12-27, refactors entry 116.
+`ManaPaymentPlanner` finds the mana abilities for every payment, but uses those that cost mana, a counter, life or their source only
+for a spell (`ManaPaymentPlanner.plans`, `AiManaManager.buildVirtualManaPoolForCast`). The callers that pay an activated ability
+(`AiManaManager.tapSourcesForAbilityCost`, about ten places in the engines and `GameSimulator.executeActivatedAbility`), a tax or
+an effect's cost judge `buildVirtualManaPool` alone and then tap, without asking the plan, so a pool that is an upper bound
+(`ManaPool.isUpperBound`) would make them activate what they can't pay. Likely fix: have them ask `canPay` with a `ManaPaidFor` of
+the ability, then let the plan use the other abilities there too, with a price that fits what is bought.
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 
