@@ -839,10 +839,6 @@ public class GameData {
      *  as-enters choice of one of them (Rescuer Sphinx) can't pick another, as they weren't there yet. */
     public final Set<UUID> permanentsEnteringSimultaneously = ConcurrentHashMap.newKeySet();
 
-    /** Opponents chosen for a simultaneous attacking-token-copy event, keyed by its choice batch. */
-    public final Map<UUID, List<UUID>> pendingAttackingCopyOpponents = new ConcurrentHashMap<>();
-    /** Remaining independent opponent choices for each attacking-token-copy event. */
-    public final Map<UUID, Integer> pendingAttackingCopyChoices = new ConcurrentHashMap<>();
     /** Counts already applied to members of the current simultaneous enchantment creature entry event. */
     public final Map<UUID, Integer> activeAdditionalCountersForEnchantmentCreatureEntryBatch =
             new ConcurrentHashMap<>();
