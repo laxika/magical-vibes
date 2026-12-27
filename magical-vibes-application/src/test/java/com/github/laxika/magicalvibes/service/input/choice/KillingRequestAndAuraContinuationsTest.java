@@ -245,7 +245,7 @@ class KillingRequestAndAuraContinuationsTest {
         }
 
         @Test
-        @DisplayName("Mana of a fixed color goes into the chosen player's pool without resuming a parked resolution")
+        @DisplayName("Mana of a fixed color goes into the chosen player's pool and the choice ends as one that added mana")
         void fixedColorAddsMana() {
             ManaPool pool = new ManaPool();
             gameData.playerManaPools.put(bob.getId(), pool);
@@ -255,7 +255,7 @@ class KillingRequestAndAuraContinuationsTest {
             Epilogue ending = continuation.apply(gameData, alice, context, bob.getId());
 
             assertThat(pool.get(ManaColor.GREEN)).isEqualTo(3);
-            assertThat(ending).isEqualTo(Epilogue.FINISH);
+            assertThat(ending).isEqualTo(Epilogue.MANA_ADDED);
         }
 
         @Test
