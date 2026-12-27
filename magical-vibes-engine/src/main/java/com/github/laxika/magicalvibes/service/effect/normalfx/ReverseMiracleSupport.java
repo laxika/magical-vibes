@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
-import com.github.laxika.magicalvibes.model.PendingReverseMiracleSearch;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.ReverseMiracleCast;
 import com.github.laxika.magicalvibes.model.effect.MayCastForReverseMiracleCostEffect;
@@ -38,10 +37,10 @@ public class ReverseMiracleSupport {
     private CastSessionService castSessionService;
 
     /** Offers the bottom card before the search changes the library, if it has reverse miracle. */
-    public boolean offerBeforeSearch(GameData gameData, UUID playerId, LibrarySearchParams params,
-                                     GameText prompt, boolean canFailToFind, String logMessage) {
-        if (gameData.pendingReverseMiracleSearch != null
-                || params.sourceCards() != null
+    public boolean offerBeforeSearch(GameData gameData, UUID playerId, PendingInteraction.LibrarySearch search,
+                                     String logMessage) {
+        LibrarySearchParams params = search.params();
+        if (params.sourceCards() != null
                 || (params.targetPlayerId() != null && !params.targetPlayerId().equals(playerId))) {
             return false;
         }
@@ -57,11 +56,10 @@ public class ReverseMiracleSupport {
             return false;
         }
 
-        gameData.pendingReverseMiracleSearch = new PendingReverseMiracleSearch(params, prompt, canFailToFind);
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                 bottomCard,
                 playerId,
-                List.of(new MayCastForReverseMiracleCostEffect()),
+                List.of(new MayCastForReverseMiracleCostEffect(search)),
                 GameText.builder()
                         .text("Cast ")
                         .ref(FaceDownVisibility.ref(gameData, bottomCard))
@@ -76,17 +74,9 @@ public class ReverseMiracleSupport {
         return true;
     }
 
-    public void handleChoice(GameData gameData, Player player, boolean accepted,
-                             PendingMayAbility ability) {
-        PendingReverseMiracleSearch pending = gameData.pendingReverseMiracleSearch;
-        if (pending == null) {
-            return;
-        }
-        gameData.pendingReverseMiracleSearch = null;
-
-        Card card = ability.sourceCard();
-        PendingInteraction.LibrarySearch search = new PendingInteraction.LibrarySearch(
-                pending.params(), pending.messagePrompt(), pending.messageCanFailToFind());
+    /** Casts {@code card} from the bottom of the library if {@code player} accepted, then makes the {@code search}. */
+    public void handleChoice(GameData gameData, Player player, boolean accepted, Card card,
+                             PendingInteraction.LibrarySearch search) {
         List<Card> deck = gameData.playerDecks.get(player.getId());
         String cost = card.getCastingOption(ReverseMiracleCast.class)
                 .map(ReverseMiracleCast::manaCostString)

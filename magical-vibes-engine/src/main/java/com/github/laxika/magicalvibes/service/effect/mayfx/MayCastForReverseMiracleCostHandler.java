@@ -23,6 +23,7 @@ public class MayCastForReverseMiracleCostHandler implements MayEffectHandlerBean
 
     @Override
     public void handle(GameData gameData, Player player, boolean accepted, PendingMayAbility ability) {
-        reverseMiracleSupport.handleChoice(gameData, player, accepted, ability);
+        var offer = (MayCastForReverseMiracleCostEffect) ability.effects().getFirst();
+        reverseMiracleSupport.handleChoice(gameData, player, accepted, ability.sourceCard(), offer.search());
     }
 }

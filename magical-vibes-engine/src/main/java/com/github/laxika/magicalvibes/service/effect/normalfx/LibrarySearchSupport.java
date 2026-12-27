@@ -670,8 +670,8 @@ public class LibrarySearchSupport {
 
         PendingInteraction.LibrarySearch offered = withCastableCards(gameData,
                 new PendingInteraction.LibrarySearch(params, prompt, canFailToFind), searchableCardIds);
-        prompt = offered.messagePrompt();
-        params = applyOppositionAgentControl(gameData, offered.params());
+        PendingInteraction.LibrarySearch search = new PendingInteraction.LibrarySearch(
+                applyOppositionAgentControl(gameData, offered.params()), offered.messagePrompt(), canFailToFind);
 
         // The bottom card is offered only when the search reaches it: Aven Mindcensor's top cards may leave it out.
         List<Card> searcherDeck = gameData.playerDecks.getOrDefault(playerId, List.of());
@@ -679,13 +679,11 @@ public class LibrarySearchSupport {
                 && (searchableCardIds == null || searcherDeck.isEmpty()
                 || searchableCardIds.contains(searcherDeck.getLast().getId()));
         if (reverseMiracleSupport != null && bottomCardSearched
-                && reverseMiracleSupport.offerBeforeSearch(gameData, playerId, params,
-                prompt, canFailToFind, logMessage)) {
+                && reverseMiracleSupport.offerBeforeSearch(gameData, playerId, search, logMessage)) {
             return;
         }
 
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibrarySearch(
-                params, prompt, canFailToFind));
+        interactionHandlerRegistry.begin(gameData, search);
 
         gameLogService.append(gameData, GameLog.text(logMessage));
     }

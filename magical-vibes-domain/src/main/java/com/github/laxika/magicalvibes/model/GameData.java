@@ -942,7 +942,6 @@ public class GameData {
      * time"; a declined offer counts as every one of them taken, so it isn't offered again.
      */
     public final Map<UUID, Integer> additionalVotesTaken = new ConcurrentHashMap<>();
-    public PendingReverseMiracleSearch pendingReverseMiracleSearch;
     /** CR 603.5 — set when a MayEffect is encountered during stack resolution, cleared after player responds. */
     @Survives(value = TURN, why = "The effect that restarts it is still resolving.")
     public boolean resolvingMayEffectFromStack;
