@@ -3117,9 +3117,10 @@ public class TargetLegalityService {
      * Whether the spell can choose as many of the target cards in graveyards its steps name
      * ({@link CardSubject.TargetGraveyardCards}) as they require at least ("two target creature cards in your graveyard":
      * two), from one graveyard where they say so, those its "return target cards from your graveyard to your hand"
-     * requires ({@link #checkGraveyardReturnTargets}), and one for each independent group that must have a target
-     * ({@link IndependentlyTargetedGraveyardCardsEffect}), a kicked spell's own groups aside; a spell that can't
-     * choose them can't be cast (CR 601.2c). True when it requires none.
+     * requires ({@link #checkGraveyardReturnTargets}), those its "return target cards from a graveyard to the
+     * battlefield" requires ({@link ReturnTargetCardsFromGraveyardToBattlefieldEffect#minTargets()}), and one for each
+     * independent group that must have a target ({@link IndependentlyTargetedGraveyardCardsEffect}), a kicked spell's
+     * own groups aside; a spell that can't choose them can't be cast (CR 601.2c). True when it requires none.
      */
     public boolean hasRequiredGraveyardCardTargets(GameData gameData, Card card, List<CardEffect> spellEffects,
                                                    UUID controllerId) {
@@ -3133,6 +3134,11 @@ public class TargetLegalityService {
                 .filter(IndependentlyTargetedGraveyardCardsEffect.class::isInstance)
                 .map(IndependentlyTargetedGraveyardCardsEffect.class::cast)
                 .anyMatch(independent -> !hasRequiredIndependentTargets(gameData, card, independent, controllerId))) {
+            return false;
+        }
+        if (spellEffects.stream().filter(ReturnTargetCardsFromGraveyardToBattlefieldEffect.class::isInstance)
+                .map(ReturnTargetCardsFromGraveyardToBattlefieldEffect.class::cast)
+                .anyMatch(returned -> !hasRequiredReturnTargets(gameData, card, returned, controllerId))) {
             return false;
         }
         CardSubject.TargetGraveyardCards targets = EffectResolution.targetGraveyardCards(spellEffects);
@@ -3152,6 +3158,23 @@ public class TargetLegalityService {
             total = targets.singleGraveyard() ? Math.max(total, inThisGraveyard) : total + inThisGraveyard;
         }
         return total >= targets.minTargets();
+    }
+
+    private boolean hasRequiredReturnTargets(GameData gameData, Card card,
+                                             ReturnTargetCardsFromGraveyardToBattlefieldEffect effect,
+                                             UUID controllerId) {
+        if (effect.minTargets() == 0) {
+            return true;
+        }
+        Set<UUID> diedThisTurn = effect.fromBattlefieldThisTurn()
+                ? DepartureHistory.cardIdsPutIntoGraveyardFromBattlefield(gameData.turnHistory()) : null;
+        LongStream inEach = effect.source().graveyardOwners(gameData.orderedPlayerIds, controllerId).stream()
+                .mapToLong(ownerId -> targetCardsIn(gameData, ownerId, controllerId)
+                        .filter(candidate -> diedThisTurn == null || diedThisTurn.contains(candidate.getId()))
+                        .filter(candidate -> effect.filter() == null || predicateEvaluationService
+                                .matchesCardPredicate(candidate, effect.filter(), card.getId(), gameData, ownerId))
+                        .count());
+        return (effect.singleGraveyard() ? inEach.max().orElse(0) : inEach.sum()) >= effect.minTargets();
     }
 
     private boolean hasRequiredIndependentTargets(GameData gameData, Card card,

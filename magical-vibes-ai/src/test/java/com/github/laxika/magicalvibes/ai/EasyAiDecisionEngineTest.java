@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.s.SinisterWaltz;
 import com.github.laxika.magicalvibes.cards.t.ThwartTheGrave;
 import com.github.laxika.magicalvibes.cards.m.MarchOfOtherworldlyLight;
 import com.github.laxika.magicalvibes.cards.m.MarchOfBurgeoningLife;
@@ -1905,6 +1906,53 @@ class EasyAiDecisionEngineTest {
             assertThat(testGd.stack).singleElement().satisfies(entry -> {
                 assertThat(entry.getCard().getId()).isEqualTo(thwart.getId());
                 assertThat(entry.getTargetCardIds()).containsExactly(bears.getId());
+            });
+        }
+
+        @Test
+        @DisplayName("Easy AI does not cast Sinister Waltz with only two creature cards in its graveyard")
+        void doesNotCastSinisterWaltzWithTwoCreatureCards() {
+            giveAiPriority();
+            giveManaSources(Swamp::new, 4);
+            testHarness.addToBattlefield(aiTestPlayer, new Mountain());
+            testHarness.setGraveyard(aiTestPlayer, List.of(new GrizzlyBears(), new HolyDay(), new GrizzlyBears()));
+            SinisterWaltz waltz = new SinisterWaltz();
+            testHarness.setHand(aiTestPlayer, List.of(waltz));
+
+            FuzzLogWatcher watcher = FuzzLogWatcher.install();
+            try {
+                easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+                assertThat(watcher.recentRejections()).isEmpty();
+            } finally {
+                watcher.uninstall();
+            }
+
+            assertThat(testGd.stack).isEmpty();
+            assertThat(testGd.playerBattlefields.get(aiTestPlayer.getId()))
+                    .allMatch(permanent -> !permanent.isTapped());
+            assertThat(testGd.playerHands.get(aiTestPlayer.getId())).containsExactly(waltz);
+        }
+
+        @Test
+        @DisplayName("Easy AI casts Sinister Waltz targeting the three creature cards in its graveyard")
+        void castsSinisterWaltzTargetingThreeCreatureCards() {
+            giveAiPriority();
+            giveManaSources(Swamp::new, 4);
+            testHarness.addToBattlefield(aiTestPlayer, new Mountain());
+            GrizzlyBears first = new GrizzlyBears();
+            GrizzlyBears second = new GrizzlyBears();
+            GrizzlyBears third = new GrizzlyBears();
+            testHarness.setGraveyard(aiTestPlayer, List.of(first, new HolyDay(), second, third));
+            SinisterWaltz waltz = new SinisterWaltz();
+            testHarness.setHand(aiTestPlayer, List.of(waltz));
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getCard().getId()).isEqualTo(waltz.getId());
+                assertThat(entry.getTargetCardIds())
+                        .containsExactlyInAnyOrder(first.getId(), second.getId(), third.getId());
             });
         }
 

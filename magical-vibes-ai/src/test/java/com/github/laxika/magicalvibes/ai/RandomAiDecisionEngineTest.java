@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.s.SinisterWaltz;
 import com.github.laxika.magicalvibes.cards.t.ThwartTheGrave;
 import com.github.laxika.magicalvibes.cards.m.MarchOfOtherworldlyLight;
 import com.github.laxika.magicalvibes.cards.m.MarchOfBurgeoningLife;
@@ -2245,6 +2246,38 @@ class RandomAiDecisionEngineTest {
         assertThat(gameData.stack).isEmpty();
         assertThat(gameData.playerHands.get(aiPlayer.getId())).containsExactly(thwart);
         assertThat(gameData.playerManaPools.get(aiPlayer.getId()).getTotal()).isEqualTo(6);
+    }
+
+    @Test
+    @DisplayName("Random AI does not cast Sinister Waltz with only two creature cards in its graveyard")
+    void doesNotCastSinisterWaltzWithTwoCreatureCards() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(aiPlayer, ManaColor.BLACK, 4);
+        harness.addMana(aiPlayer, ManaColor.RED, 1);
+        harness.setGraveyard(aiPlayer, List.of(new GrizzlyBears(), new GrizzlyBears()));
+        SinisterWaltz waltz = new SinisterWaltz();
+        harness.setHand(aiPlayer, List.of(waltz));
+
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.stack).isEmpty();
+        assertThat(gameData.playerHands.get(aiPlayer.getId())).containsExactly(waltz);
+        assertThat(gameData.playerManaPools.get(aiPlayer.getId()).getTotal()).isEqualTo(5);
     }
 
     @Test

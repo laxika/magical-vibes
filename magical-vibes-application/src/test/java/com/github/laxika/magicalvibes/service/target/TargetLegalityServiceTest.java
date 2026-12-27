@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.target;
 
+import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnUpToOneOfEachFilterFromGraveyardToDestinationsEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -666,6 +667,37 @@ class TargetLegalityServiceTest {
                     .thenReturn(true);
 
             assertThat(sut.hasRequiredGraveyardCardTargets(gd, source, effects, player1Id)).isTrue();
+        }
+
+        @Test
+        @DisplayName("Cards returned to the battlefield need as many matching cards as must be targeted")
+        void returnToBattlefieldNeedsItsMinimum() {
+            Card source = createCreature("Source", CardColor.BLACK);
+            CardPredicate creature = new CardTypePredicate(CardType.CREATURE);
+            List<CardEffect> effects = List.of(
+                    ReturnTargetCardsFromGraveyardToBattlefieldEffect.withTargetBounds(creature, 2, 2));
+            Card first = createCreature("First", CardColor.GREEN);
+            Card second = createCreature("Second", CardColor.GREEN);
+            when(gameQueryService.targetableGraveyardCards(gd, player1Id, player1Id)).thenReturn(List.of(first, second));
+            when(predicateEvaluationService.matchesCardPredicate(first, creature, source.getId(), gd, player1Id))
+                    .thenReturn(true);
+
+            assertThat(sut.hasRequiredGraveyardCardTargets(gd, source, effects, player1Id)).isFalse();
+
+            when(predicateEvaluationService.matchesCardPredicate(second, creature, source.getId(), gd, player1Id))
+                    .thenReturn(true);
+
+            assertThat(sut.hasRequiredGraveyardCardTargets(gd, source, effects, player1Id)).isTrue();
+        }
+
+        @Test
+        @DisplayName("Up to N cards returned to the battlefield need no card at all")
+        void upToNReturnedToBattlefieldNeedsNoCard() {
+            Card source = createCreature("Source", CardColor.BLACK);
+
+            assertThat(sut.hasRequiredGraveyardCardTargets(gd, source,
+                    List.of(ReturnTargetCardsFromGraveyardToBattlefieldEffect.withTargetBounds(
+                            new CardTypePredicate(CardType.CREATURE), 2, 0)), player1Id)).isTrue();
         }
 
         @Test

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnUpToOneOfEachFilterFromGraveyardToDestinationsEffect;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -3111,6 +3112,62 @@ class MediumAiDecisionEngineTest {
                 List.of("creature card", "creature card"),
                 List.of(1, 0),
                 true));
+        spell.addSpellEffect(new DrawCardEffect(2));
+        return spell;
+    }
+
+    @Test
+    @DisplayName("Medium AI does not cast a spell returning three target creature cards with only two creature cards in its graveyard")
+    void doesNotCastThreeTargetGraveyardReturnWithTwoCreatureCards() {
+        giveAiPriority();
+        giveAiSwamps(5);
+        harness.setGraveyard(aiPlayer, List.of(new GrizzlyBears(), new HolyDay(), new GrizzlyBears()));
+        Card spell = returnThreeCreaturesAndDraw();
+        harness.setHand(aiPlayer, List.of(spell));
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.recentRejections()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerBattlefields.get(aiPlayer.getId()))
+                .allMatch(permanent -> !permanent.isTapped());
+        assertThat(gd.playerHands.get(aiPlayer.getId())).containsExactly(spell);
+    }
+
+    @Test
+    @DisplayName("Medium AI casts a spell returning three target creature cards at the three in its graveyard")
+    void castsThreeTargetGraveyardReturnAtThreeCreatureCards() {
+        giveAiPriority();
+        giveAiSwamps(5);
+        GrizzlyBears first = new GrizzlyBears();
+        GrizzlyBears second = new GrizzlyBears();
+        GrizzlyBears third = new GrizzlyBears();
+        harness.setGraveyard(aiPlayer, List.of(first, new HolyDay(), second, third));
+        Card spell = returnThreeCreaturesAndDraw();
+        harness.setHand(aiPlayer, List.of(spell));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard().getId()).isEqualTo(spell.getId());
+            assertThat(entry.getTargetCardIds())
+                    .containsExactlyInAnyOrder(first.getId(), second.getId(), third.getId());
+        });
+    }
+
+    private static Card returnThreeCreaturesAndDraw() {
+        Card spell = new Card();
+        spell.setName("Inspired Waltz");
+        spell.setType(CardType.SORCERY);
+        spell.setManaCost("{4}{B}");
+        spell.addSpellEffect(ReturnTargetCardsFromGraveyardToBattlefieldEffect.withTargetBounds(
+                new CardTypePredicate(CardType.CREATURE), 3, 3));
         spell.addSpellEffect(new DrawCardEffect(2));
         return spell;
     }
