@@ -35,6 +35,7 @@ import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaProducingEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaSpendRestriction;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
+import com.github.laxika.magicalvibes.model.effect.RemoveCountersForManaEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
@@ -588,7 +589,8 @@ public class PotentialManaService {
             return false;
         }
 
-        return wouldManaAbilityTriggerChoice(activatedAbilitiesFor(gameData, permanent, permanent.getCard()));
+        List<ActivatedAbility> abilities = activatedAbilitiesFor(gameData, permanent, permanent.getCard());
+        return wouldManaAbilityTriggerChoice(abilities) || wouldAskHowManyCountersToRemove(abilities, permanent);
     }
 
     /**
@@ -1284,6 +1286,18 @@ public class PotentialManaService {
             }
         }
         return false;
+    }
+
+    /**
+     * Whether a free tap mana ability of {@code permanent} would ask how many counters to remove (the Mana Batteries,
+     * the storage lands). With none of those counters on it there is nothing to choose, so nothing is asked.
+     */
+    private static boolean wouldAskHowManyCountersToRemove(List<ActivatedAbility> abilities, Permanent permanent) {
+        return abilities.stream()
+                .filter(PotentialManaService::isFreeTapManaAbility)
+                .flatMap(ability -> ability.getEffects().stream())
+                .anyMatch(effect -> effect instanceof RemoveCountersForManaEffect remove
+                        && permanent.getCounterCount(remove.counterType()) > 0);
     }
 
     /**

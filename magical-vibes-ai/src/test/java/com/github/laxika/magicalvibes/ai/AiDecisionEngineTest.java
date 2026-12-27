@@ -33,6 +33,7 @@ import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.a.AlabasterPotion;
 import com.github.laxika.magicalvibes.cards.h.HeliodsIntervention;
+import com.github.laxika.magicalvibes.cards.o.OppressiveRays;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.a.AshlingsCommand;
@@ -44,6 +45,7 @@ import com.github.laxika.magicalvibes.cards.a.AvenCloudchaser;
 import com.github.laxika.magicalvibes.cards.b.BairdStewardOfArgive;
 import com.github.laxika.magicalvibes.cards.b.BirdsOfParadise;
 import com.github.laxika.magicalvibes.cards.b.Blaze;
+import com.github.laxika.magicalvibes.cards.b.BlueManaBattery;
 import com.github.laxika.magicalvibes.cards.b.BorrowedHostility;
 import com.github.laxika.magicalvibes.cards.b.BerserkersOfBloodRidge;
 import com.github.laxika.magicalvibes.cards.c.CrypticCommand;
@@ -2250,6 +2252,58 @@ class AiDecisionEngineTest {
         assertThat(bop.isTapped()).isFalse();
         // Interaction state should still be null (no color choice triggered)
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @CardUsed({BlueManaBattery.class, OppressiveRays.class, GrizzlyBears.class, Plains.class})
+    @DisplayName("AI does not count a charged Mana Battery toward an attack tax, as it would ask for a number of counters")
+    void attackTaxLeavesChargedManaBatteryUntapped() {
+        assertOppressiveRaysAttack(2, 2, false);
+    }
+
+    @Test
+    @CardUsed({BlueManaBattery.class, OppressiveRays.class, GrizzlyBears.class, Plains.class})
+    @DisplayName("AI pays an attack tax with lands and leaves a charged Mana Battery untapped")
+    void attackTaxIsPaidWithLandsBesideChargedManaBattery() {
+        assertOppressiveRaysAttack(3, 2, true);
+    }
+
+    @Test
+    @CardUsed({BlueManaBattery.class, OppressiveRays.class, GrizzlyBears.class, Plains.class})
+    @DisplayName("AI pays an attack tax with a Mana Battery that has no counters to choose from")
+    void attackTaxIsPaidWithEmptyManaBattery() {
+        assertOppressiveRaysAttack(2, 0, true);
+    }
+
+    /**
+     * Has the AI declare attackers with a creature that costs {3} to attack with, a Blue Mana Battery with
+     * {@code counters} charge counters and {@code plains} Plains.
+     */
+    private void assertOppressiveRaysAttack(int plains, int counters, boolean attacks) {
+        Permanent battery = harness.addToBattlefieldAndReturn(aiPlayer, new BlueManaBattery());
+        battery.setCounterCount(CounterType.CHARGE, counters);
+        giveAiPlains(plains);
+        Permanent bears = harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears());
+        bears.setSummoningSick(false);
+        Permanent rays = harness.addToBattlefieldAndReturn(human, new OppressiveRays());
+        rays.setAttachedTo(bears.getId());
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.inMutationScope(() -> harness.getCombatAttackService().handleDeclareAttackersStep(gd));
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.handleEvent(AiDecisionKind.ATTACKER_DECLARATION);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), bears.getId())).isEqualTo(attacks);
+        assertThat(battery.isTapped()).isEqualTo(attacks && counters == 0);
+        assertThat(battery.getCounterCount(CounterType.CHARGE)).isEqualTo(counters);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class)).isNull();
     }
 
     @Test
