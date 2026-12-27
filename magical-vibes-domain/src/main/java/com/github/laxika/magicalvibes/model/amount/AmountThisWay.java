@@ -170,7 +170,12 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
          * pay for ({@code ChoosePermanentsEffect.PaidFor}), counted as they were asked: one that left while they paid
          * still counts.
          */
-        NOT_PAID_FOR
+        NOT_PAID_FOR,
+        /**
+         * The most of the cards the step revealed that have different names (CR 201.2b): "if you reveal three cards with
+         * different names".
+         */
+        DIFFERENT_NAMES
     }
 
     public AmountThisWay {
@@ -237,6 +242,9 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
         if (stat == Stat.NOT_PAID_FOR && (kind != StepKind.CHOOSE || yours || filter != null || cardFilter != null)) {
             throw new IllegalArgumentException("Only a choice of which to pay for counts what wasn't paid for: "
                     + kind);
+        }
+        if (stat == Stat.DIFFERENT_NAMES && (kind != StepKind.REVEAL || yours || filter != null || cardFilter != null)) {
+            throw new IllegalArgumentException("Only a reveal step's cards are counted by their names: " + kind);
         }
         if (negativeKept && stat != Stat.POWER && stat != Stat.TOUGHNESS) {
             throw new IllegalArgumentException("Only a power or toughness can be negative: " + stat);
@@ -378,6 +386,11 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
     /** "Its mana value" after a sacrifice step. */
     public static AmountThisWay sacrificedManaValue() {
         return new AmountThisWay(StepKind.SACRIFICE, Stat.MANA_VALUE);
+    }
+
+    /** "If you reveal three cards with different names": how many of the revealed cards have different names. */
+    public static AmountThisWay revealedDifferentNames() {
+        return new AmountThisWay(StepKind.REVEAL, Stat.DIFFERENT_NAMES);
     }
 
     /** "For each of those cards that are still exiled": the exile step's cards that haven't left exile since. */

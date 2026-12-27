@@ -747,6 +747,22 @@ class ChooseCardEffectHandlerTest {
         }
     }
 
+    @Test
+    @DisplayName("\"Chooses two of those cards\" is asked even when there is only one card to choose")
+    void announcedChoiceOfTwoIsAskedAboutOneCard() {
+        ChooseCardEffect choose = ChooseCardEffect.announced(Subjects.revealedThisWay(), 2, "two of the cards");
+        Card only = card("Only");
+        when(subjectResolutionService.locatedCards(eq(gd), eq(entry), any(CardEffect.class), eq(choose.cards())))
+                .thenReturn(List.of(new LocatedCard(only, Zone.LIBRARY, otherId)));
+        when(subjectResolutionService.player(gd, entry, choose, choose.chooser())).thenReturn(otherId);
+        when(amountEvaluationService.evaluate(eq(gd), eq(choose.count()), any())).thenReturn(2);
+
+        handler.resolve(gd, entry, choose);
+
+        verify(playerInputService).beginMultiGraveyardChoice(gd, otherId, List.of(only), 1, 1,
+                "Choose two of the cards.");
+    }
+
     @Nested
     @DisplayName("A choice of exactly a number of cards with different names")
     class DifferentNames {

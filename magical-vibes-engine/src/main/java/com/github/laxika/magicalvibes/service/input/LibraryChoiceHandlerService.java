@@ -1,8 +1,6 @@
 package com.github.laxika.magicalvibes.service.input;
 
-import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
-import com.github.laxika.magicalvibes.model.ChosenOpponentFollowUp;
 import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
@@ -14,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.battlefield.DelayedPermanentActions;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.AttachmentTriggers;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardPileDisposition;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.EffectResolution;
@@ -33,8 +30,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingLibraryRevealRemainder;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.PendingMemoriesReturningChoice;
-import com.github.laxika.magicalvibes.model.PendingOpponentExileChoice;
-import com.github.laxika.magicalvibes.model.PendingPileSeparation;
 import com.github.laxika.magicalvibes.model.PendingPortalPileSearch;
 import com.github.laxika.magicalvibes.model.PendingPsychoticEpisodeChoice;
 import com.github.laxika.magicalvibes.model.PendingReturnExiledWithSourceCard;
@@ -58,10 +53,8 @@ import com.github.laxika.magicalvibes.model.effect.MayCastExiledCardWithoutPayin
 import com.github.laxika.magicalvibes.model.effect.MayPlayExiledCardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.IfNotCast;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
-import com.github.laxika.magicalvibes.model.effect.OpponentMayReturnExiledCardOrDrawEffect;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -69,7 +62,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsUnblockedAttacking
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationPipeline;
 import com.github.laxika.magicalvibes.model.ActivationRequest;
@@ -93,13 +85,11 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -111,9 +101,7 @@ import com.github.laxika.magicalvibes.service.spell.SplitCards;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class LibraryChoiceHandlerService
-        implements com.github.laxika.magicalvibes.service.effect.normalfx.ChosenOpponentContinuation<
-                ChosenOpponentFollowUp.ThreatsUndetectedReveal> {
+public class LibraryChoiceHandlerService {
 
     public static final String HELD_TO_BATTLEFIELD = "Put the chosen cards onto the battlefield";
 
@@ -153,8 +141,6 @@ public class LibraryChoiceHandlerService
 
     private final com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport lifeSupport;
 
-    private final DrawService drawService;
-
     private final com.github.laxika.magicalvibes.service.effect.normalfx.MemoriesReturningEffectHandler memoriesReturningEffectHandler;
 
 
@@ -167,8 +153,6 @@ public class LibraryChoiceHandlerService
     private final com.github.laxika.magicalvibes.service.effect.normalfx.ManifestService manifestService;
 
     private final com.github.laxika.magicalvibes.service.cast.CastingPermissionService castingPermissionService;
-
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.ChosenOpponentSupport chosenOpponentSupport;
 
     @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.battlefield.BattlefieldPlacementService battlefieldPlacementService;
@@ -851,24 +835,6 @@ public class LibraryChoiceHandlerService
                 resolveEachPlayerNonlandExilePick(gameData, player, deckOwnerId, null);
                 return;
             }
-            // Gifts Ungiven stopped short of four cards: the pool found so far still goes to the
-            // opponent for the two-card disposal choice.
-            if (destination == LibrarySearchDestination.GIFTS_UNGIVEN_POOL
-                    || destination == LibrarySearchDestination.THREATS_UNDETECTED_POOL) {
-                gameLogService.append(gameData, GameLog.text(
-                        player.getUsername() + " stops searching."
-                                + (destination == LibrarySearchDestination.GIFTS_UNGIVEN_POOL
-                                ? " Library is shuffled." : "")));
-                finishGiftsUngivenSearch(gameData, playerId, accumulatedCards);
-                return;
-            }
-            // Signal the Clans stopped short of three creature cards: fewer than three revealed
-            // cards can never satisfy "three cards with different names", so nothing goes to hand.
-            if (destination == LibrarySearchDestination.SIGNAL_THE_CLANS_POOL) {
-                gameLogService.append(gameData, GameLog.text(player.getUsername() + " stops searching."));
-                finishSignalTheClansSearch(gameData, playerId, accumulatedCards);
-                return;
-            }
             if (destination == LibrarySearchDestination.EXILE_PLAYABLE_ANY_NUMBER) {
                 if (shuffleAfterSelection) {
                     LibraryShuffleHelper.shuffleLibrary(gameData, deckOwnerId);
@@ -1030,91 +996,8 @@ public class LibraryChoiceHandlerService
             return;
         }
 
-        if (destination == LibrarySearchDestination.GIFTS_UNGIVEN_POOL
-                || destination == LibrarySearchDestination.THREATS_UNDETECTED_POOL) {
-            // Gifts-style searches hold revealed cards outside every zone until the opponent has
-            // chosen the cards for the effect's configured destination.
-            accumulatedCards.add(chosenCard);
-            gameLogService.append(gameData, GameLog.textCardText(
-                    player.getUsername() + " reveals ", chosenCard, "."));
-
-            List<Card> remainingMatches = librarySearchSupport.stillFindable(
-                    gameData, limits, deck, accumulatedCards, deckOwnerId);
-            if (remainingCount > 1 && !remainingMatches.isEmpty()) {
-                int newRemaining = remainingCount - 1;
-                librarySelectionService.begin(gameData, new PendingInteraction.LibrarySearch(
-                        LibrarySearchParams.builder(playerId, new ArrayList<>(remainingMatches))
-                                .remainingCount(newRemaining)
-                                .reveals(true)
-                                .canFailToFind(true)
-                                .destination(destination)
-                                .limits(limits)
-                                .found(accumulatedCards)
-                                .build(),
-                        "Search your library for a card with a different "
-                                + (limits.together() == SearchLimits.Together.DIFFERENT_POWERS ? "power" : "name") + " to reveal ("
-                                + newRemaining + " remaining).", true));
-                return;
-            }
-
-            gameLogService.append(gameData, GameLog.text(player.getUsername() + "'s library is shuffled."));
-            finishGiftsUngivenSearch(gameData, playerId, accumulatedCards);
-            return;
-        }
-
-        if (destination == LibrarySearchDestination.SIGNAL_THE_CLANS_POOL) {
-            // Signal the Clans: the revealed card leaves the library but enters no zone — the pool
-            // is only resolved once all three picks are made (or the searcher stops short).
-            accumulatedCards.add(chosenCard);
-            gameLogService.append(gameData, GameLog.textCardText(
-                    player.getUsername() + " reveals ", chosenCard, "."));
-
-            List<Card> remainingCreatures = deck.stream()
-                    .filter(c -> gameQueryService.cardHasType(c, CardType.CREATURE, gameData))
-                    .toList();
-            if (remainingCount > 1 && !remainingCreatures.isEmpty()) {
-                int newRemaining = remainingCount - 1;
-                librarySelectionService.begin(gameData, new PendingInteraction.LibrarySearch(
-                        LibrarySearchParams.builder(playerId, new ArrayList<>(remainingCreatures))
-                                .remainingCount(newRemaining)
-                                .reveals(true)
-                                .canFailToFind(true)
-                                .destination(LibrarySearchDestination.SIGNAL_THE_CLANS_POOL)
-                                .found(accumulatedCards)
-                                .build(),
-                        "Search your library for a creature card to reveal ("
-                                + newRemaining + " remaining).", true));
-                return;
-            }
-
-            finishSignalTheClansSearch(gameData, playerId, accumulatedCards);
-            return;
-        }
-
         if (destination == LibrarySearchDestination.EXILE_FOR_FREE_CAST) {
             resolveEachPlayerNonlandExilePick(gameData, player, deckOwnerId, chosenCard);
-            return;
-        }
-
-        if (destination == LibrarySearchDestination.EXILE) {
-            exileService.exileCard(gameData, deckOwnerId, chosenCard);
-            if (shuffleAfterSelection) {
-                LibraryShuffleHelper.shuffleLibrary(gameData, deckOwnerId);
-            }
-            gameLogService.append(gameData, GameLog.text(player.getUsername() + " exiles a card."
-                    + (shuffleAfterSelection ? " Library is shuffled." : "")));
-            log.info("Game {} - {} exiles {} from library search", gameData.id, player.getUsername(), chosenCard.getName());
-
-            PendingOpponentExileChoice pending = followUp.opponentExileChoice();
-            // "Any opponent may": the opponents decide in turn order (Distant Memories ruling 2011-06-01).
-            List<UUID> opponents = com.github.laxika.magicalvibes.service.effect.SubjectResolutionService
-                    .apnapOpponents(gameData, pending.controllerId());
-            if (!opponents.isEmpty()) {
-                MayPenaltyChoiceHandlerService.offerOpponentExileChoice(gameData, chosenCard,
-                        opponents.getFirst(), new OpponentMayReturnExiledCardOrDrawEffect(
-                                pending.drawCountOnDecline(), pending.controllerId()));
-                playerInputService.processNextMayAbility(gameData);
-            }
             return;
         }
 
@@ -1535,110 +1418,6 @@ public class LibraryChoiceHandlerService
         librarySelectionService.begin(gameData, new PendingInteraction.LibrarySearch(
                 librarySearch.withCards(new ArrayList<>(remainingCards)),
                 activeSearch.messagePrompt(), activeSearch.messageCanFailToFind()));
-    }
-
-    /**
-     * Gifts Ungiven: the search is over ("Then shuffle" — the found cards are already out of the
-     * library, so shuffling now is equivalent to shuffling at the end of resolution). The pool is
-     * handed to the opponent recorded on the {@link PendingPileSeparation} queued when the search
-     * began; they choose two of the cards for the controller's graveyard and the rest go to their
-     * hand. An empty pool has nothing to choose from, so resolution just finishes.
-     */
-    /**
-     * Signal the Clans: the search is over. Only a pool of exactly three revealed cards with three
-     * different names puts a card into the searcher's hand, and which one is chosen at random; every
-     * other revealed card is shuffled back into the library along with the rest of it.
-     */
-    private void finishSignalTheClansSearch(GameData gameData, UUID controllerId, List<Card> pool) {
-        String controllerName = gameData.playerIdToName.get(controllerId);
-        List<Card> deck = gameData.playerDecks.get(controllerId);
-
-        Card chosen = null;
-        if (pool.size() == 3 && CardNames.differentInSearch(pool, card -> true)) {
-            chosen = pool.get(ThreadLocalRandom.current().nextInt(pool.size()));
-            gameData.addCardToHand(controllerId, chosen);
-            gameLogService.append(gameData, GameLog.textCardText(
-                    controllerName + " chooses ", chosen, " at random and puts it into their hand."));
-        } else if (!pool.isEmpty()) {
-            gameLogService.append(gameData, GameLog.text(
-                    controllerName + " did not reveal three cards with different names."));
-        }
-
-        for (Card card : pool) {
-            if (card != chosen) {
-                deck.add(card);
-            }
-        }
-
-        LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
-        gameLogService.append(gameData, GameLog.text(controllerName + "'s library is shuffled."));
-        finishSearchAndResume(gameData);
-    }
-
-    private void finishGiftsUngivenSearch(GameData gameData, UUID controllerId, List<Card> pool) {
-        // Threats Undetected's search has no shuffle of its own: the opponent's chosen cards are
-        // shuffled into the library once, when they are put back (GraveyardReturnSupport).
-        PendingPileSeparation pending = gameData.peekPendingInteraction(PendingPileSeparation.class);
-        if (pending == null || pending.disposition() != CardPileDisposition.THREATS_UNDETECTED) {
-            LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
-        }
-
-        PendingPileSeparation state = gameData.pollPendingInteraction(PendingPileSeparation.class);
-        if (state == null || pool.isEmpty()) {
-            finishSearchAndResume(gameData);
-            return;
-        }
-
-        gameData.recordPileGroupingOrGuess();
-        if (state.disposition() == CardPileDisposition.THREATS_UNDETECTED) {
-            // "An opponent chooses two of those cards" names its opponent once the cards are revealed.
-            chosenOpponentSupport.chooseThen(gameData, controllerId, "Threats Undetected",
-                    new ChosenOpponentFollowUp.ThreatsUndetectedReveal(controllerId, pool));
-            return;
-        }
-        beginGiftsStyleChoice(gameData, controllerId, state.targetPlayerId(), pool, state.disposition());
-    }
-
-    @Override
-    public Class<ChosenOpponentFollowUp.ThreatsUndetectedReveal> followUpType() {
-        return ChosenOpponentFollowUp.ThreatsUndetectedReveal.class;
-    }
-
-    /**
-     * Threats Undetected's "an opponent chooses two of those cards": the chosen opponent chooses them. With no
-     * opponent left the revealed cards go to the hand, as nothing is chosen.
-     */
-    @Override
-    public void continueWithOpponent(GameData gameData, UUID opponentId,
-                                     ChosenOpponentFollowUp.ThreatsUndetectedReveal reveal) {
-        if (opponentId == null) {
-            reveal.revealedCards().forEach(card -> gameData.addCardToHand(reveal.controllerId(), card));
-            LibraryShuffleHelper.shuffleLibrary(gameData, reveal.controllerId());
-            finishSearchAndResume(gameData);
-            return;
-        }
-        beginGiftsStyleChoice(gameData, reveal.controllerId(), opponentId, reveal.revealedCards(),
-                CardPileDisposition.THREATS_UNDETECTED);
-    }
-
-    private void beginGiftsStyleChoice(GameData gameData, UUID controllerId, UUID chooserId, List<Card> pool,
-                                       CardPileDisposition disposition) {
-        Map<UUID, UUID> cardOwners = new HashMap<>();
-        for (Card card : pool) {
-            cardOwners.put(card.getId(), controllerId);
-        }
-        gameData.queueInteraction(new PendingPileSeparation(controllerId, chooserId,
-                List.copyOf(pool), cardOwners, List.of(), List.of(), disposition));
-
-        int count = Math.min(2, pool.size());
-        String controllerName = gameData.playerIdToName.get(controllerId);
-        String destination = disposition == CardPileDisposition.THREATS_UNDETECTED
-                ? "shuffle into " + controllerName + "'s library"
-                : "put into " + controllerName + "'s graveyard";
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.MultiGraveyardChoice(
-                chooserId, List.copyOf(pool), count,
-                "Choose " + (count == 1 ? "a card" : count + " cards") + " to " + destination
-                        + ". The rest go to their hand.", count));
     }
 
     private void resolveManifestChoice(GameData gameData, UUID controllerId,

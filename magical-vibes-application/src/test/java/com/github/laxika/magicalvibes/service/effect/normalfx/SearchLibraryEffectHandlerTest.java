@@ -23,7 +23,6 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.effect.CantSearchLibrariesEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.DistantMemoriesEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasAllCardNamesPredicate;
@@ -32,7 +31,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.networking.SessionManager;
 import com.github.laxika.magicalvibes.networking.model.CardView;
 import com.github.laxika.magicalvibes.networking.service.CardViewFactory;
-import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -62,15 +60,12 @@ import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 
 /**
- * Behavioural coverage for {@link SearchLibraryEffectHandler} (the merged library-search handler)
- * plus the {@link DistantMemoriesEffectHandler} handler that shares
- * the {@link LibrarySearchSupport} plumbing (Leonin Arbiter prevention in particular).
+ * Behavioural coverage for {@link SearchLibraryEffectHandler} and the {@link LibrarySearchSupport} it
+ * searches through (Leonin Arbiter's prevention in particular).
  */
 @ExtendWith(MockitoExtension.class)
 class SearchLibraryEffectHandlerTest {
 
-    @Mock
-    private DrawService drawService;
     @Mock
     private GameLogService gameLogService;
     @Mock
@@ -94,7 +89,6 @@ class SearchLibraryEffectHandlerTest {
     private UUID player1Id;
     private UUID player2Id;
     private SearchLibraryEffectHandler searchLibraryHandler;
-    private DistantMemoriesEffectHandler distantMemoriesHandler;
 
     @BeforeEach
     void setUp() {
@@ -135,7 +129,6 @@ class SearchLibraryEffectHandlerTest {
         searchLibraryHandler = new SearchLibraryEffectHandler(gameQueryService, gameLogService,
                 support, amountEvaluationService,
                 subjectResolutionService, registry);
-        distantMemoriesHandler = new DistantMemoriesEffectHandler(drawService, gameLogService, support);
     }
 
     /** What a search for {@code filter} looks for: a card with every card name is found by any filter too. */
@@ -509,24 +502,6 @@ class SearchLibraryEffectHandlerTest {
         assertThat(gd.playerDecks.get(player1Id)).hasSize(deckSize);
         // "Then shuffle" still happens, as the step behind the search.
         assertThat(entry.getEffectsToResolve()).last().isInstanceOf(ShuffleLibraryEffect.class);
-    }
-
-    @Test
-    @DisplayName("Leonin Arbiter prevents Distant Memories search")
-    void preventsDistantMemoriesSearch() {
-        addArbiterToBattlefield(player2Id);
-
-        gd.playerDecks.get(player1Id).add(createCard("Plains", CardType.LAND));
-
-        DistantMemoriesEffect effect = new DistantMemoriesEffect();
-        StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, createCard("Distant Memories"),
-                player1Id, "Distant Memories", List.of(effect));
-
-        distantMemoriesHandler.resolve(gd, entry, new DistantMemoriesEffect());
-
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
-        verify(gameLogService).append(eq(gd), argThat((GameLogEntry logEntry) ->
-                logEntry.plainText().contains("prevented by Leonin Arbiter")));
     }
 
     @Test

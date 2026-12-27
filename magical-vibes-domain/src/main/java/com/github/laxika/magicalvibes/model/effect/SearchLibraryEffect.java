@@ -279,6 +279,11 @@ public record SearchLibraryEffect(
         return withTogether(Together.SHARED_LAND_TYPE);
     }
 
+    /** The same search for cards with different powers ("up to four creature cards with different powers"). */
+    public SearchLibraryEffect withDifferentPowers() {
+        return withTogether(Together.DIFFERENT_POWERS);
+    }
+
     /** The same search for cards with total mana value {@code totalManaValue} or less. */
     public SearchLibraryEffect withTotalManaValueAtMost(int totalManaValue) {
         return withTotalManaValueBound(totalManaValue);
@@ -413,15 +418,25 @@ public record SearchLibraryEffect(
     }
 
     /**
-     * Whether the found cards are revealed: "reveal it" is part of a search for a card with a stated quality that puts it
-     * where the others couldn't see that it has it (CR 701.23e), and of one that splits its cards between two places.
+     * Whether the found cards are revealed: "reveal it" is part of a search for a card with a
+     * {@link #statesQuality stated quality} that puts it where the others couldn't see that it has it (CR 701.23e),
+     * and of one that splits its cards between two places.
      */
     public boolean reveals() {
-        return (filter != null || manaValueBound != null || totalManaValueBound != null)
+        return statesQuality()
                 && (parts instanceof SearchParts.FirstTo
                 || destination == LibrarySearchDestination.HAND
                 || destination == LibrarySearchDestination.TOP_OF_LIBRARY
                 || destination == LibrarySearchDestination.REVEAL_ONLY);
+    }
+
+    /**
+     * Whether the search is for cards with a stated quality, "cards with different names" and "a card with the same name
+     * as that permanent" included, so some or all of them may be left unfound (CR 701.23b).
+     */
+    public boolean statesQuality() {
+        return filter != null || manaValueBound != null || totalManaValueBound != null || together != Together.ANYTHING
+                || parts instanceof SearchParts.SameNameAsEach;
     }
 
     /**

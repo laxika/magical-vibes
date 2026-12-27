@@ -268,7 +268,6 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
                 gameData.playerDecks.getOrDefault(searcherId, List.of()),
                 amountEvaluationService.bindAmounts(gameData, subjectResolutionService.bindCardSubjects(
                         gameData, entry, search, described), amountContext), true);
-        boolean restricted = filter != null || boundValue != null || search.totalManaValueBound() != null;
         LibrarySearchDestination place = search.destination();
         boolean laterOfSplit = false;
         if (search.parts() instanceof SearchParts.FirstTo(int first, LibrarySearchDestination others)) {
@@ -290,7 +289,7 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
         String offered = describe(search, described, boundValue)
                 + (search.together() == SearchLimits.Together.SHARED_LAND_TYPE ? " that shares a land type with the others" : "");
         return new SearchPart(limits, cards, count, prompt(offered, search, place, count),
-                restricted || search.optionalCount(), laterOfSplit);
+                search.statesQuality() || search.optionalCount(), laterOfSplit);
     }
 
     private static String zones(boolean library, boolean graveyard) {
@@ -328,7 +327,11 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
 
     /** What the searcher is asked, without the number of cards still to find and the full stop. */
     private static String prompt(String desc, SearchLibraryEffect search, LibrarySearchDestination place, int count) {
-        String distinct = search.together() == SearchLimits.Together.DIFFERENT_NAMES ? " with a different name" : "";
+        String distinct = switch (search.together()) {
+            case DIFFERENT_NAMES -> " with a different name";
+            case DIFFERENT_POWERS -> " with a different power";
+            case SHARED_LAND_TYPE, ANYTHING -> "";
+        };
         String reveal = search.reveals() ? "reveal and " : "";
         String and = count > 1 ? " to " : " and ";
         String it = count > 1 ? "put " : "put it ";

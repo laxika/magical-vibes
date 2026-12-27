@@ -333,6 +333,11 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
         return new ChooseCardEffect(cards, label, true, new Fixed(1), false, List.of());
     }
 
+    /** "Chooses two of those cards": asked also when there are no more than that. */
+    public static ChooseCardEffect announced(CardSubject cards, int count, String label) {
+        return new ChooseCardEffect(cards, label, true, new Fixed(count), false, List.of());
+    }
+
     /** "[Label] from among them", "one of them": a lone card is the one. */
     public static ChooseCardEffect oneOf(CardSubject cards, String label) {
         return new ChooseCardEffect(cards, label, false, new Fixed(1), false, List.of());

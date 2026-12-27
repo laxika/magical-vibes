@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.o.OppositionAgent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
@@ -147,8 +148,8 @@ class DistantMemoriesTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(deckSizeBefore - 1);
 
         // Log should mention exile and shuffle
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(entry -> entry.contains("exiles a card"));
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(entry -> entry.contains("shuffled"));
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(entry -> entry.contains("exiles " + chosenName));
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(entry -> entry.contains("shuffles their library"));
     }
 
     @Test
@@ -406,5 +407,20 @@ class DistantMemoriesTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player3, false);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore + 3);
+    }
+
+    @Test
+    @CardUsed({DistantMemories.class, OppositionAgent.class})
+    @DisplayName("A card Opposition Agent exiled isn't the card exiled this way: nobody is asked and the controller draws three")
+    void cardFoundByOppositionAgentIsNotOffered() {
+        harness.addToBattlefield(player2, new OppositionAgent());
+        setupAndCast();
+        setupLibrary();
+        harness.passBothPriorities();
+        harness.handleCardChosen(player2, 0);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
     }
 }

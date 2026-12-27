@@ -27,16 +27,6 @@ public enum CardPileDisposition {
     HAND_AND_BOTTOM_WITH_FACE_DOWN_PILE,
     /** Truth or Tale: one card from the chosen pile → controller's hand; every other card → the bottom of their library in any order. */
     ONE_FROM_CHOSEN_HAND_AND_BOTTOM,
-    /**
-     * Gifts Ungiven: the opponent's selection is not a pile split but a direct disposal — the cards
-     * they choose go to the controller's graveyard and every other card goes to the controller's
-     * hand, so the flow completes in step 1 and never asks the controller to pick a pile.
-     */
-    GIFTS_UNGIVEN,
-    /** Threats Undetected: selected cards return to the controller's library; the rest go to hand. */
-    THREATS_UNDETECTED,
-    /** Elemental Teachings: selected cards go to the graveyard and the rest enter tapped. */
-    GIFTS_UNGIVEN_BATTLEFIELD_TAPPED,
     /** Abstract Performance: the chosen pile goes to the controller's graveyard; the other is offered for one free spell cast and then the rest go to hand. */
     GRAVEYARD_AND_FREE_CAST_ONE_REST_TO_HAND;
 

@@ -64,13 +64,6 @@ public sealed interface ChosenOpponentFollowUp {
     /** Hostile Negotiations: the pile turned face up, before an opponent chooses a pile (the piles stay queued). */
     record HostileNegotiationsPiles(boolean pile1FaceUp) implements ChosenOpponentFollowUp {}
 
-    /** Threats Undetected: the revealed cards, before an opponent chooses two of them. */
-    record ThreatsUndetectedReveal(UUID controllerId, List<Card> revealedCards) implements ChosenOpponentFollowUp {
-        public ThreatsUndetectedReveal {
-            revealedCards = List.copyOf(revealedCards);
-        }
-    }
-
     /** Turtles Forever: the revealed cards, before an opponent chooses two of them. */
     record TurtlesForeverReveal(UUID controllerId, List<Card> revealedCards) implements ChosenOpponentFollowUp {
         public TurtlesForeverReveal {

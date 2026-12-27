@@ -9,15 +9,14 @@ import java.util.UUID;
 
 /**
  * Carry-over work attached to a {@link PendingInteraction.LibrarySearch} (via {@link LibrarySearchParams#followUp()})
- * and performed when its choice completes: {@code opponentExileChoice} prompts the opponent after the Distant Memories
- * exile; {@code imprintSourcePermanentId} receives the imprinted card when the face-down exile completes;
+ * and performed when its choice completes:
+ * {@code imprintSourcePermanentId} receives the imprinted card when the face-down exile completes;
  * {@code secondBoundedPick} begins the next bounded pick (may reveal a card of its type or subtype from the same
  * looked-at cards to hand, then dispose the rest) after the prior pick resolves (Gift of the Gargantuan, Benefaction of
  * Rhonas, Kaalia, Zenith Seeker); {@code selectedCardFollowUp} is an effect about the card chosen from a look.
  */
 @With
-public record LibrarySearchFollowUp(PendingOpponentExileChoice opponentExileChoice,
-                                    UUID imprintSourcePermanentId,
+public record LibrarySearchFollowUp(UUID imprintSourcePermanentId,
                                     SecondBoundedPick secondBoundedPick,
                                     SelectedCardFollowUp selectedCardFollowUp) {
 
@@ -78,7 +77,7 @@ public record LibrarySearchFollowUp(PendingOpponentExileChoice opponentExileChoi
         }
     }
 
-    public static final LibrarySearchFollowUp NONE = new LibrarySearchFollowUp(null, null, null, null);
+    public static final LibrarySearchFollowUp NONE = new LibrarySearchFollowUp(null, null, null);
 
     public static LibrarySearchFollowUp forSelectedCard(CardPredicate predicate, CardEffect effect) {
         return NONE.withSelectedCardFollowUp(new SelectedCardFollowUp(predicate, effect));
@@ -128,10 +127,6 @@ public record LibrarySearchFollowUp(PendingOpponentExileChoice opponentExileChoi
 
     public static LibrarySearchFollowUp forBoundedPick(SecondBoundedPick pick) {
         return NONE.withSecondBoundedPick(pick);
-    }
-
-    public static LibrarySearchFollowUp opponentExile(PendingOpponentExileChoice choice) {
-        return NONE.withOpponentExileChoice(choice);
     }
 
     public static LibrarySearchFollowUp imprint(UUID sourcePermanentId) {

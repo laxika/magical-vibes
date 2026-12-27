@@ -2,7 +2,15 @@ package com.github.laxika.magicalvibes.cards.g;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.GiftsUngivenEffect;
+import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.ShuffleLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
@@ -20,6 +28,14 @@ public class GiftsUngiven extends Card {
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "You must target an opponent."
         ))
-                .addSpellEffect(new GiftsUngivenEffect());
+                .addSpellEffect(new SearchLibraryEffect(new Fixed(4), null, LibrarySearchDestination.REVEAL_ONLY, null, true)
+                        .withoutShuffle())
+                .addSpellEffect(ChooseCardEffect.announced(Subjects.revealedThisWay(), 2,
+                                "two of the revealed cards to put into the graveyard; the rest go to the hand")
+                        .by(Subjects.targetPlayerDeclaredElsewhere()))
+                .addSpellEffect(new PutCardsIntoGraveyardEffect(Subjects.cardsThisWay(StepKind.CHOOSE)))
+                .addSpellEffect(new PutCardsIntoHandEffect(
+                        Subjects.except(Subjects.revealedThisWay(), Subjects.cardsThisWay(StepKind.CHOOSE))))
+                .addSpellEffect(new ShuffleLibraryEffect(false));
     }
 }

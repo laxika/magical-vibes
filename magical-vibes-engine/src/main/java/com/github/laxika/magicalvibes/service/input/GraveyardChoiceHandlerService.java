@@ -1239,16 +1239,6 @@ public class GraveyardChoiceHandlerService {
             gameData.interaction.clearAwaitingInput();
             if (pileSeparation.disposition() == CardPileDisposition.PLAY_FROM_EXILE) {
                 brilliantUltimatumSupport.completePileSeparationStep1(gameData, cardIds);
-            } else if (pileSeparation.disposition() == CardPileDisposition.GIFTS_UNGIVEN
-                    || pileSeparation.disposition() == CardPileDisposition.GIFTS_UNGIVEN_BATTLEFIELD_TAPPED
-                    || pileSeparation.disposition() == CardPileDisposition.THREATS_UNDETECTED) {
-                // Gifts-style effects complete in one step: the chosen cards go to their configured
-                // destination and the remaining cards go to the other configured destination.
-                graveyardReturnSupport.completeGiftsUngivenChoice(gameData, cardIds,
-                        pileSeparation.disposition() == CardPileDisposition.GIFTS_UNGIVEN_BATTLEFIELD_TAPPED);
-                if (!gameData.interaction.isAwaitingInput()) {
-                    inputCompletionService.finish(gameData);
-                }
             } else {
                 // HAND (Unesh) and the other card-pile dispositions share step 1; step 2 branches.
                 graveyardReturnSupport.completeCardPileSeparationStep1(gameData, cardIds);

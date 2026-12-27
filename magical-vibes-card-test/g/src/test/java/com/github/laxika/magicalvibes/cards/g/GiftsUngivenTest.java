@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.cards.t.TheCelestialToymaker;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.l.LeylineOfTheVoid;
@@ -195,6 +197,7 @@ class GiftsUngivenTest extends BaseCardTest {
         PendingInteraction.MultiGraveyardChoice choice = opponentChoice();
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).hasSize(4).doesNotContain(swamp.getId());
+        harness.handleMultipleCardsChosen(player2, List.of(island.getId(), mountain.getId()));
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(swamp);
     }
 
@@ -285,5 +288,23 @@ class GiftsUngivenTest extends BaseCardTest {
         pickFromLibrary("Forest");
 
         assertThat(opponentChoice().validCardIds()).hasSize(4);
+    }
+
+    @Test
+    @DisplayName("Choosing two of the revealed cards groups nothing into piles: The Celestial Toymaker counts no such spell")
+    void choosingCardsIsNoPile() {
+        harness.addToBattlefield(player1, new TheCelestialToymaker());
+        Card island = new Island();
+        Card mountain = new Mountain();
+        castGiftsUngiven(List.of(island, mountain, new Forest()));
+        pickFromLibrary("Island");
+        pickFromLibrary("Mountain");
+        pickFromLibrary("Forest");
+        harness.handleMultipleCardsChosen(player2, List.of(island.getId(), mountain.getId()));
+
+        harness.passUntil(TurnStep.END_STEP);
+        resolveAllTriggers();
+
+        harness.assertLife(player2, 20);
     }
 }

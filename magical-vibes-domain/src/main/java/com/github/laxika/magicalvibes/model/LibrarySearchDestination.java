@@ -60,18 +60,5 @@ public enum LibrarySearchDestination {
     *  {@code PendingEachPlayerLibraryExile} queue (Jace, Architect of Thought's −8). */
     EXILE_FOR_FREE_CAST,
     /** Put the chosen card onto the battlefield under the searching player's control (Bribery). */
-    BATTLEFIELD_UNDER_SEARCHER,
-    /** Gifts Ungiven — the chosen cards are held out of every zone until an opponent has chosen
-     *  which two of them go to the graveyard; the rest then go to the searcher's hand. The pool is
-     *  carried in {@link LibrarySearchParams#found()} and handed to the opponent as a
-     *  {@link PendingPileSeparation} with {@link CardPileDisposition#GIFTS_UNGIVEN}. */
-    GIFTS_UNGIVEN_POOL,
-    /** Threats Undetected — the revealed cards are held out until an opponent chooses two to
-     * shuffle back into the controller's library and the rest go to hand. */
-    THREATS_UNDETECTED_POOL,
-    /** Signal the Clans — the revealed creature cards are held out of every zone in
-     *  {@link LibrarySearchParams#found()} until the search ends. If exactly three cards
-     *  with different names were revealed, one of them is chosen at random and put into the
-     *  searcher's hand; every other revealed card is shuffled back into the library. */
-    SIGNAL_THE_CLANS_POOL
+    BATTLEFIELD_UNDER_SEARCHER
 }
