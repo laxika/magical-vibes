@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.n.NilsDisciplineEnforcer;
 import com.github.laxika.magicalvibes.cards.k.KazuulsCliffs;
 import com.github.laxika.magicalvibes.cards.k.KazuulsFury;
 import com.github.laxika.magicalvibes.cards.s.ShrapnelBlast;
@@ -4986,5 +4987,64 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(bears);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(lion, forest);
         assertThat(forest.isTapped()).isFalse();
+    }
+
+    @Test
+    @CardUsed({NilsDisciplineEnforcer.class, GrizzlyBears.class, Forest.class})
+    @DisplayName("Hard AI holds back a creature with a counter when it can't pay Nils, Discipline Enforcer's tax")
+    void holdsBackCounteredCreatureWhenNilsTaxIsUnaffordable() {
+        pinLibrariesAndHands();
+        HardAiDecisionEngine ai = createHardAi(player1);
+        Permanent nils = harness.addToBattlefieldAndReturn(player2, new NilsDisciplineEnforcer());
+        nils.tap();
+        Permanent attacker = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        attacker.setSummoningSick(false);
+        attacker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        gd.interaction.beginInteraction(new PendingInteraction.AttackerDeclaration(player1.getId()));
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.handleEvent(AiDecisionKind.ATTACKER_DECLARATION);
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), attacker.getId())).isFalse();
+    }
+
+    @Test
+    @CardUsed({NilsDisciplineEnforcer.class, GrizzlyBears.class, Forest.class})
+    @DisplayName("Hard AI pays Nils, Discipline Enforcer's tax of one mana for each counter on the attacker")
+    void paysNilsTaxForEachCounterOnAttacker() {
+        pinLibrariesAndHands();
+        HardAiDecisionEngine ai = createHardAi(player1);
+        Permanent nils = harness.addToBattlefieldAndReturn(player2, new NilsDisciplineEnforcer());
+        nils.tap();
+        Permanent attacker = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        attacker.setSummoningSick(false);
+        attacker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
+        for (int i = 0; i < 3; i++) {
+            harness.addToBattlefield(player1, new Forest());
+        }
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        gd.interaction.beginInteraction(new PendingInteraction.AttackerDeclaration(player1.getId()));
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.handleEvent(AiDecisionKind.ATTACKER_DECLARATION);
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), attacker.getId())).isTrue();
+        assertThat(gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getCard() instanceof Forest && permanent.isTapped())).hasSize(2);
     }
 }

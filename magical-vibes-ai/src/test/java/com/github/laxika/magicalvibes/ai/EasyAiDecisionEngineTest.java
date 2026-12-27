@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.n.NilsDisciplineEnforcer;
 import com.github.laxika.magicalvibes.cards.k.KazuulsCliffs;
 import com.github.laxika.magicalvibes.cards.k.KazuulsFury;
 import com.github.laxika.magicalvibes.cards.s.ShrapnelBlast;
@@ -3326,7 +3327,8 @@ class EasyAiDecisionEngineTest {
                 .thenReturn(List.of(0, 1, 2));
         when(combatAttackService.getMustAttackIndices(eq(gd), eq(aiPlayer.getId()), any()))
                 .thenReturn(List.of());
-        when(castingCostService.getAttackPaymentPerCreature(gd, aiPlayer.getId()))
+        when(castingCostService.getAttackPaymentPerCreature(
+                eq(gd), eq(aiPlayer.getId()), eq(gd.orderedPlayerIds.get(1)), any()))
                 .thenReturn(1);
         when(gameQueryService.getEffectivePower(eq(gd), any())).thenReturn(2);
         when(gameQueryService.getEffectiveToughness(eq(gd), any())).thenReturn(2);
@@ -3946,7 +3948,8 @@ class EasyAiDecisionEngineTest {
                 .thenReturn(List.of());
         when(combatAttackService.isOpponentForcedToAttack(gd, aiPlayer.getId()))
                 .thenReturn(true);
-        when(castingCostService.getAttackPaymentPerCreature(gd, aiPlayer.getId()))
+        when(castingCostService.getAttackPaymentPerCreature(
+                eq(gd), eq(aiPlayer.getId()), eq(gd.orderedPlayerIds.get(1)), any()))
                 .thenReturn(0);
         when(gameQueryService.getEffectivePower(eq(gd), any())).thenReturn(2);
         when(gameQueryService.getEffectiveToughness(eq(gd), any())).thenReturn(2);
@@ -3994,8 +3997,6 @@ class EasyAiDecisionEngineTest {
                 .thenReturn(List.of());
         when(combatAttackService.isOpponentForcedToAttack(gd, aiPlayer.getId()))
                 .thenReturn(false);
-        when(castingCostService.getAttackPaymentPerCreature(gd, aiPlayer.getId()))
-                .thenReturn(0);
         when(gameQueryService.getEffectivePower(eq(gd), any())).thenReturn(2);
         when(gameQueryService.getEffectiveToughness(eq(gd), any())).thenReturn(2);
         when(blockLegalityService.canBlock(nullable(BlockLegalityContext.class), eq(blocker))).thenReturn(true);
@@ -5120,5 +5121,84 @@ class EasyAiDecisionEngineTest {
         assertThat(testGameData.playerHands.get(testAiPlayer.getId())).containsExactly(bears);
         assertThat(testGameData.playerBattlefields.get(testAiPlayer.getId())).contains(lion, forest);
         assertThat(forest.isTapped()).isFalse();
+    }
+
+    @Test
+    @CardUsed({NilsDisciplineEnforcer.class, GrizzlyBears.class, Forest.class})
+    @DisplayName("Easy AI holds back a creature with a counter when it can't pay Nils, Discipline Enforcer's tax")
+    void holdsBackCounteredCreatureWhenNilsTaxIsUnaffordable() {
+        GameTestHarness testHarness = new GameTestHarness();
+        Player testAiPlayer = testHarness.getPlayer2();
+        GameData testGameData = testHarness.getGameData();
+        testHarness.skipMulligan();
+        testHarness.clearMessages();
+        EasyAiDecisionEngine ai = new EasyAiDecisionEngine(
+                testGameData.id, testAiPlayer, testHarness.getGameRegistry(),
+                testHarness.getGameService(), testHarness.getGameQueryService(),
+                testHarness.getBlockLegalityService(), testHarness.getCombatAttackService(),
+                testHarness.getGameActionAvailabilityService(), testHarness.getCastingCostService(),
+                testHarness.getCastingPermissionService(), testHarness.getTargetValidationService(),
+                testHarness.getTargetLegalityService());
+        Permanent nils = testHarness.addToBattlefieldAndReturn(testHarness.getPlayer1(), new NilsDisciplineEnforcer());
+        nils.tap();
+        Permanent attacker = testHarness.addToBattlefieldAndReturn(testAiPlayer, new GrizzlyBears());
+        attacker.setSummoningSick(false);
+        attacker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        testHarness.forceActivePlayer(testAiPlayer);
+        testHarness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        testHarness.clearPriorityPassed();
+        testGameData.interaction.beginInteraction(new PendingInteraction.AttackerDeclaration(testAiPlayer.getId()));
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.handleEvent(AiDecisionKind.ATTACKER_DECLARATION);
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(AttackHistory.creatureAttacked(testGameData.turnHistory(), attacker.getId())).isFalse();
+    }
+
+    @Test
+    @CardUsed({NilsDisciplineEnforcer.class, GrizzlyBears.class, Forest.class})
+    @DisplayName("Easy AI pays Nils, Discipline Enforcer's tax of one mana for each counter on the attacker")
+    void paysNilsTaxForEachCounterOnAttacker() {
+        GameTestHarness testHarness = new GameTestHarness();
+        Player testAiPlayer = testHarness.getPlayer2();
+        GameData testGameData = testHarness.getGameData();
+        testHarness.skipMulligan();
+        testHarness.clearMessages();
+        EasyAiDecisionEngine ai = new EasyAiDecisionEngine(
+                testGameData.id, testAiPlayer, testHarness.getGameRegistry(),
+                testHarness.getGameService(), testHarness.getGameQueryService(),
+                testHarness.getBlockLegalityService(), testHarness.getCombatAttackService(),
+                testHarness.getGameActionAvailabilityService(), testHarness.getCastingCostService(),
+                testHarness.getCastingPermissionService(), testHarness.getTargetValidationService(),
+                testHarness.getTargetLegalityService());
+        Permanent nils = testHarness.addToBattlefieldAndReturn(testHarness.getPlayer1(), new NilsDisciplineEnforcer());
+        nils.tap();
+        Permanent attacker = testHarness.addToBattlefieldAndReturn(testAiPlayer, new GrizzlyBears());
+        attacker.setSummoningSick(false);
+        attacker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
+        for (int i = 0; i < 3; i++) {
+            testHarness.addToBattlefield(testAiPlayer, new Forest());
+        }
+        testHarness.forceActivePlayer(testAiPlayer);
+        testHarness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        testHarness.clearPriorityPassed();
+        testGameData.interaction.beginInteraction(new PendingInteraction.AttackerDeclaration(testAiPlayer.getId()));
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.handleEvent(AiDecisionKind.ATTACKER_DECLARATION);
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(AttackHistory.creatureAttacked(testGameData.turnHistory(), attacker.getId())).isTrue();
+        assertThat(testGameData.playerBattlefields.get(testAiPlayer.getId()).stream()
+                .filter(permanent -> permanent.getCard() instanceof Forest && permanent.isTapped())).hasSize(2);
     }
 }

@@ -1636,7 +1636,6 @@ public abstract class AiDecisionEngine {
         attackerIndices = enforceCanOnlyAttackAlone(gameData, actingPlayerId, attackerIndices);
         attackerIndices = removeUnmetAttackRestrictions(gameData, attackerIndices);
         attackerIndices = capAttackersToCombatMaximum(gameData, attackerIndices);
-        int taxPerCreature = castingCostService.getAttackPaymentPerCreature(gameData, actingPlayerId);
         List<ManaColor> phyrexianPayments = castingCostService.getPhyrexianAttackPaymentsPerCreature(
                 gameData, actingPlayerId);
         if (attackerIndices.isEmpty()) {
@@ -1644,10 +1643,10 @@ public abstract class AiDecisionEngine {
         }
 
         List<Permanent> battlefield = gameData.playerBattlefields.get(actingPlayerId);
-        boolean hasCreatureSpecificTax = battlefield != null && attackerIndices.stream()
+        boolean hasGenericTax = battlefield != null && attackerIndices.stream()
                 .filter(index -> index >= 0 && index < battlefield.size())
-                .anyMatch(index -> gameQueryService.getCreatureAttackTax(gameData, battlefield.get(index)) > 0);
-        if (taxPerCreature <= 0 && phyrexianPayments.isEmpty() && !hasCreatureSpecificTax) {
+                .anyMatch(index -> genericAttackTax(gameData, actingPlayerId, battlefield.get(index)) > 0);
+        if (phyrexianPayments.isEmpty() && !hasGenericTax) {
             return dropLoneCantAttackAlone(gameData, attackerIndices);
         }
         if (battlefield == null) {
@@ -1665,8 +1664,8 @@ public abstract class AiDecisionEngine {
             if (attackerIndex < 0 || attackerIndex >= battlefield.size()) {
                 continue;
             }
-            long candidateGenericTax = totalGenericTax + taxPerCreature
-                    + gameQueryService.getCreatureAttackTax(gameData, battlefield.get(attackerIndex));
+            long candidateGenericTax = totalGenericTax
+                    + genericAttackTax(gameData, actingPlayerId, battlefield.get(attackerIndex));
             int candidateCount = capped.size() + 1;
             if (canAffordAttackTax(candidateCount, candidateGenericTax, phyrexianPayments,
                     virtualPool, totalMana, lifePaymentUnits)) {
@@ -1676,8 +1675,7 @@ public abstract class AiDecisionEngine {
         }
         capped = removeUnmetAttackRestrictions(gameData, capped);
         totalGenericTax = capped.stream()
-                .mapToLong(index -> (long) taxPerCreature
-                        + gameQueryService.getCreatureAttackTax(gameData, battlefield.get(index)))
+                .mapToLong(index -> genericAttackTax(gameData, actingPlayerId, battlefield.get(index)))
                 .sum();
         if (capped.isEmpty()) {
             return List.of();
@@ -1707,6 +1705,17 @@ public abstract class AiDecisionEngine {
                 .filter(idx -> idx < battlefield.size() && !battlefield.get(idx).isTapped())
                 .toList();
         return removeUnmetAttackRestrictions(gameData, capped);
+    }
+
+    /**
+     * Generic mana the engine charges for {@code attacker} to attack the opponent, the target the AI attacks by
+     * default: the defender's taxes, which may depend on the attacker (Nils, Discipline Enforcer), plus those on the
+     * attacker itself.
+     */
+    private long genericAttackTax(GameData gameData, UUID attackingPlayerId, Permanent attacker) {
+        return (long) castingCostService.getAttackPaymentPerCreature(gameData, attackingPlayerId,
+                AiUtils.getOpponentId(gameData, attackingPlayerId), attacker)
+                + gameQueryService.getCreatureAttackTax(gameData, attacker);
     }
 
     /**
