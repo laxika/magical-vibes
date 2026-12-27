@@ -222,7 +222,7 @@ class ChoiceContinuationRegistryTest {
         @Test
         @DisplayName("A typed card name is accepted where a card is named")
         void typedNameAcceptedForNameChoice() {
-            var choice = listChoice(new ChoiceContext.SphinxAmbassadorNameChoice(alice.getId(), alice.getId()),
+            var choice = listChoice(new ChoiceContext.CardNameChoice(null, alice.getId(), List.of()),
                     List.of("Grizzly Bears"), List.of());
 
             ChoiceContinuationRegistry.requireListedKey(choice, "Llanowar Elves");

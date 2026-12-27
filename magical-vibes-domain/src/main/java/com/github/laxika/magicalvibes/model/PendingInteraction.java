@@ -22,7 +22,6 @@ import java.util.UUID;
 public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.LandManaDrainContinuation,
         PendingMemoriesReturningChoice,
-        PendingSphinxAmbassadorChoice,
         PendingReturnExiledWithSourceCard, PendingPortalPileSearch,
         PendingKarnRestart, PendingPileSeparation, PendingPileStep, PendingRagingRiver, PendingBendOrBreak,
         PendingPsychoticEpisodeChoice,

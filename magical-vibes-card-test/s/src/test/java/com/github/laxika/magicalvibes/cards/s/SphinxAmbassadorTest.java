@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.m.MindlockOrb;
 import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.PendingSphinxAmbassadorChoice;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -82,8 +81,7 @@ class SphinxAmbassadorTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player2.getId()))
                 .noneMatch(c -> c.getName().equals("Grizzly Bears"));
 
-        // Pending choice should be cleared
-        assertThat(gd.peekPendingInteraction(PendingSphinxAmbassadorChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
     // ===== Creature selected, correct name guessed =====
@@ -110,9 +108,6 @@ class SphinxAmbassadorTest extends BaseCardTest {
         // Card should be back in opponent's library (shuffled, so just check presence)
         assertThat(gd.playerDecks.get(player2.getId()))
                 .anyMatch(c -> c.getName().equals("Grizzly Bears"));
-
-        // Pending choice should be cleared
-        assertThat(gd.peekPendingInteraction(PendingSphinxAmbassadorChoice.class)).isNull();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gameLogContains("reveals ")).isFalse();
@@ -142,9 +137,6 @@ class SphinxAmbassadorTest extends BaseCardTest {
         // Card should be back in opponent's library
         assertThat(gd.playerDecks.get(player2.getId()))
                 .anyMatch(c -> c.getName().equals("Shock"));
-
-        // Pending choice should be cleared
-        assertThat(gd.peekPendingInteraction(PendingSphinxAmbassadorChoice.class)).isNull();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gameLogContains("reveals ")).isFalse();
@@ -196,9 +188,6 @@ class SphinxAmbassadorTest extends BaseCardTest {
         // Card should be back in opponent's library
         assertThat(gd.playerDecks.get(player2.getId()))
                 .anyMatch(c -> c.getName().equals("Grizzly Bears"));
-
-        // Pending choice should be cleared
-        assertThat(gd.peekPendingInteraction(PendingSphinxAmbassadorChoice.class)).isNull();
 
         // Log should mention decline
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains("declines"));
@@ -288,7 +277,6 @@ class SphinxAmbassadorTest extends BaseCardTest {
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
         harness.handleListChoice(player2, "Sphinx Ambassador");
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(1);
-        assertThat(gd.peekPendingInteraction(PendingSphinxAmbassadorChoice.class)).isNull();
     }
 
     @Test
@@ -350,6 +338,5 @@ class SphinxAmbassadorTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(bears);
-        assertThat(gd.peekPendingInteraction(PendingSphinxAmbassadorChoice.class)).isNull();
     }
 }

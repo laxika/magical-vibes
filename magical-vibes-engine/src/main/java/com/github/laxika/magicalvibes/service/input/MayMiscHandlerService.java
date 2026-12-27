@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.PendingGemstoneCavernsChoice;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
-import com.github.laxika.magicalvibes.model.PendingSphinxAmbassadorChoice;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -45,7 +44,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.ExileSourceCardFro
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
-import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.service.turn.StepTriggerService;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
@@ -679,43 +677,5 @@ public class MayMiscHandlerService {
                 player.getUsername() + " begins the game with ", card,
                 " on the battlefield and must exile a card from their hand."));
         playerInputService.beginExileFromHandChoice(gameData, controllerId, null, 1);
-    }
-
-    public void handleSphinxAmbassadorChoice(GameData gameData, Player player, boolean accepted, PendingMayAbility ability) {
-        PendingSphinxAmbassadorChoice pending = gameData.peekPendingInteraction(PendingSphinxAmbassadorChoice.class);
-        if (pending == null || pending.selectedCard() == null) {
-            throw new IllegalStateException("No pending Sphinx Ambassador choice");
-        }
-
-        Card selectedCard = pending.selectedCard();
-        UUID controllerId = pending.controllerId();
-        UUID targetPlayerId = pending.targetPlayerId();
-        String controllerName = gameData.playerIdToName.get(controllerId);
-        String targetName = gameData.playerIdToName.get(targetPlayerId);
-
-        if (accepted && !gameQueryService.isCardBlockedFromEnteringFromZone(gameData, selectedCard, Zone.LIBRARY)) {
-            // Put creature onto battlefield under controller's control
-            Permanent perm = new Permanent(selectedCard, Zone.LIBRARY);
-            battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, perm);
-            battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, controllerId, selectedCard, null, false);
-
-            
-            gameLogService.append(gameData, GameLog.builder().text(controllerName + " puts ").card(selectedCard).text(" onto the battlefield under their control. " + targetName + "'s library is shuffled.").build());
-            log.info("Game {} - {} puts {} onto battlefield from Sphinx Ambassador",
-                    gameData.id, controllerName, selectedCard.getName());
-        } else {
-            // Return card to library
-            gameData.playerDecks.get(targetPlayerId).add(selectedCard);
-
-            String logEntry = controllerName + " declines to put the card onto the battlefield. "
-                    + targetName + "'s library is shuffled.";
-            gameLogService.append(gameData, GameLog.text(logEntry));
-            log.info("Game {} - {} declines Sphinx Ambassador placement", gameData.id, controllerName);
-        }
-
-        LibraryShuffleHelper.shuffleLibrary(gameData, targetPlayerId);
-        gameData.clearPendingInteractions(PendingSphinxAmbassadorChoice.class);
-
-        inputCompletionService.finish(gameData);
     }
 }

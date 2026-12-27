@@ -8,23 +8,19 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
-import com.github.laxika.magicalvibes.model.PendingSphinxAmbassadorChoice;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
-import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardNameOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseSubtypeForSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealCardsFromHandEffect;
-import com.github.laxika.magicalvibes.model.effect.SphinxAmbassadorPutOnBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.text.GameText;
-import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport;
@@ -33,7 +29,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentControlSu
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.input.ChoiceHandlerService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
-import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -74,7 +69,6 @@ public class CardNameContinuation implements ListChoiceContinuation<ChoiceContex
         return Set.of(ChoiceContext.CardNameChoice.class, ChoiceContext.DualCardNameChoice.class,
                 ChoiceContext.ChooseCardNameAtResolutionChoice.class,
                 ChoiceContext.CreateTokenWithChosenNameChoice.class, ChoiceContext.LiarsPendulumChoice.class,
-                ChoiceContext.SphinxAmbassadorNameChoice.class,
                 ChoiceContext.TargetPlayerNameCardRevealTopChoice.class);
     }
 
@@ -95,10 +89,6 @@ public class CardNameContinuation implements ListChoiceContinuation<ChoiceContex
         }
         if (context instanceof ChoiceContext.DualCardNameChoice && BASIC_LAND_CARD_NAMES.contains(name)) {
             throw new IllegalArgumentException("Cannot choose a basic land card name: " + name);
-        }
-        if (context instanceof ChoiceContext.SphinxAmbassadorNameChoice
-                && gameData.peekPendingInteraction(PendingSphinxAmbassadorChoice.class) == null) {
-            throw new IllegalStateException("No pending Sphinx Ambassador choice");
         }
     }
 
@@ -145,7 +135,6 @@ public class CardNameContinuation implements ListChoiceContinuation<ChoiceContex
             case ChoiceContext.TargetPlayerNameCardRevealTopChoice choice ->
                     nameThenRevealTop(gameData, player, name, choice);
             case ChoiceContext.LiarsPendulumChoice choice -> liarsPendulum(gameData, player, name, choice);
-            case ChoiceContext.SphinxAmbassadorNameChoice ignored -> sphinxAmbassador(gameData, name);
             default -> throw new IllegalStateException("Not a card name choice: " + context);
         };
     }
@@ -334,53 +323,5 @@ public class CardNameContinuation implements ListChoiceContinuation<ChoiceContex
                 ctx.sourcePermanentId()));
         playerInputService.processNextMayAbility(gameData);
         return Epilogue.NONE;
-    }
-
-    private Epilogue sphinxAmbassador(GameData gameData, String cardName) {
-        PendingSphinxAmbassadorChoice pending = gameData.peekPendingInteraction(PendingSphinxAmbassadorChoice.class);
-        Card selectedCard = pending.selectedCard();
-        UUID controllerId = pending.controllerId();
-        UUID targetPlayerId = pending.targetPlayerId();
-
-        String targetName = gameData.playerIdToName.get(targetPlayerId);
-
-        gameLogService.append(gameData, GameLog.text(targetName + " chooses \"" + cardName + "\"."));
-        log.info("Game {} - {} chooses card name \"{}\" for Sphinx Ambassador", gameData.id, targetName, cardName);
-
-        if (selectedCard == null) {
-            // No search took place (prevented or empty library): the name is still chosen and the library shuffled.
-            gameLogService.append(gameData, GameLog.text(targetName + "'s library is shuffled."));
-            LibraryShuffleHelper.shuffleLibrary(gameData, targetPlayerId);
-            gameData.clearPendingInteractions(PendingSphinxAmbassadorChoice.class);
-            return Epilogue.FINISH;
-        }
-
-        boolean isCreature = gameQueryService.cardHasType(selectedCard, CardType.CREATURE, gameData);
-        boolean nameDoesNotMatch = !selectedCard.hasName(cardName);
-        boolean blockedByCage = gameQueryService.isCardBlockedFromEnteringFromZone(gameData, selectedCard,
-                Zone.LIBRARY);
-
-        if (isCreature && nameDoesNotMatch && !blockedByCage) {
-            GameText prompt = GameText.builder().ref(FaceDownVisibility.ref(gameData, pending.sourceCard()))
-                    .text(" — Put ").ref(FaceDownVisibility.ref(gameData, selectedCard))
-                    .text(" onto the battlefield under your control?").build();
-            gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
-                    pending.sourceCard(), controllerId,
-                    List.of(new SphinxAmbassadorPutOnBattlefieldEffect()),
-                    prompt
-            ));
-            playerInputService.processNextMayAbility(gameData);
-            return Epilogue.NONE;
-        }
-        // The card stays in the library without being revealed (per ruling).
-        gameLogService.append(gameData, GameLog.textCardText("The conditions for ", pending.sourceCard(),
-                " are not met. " + targetName + "'s library is shuffled."));
-        log.info("Game {} - Sphinx Ambassador: selected card does not match conditions (creature={}, nameMatch={})",
-                gameData.id, isCreature, !nameDoesNotMatch);
-
-        gameData.playerDecks.get(targetPlayerId).add(selectedCard);
-        LibraryShuffleHelper.shuffleLibrary(gameData, targetPlayerId);
-        gameData.clearPendingInteractions(PendingSphinxAmbassadorChoice.class);
-        return Epilogue.FINISH;
     }
 }

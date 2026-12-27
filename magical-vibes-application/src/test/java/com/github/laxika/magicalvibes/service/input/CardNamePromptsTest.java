@@ -53,9 +53,6 @@ class CardNamePromptsTest extends BaseCardTest {
                         unlistedCard("Source"), t.player1.getId(), t.player1.getId(), null, null)))),
         NAMED_AT_RESOLUTION_OF_ANY_CARD(t -> t.resolve(new ChooseCardNameAtResolutionEffect())),
         NAMED_AT_RESOLUTION(t -> t.resolve(ChooseCardNameAtResolutionEffect.excluding(CardType.LAND))),
-        SEARCHED_PLAYER_NAMES(t -> t.harness.inMutationScope(() -> t.harness.getPlayerInputService()
-                .beginSphinxAmbassadorCardNameChoice(
-                t.gd, t.player1.getId(), t.player2.getId()))),
         NAME_FOR_A_GUESS(t -> t.harness.inMutationScope(() -> t.harness.getPlayerInputService()
                 .beginLiarsPendulumNameChoice(
                 t.gd, t.player1.getId(), t.player2.getId(), null, unlistedCard("Source")))),

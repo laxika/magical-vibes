@@ -1242,19 +1242,6 @@ public sealed interface ChoiceContext {
     record SnowLandwalkGrantChoice(UUID targetId) implements ChoiceContext {
     }
 
-    /**
-     * Sphinx Ambassador: the damaged player names a card after the controller has selected
-     * a card from their library. The selected card is stored in
-     * the queued {@code PendingSphinxAmbassadorChoice} interaction.
-     */
-    record SphinxAmbassadorNameChoice(UUID namingPlayerId, UUID controllerId) implements ChoiceContext {
-
-        @Override
-        public boolean acceptsUnlistedKey() {
-            return true;
-        }
-    }
-
     /** The damaged player guesses the mana-value range of a card chosen from the controller's hand. */
     record MasterOfPredicamentsGuessChoice(UUID controllerId, Card sourceCard, Card selectedCard,
                                            int guessThreshold, CardEffect incorrectGuessDeclineEffect)

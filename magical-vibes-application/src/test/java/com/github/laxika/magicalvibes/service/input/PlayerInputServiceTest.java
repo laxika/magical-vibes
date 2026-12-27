@@ -1290,40 +1290,6 @@ class PlayerInputServiceTest {
         }
     }
 
-    // ========================================================================
-    // beginSphinxAmbassadorCardNameChoice
-    // ========================================================================
-
-    @Nested
-    @DisplayName("beginSphinxAmbassadorCardNameChoice")
-    class BeginSphinxAmbassadorCardNameChoice {
-
-        @Test
-        @DisplayName("Collects all card names for the naming player")
-        void collectsAllNames() {
-            Card card = createCreature("Sphinx");
-            gd.playerHands.get(PLAYER2_ID).add(card);
-
-            svc.beginSphinxAmbassadorCardNameChoice(gd, PLAYER2_ID, PLAYER1_ID);
-
-            assertThat(gd.interaction.activeInteraction().decidingPlayerId()).isEqualTo(PLAYER2_ID);
-            InteractionPromptMessage msg = projectedPrompt();
-            assertThat(msg.options()).contains("Sphinx");
-            assertThat(msg.prompt()).isEqualTo("Choose a card name.");
-        }
-
-        @Test
-        @DisplayName("Stores SphinxAmbassadorNameChoice context")
-        void storesContext() {
-            svc.beginSphinxAmbassadorCardNameChoice(gd, PLAYER2_ID, PLAYER1_ID);
-
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context()).isInstanceOf(ChoiceContext.SphinxAmbassadorNameChoice.class);
-            ChoiceContext.SphinxAmbassadorNameChoice ctx = (ChoiceContext.SphinxAmbassadorNameChoice) gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context();
-            assertThat(ctx.namingPlayerId()).isEqualTo(PLAYER2_ID);
-            assertThat(ctx.controllerId()).isEqualTo(PLAYER1_ID);
-        }
-    }
-
     @Nested
     @DisplayName("beginSameNameExileChoice")
     class BeginSameNameExileChoice {

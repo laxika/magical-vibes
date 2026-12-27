@@ -1984,18 +1984,6 @@ public class PlayerInputService {
         log.info("Game {} - Awaiting {} to choose a card name for {}", gameData.id, playerName, ctx.card().getName());
     }
 
-    public void beginSphinxAmbassadorCardNameChoice(GameData gameData, UUID namingPlayerId, UUID controllerId) {
-        ChoiceContext.SphinxAmbassadorNameChoice choiceContext = new ChoiceContext.SphinxAmbassadorNameChoice(namingPlayerId, controllerId);
-
-        List<String> cardNames = cardNamesOfferedTo(gameData, namingPlayerId);
-        String prompt = "Choose a card name.";
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                namingPlayerId, null, null, choiceContext, cardNames, prompt));
-
-        String playerName = gameData.playerIdToName.get(namingPlayerId);
-        log.info("Game {} - Awaiting {} to choose a card name (Sphinx Ambassador)", gameData.id, playerName);
-    }
-
     /** The names any "choose a card name" prompt with no quality offers {@code chooserId}. */
     public List<String> cardNamesOfferedTo(GameData gameData, UUID chooserId) {
         return cardNamesOfferedTo(gameData, chooserId, List.of(), null);

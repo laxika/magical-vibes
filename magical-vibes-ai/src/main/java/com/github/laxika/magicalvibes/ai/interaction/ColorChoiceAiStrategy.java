@@ -317,20 +317,6 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
             return;
         }
 
-        if (context instanceof ChoiceContext.SphinxAmbassadorNameChoice) {
-            // AI names the best creature card from its own library to try to guess what was picked
-            List<Card> ownDeck = gameData.playerDecks.getOrDefault(aiPlayerId, List.of());
-            String chosenName = ownDeck.stream()
-                    .filter(c -> c.hasType(CardType.CREATURE))
-                    .max(java.util.Comparator.comparingInt((Card ranked) -> gameData.manaValueOf(ranked)))
-                    .map(Card::getName)
-                    .filter(interaction.keys()::contains)
-                    .orElseGet(() -> knownName(ctx, interaction, aiPlayerId));
-            log.info("AI: Choosing card name \"{}\" for Sphinx Ambassador in game {}", chosenName, gameId);
-            answerWith(ctx, interaction, chosenName);
-            return;
-        }
-
         if (context instanceof ChoiceContext.PermanentTypeChoice) {
             // Pick the permanent type with the most cards in our graveyard
             List<Card> graveyard = gameData.playerGraveyards.getOrDefault(aiPlayerId, List.of());

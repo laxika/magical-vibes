@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaValueParity;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.PendingSphinxAmbassadorChoice;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.PowerToughnessForm;
@@ -189,30 +188,6 @@ class ValueChoiceContinuationsTest {
                     answer(context, List.of("Island"), "Island")))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessage("Cannot choose a basic land card name: Island");
-        }
-
-        @Test
-        @DisplayName("Refuses Sphinx Ambassador's name when no selected card waits for it")
-        void refusesSphinxNameWithoutPendingSelection() {
-            var context = new ChoiceContext.SphinxAmbassadorNameChoice(alice.getId(), alice.getId());
-            when(libraryRevealSupport.isCatalogCardNameAllowed("Shock", List.of())).thenReturn(true);
-
-            assertThatThrownBy(() -> continuation.validate(gameData, alice, context, answer(context, "Shock")))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("No pending Sphinx Ambassador choice");
-        }
-
-        @Test
-        @DisplayName("Sphinx Ambassador's name with nothing selected shuffles the library and resumes")
-        void sphinxWithNothingSelectedShuffles() {
-            var context = new ChoiceContext.SphinxAmbassadorNameChoice(alice.getId(), alice.getId());
-            gameData.queueInteraction(new PendingSphinxAmbassadorChoice(null, alice.getId(), alice.getId(),
-                    card("Sphinx Ambassador")));
-
-            Epilogue ending = continuation.apply(gameData, alice, context, answer(context, "Shock"));
-
-            assertThat(ending).isEqualTo(Epilogue.FINISH);
-            assertThat(gameData.peekPendingInteraction(PendingSphinxAmbassadorChoice.class)).isNull();
         }
 
         @Test
