@@ -150,8 +150,7 @@ class AbandonedAirTempleTest extends BaseCardTest {
         harness.castFromHand(player1, new EerieUltimatum(), "{W}{W}{B}{B}{B}{G}{G}");
         harness.passBothPriorities();
 
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleOfferedCardsChosen(player1, 0, 1);
 
         assertThat(findPermanent(player1, "Forest").isTapped()).isFalse();
         assertThat(findPermanent(player1, "Abandoned Air Temple").isTapped()).isTrue();

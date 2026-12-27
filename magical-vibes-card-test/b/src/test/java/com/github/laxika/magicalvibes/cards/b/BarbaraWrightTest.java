@@ -136,8 +136,7 @@ class BarbaraWrightTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new BarbaraWright(), new HistoryOfBenalia()));
         harness.castFromHand(player1, new EerieUltimatum(), "{W}{W}{B}{B}{B}{G}{G}");
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleOfferedCardsChosen(player1, 0, 1);
 
         harness.assertOnBattlefield(player1, "Barbara Wright");
         assertThat(gd.interaction.activeInteraction()).isNull();

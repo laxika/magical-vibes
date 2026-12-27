@@ -114,8 +114,7 @@ class AgnaQelaTest extends BaseCardTest {
         harness.castFromHand(player1, new EerieUltimatum(), "{W}{W}{B}{B}{B}{G}{G}");
         harness.passBothPriorities();
 
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleOfferedCardsChosen(player1, 0, 1);
 
         assertThat(findPermanent(player1, "Island").isTapped()).isFalse();
         assertThat(findPermanent(player1, "Agna Qel'a").isTapped()).isTrue();
