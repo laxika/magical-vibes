@@ -1,9 +1,11 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.PutSelfOnBottomOfOwnersLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnUpToOneCardOfEachManaValueFromGraveyardToHandEffect;
 
 @CardRegistration(set = "SOI", collectorNumber = "226")
 @CardRegistration(set = "SIR", collectorNumber = "212")
@@ -11,7 +13,10 @@ import com.github.laxika.magicalvibes.model.effect.ReturnUpToOneCardOfEachManaVa
 public class SeasonsPast extends Card {
 
     public SeasonsPast() {
-        addSpellEffect(new ReturnUpToOneCardOfEachManaValueFromGraveyardToHandEffect());
+        addSpellEffect(PutCardsIntoHandEffect.chosenFromYourGraveyard(ChooseCardEffect.upTo(
+                        Subjects.cardsInYourGraveyard(null), Integer.MAX_VALUE,
+                        "cards with different mana values from your graveyard to return to your hand")
+                .withDifferentManaValues()));
         addSpellEffect(new PutSelfOnBottomOfOwnersLibraryEffect());
     }
 }

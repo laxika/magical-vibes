@@ -32,9 +32,8 @@ class HauntingVoyageTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.handleListChoice(player1, "BEAR");
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, 0);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        harness.handleOfferedCardsChosen(player1, 0, 1);
 
         assertThat(findPermanents(player1, "Grizzly Bears")).hasSize(2);
         assertThat(findPermanents(player1, "Avian Changeling")).isEmpty();
@@ -52,7 +51,7 @@ class HauntingVoyageTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.handleListChoice(player1, "BEAR");
-        harness.handleGraveyardCardChosen(player1, -1);
+        harness.handleOfferedCardsChosen(player1);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(bear);
@@ -70,8 +69,7 @@ class HauntingVoyageTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.handleListChoice(player1, "BEAR");
-        harness.handleGraveyardCardChosen(player1, 1);
-        harness.handleGraveyardCardChosen(player1, -1);
+        harness.handleOfferedCardsChosen(player1, 1);
 
         assertThat(findPermanents(player1, "Avian Changeling")).hasSize(1);
         assertThat(findPermanents(player1, "Grizzly Bears")).isEmpty();

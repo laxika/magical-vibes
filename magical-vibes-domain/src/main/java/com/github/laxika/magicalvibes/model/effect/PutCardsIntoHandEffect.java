@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
+import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+
 import java.util.Objects;
 
 /**
@@ -28,6 +32,39 @@ public record PutCardsIntoHandEffect(CardSubject cards) implements CardEffect {
         if (cards.inHiddenZone()) {
             throw new IllegalArgumentException("The step names cards in a public zone or revealed ones: " + cards);
         }
+    }
+
+    /** "Return all [cards] from your graveyard to your hand": every card of it matching {@code filter}. */
+    public static PutCardsIntoHandEffect allFromYourGraveyard(CardPredicate filter) {
+        return new PutCardsIntoHandEffect(Subjects.cardsInYourGraveyard(filter));
+    }
+
+    /**
+     * "Return up to {@code max} [cards] from your graveyard to your hand": you choose among those matching
+     * {@code filter} ({@code null} for any) as the effect resolves ({@code what} names them: "creature cards"), then
+     * they are put into your hand together.
+     */
+    public static SequenceEffect upToFromYourGraveyard(DynamicAmount max, CardPredicate filter, String what) {
+        return chosenFromYourGraveyard(
+                ChooseCardEffect.upTo(Subjects.cardsInYourGraveyard(filter), max, fromGraveyard(what)));
+    }
+
+    /**
+     * "Return {@code count} [cards] from your graveyard to your hand": {@link #upToFromYourGraveyard} that many, all
+     * of them unasked when there are no more.
+     */
+    public static SequenceEffect fromYourGraveyard(DynamicAmount count, CardPredicate filter, String what) {
+        return chosenFromYourGraveyard(
+                ChooseCardEffect.exactly(Subjects.cardsInYourGraveyard(filter), count, fromGraveyard(what)));
+    }
+
+    /** The cards of your graveyard {@code choice} chooses, put into your hand together. */
+    public static SequenceEffect chosenFromYourGraveyard(ChooseCardEffect choice) {
+        return SequenceEffect.of(choice, new PutCardsIntoHandEffect(Subjects.cardsThisWay(StepKind.CHOOSE)));
+    }
+
+    private static String fromGraveyard(String what) {
+        return what + " from your graveyard to return to your hand";
     }
 
     @Override

@@ -148,9 +148,9 @@ class DesecrateRealityTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new LlanowarElves(), new SolRing()));
 
         cast(List.of(target.getId()), ManaColor.COLORLESS, 7);
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, -1))
+        assertThatThrownBy(() -> harness.handleOfferedCardsChosen(player1))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handleGraveyardCardChosen(player1, 1);
+        harness.handleOfferedCardsChosen(player1, 1);
 
         harness.assertOnBattlefield(player1, "Sol Ring");
         harness.assertInGraveyard(player1, "Llanowar Elves");

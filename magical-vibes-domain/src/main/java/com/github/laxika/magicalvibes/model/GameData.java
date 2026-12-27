@@ -1352,8 +1352,6 @@ public class GameData {
      */
     public final List<com.github.laxika.magicalvibes.model.replacement.ReplacementEvent> pendingReplacementEvents =
             Collections.synchronizedList(new ArrayList<>());
-    /** Queue for "each player returns up to N cards from graveyard to battlefield" choices. */
-    public final List<PendingGraveyardReturnChoice> pendingGraveyardReturnQueue = Collections.synchronizedList(new ArrayList<>());
     public final List<DeferredSpellCopy> deferredGraveyardCastCopies = Collections.synchronizedList(new ArrayList<>());
     /**
      * Spell and ability copies whose controller is still choosing new targets, in creation order. A copy is
@@ -1361,13 +1359,6 @@ public class GameData {
      * while its "choose new targets" prompt or any per-target choice is pending.
      */
     public final List<StackEntry> stagedCopies = Collections.synchronizedList(new ArrayList<>());
-    public PendingGraveyardReturnBatch pendingGraveyardReturnBatch;
-    /**
-     * Set while the {@link #pendingGraveyardReturnQueue} choices of one effect share a single
-     * graveyard-leave batch, so "one or more cards leave your graveyard" triggers once for all of
-     * them (Grave Sifter). The batch ends when the queue runs out.
-     */
-    public boolean graveyardReturnQueueLeaveBatchOpen;
     /**
      * Set while a multi-card graveyard exile choice (a count above one) runs as a single graveyard-leave
      * batch, so "one or more cards leave your graveyard" triggers once for all cards it exiles (Watchers
@@ -1380,14 +1371,6 @@ public class GameData {
      * ({@link #openExileBatch}).
      */
     public boolean exileBatchOpen;
-    /**
-     * Set while the {@link #pendingGraveyardReturnQueue} choices of an "each player returns cards from
-     * their graveyard to their hand" effect are being made: the chosen cards stay in their graveyards
-     * (recorded in {@link #heldGraveyardHandReturns}) until every player has chosen, then move together.
-     */
-    public boolean holdGraveyardHandReturns;
-    /** Cards chosen but not yet returned while {@link #holdGraveyardHandReturns} is set, mapped to the player returning each. */
-    public final Map<UUID, UUID> heldGraveyardHandReturns = Collections.synchronizedMap(new LinkedHashMap<>());
     /** Owners whose libraries Don't Blink's replacement must shuffle once after a batch of creatures enters from exile together; null outside such a batch (never spans a mutation, so not copied). */
     @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "Only set during one engine call, which takes no copy.")
     public Set<UUID> exileEntryShuffleBatchOwners;
@@ -2732,7 +2715,6 @@ public class GameData {
 
     /** Controller of the triggered ability currently resolving, or {@code null} otherwise. */
     public UUID currentlyResolvingTriggeredAbilityControllerId;
-
 
     /** What is kept for the current turn besides its history, replaced whole as each turn begins. */
     public TurnRecords turnRecords = new TurnRecords();

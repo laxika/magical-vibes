@@ -51,8 +51,6 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
-import com.github.laxika.magicalvibes.model.PendingGraveyardReturnChoice;
-import com.github.laxika.magicalvibes.model.PendingGraveyardReturnBatch;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingPortalPileSearch;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
@@ -65,7 +63,6 @@ import com.github.laxika.magicalvibes.model.effect.PlayersLoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CumulativeUpkeepEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.AttackTargetRestriction;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
@@ -2128,31 +2125,6 @@ public class GraveyardReturnSupport {
     }
 
     /**
-     * Puts the cards a {@link PendingGraveyardReturnBatch} collected, each still in the graveyard it was chosen from,
-     * onto the battlefield as one entry batch: under the batch's controller, each card's owner or the player who chose
-     * it, tapped and with the batch's counter when it says so. A card put under another player's control than its
-     * owner's stays that player's.
-     */
-    public void returnChosenGraveyardCardsTogether(GameData gameData, PendingGraveyardReturnBatch batch) {
-        if (batch.cards().isEmpty()) {
-            return;
-        }
-        PutCardsOntoBattlefieldEffect.EnteringAs entering = new PutCardsOntoBattlefieldEffect.EnteringAs(null,
-                batch.enterWithCounter(), new Fixed(batch.enterWithCounter() == null ? 0 : 1), List.of(), null);
-        battlefieldEntryBatchSupport.begin(gameData, batch.cards().stream()
-                .map(card -> {
-                    UUID graveyardOwnerId = batch.graveyardOwnerByCardId().get(card.getId());
-                    UUID controllerId = batch.underOwnersControl()
-                            ? card.getOwnerId() != null ? card.getOwnerId() : graveyardOwnerId
-                            : batch.eachPlayerChooses() ? graveyardOwnerId : batch.controllerId();
-                    return new BattlefieldEntryCard(controllerId, graveyardOwnerId, card, Zone.GRAVEYARD, null)
-                            .withTapped(batch.enterTapped())
-                            .withEntering(entering);
-                })
-                .toList());
-    }
-
-    /**
      * Reanimates a targeted graveyard {@code card} under {@code controllerId}: removes it from
      * whichever graveyard it is in and puts it onto the battlefield. Returns the created permanent,
      * or {@code null} if it was blocked from entering (e.g. Grafdigger's Cage). Used by reanimation
@@ -2705,131 +2677,6 @@ public class GraveyardReturnSupport {
                 .trackWithSourcePermanentId(trackWithSourcePermanentId)
                 .mandatory(true)
                 .build());
-    }
-
-    /**
-     * Resolves an {@link EachPlayerReturnsCardsFromGraveyardToBattlefieldEffect}. Each player
-     * returns up to {@code maxCount} matching cards from their graveyard to the battlefield.
-     * If a player has fewer matching cards than {@code maxCount}, all are returned automatically.
-     * If a player has more, they are prompted to choose via the graveyard choice queue.
-     */
-
-    /**
-     * Starts the queued graveyard choices of one effect as a single graveyard-leave event, so every
-     * card they move counts as leaving together for "one or more cards leave your graveyard" triggers.
-     * The event ends once the queue runs out.
-     */
-    public void beginGraveyardReturnQueueAsOneEvent(GameData gameData) {
-        if (!gameData.graveyardReturnQueueLeaveBatchOpen) {
-            gameData.graveyardReturnQueueLeaveBatchOpen = true;
-            graveyardService.beginGraveyardLeaveBatch(gameData);
-        }
-        beginNextGraveyardReturnFromQueue(gameData);
-    }
-
-    /** Moves every card chosen during a simultaneous "each player returns" flow from its graveyard to its player's hand. */
-    private void releaseHeldHandReturns(GameData gameData) {
-        gameData.holdGraveyardHandReturns = false;
-        if (gameData.heldGraveyardHandReturns.isEmpty()) {
-            return;
-        }
-        Map<UUID, UUID> held = new LinkedHashMap<>(gameData.heldGraveyardHandReturns);
-        gameData.heldGraveyardHandReturns.clear();
-        for (Map.Entry<UUID, UUID> heldEntry : held.entrySet()) {
-            UUID playerId = heldEntry.getValue();
-            Card card = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
-                    .filter(c -> c.getId().equals(heldEntry.getKey()))
-                    .findFirst()
-                    .orElse(null);
-            if (card == null) {
-                continue;
-            }
-            permanentRemovalService.removeCardFromGraveyardById(gameData, card.getId());
-            permanentRemovalService.addCardToHandFromGraveyard(gameData, playerId, playerId, card);
-            gameLogService.append(gameData, GameLog.textCardText(
-                    gameData.playerIdToName.get(playerId) + " returns ", card, " from graveyard to hand."));
-        }
-    }
-
-    /**
-     * Pops the next entry from the graveyard return queue and prompts that player to choose
-     * a card to return from their graveyard. Does nothing if the queue is empty.
-     */
-    public void beginNextGraveyardReturnFromQueue(GameData gameData) {
-        if (gameData.pendingGraveyardReturnQueue.isEmpty()) {
-            if (gameData.pendingGraveyardReturnBatch != null) {
-                PendingGraveyardReturnBatch batch = gameData.pendingGraveyardReturnBatch;
-                gameData.pendingGraveyardReturnBatch = null;
-                returnChosenGraveyardCardsTogether(gameData, batch);
-            }
-            releaseHeldHandReturns(gameData);
-            if (gameData.graveyardReturnQueueLeaveBatchOpen) {
-                gameData.graveyardReturnQueueLeaveBatchOpen = false;
-                graveyardService.endGraveyardLeaveBatch(gameData);
-            }
-            return;
-        }
-
-        PendingGraveyardReturnChoice next = gameData.pendingGraveyardReturnQueue.removeFirst();
-        List<Card> graveyard = gameData.playerGraveyards.get(next.playerId());
-        if (graveyard == null || graveyard.isEmpty()) {
-            // Player's graveyard is empty — skip to next
-            beginNextGraveyardReturnFromQueue(gameData);
-            return;
-        }
-
-        List<Integer> matchingIndices = new ArrayList<>();
-        Set<UUID> trackedIds = next.fromBattlefieldThisTurn()
-                ? com.github.laxika.magicalvibes.model.rules.DepartureHistory.cardIdsPutIntoGraveyardFromBattlefield(gameData.turnHistory())
-                : null;
-        for (int i = 0; i < graveyard.size(); i++) {
-            if ((trackedIds == null || trackedIds.contains(graveyard.get(i).getId()))
-                    && predicateEvaluationService.matchesCardPredicate(graveyard.get(i), next.filter(), null,
-                            gameData, next.playerId())
-                    && !next.excludedManaValues().contains(gameData.manaValueOf(graveyard.get(i)))
-                    && !next.excludedCardIds().contains(graveyard.get(i).getId())
-                    // A card already chosen for the batch stays in its graveyard until the batch enters.
-                    && (gameData.pendingGraveyardReturnBatch == null
-                    || !gameData.pendingGraveyardReturnBatch.graveyardOwnerByCardId()
-                    .containsKey(graveyard.get(i).getId()))) {
-                matchingIndices.add(i);
-            }
-        }
-
-        if (matchingIndices.isEmpty()) {
-            // No matching cards left — skip to next
-            beginNextGraveyardReturnFromQueue(gameData);
-            return;
-        }
-
-        // Re-enqueue with decremented remaining count if the player has more picks after this one
-        if (next.remainingCount() > 1) {
-            gameData.pendingGraveyardReturnQueue.addFirst(
-                    new PendingGraveyardReturnChoice(next.playerId(), next.remainingCount() - 1, next.filter(),
-                            next.destination(), next.skipRemainingOnDecline(), next.mandatory(),
-                            next.fromBattlefieldThisTurn(), next.distinctManaValues(),
-                            next.distinctNames(), next.excludedManaValues(), next.excludedCardIds()));
-        }
-
-        GraveyardChoiceDestination destination = next.destination();
-        String filterLabel = CardPredicateUtils.describeFilter(next.filter());
-        String destText = destination == GraveyardChoiceDestination.HAND ? "your hand" : "the battlefield";
-        PendingGraveyardReturnBatch batch = gameData.pendingGraveyardReturnBatch;
-        UUID choosingPlayerId = batch == null || batch.eachPlayerChooses() ? next.playerId() : batch.controllerId();
-        List<Card> matchingCards = matchingIndices.stream().map(graveyard::get).toList();
-        boolean choosesFromPool = batch != null;
-        List<Integer> choiceIndices = !choosesFromPool
-                ? matchingIndices
-                : IntStream.range(0, matchingCards.size()).boxed().toList();
-        PendingInteraction.GraveyardChoice.Builder choice = PendingInteraction.GraveyardChoice
-                .builder(choosingPlayerId, choiceIndices, destination,
-                        "Return a " + filterLabel + " from "
-                                + gameData.playerIdToName.get(next.playerId()) + "'s graveyard to " + destText + ".")
-                .mandatory(next.mandatory());
-        if (choosesFromPool) {
-            choice.cardPool(matchingCards);
-        }
-        interactionHandlerRegistry.begin(gameData, choice.build());
     }
 
     /**

@@ -1224,12 +1224,13 @@ public class SubjectResolutionService {
     }
 
     /**
-     * {@link CardSubject.InGraveyards}: no token, which is no card (CR 108.2b). The filter's card subjects are bound
-     * once as the set is found ({@link #bindCardSubjects}: "all other cards with the same name as that card").
+     * {@link CardSubject.InGraveyards}: no token, which is no card (CR 108.2b). The filter's parts that need the
+     * entry are bound once as the set is found ({@link #bindResolutionFilter}: "all other cards with the same name as that
+     * card", "all cards with the same name as that spell").
      */
     private List<LocatedCard> inGraveyards(GameData gameData, StackEntry entry, CardEffect effect,
                                            CardSubject.InGraveyards in) {
-        CardPredicate filter = bindCardSubjects(gameData, entry, effect, in.filter());
+        CardPredicate filter = bindResolutionFilter(gameData, entry, effect, in.filter());
         List<LocatedCard> named = new ArrayList<>();
         for (UUID ownerId : players(gameData, entry, effect, in.owners())) {
             for (Card card : List.copyOf(gameData.playerGraveyards.getOrDefault(ownerId, List.of()))) {

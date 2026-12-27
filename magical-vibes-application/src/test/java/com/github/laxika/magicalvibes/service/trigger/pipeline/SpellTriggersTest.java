@@ -61,7 +61,7 @@ import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateXTokenWithXCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerReturnsCardsFromGraveyardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.GivePoisonCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentManaValueEqualsXPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -1051,8 +1051,8 @@ class SpellTriggersTest {
     @DisplayName("A same-name graveyard return trigger goes on the stack as written, recording the triggering spell")
     void sameNameGraveyardReturnTriggerGoesOnTheStackAsWritten() {
         Permanent perm = createPermanent("Bloodbond March");
-        CardEffect returnCards = new EachPlayerReturnsCardsFromGraveyardToBattlefieldEffect(
-                Integer.MAX_VALUE, new CardSharesNameWithTriggeringSpellPredicate());
+        CardEffect returnCards = PutCardsOntoBattlefieldEffect.allFromGraveyardsOf(
+                Subjects.eachPlayer(), new CardSharesNameWithTriggeringSpellPredicate());
         CastAbility ability = castAbility(
                 Triggers.playerCastsSpell().withFilter(new CardTypePredicate(CardType.CREATURE)), returnCards);
         Card spellCard = createCard("Grizzly Bears");

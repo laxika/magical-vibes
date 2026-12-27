@@ -756,9 +756,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     /** Bend or Break: a player chooses which opponent will choose one of their land piles. */
     record BendOrBreakOpponentChoice(UUID playerId) implements PermanentChoiceContext {}
 
-    /** Dawnbreak Reclaimer: choose which opponent makes the second graveyard choice. */
-    record DawnbreakReclaimerOpponentChoice() implements PermanentChoiceContext {}
-
     /** Curator of Destinies: the controller chooses which opponent chooses between the two piles. */
     record CuratorOpponentChoice() implements PermanentChoiceContext {}
 

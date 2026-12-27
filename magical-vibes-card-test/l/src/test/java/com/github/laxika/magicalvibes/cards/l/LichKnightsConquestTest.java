@@ -80,14 +80,12 @@ class LichKnightsConquestTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMultiplePermanentsChosen(player1, List.of(ornithopter.getId(), anthem.getId()));
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class).mandatory()).isTrue();
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, -1))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("forced graveyard choice");
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).minCount()).isEqualTo(2);
+        assertThatThrownBy(() -> harness.handleOfferedCardsChosen(player1))
+                .isInstanceOf(IllegalStateException.class);
 
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleOfferedCardsChosen(player1, 0, 1);
 
         assertThat(countPermanents(player1, "Grizzly Bears")).isEqualTo(1);
         assertThat(countPermanents(player1, "Hill Giant")).isEqualTo(1);
@@ -165,7 +163,7 @@ class LichKnightsConquestTest extends BaseCardTest {
         harness.castFromHand(player1, new LichKnightsConquest(), "{4}{B}");
         harness.passBothPriorities();
         harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleOfferedCardsChosen(player1, 0);
 
         assertThat(countPermanents(player1, "Slumbering Keepguard")).isEqualTo(1);
         harness.assertNotOnBattlefield(player1, "Gingerbrute");

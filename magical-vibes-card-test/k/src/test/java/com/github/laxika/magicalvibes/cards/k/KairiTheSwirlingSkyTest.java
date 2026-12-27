@@ -79,9 +79,8 @@ class KairiTheSwirlingSkyTest extends BaseCardTest {
         harness.handleListChoice(player1, MILL_MODE);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player1, gd.playerGraveyards.get(player1.getId()).indexOf(firstShock));
-        harness.handleGraveyardCardChosen(player1, gd.playerGraveyards.get(player1.getId()).indexOf(secondShock));
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        harness.handleMultipleCardsChosen(player1, List.of(firstShock.getId(), secondShock.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getId)
                 .contains(firstShock.getId(), secondShock.getId());
@@ -136,7 +135,7 @@ class KairiTheSwirlingSkyTest extends BaseCardTest {
         killKairi();
         harness.handleListChoice(player1, MILL_MODE);
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player1, -1);
+        harness.handleOfferedCardsChosen(player1);
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(seventhCard);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(instant, sorcery)
@@ -159,8 +158,7 @@ class KairiTheSwirlingSkyTest extends BaseCardTest {
         killKairi();
         harness.handleListChoice(player1, MILL_MODE);
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player1, gd.playerGraveyards.get(player1.getId()).indexOf(sorcery));
-        harness.handleGraveyardCardChosen(player1, -1);
+        harness.handleMultipleCardsChosen(player1, List.of(sorcery.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(sorcery);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(instant).doesNotContain(sorcery);

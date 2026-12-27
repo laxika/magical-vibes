@@ -34,15 +34,14 @@ class MythosOfBrokkosTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        PendingInteraction.GraveyardChoice choice = gd.interaction
-                .activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice = gd.interaction
+                .activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.mandatory()).isFalse();
-        assertThat(choice.validIndices()).containsExactly(0, 1, 2);
+        assertThat(choice.minCount()).isZero();
+        assertThat(choice.cards()).containsExactly(creature, land, thirdPermanent);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCard);
 
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleOfferedCardsChosen(player1, 0, 1);
 
         harness.assertInHand(player1, "Grizzly Bears");
         harness.assertInHand(player1, "Forest");
@@ -66,8 +65,7 @@ class MythosOfBrokkosTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
         harness.handleCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, 1);
+        harness.handleMultipleCardsChosen(player1, List.of(existingPermanent.getId(), searchedCard.getId()));
 
         harness.assertInHand(player1, "Forest");
         harness.assertInHand(player1, "Island");
@@ -83,7 +81,7 @@ class MythosOfBrokkosTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 4);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        harness.handleGraveyardCardChosen(player1, -1);
+        harness.handleOfferedCardsChosen(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(land);
@@ -100,8 +98,7 @@ class MythosOfBrokkosTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 4);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, -1);
+        harness.handleOfferedCardsChosen(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(forest);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(island).doesNotContain(forest);
@@ -121,8 +118,8 @@ class MythosOfBrokkosTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player1, 0);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        harness.handleOfferedCardsChosen(player1, 0);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(forest);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCard);
     }
@@ -141,10 +138,10 @@ class MythosOfBrokkosTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.handleCardChosen(player1, 0);
 
-        PendingInteraction.GraveyardChoice choice = gd.interaction
-                .activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice.validIndices()).containsExactly(0);
-        harness.handleGraveyardCardChosen(player1, 0);
+        PendingInteraction.MultiGraveyardChoice choice = gd.interaction
+                .activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.cards()).containsExactly(forest);
+        harness.handleOfferedCardsChosen(player1, 0);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(forest);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(instant);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -162,7 +159,7 @@ class MythosOfBrokkosTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleOfferedCardsChosen(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(forest);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();

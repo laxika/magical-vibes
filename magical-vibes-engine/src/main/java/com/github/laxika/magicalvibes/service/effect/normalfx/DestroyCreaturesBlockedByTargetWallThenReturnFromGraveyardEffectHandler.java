@@ -4,21 +4,23 @@ import com.github.laxika.magicalvibes.model.rules.BlockHistory;
 import com.github.laxika.magicalvibes.service.effect.AsksDeathReplacementsFirst;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.PendingGraveyardReturnBatch;
-import com.github.laxika.magicalvibes.model.PendingGraveyardReturnChoice;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyCreaturesBlockedByTargetWallThenReturnFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.RepeatEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import java.util.Objects;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -30,7 +32,6 @@ public class DestroyCreaturesBlockedByTargetWallThenReturnFromGraveyardEffectHan
 
     private final DestructionSupport destructionSupport;
     private final GameQueryService gameQueryService;
-    private final GraveyardReturnSupport graveyardReturnSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -75,18 +76,33 @@ public class DestroyCreaturesBlockedByTargetWallThenReturnFromGraveyardEffectHan
             return;
         }
 
-        gameData.pendingGraveyardReturnBatch = new PendingGraveyardReturnBatch(
-                entry.getControllerId(), List.of(), Map.of(), true);
-        CardPredicate creatureCard = new CardTypePredicate(CardType.CREATURE);
-        for (Permanent deadCreature : destroyed) {
-            UUID graveyardOwnerId = historicalControllerByCreatureId.get(deadCreature.getId());
-            if (graveyardOwnerId == null) {
-                continue;
+        returnOneForEach(gameData, entry, destroyed.stream()
+                .map(deadCreature -> historicalControllerByCreatureId.get(deadCreature.getId()))
+                .filter(Objects::nonNull).toList());
+    }
+
+    /**
+     * "For each creature that died this way, put a creature card from the graveyard of the player who controlled that
+     * creature ... onto the battlefield under its owner's control": this controller chooses as many creature cards in
+     * each of those players' graveyards as creatures died of theirs, then all of them enter together.
+     */
+    private static void returnOneForEach(GameData gameData, StackEntry entry, List<UUID> controllersOfTheDead) {
+        List<CardEffect> steps = new ArrayList<>();
+        for (UUID playerId : gameData.orderedPlayerIds) {
+            int died = Collections.frequency(controllersOfTheDead, playerId);
+            if (died > 0) {
+                steps.add(ChooseCardEffect.exactly(Subjects.cardsInGraveyards(Subjects.player(playerId),
+                                new CardTypePredicate(CardType.CREATURE)), died,
+                        (died == 1 ? "a creature card" : died + " creature cards") + " in "
+                                + gameData.playerIdToName.get(playerId) + "'s graveyard"));
             }
-            gameData.pendingGraveyardReturnQueue.add(new PendingGraveyardReturnChoice(
-                    graveyardOwnerId, 1, creatureCard, GraveyardChoiceDestination.BATTLEFIELD,
-                    false, true, false, false, Set.of(), Set.of()));
         }
-        graveyardReturnSupport.beginNextGraveyardReturnFromQueue(gameData);
+        if (steps.isEmpty()) {
+            return;
+        }
+        steps.add(new RepeatEffect(new RepeatEffect.AddingUpEnds(StepKind.CHOOSE), null));
+        steps.add(new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE)));
+        entry.beginAddingUp(StepKind.CHOOSE);
+        entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, steps);
     }
 }

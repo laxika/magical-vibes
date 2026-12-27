@@ -54,17 +54,14 @@ class GlyphOfReincarnationTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.castAndResolveInstant(player2, 0, wall.getId());
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.cardPool()).contains(returnedCreature);
+        assertThat(choice.cards()).contains(returnedCreature);
 
-        harness.handleGraveyardCardChosen(player2, choice.cardPool().indexOf(returnedCreature));
-        PendingInteraction.GraveyardChoice secondChoice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(secondChoice).isNotNull();
-        harness.handleGraveyardCardChosen(player2, secondChoice.cardPool().indexOf(secondReturnedCreature));
+        harness.handleMultipleCardsChosen(player2,
+                List.of(returnedCreature.getId(), secondReturnedCreature.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .contains(unaffectedAttacker, matchingPermanent(player1, returnedCreature),
@@ -111,9 +108,9 @@ class GlyphOfReincarnationTest extends BaseCardTest {
 
         Card nonCreature = new Forest();
         Card returnedCreature = new LlanowarElves();
-        returnedCreature.setOwnerId(player2.getId());
+        returnedCreature.setOwnerId(player1.getId());
         Card otherPlayerCreature = new LlanowarElves();
-        otherPlayerCreature.setOwnerId(player1.getId());
+        otherPlayerCreature.setOwnerId(player2.getId());
         harness.setGraveyard(player1, List.of(nonCreature, returnedCreature));
         harness.setGraveyard(player2, List.of(otherPlayerCreature));
 
@@ -128,19 +125,18 @@ class GlyphOfReincarnationTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.castAndResolveInstant(player2, 0, wall.getId());
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.cardPool()).contains(returnedCreature)
+        assertThat(choice.cards()).contains(returnedCreature)
                 .doesNotContain(nonCreature, otherPlayerCreature);
 
-        harness.handleGraveyardCardChosen(player2, choice.cardPool().indexOf(returnedCreature));
+        harness.handleMultipleCardsChosen(player2, List.of(returnedCreature.getId()));
 
-        assertThat(gd.playerBattlefields.get(player2.getId()))
-                .contains(wall, matchingPermanent(player2, returnedCreature));
+        assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(wall);
         assertThat(gd.playerBattlefields.get(player1.getId()))
-                .doesNotContain(attacker);
+                .contains(matchingPermanent(player1, returnedCreature));
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .contains(nonCreature, attackerCard)
                 .doesNotContain(returnedCreature);
@@ -163,12 +159,8 @@ class GlyphOfReincarnationTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.castAndResolveInstant(player2, 0, wall.getId());
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.cardPool()).contains(attacker.getCard());
-        harness.handleGraveyardCardChosen(player2, choice.cardPool().indexOf(attacker.getCard()));
-
+        // The only creature card in that graveyard is chosen unasked.
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(attacker);
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .contains(matchingPermanent(player1, attacker.getCard()));
@@ -190,7 +182,7 @@ class GlyphOfReincarnationTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(creature);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(graveyardCreature);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
     }
 
     @Test
@@ -215,11 +207,11 @@ class GlyphOfReincarnationTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(attacker);
         assertThat(gd.findExiledCard(attacker.getCard().getId())).isNotNull();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(graveyardCreature);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
     }
 
     @Test
-    @DisplayName("Waits for every creature choice before putting any selected creature onto the battlefield")
+    @DisplayName("As many creature cards are chosen as creatures died, and they enter together")
     void returnsChosenCreaturesTogether() {
         Permanent wall = addCreatureReady(player2, new WallOfGlare());
         Permanent firstAttacker = addCreatureReady(player1, new GrizzlyBears());
@@ -239,23 +231,18 @@ class GlyphOfReincarnationTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player2, 0, wall.getId());
 
-        PendingInteraction.GraveyardChoice firstChoice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(firstChoice).isNotNull();
-        assertThat(firstChoice.cardPool()).contains(firstAttacker.getCard(), secondAttacker.getCard());
-        harness.handleGraveyardCardChosen(player2, firstChoice.cardPool().indexOf(firstReturn));
-
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.cards()).contains(firstAttacker.getCard(), secondAttacker.getCard());
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player2, List.of(firstReturn.getId())))
+                .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
-        PendingInteraction.GraveyardChoice secondChoice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(secondChoice).isNotNull();
-        assertThat(secondChoice.cardPool()).contains(secondReturn).doesNotContain(firstReturn);
-        harness.handleGraveyardCardChosen(player2, secondChoice.cardPool().indexOf(secondReturn));
+        harness.handleMultipleCardsChosen(player2, List.of(firstReturn.getId(), secondReturn.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .containsExactlyInAnyOrder(matchingPermanent(player1, firstReturn),
                         matchingPermanent(player1, secondReturn));
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
     }
 
     private Permanent matchingPermanent(Player player, Card card) {

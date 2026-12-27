@@ -20,8 +20,6 @@ public class GraveyardTargetOperationState {
      * completion goes on with the asking effect itself rather than with the next one.
      */
     public boolean collectEvidenceAsResolutionCost;
-    /** Resolution-time selection of cards to return for an aggregate mana-value effect. */
-    public boolean resolutionTimeReturnCardsToBattlefieldResume;
     /** Resolution-time choice of one targeted card to put onto the battlefield for a bargained spell. */
     public boolean resolutionTimeBargainedReturnChoiceResume;
     /** The targeted cards retained while the bargained battlefield replacement is being chosen. */
@@ -178,29 +176,6 @@ public class GraveyardTargetOperationState {
     public UUID defendingPlayerChoosesCardFromGraveyardChosenCardId;
     /** Whether a resolution-time attack-trigger graveyard choice is awaiting an answer. */
     public boolean resolutionTimeDefendingPlayerChoosesCardFromGraveyardResume;
-    /** In-progress Dawnbreak Reclaimer cross-graveyard choices. */
-    public DawnbreakReclaimerContext dawnbreakReclaimer;
-    /** Whether Dawnbreak Reclaimer is awaiting the controller's opponent-graveyard card choice. */
-    public boolean resolutionTimeDawnbreakReclaimerOpponentCardChoiceResume;
-    /** Whether Dawnbreak Reclaimer is awaiting the chosen opponent's own-graveyard card choice. */
-    public boolean resolutionTimeDawnbreakReclaimerOwnCardChoiceResume;
-    /** Opponent chosen to make the second Dawnbreak Reclaimer choice. */
-    public UUID dawnbreakReclaimerChosenOpponentId;
-    /** Creature card chosen from an opponent's graveyard by Dawnbreak Reclaimer. */
-    public UUID dawnbreakReclaimerChosenOpponentCardId;
-    /** Creature card chosen from the controller's graveyard by Dawnbreak Reclaimer. */
-    public UUID dawnbreakReclaimerChosenOwnCardId;
-
-    public enum DawnbreakReclaimerChoiceStage {
-        OPPONENT_CARD,
-        CONTROLLER_CARD,
-        READY
-    }
-
-    public record DawnbreakReclaimerContext(UUID opponentCardId, UUID opponentPlayerId,
-                                             UUID controllerCardId,
-                                             DawnbreakReclaimerChoiceStage stage) {
-    }
     /**
      * As-enters graveyard exile choice. When set,
      * {@code GraveyardChoiceHandlerService.handleMultipleCardsChosen} exiles the chosen cards

@@ -1,12 +1,13 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.condition.VoteResult;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerReturnsCardsFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.VoteEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -30,8 +31,8 @@ public class MagisterOfWorth extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(
                 VoteEffect.startingWithYou(GRACE, CONDEMNATION),
                 new ConditionalEffect(VoteResult.moreVotes(GRACE),
-                        new EachPlayerReturnsCardsFromGraveyardToBattlefieldEffect(
-                                Integer.MAX_VALUE, new CardTypePredicate(CardType.CREATURE))),
+                        PutCardsOntoBattlefieldEffect.allFromGraveyardsOf(Subjects.eachPlayer(),
+                                new CardTypePredicate(CardType.CREATURE))),
                 new ConditionalEffect(VoteResult.moreVotesOrTied(CONDEMNATION),
                         DestroyTargetPermanentEffect.all(new PermanentAllOfPredicate(List.of(
                                 new PermanentIsCreaturePredicate(),

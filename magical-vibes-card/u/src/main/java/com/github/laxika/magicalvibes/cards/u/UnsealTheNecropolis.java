@@ -1,11 +1,11 @@
 package com.github.laxika.magicalvibes.cards.u;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardsFromControllerGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
@@ -14,7 +14,8 @@ public class UnsealTheNecropolis extends Card {
 
     public UnsealTheNecropolis() {
         addSpellEffect(new MillEffect(3, Subjects.eachPlayer()));
-        addSpellEffect(new ReturnCardsFromControllerGraveyardToHandEffect(
-                new CardTypePredicate(CardType.CREATURE), new Fixed(2)));
+        addSpellEffect(PutCardsIntoHandEffect.upToFromYourGraveyard(new Fixed(2),
+                new CardTypePredicate(CardType.CREATURE),
+                "creature cards"));
     }
 }

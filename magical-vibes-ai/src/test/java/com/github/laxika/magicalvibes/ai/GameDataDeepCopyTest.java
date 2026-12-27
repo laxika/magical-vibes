@@ -2475,8 +2475,6 @@ class GameDataDeepCopyTest {
         op.scroungeChosenCardId = cardId;
         op.resolutionTimeDefendingPlayerChoosesCardFromGraveyardResume = true;
         op.defendingPlayerChoosesCardFromGraveyardChosenCardId = cardId;
-        op.dawnbreakReclaimer = new GraveyardTargetOperationState.DawnbreakReclaimerContext(cardId, otherId, null,
-                GraveyardTargetOperationState.DawnbreakReclaimerChoiceStage.CONTROLLER_CARD);
 
         GraveyardTargetOperationState copied = gd.simulationCopy().graveyardTargetOperation;
 
@@ -2495,7 +2493,6 @@ class GameDataDeepCopyTest {
         assertThat(copied.scroungeChosenCardId).isEqualTo(cardId);
         assertThat(copied.resolutionTimeDefendingPlayerChoosesCardFromGraveyardResume).isTrue();
         assertThat(copied.defendingPlayerChoosesCardFromGraveyardChosenCardId).isEqualTo(cardId);
-        assertThat(copied.dawnbreakReclaimer).isEqualTo(op.dawnbreakReclaimer);
 
         copied.independentTargetCardIds.add(otherId);
         copied.independentTargetGroupSizes.add(5);

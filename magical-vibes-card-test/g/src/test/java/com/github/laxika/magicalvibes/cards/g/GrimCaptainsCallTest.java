@@ -113,10 +113,10 @@ class GrimCaptainsCallTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
 
         // Should be awaiting a graveyard choice for the Pirate
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
 
         // Choose the first Pirate (index 0)
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleOfferedCardsChosen(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         harness.assertInHand(player1, "Fathom Fleet Firebrand");
@@ -144,10 +144,10 @@ class GrimCaptainsCallTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Frenzied Raptor");
 
         // Should be awaiting graveyard choice for Pirate
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
 
         // Choose Fathom Fleet Firebrand
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleOfferedCardsChosen(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
         harness.assertInHand(player1, "Fathom Fleet Firebrand");
@@ -166,10 +166,10 @@ class GrimCaptainsCallTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, -1))
+        assertThatThrownBy(() -> harness.handleOfferedCardsChosen(player1))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player1, 0);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        harness.handleOfferedCardsChosen(player1, 0);
         harness.assertInHand(player1, "Fathom Fleet Firebrand");
         harness.assertInHand(player1, "Frenzied Raptor");
         harness.assertInGraveyard(player1, "Fathom Fleet Cutthroat");
@@ -228,9 +228,9 @@ class GrimCaptainsCallTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleOfferedCardsChosen(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId()))
                 .extracting(c -> c.getName()).containsExactly("Bishop of the Bloodstained");

@@ -40,11 +40,11 @@ class RofellossGiftTest extends BaseCardTest {
 
         harness.handleMultipleCardsChosen(player1, List.of(greenCard.getId()));
 
-        PendingInteraction.GraveyardChoice returnChoice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice returnChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(returnChoice).isNotNull();
-        assertThat(returnChoice.mandatory()).isTrue();
-        harness.handleGraveyardCardChosen(player1, 0);
+        assertThat(returnChoice.minCount()).isEqualTo(1);
+        harness.handleOfferedCardsChosen(player1, 0);
 
         harness.assertInHand(player1, firstEnchantment.getName());
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(secondEnchantment);
@@ -107,11 +107,11 @@ class RofellossGiftTest extends BaseCardTest {
 
         harness.handleMultipleCardsChosen(player1, List.of(firstGreenCard.getId()));
 
-        PendingInteraction.GraveyardChoice returnChoice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice returnChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(returnChoice).isNotNull();
-        assertThat(returnChoice.mandatory()).isTrue();
-        harness.handleGraveyardCardChosen(player1, 0);
+        assertThat(returnChoice.minCount()).isEqualTo(1);
+        harness.handleOfferedCardsChosen(player1, 0);
 
         harness.assertInHand(player1, enchantment.getName());
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(secondEnchantment, nonEnchantment);

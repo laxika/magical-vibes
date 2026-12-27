@@ -33,8 +33,7 @@ class GixsCommandTest extends BaseCardTest {
         harness.castModalSorceryWithModes(player1, 0, 2, new int[]{0, 2}, List.of());
         harness.passBothPriorities();
         harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleOfferedCardsChosen(player1, 0, 1);
 
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(4);
@@ -74,7 +73,7 @@ class GixsCommandTest extends BaseCardTest {
 
         harness.castModalSorceryWithModes(player1, 0, 2, new int[]{1, 2}, List.of());
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player1, -1);
+        harness.handleOfferedCardsChosen(player1);
 
         harness.assertNotOnBattlefield(player1, "Argothian Sprite");
         harness.assertNotOnBattlefield(player2, "Argothian Sprite");
@@ -136,7 +135,7 @@ class GixsCommandTest extends BaseCardTest {
 
         harness.castModalSorceryWithModes(player1, 0, 2, new int[]{1, 2}, List.of());
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleOfferedCardsChosen(player1, 0);
 
         harness.assertInHand(player1, "Argothian Sprite");
         harness.assertNotInGraveyard(player1, "Argothian Sprite");
@@ -155,8 +154,7 @@ class GixsCommandTest extends BaseCardTest {
 
         harness.castModalSorceryWithModes(player1, 0, 2, new int[]{2, 3}, List.of());
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, -1);
+        harness.handleOfferedCardsChosen(player1, 0);
 
         harness.assertInHand(player1, returned.getName());
         harness.assertInGraveyard(player1, left.getName());
@@ -173,7 +171,7 @@ class GixsCommandTest extends BaseCardTest {
 
         harness.castModalSorceryWithModes(player1, 0, 2, new int[]{2, 3}, List.of());
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player1, -1);
+        harness.handleOfferedCardsChosen(player1);
 
         harness.assertInGraveyard(player1, "Argothian Sprite");
         harness.assertNotInHand(player1, "Argothian Sprite");

@@ -1,12 +1,12 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.ExileSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardsFromControllerGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -23,8 +23,8 @@ public class BondOfInsight extends Card {
                 new CardTypePredicate(CardType.SORCERY)));
 
         addSpellEffect(new MillEffect(4, Subjects.eachPlayer()));
-        addSpellEffect(new ReturnCardsFromControllerGraveyardToHandEffect(
-                instantOrSorcery, new Fixed(2)));
+        addSpellEffect(PutCardsIntoHandEffect.upToFromYourGraveyard(new Fixed(2), instantOrSorcery,
+                "instant and/or sorcery cards"));
         addSpellEffect(new ExileSpellEffect());
     }
 }

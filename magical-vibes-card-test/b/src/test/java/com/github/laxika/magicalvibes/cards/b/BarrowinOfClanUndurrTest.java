@@ -56,8 +56,8 @@ class BarrowinOfClanUndurrTest extends BaseCardTest {
         declareAttackers(List.of(0));
         gd.playersWhoCompletedDungeon.add(player1.getId());
         harness.passBothPriorities();
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player1, 0);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        harness.handleOfferedCardsChosen(player1, 0);
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(champion.getId()));
@@ -72,8 +72,8 @@ class BarrowinOfClanUndurrTest extends BaseCardTest {
         addAttackingBarrowin();
 
         resolveAttackTrigger();
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player1, 0);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        harness.handleOfferedCardsChosen(player1, 0);
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(champion.getId()));
@@ -93,8 +93,8 @@ class BarrowinOfClanUndurrTest extends BaseCardTest {
 
         resolveAttackTrigger();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player1, 0);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        harness.handleOfferedCardsChosen(player1, 0);
 
         assertThat(gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard().getId().equals(firstChampion.getId())
@@ -114,8 +114,8 @@ class BarrowinOfClanUndurrTest extends BaseCardTest {
 
         resolveAttackTrigger();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player1, -1);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        harness.handleOfferedCardsChosen(player1);
         harness.assertNotOnBattlefield(player1, "Dwarfhold Champion");
         harness.assertInGraveyard(player1, "Dwarfhold Champion");
     }
@@ -158,8 +158,8 @@ class BarrowinOfClanUndurrTest extends BaseCardTest {
 
         resolveAttackTrigger();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player1, 0);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        harness.handleOfferedCardsChosen(player1, 0);
         harness.assertOnBattlefield(player1, "Priest of Ancient Lore");
         harness.assertNotInGraveyard(player1, "Priest of Ancient Lore");
         harness.assertInGraveyard(player1, "Portable Hole");
@@ -196,8 +196,8 @@ class BarrowinOfClanUndurrTest extends BaseCardTest {
         declareAttackers(List.of(0));
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player1, 0);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        harness.handleOfferedCardsChosen(player1, 0);
         harness.assertOnBattlefield(player1, "Dwarfhold Champion");
     }
 

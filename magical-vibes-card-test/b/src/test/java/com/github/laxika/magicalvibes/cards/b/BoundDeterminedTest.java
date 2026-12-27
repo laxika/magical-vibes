@@ -41,8 +41,7 @@ class BoundDeterminedTest extends BaseCardTest {
         harness.castModalInstant(player1, 0, 0, List.of());
         harness.passBothPriorities();
 
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleOfferedCardsChosen(player1, 0, 1);
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId()))
@@ -70,8 +69,7 @@ class BoundDeterminedTest extends BaseCardTest {
         harness.castModalInstant(player1, 0, 0, List.of());
         harness.passBothPriorities();
 
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, -1);
+        harness.handleOfferedCardsChosen(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId()))
                 .contains(cytoshape)
@@ -99,7 +97,7 @@ class BoundDeterminedTest extends BaseCardTest {
         harness.castModalInstant(player1, 0, 0, List.of());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, initiate.getId());
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleOfferedCardsChosen(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(cytoshape);
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -170,7 +168,7 @@ class BoundDeterminedTest extends BaseCardTest {
 
         harness.castModalInstant(player1, 0, 0, List.of());
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleOfferedCardsChosen(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(initiate);
         harness.assertNotOnBattlefield(player1, "Simic Initiate");
@@ -192,7 +190,7 @@ class BoundDeterminedTest extends BaseCardTest {
 
         harness.castModalInstant(player1, 0, 0, List.of());
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player1, -1);
+        harness.handleOfferedCardsChosen(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(card);

@@ -78,16 +78,11 @@ class AshcoatOfTheShadowSwarmTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice.validIndices().stream()
-                .map(index -> gd.playerGraveyards.get(player1.getId()).get(index).getId())
-                .toList()).containsExactlyInAnyOrder(firstRat.getId(), secondRat.getId());
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.cards()).extracting(Card::getId).containsExactlyInAnyOrder(firstRat.getId(), secondRat.getId());
 
-        harness.handleGraveyardCardChosen(player1,
-                gd.playerGraveyards.get(player1.getId()).indexOf(firstRat));
-        harness.handleGraveyardCardChosen(player1,
-                gd.playerGraveyards.get(player1.getId()).indexOf(secondRat));
+        harness.handleMultipleCardsChosen(player1, List.of(firstRat.getId(), secondRat.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).contains(firstRat, secondRat);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(nonRat);
@@ -124,10 +119,7 @@ class AshcoatOfTheShadowSwarmTest extends BaseCardTest {
 
         advanceToEndStep();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1,
-                gd.playerGraveyards.get(player1.getId()).indexOf(firstRat));
-        harness.handleGraveyardCardChosen(player1,
-                gd.playerGraveyards.get(player1.getId()).indexOf(secondRat));
+        harness.handleMultipleCardsChosen(player1, List.of(firstRat.getId(), secondRat.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).contains(firstRat, secondRat).doesNotContain(thirdRat);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(thirdRat, land);
@@ -146,7 +138,7 @@ class AshcoatOfTheShadowSwarmTest extends BaseCardTest {
 
         advanceToEndStep();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, -1);
+        harness.handleOfferedCardsChosen(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(firstRat, secondRat);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(firstRat, secondRat).hasSize(6);
@@ -166,8 +158,7 @@ class AshcoatOfTheShadowSwarmTest extends BaseCardTest {
 
         advanceToEndStep();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, -1);
+        harness.handleOfferedCardsChosen(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(firstRat).doesNotContain(secondRat);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(secondRat).doesNotContain(firstRat);
@@ -262,11 +253,9 @@ class AshcoatOfTheShadowSwarmTest extends BaseCardTest {
         advanceToEndStep();
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice.validIndices().stream()
-                .map(index -> gd.playerGraveyards.get(player1.getId()).get(index).getId())
-                .toList()).containsExactly(elf.getId());
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.cards()).extracting(Card::getId).containsExactly(elf.getId());
     }
 
     private void advanceToEndStep() {

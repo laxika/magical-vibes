@@ -35,10 +35,9 @@ class UnsealTheNecropolisTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(3);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
 
-        harness.handleGraveyardCardChosen(player1, indexOfCard(player1, firstCreature));
-        harness.handleGraveyardCardChosen(player1, indexOfCard(player1, secondCreature));
+        harness.handleMultipleCardsChosen(player1, List.of(firstCreature.getId(), secondCreature.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).contains(firstCreature, secondCreature);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(thirdCreature);
@@ -59,8 +58,8 @@ class UnsealTheNecropolisTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player1, indexOfCard(player1, creature));
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
         assertThat(gd.playerHands.get(player1.getId())).contains(creature);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(noncreature);
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(3);
@@ -78,7 +77,7 @@ class UnsealTheNecropolisTest extends BaseCardTest {
         addMana();
 
         harness.castAndResolveInstant(player1, 0);
-        harness.handleGraveyardCardChosen(player1, -1);
+        harness.handleOfferedCardsChosen(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(first, second);
@@ -98,8 +97,7 @@ class UnsealTheNecropolisTest extends BaseCardTest {
         addMana();
 
         harness.castAndResolveInstant(player1, 0);
-        harness.handleGraveyardCardChosen(player1, indexOfCard(player1, first));
-        harness.handleGraveyardCardChosen(player1, -1);
+        harness.handleMultipleCardsChosen(player1, List.of(first.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(first);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(second).doesNotContain(first);
@@ -120,7 +118,7 @@ class UnsealTheNecropolisTest extends BaseCardTest {
         addMana();
 
         harness.castAndResolveInstant(player1, 0);
-        harness.handleGraveyardCardChosen(player1, indexOfCard(player1, creature));
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(creature);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(creature);
@@ -152,15 +150,5 @@ class UnsealTheNecropolisTest extends BaseCardTest {
     private void addMana() {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-    }
-
-    private int indexOfCard(com.github.laxika.magicalvibes.model.Player player, Card card) {
-        List<Card> graveyard = gd.playerGraveyards.get(player.getId());
-        for (int i = 0; i < graveyard.size(); i++) {
-            if (graveyard.get(i).getId().equals(card.getId())) {
-                return i;
-            }
-        }
-        throw new AssertionError("Card not found in graveyard: " + card.getId());
     }
 }

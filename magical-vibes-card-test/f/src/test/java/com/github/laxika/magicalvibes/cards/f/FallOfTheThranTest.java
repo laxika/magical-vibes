@@ -203,15 +203,7 @@ class FallOfTheThranTest extends BaseCardTest {
                 .count();
         assertThat(p2Lands).isZero();
 
-        // Player1 chooses first land (index 0)
-        harness.handleGraveyardCardChosen(player1, 0);
-
-        gd = harness.getGameData();
-        // Player1 should be prompted again for second land
-        assertThat(gd.interaction.isAwaitingInput()).isTrue();
-
-        // Player1 chooses second land (now index 0 since previous was removed)
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleOfferedCardsChosen(player1, 0, 1);
 
         gd = harness.getGameData();
 
@@ -323,12 +315,11 @@ class FallOfTheThranTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, -1))
+        assertThatThrownBy(() -> harness.handleOfferedCardsChosen(player1))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handleGraveyardCardChosen(player1, 0);
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, -1))
+        assertThatThrownBy(() -> harness.handleOfferedCardsChosen(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleOfferedCardsChosen(player1, 0, 1);
 
         harness.assertOnBattlefield(player1, "Plains");
         harness.assertOnBattlefield(player1, "Island");
@@ -350,18 +341,15 @@ class FallOfTheThranTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).playerId())
                 .isEqualTo(player2.getId());
-        harness.handleGraveyardCardChosen(player2, 0);
-        harness.handleGraveyardCardChosen(player2, 0);
+        harness.handleOfferedCardsChosen(player2, 0, 1);
         harness.assertNotOnBattlefield(player2, "Mountain");
         harness.assertNotOnBattlefield(player2, "Island");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).playerId())
                 .isEqualTo(player1.getId());
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.assertNotOnBattlefield(player1, "Plains");
         harness.assertNotOnBattlefield(player2, "Mountain");
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleOfferedCardsChosen(player1, 0, 1);
 
         harness.assertOnBattlefield(player1, "Plains");
         harness.assertOnBattlefield(player1, "Island");

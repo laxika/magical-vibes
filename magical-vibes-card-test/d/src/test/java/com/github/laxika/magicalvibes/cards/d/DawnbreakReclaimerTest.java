@@ -26,17 +26,17 @@ class DawnbreakReclaimerTest extends BaseCardTest {
 
         resolveEndStepTrigger();
 
-        PendingInteraction.GraveyardChoice opponentChoice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice opponentChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(opponentChoice.playerId()).isEqualTo(player1.getId());
-        assertThat(opponentChoice.cardPool()).containsExactly(opponentUnchosen, opponentChosen);
-        harness.handleGraveyardCardChosen(player1, opponentChoice.cardPool().indexOf(opponentChosen));
+        assertThat(opponentChoice.cards()).containsExactly(opponentUnchosen, opponentChosen);
+        harness.handleMultipleCardsChosen(player1, List.of(opponentChosen.getId()));
 
-        PendingInteraction.GraveyardChoice ownChoice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice ownChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(ownChoice.playerId()).isEqualTo(player2.getId());
-        assertThat(ownChoice.cardPool()).containsExactly(ownChosen, ownUnchosen);
-        harness.handleGraveyardCardChosen(player2, ownChoice.cardPool().indexOf(ownChosen));
+        assertThat(ownChoice.cards()).containsExactly(ownChosen, ownUnchosen);
+        harness.handleMultipleCardsChosen(player2, List.of(ownChosen.getId()));
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player1.getId());
@@ -79,11 +79,11 @@ class DawnbreakReclaimerTest extends BaseCardTest {
 
         resolveEndStepTrigger();
 
-        PendingInteraction.GraveyardChoice ownChoice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice ownChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(ownChoice.playerId()).isEqualTo(player2.getId());
-        assertThat(ownChoice.cardPool()).containsExactly(ownUnchosen, ownChosen);
-        harness.handleGraveyardCardChosen(player2, ownChoice.cardPool().indexOf(ownChosen));
+        assertThat(ownChoice.cards()).containsExactly(ownUnchosen, ownChosen);
+        harness.handleMultipleCardsChosen(player2, List.of(ownChosen.getId()));
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
 

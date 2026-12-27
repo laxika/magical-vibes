@@ -70,8 +70,8 @@ class CryptChampionTest extends BaseCardTest {
 
         castCryptChampion(true);
         resolveAllTriggers();
-        harness.handleGraveyardCardChosen(player1, 1);
-        harness.handleGraveyardCardChosen(player2, 1);
+        harness.handleOfferedCardsChosen(player1, 1);
+        harness.handleOfferedCardsChosen(player2, 1);
         resolveAllTriggers();
 
         assertThat(findPermanent(player1, ownChosen.getName()).getCard()).isSameAs(ownChosen);
@@ -90,7 +90,7 @@ class CryptChampionTest extends BaseCardTest {
         castCryptChampion(true);
         resolveAllTriggers();
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, -1))
+        assertThatThrownBy(() -> harness.handleOfferedCardsChosen(player1))
                 .isInstanceOf(IllegalStateException.class);
     }
 

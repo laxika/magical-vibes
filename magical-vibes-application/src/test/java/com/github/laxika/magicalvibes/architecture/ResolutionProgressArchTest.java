@@ -122,7 +122,6 @@ class ResolutionProgressArchTest {
             entry("before or between games", List.of(
                     "pendingAncestorTransfers", "pendingGemstoneCavernsChoice")),
             entry("still the progress of one kind of effect: to be moved onto its entry, never copied", List.of(
-                    "pendingGraveyardReturnQueue", "pendingGraveyardReturnBatch",
                     "pendingFreeCastQueue", "pendingFreeCastAsCopyIds",
                     "pendingFreeCastLifeLosses", "pendingFreeCastLandPlayIds", "pendingFreeCastAdventureIds",
                     "pendingFreeCastFrontFaceIds", "pendingFreeCastEitherFaceIds",

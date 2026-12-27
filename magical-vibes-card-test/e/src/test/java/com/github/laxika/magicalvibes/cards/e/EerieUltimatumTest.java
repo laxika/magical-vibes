@@ -29,15 +29,9 @@ class EerieUltimatumTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(bears, duplicateBears, forest, instant));
         castEerieUltimatum();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class))
-                .isNotNull();
-        harness.handleGraveyardCardChosen(player1, 0);
-
-        PendingInteraction.GraveyardChoice nextChoice = gd.interaction
-                .activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(nextChoice).isNotNull();
-        assertThat(nextChoice.cardPool()).extracting(Card::getId).containsExactly(forest.getId());
-        harness.handleGraveyardCardChosen(player1, 0);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).cards())
+                .containsExactly(bears, duplicateBears, forest);
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), forest.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).extracting(p -> p.getCard().getId())
                 .containsExactlyInAnyOrder(bears.getId(), forest.getId());
@@ -52,7 +46,7 @@ class EerieUltimatumTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(bears));
         castEerieUltimatum();
 
-        harness.handleGraveyardCardChosen(player1, -1);
+        harness.handleOfferedCardsChosen(player1);
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.assertInGraveyard(player1, "Grizzly Bears");
@@ -71,9 +65,7 @@ class EerieUltimatumTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(bears, forest));
         castEerieUltimatum();
 
-        harness.handleGraveyardCardChosen(player1, 0);
-        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
-        harness.handleGraveyardCardChosen(player1, -1);
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         harness.assertNotOnBattlefield(player1, "Forest");
@@ -109,25 +101,23 @@ class EerieUltimatumTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("A chosen card stays in the graveyard, offered no more, until every card is chosen")
-    void chosenCardStaysInGraveyardUntilEveryCardIsChosen() {
+    @DisplayName("Two cards with the same name can't both be chosen: the choice is asked again")
+    void twoCardsWithTheSameNameAreAskedAgain() {
         Card bears = new GrizzlyBears();
-        Card forest = new Forest();
-        harness.setGraveyard(player1, List.of(bears, forest));
+        Card duplicateBears = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(bears, duplicateBears, new Forest()));
         castEerieUltimatum();
 
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), duplicateBears.getId()));
 
-        assertThat(gd.playerGraveyards.get(player1.getId())).contains(bears, forest);
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class).cardPool())
-                .containsExactly(forest);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNotNull();
 
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(duplicateBears.getId()));
 
-        assertThat(gd.playerBattlefields.get(player1.getId())).extracting(p -> p.getCard().getId())
-                .containsExactlyInAnyOrder(bears.getId(), forest.getId());
-        assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(bears, forest);
+        assertThat(gd.playerBattlefields.get(player1.getId())).singleElement()
+                .satisfies(permanent -> assertThat(permanent.getCard()).isSameAs(duplicateBears));
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(bears);
     }
 
     @Test
@@ -138,7 +128,7 @@ class EerieUltimatumTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new Pacifism()));
         castEerieUltimatum();
 
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleOfferedCardsChosen(player1, 0);
 
         PendingInteraction.PermanentChoice attachment = gd.interaction
                 .activeInteraction(PendingInteraction.PermanentChoice.class);

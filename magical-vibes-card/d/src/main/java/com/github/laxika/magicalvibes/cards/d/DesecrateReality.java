@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -9,7 +10,6 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardsFromControllerGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardManaValueParityPredicate;
@@ -37,11 +37,9 @@ public class DesecrateReality extends Card {
 
         addSpellEffect(new ConditionalEffect(
                 Conditions.spentToCastAtLeast(3, ManaColor.COLORLESS),
-                new ReturnCardsFromControllerGraveyardToBattlefieldEffect(
-                        new CardAllOfPredicate(List.of(
+                PutCardsOntoBattlefieldEffect.fromYourGraveyard(new Fixed(1), new CardAllOfPredicate(List.of(
                                 new CardIsPermanentPredicate(),
                                 new CardManaValueParityPredicate(ManaValueParity.ODD))),
-                        new Fixed(1),
-                        false, null, true, false)));
+                        "a permanent card with an odd mana value")));
     }
 }

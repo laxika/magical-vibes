@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -10,7 +11,6 @@ import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardsFromControllerGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -44,7 +44,8 @@ public class AshcoatOfTheShadowSwarm extends Card {
         addTrigger(Triggers.endStep(ActivePlayer.YOU), new MayEffect(
                 SequenceEffect.of(
                         new MillEffect(4, Subjects.you()),
-                        new ReturnCardsFromControllerGraveyardToHandEffect(ratCreatureCard, new Fixed(2))
+                        PutCardsIntoHandEffect.upToFromYourGraveyard(new Fixed(2), ratCreatureCard,
+                                "Rat creature cards")
                 ),
                 "Mill four cards?"
         ));

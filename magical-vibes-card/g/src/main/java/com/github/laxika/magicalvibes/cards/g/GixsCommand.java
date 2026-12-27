@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.g;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -13,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardsFromControllerGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -46,8 +46,9 @@ public class GixsCommand extends Card {
                                 new PermanentPowerAtMostPredicate(2))))),
                 new ChooseOneEffect.ChooseOneOption(
                         "Return up to two creature cards from your graveyard to your hand",
-                        new ReturnCardsFromControllerGraveyardToHandEffect(
-                                new CardTypePredicate(CardType.CREATURE), new Fixed(2))),
+                        PutCardsIntoHandEffect.upToFromYourGraveyard(new Fixed(2),
+                                new CardTypePredicate(CardType.CREATURE),
+                                "creature cards")),
                 new ChooseOneEffect.ChooseOneOption(
                         "Each opponent sacrifices a creature with the greatest power among creatures they control",
                         new SacrificePermanentsEffect(1,

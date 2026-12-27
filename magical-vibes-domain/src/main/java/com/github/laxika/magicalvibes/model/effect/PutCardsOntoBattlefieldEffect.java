@@ -305,6 +305,62 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
                         .underControlOf(Subjects.itsChooser()));
     }
 
+    /** "Return all [cards] from your graveyard to the battlefield": every card of it matching {@code filter}. */
+    public static PutCardsOntoBattlefieldEffect allFromYourGraveyard(CardPredicate filter) {
+        return new PutCardsOntoBattlefieldEffect(Subjects.cardsInYourGraveyard(filter));
+    }
+
+    /**
+     * "Each player returns all [cards] from their graveyard to the battlefield": every matching card in the graveyards
+     * of the players {@code players} names, all entering together, each put there by the player whose graveyard it is
+     * in.
+     */
+    public static PutCardsOntoBattlefieldEffect allFromGraveyardsOf(PlayerSubject players, CardPredicate filter) {
+        CardSubject cards = Subjects.cardsInGraveyards(players, filter);
+        return new PutCardsOntoBattlefieldEffect(cards).underControlOf(Subjects.ownersOf(cards));
+    }
+
+    /**
+     * "Return up to {@code max} [cards] from your graveyard to the battlefield": you choose among those matching
+     * {@code filter} as the effect resolves ({@code what} names them: "creature cards"), then they enter together.
+     */
+    public static SequenceEffect upToFromYourGraveyard(DynamicAmount max, CardPredicate filter, String what) {
+        return chosenFromYourGraveyard(
+                ChooseCardEffect.upTo(Subjects.cardsInYourGraveyard(filter), max, fromGraveyard(what)));
+    }
+
+    /**
+     * "Return {@code count} [cards] from your graveyard to the battlefield": {@link #upToFromYourGraveyard} that many,
+     * all of them unasked when there are no more.
+     */
+    public static SequenceEffect fromYourGraveyard(DynamicAmount count, CardPredicate filter, String what) {
+        return chosenFromYourGraveyard(
+                ChooseCardEffect.exactly(Subjects.cardsInYourGraveyard(filter), count, fromGraveyard(what)));
+    }
+
+    /** The cards of your graveyard {@code choice} chooses, put onto the battlefield together. */
+    public static SequenceEffect chosenFromYourGraveyard(ChooseCardEffect choice) {
+        return SequenceEffect.of(choice, new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE)));
+    }
+
+    /**
+     * "Each player returns {@code count} [cards] from their graveyard to the battlefield": each player {@code players}
+     * names chooses among the matching cards of their own graveyard in APNAP order, all of them unasked when there are
+     * no more, then all the chosen cards enter at the same time (CR 101.4), each put there by the player who chose it.
+     */
+    public static SequenceEffect fromGraveyardsOf(PlayerSubject players, int count, CardPredicate filter,
+                                                  String what) {
+        return SequenceEffect.of(
+                ChooseCardEffect.exactly(Subjects.cardsInGraveyards(players, filter), count, fromGraveyard(what))
+                        .eachChooses(players),
+                new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE))
+                        .underControlOf(Subjects.itsChooser()));
+    }
+
+    private static String fromGraveyard(String what) {
+        return what + " from your graveyard to put onto the battlefield";
+    }
+
     private static String fromHand(String what) {
         return what + " from your hand to put onto the battlefield";
     }

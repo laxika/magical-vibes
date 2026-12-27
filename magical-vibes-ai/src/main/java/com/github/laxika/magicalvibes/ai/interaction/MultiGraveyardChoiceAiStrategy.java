@@ -1,12 +1,14 @@
 package com.github.laxika.magicalvibes.ai.interaction;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.IndependentlyTargetedGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -89,7 +91,8 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
         boolean differentManaValues = constraint == MultiTargetConstraint.DIFFERENT_MANA_VALUES;
         boolean differentNames = constraint == MultiTargetConstraint.DIFFERENT_NAMES;
         if (maxOnePerCardType.isEmpty() && !differentManaValues && !differentNames) {
-            return applyMaximumTotals(mostValuableFirst(validIds, interaction, ctx), interaction, ctx);
+            return applyMaximumTotals(allDifferent(mostValuableFirst(validIds, interaction, ctx), interaction, ctx),
+                    interaction, ctx);
         }
 
         Map<CardType, Integer> selectedCounts = new EnumMap<>(CardType.class);
@@ -164,6 +167,32 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
             return validIds;
         }
         return validIds.stream().sorted(byManaValue(interaction, gameData).reversed()).toList();
+    }
+
+    /**
+     * {@code cardIds} without the later of two cards that share a name or mana value, where the resolving choice is of
+     * cards that all differ in it ({@code ChooseCardEffect.different}).
+     */
+    private static List<UUID> allDifferent(List<UUID> cardIds, PendingInteraction.MultiGraveyardChoice interaction,
+                                           AiInteractionContext ctx) {
+        GameData gameData = ctx.gameData();
+        StackEntry resolving = gameData.pendingEffectResolutionEntry;
+        if (!gameData.graveyardTargetOperation.chooseCardResume || resolving == null
+                || resolving.getResolvingEffectIndex() < 0
+                || !(resolving.getEffectsToResolve().get(resolving.getResolvingEffectIndex())
+                        instanceof ChooseCardEffect choose) || choose.different() == null) {
+            return cardIds;
+        }
+        List<Card> chosen = new ArrayList<>();
+        for (UUID cardId : cardIds) {
+            interaction.cards().stream().filter(card -> card.getId().equals(cardId)).findFirst()
+                    .filter(card -> chosen.stream().noneMatch(earlier -> switch (choose.different()) {
+                        case NAME -> CardNames.share(earlier, card);
+                        case MANA_VALUE -> gameData.manaValueOf(earlier) == gameData.manaValueOf(card);
+                    }))
+                    .ifPresent(chosen::add);
+        }
+        return chosen.stream().map(Card::getId).toList();
     }
 
     /** The offered cards from the lowest mana value to the highest. */

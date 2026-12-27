@@ -88,6 +88,7 @@ import com.github.laxika.magicalvibes.websocket.WebSocketSessionManager;
 import org.springframework.context.ApplicationContext;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -3074,6 +3075,12 @@ public class GameTestHarness {
     public void handleMultipleCardsChosen(Player player, List<UUID> cardIds) {
         gameService.handleInteractionAnswer(gameData, player, new InteractionAnswer.CardsChosen(cardIds));
         answerDeclaredPrompts();
+    }
+
+    /** Answers the choice among cards that is open with the cards at these positions of those it offers. */
+    public void handleOfferedCardsChosen(Player player, int... positions) {
+        List<Card> offered = gameData.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).cards();
+        handleMultipleCardsChosen(player, Arrays.stream(positions).mapToObj(offered::get).map(Card::getId).toList());
     }
 
     /** Has the active spellbook draft offer {@code cards} in place of the ones it picked at random. */

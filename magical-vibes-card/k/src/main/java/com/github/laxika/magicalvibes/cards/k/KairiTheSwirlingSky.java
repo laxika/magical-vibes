@@ -1,13 +1,13 @@
 package com.github.laxika.magicalvibes.cards.k;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardsFromControllerGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetPermanentsWithinTotalManaValueEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -42,7 +42,7 @@ public class KairiTheSwirlingSky extends Card {
                         "Mill six cards, then return up to two instant and/or sorcery cards from your graveyard to your hand",
                         List.of(
                                 new MillEffect(6, Subjects.you()),
-                                new ReturnCardsFromControllerGraveyardToHandEffect(
-                                        instantOrSorcery, new Fixed(2)))))));
+                                PutCardsIntoHandEffect.upToFromYourGraveyard(new Fixed(2), instantOrSorcery,
+                                        "instant and/or sorcery cards"))))));
     }
 }

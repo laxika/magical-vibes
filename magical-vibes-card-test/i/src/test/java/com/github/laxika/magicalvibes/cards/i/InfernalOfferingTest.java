@@ -61,22 +61,22 @@ class InfernalOfferingTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(new LlanowarElves(), new LlanowarElves(), new Island()));
         castOffering();
 
-        PendingInteraction.GraveyardChoice firstChoice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice firstChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(firstChoice).isNotNull();
         assertThat(firstChoice.playerId()).isEqualTo(player1.getId());
-        assertThat(firstChoice.validIndices()).containsExactly(0, 1);
-        harness.handleGraveyardCardChosen(player1, firstChoice.validIndices().getFirst());
+        assertThat(firstChoice.cards()).hasSize(2);
+        harness.handleOfferedCardsChosen(player1, 0);
 
         harness.assertOnBattlefield(player1, "Llanowar Elves");
         harness.assertNotOnBattlefield(player2, "Llanowar Elves");
 
-        PendingInteraction.GraveyardChoice secondChoice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice secondChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(secondChoice).isNotNull();
         assertThat(secondChoice.playerId()).isEqualTo(player2.getId());
-        assertThat(secondChoice.validIndices()).containsExactly(0, 1);
-        harness.handleGraveyardCardChosen(player2, secondChoice.validIndices().getFirst());
+        assertThat(secondChoice.cards()).hasSize(2);
+        harness.handleOfferedCardsChosen(player2, 0);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
         assertThat(gd.playerBattlefields.get(player2.getId())).hasSize(1);

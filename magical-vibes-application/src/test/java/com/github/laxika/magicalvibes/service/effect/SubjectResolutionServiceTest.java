@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasChosenSpellColorP
 import com.github.laxika.magicalvibes.model.filter.PermanentHasTypeChosenThisResolutionPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSharesNameWithPermanentsPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardSharesNameWithTriggeringSpellPredicate;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GroundSeal;
@@ -3969,6 +3970,21 @@ class SubjectResolutionServiceTest extends BaseCardTest {
 
             assertThat(named(source, Subjects.cardsInYourGraveyard(new CardTypePredicate(CardType.CREATURE))))
                     .containsExactly(bears);
+        }
+
+        @Test
+        @DisplayName("cardsInGraveyards of the triggering spell's name names the cards of every graveyard with that name")
+        void graveyardSetWithTheTriggeringSpellsName() {
+            Permanent source = addCreatureReady(player1, new HillGiant());
+            Card mine = new GrizzlyBears();
+            Card theirs = new GrizzlyBears();
+            harness.setGraveyard(player1, List.of(mine, new HillGiant()));
+            harness.setGraveyard(player2, List.of(theirs, new Forest()));
+            StackEntry entry = entry(player1, null, source.getId());
+            entry.setTriggeringSpell(new StackEntry(new GrizzlyBears(), player2.getId()));
+
+            assertThat(subjects.cards(gd, entry, EFFECT, Subjects.cardsInGraveyards(Subjects.eachPlayer(),
+                    new CardSharesNameWithTriggeringSpellPredicate()))).containsExactlyInAnyOrder(mine, theirs);
         }
 
         @Test

@@ -284,6 +284,43 @@ class MultiGraveyardChoiceAiStrategyTest {
         assertChosen(ownFirst.getId(), opponentFirst.getId());
     }
 
+    @Test
+    @DisplayName("A card chosen from its own graveyard that enters under its control is its most valuable, whoever's effect it is")
+    void cardFromOwnGraveyardEnteringUnderItsControlIsMostValuable() throws Exception {
+        Card cheap = cardWithManaValue(1);
+        Card expensive = cardWithManaValue(5);
+        resolvingCardChoiceOf(UUID.randomUUID());
+        gameData.pendingEffectResolutionEntry = new StackEntry(StackEntryType.SORCERY_SPELL, new Card(),
+                UUID.randomUUID(), "Source", PutCardsOntoBattlefieldEffect.fromGraveyardsOf(
+                        Subjects.eachPlayer(), 1, null, "a card").steps(), (UUID) null, (UUID) null);
+        gameData.pendingEffectResolutionEntry.setResolvingEffectIndex(0);
+
+        strategy.answer(new PendingInteraction.MultiGraveyardChoice(
+                aiPlayerId, List.of(cheap, expensive), 1, "Choose a card.", 1), context());
+
+        assertChosen(expensive.getId());
+    }
+
+    @Test
+    @DisplayName("Of cards that must have different mana values it takes its most valuable, one of each mana value")
+    void differentManaValuesTakesOneOfEach() throws Exception {
+        Card one = cardWithManaValue(1);
+        Card three = cardWithManaValue(3);
+        Card otherThree = cardWithManaValue(3);
+        gameData.playerGraveyards.put(aiPlayerId, new ArrayList<>(List.of(one, three, otherThree)));
+        resolvingCardChoiceOf(aiPlayerId);
+        gameData.pendingEffectResolutionEntry = new StackEntry(StackEntryType.SORCERY_SPELL, new Card(),
+                aiPlayerId, "Source", List.of(
+                ChooseCardEffect.upTo(Subjects.cardsInYourGraveyard(null), 3, "cards").withDifferentManaValues()),
+                (UUID) null, (UUID) null);
+        gameData.pendingEffectResolutionEntry.setResolvingEffectIndex(0);
+
+        strategy.answer(new PendingInteraction.MultiGraveyardChoice(
+                aiPlayerId, List.of(one, three, otherThree), 3, "Choose up to 3: cards.", 0), context());
+
+        assertChosen(three.getId(), one.getId());
+    }
+
     private void resolvingCardChoiceOf(UUID controllerId) {
         gameData.graveyardTargetOperation.effects = new ArrayList<>();
         gameData.graveyardTargetOperation.chooseCardResume = true;

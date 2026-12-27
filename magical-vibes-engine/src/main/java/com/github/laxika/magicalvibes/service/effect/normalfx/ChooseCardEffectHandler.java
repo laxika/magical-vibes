@@ -100,9 +100,9 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
         if (state.chooseCardAnswer != null) {
             picked.addAll(state.chooseCardPicked);
             if (tooFewCardTypes(gameData, choose, candidates, state.chooseCardAnswer)
-                    || repeatsAName(choose, candidates, state.chooseCardAnswer)) {
-                // An answer short of the card types among them the choice needs, or naming a card name twice where
-                // the names have to differ, is no choice: it is asked again.
+                    || twoAlike(gameData, choose, candidates, state.chooseCardAnswer)) {
+                // An answer short of the card types among them the choice needs, or with two cards alike in what they
+                // have to differ in, is no choice: it is asked again.
                 choice = state.chooseCardIndex;
             } else {
                 picked.addAll(state.chooseCardAnswer);
@@ -140,8 +140,17 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
                         && (owner == null || owner.equals(located.ownerId()))).count();
                 wanted = Math.min(1, wanted - pickedBefore);
             }
-            int available = choose.differentNames() ? namesAmong(offered) : offered.size();
-            if (choose.differentNames() && !choose.upTo() && available < wanted) {
+            Integer maxTotal = choose.totalAtMost() == null ? null : Math.max(0, amountEvaluationService.evaluate(
+                    gameData, choose.totalAtMost().max(),
+                    AmountContext.forStackEntry(entry, entry.getSourcePermanentSnapshot())));
+            boolean ofManaValues = maxTotal != null
+                    && choose.totalAtMost().measure() == ChooseCardEffect.TotalAtMost.Measure.MANA_VALUE;
+            if (ofManaValues) {
+                // A mana value is never negative, so a card over the cap on its own can't be among them.
+                offered = offered.stream().filter(located -> gameData.manaValueOf(located.card()) <= maxTotal).toList();
+            }
+            int available = choose.different() == null ? offered.size() : mostDifferent(gameData, choose, offered);
+            if (choose.different() != null && !choose.upTo() && available < wanted) {
                 // "Exactly two cards with different names" with fewer names among them: that many can't be chosen.
                 continue;
             }
@@ -174,13 +183,18 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
             }
             List<Card> offeredCards = offered.stream().map(LocatedCard::card).toList();
             state.chooseCardResume = true;
-            if (choose.maxTotalPower() != null) {
+            if (maxTotal != null) {
                 // "With total power X or less": X is worked out as the step resolves, and the answer is held to it.
-                int maxTotalPower = Math.max(0, amountEvaluationService.evaluate(gameData, choose.maxTotalPower(),
-                        AmountContext.forStackEntry(entry, entry.getSourcePermanentSnapshot())));
-                playerInputService.beginMultiGraveyardChoiceWithMaximumPower(gameData, asked, offeredCards, most,
-                        choose.upTo() ? 0 : most, maxTotalPower, prompt.substring(0, prompt.length() - 1)
-                                + " with total power " + maxTotalPower + " or less.");
+                String capped = prompt.substring(0, prompt.length() - 1) + " with total "
+                        + (ofManaValues ? "mana value " : "power ") + maxTotal + " or less.";
+                int least = choose.upTo() ? 0 : most;
+                if (ofManaValues) {
+                    playerInputService.beginMultiGraveyardChoiceWithMaximumManaValue(gameData, asked, offeredCards,
+                            most, least, maxTotal, capped);
+                } else {
+                    playerInputService.beginMultiGraveyardChoiceWithMaximumPower(gameData, asked, offeredCards, most,
+                            least, maxTotal, capped);
+                }
                 return;
             }
             playerInputService.beginMultiGraveyardChoice(gameData, asked, offeredCards, most,
@@ -275,21 +289,26 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
     }
 
     /**
-     * Whether a nonempty answer {@code chosenIds} names one card name twice where the chosen cards' names have to
-     * differ ({@link ChooseCardEffect#differentNames}).
+     * Whether two of the cards an answer {@code chosenIds} chose are alike in what they all have to differ in
+     * ({@link ChooseCardEffect#different}).
      */
-    private static boolean repeatsAName(ChooseCardEffect choose, List<LocatedCard> candidates, List<UUID> chosenIds) {
-        if (!choose.differentNames()) {
+    private static boolean twoAlike(GameData gameData, ChooseCardEffect choose, List<LocatedCard> candidates,
+                                    List<UUID> chosenIds) {
+        if (choose.different() == null) {
             return false;
         }
         List<LocatedCard> chosen = candidates.stream()
                 .filter(located -> chosenIds.contains(located.card().getId())).toList();
-        return namesAmong(chosen) < chosen.size();
+        return mostDifferent(gameData, choose, chosen) < chosen.size();
     }
 
-    /** How many of {@code cards} can be chosen together with different names. */
-    private static int namesAmong(List<LocatedCard> cards) {
-        return CardNames.mostDifferent(cards.stream().map(located -> CardNames.of(located.card())).toList());
+    /** How many of {@code cards} can be chosen together, all different as {@code choose} has them. */
+    private static int mostDifferent(GameData gameData, ChooseCardEffect choose, List<LocatedCard> cards) {
+        return switch (choose.different()) {
+            case NAME -> CardNames.mostDifferent(cards.stream().map(located -> CardNames.of(located.card())).toList());
+            case MANA_VALUE -> (int) cards.stream().map(located -> gameData.manaValueOf(located.card())).distinct()
+                    .count();
+        };
     }
 
     /**

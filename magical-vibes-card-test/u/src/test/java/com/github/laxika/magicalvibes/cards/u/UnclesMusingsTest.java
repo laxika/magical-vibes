@@ -34,12 +34,11 @@ class UnclesMusingsTest extends BaseCardTest {
         assertThat(gd.stack.getFirst().getXValue()).isEqualTo(3);
         harness.passBothPriorities();
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice.validIndices()).containsExactly(0, 1);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.cards()).containsExactly(bears, forest);
 
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, -1);
+        harness.handleOfferedCardsChosen(player1, 0);
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Grizzly Bears");
@@ -62,7 +61,7 @@ class UnclesMusingsTest extends BaseCardTest {
 
         assertThat(gd.stack.getFirst().getXValue()).isEqualTo(1);
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player1, -1);
+        harness.handleOfferedCardsChosen(player1);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
@@ -85,9 +84,7 @@ class UnclesMusingsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleOfferedCardsChosen(player1, 0, 1, 2);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(bears, firstForest, secondForest);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(remainingForest);
@@ -107,7 +104,7 @@ class UnclesMusingsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 4);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleOfferedCardsChosen(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(bears);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(forest);

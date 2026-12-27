@@ -1,11 +1,11 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardsFromControllerGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -28,7 +28,8 @@ public class LichKnightsConquest extends Card {
                         new PermanentIsEnchantmentPredicate(),
                         new PermanentIsTokenPredicate())),
                 Subjects.you()));
-        addSpellEffect(new ReturnCardsFromControllerGraveyardToBattlefieldEffect(
-                new CardTypePredicate(CardType.CREATURE), new AmountThisWay(StepKind.SACRIFICE), true));
+        addSpellEffect(PutCardsOntoBattlefieldEffect.fromYourGraveyard(new AmountThisWay(StepKind.SACRIFICE),
+                new CardTypePredicate(CardType.CREATURE),
+                "creature cards"));
     }
 }

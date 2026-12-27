@@ -28,8 +28,7 @@ class AnotherChanceTest extends BaseCardTest {
         castAnotherChance();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleOfferedCardsChosen(player1, 0, 1);
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerHands.get(player1.getId()))
@@ -48,8 +47,7 @@ class AnotherChanceTest extends BaseCardTest {
         castAnotherChance();
 
         harness.handleMayAbilityChosen(player1, false);
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleOfferedCardsChosen(player1, 0, 1);
 
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
         assertThat(gd.playerHands.get(player1.getId()))
@@ -69,8 +67,7 @@ class AnotherChanceTest extends BaseCardTest {
         castAnotherChance();
 
         harness.handleMayAbilityChosen(player1, false);
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleOfferedCardsChosen(player1, 0, 1);
 
         assertThat(gd.playerHands.get(player1.getId()))
                 .extracting(Card::getName)
@@ -88,8 +85,7 @@ class AnotherChanceTest extends BaseCardTest {
         castAnotherChance();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleOfferedCardsChosen(player1, 0, 1);
 
         assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getName)
                 .containsExactly("Mineshaft Spider", "Mineshaft Spider");
@@ -106,7 +102,7 @@ class AnotherChanceTest extends BaseCardTest {
         castAnotherChance();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleGraveyardCardChosen(player1, -1);
+        harness.handleOfferedCardsChosen(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).extracting(Card::getName)
@@ -122,8 +118,7 @@ class AnotherChanceTest extends BaseCardTest {
         castAnotherChance();
 
         harness.handleMayAbilityChosen(player1, false);
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, -1);
+        harness.handleOfferedCardsChosen(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getName)
                 .containsExactly("Mineshaft Spider");
@@ -178,8 +173,7 @@ class AnotherChanceTest extends BaseCardTest {
         castAnotherChance();
 
         harness.handleMayAbilityChosen(player1, false);
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleOfferedCardsChosen(player1, 0, 1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
         assertThat(gd.stack).hasSize(1);

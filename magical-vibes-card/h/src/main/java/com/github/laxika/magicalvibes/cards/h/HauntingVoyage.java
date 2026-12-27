@@ -1,15 +1,14 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ForetellCast;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.condition.CastForForetellCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseSubtypeAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardsFromControllerGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasTypeChosenThisResolutionPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -28,13 +27,9 @@ public class HauntingVoyage extends Card {
         addSpellEffect(ChooseSubtypeAtResolutionEffect.creatureType());
         addSpellEffect(new ConditionalReplacementEffect(
                 new CastForForetellCost(),
-                new ReturnCardsFromControllerGraveyardToBattlefieldEffect(creatureOfThatType, 2),
-                ReturnCardFromGraveyardEffect.builder()
-                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                        .filter(creatureOfThatType)
-                        .returnAll(true)
-                        .chooseAuraAttachment(true)
-                        .build()));
+                PutCardsOntoBattlefieldEffect.upToFromYourGraveyard(new Fixed(2), creatureOfThatType,
+                        "creature cards of the chosen type"),
+                PutCardsOntoBattlefieldEffect.allFromYourGraveyard(creatureOfThatType)));
 
         addCastingOption(new ForetellCast("{5}{B}{B}"));
     }

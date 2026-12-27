@@ -28,8 +28,8 @@ class TemptWithImmortalityTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(opponentCreature));
 
         castTemptWithImmortality();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNotNull();
-        harness.handleGraveyardCardChosen(player1, 0);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNotNull();
+        harness.handleOfferedCardsChosen(player1, 0);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
         harness.handleMayAbilityChosen(player2, true);
@@ -91,7 +91,7 @@ class TemptWithImmortalityTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(noncreature));
 
         Card spell = castTemptWithImmortality();
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleOfferedCardsChosen(player1, 0);
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .extracting(permanent -> permanent.getCard().getId())

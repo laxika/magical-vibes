@@ -1,15 +1,14 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardsFromControllerGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.WinGameEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -32,8 +31,7 @@ public class GallifreyStands extends Card {
 
     public GallifreyStands() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new ReturnCardsFromControllerGraveyardToHandEffect(
-                        new CardSubtypePredicate(DOCTOR), new Fixed(Integer.MAX_VALUE), false));
+                PutCardsIntoHandEffect.allFromYourGraveyard(new CardSubtypePredicate(DOCTOR)));
 
         CardAllOfPredicate doctorCreature = new CardAllOfPredicate(List.of(
                 new CardTypePredicate(CardType.CREATURE),

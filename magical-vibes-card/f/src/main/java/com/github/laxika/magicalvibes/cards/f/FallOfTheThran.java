@@ -1,12 +1,13 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.cards.CardRegistration;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerReturnsCardsFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
-import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 /**
@@ -25,10 +26,14 @@ public class FallOfTheThran extends Card {
 
         // Chapter II: Each player returns two land cards from their graveyard to the battlefield
         addTrigger(Triggers.chapter(2),
-                EachPlayerReturnsCardsFromGraveyardToBattlefieldEffect.mandatory(2, new CardTypePredicate(CardType.LAND)));
+                PutCardsOntoBattlefieldEffect.fromGraveyardsOf(Subjects.eachPlayer(), 2,
+                        new CardTypePredicate(CardType.LAND),
+                        "two land cards"));
 
         // Chapter III: Same as chapter II
         addTrigger(Triggers.chapter(3),
-                EachPlayerReturnsCardsFromGraveyardToBattlefieldEffect.mandatory(2, new CardTypePredicate(CardType.LAND)));
+                PutCardsOntoBattlefieldEffect.fromGraveyardsOf(Subjects.eachPlayer(), 2,
+                        new CardTypePredicate(CardType.LAND),
+                        "two land cards"));
     }
 }

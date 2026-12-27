@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.service.effect.entryfx.UpgradeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.BendOrBreakEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChoosePermanentsEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChosenOpponentSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.DawnbreakReclaimerEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.InventoryManagementEffectHandler;
@@ -109,18 +108,16 @@ class OpponentEntryAndFlowChoiceContinuationsTest {
     class ChosenOpponents {
 
         private ToymakersTrapEffectHandler toymakersTrapHandler;
-        private DawnbreakReclaimerEffectHandler dawnbreakHandler;
         private ChosenOpponentSupport chosenOpponentSupport;
         private ChosenOpponentChoiceContinuation continuation;
 
         @BeforeEach
         void setUp() {
             toymakersTrapHandler = mock(ToymakersTrapEffectHandler.class);
-            dawnbreakHandler = mock(DawnbreakReclaimerEffectHandler.class);
             chosenOpponentSupport = mock(ChosenOpponentSupport.class);
             continuation = new ChosenOpponentChoiceContinuation(toymakersTrapHandler,
                     mock(MemoriesReturningEffectHandler.class),
-                    mock(BendOrBreakEffectHandler.class), dawnbreakHandler, chosenOpponentSupport,
+                    mock(BendOrBreakEffectHandler.class), chosenOpponentSupport,
                     playerInputService);
         }
 
@@ -199,14 +196,6 @@ class OpponentEntryAndFlowChoiceContinuationsTest {
                     .isEqualTo(Epilogue.FINISH);
             awaitSomething();
             assertThat(continuation.apply(gameData, alice, context, bob.getId())).isEqualTo(Epilogue.NONE);
-        }
-
-        @Test
-        @DisplayName("Dawnbreak Reclaimer's opponent is recorded and the parked ability resumes")
-        void dawnbreakResumes() {
-            assertThat(continuation.apply(gameData, alice, new PermanentChoiceContext.DawnbreakReclaimerOpponentChoice(),
-                    bob.getId())).isEqualTo(Epilogue.FINISH);
-            verify(dawnbreakHandler).completeOpponentChoice(gameData, bob.getId());
         }
     }
 

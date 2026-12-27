@@ -1,10 +1,10 @@
 package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerReturnsCardsFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TemptingOfferEffect;
@@ -26,6 +26,6 @@ public class TemptWithImmortality extends Card {
 
     /** "[players] return a creature card from their graveyard to the battlefield". */
     private static CardEffect returnCreature(PlayerSubject players) {
-        return EachPlayerReturnsCardsFromGraveyardToBattlefieldEffect.mandatory(1, CREATURE).by(players);
+        return PutCardsOntoBattlefieldEffect.fromGraveyardsOf(players, 1, CREATURE, "a creature card");
     }
 }

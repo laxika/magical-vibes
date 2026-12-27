@@ -445,7 +445,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   card" is `cardsThisWay(DRAW)`, only the cards of draws no replacement changed (CR 121.6c), then ordinary steps over it:
   `RevealCardsFromHandEffect.cards(you(), cardsThisWay(DRAW))`, `revealedManaValue()`, `DiscardCardsEffect(revealedThisWay(nonland))`
   (Pact Weapon, Jace, Mirror Mage, Sindbad; entry 16 C37). A draw step that waits for an answer (an optional replacement, a
-  dredge) keeps its drawers' snapshots on `StackEntry.drawsAwaitingAnswer` and is run again to record the cards once drawn.
+  dredge) keeps its drawers' snapshots on `StackEntry.drawsAwaitingAnswer` and is run again (or, after a replacement whose payload waits, is the next step again) to record the cards once drawn.
 - `BoostEffect` (run Boost B1): "[permanent] gets +X/+Y [and gains K] [for a duration]", a layer-7c floating effect per permanent
   (CR 613.4c, 611.2a). Factories `self`, `of(subject, …[, keywords])` (amounts read the boosted permanent, `AmountsRead.BOOSTED`),
   `target`, `targetInGroup`, `withCastTimeXValue`, `targetPermanent` (creature or Vehicle, harmful spec), `each(subject, …)` (only creatures,
@@ -762,7 +762,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `ExileTargetSpellEffect` (`.triggeringSpellWithSource()`), `ExileTopCardOfOwnLibraryEffect.exiledFaceDown()` (`.exiledBy(p)`, `.lookedAtByExiler()`), `RevealCardsFromTopUntilEffect`,
   `RevealCardsFromHandEffect`, `RevealTopCardOfLibraryEffect` (shown to every player, CR 701.20a; `.wholeLibrary(p)` reveals all of it, the cards staying where they are, CR 701.20b), `DiscardCardsEffect`,
   `DiscardEffect.matching` / `.eachEvaluatedFor`, `DiscardHandEffectHandler.discardHand` (the one discard-hand primitive),
-  `ReturnCardFromGraveyardEffect` (records `returnedThisResolution()`), `EachPlayerReturnsCardsFromGraveyardToBattlefieldEffect.by`.
+  `ReturnCardFromGraveyardEffect` (records `returnedThisResolution()`), `PutCardsOntoBattlefieldEffect.fromGraveyardsOf`.
 - Planar deck (entry 16 C4): `RevealCardsFromTopUntilEffect.ofPlanarDeck(planeCard, n)` / `.topOfPlanarDeck(n)` record the planar
   deck's cards as REVEAL, still in it (command zone, CR 901.4; `SubjectResolutionService` locates them there); then
   `ChooseCardEffect`, `PutCardsIntoLibraryEffect` (back into the planar deck), `PlaneswalkEffect.to` / `.toWithoutDeparting` and

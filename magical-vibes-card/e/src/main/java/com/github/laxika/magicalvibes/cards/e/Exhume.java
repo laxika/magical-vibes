@@ -1,9 +1,10 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerReturnsCardsFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 @CardRegistration(set = "USG", collectorNumber = "134")
@@ -14,8 +15,8 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 public class Exhume extends Card {
 
     public Exhume() {
-        addSpellEffect(EachPlayerReturnsCardsFromGraveyardToBattlefieldEffect.mandatory(
-                        1,
-                        new CardTypePredicate(CardType.CREATURE)));
+        addSpellEffect(PutCardsOntoBattlefieldEffect.fromGraveyardsOf(Subjects.eachPlayer(), 1,
+                new CardTypePredicate(CardType.CREATURE),
+                "a creature card"));
     }
 }

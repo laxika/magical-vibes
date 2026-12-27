@@ -1,12 +1,12 @@
 package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardFromHandOrGraveyardAndApplyPerpetualIncorporationEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardsFromControllerGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsMulticoloredPredicate;
@@ -24,8 +24,8 @@ public class MappingTheMaze extends Card {
 
         addSpellEffect(new ChooseCardFromHandOrGraveyardAndApplyPerpetualIncorporationEffect(
                 instantOrSorcery, "{U}", new DrawCardEffect(1)));
-        addSpellEffect(new ReturnCardsFromControllerGraveyardToHandEffect(
+        addSpellEffect(PutCardsIntoHandEffect.fromYourGraveyard(new Fixed(1),
                 new CardAllOfPredicate(List.of(instantOrSorcery, new CardIsMulticoloredPredicate())),
-                new Fixed(1), false));
+                "a multicolored instant or sorcery card"));
     }
 }

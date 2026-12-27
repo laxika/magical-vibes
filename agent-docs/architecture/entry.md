@@ -15,7 +15,7 @@ Owner: `BattlefieldPlacementService.restoreHiddenBattlefields`.
 Why: list order is the timestamp tiebreak, the trigger order and the wire index.
 
 ### Choose everything, then move everything (CR 603.6a, 303.4f)
-Multi-card puts collect every pick and every as-enters choice before any card leaves its zone, then enter as one batch; an answered choice resumes the batch, never one member. Every graveyard return to the battlefield takes this path: return-alls, targeted "return up to N target cards", and chosen-card returns (`GraveyardReturnSupport.returnOwnGraveyardCardsTogether`, and `returnChosenGraveyardCardsTogether` for a `PendingGraveyardReturnBatch`, whose chosen cards stay in their graveyards, offered to no later choice, until the last choice), its riders carried on each member (next entry). Auras choose among objects already on the battlefield; a return that limits what they may enchant (Retether's "only creatures can be enchanted this way") leaves the choice to the rule among those (`GraveyardReturnRiders.hostRestriction`), while `BattlefieldEntryCard.hosts` is an effect's own choice. What an Aura could enchant, permanents, players or cards in graveyards (Animate Dead), comes from `AuraAttachmentService.enchantableObjects`; ask `hasNothingToEnchant` before a card leaves its zone or is offered (CR 303.4g). An Aura put from hand by a hand card choice is asked about with `PermanentChoiceContext.HandCardAuraHost`, which goes on with that choice so its riders (haste, a sacrifice) still apply.
+Multi-card puts collect every pick and every as-enters choice before any card leaves its zone, then enter as one batch; an answered choice resumes the batch, never one member. Every graveyard return to the battlefield takes this path: return-alls, targeted "return up to N target cards", and chosen-card returns (a `ChooseCardEffect` step, which moves nothing, then `PutCardsOntoBattlefieldEffect`; `GraveyardReturnSupport.returnOwnGraveyardCardsTogether`), its riders carried on each member (next entry). Auras choose among objects already on the battlefield; a return that limits what they may enchant (Retether's "only creatures can be enchanted this way") leaves the choice to the rule among those (`GraveyardReturnRiders.hostRestriction`), while `BattlefieldEntryCard.hosts` is an effect's own choice. What an Aura could enchant, permanents, players or cards in graveyards (Animate Dead), comes from `AuraAttachmentService.enchantableObjects`; ask `hasNothingToEnchant` before a card leaves its zone or is offered (CR 303.4g). An Aura put from hand by a hand card choice is asked about with `PermanentChoiceContext.HandCardAuraHost`, which goes on with that choice so its riders (haste, a sacrifice) still apply.
 Owner: `BattlefieldEntryBatchSupport`; `GameData.pendingAnyNumberHandPutCardIds`.
 Why: each entrant's triggers see the others, and zone indices stay stable while choosing.
 
@@ -64,9 +64,9 @@ A put or return that isn't face down asks `GameQueryService.cantEnterFaceUp` bef
 Owner: `GameQueryService`, `BattlefieldEntryBatchSupport`, `GraveyardReturnSupport`.
 Why: a manifested instant that died or was exiled would come back as a permanent.
 
-### One graveyard-leave event per queue
-`GraveyardReturnSupport.beginGraveyardReturnQueueAsOneEvent` wraps a queue of graveyard choices in one leave batch.
-Owner: `GraveyardReturnSupport`.
+### One graveyard-leave event per instruction
+Cards chosen one player or one card after another are only recorded by their `ChooseCardEffect` step; `PutCardsIntoHandEffect` / `PutCardsOntoBattlefieldEffect` then takes all of them out in one leave batch.
+Owner: `ChooseCardEffectHandler`, `PutCardsIntoHandEffectHandler`, `BattlefieldEntryBatchSupport`.
 Why: "one or more cards leave your graveyard" triggers once (Grave Sifter).
 
 ## Entry replacements and pauses

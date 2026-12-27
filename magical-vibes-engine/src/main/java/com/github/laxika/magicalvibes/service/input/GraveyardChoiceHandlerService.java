@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.PendingGraveyardReturnChoice;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -164,28 +163,6 @@ public class GraveyardChoiceHandlerService {
 
         gameData.interaction.clearAwaitingInput();
 
-        var dawnbreakContext = gameData.graveyardTargetOperation.dawnbreakReclaimer;
-        if (dawnbreakContext != null
-                && destination == GraveyardChoiceDestination.MAY_ABILITY_TARGET
-                && cardPool != null) {
-            Card chosen = cardPool.get(cardIndex);
-            boolean opponentChoice = dawnbreakContext.stage()
-                    == com.github.laxika.magicalvibes.model.GraveyardTargetOperationState.DawnbreakReclaimerChoiceStage.OPPONENT_CARD;
-            gameData.graveyardTargetOperation.dawnbreakReclaimer =
-                    new com.github.laxika.magicalvibes.model.GraveyardTargetOperationState.DawnbreakReclaimerContext(
-                            opponentChoice ? chosen.getId() : dawnbreakContext.opponentCardId(),
-                            opponentChoice
-                                    ? gameQueryService.findGraveyardOwnerById(gameData, chosen.getId())
-                                    : dawnbreakContext.opponentPlayerId(),
-                            opponentChoice ? null : chosen.getId(),
-                            opponentChoice
-                                    ? com.github.laxika.magicalvibes.model.GraveyardTargetOperationState.DawnbreakReclaimerChoiceStage.CONTROLLER_CARD
-                                    : com.github.laxika.magicalvibes.model.GraveyardTargetOperationState.DawnbreakReclaimerChoiceStage.READY);
-            gameData.rerunCurrentEffectAfterInteraction = false;
-            inputCompletionService.finish(gameData);
-            return;
-        }
-
         if (graveyardChoice.auraHostContext() != null) {
             // What an entering Aura enchants (CR 303.4f): its context goes on as when a permanent is chosen.
             choiceContinuationRegistry.completePermanent(gameData, player, new PendingInteraction.PermanentChoice(
@@ -241,28 +218,6 @@ public class GraveyardChoiceHandlerService {
             return;
         }
 
-        if (gameData.graveyardTargetOperation.resolutionTimeDawnbreakReclaimerOpponentCardChoiceResume) {
-            gameData.graveyardTargetOperation.resolutionTimeDawnbreakReclaimerOpponentCardChoiceResume = false;
-            Card chosen = cardPool.get(cardIndex);
-            gameData.graveyardTargetOperation.dawnbreakReclaimerChosenOpponentCardId = chosen.getId();
-            gameData.graveyardTargetOperation.dawnbreakReclaimerChosenOpponentId =
-                    gameQueryService.findGraveyardOwnerById(gameData, chosen.getId());
-            gameLogService.append(gameData, GameLog.textCardText(
-                    player.getUsername() + " chooses ", chosen, " from the graveyard."));
-            inputCompletionService.finish(gameData);
-            return;
-        }
-
-        if (gameData.graveyardTargetOperation.resolutionTimeDawnbreakReclaimerOwnCardChoiceResume) {
-            gameData.graveyardTargetOperation.resolutionTimeDawnbreakReclaimerOwnCardChoiceResume = false;
-            Card chosen = cardPool.get(cardIndex);
-            gameData.graveyardTargetOperation.dawnbreakReclaimerChosenOwnCardId = chosen.getId();
-            gameLogService.append(gameData, GameLog.textCardText(
-                    player.getUsername() + " chooses ", chosen, " from the graveyard."));
-            inputCompletionService.finish(gameData);
-            return;
-        }
-
         boolean gainLifeEqualToManaValue = graveyardChoice.gainLifeEqualToManaValue();
         UUID attachToSourcePermanentId = graveyardChoice.attachToSourcePermanentId();
         CardColor grantColor = graveyardChoice.grantColor();
@@ -286,16 +241,6 @@ public class GraveyardChoiceHandlerService {
                     || destination == GraveyardChoiceDestination.MAY_ABILITY_TARGET
                     || graveyardChoice.mandatory()) {
                 throw new IllegalStateException("Cannot decline forced graveyard choice");
-            }
-            // Player declined — if this is part of a "each player returns" flow, skip remaining
-            // picks for this player by removing queued entries for the same player from the front.
-            // Entries with skipRemainingOnDecline=false are independent choices (e.g. Grim Captain's
-            // Call) and should not be removed when another choice is declined.
-            UUID decliningPlayerId = playerId;
-            while (!gameData.pendingGraveyardReturnQueue.isEmpty()
-                    && gameData.pendingGraveyardReturnQueue.getFirst().playerId().equals(decliningPlayerId)
-                    && gameData.pendingGraveyardReturnQueue.getFirst().skipRemainingOnDecline()) {
-                gameData.pendingGraveyardReturnQueue.removeFirst();
             }
             String logEntry = player.getUsername() + " chooses not to return a card.";
             gameLogService.append(gameData, GameLog.text(logEntry));
@@ -342,9 +287,6 @@ public class GraveyardChoiceHandlerService {
                 if (destination == GraveyardChoiceDestination.BATTLEFIELD
                         && gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, Zone.GRAVEYARD)) {
                     blockedFromEntering = true;
-                } else if (destination == GraveyardChoiceDestination.BATTLEFIELD
-                        && gameData.pendingGraveyardReturnBatch != null) {
-                    // Stays in its graveyard until every card of the batch is chosen, then they enter together.
                 } else if (destination == GraveyardChoiceDestination.EXILE) {
                     exiledAsInGraveyard = gameQueryService.asInGraveyard(gameData, List.of(card));
                     permanentRemovalService.removeCardFromGraveyardByIdForExile(gameData, card.getId());
@@ -358,8 +300,6 @@ public class GraveyardChoiceHandlerService {
                 if (destination == GraveyardChoiceDestination.BATTLEFIELD
                         && gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, Zone.GRAVEYARD)) {
                     blockedFromEntering = true;
-                } else if (destination == GraveyardChoiceDestination.HAND && gameData.holdGraveyardHandReturns) {
-                    // Stays in the graveyard until every player has chosen.
                 } else if (destination == GraveyardChoiceDestination.EXILE) {
                     exiledAsInGraveyard = gameQueryService.asInGraveyard(gameData, List.of(card));
                     permanentRemovalService.removeCardFromGraveyardByIdForExile(gameData, card.getId());
@@ -371,23 +311,6 @@ public class GraveyardChoiceHandlerService {
 
             switch (destination) {
                 case HAND -> {
-                    if (gameData.holdGraveyardHandReturns && cardPool == null) {
-                        gameData.heldGraveyardHandReturns.put(card.getId(), playerId);
-                        gameLogService.append(gameData, GameLog.textCardText(
-                                player.getUsername() + " chooses ", card, " from graveyard."));
-                        if (!gameData.pendingGraveyardReturnQueue.isEmpty()
-                                && gameData.pendingGraveyardReturnQueue.getFirst().playerId().equals(playerId)) {
-                            PendingGraveyardReturnChoice next = gameData.pendingGraveyardReturnQueue.removeFirst();
-                            Set<UUID> excludedCardIds = new HashSet<>(next.excludedCardIds());
-                            excludedCardIds.add(card.getId());
-                            gameData.pendingGraveyardReturnQueue.addFirst(new PendingGraveyardReturnChoice(
-                                    next.playerId(), next.remainingCount(), next.filter(), next.destination(),
-                                    next.skipRemainingOnDecline(), next.mandatory(), next.fromBattlefieldThisTurn(),
-                                    next.distinctManaValues(), next.distinctNames(), next.excludedManaValues(),
-                                    excludedCardIds));
-                        }
-                        break;
-                    }
                     permanentRemovalService.addCardToHandFromGraveyard(
                             gameData, cardGraveyardOwnerId, playerId, card);
 
@@ -412,31 +335,12 @@ public class GraveyardChoiceHandlerService {
                             gameLogService.append(gameData, GameLog.cardThen(sourcePerm.getCard(), " gains haste until end of turn."));
                         }
                     }
-
-                    if (!gameData.pendingGraveyardReturnQueue.isEmpty()
-                            && gameData.pendingGraveyardReturnQueue.getFirst().distinctManaValues()) {
-                        PendingGraveyardReturnChoice next = gameData.pendingGraveyardReturnQueue.removeFirst();
-                        Set<Integer> excludedManaValues = new HashSet<>(next.excludedManaValues());
-                        excludedManaValues.add(gameData.manaValueOf(card));
-                        gameData.pendingGraveyardReturnQueue.addFirst(new PendingGraveyardReturnChoice(
-                                next.playerId(), next.remainingCount(), next.filter(), next.destination(),
-                                next.skipRemainingOnDecline(), next.mandatory(), next.fromBattlefieldThisTurn(),
-                                next.distinctManaValues(), next.distinctNames(), excludedManaValues,
-                                next.excludedCardIds()));
-                    }
                 }
                 case BATTLEFIELD -> {
                     if (blockedFromEntering) {
                         gameLogService.append(gameData, GameLog.cardThen(card, " can't enter the battlefield from a graveyard; it stays in the graveyard."));
                         log.info("Game {} - {} blocked from entering the battlefield from a graveyard",
                                 gameData.id, card.getName());
-                        break;
-                    }
-                    if (gameData.pendingGraveyardReturnBatch != null) {
-                        gameData.pendingGraveyardReturnBatch = gameData.pendingGraveyardReturnBatch.add(
-                                card, cardGraveyardOwnerId);
-                        gameLogService.append(gameData, GameLog.textCardText(
-                                player.getUsername() + " chooses ", card, " from a graveyard."));
                         break;
                     }
                     // Grafdigger's Cage etc.: a matching card (e.g. a creature card) can't enter the
@@ -614,38 +518,6 @@ public class GraveyardChoiceHandlerService {
                     }
                     throw new IllegalStateException("A may ability's graveyard target is chosen as it resolves");
                 }
-            }
-
-            if (!gameData.pendingGraveyardReturnQueue.isEmpty()
-                    && gameData.pendingGraveyardReturnQueue.getFirst().distinctNames()) {
-                PendingGraveyardReturnChoice next = gameData.pendingGraveyardReturnQueue.removeFirst();
-                Set<UUID> excludedCardIds = new HashSet<>(next.excludedCardIds());
-                List<Card> graveyard = gameData.playerGraveyards.getOrDefault(next.playerId(), List.of());
-                for (Card graveyardCard : graveyard) {
-                    if (CardNames.share(graveyardCard, card)) {
-                        excludedCardIds.add(graveyardCard.getId());
-                    }
-                }
-                gameData.pendingGraveyardReturnQueue.addFirst(new PendingGraveyardReturnChoice(
-                        next.playerId(), next.remainingCount(), next.filter(), next.destination(),
-                        next.skipRemainingOnDecline(), next.mandatory(), next.fromBattlefieldThisTurn(),
-                        next.distinctManaValues(), next.distinctNames(), next.excludedManaValues(),
-                        excludedCardIds));
-            }
-        }
-
-        // Check if there are more "each player returns" graveyard choices queued
-        if (!gameData.pendingGraveyardReturnQueue.isEmpty()) {
-            graveyardReturnSupport.beginNextGraveyardReturnFromQueue(gameData);
-            if (gameData.interaction.isAwaitingInput()) {
-                return;
-            }
-        } else if (gameData.pendingGraveyardReturnBatch != null
-                || gameData.graveyardReturnQueueLeaveBatchOpen
-                || gameData.holdGraveyardHandReturns) {
-            graveyardReturnSupport.beginNextGraveyardReturnFromQueue(gameData);
-            if (gameData.interaction.isAwaitingInput()) {
-                return;
             }
         }
 
@@ -979,21 +851,6 @@ public class GraveyardChoiceHandlerService {
             gameData.interaction.clearAwaitingInput();
             cloneService.completeCloneEntryFromGraveyardChoice(gameData, selectedCard);
             inputCompletionService.finish(gameData);
-            return;
-        }
-
-        if (gameData.graveyardTargetOperation.resolutionTimeReturnCardsToBattlefieldResume) {
-            gameData.graveyardTargetOperation.resolutionTimeReturnCardsToBattlefieldResume = false;
-            gameData.interaction.clearAwaitingInput();
-            // A card Grafdigger's Cage (etc.) bars from entering stays in the graveyard it is in.
-            List<Card> cardsToReturn = cardIds.stream()
-                    .map(cardId -> gameQueryService.findCardInGraveyardById(gameData, cardId))
-                    .filter(java.util.Objects::nonNull)
-                    .toList();
-            graveyardReturnSupport.returnOwnGraveyardCardsTogether(gameData, player.getId(), cardsToReturn, false, null);
-            if (!gameData.interaction.isAwaitingInput()) {
-                inputCompletionService.finish(gameData);
-            }
             return;
         }
 

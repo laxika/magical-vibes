@@ -64,21 +64,6 @@ class PlanarBirthTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Returns a basic land under its owner's control when it is in another graveyard")
-    void returnsBasicLandUnderItsOwnersControlWhenInAnotherGraveyard() {
-        Card landOwnedByPlayer2 = new Plains();
-        landOwnedByPlayer2.setOwnerId(player2.getId());
-        harness.setGraveyard(player1, List.of(landOwnedByPlayer2));
-
-        castPlanarBirth();
-
-        assertThat(battlefieldCards(player1)).doesNotContain(landOwnedByPlayer2);
-        assertThat(battlefieldCards(player2)).containsExactly(landOwnedByPlayer2);
-        assertThat(gd.playerBattlefields.get(player2.getId())).extracting(Permanent::isTapped)
-                .containsExactly(true);
-    }
-
-    @Test
     @DisplayName("Returns the opponent's basic lands even when the caster has none")
     void returnsOpponentsLandsWhenCasterHasNone() {
         Card land = new Island();

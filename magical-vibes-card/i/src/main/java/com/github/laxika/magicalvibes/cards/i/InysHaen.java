@@ -1,10 +1,10 @@
 package com.github.laxika.magicalvibes.cards.i;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerReturnsCardsFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -25,12 +25,9 @@ public class InysHaen extends Card {
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), millThree);
 
         addTrigger(Triggers.planeswalkAwayFromThis(),
-                new EachPlayerReturnsCardsFromGraveyardToBattlefieldEffect(
-                        Integer.MAX_VALUE,
-                        new CardTypePredicate(CardType.LAND),
-                        null,
-                        false,
-                        true));
+                PutCardsOntoBattlefieldEffect.allFromGraveyardsOf(Subjects.eachPlayer(),
+                        new CardTypePredicate(CardType.LAND))
+                        .enteringTapped());
 
         addTrigger(Triggers.chaosEnsues(), ReturnCardFromGraveyardEffect.builder()
                 .destination(GraveyardChoiceDestination.HAND)

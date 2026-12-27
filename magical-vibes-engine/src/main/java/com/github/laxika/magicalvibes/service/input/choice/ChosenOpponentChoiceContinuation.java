@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.effect.normalfx.BendOrBreakEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChosenOpponentSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.DawnbreakReclaimerEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.MemoriesReturningEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ToymakersTrapEffectHandler;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -25,7 +24,6 @@ import java.util.UUID;
  *   <li>goes on with a resolution's "an opponent" follow-up, whose continuation names the epilogue;</li>
  *   <li>guesses Toymaker's Trap's number ({@link Epilogue#FINISH} unless the guess is asked, then
  *       {@link Epilogue#NONE});</li>
- *   <li>is the opponent Dawnbreak Reclaimer's parked ability goes on with ({@link Epilogue#FINISH});</li>
  *   <li>chooses a creature type for a permanent entering under the controller, makes the next pick of Memories
  *       Returning, Bend or Break's pile choice or a Curator's pile separation: each
  *       begins that next prompt or ends its own flow ({@link Epilogue#NONE}).</li>
@@ -40,7 +38,6 @@ public class ChosenOpponentChoiceContinuation implements PermanentChoiceContinua
     private final ToymakersTrapEffectHandler toymakersTrapHandler;
     private final MemoriesReturningEffectHandler memoriesReturningHandler;
     private final BendOrBreakEffectHandler bendOrBreakHandler;
-    private final DawnbreakReclaimerEffectHandler dawnbreakReclaimerHandler;
     private final ChosenOpponentSupport chosenOpponentSupport;
     private final PlayerInputService playerInputService;
 
@@ -51,7 +48,6 @@ public class ChosenOpponentChoiceContinuation implements PermanentChoiceContinua
                 PermanentChoiceContext.ChooseOpponentThen.class,
                 PermanentChoiceContext.MemoriesReturningOpponentChoice.class,
                 PermanentChoiceContext.BendOrBreakOpponentChoice.class,
-                PermanentChoiceContext.DawnbreakReclaimerOpponentChoice.class,
                 PermanentChoiceContext.CuratorOpponentChoice.class);
     }
 
@@ -87,10 +83,6 @@ public class ChosenOpponentChoiceContinuation implements PermanentChoiceContinua
             case PermanentChoiceContext.ToymakersTrapOpponentChoice ctx -> {
                 toymakersTrapHandler.completeOpponentChoice(gameData, opponentId, ctx);
                 return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.FINISH;
-            }
-            case PermanentChoiceContext.DawnbreakReclaimerOpponentChoice ignored -> {
-                dawnbreakReclaimerHandler.completeOpponentChoice(gameData, opponentId);
-                return Epilogue.FINISH;
             }
             default -> {
                 beginNextPrompt(gameData, context, opponentId);

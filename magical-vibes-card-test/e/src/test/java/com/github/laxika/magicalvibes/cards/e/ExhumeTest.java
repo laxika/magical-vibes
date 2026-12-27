@@ -43,7 +43,7 @@ class ExhumeTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(returned, remainingCreature, instant));
 
         castExhume();
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleOfferedCardsChosen(player1, 0);
 
         assertThat(battlefieldCards(player1)).containsExactly(returned);
         assertThat(gd.playerGraveyards.get(player1.getId()))
@@ -66,7 +66,7 @@ class ExhumeTest extends BaseCardTest {
         assertThat(battlefieldCards(player1)).isEmpty();
         assertThat(battlefieldCards(player2)).isEmpty();
 
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleOfferedCardsChosen(player1, 0);
 
         assertThat(battlefieldCards(player1)).containsExactly(player1First);
         assertThat(battlefieldCards(player2)).containsExactly(player2Creature);
@@ -87,12 +87,12 @@ class ExhumeTest extends BaseCardTest {
         assertThat(battlefieldCards(player1)).isEmpty();
         assertThat(battlefieldCards(player2)).isEmpty();
 
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleOfferedCardsChosen(player1, 0);
 
         assertThat(battlefieldCards(player1)).isEmpty();
         assertThat(battlefieldCards(player2)).isEmpty();
 
-        harness.handleGraveyardCardChosen(player2, 0);
+        harness.handleOfferedCardsChosen(player2, 0);
 
         assertThat(battlefieldCards(player1)).containsExactly(player1First);
         assertThat(battlefieldCards(player2)).containsExactly(player2First);
@@ -107,9 +107,9 @@ class ExhumeTest extends BaseCardTest {
 
         castExhume();
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, -1))
+        assertThatThrownBy(() -> harness.handleOfferedCardsChosen(player1))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handleGraveyardCardChosen(player1, 1);
+        harness.handleOfferedCardsChosen(player1, 1);
 
         assertThat(battlefieldCards(player1)).containsExactly(second);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(first).doesNotContain(second);
@@ -129,12 +129,12 @@ class ExhumeTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.BLACK, 2);
         harness.castAndResolveSorcery(player2, 0, 0);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).playerId())
                 .isEqualTo(player2.getId());
-        harness.handleGraveyardCardChosen(player2, 1);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class).playerId())
+        harness.handleOfferedCardsChosen(player2, 1);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).playerId())
                 .isEqualTo(player1.getId());
-        harness.handleGraveyardCardChosen(player1, 1);
+        harness.handleOfferedCardsChosen(player1, 1);
 
         assertThat(battlefieldCards(player1)).containsExactly(player1Second);
         assertThat(battlefieldCards(player2)).containsExactly(player2Second);

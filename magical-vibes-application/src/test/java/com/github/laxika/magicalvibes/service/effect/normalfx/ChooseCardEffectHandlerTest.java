@@ -662,7 +662,7 @@ class ChooseCardEffectHandlerTest {
         assertThatThrownBy(() -> new ChooseCardEffect(Subjects.cardsInHands(Subjects.eachPlayer(), null), "cards",
                 false, new Fixed(1), false, List.of(), null, false, false,
                 new ChooseCardEffect.Choosers(false, ChoosePermanentsEffect.FirstChooser.ACTIVE_PLAYER), null,
-                false, 0, false, false, false))
+                false, 0, null, false, false))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -683,7 +683,7 @@ class ChooseCardEffectHandlerTest {
                             new LocatedCard(second, Zone.GRAVEYARD, otherId)));
             when(subjectResolutionService.player(gd, entry, choose, choose.chooser())).thenReturn(otherId);
             when(amountEvaluationService.evaluate(eq(gd), eq(choose.count()), any())).thenReturn(Integer.MAX_VALUE);
-            when(amountEvaluationService.evaluate(eq(gd), eq(choose.maxTotalPower()), any())).thenReturn(4);
+            when(amountEvaluationService.evaluate(eq(gd), eq(choose.totalAtMost().max()), any())).thenReturn(4);
 
             handler.resolve(gd, entry, choose);
 
@@ -697,6 +697,28 @@ class ChooseCardEffectHandlerTest {
 
             assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
                     .containsExactly(second.getId());
+        }
+
+        @Test
+        @DisplayName("A total mana value cap offers no card over it on its own and holds the answer to it")
+        void totalManaValueCapOffersOnlyCardsWithinIt() {
+            ChooseCardEffect capped = ChooseCardEffect.upTo(Subjects.cardsInYourGraveyard(null), 2, "creature cards")
+                    .withTotalManaValueAtMost(new Fixed(4));
+            Card three = card("Three");
+            three.setManaCost("{3}");
+            Card five = card("Five");
+            five.setManaCost("{5}");
+            when(subjectResolutionService.locatedCards(eq(gd), eq(entry), any(CardEffect.class), eq(capped.cards())))
+                    .thenReturn(List.of(new LocatedCard(three, Zone.GRAVEYARD, otherId),
+                            new LocatedCard(five, Zone.GRAVEYARD, otherId)));
+            when(subjectResolutionService.player(gd, entry, capped, capped.chooser())).thenReturn(otherId);
+            when(amountEvaluationService.evaluate(eq(gd), eq(capped.count()), any())).thenReturn(2);
+            when(amountEvaluationService.evaluate(eq(gd), eq(new Fixed(4)), any())).thenReturn(4);
+
+            handler.resolve(gd, entry, capped);
+
+            verify(playerInputService).beginMultiGraveyardChoiceWithMaximumManaValue(gd, otherId, List.of(three),
+                    1, 0, 4, "You may choose creature cards with total mana value 4 or less.");
         }
 
         @Test
@@ -787,6 +809,37 @@ class ChooseCardEffectHandlerTest {
 
         verify(playerInputService).beginMultiGraveyardChoice(gd, otherId, List.of(only), 1, 1,
                 "Choose two of the cards.");
+    }
+
+    @Test
+    @DisplayName("Two cards with the same mana value are no choice of cards with different mana values: asked again")
+    void sameManaValueIsAskedAgain() {
+        ChooseCardEffect choose = ChooseCardEffect.upTo(Subjects.cardsInYourGraveyard(null), Integer.MAX_VALUE, "cards")
+                .withDifferentManaValues();
+        Card one = card("One");
+        one.setManaCost("{1}");
+        Card green = card("Green");
+        green.setManaCost("{G}");
+        Card two = card("Two");
+        two.setManaCost("{2}");
+        when(subjectResolutionService.locatedCards(eq(gd), eq(entry), any(CardEffect.class), eq(choose.cards())))
+                .thenReturn(List.of(new LocatedCard(one, Zone.GRAVEYARD, otherId),
+                        new LocatedCard(green, Zone.GRAVEYARD, otherId), new LocatedCard(two, Zone.GRAVEYARD, otherId)));
+        when(subjectResolutionService.player(gd, entry, choose, choose.chooser())).thenReturn(otherId);
+        when(amountEvaluationService.evaluate(eq(gd), eq(choose.count()), any())).thenReturn(Integer.MAX_VALUE);
+
+        handler.resolve(gd, entry, choose);
+        gd.graveyardTargetOperation.chooseCardAnswer = List.of(one.getId(), green.getId());
+        handler.resolve(gd, entry, choose);
+
+        verify(playerInputService, org.mockito.Mockito.times(2)).beginMultiGraveyardChoice(gd, otherId,
+                List.of(one, green, two), 2, 0, "Choose up to 2: cards.");
+
+        gd.graveyardTargetOperation.chooseCardAnswer = List.of(green.getId(), two.getId());
+        handler.resolve(gd, entry, choose);
+
+        assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                .containsExactly(green.getId(), two.getId());
     }
 
     @Nested

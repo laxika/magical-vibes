@@ -1,10 +1,10 @@
 package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardsFromControllerGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
@@ -20,7 +20,8 @@ public class RofellossGift extends Card {
         addSpellEffect(ChooseCardEffect.upTo(Subjects.cardsInYourHand(new CardColorPredicate(CardColor.GREEN)), Integer.MAX_VALUE,
                 "green cards to reveal from your hand"));
         addSpellEffect(RevealCardsFromHandEffect.cards(Subjects.you(), Subjects.cardsThisWay(StepKind.CHOOSE)));
-        addSpellEffect(new ReturnCardsFromControllerGraveyardToHandEffect(
-                new CardTypePredicate(CardType.ENCHANTMENT), new AmountThisWay(StepKind.REVEAL), false));
+        addSpellEffect(PutCardsIntoHandEffect.fromYourGraveyard(new AmountThisWay(StepKind.REVEAL),
+                new CardTypePredicate(CardType.ENCHANTMENT),
+                "enchantment cards"));
     }
 }

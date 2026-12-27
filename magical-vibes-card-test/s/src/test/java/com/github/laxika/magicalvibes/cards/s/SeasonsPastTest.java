@@ -35,18 +35,14 @@ class SeasonsPastTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 6);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).cards())
+                .containsExactly(bears, spider, elves, holyDay);
 
-        harness.handleGraveyardCardChosen(player1, 2);
+        // Llanowar Elves and Holy Day share a mana value.
+        harness.handleMultipleCardsChosen(player1, List.of(elves.getId(), holyDay.getId()));
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice.validIndices()).containsExactly(0, 1);
-
-        harness.handleGraveyardCardChosen(player1, 0);
-        choice = gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice.validIndices()).containsExactly(0);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(elves.getId(), bears.getId(), spider.getId()));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Grizzly Bears");
@@ -66,7 +62,7 @@ class SeasonsPastTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 6);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        harness.handleGraveyardCardChosen(player1, -1);
+        harness.handleOfferedCardsChosen(player1);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
@@ -99,8 +95,7 @@ class SeasonsPastTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 6);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, -1);
+        harness.handleOfferedCardsChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(bears);
@@ -120,10 +115,7 @@ class SeasonsPastTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 6);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        harness.handleGraveyardCardChosen(player1, 0);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)
-                .validIndices()).containsExactly(1);
-        harness.handleGraveyardCardChosen(player1, 1);
+        harness.handleMultipleCardsChosen(player1, List.of(firstForest.getId(), elves.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactlyInAnyOrder(firstForest, elves);
@@ -139,8 +131,7 @@ class SeasonsPastTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 6);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, 0);
+        harness.handleOfferedCardsChosen(player1, 0, 1);
         resolveAllTriggers();
 
         harness.assertInHand(player1, "Grizzly Bears");

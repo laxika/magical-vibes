@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -9,11 +10,9 @@ import com.github.laxika.magicalvibes.model.effect.ControllerSpellsCantBeCounter
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardsFromControllerGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
@@ -26,8 +25,7 @@ public class BoundDetermined extends Card {
         // return isn't gated on the sacrifice, and X is 0 when nothing was sacrificed.
         CardEffect bound = SequenceEffect.of(
                 new SacrificePermanentsEffect(1, new PermanentIsCreaturePredicate(), Subjects.you()),
-                new ReturnCardsFromControllerGraveyardToHandEffect(
-                        new CardTruePredicate(), AmountThisWay.sacrificedColors()));
+                PutCardsIntoHandEffect.upToFromYourGraveyard(AmountThisWay.sacrificedColors(), null, "cards"));
         CardEffect determined = GrantStaticEffectToPlayerEffect.untilEndOfTurn(
                 new ControllerSpellsCantBeCounteredEffect());
 
