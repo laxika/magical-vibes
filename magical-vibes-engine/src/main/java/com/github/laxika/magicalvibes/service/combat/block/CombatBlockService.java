@@ -412,7 +412,8 @@ public class CombatBlockService {
     /**
      * Whether {@code blockerAssignments} would pass this step's block restrictions and requirements (CR 509.1b,
      * 509.1c), judged as {@link #declareBlockers} judges them but without declaring anything; the blocks' costs aren't
-     * judged. For a caller weighing several declarations before it makes one (the hard AI's simulator).
+     * judged. For a caller weighing several declarations before it makes one (the hard AI's simulator). Judging only
+     * reads the game, so all of it runs in one query scope.
      */
     public boolean obeysRestrictionsAndRequirements(GameData gameData, List<BlockerAssignment> blockerAssignments) {
         UUID activeId = gameData.activePlayerId;
@@ -422,16 +423,19 @@ public class CombatBlockService {
         if (defenderBattlefield == null || attackerBattlefield == null) {
             return false;
         }
-        List<Integer> blockable = getBlockableCreatureIndices(gameData, defenderId);
-        BlockLegalityContext blockContext = blockLegalityService.createBlockLegalityContext(gameData, defenderBattlefield);
-        return checkBlockRestrictions(gameData, blockContext, attackerBattlefield, defenderBattlefield, blockable,
-                blockerAssignments).isEmpty()
-                && gameQueryService.withQueryScope(gameData, () -> {
-                    BlockRequirements requirements = new BlockRequirements(gameData, attackerBattlefield,
-                            defenderBattlefield, blockable);
-                    return declarationObeyingMore(blockContext, requirements,
-                            requirements.obeyedBy(blockerAssignments)).isEmpty();
-                });
+        return gameQueryService.withQueryScope(gameData, () -> {
+            List<Integer> blockable = getBlockableCreatureIndices(gameData, defenderId);
+            BlockLegalityContext blockContext =
+                    blockLegalityService.createBlockLegalityContext(gameData, defenderBattlefield);
+            if (checkBlockRestrictions(gameData, blockContext, attackerBattlefield, defenderBattlefield, blockable,
+                    blockerAssignments).isPresent()) {
+                return false;
+            }
+            BlockRequirements requirements = new BlockRequirements(gameData, attackerBattlefield, defenderBattlefield,
+                    blockable);
+            return declarationObeyingMore(blockContext, requirements,
+                    requirements.obeyedBy(blockerAssignments)).isEmpty();
+        });
     }
 
     /**
@@ -439,7 +443,7 @@ public class CombatBlockService {
      * accepts found by the requirement search {@link #declareBlockers} judges with: each pass finds one obeying more
      * requirements (CR 509.1c) until none obeys more. Blockers with a cost aren't added. For a caller whose declaration
      * was refused (the AI's fallback); {@code blockerAssignments} unchanged when the search finds none for blocks that
-     * disobey a restriction.
+     * disobey a restriction. All of it runs in one query scope, as judging does.
      */
     public List<BlockerAssignment> requirementObeyingDeclaration(GameData gameData,
                                                                  List<BlockerAssignment> blockerAssignments) {
@@ -450,11 +454,12 @@ public class CombatBlockService {
         if (defenderBattlefield == null || attackerBattlefield == null) {
             return blockerAssignments;
         }
-        List<Integer> blockable = getBlockableCreatureIndices(gameData, defenderId);
-        BlockLegalityContext blockContext = blockLegalityService.createBlockLegalityContext(gameData, defenderBattlefield);
-        boolean allowed = checkBlockRestrictions(gameData, blockContext, attackerBattlefield, defenderBattlefield,
-                blockable, blockerAssignments).isEmpty();
         return gameQueryService.withQueryScope(gameData, () -> {
+            List<Integer> blockable = getBlockableCreatureIndices(gameData, defenderId);
+            BlockLegalityContext blockContext =
+                    blockLegalityService.createBlockLegalityContext(gameData, defenderBattlefield);
+            boolean allowed = checkBlockRestrictions(gameData, blockContext, attackerBattlefield, defenderBattlefield,
+                    blockable, blockerAssignments).isEmpty();
             BlockRequirements requirements = new BlockRequirements(gameData, attackerBattlefield, defenderBattlefield,
                     blockable);
             List<BlockerAssignment> current = blockerAssignments;

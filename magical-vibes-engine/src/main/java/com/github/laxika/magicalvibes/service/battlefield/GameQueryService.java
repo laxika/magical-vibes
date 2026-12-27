@@ -11606,7 +11606,12 @@ public class GameQueryService {
     public int getGlobalBlockLifeTax(GameData gameData, Permanent blocker, Permanent attacker) {
         int[] total = {0};
         gameData.forEachPermanent((playerId, source) -> {
-            if (hasLostAllAbilities(gameData, source)) return;
+            // The printed effects are tested first: they are cheaper to read than whether the abilities were lost.
+            if (LayerSystemService.currentCard(gameData, source).getStaticEffects().stream()
+                    .noneMatch(GlobalBlockLifeCostEffect.class::isInstance)
+                    || hasLostAllAbilities(gameData, source)) {
+                return;
+            }
             for (CardEffect effect : asTextChanged(gameData, source, source.getCard().getStaticEffects())) {
                 if (effect instanceof GlobalBlockLifeCostEffect tax) {
                     FilterContext ctx = FilterContext.of(gameData)

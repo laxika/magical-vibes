@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.combat;
 
-import java.util.ArrayDeque;
 import java.util.Arrays;
 
 /**
@@ -65,15 +64,20 @@ public final class MaxGainFlow {
         int[] best = new int[nodes];
         int[] via = new int[nodes];
         boolean[] queued = new boolean[nodes];
-        ArrayDeque<Integer> queue = new ArrayDeque<>();
+        // First in, first out around the array: each node is queued at most once at a time.
+        int[] queue = new int[nodes];
         while (true) {
             Arrays.fill(best, Integer.MIN_VALUE);
             Arrays.fill(via, -1);
             best[source] = 0;
-            queue.add(source);
+            int first = 0;
+            int waiting = 1;
+            queue[0] = source;
             queued[source] = true;
-            while (!queue.isEmpty()) {
-                int node = queue.removeFirst();
+            while (waiting > 0) {
+                int node = queue[first];
+                first = first + 1 == nodes ? 0 : first + 1;
+                waiting--;
                 queued[node] = false;
                 for (int arc = head[node]; arc >= 0; arc = next[arc]) {
                     if (capacity[arc] > 0 && best[node] + gain[arc] > best[to[arc]]) {
@@ -81,7 +85,9 @@ public final class MaxGainFlow {
                         via[to[arc]] = arc;
                         if (!queued[to[arc]]) {
                             queued[to[arc]] = true;
-                            queue.addLast(to[arc]);
+                            int last = first + waiting;
+                            queue[last >= nodes ? last - nodes : last] = to[arc];
+                            waiting++;
                         }
                     }
                 }
