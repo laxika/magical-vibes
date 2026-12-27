@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -17,6 +18,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
+import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.testutil.GameTestHarness;
 import org.junit.jupiter.api.DisplayName;
@@ -25,10 +27,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.fail;
@@ -39,18 +45,21 @@ import static org.assertj.core.api.Assertions.fail;
  * Assertion is "no exception thrown + simple invariants hold".
  *
  * <p>Unlike {@link RandomAiFuzzTest} this skips turn progression entirely — each
- * iteration is a single cast + resolve. Each side of the battlefield is stuffed
+ * iteration is a single cast + resolve, the players' {@link RandomAiDecisionEngine}s answering
+ * whatever is asked meanwhile. Each side of the battlefield is stuffed
  * with 30–50 random permanents plus up to {@value #AURA_MAX_PER_SIDE} auras
  * attached to same-side permanents, and graveyards are seeded with up to
  * {@value #GRAVEYARD_MAX_PER_SIDE} random instants/sorceries so graveyard
  * interactions have material. Cards with features this fuzzer doesn't model yet
  * (X costs, modal spells, multi-target, damage distribution, sacrifice costs,
- * graveyard-exile costs, spell targets) are skipped and counted.</p>
+ * graveyard-exile costs, spell targets) are skipped. How each iteration ended is counted by
+ * {@link Outcome}, and a card no iteration tested is named with the reason.</p>
  *
  * <p>System properties:
  * <ul>
  *   <li>{@code -DrunScenarioFuzz=true} — required to enable the test</li>
- *   <li>{@code -DscenarioCard=Name} — restrict to matching card name or class (optional; default: all)</li>
+ *   <li>{@code -DscenarioCard=Name} — restrict to matching card name or class, several separated by ";"
+ *       (optional; default: all)</li>
  *   <li>{@code -DscenarioIterations=N} — iterations per printing (default: 100)</li>
  *   <li>{@code -DscenarioSeed=X} — fixed seed across all iterations, for reproducing failures</li>
  * </ul>
@@ -71,6 +80,50 @@ class SingleCardScenarioFuzzTest {
     private static final int MANA_PER_COLOR = 30;
     private static final int STACK_RESOLVE_STEPS = 500;
     private static final int STACK_INVARIANT_CAP = 200;
+    private static final int MAX_QUESTIONS = 200;
+
+    /** How one iteration ended. */
+    private enum Outcome {
+        /** The spell was cast and everything it put on the stack resolved. */
+        EXECUTED,
+        /** The card needs something this fuzzer doesn't model. */
+        UNSUPPORTED,
+        /** Nothing on the board was a legal target. */
+        NO_TARGET,
+        /** The engine refused the cast. */
+        REFUSED,
+        /** More than {@link #MAX_QUESTIONS} questions were asked. */
+        TOO_MANY_QUESTIONS
+    }
+
+    /** An iteration's outcome, with what the engine said to a cast it refused. */
+    private record Result(Outcome outcome, String reason) {
+        private static Result of(Outcome outcome) {
+            return new Result(outcome, null);
+        }
+    }
+
+    /** What became of one card's iterations. */
+    private static final class Tally {
+        private final Map<Outcome, Integer> outcomes = new EnumMap<>(Outcome.class);
+        private String lastRefusal;
+
+        private void add(Result result) {
+            outcomes.merge(result.outcome(), 1, Integer::sum);
+            if (result.reason() != null) {
+                lastRefusal = result.reason();
+            }
+        }
+
+        private boolean tested() {
+            return outcomes.containsKey(Outcome.EXECUTED);
+        }
+
+        @Override
+        public String toString() {
+            return outcomes + (tested() || lastRefusal == null ? "" : " last refusal: " + lastRefusal);
+        }
+    }
 
     private static List<CardPrinting> permanentPool;
     private static List<CardPrinting> auraPool;
@@ -97,8 +150,7 @@ class SingleCardScenarioFuzzTest {
         System.out.printf("Scenario fuzz: %d printing(s), %d iterations each%s%n",
                 targets.size(), iterations, loopForever ? " (looping until failure)" : "");
 
-        int executed = 0;
-        int skipped = 0;
+        Map<String, Tally> tallies = new TreeMap<>();
         int pass = 0;
         do {
             pass++;
@@ -107,42 +159,44 @@ class SingleCardScenarioFuzzTest {
             }
             for (CardPrinting printing : targets) {
                 String label = describe(printing);
+                Tally tally = tallies.computeIfAbsent(label, ignored -> new Tally());
                 for (int i = 1; i <= iterations; i++) {
                     long seed = fixedSeed != null ? fixedSeed : System.nanoTime();
                     try {
-                        if (runScenario(printing, new Random(seed))) {
-                            executed++;
-                        } else {
-                            skipped++;
-                        }
+                        tally.add(runScenario(printing, new Random(seed)));
                     } catch (Throwable t) {
                         fail(String.format("Scenario failed: card=%s pass=%d iter=%d seed=%d cause=%s",
                                 label, pass, i, seed, t), t);
                     }
                 }
             }
-            if (loopForever) {
-                System.out.printf("Scenario fuzz: pass #%d complete (cumulative executed=%d skipped=%d)%n",
-                        pass, executed, skipped);
-            }
+            printReport(pass, tallies, cardFilter != null);
         } while (loopForever);
-        System.out.printf("Scenario fuzz: executed=%d skipped=%d%n", executed, skipped);
+    }
+
+    /** Prints the outcomes of all iterations so far, and those of each card that none of them tested, or of every card. */
+    private void printReport(int pass, Map<String, Tally> tallies, boolean everyCard) {
+        Map<Outcome, Integer> total = new EnumMap<>(Outcome.class);
+        tallies.values().forEach(tally -> tally.outcomes.forEach((outcome, count) ->
+                total.merge(outcome, count, Integer::sum)));
+        long untested = tallies.values().stream().filter(tally -> !tally.tested()).count();
+        System.out.printf("Scenario fuzz: pass #%d complete, %s, %d of %d cards never tested%n",
+                pass, total, untested, tallies.size());
+        tallies.forEach((label, tally) -> {
+            if (everyCard || !tally.tested()) {
+                System.out.printf("Scenario fuzz:   %s %s%n", label, tally);
+            }
+        });
     }
 
     // ------------------------------------------------------------------
     // One scenario
     // ------------------------------------------------------------------
 
-    private boolean runScenario(CardPrinting printing, Random rng) {
+    private Result runScenario(CardPrinting printing, Random rng) {
         Card card = printing.createCard();
-        if (card.hasType(CardType.LAND)) {
-            return false;
-        }
-        if (card.getManaCost() == null) {
-            return false;
-        }
-        if (hasUnsupportedComplexity(card)) {
-            return false;
+        if (card.hasType(CardType.LAND) || card.getManaCost() == null || hasUnsupportedComplexity(card)) {
+            return Result.of(Outcome.UNSUPPORTED);
         }
 
         GameTestHarness harness = new GameTestHarness();
@@ -167,22 +221,38 @@ class SingleCardScenarioFuzzTest {
         if (EffectResolution.needsTarget(card) || card.isAura()) {
             targetId = pickRandomLegalTarget(harness.getTargetLegalityService(), gd, card, p1.getId(), rng);
             if (targetId == null) {
-                return false;
+                return Result.of(Outcome.NO_TARGET);
             }
         }
 
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
         try {
-            castByType(harness, p1, card, targetId);
-        } catch (IllegalStateException | IllegalArgumentException cantCast) {
-            // Cast rejected (e.g. timing) — not an engine bug, try a different seed next iteration
-            return false;
+            try {
+                castByType(harness, p1, card, targetId);
+            } catch (GameActionException cantCast) {
+                return new Result(Outcome.REFUSED, cantCast.getMessage());
+            }
+            boolean resolved = resolveStack(harness, List.of(randomAi(harness, p1, rng), randomAi(harness, p2, rng)));
+            // What an AI's answer throws is only logged.
+            List<String> failures = watcher.drainFailures();
+            if (!failures.isEmpty()) {
+                throw new AssertionError(String.join("\n", failures));
+            }
+            assertInvariants(gd);
+            return Result.of(resolved ? Outcome.EXECUTED : Outcome.TOO_MANY_QUESTIONS);
+        } finally {
+            watcher.uninstall();
         }
+    }
 
-        if (!resolveStack(harness)) {
-            return false;
-        }
-        assertInvariants(gd);
-        return true;
+    private RandomAiDecisionEngine randomAi(GameTestHarness harness, Player player, Random rng) {
+        harness.getGameData().aiPlayerIds.add(player.getId());
+        return new RandomAiDecisionEngine(harness.getGameData().id, player, harness.getGameRegistry(),
+                harness.getGameService(), harness.getGameQueryService(), harness.getBlockLegalityService(),
+                harness.getCombatAttackService(), harness.getGameActionAvailabilityService(),
+                harness.getCastingCostService(), harness.getCastingPermissionService(),
+                harness.getTargetValidationService(), harness.getTargetLegalityService(),
+                new Random(rng.nextLong()), new FuzzTelemetry());
     }
 
     // ------------------------------------------------------------------
@@ -369,19 +439,22 @@ class SingleCardScenarioFuzzTest {
     }
 
     /**
-     * Drains the stack by passing both players' priority until it empties. Returns
-     * {@code true} if the stack fully resolved (or the game ended naturally), or
-     * {@code false} if resolution stalled on an input prompt the fuzzer can't
-     * answer — in which case the iteration is counted as skipped rather than
-     * executed. Throws if the safety cap is exceeded, since that signals an
-     * infinite-loop bug in the engine.
+     * Drains the stack by passing both players' priority until it empties, {@code ais}, one for each player,
+     * answering every question asked on the way. Returns whether it emptied (or the game ended) before more than
+     * {@link #MAX_QUESTIONS} questions were asked. Throws when a question stays unanswered, which would hang a game,
+     * and when the safety cap is exceeded, since that signals an infinite-loop bug in the engine.
      */
-    private boolean resolveStack(GameTestHarness harness) {
+    private boolean resolveStack(GameTestHarness harness, List<RandomAiDecisionEngine> ais) {
         GameData gd = harness.getGameData();
         int steps = 0;
-        while (!gd.stack.isEmpty() && gd.status == GameStatus.RUNNING) {
+        int questions = 0;
+        while (gd.status == GameStatus.RUNNING && (!gd.stack.isEmpty() || asksDuringResolution(gd))) {
             if (gd.interaction.isAwaitingInput()) {
-                return false;
+                if (++questions > MAX_QUESTIONS) {
+                    return false;
+                }
+                answer(gd, ais);
+                continue;
             }
             if (++steps > STACK_RESOLVE_STEPS) {
                 throw new AssertionError("Stack did not drain within " + STACK_RESOLVE_STEPS
@@ -390,6 +463,24 @@ class SingleCardScenarioFuzzTest {
             harness.passBothPriorities();
         }
         return true;
+    }
+
+    /** Whether something is asked that belongs to the spell: a declaration opens a later step, once the stack is empty. */
+    private static boolean asksDuringResolution(GameData gd) {
+        return gd.interaction.isAwaitingInput()
+                && !(gd.interaction.activeInteraction() instanceof PendingInteraction.AttackerDeclaration)
+                && !(gd.interaction.activeInteraction() instanceof PendingInteraction.BlockerDeclaration);
+    }
+
+    private static void answer(GameData gd, List<RandomAiDecisionEngine> ais) {
+        PendingInteraction asked = gd.interaction.activeInteraction();
+        for (RandomAiDecisionEngine ai : ais) {
+            ai.handleEvent(AiDecisionKind.INTERACTION);
+            if (gd.interaction.activeInteraction() != asked) {
+                return;
+            }
+        }
+        throw new AssertionError("No AI answered " + asked);
     }
 
     // ------------------------------------------------------------------
@@ -423,11 +514,14 @@ class SingleCardScenarioFuzzTest {
         if (filter == null || filter.isBlank()) {
             return all;
         }
+        Set<String> wanted = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        for (String name : filter.split(";")) {
+            wanted.add(name.strip());
+        }
         List<CardPrinting> matches = new ArrayList<>();
         for (CardPrinting p : all) {
             Card sample = p.createCard();
-            if (sample.getName().equalsIgnoreCase(filter)
-                    || sample.getClass().getSimpleName().equalsIgnoreCase(filter)) {
+            if (wanted.contains(sample.getName()) || wanted.contains(sample.getClass().getSimpleName())) {
                 matches.add(p);
             }
         }

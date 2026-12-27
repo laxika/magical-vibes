@@ -109,18 +109,6 @@ doesn't see casts paid that way. The live AI answers the question and then pays.
 
 ---
 
-## 126. The one-card scenario fuzz gives up at the first question
-
-**Found:** 2026-12-27, running it on 16 cards.
-
-`SingleCardScenarioFuzzTest.resolveStack` counts a run as skipped as soon as a player has to choose anything, and the random boards ask a lot: of 60 runs
-Rottenmouth Viper got through 1, Polygraph Orb 2, Hag of Ceaseless Torment 15. A card whose own ability asks a question is practically not tested.
-
-**Likely fix.** Let the AI's interaction handling (what `RandomAiFuzzTest` uses for both players) answer the questions while the stack resolves, with a limit on their number.
-A cast that is refused is counted among the skipped ones too; count the two apart, so that a card that is never tested shows.
-
----
-
 ## 128. The two evaluators of conditions and predicates are single classes of 3,700 and 6,200 lines
 
 **Found:** 2026-12-27, splitting their switches by family (refactors entry 119)
