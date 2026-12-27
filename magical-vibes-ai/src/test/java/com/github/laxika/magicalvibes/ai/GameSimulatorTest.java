@@ -32,6 +32,7 @@ import com.github.laxika.magicalvibes.cards.c.CabalTherapy;
 import com.github.laxika.magicalvibes.cards.c.CatharticReunion;
 import com.github.laxika.magicalvibes.cards.c.ChandraBoldPyromancer;
 import com.github.laxika.magicalvibes.cards.d.Dreamcatcher;
+import com.github.laxika.magicalvibes.cards.e.EkunduCyclops;
 import com.github.laxika.magicalvibes.cards.e.EliteVanguard;
 import com.github.laxika.magicalvibes.cards.e.EntrancingMelody;
 import com.github.laxika.magicalvibes.cards.e.Eviscerate;
@@ -119,6 +120,26 @@ class GameSimulatorTest {
         // Should have at least one BeginCast and one PassPriority
         assertThat(actions).anyMatch(a -> a instanceof SimulationAction.BeginCast);
         assertThat(actions).anyMatch(a -> a instanceof SimulationAction.PassPriority);
+    }
+
+    @Test
+    @CardUsed({EkunduCyclops.class, GrizzlyBears.class})
+    @DisplayName("A simulated attack the engine refuses is made with the creatures it requires besides")
+    void refusedAttackIsMadeWithTheRequiredAttackers() {
+        Permanent cyclops = harness.addToBattlefieldAndReturn(player1, new EkunduCyclops());
+        cyclops.setSummoningSick(false);
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        bears.setSummoningSick(false);
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.beginAttackerDeclarationInput();
+
+        simulator.applyAction(gd, player1.getId(), new SimulationAction.DeclareAttackers(List.of(1)));
+
+        assertThat(cyclops.isAttacking()).isTrue();
+        assertThat(bears.isAttacking()).isTrue();
     }
 
     @Test

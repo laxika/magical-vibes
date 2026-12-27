@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.CardDrawingEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -25,6 +26,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.service.ActingSeat;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -237,5 +239,34 @@ public final class AiUtils {
                 || gameData.currentStep == TurnStep.COMBAT_DAMAGE
                 && (gameData.combatRecords.firstestStrikeStepComplete || gameData.combatRecords.firstStrikeStepComplete
                 || gameData.pendingCombatDamageState != null);
+    }
+
+    /**
+     * The creatures {@code playerId} may attack with, by battlefield index. Uses the legal attacker snapshot that
+     * opened the pending combat prompt: the game is paused while that prompt is active, so recomputing the same
+     * legality query only adds work and can make a delayed AI decision look stuck. Hand-built test prompts may omit
+     * the snapshot; those still fall back to the live combat service.
+     */
+    public static List<Integer> attackableIndices(GameData gameData, UUID playerId,
+                                                  CombatAttackService combatAttackService) {
+        PendingInteraction.AttackerDeclaration declaration =
+                gameData.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class);
+        if (declaration != null && playerId.equals(declaration.activePlayerId())
+                && !declaration.attackerIndices().isEmpty()) {
+            return declaration.attackerIndices();
+        }
+        return combatAttackService.getAttackableCreatureIndices(gameData, playerId);
+    }
+
+    /** The creatures of {@link #attackableIndices} that must attack, from the same snapshot. */
+    public static List<Integer> mustAttackIndices(GameData gameData, UUID playerId, List<Integer> attackableIndices,
+                                                  CombatAttackService combatAttackService) {
+        PendingInteraction.AttackerDeclaration declaration =
+                gameData.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class);
+        if (declaration != null && playerId.equals(declaration.activePlayerId())
+                && declaration.attackerIndices().equals(attackableIndices)) {
+            return declaration.mustAttackIndices();
+        }
+        return combatAttackService.getMustAttackIndices(gameData, playerId, attackableIndices);
     }
 }

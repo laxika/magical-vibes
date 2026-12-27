@@ -718,7 +718,7 @@ public class AttackLegalityService {
      * others. A creature goaded more than once by one player has that player's requirements once (CR 701.15d); goads
      * by different players each count (CR 701.15c).
      */
-    private List<Set<UUID>> attackRequirements(GameData gameData, Permanent creature) {
+    List<Set<UUID>> attackRequirements(GameData gameData, Permanent creature) {
         List<Set<UUID>> requirements = new ArrayList<>();
         List<CardEffect> grantedEffects = gameQueryService.computeStaticBonus(gameData, creature).grantedEffects();
         for (BoundMustAttack bound : boundMustAttackRequirements(gameData, creature, grantedEffects)) {
@@ -913,22 +913,6 @@ public class AttackLegalityService {
         return (int) attackRequirements(gameData, creature).stream()
                 .filter(targets -> targets.isEmpty() || (targetId != null && targets.contains(targetId)))
                 .count();
-    }
-
-    /**
-     * Returns the greatest number of attack requirements this creature can satisfy with one legal
-     * attack target.
-     */
-    public int getMaximumMustAttackRequirementCount(GameData gameData, Permanent creature) {
-        UUID controllerId = gameData.findControllerOf(creature);
-        if (controllerId == null) {
-            return 0;
-        }
-        int maximum = 0;
-        for (UUID targetId : getValidAttackTargetIds(gameData, controllerId)) {
-            maximum = Math.max(maximum, getMustAttackRequirementCount(gameData, creature, targetId));
-        }
-        return maximum;
     }
 
     /**

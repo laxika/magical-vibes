@@ -164,7 +164,7 @@ class DulcetSirensTest extends BaseCardTest {
         int index = battlefieldIndex(creature);
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index), Map.of(index, player3.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("too few attack requirements");
+                .hasMessageContaining("Grizzly Bears must attack " + player2.getUsername());
     }
 
     @Test

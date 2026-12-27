@@ -274,16 +274,12 @@ class EasyAiDecisionEngineTest {
         gd.playerDecks.put(opponent.getId(), Collections.synchronizedList(new ArrayList<>()));
         gd.playerGraveyards.put(aiPlayer.getId(), Collections.synchronizedList(new ArrayList<>()));
         gd.playerGraveyards.put(opponent.getId(), Collections.synchronizedList(new ArrayList<>()));
-        Mockito.lenient().when(combatAttackService.getMaximumAttackers(gd))
-                .thenReturn(Integer.MAX_VALUE);
 
         gameRegistry = new GameRegistry();
         gameRegistry.register(gd);
 
-        Mockito.lenient().when(combatAttackService.getMaximumAttackers(
-                any(GameData.class), any(UUID.class))).thenReturn(Integer.MAX_VALUE);
-        Mockito.lenient().when(combatAttackService.canPayNonManaAttackCosts(
-                any(GameData.class), any(UUID.class), any())).thenReturn(true);
+        Mockito.lenient().when(combatAttackService.requirementObeyingDeclaration(any(GameData.class), any()))
+                .thenAnswer(invocation -> invocation.getArgument(1));
         Mockito.lenient().doAnswer(invocation -> {
             java.util.function.Supplier<?> queries = invocation.getArgument(1);
             return queries.get();
@@ -2997,6 +2993,7 @@ class EasyAiDecisionEngineTest {
             aura.setAttachedTo(restricted.getId());
             Permanent unrestricted = combatHarness.addToBattlefieldAndReturn(combatAiPlayer, new GrizzlyBears());
             unrestricted.setSummoningSick(false);
+            combatHarness.forceActivePlayer(combatAiPlayer);
 
             List<Integer> result = combatAi.prepareAttackersForTax(combatGd, List.of(0, 2));
 
@@ -3014,6 +3011,7 @@ class EasyAiDecisionEngineTest {
             secondRestricted.setSummoningSick(false);
             Permanent secondAura = combatHarness.addToBattlefieldAndReturn(combatAiPlayer, new Errantry());
             secondAura.setAttachedTo(secondRestricted.getId());
+            combatHarness.forceActivePlayer(combatAiPlayer);
 
             List<Integer> result = combatAi.prepareAttackersForTax(combatGd, List.of(0, 2));
 
@@ -3363,8 +3361,6 @@ class EasyAiDecisionEngineTest {
 
         when(combatAttackService.getAttackableCreatureIndices(gd, aiPlayer.getId()))
                 .thenReturn(List.of(0, 1));
-        when(combatAttackService.getAttackableCreatureIndicesForTarget(
-                eq(gd), eq(aiPlayer.getId()), any())).thenReturn(List.of(0, 1));
         when(combatAttackService.getMustAttackIndices(eq(gd), eq(aiPlayer.getId()), any()))
                 .thenReturn(List.of());
         when(gameQueryService.getEffectivePower(eq(gd), any())).thenReturn(2);
@@ -3389,22 +3385,25 @@ class EasyAiDecisionEngineTest {
     }
 
     @Test
-    @DisplayName("When attacking with nothing is rejected too, the AI attacks with everything able")
-    void fallsBackToEveryAttackerWhenNoAttackersAlsoRejected() throws Exception {
+    @DisplayName("The AI declares what the engine makes of its choice, and of attacking with nothing once that is rejected")
+    void declaresTheAttackTheEngineMakesOfItsChoice() throws Exception {
         giveAiTwoUnopposedAttackers();
-
-        AtomicInteger attempts = new AtomicInteger();
-        when(messageHandler.handleDeclareAttackers(any()))
-                .thenAnswer(invocation -> attempts.incrementAndGet() < 3
-                        ? "Creature at index 1 must attack this combat"
-                        : null);
+        UUID opponentId = gd.orderedPlayerIds.get(1);
+        UUID planeswalkerId = UUID.randomUUID();
+        when(combatAttackService.requirementObeyingDeclaration(gd, Map.of(0, opponentId, 1, opponentId)))
+                .thenReturn(Map.of(1, planeswalkerId));
+        when(combatAttackService.requirementObeyingDeclaration(gd, Map.of(1, opponentId)))
+                .thenReturn(Map.of(1, planeswalkerId));
+        when(combatAttackService.requirementObeyingDeclaration(gd, Map.of())).thenReturn(Map.of(0, opponentId));
+        when(messageHandler.handleDeclareAttackers(any())).thenReturn("Not enough mana to pay attack tax", (String) null);
 
         createEngine().handleEvent(AiDecisionKind.ATTACKER_DECLARATION);
 
         ArgumentCaptor<DeclareAttackersRequest> captor = ArgumentCaptor.forClass(DeclareAttackersRequest.class);
-        verify(messageHandler, times(3)).handleDeclareAttackers(captor.capture());
-        assertThat(captor.getAllValues().get(1).attackerIndices()).isEmpty();
-        assertThat(captor.getAllValues().get(2).attackerIndices()).containsExactly(0, 1);
+        verify(messageHandler, times(2)).handleDeclareAttackers(captor.capture());
+        assertThat(captor.getAllValues()).containsExactly(
+                new DeclareAttackersRequest(List.of(1), Map.of(1, planeswalkerId.toString())),
+                new DeclareAttackersRequest(List.of(0), Map.of(0, opponentId.toString())));
     }
 
     // ===== ExileCardsFromGraveyardCost (e.g. Skaab Ruinator) =====
@@ -3942,12 +3941,9 @@ class EasyAiDecisionEngineTest {
 
         when(combatAttackService.getAttackableCreatureIndices(gd, aiPlayer.getId()))
                 .thenReturn(List.of(0));
-        when(combatAttackService.getAttackableCreatureIndicesForTarget(gd, aiPlayer.getId(), opponentId))
-                .thenReturn(List.of(0));
         when(combatAttackService.getMustAttackIndices(eq(gd), eq(aiPlayer.getId()), any()))
                 .thenReturn(List.of());
-        when(combatAttackService.isOpponentForcedToAttack(gd, aiPlayer.getId()))
-                .thenReturn(true);
+        when(combatAttackService.requirementObeyingDeclaration(gd, Map.of())).thenReturn(Map.of(0, opponentId));
         when(castingCostService.getAttackPaymentPerCreature(
                 eq(gd), eq(aiPlayer.getId()), eq(gd.orderedPlayerIds.get(1)), any()))
                 .thenReturn(0);
@@ -3995,8 +3991,6 @@ class EasyAiDecisionEngineTest {
                 .thenReturn(List.of(0));
         when(combatAttackService.getMustAttackIndices(eq(gd), eq(aiPlayer.getId()), any()))
                 .thenReturn(List.of());
-        when(combatAttackService.isOpponentForcedToAttack(gd, aiPlayer.getId()))
-                .thenReturn(false);
         when(gameQueryService.getEffectivePower(eq(gd), any())).thenReturn(2);
         when(gameQueryService.getEffectiveToughness(eq(gd), any())).thenReturn(2);
         when(blockLegalityService.canBlock(nullable(BlockLegalityContext.class), eq(blocker))).thenReturn(true);

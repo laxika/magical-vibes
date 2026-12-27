@@ -178,7 +178,7 @@ class SilverSurferGalactussHeraldTest extends BaseCardTest {
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(targetIndex),
                 Map.of(targetIndex, planeswalker.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("too few attack requirements");
+                .hasMessageContaining("Grizzly Bears must attack " + player2.getUsername());
 
     }
 

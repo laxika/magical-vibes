@@ -67,6 +67,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -117,6 +118,26 @@ class CombatAttackServiceTest extends BaseCardTest {
 
     private CombatResult declare(List<Integer> attackerIndices) {
         return declare(attackerIndices, null);
+    }
+
+    /** Each of {@code attackers} attacking the defending player. */
+    private Map<Integer, UUID> attacking(Permanent... attackers) {
+        Map<Integer, UUID> declaration = new TreeMap<>();
+        for (Permanent attacker : attackers) {
+            declaration.put(index(attacker), player2.getId());
+        }
+        return declaration;
+    }
+
+    /** The attackers the service adds to, or makes of, {@code attackers} for the declaration to be accepted. */
+    private Map<Integer, UUID> repaired(Permanent... attackers) {
+        harness.forceActivePlayer(player1);
+        return service().requirementObeyingDeclaration(gd, attacking(attackers));
+    }
+
+    private boolean accepts(Permanent... attackers) {
+        harness.forceActivePlayer(player1);
+        return service().obeysRestrictionsAndRequirements(gd, attacking(attackers));
     }
 
     @Test
@@ -179,25 +200,20 @@ class CombatAttackServiceTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Reports the current maximum attacker count")
-    void reportsMaximumAttackerCount() {
-        assertThat(service().getMaximumAttackers(gd)).isEqualTo(Integer.MAX_VALUE);
-
-        harness.addToBattlefield(player2, new DuelingGrounds());
-
-        assertThat(service().getMaximumAttackers(gd)).isEqualTo(1);
-    }
-
-    @Test
+    @CardUsed({JaceBeleren.class, TomikOrzhovLawmage.class, GrizzlyBears.class})
     @DisplayName("A granted per-planeswalker attack limit caps only attacks against that planeswalker")
     void grantedPlaneswalkerLimitCapsAttacksAgainstIt() {
         Permanent jace = harness.addToBattlefieldAndReturn(player2, new JaceBeleren());
-        assertThat(service().getMaximumAttackers(gd, jace.getId())).isEqualTo(Integer.MAX_VALUE);
+        Permanent first = addCreatureReady(player1, new GrizzlyBears());
+        Permanent second = addCreatureReady(player1, new GrizzlyBears());
+        Map<Integer, UUID> bothAtJace = Map.of(index(first), jace.getId(), index(second), jace.getId());
+        harness.forceActivePlayer(player1);
+        assertThat(service().obeysRestrictionsAndRequirements(gd, bothAtJace)).isTrue();
 
         harness.addToBattlefield(player2, new TomikOrzhovLawmage());
 
-        assertThat(service().getMaximumAttackers(gd, jace.getId())).isEqualTo(1);
-        assertThat(service().getMaximumAttackers(gd, player2.getId())).isEqualTo(Integer.MAX_VALUE);
+        assertThat(service().obeysRestrictionsAndRequirements(gd, bothAtJace)).isFalse();
+        assertThat(accepts(first, second)).isTrue();
     }
 
     @Nested
@@ -269,8 +285,9 @@ class CombatAttackServiceTest extends BaseCardTest {
             aura.setAttachedTo(enchanted.getId());
             gd.playerBattlefields.get(player1.getId()).add(aura);
 
-            assertThat(service().canOnlyAttackAlone(gd, enchanted)).isTrue();
-            assertThat(service().canOnlyAttackAlone(gd, unrestricted)).isFalse();
+            assertThat(accepts(enchanted)).isTrue();
+            assertThat(accepts(unrestricted)).isTrue();
+            assertThat(accepts(enchanted, unrestricted)).isFalse();
         }
 
         @Test
@@ -357,7 +374,7 @@ class CombatAttackServiceTest extends BaseCardTest {
 
             assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of()))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("Creature at index " + index(conscripts) + " must attack this combat");
+                    .hasMessageContaining("Orcish Conscripts must attack this combat");
         }
 
         @Test
@@ -482,8 +499,8 @@ class CombatAttackServiceTest extends BaseCardTest {
             Permanent ajani = harness.addToBattlefieldAndReturn(player2,
                     new com.github.laxika.magicalvibes.cards.a.AjaniGoldmane());
             ajani.setCounterCount(CounterType.LOYALTY, 4);
-            addLimit(new OneAttackerOn(java.util.Set.of(player2.getId(), gideon.getId())));
-            addLimit(new OneAttackerOn(java.util.Set.of(ajani.getId())));
+            addLimit(new RandomAttackBoard.OneAttackerOn(java.util.Set.of(player2.getId(), gideon.getId())));
+            addLimit(new RandomAttackBoard.OneAttackerOn(java.util.Set.of(ajani.getId())));
             List<Permanent> berserkers = new java.util.ArrayList<>();
             for (int i = 0; i < 3; i++) {
                 berserkers.add(addCreatureReady(player1, new BerserkersOfBloodRidge()));
@@ -541,14 +558,10 @@ class CombatAttackServiceTest extends BaseCardTest {
             Permanent cyclops = addCreatureReady(player1, new EkunduCyclops());
             Permanent ally = addCreatureReady(player1, new ViashinoWarrior());
 
-            List<Integer> attackable = service().getAttackableCreatureIndices(gd, player1.getId());
-
-            assertThat(service().getMustAttackAlongsideIndices(
-                    gd, player1.getId(), attackable, List.of(index(ally))))
-                    .containsExactly(index(cyclops));
-            assertThat(service().getMustAttackAlongsideIndices(
-                    gd, player1.getId(), attackable, List.of(index(cyclops))))
-                    .isEmpty();
+            assertThat(accepts(ally)).isFalse();
+            assertThat(repaired(ally)).isEqualTo(attacking(ally, cyclops));
+            assertThat(accepts(cyclops)).isTrue();
+            assertThat(accepts()).isTrue();
         }
 
         @Test
@@ -562,14 +575,9 @@ class CombatAttackServiceTest extends BaseCardTest {
             first.setCounterCount(CounterType.MAGNET, 1);
             second.setCounterCount(CounterType.MAGNET, 1);
 
-            List<Integer> attackable = service().getAttackableCreatureIndices(gd, player1.getId());
-
-            assertThat(service().getMustAttackAlongsideIndices(
-                    gd, player1.getId(), attackable, List.of(index(first))))
-                    .containsExactly(index(second));
-            assertThat(service().getMustAttackAlongsideIndices(
-                    gd, player1.getId(), attackable, List.of(index(unrelated))))
-                    .isEmpty();
+            assertThat(accepts(first)).isFalse();
+            assertThat(repaired(first)).isEqualTo(attacking(first, second));
+            assertThat(accepts(unrelated)).isTrue();
         }
 
         @Test
@@ -580,11 +588,7 @@ class CombatAttackServiceTest extends BaseCardTest {
             addCreatureReady(player1, new EkunduCyclops());
             Permanent ally = addCreatureReady(player1, new ViashinoWarrior());
 
-            List<Integer> attackable = service().getAttackableCreatureIndices(gd, player1.getId());
-
-            assertThat(service().getMustAttackAlongsideIndices(
-                    gd, player1.getId(), attackable, List.of(index(ally))))
-                    .isEmpty();
+            assertThat(accepts(ally)).isTrue();
         }
 
         @Test
@@ -594,13 +598,11 @@ class CombatAttackServiceTest extends BaseCardTest {
             harness.addToBattlefield(player2, new CavernsOfDespair());
             Permanent bey = addCreatureReady(player1, new ViashinoBey());
             Permanent first = addCreatureReady(player1, new ViashinoWarrior());
-            addCreatureReady(player1, new ViashinoWarrior());
+            Permanent second = addCreatureReady(player1, new ViashinoWarrior());
 
-            List<Integer> attackable = service().getAttackableCreatureIndices(gd, player1.getId());
-
-            assertThat(service().getMustAttackAlongsideIndices(
-                    gd, player1.getId(), attackable, List.of(index(bey))))
-                    .containsExactly(index(first));
+            assertThat(accepts(bey)).isFalse();
+            assertThat(repaired(bey)).isEqualTo(attacking(bey, first));
+            assertThat(accepts(bey, second)).isTrue();
         }
 
         @Test
@@ -613,11 +615,8 @@ class CombatAttackServiceTest extends BaseCardTest {
             aura.setAttachedTo(loner.getId());
             Permanent ally = addCreatureReady(player1, new GrizzlyBears());
 
-            List<Integer> attackable = service().getAttackableCreatureIndices(gd, player1.getId());
-
-            assertThat(service().getMustAttackAlongsideIndices(
-                    gd, player1.getId(), attackable, List.of(index(bey))))
-                    .containsExactly(index(ally));
+            assertThat(accepts(bey)).isFalse();
+            assertThat(repaired(bey)).isEqualTo(attacking(bey, ally));
         }
 
         @Test
@@ -630,15 +629,12 @@ class CombatAttackServiceTest extends BaseCardTest {
             Permanent cyclops = addCreatureReady(player1, new EkunduCyclops());
             Permanent atGideon = addCreatureReady(player1, new GrizzlyBears());
             Permanent atPlayer = addCreatureReady(player1, new GrizzlyBears());
-            List<Integer> declared = List.of(index(atGideon), index(atPlayer));
 
-            List<Integer> attackable = service().getAttackableCreatureIndices(gd, player1.getId());
-
-            assertThat(service().getMustAttackAlongsideTargets(gd, player1.getId(), attackable, declared, null))
-                    .containsExactly(Map.entry(index(cyclops), gideon.getId()));
-            assertThat(service().getMustAttackAlongsideTargets(gd, player1.getId(), attackable, declared,
-                    Map.of(index(atGideon), gideon.getId())))
-                    .containsExactly(Map.entry(index(cyclops), player2.getId()));
+            assertThat(repaired(atGideon, atPlayer)).isEqualTo(Map.of(index(cyclops), gideon.getId(),
+                    index(atGideon), player2.getId(), index(atPlayer), player2.getId()));
+            assertThat(service().requirementObeyingDeclaration(gd, Map.of(index(atGideon), gideon.getId(),
+                    index(atPlayer), player2.getId()))).isEqualTo(Map.of(index(cyclops), player2.getId(),
+                    index(atGideon), gideon.getId(), index(atPlayer), player2.getId()));
         }
 
         @Test
@@ -649,11 +645,7 @@ class CombatAttackServiceTest extends BaseCardTest {
             addCreatureReady(player1, new HollowWarrior());
             Permanent bears = addCreatureReady(player1, new GrizzlyBears());
 
-            List<Integer> attackable = service().getAttackableCreatureIndices(gd, player1.getId());
-
-            assertThat(service().getMustAttackAlongsideIndices(
-                    gd, player1.getId(), attackable, List.of(index(bey))))
-                    .containsExactly(index(bears));
+            assertThat(repaired(bey)).isEqualTo(attacking(bey, bears));
         }
 
         @Test
@@ -707,9 +699,8 @@ class CombatAttackServiceTest extends BaseCardTest {
 
             assertThat(service().getRequiredAttackTargets(gd, player1.getId(), attackable))
                     .containsExactly(Map.entry(index(berserkers), battle.getId()));
-            assertThat(service().getMustAttackAlongsideTargets(
-                    gd, player1.getId(), attackable, List.of(index(berserkers)), null))
-                    .containsExactly(Map.entry(index(cyclops), battle.getId()));
+            assertThat(repaired(berserkers)).isEqualTo(Map.of(index(berserkers), player2.getId(),
+                    index(cyclops), battle.getId()));
         }
 
         @Test
@@ -928,6 +919,17 @@ class CombatAttackServiceTest extends BaseCardTest {
         }
 
         @Test
+        @CardUsed({GrizzlyBears.class, EkunduCyclops.class, ViashinoBey.class, OrcishConscripts.class,
+                JackalFamiliar.class, HollowWarrior.class, SilentArbiter.class, CavernsOfDespair.class,
+                Crawlspace.class, Errantry.class, Brainwash.class, GideonJura.class, MagneticWeb.class,
+                TroveOfTemptation.class})
+        @DisplayName("CR 508.1c, 508.1d: on random small boards exactly the declarations obeying the most requirements within the restrictions are accepted")
+        void acceptsExactlyTheDeclarationsObeyingTheMostRequirements() {
+            harness.forceActivePlayer(player1);
+            RandomAttackBoard.assertJudgedAsCounted(service(), harness, gd, player1, player2, 0, 200);
+        }
+
+        @Test
         @DisplayName("CR 508.1d: a declaration must satisfy as many attack requirements as it can")
         void asManyAttackRequirementsAsPossibleMustBeSatisfied() {
             Permanent berserkers = addCreatureReady(player1, new BerserkersOfBloodRidge());
@@ -937,7 +939,7 @@ class CombatAttackServiceTest extends BaseCardTest {
             // Attacking with the unconstrained creature alone leaves the forced one at home.
             assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index(bears))))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("Creature at index " + index(berserkers) + " must attack this combat");
+                    .hasMessageContaining("Berserkers of Blood Ridge must attack this combat");
 
             assertThatCode(() -> declare(List.of(index(berserkers)))).doesNotThrowAnyException();
         }
@@ -954,6 +956,94 @@ class CombatAttackServiceTest extends BaseCardTest {
                     .hasMessageContaining("Must attack with at least one creature");
 
             assertThatCode(() -> declare(List.of(index(bears)))).doesNotThrowAnyException();
+        }
+
+        @Test
+        @CardUsed({OrcishConscripts.class, TroveOfTemptation.class})
+        @DisplayName("CR 508.1c, 508.1d: \"must attack with at least one creature\" asks nothing of creatures whose restrictions let none attack")
+        void mustAttackWithAtLeastOneCreatureWhenNoneCan() {
+            addCreatureReady(player1, new OrcishConscripts());
+            addCreatureReady(player1, new OrcishConscripts());
+            harness.addToBattlefield(player2, new TroveOfTemptation());
+            enterDeclareAttackers();
+
+            assertThat(service().isOpponentForcedToAttack(gd, player1.getId())).isFalse();
+            assertThatCode(() -> declare(List.of())).doesNotThrowAnyException();
+        }
+
+        @Test
+        @CardUsed({ViashinoBey.class, OrcishConscripts.class})
+        @DisplayName("CR 508.1d: creatures that can attack only beside each other all attack beside Viashino Bey")
+        void creaturesNeedingEachOtherAttackTogether() {
+            Permanent bey = addCreatureReady(player1, new ViashinoBey());
+            Permanent first = addCreatureReady(player1, new OrcishConscripts());
+            Permanent second = addCreatureReady(player1, new OrcishConscripts());
+            enterDeclareAttackers();
+
+            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index(bey))))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("Orcish Conscripts must also attack if able beside the declared attackers");
+            assertThatCode(() -> declare(List.of(index(bey), index(first), index(second)))).doesNotThrowAnyException();
+        }
+
+        @Test
+        @CardUsed({HollowWarrior.class, EkunduCyclops.class})
+        @DisplayName("CR 508.1d: a creature another attacker must tap for its cost isn't made to attack beside it")
+        void creatureTappedForAnAttackCostStaysHome() {
+            Permanent warrior = addCreatureReady(player1, new HollowWarrior());
+            addCreatureReady(player1, new EkunduCyclops());
+
+            assertThat(accepts(warrior)).isTrue();
+        }
+
+        @Test
+        @CardUsed({BerserkersOfBloodRidge.class, Brainwash.class})
+        @DisplayName("CR 508.1d: paying for one required attacker doesn't excuse another that attacks for free")
+        void payingForAnAttackerDoesNotExcuseAFreeOne() {
+            Permanent taxed = addCreatureReady(player1, new BerserkersOfBloodRidge());
+            Permanent free = addCreatureReady(player1, new BerserkersOfBloodRidge());
+            harness.addToBattlefieldAndReturn(player2, new Brainwash()).setAttachedTo(taxed.getId());
+            harness.addMana(player1, ManaColor.RED, 3);
+
+            assertThat(accepts(taxed)).isFalse();
+            assertThat(accepts(free)).isTrue();
+            assertThat(accepts(taxed, free)).isTrue();
+        }
+
+        @Test
+        @CardUsed({GrizzlyBears.class, InvasionOfZendikar.class, TroveOfTemptation.class})
+        @DisplayName("CR 508.1d: requirements of different kinds that can't both be obeyed leave the player the choice")
+        void conflictingRequirementsOfDifferentKindsLeaveTheChoice() {
+            Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+            Permanent battle = harness.addToBattlefieldAndReturn(player1, new InvasionOfZendikar());
+            battle.setProtectorPlayerId(player2.getId());
+            battle.setCounterCount(com.github.laxika.magicalvibes.model.CounterType.DEFENSE, 3);
+            gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, null,
+                    MustAttackEffect.target(battle.getId()), bears.getId(), Duration.UNTIL_END_OF_TURN));
+            harness.addToBattlefield(player2, new TroveOfTemptation());
+
+            assertThat(accepts()).isFalse();
+            assertThat(accepts(bears)).isTrue();
+            assertThat(service().obeysRestrictionsAndRequirements(gd, Map.of(index(bears), battle.getId()))).isTrue();
+        }
+
+        @Test
+        @CardUsed({GrizzlyBears.class, GideonJura.class, com.github.laxika.magicalvibes.cards.m.MasterWarcraft.class})
+        @DisplayName("A player choosing another's attackers is held only to attacks on the defending player")
+        void chooserOfAttackersIsHeldToAttacksOnTheDefendingPlayer() {
+            Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+            Permanent gideon = harness.addToBattlefieldAndReturn(player2, new GideonJura());
+            gideon.setCounterCount(com.github.laxika.magicalvibes.model.CounterType.LOYALTY, 6);
+            gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, null,
+                    MustAttackEffect.target(gideon.getId()), bears.getId(), Duration.UNTIL_END_OF_TURN));
+            assertThat(accepts(bears)).isFalse();
+
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.clearPriorityPassed();
+            harness.setHand(player2, List.of(new com.github.laxika.magicalvibes.cards.m.MasterWarcraft()));
+            harness.addMana(player2, ManaColor.RED, 4);
+            harness.castAndResolveInstant(player2, 0);
+            assertThat(accepts(bears)).isTrue();
         }
 
         @Test
@@ -982,7 +1072,7 @@ class CombatAttackServiceTest extends BaseCardTest {
             assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index(bears)),
                     Map.of(index(bears), planeswalker.getId())))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("too few attack requirements");
+                    .hasMessageContaining("Grizzly Bears must attack " + player2.getUsername());
 
             assertThatCode(() -> declare(List.of(index(bears)))).doesNotThrowAnyException();
         }
@@ -1165,10 +1255,8 @@ class CombatAttackServiceTest extends BaseCardTest {
             Permanent bears = addCreatureReady(player1, new GrizzlyBears());
             harness.addToBattlefield(player1, new GloriousAnthem());
 
-            assertThat(service().canPayNonManaAttackCosts(gd, player1.getId(),
-                    List.of(index(warrior), index(serpent)))).isTrue();
-            assertThat(service().canPayNonManaAttackCosts(gd, player1.getId(),
-                    List.of(index(warrior), index(serpent), index(bears)))).isFalse();
+            assertThat(accepts(warrior, serpent)).isTrue();
+            assertThat(accepts(warrior, serpent, bears)).isFalse();
         }
 
         @Test
@@ -1195,15 +1283,13 @@ class CombatAttackServiceTest extends BaseCardTest {
             harness.addToBattlefield(player2, new FloodedWoodlands());
             harness.addToBattlefield(player1, new Forest());
 
-            assertThat(service().canPayNonManaAttackCosts(gd, player1.getId(), List.of(index(dragon)))).isTrue();
-            assertThat(service().canPayNonManaAttackCosts(gd, player1.getId(), List.of(index(bears)))).isTrue();
-            assertThat(service().canPayNonManaAttackCosts(gd, player1.getId(),
-                    List.of(index(dragon), index(bears)))).isFalse();
+            assertThat(accepts(dragon)).isTrue();
+            assertThat(accepts(bears)).isTrue();
+            assertThat(accepts(dragon, bears)).isFalse();
 
             harness.addToBattlefield(player1, new Forest());
 
-            assertThat(service().canPayNonManaAttackCosts(gd, player1.getId(),
-                    List.of(index(dragon), index(bears)))).isTrue();
+            assertThat(accepts(dragon, bears)).isTrue();
         }
 
         @Test
@@ -1227,26 +1313,6 @@ class CombatAttackServiceTest extends BaseCardTest {
         com.github.laxika.magicalvibes.model.Card card = new com.github.laxika.magicalvibes.model.Card();
         card.addStaticEffect(limit);
         gd.playerBattlefields.get(player2.getId()).add(new Permanent(card));
-    }
-
-    /** "No more than one creature can attack {@code counted}", a limit counting some but not all attack targets. */
-    private record OneAttackerOn(java.util.Set<UUID> counted)
-            implements com.github.laxika.magicalvibes.model.effect.CombatCreatureLimitEffect {
-
-        @Override
-        public int maxAttackers() {
-            return 1;
-        }
-
-        @Override
-        public int maxBlockers() {
-            return Integer.MAX_VALUE;
-        }
-
-        @Override
-        public boolean appliesToAttackTarget(UUID sourceControllerId, UUID attackTargetId) {
-            return counted.contains(attackTargetId);
-        }
     }
 
     @Nested

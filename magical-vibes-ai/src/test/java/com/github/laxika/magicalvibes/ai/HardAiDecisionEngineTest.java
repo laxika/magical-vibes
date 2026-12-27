@@ -2447,6 +2447,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         Permanent unrestricted = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         unrestricted.setSummoningSick(false);
 
+        harness.forceActivePlayer(player1);
         List<Integer> result = createHardAi(player1).prepareAttackersForTax(gd, List.of(0, 2));
 
         assertThat(result).containsExactly(2);
@@ -2464,6 +2465,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         Permanent secondAura = harness.addToBattlefieldAndReturn(player1, new Errantry());
         secondAura.setAttachedTo(secondRestricted.getId());
 
+        harness.forceActivePlayer(player1);
         List<Integer> result = createHardAi(player1).prepareAttackersForTax(gd, List.of(0, 2));
 
         assertThat(result).containsExactly(0);

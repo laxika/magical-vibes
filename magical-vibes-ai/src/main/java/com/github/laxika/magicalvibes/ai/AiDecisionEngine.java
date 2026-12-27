@@ -31,7 +31,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CombatAttackTarget;
 import com.github.laxika.magicalvibes.model.effect.DiscardXCardsCost;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DivisionMode;
@@ -129,12 +128,6 @@ import java.util.stream.Stream;
 @Slf4j
 public abstract class AiDecisionEngine {
 
-    /**
-     * How often {@link #legalizeAttackerDeclaration} reapplies conditional attack requirements to a trimmed
-     * declaration. Every board reaches a stable declaration within a couple of passes; the bound only guards against
-     * two steps that undo each other forever.
-     */
-    private static final int MAX_ATTACKER_DECLARATION_PASSES = 8;
     /** A cost paid while a spell or ability resolves. */
     protected static final ManaPaidFor RESOLUTION_COST = new ManaPaidFor.ResolutionCost();
 
@@ -487,31 +480,13 @@ public abstract class AiDecisionEngine {
         return aiPlayer.getId();
     }
 
-    /**
-     * Uses the legal attacker snapshot that opened the pending combat prompt. The game is paused
-     * while that prompt is active, so recomputing the same legality query only adds work and can
-     * make a delayed AI decision look stuck. Hand-built test prompts may omit the snapshot; those
-     * still fall back to the live combat service.
-     */
     protected List<Integer> getAttackableIndicesForDecision(GameData gameData, UUID playerId) {
-        PendingInteraction.AttackerDeclaration declaration =
-                gameData.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class);
-        if (declaration != null && playerId.equals(declaration.activePlayerId())
-                && !declaration.attackerIndices().isEmpty()) {
-            return declaration.attackerIndices();
-        }
-        return combatAttackService.getAttackableCreatureIndices(gameData, playerId);
+        return AiUtils.attackableIndices(gameData, playerId, combatAttackService);
     }
 
     protected List<Integer> getMustAttackIndicesForDecision(
             GameData gameData, UUID playerId, List<Integer> attackableIndices) {
-        PendingInteraction.AttackerDeclaration declaration =
-                gameData.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class);
-        if (declaration != null && playerId.equals(declaration.activePlayerId())
-                && declaration.attackerIndices().equals(attackableIndices)) {
-            return declaration.mustAttackIndices();
-        }
-        return combatAttackService.getMustAttackIndices(gameData, playerId, attackableIndices);
+        return AiUtils.mustAttackIndices(gameData, playerId, attackableIndices, combatAttackService);
     }
 
     private boolean isAuthorizedFor(GameData gameData, PendingInteraction interaction) {
@@ -1520,27 +1495,6 @@ public abstract class AiDecisionEngine {
     }
 
     /**
-     * Ensures the attacker list is non-empty when an opponent's effect forces
-     * the player to attack with at least one creature (e.g. Trove of Temptation).
-     * If the list is empty and the player is forced, picks the first available attacker.
-     */
-    protected List<Integer> enforceMustAttackWithAtLeastOne(GameData gameData, List<Integer> attackerIndices,
-                                                            List<Integer> availableIndices) {
-        if (!attackerIndices.isEmpty() || availableIndices.isEmpty()) return attackerIndices;
-        if (!combatAttackService.isOpponentForcedToAttack(
-                gameData, activeDecisionPlayerId(gameData))) {
-            return attackerIndices;
-        }
-        List<Integer> legalAvailableIndices = removeUnmetAttackRestrictions(gameData, availableIndices);
-        if (legalAvailableIndices.isEmpty()) {
-            return attackerIndices;
-        }
-        List<Integer> forced = new ArrayList<>(attackerIndices);
-        forced.add(legalAvailableIndices.getFirst());
-        return forced;
-    }
-
-    /**
      * Returns the maximum number of attackers the AI can afford given the current
      * attack taxes (e.g. Windborn Muse / Ghostly Prison / Norn's Annex). The AI
      * never treats its last life point as spendable, so it cannot choose an attack
@@ -1626,28 +1580,20 @@ public abstract class AiDecisionEngine {
      * Uses only mana sources that won't trigger interactive choices (e.g. skips
      * Birds of Paradise) to avoid corrupting the ATTACKER_DECLARATION interaction state.
      *
-     * <p>Also enforces CR 508.1c: if the final list is a single attacker with
-     * "can't attack alone" (Jackal Familiar, etc.), drops it. Adding another
-     * attacker isn't safe once tax has been paid, so we just clear the list —
-     * AIs that want to keep Jackal attacking should pair it before calling this.
+     * <p>Only attackers of a declaration the engine's attack restrictions and requirements accept are paid
+     * for ({@link #legalAttackers}), so mana isn't spent on one that can't attack beside the others.
      */
     protected List<Integer> prepareAttackersForTax(GameData gameData, List<Integer> attackerIndices) {
         UUID actingPlayerId = activeDecisionPlayerId(gameData);
-        attackerIndices = enforceCanOnlyAttackAlone(gameData, actingPlayerId, attackerIndices);
-        attackerIndices = removeUnmetAttackRestrictions(gameData, attackerIndices);
-        attackerIndices = capAttackersToCombatMaximum(gameData, attackerIndices);
+        attackerIndices = List.copyOf(legalAttackers(gameData, attackerIndices).keySet());
         List<ManaColor> phyrexianPayments = castingCostService.getPhyrexianAttackPaymentsPerCreature(
                 gameData, actingPlayerId);
-        if (attackerIndices.isEmpty()) {
-            return dropLoneCantAttackAlone(gameData, attackerIndices);
-        }
-
         List<Permanent> battlefield = gameData.playerBattlefields.get(actingPlayerId);
         boolean hasGenericTax = battlefield != null && attackerIndices.stream()
                 .filter(index -> index >= 0 && index < battlefield.size())
                 .anyMatch(index -> genericAttackTax(gameData, actingPlayerId, battlefield.get(index)) > 0);
         if (phyrexianPayments.isEmpty() && !hasGenericTax) {
-            return dropLoneCantAttackAlone(gameData, attackerIndices);
+            return attackerIndices;
         }
         if (battlefield == null) {
             return List.of();
@@ -1673,7 +1619,7 @@ public abstract class AiDecisionEngine {
                 totalGenericTax = candidateGenericTax;
             }
         }
-        capped = removeUnmetAttackRestrictions(gameData, capped);
+        capped.retainAll(legalAttackers(gameData, capped).keySet());
         totalGenericTax = capped.stream()
                 .mapToLong(index -> genericAttackTax(gameData, actingPlayerId, battlefield.get(index)))
                 .sum();
@@ -1701,10 +1647,9 @@ public abstract class AiDecisionEngine {
                 new ManaPaidFor.CombatCost());
         // A mana source used to pay the tax may have been one of the selected attackers
         // (e.g. Leaden Myr tapped for mana). Remove any attackers that are now tapped.
-        capped = capped.stream()
+        return capped.stream()
                 .filter(idx -> idx < battlefield.size() && !battlefield.get(idx).isTapped())
                 .toList();
-        return removeUnmetAttackRestrictions(gameData, capped);
     }
 
     /**
@@ -1716,56 +1661,6 @@ public abstract class AiDecisionEngine {
         return (long) castingCostService.getAttackPaymentPerCreature(gameData, attackingPlayerId,
                 AiUtils.getOpponentId(gameData, attackingPlayerId), attacker)
                 + gameQueryService.getCreatureAttackTax(gameData, attacker);
-    }
-
-    /**
-     * Removes creatures that can only attack alone when the AI selected a larger attacking group.
-     * If every selected creature has that restriction, keeps one legal singleton declaration.
-     */
-    private List<Integer> enforceCanOnlyAttackAlone(GameData gameData, UUID actingPlayerId,
-                                                    List<Integer> attackerIndices) {
-        if (attackerIndices.size() <= 1) {
-            return attackerIndices;
-        }
-        List<Permanent> battlefield = gameData.playerBattlefields.get(actingPlayerId);
-        if (battlefield == null) {
-            return attackerIndices;
-        }
-        Integer requiredLoneAttacker = findRequiredLoneAttacker(gameData, battlefield, attackerIndices);
-        if (requiredLoneAttacker != null) {
-            return List.of(requiredLoneAttacker);
-        }
-        List<Integer> unrestricted = attackerIndices.stream()
-                .filter(index -> index >= 0 && index < battlefield.size())
-                .filter(index -> !combatAttackService.canOnlyAttackAlone(gameData, battlefield.get(index)))
-                .toList();
-        return unrestricted.isEmpty() ? List.of(attackerIndices.getFirst()) : unrestricted;
-    }
-
-    /**
-     * The selected creature that both can only attack alone and must attack in the declaration
-     * obeying the most attack requirements (a goaded creature enchanted by Errantry, say), or
-     * {@code null}. The engine's requirement-maximizing declaration only lists such a creature
-     * when attacking with it alone obeys the most requirements possible, so CR 508.1d makes that
-     * singleton the declaration to send — dropping it instead to keep its companions disobeys a
-     * requirement that a restriction-legal declaration could have obeyed.
-     */
-    private Integer findRequiredLoneAttacker(GameData gameData, List<Permanent> battlefield,
-                                             List<Integer> attackerIndices) {
-        if (attackerIndices.size() <= 1) {
-            return null;
-        }
-        PendingInteraction.AttackerDeclaration declaration =
-                gameData.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class);
-        if (declaration == null) {
-            return null;
-        }
-        return declaration.mustAttackIndices().stream()
-                .filter(attackerIndices::contains)
-                .filter(index -> index >= 0 && index < battlefield.size())
-                .filter(index -> combatAttackService.canOnlyAttackAlone(gameData, battlefield.get(index)))
-                .findFirst()
-                .orElse(null);
     }
 
     private boolean isPhyrexianLifePaymentWorthwhile(GameData gameData, List<Integer> attackerIndices,
@@ -1790,23 +1685,6 @@ public abstract class AiDecisionEngine {
         UUID opponentId = gameQueryService.getOpponentId(gameData, actingPlayerId);
         boolean potentiallyLethal = totalPower >= gameData.getLife(opponentId);
         return potentiallyLethal || totalPower >= lifeCost;
-    }
-
-    /**
-     * CR 508.1c: if the only remaining attacker has "can't attack alone",
-     * return an empty list. Used as the final legality gate before declaration.
-     */
-    private List<Integer> dropLoneCantAttackAlone(GameData gameData, List<Integer> attackerIndices) {
-        if (attackerIndices.size() != 1) {
-            return attackerIndices;
-        }
-        List<Permanent> battlefield = gameData.playerBattlefields.get(activeDecisionPlayerId(gameData));
-        if (battlefield == null) {
-            return attackerIndices;
-        }
-        Permanent sole = battlefield.get(attackerIndices.getFirst());
-        return combatAttackService.hasUnmetCompanionRestriction(gameData, sole, true, List.of(sole))
-                ? List.of() : attackerIndices;
     }
 
     /**
@@ -1903,7 +1781,7 @@ public abstract class AiDecisionEngine {
                 .collect(Collectors.toSet());
         if (uniqueBlockers.size() == 1) {
             Permanent sole = defenderBattlefield.get(uniqueBlockers.iterator().next());
-            if (combatAttackService.hasUnmetCompanionRestriction(gameData, sole, false, List.of(sole))) {
+            if (combatAttackService.hasUnmetBlockCompanionRestriction(gameData, sole, List.of(sole))) {
                 return List.of();
             }
         }
@@ -2115,447 +1993,45 @@ public abstract class AiDecisionEngine {
     }
 
     /**
-     * Declares attackers, recovering from an engine rejection so a legality disagreement can
-     * never leave the declare-attackers step waiting forever.
+     * Declares attackers, first made a declaration the engine's attack restrictions and requirements accept.
      *
-     * <p>The engine validates a declaration as a unit, so a rejection leaves the step still
-     * awaiting one — and unlike a rejected cast, there is no later priority pass to try again
-     * from. The two families of rejection want opposite fallbacks: restrictions (CR 508.1c —
-     * "can't attack alone", "can't attack unless …") are never disobeyed by attacking with
-     * nothing, and requirements (CR 508.1d — "attacks each combat if able") are all obeyed by
-     * attacking with everything able. Requirements are only enforced when attacking is free
-     * ({@code CombatAttackService.getMustAttackIndices} yields nothing under an attack tax), so
-     * the all-in fallback never has a cost left to float.
+     * <p>The engine can still refuse it for its mana costs, and refuses a declaration as a unit, so the step then still
+     * awaits one, with no later priority pass to try again from. The declaration closest to attacking with nothing
+     * needs no cost (CR 508.1d), so it is sent then.
      */
     protected void sendAttackerDeclaration(DeclareAttackersRequest request) {
-        GameData gameData = gameRegistry.getActive(gameId);
-        DeclareAttackersRequest combatLimitLegalRequest = gameData == null
-                ? request
-                : gameQueryService.withQueryScope(
-                        gameData, () -> normalizeAttackerDeclaration(gameData, request));
-        String rejection = attemptAttackerDeclaration(combatLimitLegalRequest);
+        String rejection = attemptAttackerDeclaration(legalDeclaration(request.attackerIndices()));
         if (rejection == null) {
             return;
         }
-        log.warn("AI: Attacker declaration rejected in game {}: {}; falling back to a legal declaration.",
-                gameId, rejection);
-
-        if (!request.attackerIndices().isEmpty()) {
-            rejection = attemptAttackerDeclaration(new DeclareAttackersRequest(List.of(), null));
-            if (rejection == null) {
-                return;
-            }
+        log.warn("AI: Attacker declaration rejected in game {}: {}; falling back to the least attack.", gameId,
+                rejection);
+        rejection = attemptAttackerDeclaration(legalDeclaration(List.of()));
+        if (rejection != null) {
+            log.error("AI: No legal attacker declaration found in game {}; last rejection: {}", gameId, rejection);
         }
+    }
 
+    private DeclareAttackersRequest legalDeclaration(List<Integer> attackerIndices) {
+        GameData gameData = gameRegistry.getActive(gameId);
         if (gameData == null) {
-            return;
+            return new DeclareAttackersRequest(attackerIndices, null);
         }
-        DeclareAttackersRequest fallback = gameQueryService.withQueryScope(
-                gameData, () -> findLegalFallbackAttackerDeclaration(gameData));
-        if (!fallback.attackerIndices().isEmpty()) {
-            rejection = attemptAttackerDeclaration(fallback);
-            if (rejection == null) {
-                return;
-            }
-        }
-        log.error("AI: No legal attacker declaration found in game {}; last rejection: {}", gameId, rejection);
-    }
-
-    private DeclareAttackersRequest normalizeAttackerDeclaration(
-            GameData gameData, DeclareAttackersRequest request) {
-        DeclareAttackersRequest combatLimitLegalRequest = legalizeAttackerDeclaration(gameData, request);
-        if (combatLimitLegalRequest.attackerIndices().isEmpty()
-                && combatAttackService.isOpponentForcedToAttack(
-                        gameData, activeDecisionPlayerId(gameData))) {
-            DeclareAttackersRequest forcedFallback = findLegalFallbackAttackerDeclaration(gameData);
-            if (!forcedFallback.attackerIndices().isEmpty()) {
-                combatLimitLegalRequest = forcedFallback;
-            }
-        }
-        return combatLimitLegalRequest;
-    }
-
-    private DeclareAttackersRequest findLegalFallbackAttackerDeclaration(GameData gameData) {
-        UUID attackingPlayerId = activeDecisionPlayerId(gameData);
-        List<Integer> allAttackable = combatAttackService.getAttackableCreatureIndices(gameData, attackingPlayerId);
-        if (allAttackable == null || allAttackable.isEmpty()) {
-            return new DeclareAttackersRequest(List.of(), null);
-        }
-
-        return legalizeAttackerDeclaration(gameData, new DeclareAttackersRequest(allAttackable, null));
+        Map<Integer, UUID> attackers = legalAttackers(gameData, attackerIndices);
+        Map<Integer, String> targets = new LinkedHashMap<>();
+        attackers.forEach((index, targetId) -> targets.put(index, targetId.toString()));
+        return new DeclareAttackersRequest(List.copyOf(attackers.keySet()), targets);
     }
 
     /**
-     * Fits a candidate declaration to the engine's legality check: adds the required attackers, keeps only attack
-     * targets each attacker may attack, then drops attackers that break a restriction (CR 508.1c), exceed a limit on
-     * how many creatures attack, or whose non-mana attack costs can't be paid.
-     *
-     * <p>Whether a conditional "also attacks if able" requirement is obeyable depends on the final attackers, and
-     * dropping attackers can make room for a creature the requirement names — a creature that can only attack alone
-     * leaves, and the Ekundu Cyclops it was keeping out may now join. CR 508.1d would make the smaller declaration
-     * illegal without that creature, so the requirements are applied again to every trimmed declaration until it no
-     * longer changes.
+     * What each creature attacks when those at {@code attackerIndices} attack the defending player, or in the closest
+     * declaration to that which the engine's attack restrictions and requirements accept.
      */
-    private DeclareAttackersRequest legalizeAttackerDeclaration(
-            GameData gameData, DeclareAttackersRequest request) {
-        DeclareAttackersRequest legal = enforceAttackerDeclarationRequirements(gameData, request);
-        for (int pass = 0; pass < MAX_ATTACKER_DECLARATION_PASSES; pass++) {
-            DeclareAttackersRequest next = enforceConditionalAttackRequirements(gameData, legal);
-            next = assignRequiredAttackTargets(gameData, removeAttackersThatCannotAttackDefaultTarget(gameData, next));
-            next = removeUnmetAttackRestrictions(gameData, next);
-            next = capAttackersToCombatMaximum(gameData, next);
-            next = removeUnmetAttackRestrictions(gameData, next);
-            next = fitAttackersToNonManaCosts(gameData, next);
-            if (next.equals(legal)) {
-                break;
-            }
-            legal = next;
-        }
-        return legal;
-    }
-
-    /**
-     * Keeps an ordered subset whose declaration-wide non-mana attack costs (creatures to tap, permanents to
-     * return or sacrifice, including those another permanent charges, Flooded Woodlands) can be paid.
-     * Required attackers are considered first so an optional attacker cannot consume the creature
-     * needed to pay a required attacker's cost.
-     */
-    private DeclareAttackersRequest fitAttackersToNonManaCosts(
-            GameData gameData, DeclareAttackersRequest request) {
-        if (request.attackerIndices().isEmpty()) {
-            return request;
-        }
-
-        UUID attackingPlayerId = activeDecisionPlayerId(gameData);
-        List<Permanent> battlefield = gameData.playerBattlefields.get(attackingPlayerId);
-        if (battlefield == null
-                || combatAttackService.canPayNonManaAttackCosts(gameData, attackingPlayerId, request.attackerIndices())) {
-            return request;
-        }
-
-        Set<Integer> requested = new HashSet<>(request.attackerIndices());
-        LinkedHashSet<Integer> ordered = new LinkedHashSet<>();
-        PendingInteraction.AttackerDeclaration declaration =
-                gameData.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class);
-        if (declaration != null) {
-            declaration.mustAttackIndices().stream()
-                    .filter(requested::contains)
-                    .forEach(ordered::add);
-        }
-        ordered.addAll(request.attackerIndices());
-
-        List<Integer> fitted = new ArrayList<>(ordered.size());
-        for (int attackerIndex : ordered) {
-            List<Integer> candidate = new ArrayList<>(fitted);
-            candidate.add(attackerIndex);
-            if (combatAttackService.canPayNonManaAttackCosts(gameData, attackingPlayerId, candidate)) {
-                fitted.add(attackerIndex);
-            }
-        }
-        if (fitted.equals(request.attackerIndices())) {
-            return request;
-        }
-        return new DeclareAttackersRequest(fitted, request.attackTargets(), request.bands());
-    }
-
-    private DeclareAttackersRequest enforceAttackerDeclarationRequirements(
-            GameData gameData, DeclareAttackersRequest request) {
-        PendingInteraction.AttackerDeclaration declaration =
-                gameData.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class);
-        if (declaration == null || declaration.mustAttackIndices().isEmpty()
-                || request.attackerIndices().containsAll(declaration.mustAttackIndices())) {
-            return request;
-        }
-
-        LinkedHashSet<Integer> mergedIndices = new LinkedHashSet<>(request.attackerIndices());
-        mergedIndices.addAll(declaration.mustAttackIndices());
-        return new DeclareAttackersRequest(new ArrayList<>(mergedIndices),
-                request.attackTargets(), request.bands());
-    }
-
-    /**
-     * Adds conditional "also attacks if able" requirements for the candidate declaration before
-     * the request reaches the engine. These requirements cannot be represented by the ordinary
-     * must-attack list because whether they apply depends on the other attackers selected.
-     */
-    private DeclareAttackersRequest enforceConditionalAttackRequirements(
-            GameData gameData, DeclareAttackersRequest request) {
-        if (request.attackerIndices().isEmpty()) {
-            return request;
-        }
-
-        UUID attackingPlayerId = activeDecisionPlayerId(gameData);
-        List<Integer> attackableIndices = combatAttackService.getAttackableCreatureIndices(
-                gameData, attackingPlayerId);
-        Map<Integer, UUID> attackTargets = new HashMap<>();
-        if (request.attackTargets() != null) {
-            request.attackTargets().forEach((index, targetId) -> attackTargets.put(index, UUID.fromString(targetId)));
-        }
-        Map<Integer, UUID> required = combatAttackService.getMustAttackAlongsideTargets(
-                gameData, attackingPlayerId, attackableIndices, request.attackerIndices(), attackTargets);
-        if (required.isEmpty()) {
-            return request;
-        }
-
-        LinkedHashSet<Integer> mergedIndices = new LinkedHashSet<>(request.attackerIndices());
-        mergedIndices.addAll(required.keySet());
-        // An added creature attacks what the engine found it can attack without a cost; the defending player is the
-        // default and needs no entry.
-        UUID defaultTarget = AiUtils.getOpponentId(gameData, attackingPlayerId);
-        Map<Integer, String> targets = request.attackTargets() == null
-                ? new LinkedHashMap<>() : new LinkedHashMap<>(request.attackTargets());
-        required.forEach((index, targetId) -> {
-            if (!targetId.equals(defaultTarget)) {
-                targets.put(index, targetId.toString());
-            }
-        });
-        return removeAttackersThatCannotAttackDefaultTarget(gameData,
-                new DeclareAttackersRequest(new ArrayList<>(mergedIndices),
-                        targets.isEmpty() ? null : targets, request.bands()),
-                required.keySet());
-    }
-
-    /**
-     * The combat service exposes target-independent attackers for the declaration prompt, while
-     * the AI's default request attacks the opponent. Remove optional creatures barred by a
-     * defender-scoped restriction, while assigning a required creature to another legal target
-     * when the defending player is unavailable. Attackers the request already points at a target
-     * keep it; only those left attacking the opponent by default are checked, so a creature a
-     * conditional requirement adds beside redirected attackers is checked too.
-     */
-    private DeclareAttackersRequest removeAttackersThatCannotAttackDefaultTarget(
-            GameData gameData, DeclareAttackersRequest request) {
-        return removeAttackersThatCannotAttackDefaultTarget(gameData, request, Set.of());
-    }
-
-    private DeclareAttackersRequest removeAttackersThatCannotAttackDefaultTarget(
-            GameData gameData, DeclareAttackersRequest request, Set<Integer> additionalRequiredIndices) {
-        Map<Integer, String> assignedTargets = request.attackTargets() == null ? Map.of() : request.attackTargets();
-        if (request.attackerIndices().stream().allMatch(assignedTargets::containsKey)) {
-            return request;
-        }
-
-        UUID attackingPlayerId = activeDecisionPlayerId(gameData);
-        UUID defaultTarget = AiUtils.getOpponentId(gameData, attackingPlayerId);
-        List<Integer> targetLegal = combatAttackService.getAttackableCreatureIndicesForTarget(
-                gameData, attackingPlayerId, defaultTarget);
-        if (targetLegal == null) {
-            return request;
-        }
-
-        Set<Integer> requiredIndices = new HashSet<>(additionalRequiredIndices);
-        PendingInteraction.AttackerDeclaration declaration =
-                gameData.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class);
-        if (declaration != null) {
-            requiredIndices.addAll(declaration.mustAttackIndices());
-        }
-
-        List<CombatAttackTarget> availableTargets = declaration == null
-                ? List.of()
-                : declaration.availableTargets();
-        List<Integer> filtered = new ArrayList<>();
-        Map<Integer, String> redirectedTargets = new LinkedHashMap<>();
-        for (int attackerIndex : request.attackerIndices()) {
-            if (assignedTargets.containsKey(attackerIndex) || targetLegal.contains(attackerIndex)) {
-                filtered.add(attackerIndex);
-                continue;
-            }
-
-            if (!requiredIndices.contains(attackerIndex)) {
-                continue;
-            }
-
-            UUID alternateTarget = findAlternateAttackTarget(
-                    gameData, attackingPlayerId, defaultTarget, attackerIndex, availableTargets);
-            if (alternateTarget != null) {
-                filtered.add(attackerIndex);
-                redirectedTargets.put(attackerIndex, alternateTarget.toString());
-            }
-        }
-
-        if (filtered.equals(request.attackerIndices()) && redirectedTargets.isEmpty()) {
-            return request;
-        }
-        Map<Integer, String> targets = new LinkedHashMap<>(assignedTargets);
-        targets.keySet().retainAll(filtered);
-        targets.putAll(redirectedTargets);
-        return new DeclareAttackersRequest(filtered, targets.isEmpty() ? null : targets, request.bands());
-    }
-
-    /**
-     * Points each required attacker at what its attack requirements name. The AI's declarations
-     * attack the defending player by default, but a requirement such as Gideon Jura's "attack
-     * Gideon Jura if able" is only obeyed by attacking that planeswalker, and CR 508.1d makes a
-     * declaration obeying fewer requirements than possible illegal. Targets come from the engine's
-     * own requirement-maximizing declaration, which only uses targets attackable without a cost.
-     */
-    private DeclareAttackersRequest assignRequiredAttackTargets(
-            GameData gameData, DeclareAttackersRequest request) {
-        PendingInteraction.AttackerDeclaration declaration =
-                gameData.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class);
-        if (request.attackerIndices().isEmpty() || declaration == null
-                || declaration.mustAttackIndices().stream().noneMatch(request.attackerIndices()::contains)) {
-            return request;
-        }
-
-        UUID attackingPlayerId = activeDecisionPlayerId(gameData);
-        List<Integer> attackableIndices =
-                combatAttackService.getAttackableCreatureIndices(gameData, attackingPlayerId);
-        if (attackableIndices == null || attackableIndices.isEmpty()) {
-            return request;
-        }
-        Map<Integer, UUID> requiredTargets = combatAttackService.getRequiredAttackTargets(
-                gameData, attackingPlayerId, attackableIndices);
-        if (requiredTargets == null || requiredTargets.isEmpty()) {
-            return request;
-        }
-
-        UUID defaultTarget = AiUtils.getOpponentId(gameData, attackingPlayerId);
-        Map<Integer, String> attackTargets = request.attackTargets() == null
-                ? new LinkedHashMap<>()
-                : new LinkedHashMap<>(request.attackTargets());
-        boolean changed = false;
-        for (int attackerIndex : request.attackerIndices()) {
-            UUID requiredTarget = requiredTargets.get(attackerIndex);
-            if (requiredTarget == null) {
-                continue;
-            }
-            String assigned = attackTargets.get(attackerIndex);
-            UUID currentTarget = assigned == null ? defaultTarget : UUID.fromString(assigned);
-            if (!requiredTarget.equals(currentTarget)) {
-                attackTargets.put(attackerIndex, requiredTarget.toString());
-                changed = true;
-            }
-        }
-        if (!changed) {
-            return request;
-        }
-        return new DeclareAttackersRequest(request.attackerIndices(), attackTargets, request.bands());
-    }
-
-    private UUID findAlternateAttackTarget(GameData gameData, UUID attackingPlayerId,
-                                            UUID defaultTarget, int attackerIndex,
-                                            List<CombatAttackTarget> availableTargets) {
-        for (CombatAttackTarget target : availableTargets) {
-            if (target.id() == null || target.id().equals(defaultTarget)) {
-                continue;
-            }
-            List<Integer> targetLegal = combatAttackService.getAttackableCreatureIndicesForTarget(
-                    gameData, attackingPlayerId, target.id());
-            if (targetLegal != null && targetLegal.contains(attackerIndex)) {
-                return target.id();
-            }
-        }
-        return null;
-    }
-
-    private List<Integer> removeUnmetAttackRestrictions(GameData gameData, List<Integer> attackerIndices) {
-        if (attackerIndices.isEmpty()) {
-            return attackerIndices;
-        }
-
-        UUID attackingPlayerId = activeDecisionPlayerId(gameData);
-        List<Permanent> battlefield = gameData.playerBattlefields.get(attackingPlayerId);
-        if (battlefield == null) {
-            return attackerIndices;
-        }
-
-        Integer requiredLoneAttacker = findRequiredLoneAttacker(gameData, battlefield, attackerIndices);
-        List<Integer> legalAttackers = requiredLoneAttacker != null
-                ? new ArrayList<>(List.of(requiredLoneAttacker))
-                : new ArrayList<>(attackerIndices);
-        boolean changed;
-        do {
-            Set<Integer> invalid = new HashSet<>();
-            for (int attackerIndex : legalAttackers) {
-                if (attackerIndex < 0 || attackerIndex >= battlefield.size()
-                        || hasUnmetAttackRestriction(gameData, battlefield, legalAttackers, attackerIndex)) {
-                    invalid.add(attackerIndex);
-                }
-            }
-            changed = legalAttackers.removeIf(invalid::contains);
-        } while (changed);
-        return legalAttackers;
-    }
-
-    private DeclareAttackersRequest removeUnmetAttackRestrictions(
-            GameData gameData, DeclareAttackersRequest request) {
-        List<Integer> legalAttackers = removeUnmetAttackRestrictions(gameData, request.attackerIndices());
-        if (legalAttackers.equals(request.attackerIndices())) {
-            return request;
-        }
-        return new DeclareAttackersRequest(legalAttackers, request.attackTargets(), request.bands());
-    }
-
-    /**
-     * Applies battlefield-wide limits on the number of attackers before an AI declaration is
-     * submitted. If the limit forces a choice, keep required attackers from the active combat
-     * prompt ahead of optional attackers.
-     */
-    private List<Integer> capAttackersToCombatMaximum(GameData gameData, List<Integer> attackerIndices) {
-        UUID defaultTarget = AiUtils.getOpponentId(gameData, activeDecisionPlayerId(gameData));
-        return capAttackersToCombatMaximum(gameData, attackerIndices, Map.of(), defaultTarget);
-    }
-
-    private List<Integer> capAttackersToCombatMaximum(GameData gameData, List<Integer> attackerIndices,
-                                                       Map<Integer, UUID> attackTargets, UUID defaultTarget) {
-        if (attackerIndices.isEmpty()) {
-            return attackerIndices;
-        }
-
-        Set<Integer> requested = new HashSet<>(attackerIndices);
-        LinkedHashSet<Integer> ordered = new LinkedHashSet<>();
-        PendingInteraction.AttackerDeclaration declaration =
-                gameData.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class);
-        if (declaration != null) {
-            for (int requiredIndex : declaration.mustAttackIndices()) {
-                if (requested.contains(requiredIndex)) {
-                    ordered.add(requiredIndex);
-                }
-            }
-        }
-        ordered.addAll(attackerIndices);
-
-        List<Integer> capped = new ArrayList<>(attackerIndices.size());
-        for (int attackerIndex : ordered) {
-            List<Integer> candidate = new ArrayList<>(capped);
-            candidate.add(attackerIndex);
-            Map<Integer, UUID> candidateTargets = new HashMap<>();
-            for (int index : candidate) {
-                candidateTargets.put(index, attackTargets.getOrDefault(index, defaultTarget));
-            }
-            if (CombatHelper.checkMaximumAttackers(gameData, candidate, candidateTargets,
-                    gameQueryService).isEmpty()) {
-                capped.add(attackerIndex);
-            }
-        }
-        return capped;
-    }
-
-    private DeclareAttackersRequest capAttackersToCombatMaximum(
-            GameData gameData, DeclareAttackersRequest request) {
-        UUID defaultTarget = AiUtils.getOpponentId(gameData, activeDecisionPlayerId(gameData));
-        Map<Integer, UUID> attackTargets = new HashMap<>();
-        if (request.attackTargets() != null) {
-            request.attackTargets().forEach((index, targetId) ->
-                    attackTargets.put(index, UUID.fromString(targetId)));
-        }
-        List<Integer> capped = capAttackersToCombatMaximum(
-                gameData, request.attackerIndices(), attackTargets, defaultTarget);
-        if (capped.equals(request.attackerIndices())) {
-            return request;
-        }
-        return new DeclareAttackersRequest(capped, request.attackTargets(), request.bands());
-    }
-
-    private boolean hasUnmetAttackRestriction(GameData gameData, List<Permanent> battlefield,
-                                              List<Integer> attackerIndices, int attackerIndex) {
-        Permanent attacker = battlefield.get(attackerIndex);
-        if (attackerIndices.size() > 1 && combatAttackService.canOnlyAttackAlone(gameData, attacker)) {
-            return true;
-        }
-        return combatAttackService.hasUnmetCompanionRestriction(gameData, attacker, true,
-                attackerIndices.stream().map(battlefield::get).toList());
+    private Map<Integer, UUID> legalAttackers(GameData gameData, List<Integer> attackerIndices) {
+        UUID defenderId = AiUtils.getOpponentId(gameData, gameData.activePlayerId);
+        Map<Integer, UUID> attackers = new LinkedHashMap<>();
+        attackerIndices.forEach(index -> attackers.put(index, defenderId));
+        return combatAttackService.requirementObeyingDeclaration(gameData, attackers);
     }
 
     /** Returns the rejection reason, or null when the declaration was accepted or the game is over. */
@@ -2832,7 +2308,7 @@ public abstract class AiDecisionEngine {
     private boolean hasUnmetBlockPartnerRequirement(
             GameData gameData, List<Permanent> battlefield, Set<Integer> selectedBlockers, int blockerIdx) {
         Permanent blocker = battlefield.get(blockerIdx);
-        return combatAttackService.hasUnmetCompanionRestriction(gameData, blocker, false,
+        return combatAttackService.hasUnmetBlockCompanionRestriction(gameData, blocker,
                 selectedBlockers.stream().map(battlefield::get).toList());
     }
 

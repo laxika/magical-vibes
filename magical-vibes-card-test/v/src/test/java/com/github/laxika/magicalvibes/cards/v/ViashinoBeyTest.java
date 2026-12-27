@@ -37,7 +37,7 @@ class ViashinoBeyTest extends BaseCardTest {
 
         assertThatThrownBy(() -> declareAttackers(List.of(0)))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("must attack");
+                .hasMessageContaining("must also attack");
     }
 
     @Test

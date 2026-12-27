@@ -37,9 +37,9 @@ import com.github.laxika.magicalvibes.model.effect.SkipNextUntapEffect;
 import com.github.laxika.magicalvibes.model.effect.CanOnlyAttackAloneEffect;
 import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockAloneEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.CombatCreatureLimitEffect;
 import com.github.laxika.magicalvibes.model.effect.CreaturesWithCounterAttackTogetherEffect;
 import com.github.laxika.magicalvibes.model.effect.OpponentsMustAttackControllerEffect;
+import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
@@ -213,108 +213,15 @@ public class CombatAttackService {
     }
 
     /**
-     * Returns whether the given attacker group can pay every non-mana attack cost in the declaration together
-     * (creatures to tap, permanents to return to hand or sacrifice).
-     */
-    public boolean canPayNonManaAttackCosts(GameData gameData, UUID playerId, List<Integer> attackerIndices) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) {
-            return attackerIndices.isEmpty();
-        }
-        List<Permanent> attackers = new ArrayList<>(attackerIndices.size());
-        for (int index : attackerIndices) {
-            if (index < 0 || index >= battlefield.size()) {
-                return false;
-            }
-            attackers.add(battlefield.get(index));
-        }
-        return combatCostPaymentService.canPayAttackCosts(gameData, playerId, attackers);
-    }
-
-    /**
-     * Returns the attackable creatures that can attack the specified player or planeswalker.
-     * The ordinary attackable-creature query includes creatures with at least one legal attack
-     * target, and this method narrows that result to the specified defender.
-     */
-    public List<Integer> getAttackableCreatureIndicesForTarget(GameData gameData, UUID playerId,
-                                                                UUID targetId) {
-        return gameQueryService.withQueryScope(gameData, () -> {
-            List<Integer> attackable = getAttackableCreatureIndicesUnscoped(gameData, playerId);
-            if (attackable.isEmpty() || targetId == null) {
-                return attackable;
-            }
-
-            List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-            if (battlefield == null) {
-                return List.of();
-            }
-
-            List<Integer> targetAttackable = attackable.stream()
-                    .filter(index -> attackLegalityService.canAttackDefender(
-                            gameData, battlefield.get(index), targetId))
-                    .toList();
-            if (targetAttackable.size() == 1) {
-                Permanent sole = battlefield.get(targetAttackable.getFirst());
-                if (hasCantAttackOrBlockAlone(gameData, sole)) {
-                    return List.of();
-                }
-            }
-            return targetAttackable;
-        });
-    }
-
-    /**
      * Whether this creature may be declared only as the sole attacker, either from its own
      * static ability, while it has it (a face-down creature, or one that lost its abilities, has
      * not), or from an attached Aura's restriction on it (Errantry).
      */
-    public boolean canOnlyAttackAlone(GameData gameData, Permanent creature) {
+    private boolean canOnlyAttackAlone(GameData gameData, Permanent creature) {
         boolean selfRestricted = gameQueryService.hasActiveStaticEffectIncludingGranted(gameData, creature,
                 CanOnlyAttackAloneEffect.class);
         return selfRestricted || gameQueryService.hasAttachedPermanentRestriction(gameData, creature,
                 CanOnlyAttackAloneEffect.class::isInstance);
-    }
-
-    /**
-     * Returns the maximum number of creatures that may be declared as attackers this combat.
-     */
-    public int getMaximumAttackers(GameData gameData) {
-        return getMaximumAttackers(gameData, null, false);
-    }
-
-    /**
-     * Returns the maximum number of creatures that may attack the given target this combat.
-     */
-    public int getMaximumAttackers(GameData gameData, UUID attackTargetId) {
-        return getMaximumAttackers(gameData, attackTargetId, true);
-    }
-
-    private int getMaximumAttackers(GameData gameData, UUID attackTargetId,
-                                    boolean filterByAttackTarget) {
-        int[] maximum = {Integer.MAX_VALUE};
-        List<GameQueryService.ActiveStaticEffect<CombatCreatureLimitEffect>> limits =
-                new ArrayList<>(gameQueryService.activeStaticEffects(gameData, CombatCreatureLimitEffect.class));
-        limits.addAll(gameQueryService.grantedStaticEffects(gameData, CombatCreatureLimitEffect.class));
-        for (GameQueryService.ActiveStaticEffect<CombatCreatureLimitEffect> active : limits) {
-            CombatCreatureLimitEffect limit = active.effect();
-            if (!filterByAttackTarget
-                    || limit.appliesToAttackTarget(active.controllerId(), active.source().getId(), attackTargetId)) {
-                maximum[0] = Math.min(maximum[0], limit.maxAttackers());
-            }
-        }
-        if (gameData.planechase != null) {
-            for (var planar : gameData.planechase.faceUp) {
-                for (CardEffect effect : planar.getCard().getStaticEffects()) {
-                    if (effect instanceof CombatCreatureLimitEffect limit
-                            && (!filterByAttackTarget
-                            || limit.appliesToAttackTarget(gameData.planechase.controllerId,
-                            planar.getId(), attackTargetId))) {
-                        maximum[0] = Math.min(maximum[0], limit.maxAttackers());
-                    }
-                }
-            }
-        }
-        return maximum[0];
     }
 
     /**
@@ -334,24 +241,10 @@ public class CombatAttackService {
      */
     public Map<Integer, UUID> getRequiredAttackTargets(GameData gameData, UUID playerId,
                                                        List<Integer> attackableIndices) {
-        return gameQueryService.withQueryScope(gameData,
-                () -> getRequiredAttackTargetsUnscoped(gameData, playerId, attackableIndices));
-    }
-
-    private Map<Integer, UUID> getRequiredAttackTargetsUnscoped(GameData gameData, UUID playerId,
-                                                                List<Integer> attackableIndices) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        RequirementDeclaration best = searchAttackRequirements(
-                gameData, playerId, attackableIndices, Integer.MAX_VALUE);
-        Map<Integer, UUID> required = new LinkedHashMap<>();
-        for (int idx : attackableIndices) {
-            UUID targetId = best.attackers().get(idx);
-            if (targetId != null && attackLegalityService.getMustAttackRequirementCount(
-                    gameData, battlefield.get(idx), targetId) > 0) {
-                required.put(idx, targetId);
-            }
-        }
-        return required;
+        return gameQueryService.withQueryScope(gameData, () -> {
+            AttackRequirements requirements = new AttackRequirements(gameData, playerId, attackableIndices);
+            return requirements.namedCreatures(requirements.leastAttack());
+        });
     }
 
     private boolean hasUnmetAttackRestriction(GameData gameData, List<Permanent> battlefield,
@@ -368,107 +261,30 @@ public class CombatAttackService {
     }
 
     /**
-     * Returns the conditional attack requirements that apply to a candidate declaration. Unlike
-     * ordinary "attacks each combat if able" requirements, these requirements only apply after
-     * another creature has been selected for the same combat, including board-wide counter-bearer
-     * requirements such as Magnetic Web.
-     *
-     * <p>CR 508.1d obeys these requirements only as far as no restriction is disobeyed, so a creature is added only
-     * when it can join the attackers gathered so far without breaking a restriction the legality check enforces —
-     * how many creatures may attack (Silent Arbiter), who can only attack alone, and who needs other attackers
-     * beside it — and has something to attack without its player paying a cost, mana or otherwise. Creatures are
-     * gathered until none more can join, so one added creature can satisfy another's restriction. Every declared
-     * attacker is taken to attack the defending player; {@link #getMustAttackAlongsideTargets} takes the
-     * declaration's own attack targets.
+     * Whether declaring {@code attackers} (battlefield index to what each attacks) would pass this step's attack
+     * restrictions and requirements (CR 508.1c, 508.1d), judged as {@link #declareAttackers} judges them but without
+     * declaring anything; of the costs to attack only the non-mana ones are judged. For a caller weighing several
+     * declarations before it makes one. Judging only reads the game, so all of it runs in one query scope.
      */
-    public List<Integer> getMustAttackAlongsideIndices(GameData gameData, UUID playerId,
-                                                        List<Integer> attackableIndices,
-                                                        List<Integer> declaredAttackerIndices) {
-        return getMustAttackAlongsideIndices(gameData, playerId, attackableIndices, declaredAttackerIndices, null);
-    }
-
-    /** The creatures of {@link #getMustAttackAlongsideTargets}. */
-    public List<Integer> getMustAttackAlongsideIndices(GameData gameData, UUID playerId,
-                                                        List<Integer> attackableIndices,
-                                                        List<Integer> declaredAttackerIndices,
-                                                        Map<Integer, UUID> attackTargets) {
-        return new ArrayList<>(getMustAttackAlongsideTargets(gameData, playerId, attackableIndices,
-                declaredAttackerIndices, attackTargets).keySet());
+    public boolean obeysRestrictionsAndRequirements(GameData gameData, Map<Integer, UUID> attackers) {
+        return gameQueryService.withQueryScope(gameData, () -> {
+            AttackRequirements requirements = new AttackRequirements(gameData, gameData.activePlayerId,
+                    getAttackableCreatureIndicesUnscoped(gameData, gameData.activePlayerId));
+            return requirements.allows(attackers) && requirements.betterThan(attackers, true).isEmpty();
+        });
     }
 
     /**
-     * The conditional attack requirements that apply to a candidate declaration whose attackers attack
-     * {@code attackTargets} (the defending player when an attacker has no entry, or when the map is {@code null}):
-     * each creature they add, keyed by battlefield index, with what it can attack beside the others without a cost, the
-     * defending player when possible. A limit on how many creatures may attack one player (Crawlspace) counts only the
-     * attackers attacking that player, exactly as the legality check does.
+     * {@code attackers} when {@link #obeysRestrictionsAndRequirements} accepts them, else a declaration it accepts that
+     * is close to them, keeping as many and adding as few as it can. An attacker with a cost to attack isn't added. For
+     * a caller that builds its declaration before it makes it (the AI).
      */
-    public Map<Integer, UUID> getMustAttackAlongsideTargets(GameData gameData, UUID playerId,
-                                                            List<Integer> attackableIndices,
-                                                            List<Integer> declaredAttackerIndices,
-                                                            Map<Integer, UUID> attackTargets) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (declaredAttackerIndices.isEmpty() || battlefield == null) {
-            return Map.of();
-        }
-
-        Map<Integer, UUID> mustAttack = new LinkedHashMap<>();
-        Map<Integer, UUID> targets = attackTargets == null ? new HashMap<>() : new HashMap<>(attackTargets);
-        Set<Integer> attackingIndices = new LinkedHashSet<>(declaredAttackerIndices);
-        List<GameQueryService.ActiveStaticEffect<CreaturesWithCounterAttackTogetherEffect>> requirements =
-                gameQueryService.activeStaticEffects(gameData, CreaturesWithCounterAttackTogetherEffect.class);
-        boolean added;
-        do {
-            added = false;
-            for (var requirement : requirements) {
-                if (!attackTogetherApplies(gameData, battlefield, attackingIndices, requirement)) {
-                    continue;
-                }
-                for (int idx : attackableIndices) {
-                    if (idx < 0 || idx >= battlefield.size() || attackingIndices.contains(idx)
-                            || !attackTogetherRequires(gameData, battlefield.get(idx), requirement)) {
-                        continue;
-                    }
-                    UUID targetId = freeTargetAlongside(gameData, playerId, battlefield, attackingIndices, targets,
-                            idx);
-                    if (targetId != null) {
-                        mustAttack.put(idx, targetId);
-                        targets.put(idx, targetId);
-                        attackingIndices.add(idx);
-                        added = true;
-                    }
-                }
-            }
-        } while (added);
-        return mustAttack;
-    }
-
-    /**
-     * Whether a declared attacker among {@code attackingIndices} matches the attacker filter of an
-     * {@link CreaturesWithCounterAttackTogetherEffect} requirement, judged with the requirement's permanent as source.
-     */
-    private boolean attackTogetherApplies(GameData gameData, List<Permanent> battlefield, Collection<Integer> attackingIndices,
-                                          GameQueryService.ActiveStaticEffect<CreaturesWithCounterAttackTogetherEffect> requirement) {
-        FilterContext context = attackTogetherContext(gameData, requirement);
-        return attackingIndices.stream()
-                .filter(idx -> idx >= 0 && idx < battlefield.size())
-                .anyMatch(idx -> predicateEvaluationService.matchesPermanentPredicate(battlefield.get(idx),
-                        requirement.effect().attackers(), context));
-    }
-
-    /** Whether {@code creature} is one the requirement says attacks if able. */
-    private boolean attackTogetherRequires(GameData gameData, Permanent creature,
-                                           GameQueryService.ActiveStaticEffect<CreaturesWithCounterAttackTogetherEffect> requirement) {
-        return predicateEvaluationService.matchesPermanentPredicate(creature, requirement.effect().required(),
-                attackTogetherContext(gameData, requirement));
-    }
-
-    private static FilterContext attackTogetherContext(GameData gameData,
-                                                       GameQueryService.ActiveStaticEffect<?> requirement) {
-        return FilterContext.of(gameData)
-                .withSourceCardId(requirement.source().getCard().getId())
-                .withSourcePermanentId(requirement.source().getId())
-                .withSourceControllerId(requirement.controllerId());
+    public Map<Integer, UUID> requirementObeyingDeclaration(GameData gameData, Map<Integer, UUID> attackers) {
+        return gameQueryService.withQueryScope(gameData, () -> {
+            AttackRequirements requirements = new AttackRequirements(gameData, gameData.activePlayerId,
+                    getAttackableCreatureIndicesUnscoped(gameData, gameData.activePlayerId));
+            return requirements.accepted(attackers, requirements.allows(attackers));
+        });
     }
 
     /**
@@ -496,12 +312,13 @@ public class CombatAttackService {
                 return new AttackerDeclarationPrompt(List.of(), List.of(), List.of(), 0, false);
             }
 
-            List<Integer> mustAttack = new ArrayList<>(
-                    getRequiredAttackTargetsUnscoped(gameData, activeId, attackable).keySet());
+            AttackRequirements requirements = new AttackRequirements(gameData, activeId, attackable);
+            Map<Integer, UUID> leastAttack = requirements.leastAttack();
+            List<Integer> mustAttack = new ArrayList<>(requirements.namedCreatures(leastAttack).keySet());
             List<CombatAttackTarget> availableTargets =
                     attackLegalityService.buildAvailableTargets(gameData, activeId);
             int taxPerCreature = castingCostService.getAttackPaymentPerCreature(gameData, activeId);
-            boolean mustAttackWithAtLeastOne = isOpponentForcedToAttack(gameData, activeId);
+            boolean mustAttackWithAtLeastOne = requirements.asksForAnAttacker(leastAttack);
             return new AttackerDeclarationPrompt(
                     attackable, mustAttack, availableTargets, taxPerCreature, mustAttackWithAtLeastOne);
         });
@@ -635,15 +452,9 @@ public class CombatAttackService {
         // "can't attack unless at least N other [creatures matching a filter] also attack" (Okk, Orcish Conscripts)
         validateCompanionsAlsoAttack(gameData, battlefield, attackerIndices);
 
-        // Validate attack requirements (CR 508.1d: satisfy as many as possible)
-        validateMaximumAttackRequirements(gameData, playerId, attackable, uniqueIndices, attackTargets);
-
-        // "If [a creature] attacks, [these creatures] attack if able" (Ekundu Cyclops, Viashino Bey, War's Toll,
-        // Magnetic Web)
-        validateAttackTogetherRequirements(gameData, playerId, attackable, uniqueIndices, attackTargets);
-
-        // Validate "must attack with at least one creature" (e.g. Trove of Temptation)
-        validateOpponentRequiredAttackTargets(gameData, playerId, attackable, attackerIndices, attackTargets);
+        // CR 508.1d: the declaration obeys as many attack requirements as it could
+        GameActionException.throwIfPresent(checkAttackRequirements(gameData, playerId, attackable, attackerIndices,
+                attackTargets));
 
         // Empty declaration is always valid — no tax or target validation needed
         recordCreaturesAbleToAttackThisTurn(gameData, playerId, attackable.stream()
@@ -677,7 +488,7 @@ public class CombatAttackService {
             }
             // A requirement to attack a player, a specific one (Alluring Siren) or one other than the player who
             // goaded the creature, is weighed with the others by the requirement count (CR 508.1d,
-            // validateMaximumAttackRequirements).
+            // checkAttackRequirements).
             Permanent attacker = battlefield.get(idx);
             // Defender-scoped restriction (e.g. Form of the Dragon — "Creatures without flying can't attack you"):
             // the attacked player controls a permanent that forbids attackers not matching its exemption predicate.
@@ -1304,118 +1115,298 @@ public class CombatAttackService {
     }
 
     /**
-     * CR 508.1d: the declaration is illegal when it obeys fewer attack requirements than some declaration that disobeys
-     * no restriction and needs no cost to attack could obey.
+     * CR 508.1d: why {@code attackerIndices} attacking {@code attackTargets} (the defending player without an entry) is
+     * illegal, obeying fewer attack requirements than some declaration that disobeys no restriction and needs no
+     * further cost to attack could obey; empty otherwise. {@link AttackRequirements} is the one judge, over every kind
+     * of requirement together, and the declaration it finds names a requirement the refused one leaves unmet. Judging
+     * only reads the game, so it runs in one query scope.
      */
-    private void validateMaximumAttackRequirements(GameData gameData, UUID playerId,
-                                                    List<Integer> attackableIndices,
-                                                    Set<Integer> declaredAttackerIndices,
-                                                    Map<Integer, UUID> attackTargets) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        UUID defaultTargetId = gameQueryService.getOpponentId(gameData, playerId);
-        int satisfiedRequirements = 0;
-        for (int idx : declaredAttackerIndices) {
-            UUID targetId = attackTargets != null ? attackTargets.get(idx) : null;
-            if (targetId == null) {
-                targetId = defaultTargetId;
+    private Optional<GameText> checkAttackRequirements(GameData gameData, UUID playerId, List<Integer> attackable,
+                                                       List<Integer> attackerIndices,
+                                                       Map<Integer, UUID> attackTargets) {
+        return gameQueryService.withQueryScope(gameData, () -> {
+            UUID defenderId = gameQueryService.getOpponentId(gameData, playerId);
+            Map<Integer, UUID> declared = new LinkedHashMap<>();
+            for (int idx : attackerIndices) {
+                UUID targetId = attackTargets == null ? null : attackTargets.get(idx);
+                declared.put(idx, targetId == null ? defenderId : targetId);
             }
-            satisfiedRequirements += attackLegalityService.getMustAttackRequirementCount(
-                    gameData, battlefield.get(idx), targetId);
-        }
+            AttackRequirements requirements = new AttackRequirements(gameData, playerId, attackable);
+            return requirements.betterThan(declared, true)
+                    .map(better -> requirements.firstMissed(declared, better));
+        });
+    }
 
-        RequirementDeclaration better = searchAttackRequirements(
-                gameData, playerId, attackableIndices, satisfiedRequirements);
-        if (better.obeyed() > satisfiedRequirements) {
-            for (Map.Entry<Integer, UUID> attacker : new TreeMap<>(better.attackers()).entrySet()) {
-                if (!declaredAttackerIndices.contains(attacker.getKey())
-                        && attackLegalityService.getMustAttackRequirementCount(
-                        gameData, battlefield.get(attacker.getKey()), attacker.getValue()) > 0) {
-                    throw new IllegalStateException("Creature at index " + attacker.getKey()
-                            + " must attack this combat");
-                }
-            }
-            throw new IllegalStateException("Attack declaration satisfies too few attack requirements");
+    /**
+     * "Attack with at least one creature", one requirement however many creatures could obey it: an attack on any of
+     * {@code targets} obeys it, or on anything when that is {@code null}. {@code controllerId} is the player who and
+     * whose planeswalkers those are.
+     */
+    private record AttackWithOne(UUID controllerId, Set<UUID> targets) {
+
+        boolean obeyedBy(UUID targetId) {
+            return targets == null || targets.contains(targetId);
         }
     }
 
     /**
-     * Upper bound on the flows one {@link AttackRequirementBranching} solves; past it the search logs a warning and
+     * "If one of {@code triggers} attacks, each of {@code required} attacks if able" (Ekundu Cyclops, Viashino Bey,
+     * War's Toll, Magnetic Web), by battlefield index: a requirement for each creature required.
+     */
+    private record AttackTogether(Set<Integer> triggers, Set<Integer> required) {
+
+        boolean appliesTo(Map<Integer, UUID> attackers) {
+            return attackers.keySet().stream().anyMatch(triggers::contains);
+        }
+    }
+
+    /**
+     * The attack requirements of one combat (CR 508.1d), each effect a requirement of its own: a creature that attacks
+     * if able, or attacks one of certain targets if able; "attack with at least one creature"
+     * ({@link AttackWithOne}); and "if [a creature] attacks, [these creatures] attack if able" ({@link AttackTogether}).
+     *
+     * <p>The last kind is in force only for a declaration that meets its condition, so a declaration is weighed on the
+     * requirements in force for it ({@link #inForceFor}): it is illegal when another one obeys more of those, and the
+     * other obeys a conditional one only by meeting the condition too. Counting the condition unmet as the requirement
+     * obeyed would let staying home beat every attack under War's Toll while one creature is tapped, though that
+     * creature isn't able to attack. Some declaration always passes: the one that obeys the most of what is in force
+     * for itself.
+     *
+     * <p>No requirement makes a player pay to attack, so the other declaration only pays what this one pays: it attacks
+     * with a creature that has a cost only where this one has it attack.
+     */
+    private final class AttackRequirements {
+
+        private final GameData gameData;
+        private final UUID playerId;
+        private final List<Permanent> battlefield;
+        private final List<Integer> attackable;
+        /** Each attackable creature's own requirements: what attacking obeys each, anything when empty. */
+        private final Map<Integer, List<Set<UUID>>> own = new LinkedHashMap<>();
+        private final List<AttackWithOne> attackWithOne = new ArrayList<>();
+        private final List<AttackTogether> attackTogether = new ArrayList<>();
+        private Set<UUID> attackTargetIds;
+
+        private AttackRequirements(GameData gameData, UUID playerId, List<Integer> attackable) {
+            this.gameData = gameData;
+            this.playerId = playerId;
+            this.attackable = attackable;
+            this.battlefield = gameData.playerBattlefields.getOrDefault(playerId, List.of());
+            if (attackable.isEmpty()) {
+                return;
+            }
+            for (int idx : attackable) {
+                own.put(idx, attackLegalityService.attackRequirements(gameData, battlefield.get(idx)));
+            }
+            for (var active : gameQueryService.activeStaticEffects(gameData, OpponentsMustAttackControllerEffect.class)) {
+                if (active.controllerId().equals(playerId)) {
+                    continue;
+                }
+                if (active.effect().anyDefender()) {
+                    attackWithOne.add(new AttackWithOne(active.controllerId(), null));
+                    continue;
+                }
+                Set<UUID> targets = new HashSet<>(Set.of(active.controllerId()));
+                gameData.playerBattlefields.getOrDefault(active.controllerId(), List.of()).stream()
+                        .filter(permanent -> gameQueryService.isPlaneswalker(gameData, permanent))
+                        .forEach(planeswalker -> targets.add(planeswalker.getId()));
+                attackWithOne.add(new AttackWithOne(active.controllerId(), targets));
+            }
+            for (var active : gameQueryService.activeStaticEffects(gameData,
+                    CreaturesWithCounterAttackTogetherEffect.class)) {
+                attackTogether.add(new AttackTogether(matching(active, active.effect().attackers()),
+                        matching(active, active.effect().required())));
+            }
+        }
+
+        private Set<Integer> matching(GameQueryService.ActiveStaticEffect<?> requirement, PermanentPredicate filter) {
+            FilterContext context = FilterContext.of(gameData)
+                    .withSourceCardId(requirement.source().getCard().getId())
+                    .withSourcePermanentId(requirement.source().getId())
+                    .withSourceControllerId(requirement.controllerId());
+            return attackable.stream().filter(idx -> predicateEvaluationService.matchesPermanentPredicate(
+                    battlefield.get(idx), filter, context)).collect(Collectors.toSet());
+        }
+
+        /** The requirements of {@link #attackTogether} whose condition {@code attackers} meet. */
+        private List<AttackTogether> inForceFor(Map<Integer, UUID> attackers) {
+            return attackTogether.stream().filter(requirement -> requirement.appliesTo(attackers)).toList();
+        }
+
+        /** How many of its own requirements the creature obeys by attacking {@code targetId}. */
+        private int ownObeyed(int idx, UUID targetId) {
+            int obeyed = 0;
+            for (Set<UUID> targets : own.getOrDefault(idx, List.of())) {
+                obeyed += targets.isEmpty() || targets.contains(targetId) ? 1 : 0;
+            }
+            return obeyed;
+        }
+
+        /** How many requirements {@code attackers} obey, of the conditional ones only those {@code inForce}. */
+        private int obeyedBy(Map<Integer, UUID> attackers, List<AttackTogether> inForce) {
+            int obeyed = 0;
+            for (Map.Entry<Integer, UUID> attacker : attackers.entrySet()) {
+                obeyed += ownObeyed(attacker.getKey(), attacker.getValue());
+            }
+            for (AttackWithOne requirement : attackWithOne) {
+                obeyed += attackers.values().stream().anyMatch(requirement::obeyedBy) ? 1 : 0;
+            }
+            for (AttackTogether requirement : inForce) {
+                if (requirement.appliesTo(attackers)) {
+                    obeyed += (int) attackers.keySet().stream().filter(requirement.required()::contains).count();
+                }
+            }
+            return obeyed;
+        }
+
+        /**
+         * A declaration that disobeys no restriction, pays nothing {@code declared} doesn't and obeys more of the
+         * requirements in force for {@code declared} than it does, or any number of them when {@code allowed} is false
+         * and {@code declared} so no declaration at all. The one found obeys the most and, of those, is the closest to
+         * the declared attackers: it keeps the most and adds the fewest. Empty when there is none or the search gives up,
+         * so that a declaration is never refused without a better one to make instead.
+         */
+        private Optional<Map<Integer, UUID>> betterThan(Map<Integer, UUID> declared, boolean allowed) {
+            List<AttackTogether> inForce = inForceFor(declared);
+            int obeyed = allowed ? obeyedBy(declared, inForce) : -1;
+            int most = own.values().stream().mapToInt(List::size).sum() + attackWithOne.size()
+                    + inForce.stream().mapToInt(requirement -> requirement.required().size()).sum();
+            return obeyed >= most ? Optional.empty()
+                    : new AttackRequirementSearch(this, declared, inForce, obeyed).find();
+        }
+
+        /**
+         * {@code declared} when nothing is {@link #betterThan} it, else what is better, or better than that in turn: a
+         * better one can meet the condition of more requirements. Each obeys more requirements than the last, so they
+         * end.
+         */
+        private Map<Integer, UUID> accepted(Map<Integer, UUID> declared, boolean allowed) {
+            Map<Integer, UUID> accepted = declared;
+            Optional<Map<Integer, UUID>> better = betterThan(declared, allowed);
+            while (better.isPresent()) {
+                accepted = better.get();
+                better = betterThan(accepted, true);
+            }
+            return accepted;
+        }
+
+        /** What attacks when the player wants no attack: nothing, or the declaration accepted instead. */
+        private Map<Integer, UUID> leastAttack() {
+            return accepted(Map.of(), true);
+        }
+
+        /** The attackers that obey a requirement of their own, in battlefield order. */
+        private Map<Integer, UUID> namedCreatures(Map<Integer, UUID> attackers) {
+            Map<Integer, UUID> named = new LinkedHashMap<>();
+            for (int idx : attackable) {
+                UUID targetId = attackers.get(idx);
+                if (targetId != null && ownObeyed(idx, targetId) > 0) {
+                    named.put(idx, targetId);
+                }
+            }
+            return named;
+        }
+
+        /**
+         * Whether the player whose {@link #leastAttack} is {@code attackers} has to attack with at least one creature
+         * besides what {@link #namedCreatures} says: an {@link AttackWithOne} asks it, or a creature that must attack
+         * can't do so in the end (those it needs beside it make still others attack instead).
+         */
+        private boolean asksForAnAttacker(Map<Integer, UUID> attackers) {
+            return !attackers.isEmpty() && (namedCreatures(attackers).isEmpty()
+                    || attackWithOne.stream().anyMatch(requirement ->
+                    attackers.values().stream().anyMatch(requirement::obeyedBy)));
+        }
+
+        /** What may be attacked, the defending player first and alone when another player chooses who attacks. */
+        private Set<UUID> attackTargetIds() {
+            if (attackTargetIds == null) {
+                UUID defenderId = gameQueryService.getOpponentId(gameData, playerId);
+                attackTargetIds = new LinkedHashSet<>(List.of(defenderId));
+                if (attackerDeclarationChooser(gameData, playerId).equals(playerId)) {
+                    attackLegalityService.getValidAttackTargetIds(gameData, playerId).stream()
+                            .sorted(Comparator.comparing(UUID::toString)).forEach(attackTargetIds::add);
+                }
+            }
+            return attackTargetIds;
+        }
+
+        /** Whether {@code attackers} disobey no restriction (CR 508.1c) and their non-mana costs can be paid. */
+        private boolean allows(Map<Integer, UUID> attackers) {
+            return attackers.entrySet().stream().allMatch(attacker -> attackable.contains(attacker.getKey())
+                    && attackTargetIds().contains(attacker.getValue())
+                    && attackLegalityService.canAttackDefender(gameData, battlefield.get(attacker.getKey()),
+                    attacker.getValue()))
+                    && allowsTogether(attackers);
+        }
+
+        /** {@link #allows} for attackers that may each attack what they attack. */
+        private boolean allowsTogether(Map<Integer, UUID> attackers) {
+            List<Integer> indices = List.copyOf(attackers.keySet());
+            return restrictionsAllow(gameData, playerId, battlefield, indices, attackers)
+                    && combatCostPaymentService.canPayAttackCosts(gameData, playerId,
+                    indices.stream().map(battlefield::get).toList());
+        }
+
+        /** The first requirement {@code better} obeys and {@code declared} doesn't, in words. */
+        private GameText firstMissed(Map<Integer, UUID> declared, Map<Integer, UUID> better) {
+            Map<Integer, UUID> inOrder = new TreeMap<>(better);
+            for (int idx : inOrder.keySet()) {
+                if (!declared.containsKey(idx) && ownObeyed(idx, better.get(idx)) > 0) {
+                    return GameText.of(creature(idx), " must attack this combat if able");
+                }
+            }
+            for (int idx : inOrder.keySet()) {
+                if (declared.containsKey(idx) && ownObeyed(idx, better.get(idx)) > ownObeyed(idx, declared.get(idx))) {
+                    return attackTarget(GameText.builder().ref(creature(idx)).text(" must attack "), better.get(idx))
+                            .text(" if able").build();
+                }
+            }
+            for (AttackWithOne requirement : attackWithOne) {
+                if (better.values().stream().anyMatch(requirement::obeyedBy)
+                        && declared.values().stream().noneMatch(requirement::obeyedBy)) {
+                    return GameText.plain("Must attack with at least one creature" + (requirement.targets() == null ? ""
+                            : ": " + gameData.playerIdToName.get(requirement.controllerId())
+                            + " or a planeswalker they control"));
+                }
+            }
+            for (AttackTogether requirement : inForceFor(declared)) {
+                for (int idx : inOrder.keySet()) {
+                    if (requirement.appliesTo(better) && requirement.required().contains(idx)
+                            && !declared.containsKey(idx)) {
+                        return GameText.of(creature(idx), " must also attack if able beside the declared attackers");
+                    }
+                }
+            }
+            throw new IllegalArgumentException("Not a declaration obeying more requirements: " + better);
+        }
+
+        private GameText.ObjectRef creature(int idx) {
+            return FaceDownVisibility.ref(gameData, battlefield.get(idx));
+        }
+
+        private GameText.Builder attackTarget(GameText.Builder text, UUID targetId) {
+            return gameData.playerIds.contains(targetId) ? text.text(gameData.playerIdToName.get(targetId))
+                    : text.ref(FaceDownVisibility.ref(gameData,
+                    gameQueryService.findPermanentById(gameData, targetId)));
+        }
+    }
+
+    /**
+     * Upper bound on the flows one {@link AttackRequirementSearch} solves; past it the search logs a warning and
      * settles for the best declaration found.
      */
     private static final int ATTACK_BRANCHING_FLOW_BUDGET = 10_000;
 
     /**
-     * One creature a requirement search may declare: the attack targets it can attack without its player paying a
-     * cost, each with the number of attack requirements attacking that target obeys, best first.
+     * One creature a requirement search may declare: the attack targets it may attack, each with what attacking it
+     * scores ({@link AttackRequirementSearch}).
      */
-    private record AttackOptions(int index, List<UUID> targets, List<Integer> requirementCounts) {
+    private record AttackOptions(int index, List<UUID> targets, List<Integer> scores) {
 
         int maximum() {
-            return requirementCounts.isEmpty() ? 0 : requirementCounts.getFirst();
+            return scores.stream().mapToInt(Integer::intValue).max().orElse(0);
         }
-    }
-
-    /**
-     * The best declaration a requirement search found ({@code attackers} mapped to what each attacks) and the number of
-     * attack requirements it obeys.
-     */
-    private record RequirementDeclaration(Map<Integer, UUID> attackers, int obeyed) {
-    }
-
-    /**
-     * CR 508.1d: a declaration of attackers obeying the most attack requirements possible without disobeying any
-     * restriction (who may attack, how many creatures may attack, which creatures must or can't attack together) and
-     * without its player paying a cost to attack. The search stops once it finds one obeying more than
-     * {@code enough}; with {@code Integer.MAX_VALUE} it finds a best one ({@link AttackRequirementBranching}).
-     */
-    private RequirementDeclaration searchAttackRequirements(GameData gameData, UUID playerId,
-                                                            List<Integer> attackableIndices, int enough) {
-        RequirementDeclaration none = new RequirementDeclaration(Map.of(), 0);
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) {
-            return none;
-        }
-        Set<UUID> validTargetIds = attackLegalityService.getValidAttackTargetIds(gameData, playerId);
-        List<AttackOptions> options = new ArrayList<>();
-        for (int idx : attackableIndices) {
-            Permanent creature = battlefield.get(idx);
-            List<Map.Entry<UUID, Integer>> targets = new ArrayList<>();
-            for (UUID targetId : validTargetIds) {
-                if (canAttackForFree(gameData, playerId, creature, targetId)) {
-                    targets.add(Map.entry(targetId, attackLegalityService.getMustAttackRequirementCount(
-                            gameData, creature, targetId)));
-                }
-            }
-            if (targets.isEmpty()) {
-                continue;
-            }
-            targets.sort(Map.Entry.<UUID, Integer>comparingByValue().reversed()
-                    .thenComparing(entry -> entry.getKey().toString()));
-            options.add(new AttackOptions(idx, targets.stream().map(Map.Entry::getKey).toList(),
-                    targets.stream().map(Map.Entry::getValue).toList()));
-        }
-        options.sort(Comparator.comparingInt(AttackOptions::maximum).reversed());
-        if (!zeroRequirementAttackersMatter(gameData, playerId, battlefield, options)) {
-            options.removeIf(creature -> creature.maximum() == 0);
-        }
-        if (options.isEmpty() || options.getFirst().maximum() == 0) {
-            return none;
-        }
-        return new AttackRequirementBranching(gameData, playerId, battlefield, options, enough).search();
-    }
-
-    /**
-     * Whether a creature no attack requirement can make attack may still be needed in a declaration obeying the most
-     * requirements: as the other attacker a creature that obeys a requirement needs beside it ("can't attack alone",
-     * "unless a creature with greater power also attacks"), or to make the attacker count one a command-zone
-     * restriction allows. Otherwise it stays home in some best declaration: leaving it home obeys as many requirements
-     * and can only ease how many creatures may attack.
-     */
-    private boolean zeroRequirementAttackersMatter(GameData gameData, UUID playerId, List<Permanent> battlefield,
-                                                   List<AttackOptions> options) {
-        return CombatHelper.hasCommandZoneAttackCountRestriction(gameData, playerId)
-                || options.stream().anyMatch(creature -> creature.maximum() > 0
-                && hasCantAttackOrBlockAlone(gameData, battlefield.get(creature.index())));
     }
 
     /**
@@ -1442,30 +1433,43 @@ public class CombatAttackService {
     }
 
     /**
-     * The search of {@link #searchAttackRequirements}: a maximum-gain flow over the attackers weighs every attack
-     * requirement under the limits on how many creatures may attack — one that counts every target the creatures can
-     * attack caps all of them together, and one that counts a single target caps that target — and branch and bound
-     * meets the restrictions a flow can't express. A creature that can only attack alone is tried attacking alone and
-     * is otherwise kept home. A creature the flow has attack without the other attackers one of its restrictions needs
-     * ("can't attack alone", "unless a creature with greater power also attacks") is made to attack (a bonus on its
-     * attack larger than every requirement together, so the flow takes it first) or kept home, and once it must attack,
-     * so is one of those others the flow leaves home (the branch is cut when none is left). A limit counting some but
-     * not all of the targets that the flow's attackers break has one of the creatures attacking such a target made to
-     * attack one of them or kept from attacking any. A command-zone card's restriction on how many creatures may attack
-     * is met by fixing that number, one allowed number at a time, through the same bonus. The flow bounds every
-     * declaration a branch allows, so a branch is cut once it can't beat the best declaration found; when a branch's
-     * flow meets every restriction it is that branch's best declaration. The branching stops after
-     * {@link #ATTACK_BRANCHING_FLOW_BUDGET} flows, logging a warning, and settles for the best found by then.
+     * Decides whether a declaration of attackers that disobeys no restriction and needs no further cost obeys more of the
+     * {@link AttackRequirements} in force than {@code toBeat} (CR 508.1d), and finds the best one. A declaration scores
+     * {@link #unit} for each requirement obeyed, plus one for each declared attacker it keeps and less one for each
+     * attacker it adds, which together never make up a unit.
+     *
+     * <p>A maximum-gain flow ({@link #flowScore}) over the attackers weighs every requirement under the limits on how
+     * many creatures may attack: one that counts every target the creatures can attack caps all of them together, and
+     * one that counts a single target caps that target. "Attack with at least one creature" scores on the first attacker
+     * only. The flow scores at least as much as any declaration a branch allows, so a branch is cut once it can't beat
+     * the best declaration found; when its flow meets every restriction it is that branch's best declaration.
+     *
+     * <p>Branch and bound ({@link #branch}) meets what a flow can't express. A creature that can only attack alone is
+     * tried attacking alone and is otherwise kept home. A creature the flow has attack without the other attackers one
+     * of its restrictions needs ("can't attack alone", "unless a creature with greater power also attacks") is made to
+     * attack (a bonus on its attack larger than every score together, so the flow takes it first) or kept home, and
+     * once it must attack, so is one of those others the flow leaves home (the branch is cut when none is left). The
+     * flow counts a conditional requirement as long as a creature that meets its condition may attack, so when none
+     * does, one of those is made to attack or kept home. A limit counting some but not all of the targets that the
+     * flow's attackers break has one of the creatures attacking such a target made to attack one of them or kept from
+     * attacking any. A command-zone card's restriction on how many creatures may attack is met by fixing that number,
+     * one allowed number at a time, through the same bonus. Attackers whose non-mana costs can't be paid together have
+     * one of them made to attack or kept home. The branching gives up after {@link #ATTACK_BRANCHING_FLOW_BUDGET}
+     * flows, logging a warning, and settles for the best found by then.
      */
-    private final class AttackRequirementBranching {
+    private final class AttackRequirementSearch {
 
+        private final AttackRequirements requirements;
         private final GameData gameData;
-        private final UUID playerId;
-        private final List<Permanent> battlefield;
+        private final Map<Integer, UUID> declared;
+        private final List<AttackTogether> inForce;
         private final List<AttackOptions> options;
-        private final int enough;
+        private final int unit;
         private final int bonus;
         private final List<UUID> targetIds;
+        /** The {@link AttackWithOne} requirements any attack obeys, and the others counted by the targets they name. */
+        private int anyAttackRequirements;
+        private final Map<Set<UUID>, Integer> namedAttackRequirements = new LinkedHashMap<>();
         private final int allTargetsCap;
         private final Map<UUID, Integer> targetCaps = new HashMap<>();
         private final boolean[] onlyAlone;
@@ -1475,20 +1479,33 @@ public class CombatAttackService {
         /** The limits on how many creatures may attack that count some but not all of {@link #targetIds}. */
         private final List<Set<UUID>> partialLimits = new ArrayList<>();
         private final List<Integer> partialMaximums = new ArrayList<>();
-        private RequirementDeclaration best = new RequirementDeclaration(Map.of(), 0);
+        private Map<Integer, UUID> best;
+        private int bestScore;
         private int flows;
 
-        private AttackRequirementBranching(GameData gameData, UUID playerId, List<Permanent> battlefield,
-                                           List<AttackOptions> options, int enough) {
-            this.gameData = gameData;
-            this.playerId = playerId;
-            this.battlefield = battlefield;
-            this.options = options;
-            this.enough = enough;
-            this.bonus = options.stream().mapToInt(AttackOptions::maximum).sum() + 1;
+        private AttackRequirementSearch(AttackRequirements requirements, Map<Integer, UUID> declared,
+                                        List<AttackTogether> inForce, int toBeat) {
+            this.requirements = requirements;
+            this.gameData = requirements.gameData;
+            this.declared = declared;
+            this.inForce = inForce;
+            this.countRestricted = CombatHelper.hasCommandZoneAttackCountRestriction(gameData, requirements.playerId);
+            this.unit = declared.size() + requirements.attackable.size() + 1;
+            this.bestScore = toBeat * unit + declared.size();
+            this.options = options();
             Set<UUID> targets = new LinkedHashSet<>();
             options.forEach(creature -> targets.addAll(creature.targets()));
             this.targetIds = List.copyOf(targets);
+            for (AttackWithOne requirement : requirements.attackWithOne) {
+                if (requirement.targets() == null) {
+                    anyAttackRequirements++;
+                } else {
+                    namedAttackRequirements.merge(requirement.targets(), 1, Integer::sum);
+                }
+            }
+            this.bonus = options.stream().mapToInt(creature -> creature.maximum() + 2).sum()
+                    + unit * (requirements.attackWithOne.size() + inForce.stream()
+                    .mapToInt(requirement -> requirement.required().size()).sum()) + 1;
             int capAll = MaxGainFlow.UNBOUNDED;
             for (CombatHelper.AttackerLimit limit : CombatHelper.attackerLimits(gameData, gameQueryService)) {
                 List<UUID> counted = targetIds.stream().filter(limit::appliesTo).toList();
@@ -1505,7 +1522,7 @@ public class CombatAttackService {
             this.allTargetsCap = capAll;
             this.onlyAlone = new boolean[options.size()];
             for (int p = 0; p < options.size(); p++) {
-                Permanent creature = battlefield.get(options.get(p).index());
+                Permanent creature = creature(p);
                 onlyAlone[p] = canOnlyAttackAlone(gameData, creature);
                 List<CantAttackOrBlockAloneEffect> restrictions =
                         combatCompanionRestrictions.restrictions(gameData, creature, true);
@@ -1514,24 +1531,65 @@ public class CombatAttackService {
                     boolean[] companion = new boolean[options.size()];
                     for (int q = 0; q < options.size(); q++) {
                         companion[q] = q != p && combatCompanionRestrictions.isCompanion(gameData, creature,
-                                restriction, battlefield.get(options.get(q).index()));
+                                restriction, creature(q));
                     }
                     companionsOf.add(companion);
                 }
                 companionRestrictions.add(restrictions);
                 companions.add(companionsOf);
             }
-            this.countRestricted = CombatHelper.hasCommandZoneAttackCountRestriction(gameData, playerId);
         }
 
-        private RequirementDeclaration search() {
+        private Permanent creature(int position) {
+            return requirements.battlefield.get(options.get(position).index());
+        }
+
+        /**
+         * The creatures that may attack for free or as declared, highest score first. One that scores nothing itself is
+         * left out when it can't help another score either: leaving it home then only eases how many creatures attack.
+         */
+        private List<AttackOptions> options() {
+            List<AttackOptions> found = new ArrayList<>();
+            for (int idx : requirements.attackable) {
+                Permanent creature = requirements.battlefield.get(idx);
+                List<UUID> targets = new ArrayList<>();
+                List<Integer> scores = new ArrayList<>();
+                for (UUID targetId : requirements.attackTargetIds()) {
+                    boolean asDeclared = targetId.equals(declared.get(idx));
+                    if (asDeclared ? attackLegalityService.canAttackDefender(gameData, creature, targetId)
+                            : canAttackForFree(gameData, requirements.playerId, creature, targetId)) {
+                        targets.add(targetId);
+                        scores.add(unit * requirements.ownObeyed(idx, targetId) + closeness(idx, targetId));
+                    }
+                }
+                if (!targets.isEmpty()) {
+                    found.add(new AttackOptions(idx, targets, scores));
+                }
+            }
+            found.sort(Comparator.comparingInt(AttackOptions::maximum).reversed());
+            boolean othersMatter = countRestricted || !requirements.attackWithOne.isEmpty() || !inForce.isEmpty()
+                    || found.stream().anyMatch(creature -> creature.maximum() > 0
+                    && hasCantAttackOrBlockAlone(gameData, requirements.battlefield.get(creature.index())));
+            if (!othersMatter) {
+                found.removeIf(creature -> creature.maximum() <= 0);
+            }
+            return found;
+        }
+
+        /** What the attack adds to how close the declaration is to the declared one. */
+        private int closeness(int idx, UUID targetId) {
+            return !declared.containsKey(idx) ? -1 : targetId.equals(declared.get(idx)) ? 1 : 0;
+        }
+
+        private Optional<Map<Integer, UUID>> find() {
+            if (bestScore < 0) {
+                best = Map.of();
+                bestScore = 0;
+            }
             int[] choice = new int[options.size()];
             int[][] limitChoice = new int[options.size()][partialLimits.size()];
             for (int p = 0; p < options.size(); p++) {
-                if (onlyAlone[p]) {
-                    attackAlone(options.get(p));
-                    choice[p] = -1;
-                }
+                choice[p] = onlyAlone[p] ? -1 : 0;
             }
             if (!countRestricted) {
                 branch(choice, limitChoice, -1);
@@ -1542,34 +1600,34 @@ public class CombatAttackService {
                     }
                 }
             }
-            if (flows > ATTACK_BRANCHING_FLOW_BUDGET) {
-                log.warn("Game {} - attack requirement search gave up after {} flows; settling for {} obeyed",
-                        gameData.id, ATTACK_BRANCHING_FLOW_BUDGET, best.obeyed());
+            // Last, so that of equally good declarations one without such a creature is found.
+            for (int p = 0; p < options.size(); p++) {
+                if (onlyAlone[p]) {
+                    attackAlone(options.get(p));
+                }
             }
-            return best;
+            if (flows > ATTACK_BRANCHING_FLOW_BUDGET) {
+                log.warn("Game {} - attack requirement search gave up after {} flows; settling for {}",
+                        gameData.id, ATTACK_BRANCHING_FLOW_BUDGET, best);
+            }
+            return Optional.ofNullable(best);
         }
 
-        private int toBeat() {
-            return enough == Integer.MAX_VALUE ? best.obeyed() : Math.max(best.obeyed(), enough);
-        }
-
-        private boolean done() {
-            return best.obeyed() > enough;
-        }
-
-        /** Declares {@code creature} attacking alone, its best target the restrictions allow, if that beats the best. */
+        /** Declares {@code creature} attacking alone, at any target the restrictions allow, if that beats the best. */
         private void attackAlone(AttackOptions creature) {
-            for (int i = 0; i < creature.targets().size() && creature.requirementCounts().get(i) > toBeat(); i++) {
-                Map<Integer, UUID> targets = Map.of(creature.index(), creature.targets().get(i));
-                if (restrictionsAllow(gameData, playerId, battlefield, List.of(creature.index()), targets)) {
-                    best = new RequirementDeclaration(targets, creature.requirementCounts().get(i));
-                    return;
+            for (int i = 0; i < creature.targets().size(); i++) {
+                Map<Integer, UUID> attacker = Map.of(creature.index(), creature.targets().get(i));
+                int score = unit * requirements.obeyedBy(attacker, inForce)
+                        + closeness(creature.index(), creature.targets().get(i));
+                if (score > bestScore && requirements.allowsTogether(attacker)) {
+                    best = attacker;
+                    bestScore = score;
                 }
             }
         }
 
         private boolean countAllowed(int count) {
-            return CombatHelper.checkCommandZoneAttackCount(gameData, playerId, count).isEmpty();
+            return CombatHelper.checkCommandZoneAttackCount(gameData, requirements.playerId, count).isEmpty();
         }
 
         /**
@@ -1578,18 +1636,15 @@ public class CombatAttackService {
          * or leaves it free (0), by position then limit; and {@code count}, when not -1, is how many creatures attack.
          */
         private void branch(int[] choice, int[][] limitChoice, int count) {
-            if (done() || flows++ >= ATTACK_BRANCHING_FLOW_BUDGET) {
+            if (flows++ >= ATTACK_BRANCHING_FLOW_BUDGET) {
                 return;
             }
             Map<Integer, UUID> flowTargets = new TreeMap<>();
-            int gain = flowGain(choice, limitChoice, count, flowTargets);
-            if (gain <= toBeat()) {
+            int score = flowScore(choice, limitChoice, count, flowTargets);
+            if (score <= bestScore) {
                 return;
             }
-            for (int p = 0; p < options.size(); p++) {
-                if (!flowTargets.containsKey(p)) {
-                    continue;
-                }
+            for (int p : flowTargets.keySet()) {
                 for (int r = 0; r < companionRestrictions.get(p).size(); r++) {
                     boolean[] companion = companions.get(p).get(r);
                     int attackingCompanions = 0;
@@ -1606,14 +1661,26 @@ public class CombatAttackService {
                         continue;
                     }
                     int choose = choice[p] == 0 ? p : leftHome;
-                    if (choose < 0) {
-                        return;
+                    if (choose >= 0) {
+                        branchOn(choose, choice, limitChoice, count);
                     }
-                    choice[choose] = 1;
-                    branch(choice, limitChoice, count);
-                    choice[choose] = -1;
-                    branch(choice, limitChoice, count);
-                    choice[choose] = 0;
+                    return;
+                }
+            }
+            for (AttackTogether requirement : inForce) {
+                boolean counted = false;
+                boolean applies = false;
+                int trigger = -1;
+                for (int p = 0; p < options.size(); p++) {
+                    boolean attacks = flowTargets.containsKey(p);
+                    counted |= attacks && requirement.required().contains(options.get(p).index());
+                    if (requirement.triggers().contains(options.get(p).index())) {
+                        applies |= attacks;
+                        trigger = trigger < 0 && choice[p] == 0 ? p : trigger;
+                    }
+                }
+                if (counted && !applies && trigger >= 0) {
+                    branchOn(trigger, choice, limitChoice, count);
                     return;
                 }
             }
@@ -1641,28 +1708,34 @@ public class CombatAttackService {
                 limitChoice[free][l] = 0;
                 return;
             }
-            List<Integer> attackers = new ArrayList<>();
-            Map<Integer, UUID> targets = new HashMap<>();
-            flowTargets.forEach((p, targetId) -> {
-                attackers.add(options.get(p).index());
-                targets.put(options.get(p).index(), targetId);
-            });
-            if (restrictionsAllow(gameData, playerId, battlefield, attackers, targets)) {
-                best = new RequirementDeclaration(Map.copyOf(targets), gain);
-            } else {
-                log.warn("Game {} - attack requirement search reached attackers a restriction refuses: {}",
-                        gameData.id, targets);
+            Map<Integer, UUID> attackers = new LinkedHashMap<>();
+            flowTargets.forEach((p, targetId) -> attackers.put(options.get(p).index(), targetId));
+            if (requirements.allowsTogether(attackers)) {
+                best = attackers;
+                bestScore = score;
+                return;
             }
+            flowTargets.keySet().stream().filter(p -> choice[p] == 0).findFirst()
+                    .ifPresent(p -> branchOn(p, choice, limitChoice, count));
+        }
+
+        /** Branches on making the creature at {@code position} attack, then on keeping it home. */
+        private void branchOn(int position, int[] choice, int[][] limitChoice, int count) {
+            choice[position] = 1;
+            branch(choice, limitChoice, count);
+            choice[position] = -1;
+            branch(choice, limitChoice, count);
+            choice[position] = 0;
         }
 
         /**
-         * The most attack requirements a declaration meeting {@code choice}, {@code limitChoice} and {@code count}
-         * could obey, by a maximum-gain flow: each creature sends at most one unit, to one of its targets, earning the
-         * requirements attacking that target obeys, under the limits on how many creatures may attack all targets and
-         * each one. The target each attacking creature attacks is put in {@code flowTargets} by its position. Returns
-         * -1 when the choices or the count can't be met.
+         * The most a declaration meeting {@code choice}, {@code limitChoice} and {@code count} could score, by a
+         * maximum-gain flow: each creature sends at most one unit, to one of its targets, earning what attacking that
+         * target scores, under the limits on how many creatures may attack all targets and each one. The target each
+         * attacking creature attacks is put in {@code flowTargets} by its position. Returns -1 when the choices or the
+         * count can't be met.
          */
-        private int flowGain(int[] choice, int[][] limitChoice, int count, Map<Integer, UUID> flowTargets) {
+        private int flowScore(int[] choice, int[][] limitChoice, int count, Map<Integer, UUID> flowTargets) {
             for (int l = 0; l < partialLimits.size(); l++) {
                 int forcedInto = 0;
                 for (int[] limits : limitChoice) {
@@ -1677,18 +1750,32 @@ public class CombatAttackService {
             int sink = network.addNode();
             int pool = network.addNode();
             int bonusUnits = Math.max(count, 0);
-            int poolArc = network.addArc(source, pool, count < 0 ? allTargetsCap : Math.min(count, allTargetsCap),
-                    count < 0 ? 0 : bonus);
+            int poolCap = count < 0 ? allTargetsCap : Math.min(count, allTargetsCap);
+            int perAttacker = count < 0 ? 0 : bonus;
+            int firstArc = network.addArc(source, pool, Math.min(poolCap, 1), perAttacker + unit * anyAttackRequirements);
+            int poolArc = network.addArc(source, pool, poolCap - 1, perAttacker);
             Map<UUID, Integer> targetNodes = new HashMap<>();
+            // The named targets of two such requirements are one player and that player's planeswalkers, so the same or disjoint.
+            Map<Set<UUID>, Integer> namedNodes = new HashMap<>();
+            namedAttackRequirements.forEach((targets, number) -> {
+                int node = network.addNode();
+                namedNodes.put(targets, node);
+                network.addArc(node, sink, 1, unit * number);
+                network.addArc(node, sink, MaxGainFlow.UNBOUNDED, 0);
+            });
             for (UUID targetId : targetIds) {
                 int node = network.addNode();
                 targetNodes.put(targetId, node);
-                network.addArc(node, sink, targetCaps.getOrDefault(targetId, MaxGainFlow.UNBOUNDED), 0);
+                int into = namedNodes.entrySet().stream().filter(named -> named.getKey().contains(targetId))
+                        .map(Map.Entry::getValue).findFirst().orElse(sink);
+                network.addArc(node, into, targetCaps.getOrDefault(targetId, MaxGainFlow.UNBOUNDED), 0);
             }
+            int[] together = togetherScores(choice);
             int[] creatureArcs = new int[options.size()];
             boolean[] forced = new boolean[options.size()];
             int[][] targetArcs = new int[options.size()][];
-            for (int p = 0; p < options.size(); p++) {
+            // Of equal paths a flow takes the arc added last, so the first creatures and targets are preferred.
+            for (int p = options.size() - 1; p >= 0; p--) {
                 creatureArcs[p] = -1;
                 forced[p] = choice[p] > 0;
                 for (int limit : limitChoice[p]) {
@@ -1702,18 +1789,18 @@ public class CombatAttackService {
                 }
                 AttackOptions creature = options.get(p);
                 int node = network.addNode();
-                creatureArcs[p] = network.addArc(pool, node, 1, forced[p] ? bonus : 0);
+                creatureArcs[p] = network.addArc(pool, node, 1, together[p] + (forced[p] ? bonus : 0));
                 bonusUnits += forced[p] ? 1 : 0;
                 targetArcs[p] = new int[creature.targets().size()];
-                for (int i = 0; i < creature.targets().size(); i++) {
+                for (int i = creature.targets().size() - 1; i >= 0; i--) {
                     UUID targetId = creature.targets().get(i);
                     targetArcs[p][i] = attackAllowed(limitChoice[p], targetId)
-                            ? network.addArc(node, targetNodes.get(targetId), 1, creature.requirementCounts().get(i))
+                            ? network.addArc(node, targetNodes.get(targetId), 1, creature.scores().get(i))
                             : -1;
                 }
             }
             int gain = network.maximize(source, sink);
-            if (count >= 0 && network.flowOn(poolArc) < count) {
+            if (count >= 0 && network.flowOn(firstArc) + network.flowOn(poolArc) < count) {
                 return -1;
             }
             for (int p = 0; p < options.size(); p++) {
@@ -1730,6 +1817,21 @@ public class CombatAttackService {
                 }
             }
             return gain - bonusUnits * bonus;
+        }
+
+        /** What each creature's attack scores for the conditional requirements some creature may still turn on. */
+        private int[] togetherScores(int[] choice) {
+            int[] scores = new int[options.size()];
+            for (AttackTogether requirement : inForce) {
+                boolean mayApply = false;
+                for (int p = 0; p < options.size() && !mayApply; p++) {
+                    mayApply = choice[p] >= 0 && requirement.triggers().contains(options.get(p).index());
+                }
+                for (int p = 0; p < options.size() && mayApply; p++) {
+                    scores[p] += requirement.required().contains(options.get(p).index()) ? unit : 0;
+                }
+            }
+            return scores;
         }
 
         /** Whether attacking {@code targetId} meets a creature's {@code limitChoices}, one per partial limit. */
@@ -1763,147 +1865,16 @@ public class CombatAttackService {
     }
 
     /**
-     * What a creature that "attacks if able" when the declared attackers make it able can attack to join them, or
-     * {@code null} when it can't: something it can attack without its player paying a cost, declaring it beside
-     * {@code declaredAttackerIndices} disobeying no restriction (CR 508.1d obeys requirements only as far as the
-     * restrictions and costs allow). The defending player comes first.
-     */
-    private UUID freeTargetAlongside(GameData gameData, UUID playerId, List<Permanent> battlefield,
-                                     Set<Integer> declaredAttackerIndices, Map<Integer, UUID> attackTargets,
-                                     int index) {
-        List<Integer> attackers = new ArrayList<>(declaredAttackerIndices);
-        attackers.add(index);
-        UUID defaultTargetId = gameQueryService.getOpponentId(gameData, playerId);
-        Map<Integer, UUID> targets = new HashMap<>();
-        declaredAttackerIndices.forEach(attacker -> targets.put(attacker, attackTargets == null
-                ? defaultTargetId : attackTargets.getOrDefault(attacker, defaultTargetId)));
-        List<UUID> candidates = new ArrayList<>(attackLegalityService.getValidAttackTargetIds(gameData, playerId));
-        candidates.sort(Comparator.comparing((UUID id) -> !id.equals(defaultTargetId))
-                .thenComparing(UUID::toString));
-        for (UUID targetId : candidates) {
-            targets.put(index, targetId);
-            if (canAttackForFree(gameData, playerId, battlefield.get(index), targetId)
-                    && restrictionsAllow(gameData, playerId, battlefield, attackers, targets)) {
-                return targetId;
-            }
-        }
-        return null;
-    }
-
-    /**
-     * Returns true if an opponent's {@link OpponentsMustAttackControllerEffect} applies to this player's declaration:
-     * at least one of this player's attackable creatures can attack a target that obeys it without paying any attack
-     * cost. CR 508.1d: the player is not required to pay optional attack costs to obey a requirement, so a requirement
-     * only taxed attacks would obey is not enforced.
+     * Whether this player has to attack with at least one creature though not with a certain one (CR 508.1d), most often
+     * for an opponent's {@link OpponentsMustAttackControllerEffect}: some attack disobeys no restriction and needs no
+     * cost.
      */
     public boolean isOpponentForcedToAttack(GameData gameData, UUID playerId) {
-        return enforcedOpponentRequirementTargets(gameData, playerId,
-                getAttackableCreatureIndices(gameData, playerId)) != null;
-    }
-
-    /**
-     * The attack targets an attack must go to for every enforced opponent requirement to be obeyed, or {@code null}
-     * when none is enforced. "Attack you or a planeswalker you control" (Trove of Temptation) names its controller and
-     * their planeswalkers; "attack with at least one creature" (Seeker of Slaanesh) any target, so an attack obeying the
-     * first obeys the second too. When no free attack can obey the named targets, only the any-target requirement is
-     * left to enforce.
-     */
-    private Set<UUID> enforcedOpponentRequirementTargets(GameData gameData, UUID playerId,
-                                                         List<Integer> attackableIndices) {
-        if (attackableIndices.isEmpty()) {
-            return null;
-        }
-        Set<UUID> namedTargetIds = new HashSet<>();
-        boolean anyDefender = false;
-        for (var active : gameQueryService.activeStaticEffects(gameData, OpponentsMustAttackControllerEffect.class)) {
-            if (active.controllerId().equals(playerId)) {
-                continue;
-            }
-            if (active.effect().anyDefender()) {
-                anyDefender = true;
-                continue;
-            }
-            namedTargetIds.add(active.controllerId());
-            for (Permanent target : gameData.playerBattlefields.getOrDefault(active.controllerId(), List.of())) {
-                if (gameQueryService.isPlaneswalker(gameData, target)) {
-                    namedTargetIds.add(target.getId());
-                }
-            }
-        }
-        if (!namedTargetIds.isEmpty() && canAnyAttackForFree(gameData, playerId, attackableIndices, namedTargetIds)) {
-            return namedTargetIds;
-        }
-        if (anyDefender) {
-            Set<UUID> anyTargetIds = attackLegalityService.getValidAttackTargetIds(gameData, playerId);
-            if (canAnyAttackForFree(gameData, playerId, attackableIndices, anyTargetIds)) {
-                return anyTargetIds;
-            }
-        }
-        return null;
-    }
-
-    private boolean canAnyAttackForFree(GameData gameData, UUID playerId, List<Integer> attackableIndices,
-                                        Set<UUID> targetIds) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        return attackableIndices.stream().map(battlefield::get).anyMatch(creature -> targetIds.stream()
-                .anyMatch(targetId -> canAttackForFree(gameData, playerId, creature, targetId)));
-    }
-
-    private void validateOpponentRequiredAttackTargets(GameData gameData, UUID playerId,
-                                                       List<Integer> attackableIndices,
-                                                       List<Integer> attackerIndices,
-                                                       Map<Integer, UUID> attackTargets) {
-        Set<UUID> requiredTargetIds = enforcedOpponentRequirementTargets(gameData, playerId, attackableIndices);
-        if (requiredTargetIds == null) {
-            return;
-        }
-        UUID defaultTargetId = gameQueryService.getOpponentId(gameData, playerId);
-        for (int idx : attackerIndices) {
-            UUID targetId = attackTargets != null ? attackTargets.get(idx) : null;
-            if (targetId == null) {
-                targetId = defaultTargetId;
-            }
-            if (requiredTargetIds.contains(targetId)) {
-                return;
-            }
-        }
-        throw new IllegalStateException("Must attack with at least one creature");
-    }
-
-    /**
-     * CR 508.1d: a declaration with an attacker that turns on an {@link CreaturesWithCounterAttackTogetherEffect}
-     * requirement ("if a creature you control attacks, this creature also attacks if able", Ekundu Cyclops; "if this
-     * creature attacks, all creatures you control attack if able", Viashino Bey; War's Toll; Magnetic Web) must hold
-     * every attackable creature the requirement names. Waived for a creature that can attack nothing without its player
-     * paying a cost (CR 508.1d never forces a payment), and for a creature whose joining would disobey a restriction
-     * (one of them can only attack alone, or no more creatures may attack).
-     */
-    private void validateAttackTogetherRequirements(GameData gameData, UUID playerId,
-                                                    List<Integer> attackableIndices,
-                                                    Set<Integer> declaredAttackerIndices,
-                                                    Map<Integer, UUID> attackTargets) {
-        if (declaredAttackerIndices.isEmpty()) {
-            return;
-        }
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        for (var requirement : gameQueryService.activeStaticEffects(gameData,
-                CreaturesWithCounterAttackTogetherEffect.class)) {
-            if (!attackTogetherApplies(gameData, battlefield, declaredAttackerIndices, requirement)) {
-                continue;
-            }
-            for (int idx : attackableIndices) {
-                if (declaredAttackerIndices.contains(idx)) {
-                    continue;
-                }
-                Permanent creature = battlefield.get(idx);
-                if (attackTogetherRequires(gameData, creature, requirement)
-                        && freeTargetAlongside(gameData, playerId, battlefield, declaredAttackerIndices, attackTargets,
-                        idx) != null) {
-                    throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, creature),
-                            " must attack if able: it must also attack beside the declared attackers"));
-                }
-            }
-        }
+        return gameQueryService.withQueryScope(gameData, () -> {
+            AttackRequirements requirements = new AttackRequirements(gameData, playerId,
+                    getAttackableCreatureIndicesUnscoped(gameData, playerId));
+            return requirements.asksForAnAttacker(requirements.leastAttack());
+        });
     }
 
     private void validateCantAttackAlone(GameData gameData, List<Permanent> battlefield,
@@ -1928,13 +1899,13 @@ public class CombatAttackService {
     }
 
     /**
-     * Whether {@code creature} disobeys a "can't attack / block alone" or "unless [others] also attack / block"
-     * restriction of its own when {@code declared} (the creature among them, or not) are the declared attackers
-     * ({@code attacking}) or blockers (CR 508.1c, 509.1b); for the AI, which builds declarations before they are made.
+     * Whether {@code creature} disobeys a "can't block alone" or "unless [others] also block" restriction of its own when
+     * {@code declared} (the creature among them, or not) are the declared blockers (CR 509.1b); for the AI, which builds
+     * declarations before they are made.
      */
-    public boolean hasUnmetCompanionRestriction(GameData gameData, Permanent creature, boolean attacking,
-                                                Collection<Permanent> declared) {
-        return combatCompanionRestrictions.firstUnmet(gameData, creature, attacking, declared) != null;
+    public boolean hasUnmetBlockCompanionRestriction(GameData gameData, Permanent creature,
+                                                     Collection<Permanent> declared) {
+        return combatCompanionRestrictions.firstUnmet(gameData, creature, false, declared) != null;
     }
 
     private boolean hasCantAttackOrBlockAlone(GameData gameData, Permanent creature) {

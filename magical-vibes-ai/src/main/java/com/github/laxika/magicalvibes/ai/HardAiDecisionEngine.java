@@ -2280,7 +2280,6 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         // the opponent's face with remaining mana would kill them, go all-in.
         if (isAlphaStrikePlusBurnLethal(gameData, allInIndices)) {
             List<Integer> attackerIndices = new ArrayList<>(allInIndices);
-            attackerIndices = enforceMustAttackWithAtLeastOne(gameData, attackerIndices, availableIndices);
             attackerIndices = prepareAttackersForTax(gameData, attackerIndices);
             log.info("AI (Hard): Alpha strike + burn is lethal! Declaring {} attackers in game {}",
                     attackerIndices.size(), gameId);
@@ -2294,7 +2293,6 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         List<Integer> pumpLethalAttackers = findPumpLethalAttackers(gameData, availableIndices, allInIndices);
         if (!pumpLethalAttackers.isEmpty()) {
             List<Integer> attackerIndices = enforceMustAttack(pumpLethalAttackers, mustAttackIndices);
-            attackerIndices = enforceMustAttackWithAtLeastOne(gameData, attackerIndices, availableIndices);
             attackerIndices = prepareAttackersForTax(gameData, attackerIndices);
             log.info("AI (Hard): Attack + pump is lethal! Declaring {} attackers in game {}",
                     attackerIndices.size(), gameId);
@@ -2314,7 +2312,6 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                     raceState.aiClock(), raceState.opponentClock(), gameId);
             List<Integer> attackerIndices = combatSimulator.filterFreeGiveawayAttackers(
                     gameData, actingPlayerId, allInIndices, mustAttackIndices);
-            attackerIndices = enforceMustAttackWithAtLeastOne(gameData, attackerIndices, availableIndices);
             attackerIndices = prepareAttackersForTax(gameData, attackerIndices);
             log.info("AI (Hard): Declaring {} aggressive attackers in game {}", attackerIndices.size(), gameId);
             sendAttackerDeclaration(new DeclareAttackersRequest(attackerIndices, null));
@@ -2334,8 +2331,6 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             if (bestAction instanceof SimulationAction.DeclareAttackers da) {
                 // Ensure must-attack creatures are included in the MCTS result
                 List<Integer> attackerIndices = enforceMustAttack(da.attackerIndices(), mustAttackIndices);
-                // Ensure at least one attacker when forced (e.g. Trove of Temptation)
-                attackerIndices = enforceMustAttackWithAtLeastOne(gameData, attackerIndices, availableIndices);
                 // Cap attackers to what we can afford given attack tax, and tap mana to pay
                 attackerIndices = prepareAttackersForTax(gameData, attackerIndices);
                 log.info("AI (Hard/MCTS): Declaring {} attackers in game {}", attackerIndices.size(), gameId);
@@ -2369,9 +2364,6 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
 
         List<Integer> attackerIndices = combatSimulator.findBestAttackers(
                 gameData, actingPlayerId, availableIndices, mustAttackIndices, threatEstimate);
-
-        // Ensure at least one attacker when forced (e.g. Trove of Temptation)
-        attackerIndices = enforceMustAttackWithAtLeastOne(gameData, attackerIndices, availableIndices);
 
         // Cap attackers to what we can afford given attack tax, and tap mana to pay
         attackerIndices = prepareAttackersForTax(gameData, attackerIndices);

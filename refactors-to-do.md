@@ -122,29 +122,6 @@ makes. Likely fix: let hand-size readers take "cards that count as gone" through
 
 ---
 
-## 113. An attack declaration is judged by three judges, and the last two don't know the restrictions the first weighs
-
-**Found:** 2026-12-25, block requirements get one judge (R89); read from the code; the stuck declaration reproduced.
-
-`CombatAttackService.declareAttackers` counts most attack requirements in one search (`validateMaximumAttackRequirements`,
-`AttackRequirementBranching`, CR 508.1d), then runs two checks of its own kind each: `validateAttackTogetherRequirements` ("if a creature
-attacks, this creature attacks if able": Ekundu Cyclops, Viashino Bey, War's Toll, Magnetic Web) and `validateOpponentRequiredAttackTargets`
-("attack with at least one creature" / "attack you or a planeswalker you control": Seeker of Slaanesh, Trove of Temptation).
-- Each refuses by itself, so a declaration can be refused although it obeys as many requirements as possible: a requirement of one kind can
-  only be traded for one of another kind inside the search (a creature that must attack player A while Trove names B; one attacker allowed).
-- `enforcedOpponentRequirementTargets` asks only whether some creature can attack for free, not whether a declaration within the restrictions
-  exists. With Trove against exactly two Orcish Conscripts ("can't attack unless at least two other creatures attack") both are attackable,
-  every non-empty attack is illegal and the empty one is refused: the player has no accepted declaration.
-- The refusal messages of the search name an index ("Creature at index 3 must attack this combat"), not the creature.
-
-**Refactor.** Give the search both kinds: "at least one creature attacks one of these targets" is one more unit of gain on the first attacker
-into those targets (a parallel arc), and "if a trigger creature attacks, X attacks" is a requirement that is obeyed while no trigger creature
-attacks, so it needs a branch on whether one does. Count each as `BlockRequirements` in `CombatBlockService` does, build the message from the
-better declaration, delete both checks, and compare the verdicts with a brute-force count on small random boards as `RandomBlockBoard` does.
-Not done with R89: the conditional kind changes the branching and has rulings of its own (four cards), so it is not small.
-
----
-
 ## 116. The AI's mana payment doesn't know mana abilities that have another cost than tapping
 
 **Found:** 2026-12-25, refactors entry 103.

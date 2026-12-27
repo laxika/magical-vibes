@@ -29,7 +29,6 @@ import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.InteractionOptions;
-import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
@@ -72,6 +71,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -245,24 +245,17 @@ public class GameSimulator {
 
         switch (awaitingInput) {
             case PendingInteraction.AttackerDeclaration ignored -> {
-                List<Integer> availableIndices = combatAttackService.getAttackableCreatureIndices(gd, playerId);
-                List<Integer> mustAttackIndices = combatAttackService.getMustAttackIndices(gd, playerId, availableIndices);
+                List<Integer> availableIndices = AiUtils.attackableIndices(gd, playerId, combatAttackService);
+                List<Integer> mustAttackIndices =
+                        AiUtils.mustAttackIndices(gd, playerId, availableIndices, combatAttackService);
                 // "All-in" excludes creatures that assign no combat damage (power <= 0, CR 510.1a)
                 List<Integer> allInIndices = combatSimulator.filterZeroPowerAttackers(
                         gd, playerId, availableIndices, mustAttackIndices);
                 // Use CombatSimulator to find best attackers, then also offer empty/must-only attack
                 List<Integer> bestAttackers = combatSimulator.findBestAttackers(gd, playerId, availableIndices, mustAttackIndices);
-                boolean forcedToAttack = combatAttackService.isOpponentForcedToAttack(gd, playerId);
-                if (mustAttackIndices.isEmpty() && !forcedToAttack) {
-                    actions.add(new SimulationAction.DeclareAttackers(List.of())); // no attack
-                } else if (mustAttackIndices.isEmpty() && forcedToAttack) {
-                    // Forced to attack with at least one — offer the first worth sending
-                    List<Integer> forcedPool = allInIndices.isEmpty() ? availableIndices : allInIndices;
-                    actions.add(new SimulationAction.DeclareAttackers(List.of(forcedPool.getFirst())));
-                } else {
-                    // Must-attack creatures must always be included
-                    actions.add(new SimulationAction.DeclareAttackers(mustAttackIndices));
-                }
+                // No attack but by the creatures that must attack (or, when only "at least one creature" must, by
+                // the one declareAttackers adds)
+                actions.add(new SimulationAction.DeclareAttackers(mustAttackIndices));
                 if (!bestAttackers.isEmpty() && !bestAttackers.equals(mustAttackIndices)) {
                     actions.add(new SimulationAction.DeclareAttackers(bestAttackers));
                 }
@@ -410,7 +403,7 @@ public class GameSimulator {
                 case SimulationAction.PassPriority ignored ->
                         gameService.passPriority(gd, senderFor(gd, player));
                 case SimulationAction.DeclareAttackers da ->
-                        gameService.declareAttackers(gd, senderFor(gd, player), da.attackerIndices(), null);
+                        declareAttackers(gd, player, da.attackerIndices());
                 case SimulationAction.DeclareBlockers db -> {
                     List<BlockerAssignment> assignments = db.blockerAssignments().stream()
                             .map(a -> new BlockerAssignment(a[0], a[1]))
@@ -1151,6 +1144,18 @@ public class GameSimulator {
         return true;
     }
 
+    /**
+     * Declares the creatures at {@code attackerIndices} attacking the defending player, or the closest declaration the
+     * engine's restrictions and requirements accept.
+     */
+    private void declareAttackers(GameData gd, Player player, List<Integer> attackerIndices) {
+        UUID defenderId = getOpponentId(gd, gd.activePlayerId);
+        Map<Integer, UUID> attackers = new LinkedHashMap<>();
+        attackerIndices.forEach(index -> attackers.put(index, defenderId));
+        Map<Integer, UUID> legal = combatAttackService.requirementObeyingDeclaration(gd, attackers);
+        gameService.declareAttackers(gd, senderFor(gd, player), List.copyOf(legal.keySet()), legal);
+    }
+
     private void resolveInteraction(GameData gd, Player player, PendingInteraction awaiting) {
         CastStepPrompt castStep = CastStepPrompt.of(gd);
         if (castStep != null && castStepPolicy.answer(gd, player, castStep)) {
@@ -1159,24 +1164,9 @@ public class GameSimulator {
         switch (awaiting) {
             case PendingInteraction.AttackerDeclaration ignored -> {
                 UUID pid = player.getId();
-                List<Permanent> battlefield = gd.playerBattlefields.getOrDefault(pid, List.of());
-                List<Integer> available = new ArrayList<>();
-                for (int i = 0; i < battlefield.size(); i++) {
-                    Permanent perm = battlefield.get(i);
-                    if (!gameQueryService.isCreature(gd, perm)) continue;
-                    if (perm.isTapped()) continue;
-                    if (perm.isSummoningSick() && !gameQueryService.hasKeyword(gd, perm, Keyword.HASTE)) continue;
-                    if (gameQueryService.hasKeyword(gd, perm, Keyword.DEFENDER)) continue;
-                    available.add(i);
-                }
-                List<Integer> mustAttack = combatAttackService.getMustAttackIndices(gd, pid, available);
-                List<Integer> attackers = combatSimulator.findBestAttackers(gd, pid, available, mustAttack);
-                // Ensure at least one attacker when forced (e.g. Trove of Temptation)
-                if (attackers.isEmpty() && !available.isEmpty()
-                        && combatAttackService.isOpponentForcedToAttack(gd, pid)) {
-                    attackers = List.of(available.getFirst());
-                }
-                gameService.declareAttackers(gd, senderFor(gd, player), attackers, null);
+                List<Integer> available = AiUtils.attackableIndices(gd, pid, combatAttackService);
+                List<Integer> mustAttack = AiUtils.mustAttackIndices(gd, pid, available, combatAttackService);
+                declareAttackers(gd, player, combatSimulator.findBestAttackers(gd, pid, available, mustAttack));
             }
             case PendingInteraction.BlockerDeclaration ignored -> {
                 List<int[]> blockers = findLegalBlockerAssignments(gd, player.getId());

@@ -307,7 +307,7 @@ class AlluringSirenTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(0), Map.of(0, jace.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("too few attack requirements");
+                .hasMessageContaining("Runeclaw Bear must attack " + player1.getUsername());
     }
 
     @Test

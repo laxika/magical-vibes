@@ -735,9 +735,6 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
             }
         }
 
-        // Ensure at least one attacker when forced (e.g. Trove of Temptation)
-        attackerIndices = enforceMustAttackWithAtLeastOne(gameData, attackerIndices, availableIndices);
-
         // Cap attackers to what we can afford given attack tax, and tap mana to pay
         attackerIndices = prepareAttackersForTax(gameData, attackerIndices);
 
@@ -988,7 +985,7 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
      */
     private boolean hasUnmetBlockPartnerRequirement(GameData gameData, List<Permanent> battlefield,
                                                     Set<Integer> selectedBlockers, int blockerIdx) {
-        return combatAttackService.hasUnmetCompanionRestriction(gameData, battlefield.get(blockerIdx), false,
+        return combatAttackService.hasUnmetBlockCompanionRestriction(gameData, battlefield.get(blockerIdx),
                 selectedBlockers.stream().map(battlefield::get).toList());
     }
 

@@ -1495,6 +1495,7 @@ class MediumAiDecisionEngineTest {
         Permanent unrestricted = harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears());
         unrestricted.setSummoningSick(false);
 
+        harness.forceActivePlayer(aiPlayer);
         List<Integer> result = ai.prepareAttackersForTax(gd, List.of(0, 2));
 
         assertThat(result).containsExactly(2);
@@ -1512,6 +1513,7 @@ class MediumAiDecisionEngineTest {
         Permanent secondAura = harness.addToBattlefieldAndReturn(aiPlayer, new Errantry());
         secondAura.setAttachedTo(secondRestricted.getId());
 
+        harness.forceActivePlayer(aiPlayer);
         List<Integer> result = ai.prepareAttackersForTax(gd, List.of(0, 2));
 
         assertThat(result).containsExactly(0);
@@ -3906,6 +3908,30 @@ class MediumAiDecisionEngineTest {
         assertThat(attackingCount).isGreaterThanOrEqualTo(1);
         assertThat(conscripts.isAttacking()).isFalse();
         assertThat(bears.isAttacking()).isTrue();
+    }
+
+    @Test
+    @CardUsed({OrcishConscripts.class, TroveOfTemptation.class})
+    @DisplayName("Medium AI attacks with nothing at once when an attack is required but the restrictions let none be made")
+    void attacksWithNothingWhenNoRequiredAttackIsPossible() {
+        harness.addToBattlefield(human, new TroveOfTemptation());
+        harness.addToBattlefieldAndReturn(aiPlayer, new OrcishConscripts()).setSummoningSick(false);
+        harness.addToBattlefieldAndReturn(aiPlayer, new OrcishConscripts()).setSummoningSick(false);
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.inMutationScope(() -> harness.getCombatAttackService().handleDeclareAttackersStep(gd));
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.handleEvent(AiDecisionKind.ATTACKER_DECLARATION);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class)).isNull();
+        assertThat(gd.playerBattlefields.get(aiPlayer.getId())).noneMatch(Permanent::isAttacking);
     }
 
     // ===== Targeting tax handling =====

@@ -189,6 +189,12 @@ class AiDecisionEngineTest {
     /**
      * Adds the given number of untapped Plains to the AI's battlefield.
      */
+    private void giveAiAttackers(int count) {
+        for (int i = 0; i < count; i++) {
+            harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears()).setSummoningSick(false);
+        }
+    }
+
     private void giveAiPlains(int count) {
         for (int i = 0; i < count; i++) {
             Permanent plains = new Permanent(new Plains());
@@ -2026,6 +2032,7 @@ class AiDecisionEngineTest {
         harness.setLife(aiPlayer, 2);
 
         assertThat(ai.getMaxAffordableAttackers(gd)).isZero();
+        harness.forceActivePlayer(aiPlayer);
         assertThat(ai.prepareAttackersForTax(gd, List.of(0, 1))).isEmpty();
     }
 
@@ -2069,6 +2076,7 @@ class AiDecisionEngineTest {
         cadet.setSummoningSick(false);
         gd.playerBattlefields.get(aiPlayer.getId()).add(cadet);
 
+        harness.forceActivePlayer(aiPlayer);
         assertThat(ai.prepareAttackersForTax(gd, List.of(0))).isEmpty();
         assertThat(gd.getLife(aiPlayer.getId())).isEqualTo(20);
     }
@@ -2084,6 +2092,7 @@ class AiDecisionEngineTest {
         cadet.setSummoningSick(false);
         gd.playerBattlefields.get(aiPlayer.getId()).add(cadet);
 
+        harness.forceActivePlayer(aiPlayer);
         assertThat(ai.prepareAttackersForTax(gd, List.of(0))).containsExactly(0);
     }
 
@@ -2107,6 +2116,7 @@ class AiDecisionEngineTest {
     @Test
     @DisplayName("prepareAttackersForTax caps attackers to affordable count")
     void prepareAttackersForTaxCapsAttackers() {
+        giveAiAttackers(4);
         Permanent baird = new Permanent(new BairdStewardOfArgive());
         baird.setSummoningSick(false);
         gd.playerBattlefields.get(human.getId()).add(baird);
@@ -2115,6 +2125,7 @@ class AiDecisionEngineTest {
         giveAiPlains(2);
 
         List<Integer> requested = List.of(0, 1, 2, 3);
+        harness.forceActivePlayer(aiPlayer);
         List<Integer> result = ai.prepareAttackersForTax(gd, requested);
 
         assertThat(result).hasSize(2);
@@ -2124,6 +2135,7 @@ class AiDecisionEngineTest {
     @Test
     @DisplayName("prepareAttackersForTax returns all attackers when affordable")
     void prepareAttackersForTaxReturnsAllWhenAffordable() {
+        giveAiAttackers(2);
         Permanent baird = new Permanent(new BairdStewardOfArgive());
         baird.setSummoningSick(false);
         gd.playerBattlefields.get(human.getId()).add(baird);
@@ -2131,6 +2143,7 @@ class AiDecisionEngineTest {
         // 3 Plains = can afford 3 attackers at {1} each
         giveAiPlains(3);
 
+        harness.forceActivePlayer(aiPlayer);
         List<Integer> result = ai.prepareAttackersForTax(gd, List.of(0, 1));
 
         // Both attackers should be kept (affordable)
@@ -2140,11 +2153,13 @@ class AiDecisionEngineTest {
     @Test
     @DisplayName("prepareAttackersForTax returns empty list when no mana for tax")
     void prepareAttackersForTaxReturnsEmptyWhenBroke() {
+        giveAiAttackers(2);
         Permanent baird = new Permanent(new BairdStewardOfArgive());
         baird.setSummoningSick(false);
         gd.playerBattlefields.get(human.getId()).add(baird);
 
         // No lands/mana for AI
+        harness.forceActivePlayer(aiPlayer);
         List<Integer> result = ai.prepareAttackersForTax(gd, List.of(0, 1));
 
         assertThat(result).isEmpty();
@@ -2158,6 +2173,7 @@ class AiDecisionEngineTest {
             attacker.setSummoningSick(false);
         }
         List<Integer> original = List.of(0, 1, 2);
+        harness.forceActivePlayer(aiPlayer);
         List<Integer> result = ai.prepareAttackersForTax(gd, original);
 
         assertThat(result).isEqualTo(original);
@@ -2172,6 +2188,7 @@ class AiDecisionEngineTest {
             attacker.setSummoningSick(false);
         }
 
+        harness.forceActivePlayer(aiPlayer);
         List<Integer> result = ai.prepareAttackersForTax(gd, List.of(0, 1, 2));
 
         assertThat(result).containsExactly(0);
@@ -2245,6 +2262,7 @@ class AiDecisionEngineTest {
         bop.setSummoningSick(false);
         gd.playerBattlefields.get(aiPlayer.getId()).add(bop);
 
+        harness.forceActivePlayer(aiPlayer);
         List<Integer> result = ai.prepareAttackersForTax(gd, List.of(0, 1, 2));
 
         // Should cap at 1 attacker (only Plains counted in safe pool)
@@ -2428,6 +2446,7 @@ class AiDecisionEngineTest {
         bears.setSummoningSick(false);
         gd.playerBattlefields.get(aiPlayer.getId()).add(bears);
 
+        harness.forceActivePlayer(aiPlayer);
         List<Integer> result = ai.prepareAttackersForTax(gd, List.of(0));
 
         assertThat(result).isEmpty();
@@ -2473,6 +2492,7 @@ class AiDecisionEngineTest {
         bears.setSummoningSick(false);
         gd.playerBattlefields.get(aiPlayer.getId()).add(bears);
 
+        harness.forceActivePlayer(aiPlayer);
         List<Integer> result = ai.prepareAttackersForTax(gd, List.of(0, 1));
 
         assertThat(result).containsExactly(0, 1);

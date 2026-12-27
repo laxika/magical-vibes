@@ -115,7 +115,7 @@ class MaximumCarnageTest extends BaseCardTest {
         int index = gd.playerBattlefields.get(player1.getId()).indexOf(creature);
 
         assertThatThrownBy(() -> declareAttackers(player1, List.of(index), Map.of(index, planeswalker.getId())))
-                .hasMessageContaining("too few attack requirements");
+                .hasMessageContaining("Lurking Lizards must attack " + player2.getUsername());
     }
 
     @Test
