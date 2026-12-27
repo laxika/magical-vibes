@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai.cost;
 
+import com.github.laxika.magicalvibes.cards.b.BasalThrull;
+import com.github.laxika.magicalvibes.cards.k.KazuulsFury;
 import com.github.laxika.magicalvibes.cards.r.Reshape;
 import com.github.laxika.magicalvibes.cards.d.DemandAnswers;
 import com.github.laxika.magicalvibes.cards.m.MindStone;
@@ -203,6 +205,20 @@ class CastCostChoiceTest extends BaseCardTest {
 
         harness.addToBattlefield(player1, new Mountain());
         assertThat(costOf(new ShrapnelBlast(), ownMana())).contains(new CastCostChoice.PaidCost(null));
+    }
+
+    @Test
+    @DisplayName("Is none when a mode's cost could only sacrifice a creature that sacrifices itself for needed mana")
+    @CardUsed({KazuulsFury.class, BasalThrull.class, GrizzlyBears.class, Mountain.class})
+    void sacrificesNoManaSourceTwiceForAModesCost() {
+        harness.addToBattlefield(player1, new Mountain());
+        harness.addToBattlefieldAndReturn(player1, new BasalThrull()).setSummoningSick(false);
+        CastCandidate fury = new CastCandidate(player1.getId(), new KazuulsFury(), Zone.HAND);
+        CastRequest spellFace = CastRequest.builder().xValue(0).targetId(player2.getId()).build();
+        assertThat(choice.ofAnnounced(gd, fury, spellFace, ownMana())).isEmpty();
+
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        assertThat(choice.ofAnnounced(gd, fury, spellFace, ownMana())).contains(new CastCostChoice.PaidCost(null));
     }
 
     @Test

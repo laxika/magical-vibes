@@ -86,8 +86,7 @@ public class CastCostChoice {
     public Optional<PaidCost> ofPlayable(GameData gameData, CastCandidate candidate, ManaPool pool,
                                          int additionalGeneric) {
         UUID playerId = candidate.playerId();
-        if (!castingCostService.canPayAdditionalSpellCosts(gameData, playerId, candidate.face(), pool,
-                candidate.zone())) {
+        if (!canPayAdditionalCosts(gameData, candidate, pool)) {
             return Optional.empty();
         }
         CastRequest sparingLife = sparingLastLife(gameData, candidate, NOTHING_CHOSEN);
@@ -101,6 +100,18 @@ public class CastCostChoice {
                 : named(gameData, candidate, alternatives, cost -> castingCostService.canPayHandAlternativeCost(
                         gameData, playerId, candidate.face(), cost, additionalGeneric, pool, candidate.zone())
                         && !onlySeemsPayable(gameData, candidate, NOTHING_CHOSEN, cost, additionalGeneric, pool));
+    }
+
+    /**
+     * Whether the additional costs of {@code candidate}'s card can be paid: of a modal double-faced card, those of
+     * either face, as only the face cast is evaluated (CR 712.8c) and which one it is isn't chosen yet.
+     */
+    private boolean canPayAdditionalCosts(GameData gameData, CastCandidate candidate, ManaPool pool) {
+        Card card = candidate.face();
+        return castingCostService.canPayAdditionalSpellCosts(gameData, candidate.playerId(), card, pool,
+                candidate.zone())
+                || CastAnnouncer.selectsFace(card) && castingCostService.canPayAdditionalSpellCosts(gameData,
+                candidate.playerId(), card.createRuntimeCopyWithFace(card.getBackFaceCard()), pool, candidate.zone());
     }
 
     /**
@@ -155,7 +166,7 @@ public class CastCostChoice {
                                      HandAlternativeCost alternative, int additionalGeneric, ManaPool pool) {
         UUID playerId = candidate.playerId();
         Card card = candidate.face();
-        if (!mayOnlySeemPayable(gameData, candidate, pool)
+        if (!mayOnlySeemPayable(gameData, candidate, request, pool)
                 || request.isOpen(CastStep.MODES) && CastAnnouncer.modesChooseCharacteristics(card)
                 || alternative == null && castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId,
                 card, candidate.zone())) {
@@ -175,11 +186,13 @@ public class CastCostChoice {
     }
 
     /** Whether anything of {@code candidate}'s cast could be counted that the AI doesn't pay with, before it is priced. */
-    private boolean mayOnlySeemPayable(GameData gameData, CastCandidate candidate, ManaPool pool) {
+    private boolean mayOnlySeemPayable(GameData gameData, CastCandidate candidate, CastRequest request,
+                                       ManaPool pool) {
         UUID playerId = candidate.playerId();
         Card card = candidate.face();
         ManaCost cost = gameData.manaCostOf(card);
-        return !hypothetical && (pool.getFlexibleOvercount() > 0 || !card.getCastingCosts().isEmpty())
+        return !hypothetical && (pool.getFlexibleOvercount() > 0 || !card.getCastingCosts().isEmpty()
+                || !AiCostPlanner.chosenModeCosts(card, request).isEmpty())
                 || cost != null && cost.hasPhyrexianMana()
                 || gameQueryService.canPayBlackManaWithLife(gameData, playerId)
                 || castingCostService.hasCastKeyword(gameData, playerId, card, Keyword.CONVOKE, candidate.zone())

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.k.KazuulsCliffs;
+import com.github.laxika.magicalvibes.cards.k.KazuulsFury;
 import com.github.laxika.magicalvibes.cards.s.ShrapnelBlast;
 import com.github.laxika.magicalvibes.cards.l.LotusPetal;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
@@ -3116,6 +3118,52 @@ class MediumAiDecisionEngineTest {
                 true));
         spell.addSpellEffect(new DrawCardEffect(2));
         return spell;
+    }
+
+    @Test
+    @CardUsed({KazuulsFury.class, Mountain.class})
+    @DisplayName("Medium AI does not cast Kazuul's Fury without a creature to sacrifice")
+    void doesNotCastKazuulsFuryWithoutCreature() {
+        giveAiPriority();
+        harness.forceStep(TurnStep.DRAW);
+        for (int i = 0; i < 3; i++) {
+            harness.addToBattlefield(aiPlayer, new Mountain());
+        }
+        KazuulsFury fury = new KazuulsFury();
+        harness.setHand(aiPlayer, List.of(fury));
+        harness.setLife(human, 2);
+
+        assertThat(ai.prepareModalSpellCast(gd, fury)).isNull();
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.recentRejections()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(aiPlayer.getId())).containsExactly(fury);
+    }
+
+    @Test
+    @CardUsed({KazuulsFury.class, KazuulsCliffs.class, GrizzlyBears.class, Mountain.class})
+    @DisplayName("Medium AI picks Kazuul's Fury's spell face only with a creature to sacrifice, else its land face")
+    void picksKazuulsFuryFaceByItsSacrifice() {
+        giveAiPriority();
+        for (int i = 0; i < 3; i++) {
+            harness.addToBattlefield(aiPlayer, new Mountain());
+        }
+        KazuulsFury fury = new KazuulsFury();
+        harness.setHand(aiPlayer, List.of(fury));
+
+        assertThat(ai.prepareModalSpellCast(gd, fury).modeIndex()).isEqualTo(1);
+
+        harness.addToBattlefield(aiPlayer, new GrizzlyBears());
+
+        assertThat(ai.prepareModalSpellCast(gd, fury).modeIndex()).isZero();
     }
 
     @Test

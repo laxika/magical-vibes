@@ -3847,7 +3847,8 @@ public abstract class AiDecisionEngine {
      * land play (main phase of the AI's own turn, empty stack, a land drop left), and a spell
      * face needs its own timing and cost. Without this, an instant // land MDFC whose front face
      * has no target was "cast" as its land face during the draw step and refused by the engine.
-     * Likewise a split card's half is only valid when that half's own timing allows casting it now.
+     * Likewise a split card's half is only valid when that half's own timing allows casting it now, and a mode with
+     * additional costs of its own (Kazuul's Fury's sacrifice) only when they can be paid (CR 118.3, 601.2b).
      */
     private boolean isModalModeValid(GameData gameData, Card card, int optionIndex,
                                      ChooseOneEffect.ChooseOneOption option) {
@@ -3857,6 +3858,10 @@ public abstract class AiDecisionEngine {
             return false;
         }
         if (!canCastModeWithTimingNow(gameData, card, optionIndex)) {
+            return false;
+        }
+        if (!option.effectsForSelection().stream().filter(CostEffect.class::isInstance).map(CostEffect.class::cast)
+                .allMatch(cost -> castingCostService.canPayAdditionalSpellCost(gameData, aiPlayer.getId(), card, cost))) {
             return false;
         }
         if (!targetSelector.validTargetService().hasRequiredGraveyardCardTargets(gameData, card, option.effects(),

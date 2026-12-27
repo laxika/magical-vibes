@@ -35,6 +35,8 @@ import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.TapAnyNumberOfPermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.ConvokePaymentSupport;
@@ -807,19 +809,33 @@ public final class AiCostPlanner {
      */
     boolean givesUpNeededMana(GameData gameData, UUID playerId, Card spell, Zone zone, CastRequest request,
                               CastCostQuestions.LeastPayment owed, int additionalGeneric) {
-        if (spell.getCastingCosts().isEmpty() || gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
+        List<CostEffect> modeCosts = chosenModeCosts(spell, request);
+        if (spell.getCastingCosts().isEmpty() && modeCosts.isEmpty() || gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
                 .noneMatch(permanent -> manaManager.sacrificesItselfForMana(gameData, permanent))) {
             return false;
         }
         Map<Integer, Boolean> payable = new LinkedHashMap<>();
         for (CastCosts.PayableCost cost : castingCostService.additionalCostParts(gameData, playerId, spell)) {
-            // Later positions are costs of modes and cost reductions, which a cast may leave out.
-            if (cost.key().part() < spell.getCastingCosts().size()) {
+            // Later positions are costs of modes, owed for those chosen, and cost reductions, which a cast may leave out.
+            if (cost.key().part() < spell.getCastingCosts().size() || modeCosts.contains(cost.cost())) {
                 payable.merge(cost.key().part(), !givesUpNeededMana(gameData, playerId, spell, zone, request, cost, owed,
                         additionalGeneric), Boolean::logicalOr);
             }
         }
         return payable.containsValue(false);
+    }
+
+    /** The additional costs of the modes {@code request} chose of {@code spell} (CR 601.2b), none while they are open. */
+    static List<CostEffect> chosenModeCosts(Card spell, CastRequest request) {
+        if (request.isOpen(CastStep.MODES)) {
+            return List.of();
+        }
+        return spell.getCastingCostsAndSpellEffects().stream()
+                .filter(ChooseOneEffect::isCastersModal).map(ChooseOneEffect.class::cast).findFirst()
+                .map(modal -> modal.selectedModes(request.xValue()).orElse(List.of()).stream()
+                        .flatMap(mode -> modal.options().get(mode).effectsForSelection().stream())
+                        .filter(CostEffect.class::isInstance).map(CostEffect.class::cast).toList())
+                .orElse(List.of());
     }
 
     private boolean givesUpNeededMana(GameData gameData, UUID playerId, Card spell, Zone zone, CastRequest request,

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.cost;
 
+import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.testutil.PrintedCharacteristics;
 import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.model.AbilityZones;
@@ -914,6 +915,34 @@ class AdditionalSpellCostServiceTest {
             when(gameQueryService.canSacrificePermanentForCosts(gd, permanent)).thenReturn(false);
 
             assertThat(svc.satisfiable(gd, player.getId(), soulblast)).isFalse();
+        }
+
+        @Test
+        @DisplayName("A modal spell's mode costs block it only while no mode's costs can be paid")
+        void modeCostsBlockOnlyWhenNoModeIsPayable() {
+            ChooseOneEffect.ChooseOneOption sacrificing = new ChooseOneEffect.ChooseOneOption("Sacrifice",
+                    List.of(SacrificePermanentCost.creature()));
+            ChooseOneEffect.ChooseOneOption free = new ChooseOneEffect.ChooseOneOption("Free", List.of());
+            Card onlySacrificing = new Card();
+            onlySacrificing.addSpellEffect(new ChooseOneEffect(List.of(sacrificing)));
+            Card either = new Card();
+            either.addSpellEffect(new ChooseOneEffect(List.of(sacrificing, free)));
+
+            assertThat(svc.satisfiable(gd, player.getId(), onlySacrificing)).isFalse();
+            assertThat(svc.satisfiable(gd, player.getId(), either)).isTrue();
+        }
+
+        @Test
+        @DisplayName("A modal double-faced card's front face is blocked by its own unpayable cost, whatever its back face costs")
+        void frontFaceCostBlocksModalDoubleFacedCard() {
+            Card front = new Card();
+            front.setBackFaceCard(new Card());
+            front.setModalDoubleFaced(true);
+            front.addSpellEffect(new ChooseOneEffect(List.of(
+                    new ChooseOneEffect.ChooseOneOption("Front", List.of(SacrificePermanentCost.creature())),
+                    new ChooseOneEffect.ChooseOneOption("Back", List.of()))));
+
+            assertThat(svc.satisfiable(gd, player.getId(), front)).isFalse();
         }
 
         @Test

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.k.KazuulsCliffs;
+import com.github.laxika.magicalvibes.cards.k.KazuulsFury;
 import com.github.laxika.magicalvibes.cards.s.ShrapnelBlast;
 import com.github.laxika.magicalvibes.cards.l.LotusPetal;
 import com.github.laxika.magicalvibes.cards.s.SinisterWaltz;
@@ -1909,6 +1911,73 @@ class EasyAiDecisionEngineTest {
                 assertThat(entry.getCard().getId()).isEqualTo(thwart.getId());
                 assertThat(entry.getTargetCardIds()).containsExactly(bears.getId());
             });
+        }
+
+        @Test
+        @CardUsed({KazuulsFury.class, Mountain.class})
+        @DisplayName("Easy AI does not cast Kazuul's Fury without a creature to sacrifice")
+        void doesNotCastKazuulsFuryWithoutCreature() {
+            giveAiPriority();
+            testHarness.forceStep(TurnStep.DRAW);
+            for (int i = 0; i < 3; i++) {
+                testHarness.addToBattlefield(aiTestPlayer, new Mountain());
+            }
+            KazuulsFury fury = new KazuulsFury();
+            testHarness.setHand(aiTestPlayer, List.of(fury));
+            testHarness.setLife(testHarness.getPlayer1(), 2);
+
+            assertThat(easyAi.prepareModalSpellCast(testGd, fury)).isNull();
+
+            FuzzLogWatcher watcher = FuzzLogWatcher.install();
+            try {
+                easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+                assertThat(watcher.recentRejections()).isEmpty();
+            } finally {
+                watcher.uninstall();
+            }
+
+            assertThat(testGd.stack).isEmpty();
+            assertThat(testGd.playerHands.get(aiTestPlayer.getId())).containsExactly(fury);
+        }
+
+        @Test
+        @CardUsed({KazuulsFury.class, KazuulsCliffs.class, Mountain.class})
+        @DisplayName("Easy AI plays Kazuul's Fury as its land face when it has no creature to sacrifice")
+        void playsKazuulsCliffsWithoutCreature() {
+            giveAiPriority();
+            for (int i = 0; i < 3; i++) {
+                testHarness.addToBattlefield(aiTestPlayer, new Mountain());
+            }
+            testHarness.setHand(aiTestPlayer, List.of(new KazuulsFury()));
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).isEmpty();
+            assertThat(testGd.playerHands.get(aiTestPlayer.getId())).isEmpty();
+            assertThat(testGd.playerBattlefields.get(aiTestPlayer.getId()))
+                    .anyMatch(permanent -> permanent.getCard().getName().equals("Kazuul's Cliffs"));
+        }
+
+        @Test
+        @CardUsed({KazuulsFury.class, GrizzlyBears.class, Mountain.class})
+        @DisplayName("Easy AI casts Kazuul's Fury by sacrificing its creature")
+        void castsKazuulsFuryWithCreature() {
+            giveAiPriority();
+            for (int i = 0; i < 3; i++) {
+                testHarness.addToBattlefield(aiTestPlayer, new Mountain());
+            }
+            testHarness.addToBattlefield(aiTestPlayer, new GrizzlyBears());
+            KazuulsFury fury = new KazuulsFury();
+            testHarness.setHand(aiTestPlayer, List.of(fury));
+            testHarness.setLife(testHarness.getPlayer1(), 2);
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).singleElement()
+                    .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(fury.getId()));
+            assertThat(testGd.playerBattlefields.get(aiTestPlayer.getId()))
+                    .noneMatch(permanent -> permanent.getCard().getName().equals("Grizzly Bears"));
         }
 
         @Test

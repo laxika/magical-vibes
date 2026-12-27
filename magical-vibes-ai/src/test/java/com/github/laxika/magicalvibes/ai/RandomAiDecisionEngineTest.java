@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.k.KazuulsCliffs;
+import com.github.laxika.magicalvibes.cards.k.KazuulsFury;
 import com.github.laxika.magicalvibes.cards.s.ShrapnelBlast;
 import com.github.laxika.magicalvibes.cards.l.LotusPetal;
 import com.github.laxika.magicalvibes.cards.s.SinisterWaltz;
@@ -2248,6 +2250,94 @@ class RandomAiDecisionEngineTest {
         assertThat(gameData.stack).isEmpty();
         assertThat(gameData.playerHands.get(aiPlayer.getId())).containsExactly(thwart);
         assertThat(gameData.playerManaPools.get(aiPlayer.getId()).getTotal()).isEqualTo(6);
+    }
+
+    @Test
+    @CardUsed({KazuulsFury.class, Mountain.class})
+    @DisplayName("Random AI does not cast Kazuul's Fury without a creature to sacrifice")
+    void doesNotCastKazuulsFuryWithoutCreature() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.forceStep(TurnStep.DRAW);
+        for (int i = 0; i < 3; i++) {
+            harness.addToBattlefield(aiPlayer, new Mountain());
+        }
+        KazuulsFury fury = new KazuulsFury();
+        harness.setHand(aiPlayer, List.of(fury));
+        harness.setLife(harness.getPlayer1(), 2);
+
+        assertThat(engine.prepareModalSpellCast(gameData, fury)).isNull();
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.recentRejections()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.stack).isEmpty();
+        assertThat(gameData.playerHands.get(aiPlayer.getId())).containsExactly(fury);
+    }
+
+    @Test
+    @CardUsed({KazuulsFury.class, KazuulsCliffs.class, Mountain.class})
+    @DisplayName("Random AI plays Kazuul's Fury as its land face when it has no creature to sacrifice")
+    void playsKazuulsCliffsWithoutCreature() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        for (int i = 0; i < 3; i++) {
+            harness.addToBattlefield(aiPlayer, new Mountain());
+        }
+        harness.setHand(aiPlayer, List.of(new KazuulsFury()));
+
+        engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gameData.stack).isEmpty();
+        assertThat(gameData.playerHands.get(aiPlayer.getId())).isEmpty();
+        assertThat(gameData.playerBattlefields.get(aiPlayer.getId()))
+                .anyMatch(permanent -> permanent.getCard().getName().equals("Kazuul's Cliffs"));
+    }
+
+    @Test
+    @CardUsed({KazuulsFury.class, GrizzlyBears.class, Mountain.class})
+    @DisplayName("Random AI casts Kazuul's Fury by sacrificing its creature")
+    void castsKazuulsFuryWithCreature() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        for (int i = 0; i < 3; i++) {
+            harness.addToBattlefield(aiPlayer, new Mountain());
+        }
+        harness.addToBattlefield(aiPlayer, new GrizzlyBears());
+        KazuulsFury fury = new KazuulsFury();
+        harness.setHand(aiPlayer, List.of(fury));
+        harness.setLife(harness.getPlayer1(), 2);
+
+        engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gameData.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(fury.getId()));
+        assertThat(gameData.playerBattlefields.get(aiPlayer.getId()))
+                .noneMatch(permanent -> permanent.getCard().getName().equals("Grizzly Bears"));
     }
 
     @Test

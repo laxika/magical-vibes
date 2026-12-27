@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.cost;
 
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.service.cost.CostObjects;
 import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
@@ -968,6 +969,17 @@ public class AdditionalSpellCostService {
                 return cost.alternatives().stream().anyMatch(alternative -> costSatisfiable(gameData, playerId,
                         card, alternative, includeFlashbackOnlyCosts, withoutManaCost, battlefield, graveyard,
                         hand, pool, sourceZone));
+            }
+            // A mode's own costs are owed only when that mode is chosen (CR 601.2b), so some mode's have to be payable.
+            // Of a modal double-faced card the first mode stands for the front face, the only one judged as the card
+            // itself (CR 712.8c); its back face is judged by its own characteristics.
+            case ChooseOneEffect modal when modal.chosenByCaster() -> {
+                List<ChooseOneEffect.ChooseOneOption> modes = CastAnnouncer.selectsFace(card)
+                        ? modal.options().subList(0, 1) : modal.options();
+                return modes.stream().anyMatch(mode -> mode.effectsForSelection().stream()
+                        .filter(CostEffect.class::isInstance)
+                        .allMatch(cost -> costSatisfiable(gameData, playerId, card, cost, includeFlashbackOnlyCosts,
+                                withoutManaCost, battlefield, graveyard, hand, pool, sourceZone)));
             }
             case LandDropCost cost -> {
                 if (playerId == null
