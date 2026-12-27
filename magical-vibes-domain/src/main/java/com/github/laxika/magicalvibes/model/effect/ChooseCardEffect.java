@@ -74,7 +74,8 @@ import java.util.Objects;
  *                    values": what no two of the chosen cards share, an answer with two that do asked again; a choice
  *                    of exactly a number of them with fewer names or mana values among all the cards offered chooses
  *                    none ({@link #withDifferentNames}, {@link #withDifferentManaValues}, {@link #withDifferentCardTypes});
- *                    {@code null} for nothing. *                    Only of one player's single choice
+ *                    {@code null} for nothing.
+ *                    Only of one player's single choice
  * @param secret      "secretly choose a card in your graveyard": no line names the chosen cards, even of a public zone;
  *                    the log says only that the chooser secretly chose ({@link #secretly}). Only of one player's
  *                    choice that reveals nothing
