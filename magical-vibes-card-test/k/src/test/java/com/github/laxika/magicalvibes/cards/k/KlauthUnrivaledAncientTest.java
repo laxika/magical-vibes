@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -54,6 +55,7 @@ class KlauthUnrivaledAncientTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The mana can be spent on a spell while attacking, but not on an activated ability")
     void spellOnlyManaCanCastSpellsButNotPayActivatedAbilities() {
         addCreatureReady(player1, new KlauthUnrivaledAncient());
         addCreatureReady(player1, new GrizzlyBears());
@@ -65,16 +67,17 @@ class KlauthUnrivaledAncientTest extends BaseCardTest {
             harness.handleListChoice(player1, "RED");
         }
 
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
+        assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_ATTACKERS);
+        assertThat(gd.currentPriorityPlayerId()).isEqualTo(player1.getId());
         harness.setHand(player1, List.of(new Shock()));
-        harness.castAndResolveInstant(player1, 0, player2.getId());
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
+                () -> harness.castAndResolveInstant(player1, 0, player2.getId()));
 
-        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(12);
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
         assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.Spells.class::isInstance)).isEqualTo(5);
         assertThatThrownBy(() -> harness.activateAbility(player1, 2, null, null))
-                .isInstanceOf(IllegalStateException.class);
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("mana");
     }
 
     @Test
