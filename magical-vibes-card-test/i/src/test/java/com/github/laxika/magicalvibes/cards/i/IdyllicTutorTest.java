@@ -51,7 +51,7 @@ class IdyllicTutorTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(deckBefore - 1);
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gameLogContains("reveals")).isTrue();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -65,7 +65,7 @@ class IdyllicTutorTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gameLogContains("finds no enchantment cards")).isTrue();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -84,7 +84,7 @@ class IdyllicTutorTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(enchantment, creature);
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gameLogContains("reveals")).isFalse();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -99,7 +99,7 @@ class IdyllicTutorTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     private void setupAndCast() {

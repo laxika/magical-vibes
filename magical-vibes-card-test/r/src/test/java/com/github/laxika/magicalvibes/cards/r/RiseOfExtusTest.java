@@ -46,8 +46,8 @@ class RiseOfExtusTest extends BaseCardTest {
                 .contains(target.getCard(), instant);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(nonSpell);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
-        harness.handleCardChosen(player1, 0);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        harness.handleMultipleCardsChosen(player1, List.of(lesson.getId()));
         assertThat(gd.playerHands.get(player1.getId())).contains(lesson);
     }
 
@@ -69,7 +69,7 @@ class RiseOfExtusTest extends BaseCardTest {
                 .noneMatch(permanent -> permanent.getId().equals(target.getId()));
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(target.getCard());
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(nonSpell);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
     }
 
     @Test
@@ -98,7 +98,7 @@ class RiseOfExtusTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(target.getCard());
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(instant);
-        harness.handleCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(lesson.getId()));
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(lesson);
     }
 
@@ -143,7 +143,7 @@ class RiseOfExtusTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(instant);
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(target.getCard());
-        harness.handleCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(lesson.getId()));
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(lesson);
     }
 
@@ -164,7 +164,7 @@ class RiseOfExtusTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(target.getCard());
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(instant);
-        harness.handleCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(lesson.getId()));
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(lesson);
     }
 

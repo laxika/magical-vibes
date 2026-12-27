@@ -47,7 +47,7 @@ class ScreamingSeahawkTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).contains(seahawk);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(barrenMoor);
         assertThat(gameLogContains("reveals Screaming Seahawk")).isTrue();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -126,7 +126,7 @@ class ScreamingSeahawkTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(seahawk, barrenMoor);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gameLogContains("reveals Screaming Seahawk")).isFalse();
     }
 
@@ -142,7 +142,7 @@ class ScreamingSeahawkTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -161,7 +161,7 @@ class ScreamingSeahawkTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(barrenMoor);
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(opponentsSeahawk);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
     private void setupAndCast() {
         harness.castFromHand(player1, new ScreamingSeahawk(), "{4}{U}");

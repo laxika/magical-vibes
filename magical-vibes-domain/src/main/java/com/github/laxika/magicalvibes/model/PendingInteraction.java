@@ -48,7 +48,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.HandCardChoice,
         PendingInteraction.TargetedHandCardChoice,
         PendingInteraction.RippleFreeCastGroup,
-        PendingInteraction.LibrarySearchDestinationChoice,
         PendingInteraction.DiscardChoice, PendingInteraction.ExileFromHandChoice,
         PendingInteraction.ImprintFromHandChoice,
         PendingInteraction.DiscardCostChoice,
@@ -1981,23 +1980,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         @Override
         public InteractionOptions legalOptions() {
             return new InteractionOptions.CardIndexPick(validIndices, declinable);
-        }
-    }
-
-    /** Choose the destination of a revealed single-card library search. */
-    record LibrarySearchDestinationChoice(UUID playerId, Card card) implements PendingInteraction {
-
-        /** The exact option strings the handler's prompt offers and its answer parser matches. */
-        public static final java.util.List<String> OPTIONS = java.util.List.of("Hand", "Graveyard");
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.ListPick(OPTIONS);
         }
     }
 

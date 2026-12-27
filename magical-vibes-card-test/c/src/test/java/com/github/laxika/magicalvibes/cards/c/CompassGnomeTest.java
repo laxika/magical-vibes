@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -30,7 +29,6 @@ class CompassGnomeTest extends BaseCardTest {
 
         GameData gd = harness.getGameData();
         PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.TOP_OF_LIBRARY);
         assertThat(search.params().cards()).containsExactlyInAnyOrder(basicLand, cave);
 
         harness.handleCardChosen(player1, 0);
@@ -80,7 +78,7 @@ class CompassGnomeTest extends BaseCardTest {
         harness.handleCardChosen(player1, -1);
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(basicLand, cave);
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -91,7 +89,7 @@ class CompassGnomeTest extends BaseCardTest {
         acceptEtbSearch();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(nonmatching);
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 

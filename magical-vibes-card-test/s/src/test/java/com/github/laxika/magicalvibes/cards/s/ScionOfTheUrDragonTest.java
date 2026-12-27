@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.o.OppositionAgent;
 import com.github.laxika.magicalvibes.cards.a.AshcoatBear;
 import com.github.laxika.magicalvibes.cards.b.BogardanHellkite;
 import com.github.laxika.magicalvibes.cards.p.PardicDragon;
@@ -206,5 +207,22 @@ class ScionOfTheUrDragonTest extends BaseCardTest {
 
     private void chooseSearchCard(int index) {
         harness.handleCardChosen(player1, index);
+    }
+
+    @Test
+    @CardUsed(OppositionAgent.class)
+    @DisplayName("Under Opposition Agent the Dragon found is exiled, so Scion copies nothing")
+    void oppositionAgentLeavesNothingToCopy() {
+        Permanent scion = setUpScion();
+        harness.addToBattlefield(player2, new OppositionAgent());
+        Card dragon = new PardicDragon();
+        harness.setLibrary(player1, List.of(dragon));
+        activateSearch();
+
+        harness.handleCardChosen(player2, 0);
+
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(dragon);
+        harness.assertNotInGraveyard(player1, "Pardic Dragon");
+        assertThat(scion.getCard().getName()).isEqualTo("Scion of the Ur-Dragon");
     }
 }

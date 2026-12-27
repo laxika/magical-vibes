@@ -114,8 +114,8 @@ class SphinxAmbassadorTest extends BaseCardTest {
         // Pending choice should be cleared
         assertThat(gd.peekPendingInteraction(PendingSphinxAmbassadorChoice.class)).isNull();
 
-        // Log should indicate conditions not met (card not revealed per rules)
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains("conditions") && log.contains("not met"));
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gameLogContains("reveals ")).isFalse();
     }
 
     // ===== Non-creature selected =====
@@ -146,8 +146,8 @@ class SphinxAmbassadorTest extends BaseCardTest {
         // Pending choice should be cleared
         assertThat(gd.peekPendingInteraction(PendingSphinxAmbassadorChoice.class)).isNull();
 
-        // Log should indicate conditions not met (card not revealed per rules)
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains("conditions") && log.contains("not met"));
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gameLogContains("reveals ")).isFalse();
 
         // The selected noncreature card must not be revealed.
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).noneMatch(log -> log.contains("reveals") && log.contains("Shock"));
@@ -222,7 +222,7 @@ class SphinxAmbassadorTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         // Log should mention shuffling
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains("shuffled") || log.contains("library is shuffled"));
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains(player2.getUsername() + " shuffles their library."));
     }
 
     // ===== Combat damage still dealt =====
@@ -307,7 +307,7 @@ class SphinxAmbassadorTest extends BaseCardTest {
         harness.handleListChoice(player2, "Sphinx Ambassador");
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(shock);
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(log -> log.contains(player2.getUsername()) && log.contains("shuffled"));
+                .anyMatch(log -> log.contains(player2.getUsername() + " shuffles their library."));
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 

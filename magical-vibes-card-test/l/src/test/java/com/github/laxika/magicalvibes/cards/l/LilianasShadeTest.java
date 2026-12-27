@@ -110,7 +110,7 @@ class LilianasShadeTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest);
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
                 .anyMatch(entry -> entry.contains("reveals Swamp"))
-                .anyMatch(entry -> entry.contains("Library is shuffled"));
+                .anyMatch(entry -> entry.contains("shuffles their library."));
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -131,7 +131,7 @@ class LilianasShadeTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(swamp, forest);
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("Library is shuffled"));
+                .anyMatch(entry -> entry.contains("shuffles their library."));
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 

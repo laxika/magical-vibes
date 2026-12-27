@@ -78,8 +78,9 @@ class SelfAssemblerTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(selected);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remaining);
         assertThat(gd.playerHands.get(player2.getId())).doesNotContain(selected);
-        assertThat(gameLogContains("reveals Self-Assembler and puts it into their hand.")).isTrue();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("reveals Self-Assembler")).isTrue();
+        assertThat(gameLogContains("puts Self-Assembler into their hand")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -94,7 +95,7 @@ class SelfAssemblerTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(available);
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -106,7 +107,7 @@ class SelfAssemblerTest extends BaseCardTest {
         resolveEtbMay(true);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -120,7 +121,7 @@ class SelfAssemblerTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(nonWorker);
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 

@@ -1396,7 +1396,7 @@ public class GameData {
      */
     public boolean graveyardExileChoiceLeaveBatchOpen;
     /**
-     * Set while the picks of one "search for cards and exile them" or "exile any number of them" instruction, or the parts
+     * Set while the picks of one "exile any number of them" instruction, or the parts
      * of an "exile this spell and four cards" payment, asked for one at a time, run as a single exile batch
      * ({@link #openExileBatch}).
      */
@@ -3364,8 +3364,8 @@ public class GameData {
     }
 
     /**
-     * Opens the exile batch of an instruction that exiles several cards one after another (the library picks of Jester's
-     * Cap and Ancestral Knowledge, the spell and the graveyard cards of Dragon's Approach), unless it is open already:
+     * Opens the exile batch of an instruction that exiles several cards one after another (any number of cards
+     * exiled from a graveyard and a library, the spell and the graveyard cards of Dragon's Approach), unless it is open already:
      * the cards are exiled in one event, so "one or more cards are put into exile" triggers once for them (CR 603.2c).
      * It stays open across the picks' prompts until {@link #closeExileBatch}.
      */

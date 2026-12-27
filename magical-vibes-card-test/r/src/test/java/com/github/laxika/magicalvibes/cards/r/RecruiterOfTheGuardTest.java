@@ -115,7 +115,7 @@ class RecruiterOfTheGuardTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrderElementsOf(library);
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -131,7 +131,7 @@ class RecruiterOfTheGuardTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrderElementsOf(library);
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -146,7 +146,7 @@ class RecruiterOfTheGuardTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -170,7 +170,7 @@ class RecruiterOfTheGuardTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player2.getId())).containsExactlyElementsOf(opposingLibrary);
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gameLogContains("reveals Grizzly Bears")).isTrue();
-        assertThat(gameLogContains("shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @ParameterizedTest

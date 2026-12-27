@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.w.WindDrake;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -32,8 +33,8 @@ class GoblinRecruiterTest extends BaseCardTest {
 
         resolveEtb();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).cards())
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
                 .containsExactlyInAnyOrder(goblinA, goblinB);
     }
 
@@ -45,7 +46,7 @@ class GoblinRecruiterTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(goblin, new WindDrake(), new WindDrake()));
 
         resolveEtb();
-        harness.handleMultipleCardsChosen(player1, List.of(goblin.getId()));
+        find(player1, goblin);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerDecks.get(player1.getId()).getFirst().getId()).isEqualTo(goblin.getId());
@@ -61,7 +62,7 @@ class GoblinRecruiterTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(goblinA, goblinB, new WindDrake()));
 
         resolveEtb();
-        harness.handleMultipleCardsChosen(player1, List.of(goblinA.getId(), goblinB.getId()));
+        find(player1, goblinA, goblinB);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibraryReorder.class);
 
@@ -84,7 +85,7 @@ class GoblinRecruiterTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(chosenGoblin, unchosenGoblin, nonGoblin));
 
         resolveEtb();
-        harness.handleMultipleCardsChosen(player1, List.of(chosenGoblin.getId()));
+        find(player1, chosenGoblin);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         List<Card> library = gd.playerDecks.get(player1.getId());
@@ -102,7 +103,7 @@ class GoblinRecruiterTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(goblin, new WindDrake()));
 
         resolveEtb();
-        harness.handleMultipleCardsChosen(player1, List.of());
+        find(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerDecks.get(player1.getId()))
@@ -118,7 +119,7 @@ class GoblinRecruiterTest extends BaseCardTest {
 
         resolveEtb();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(entry -> entry.contains("finds no Goblin cards"));
     }
 
@@ -134,7 +135,7 @@ class GoblinRecruiterTest extends BaseCardTest {
         setupAndCast();
         resolveEtb();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
         assertThat(gd.playerDecks.get(player1.getId())).contains(hiddenGoblin);
     }
 
@@ -149,7 +150,7 @@ class GoblinRecruiterTest extends BaseCardTest {
 
         setupAndCast();
         resolveEtb();
-        harness.handleMultipleCardsChosen(player1, List.of());
+        find(player1);
 
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
@@ -192,7 +193,7 @@ class GoblinRecruiterTest extends BaseCardTest {
 
         setupAndCast();
         resolveEtb();
-        harness.handleMultipleCardsChosen(player1, List.of(goblinA.getId(), goblinB.getId()));
+        find(player1, goblinA, goblinB);
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(1, 0)));
         resolveAllTriggers();
 
@@ -216,9 +217,9 @@ class GoblinRecruiterTest extends BaseCardTest {
         setupAndCast();
         resolveEtb();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).cards())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
                 .containsExactly(visibleGoblin);
-        harness.handleMultipleCardsChosen(player1, List.of(visibleGoblin.getId()));
+        find(player1, visibleGoblin);
 
         assertThat(gd.playerDecks.get(player1.getId()).getFirst()).isSameAs(visibleGoblin);
         assertThat(gd.playerDecks.get(player1.getId()))
@@ -232,5 +233,19 @@ class GoblinRecruiterTest extends BaseCardTest {
 
     private void resolveEtb() {
         resolveAllTriggers();
+    }
+
+    /** {@code searcher} finds these cards one after another and then stops searching if more could be found. */
+    private void find(Player searcher, Card... found) {
+        for (Card card : found) {
+            harness.handleCardChosen(searcher, offered().indexOf(card));
+        }
+        if (gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class) != null) {
+            harness.handleCardChosen(searcher, -1);
+        }
+    }
+
+    private List<Card> offered() {
+        return gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards();
     }
 }

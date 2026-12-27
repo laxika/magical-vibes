@@ -73,8 +73,9 @@ class TotemGuideHartebeestTest extends BaseCardTest {
         GameData gd = harness.getGameData();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(chosen);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remaining);
-        assertThat(gd.gameLog).anySatisfy(entry -> assertThat(entry.plainText())
-                .contains("reveals Pacifism", "puts it into their hand", "Library is shuffled."));
+        assertThat(gameLogContains("reveals Pacifism")).isTrue();
+        assertThat(gameLogContains("into their hand")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
     }
@@ -92,8 +93,8 @@ class TotemGuideHartebeestTest extends BaseCardTest {
         GameData gd = harness.getGameData();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(aura);
-        assertThat(gd.gameLog).anySatisfy(entry -> assertThat(entry.plainText())
-                .contains("chooses not to take a card. Library is shuffled."));
+        assertThat(gameLogContains("chooses not to take a card.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
     }
@@ -110,8 +111,8 @@ class TotemGuideHartebeestTest extends BaseCardTest {
         GameData gd = harness.getGameData();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(creature);
-        assertThat(gd.gameLog).anySatisfy(entry -> assertThat(entry.plainText())
-                .contains("finds no", "Library is shuffled."));
+        assertThat(gameLogContains("finds no")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
     }

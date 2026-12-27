@@ -135,7 +135,7 @@ class WorldMapTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSize);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(land);
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
     }
@@ -155,7 +155,7 @@ class WorldMapTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSize);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(nonland);
         harness.assertInGraveyard(player1, "World Map");
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
     }
@@ -174,7 +174,7 @@ class WorldMapTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSize);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         harness.assertInGraveyard(player1, "World Map");
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
     }
@@ -197,7 +197,7 @@ class WorldMapTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, chosenLand.getName());
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remainingLand);
         assertThat(gameLogContains("reveals " + chosenLand.getName())).isTrue();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
     }

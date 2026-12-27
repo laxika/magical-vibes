@@ -27,13 +27,12 @@ class CunningWishTest extends BaseCardTest {
 
         CunningWish wish = castCunningWish();
 
-        PendingInteraction.LibrarySearch search = pendingSearch();
-        assertThat(search.params().cards()).containsExactly(instant);
-        assertThat(search.params().sourceSideboard()).isTrue();
-        assertThat(search.params().reveals()).isTrue();
-        assertThat(search.params().canFailToFind()).isTrue();
+        PendingInteraction.MultiGraveyardChoice choice = pendingChoice();
+        assertThat(choice.cards()).containsExactly(instant);
+        assertThat(choice.minCount()).isZero();
 
         choose(instant);
+        assertThat(gameLogContains("reveals ")).isTrue();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(instant);
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(creature);
@@ -62,7 +61,7 @@ class CunningWishTest extends BaseCardTest {
 
         CunningWish wish = castCunningWish();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(creature);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(wish);
     }
@@ -75,7 +74,7 @@ class CunningWishTest extends BaseCardTest {
 
         CunningWish wish = castCunningWish();
 
-        assertThat(pendingSearch()).isNull();
+        assertThat(pendingChoice()).isNull();
         assertThat(gd.playerSideboards.get(player2.getId())).containsExactly(instant);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(wish);
     }
@@ -87,7 +86,7 @@ class CunningWishTest extends BaseCardTest {
 
         CunningWish wish = castCunningWish();
 
-        assertThat(pendingSearch()).isNull();
+        assertThat(pendingChoice()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(wish);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(wish);
@@ -102,7 +101,7 @@ class CunningWishTest extends BaseCardTest {
 
         CunningWish wish = castCunningWish();
 
-        assertThat(pendingSearch()).isNull();
+        assertThat(pendingChoice()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(instant);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(instant, wish);
     }
@@ -115,10 +114,10 @@ class CunningWishTest extends BaseCardTest {
         setSideboard(instant, otherWish);
 
         CunningWish wish = castCunningWish();
-        assertThat(pendingSearch().params().cards()).containsExactly(instant, otherWish);
+        assertThat(pendingChoice().cards()).containsExactly(instant, otherWish);
         choose(otherWish);
 
-        assertThat(pendingSearch()).isNull();
+        assertThat(pendingChoice()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(otherWish);
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(instant);
         assertThat(gameLogContains("reveals Cunning Wish")).isTrue();
@@ -141,13 +140,11 @@ class CunningWishTest extends BaseCardTest {
         gd.playerSideboards.put(player.getId(), new ArrayList<>(List.of(cards)));
     }
 
-    private PendingInteraction.LibrarySearch pendingSearch() {
-        return gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+    private PendingInteraction.MultiGraveyardChoice pendingChoice() {
+        return gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
     }
 
     private void choose(Card card) {
-        PendingInteraction.LibrarySearch search = pendingSearch();
-        int index = card == null ? -1 : search.params().cards().indexOf(card);
-        harness.handleCardChosen(player1, index);
+        harness.handleMultipleCardsChosen(player1, card == null ? List.of() : List.of(card.getId()));
     }
 }

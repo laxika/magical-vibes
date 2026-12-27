@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.d.DarksteelCitadel;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.p.Plains;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -41,7 +40,6 @@ class GeomancersGambitTest extends BaseCardTest {
         PendingInteraction.LibrarySearch search =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search.params().playerId()).isEqualTo(player2.getId());
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.BATTLEFIELD);
 
         chooseLibraryCard(player2, 0);
 
@@ -119,8 +117,6 @@ class GeomancersGambitTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().playerId())
                 .isEqualTo(player2.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().destination())
-                .isEqualTo(LibrarySearchDestination.BATTLEFIELD);
 
         harness.getGameService().handleInteractionAnswer(
                 gd, player2, new InteractionAnswer.LibraryCardChosen(0));

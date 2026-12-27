@@ -67,7 +67,7 @@ class ShieldWallSentinelTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(defender);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -82,7 +82,7 @@ class ShieldWallSentinelTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(nondefender);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -96,7 +96,7 @@ class ShieldWallSentinelTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -115,7 +115,7 @@ class ShieldWallSentinelTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(selectedDefender);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(nondefender, firstDefender);
         assertThat(gameLogContains("reveals Shield-Wall Sentinel")).isTrue();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 

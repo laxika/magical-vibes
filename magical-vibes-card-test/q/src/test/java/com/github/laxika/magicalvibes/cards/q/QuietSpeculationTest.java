@@ -96,7 +96,7 @@ class QuietSpeculationTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(battleScreech);
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(avenFogbringer);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
-        assertThat(gameLogContains("library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -111,7 +111,7 @@ class QuietSpeculationTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(avenFogbringer);
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         harness.assertInGraveyard(player1, "Quiet Speculation");
     }
 
@@ -195,7 +195,7 @@ class QuietSpeculationTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player2.getId())).containsExactlyInAnyOrder(battleScreech, flashOfInsight);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         harness.assertInGraveyard(player1, "Quiet Speculation");
     }
 
@@ -217,7 +217,7 @@ class QuietSpeculationTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
-        assertThat(gameLogContains("library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         harness.assertInGraveyard(player1, "Quiet Speculation");
     }
 
@@ -232,7 +232,7 @@ class QuietSpeculationTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         harness.assertInGraveyard(player1, "Quiet Speculation");
     }
 }

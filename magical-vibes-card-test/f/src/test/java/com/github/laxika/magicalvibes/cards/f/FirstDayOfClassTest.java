@@ -166,7 +166,7 @@ class FirstDayOfClassTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0);
 
         harness.handleMayAbilityChosen(player1, false);
-        harness.handleCardChosen(player1, -1);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(retained);
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(lesson);
@@ -202,8 +202,8 @@ class FirstDayOfClassTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
-        harness.handleCardChosen(player1, 0);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        harness.handleMultipleCardsChosen(player1, List.of(lesson.getId()));
         assertThat(gd.playerHands.get(player1.getId())).contains(lesson);
     }
 }

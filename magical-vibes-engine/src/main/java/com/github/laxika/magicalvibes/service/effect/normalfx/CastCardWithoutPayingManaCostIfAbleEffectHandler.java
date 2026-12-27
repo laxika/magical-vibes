@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CastCardWithoutPayingManaCostIfAbleEffect;
+import com.github.laxika.magicalvibes.service.input.LibraryChoiceHandlerService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
@@ -47,6 +48,9 @@ public class CastCardWithoutPayingManaCostIfAbleEffectHandler implements NormalE
     @Autowired
     @Lazy
     private AdditionalSpellCostService additionalSpellCostService;
+    @Autowired
+    @Lazy
+    private LibraryChoiceHandlerService libraryChoiceHandlerService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -75,6 +79,8 @@ public class CastCardWithoutPayingManaCostIfAbleEffectHandler implements NormalE
             }
             exileFreeCastSupport.castFromExileWithoutPaying(gameData, caster, card.getId(), false, false, false,
                     false);
+        } else if (located.zone() == Zone.LIBRARY) {
+            libraryChoiceHandlerService.castFromLibraryIfAble(gameData, located.ownerId(), card);
         } else if (located.zone() == Zone.HAND) {
             castFromHand(gameData, caster, card);
         }

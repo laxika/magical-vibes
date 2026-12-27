@@ -7,9 +7,7 @@ import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.n.NicolBolasPlaneswalker;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -48,8 +46,6 @@ class ExplodingBordersTest extends BaseCardTest {
         harness.passBothPriorities();
 
         // Search pauses resolution; only the basic Mountain is offered, put onto battlefield tapped.
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().destination())
-                .isEqualTo(LibrarySearchDestination.BATTLEFIELD_TAPPED);
         harness.handleCardChosen(player1, 0);
 
         Permanent mountain = findPermanent(player1, "Mountain");

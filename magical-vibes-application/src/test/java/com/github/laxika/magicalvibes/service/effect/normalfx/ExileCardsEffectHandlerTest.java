@@ -424,6 +424,63 @@ class ExileCardsEffectHandlerTest {
     }
 
     @Nested
+    @DisplayName("CARDS over library cards — the cards a search found, exiled face down")
+    class FoundCards {
+
+        private final UUID sourcePermanentId = UUID.randomUUID();
+        private Card found;
+
+        @BeforeEach
+        void putCardInLibrary() {
+            found = createCard("Lightning Bolt");
+            gd.playerDecks.put(player1Id, Collections.synchronizedList(new ArrayList<>(List.of(found))));
+            when(subjectResolutionService.locatedCards(eq(gd), any(), any(), any())).thenReturn(List.of(
+                    new SubjectResolutionService.LocatedCard(found, Zone.LIBRARY, player1Id)));
+        }
+
+        private StackEntry resolveFaceDown(ExileCardsEffect.FaceDown faceDown) {
+            ExileCardsEffect effect = ExileCardsEffect.cardsWithSource(Subjects.foundThisWay()).exiledFaceDown(faceDown);
+            StackEntry entry = TestStackDoor.triggered(createCard("Mangara's Tome"),
+                    player1Id, "Mangara's Tome", List.of(effect), 0, sourcePermanentId);
+            handler.resolve(gd, entry, effect);
+            assertThat(gd.playerDecks.get(player1Id)).isEmpty();
+            assertThat(entry.getResolutionResults().outcome(StepKind.EXILE).objectIds())
+                    .containsExactly(found.getId());
+            verify(gameLogService).append(eq(gd), argThat((GameLogEntry logEntry) ->
+                    logEntry.plainText().contains("face down")
+                            && !logEntry.plainText().contains("Lightning Bolt")));
+            return entry;
+        }
+
+        @Test
+        @DisplayName("A card its exiler may look at records who exiled it and may look")
+        void exilerMayLook() {
+            doAnswer(invocation -> {
+                gd.addToExile(player1Id, found, sourcePermanentId, true);
+                return null;
+            }).when(exileService).exileCardFaceDown(gd, player1Id, found, sourcePermanentId, player1Id);
+
+            resolveFaceDown(ExileCardsEffect.FaceDown.YOU_MAY_LOOK);
+
+            assertThat(gd.exileLookViewers(found.getId())).containsExactly(player1Id);
+        }
+
+        @Test
+        @DisplayName("A card in a shuffled pile may be looked at by nobody")
+        void nobodyLooksAtAPile() {
+            doAnswer(invocation -> {
+                gd.addToExile(player1Id, found, sourcePermanentId, true);
+                return null;
+            }).when(exileService).exileCardFaceDown(gd, player1Id, found, sourcePermanentId);
+
+            resolveFaceDown(ExileCardsEffect.FaceDown.SHUFFLED_PILE);
+
+            assertThat(gd.findExiledCard(found.getId()).exiledWithoutLook()).isTrue();
+            assertThat(gd.exileLookViewers(found.getId())).isEmpty();
+        }
+    }
+
+    @Nested
     @DisplayName("Imprint — the exiled target card becomes the source's imprinted card")
     class Imprint {
 

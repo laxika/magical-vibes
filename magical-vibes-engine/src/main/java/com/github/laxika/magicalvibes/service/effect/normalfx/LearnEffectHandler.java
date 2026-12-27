@@ -4,18 +4,19 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.LearnEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardByIdFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnFromGraveyardInsteadOfLearnEffect;
-import com.github.laxika.magicalvibes.model.effect.SearchOutsideGameForCardToHandEffect;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import lombok.RequiredArgsConstructor;
@@ -31,15 +32,18 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class LearnEffectHandler implements NormalEffectHandlerBean {
 
-    private static final CardEffect LESSON_SEARCH = new SearchOutsideGameForCardToHandEffect(
-            new CardSubtypePredicate(CardSubtype.LESSON));
+    /** "You may reveal a Lesson card you own from outside the game and put it into your hand." */
+    private static final CardEffect LESSON_SEARCH = SequenceEffect.of(
+            ChooseCardEffect.upTo(Subjects.cardsOutsideTheGame(Subjects.you(),
+                    new CardSubtypePredicate(CardSubtype.LESSON)), 1, "a Lesson card you own from outside the game")
+                    .revealing(),
+            new PutCardsIntoHandEffect(Subjects.cardsThisWay(StepKind.CHOOSE)));
 
     /** "Discard a card to draw a card": the draw only if the card was discarded. */
     private static final CardEffect RUMMAGE = SequenceEffect.of(new DiscardEffect(1, Subjects.you()),
             new ConditionalEffect(new HappenedThisWay(StepKind.DISCARD), new DrawCardEffect(1)));
 
     private final MayEffectHandler mayEffectHandler;
-    private final SearchOutsideGameForCardToHandEffectHandler searchHandler;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -70,8 +74,7 @@ public class LearnEffectHandler implements NormalEffectHandlerBean {
         }
 
         if (gameData.playerHands.getOrDefault(entry.getControllerId(), List.of()).isEmpty()) {
-            entry.replaceEffectToResolve(effectIndex, LESSON_SEARCH);
-            searchHandler.resolve(gameData, entry, LESSON_SEARCH);
+            entry.spliceSequenceSteps(effectIndex, List.of(LESSON_SEARCH), false);
         } else {
             MayEffect discardChoice = new MayEffect(
                     RUMMAGE,

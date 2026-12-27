@@ -31,13 +31,12 @@ class LivingWishTest extends BaseCardTest {
 
         LivingWish wish = castLivingWish();
 
-        PendingInteraction.LibrarySearch search = pendingSearch();
-        assertThat(search.params().cards()).containsExactly(creature, land);
-        assertThat(search.params().sourceSideboard()).isTrue();
-        assertThat(search.params().reveals()).isTrue();
-        assertThat(search.params().canFailToFind()).isTrue();
+        PendingInteraction.MultiGraveyardChoice choice = pendingChoice();
+        assertThat(choice.cards()).containsExactly(creature, land);
+        assertThat(choice.minCount()).isZero();
 
         choose(land);
+        assertThat(gameLogContains("reveals ")).isTrue();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(land);
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(creature, nonmatching);
@@ -66,7 +65,7 @@ class LivingWishTest extends BaseCardTest {
 
         LivingWish wish = castLivingWish();
 
-        assertThat(pendingSearch()).isNull();
+        assertThat(pendingChoice()).isNull();
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(nonmatching);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(wish);
     }
@@ -79,7 +78,7 @@ class LivingWishTest extends BaseCardTest {
 
         LivingWish wish = castLivingWish();
 
-        assertThat(pendingSearch()).isNull();
+        assertThat(pendingChoice()).isNull();
         assertThat(gd.playerSideboards.get(player2.getId())).containsExactly(creature);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(wish);
     }
@@ -102,7 +101,7 @@ class LivingWishTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCreature, librarySpell);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(wish);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(wish);
-        assertThat(pendingSearch()).isNull();
+        assertThat(pendingChoice()).isNull();
         assertThat(gd.stack).isEmpty();
     }
 
@@ -119,7 +118,7 @@ class LivingWishTest extends BaseCardTest {
 
         LivingWish wish = castLivingWish();
 
-        assertThat(pendingSearch()).isNull();
+        assertThat(pendingChoice()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(exiledCreature, wish);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(graveyardLand);
@@ -141,14 +140,12 @@ class LivingWishTest extends BaseCardTest {
         gd.playerSideboards.put(player.getId(), new ArrayList<>(List.of(cards)));
     }
 
-    private PendingInteraction.LibrarySearch pendingSearch() {
-        return gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+    private PendingInteraction.MultiGraveyardChoice pendingChoice() {
+        return gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
     }
 
     private void choose(Card card) {
-        PendingInteraction.LibrarySearch search = pendingSearch();
-        int index = card == null ? -1 : search.params().cards().indexOf(card);
-        harness.handleCardChosen(player1, index);
+        harness.handleMultipleCardsChosen(player1, card == null ? List.of() : List.of(card.getId()));
     }
 
     @Test
@@ -161,7 +158,7 @@ class LivingWishTest extends BaseCardTest {
 
         LivingWish wish = castLivingWish();
 
-        assertThat(pendingSearch()).isNull();
+        assertThat(pendingChoice()).isNull();
         assertThat(gd.playerSideboards.get(player2.getId())).containsExactly(opponentCreature);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(wish);
     }

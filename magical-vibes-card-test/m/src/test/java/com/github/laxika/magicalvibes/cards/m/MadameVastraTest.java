@@ -119,7 +119,7 @@ class MadameVastraTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(otherCard);
         assertThat(gd.playerHands.get(player2.getId())).doesNotContain(otherCard);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gameLogContains("library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test

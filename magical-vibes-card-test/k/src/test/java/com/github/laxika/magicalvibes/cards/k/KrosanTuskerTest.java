@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GlorySeeker;
 import com.github.laxika.magicalvibes.cards.t.TranquilThicket;
 import com.github.laxika.magicalvibes.cards.y.YixlidJailer;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -57,7 +56,8 @@ class KrosanTuskerTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search.params().cards()).containsExactly(forest);
         assertThat(search.params().reveals()).isTrue();
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.HAND);
+
+        assertThat(gd.playerHands.get(player1.getId())).contains(takeFirstOffered(player1));
     }
 
     @Test

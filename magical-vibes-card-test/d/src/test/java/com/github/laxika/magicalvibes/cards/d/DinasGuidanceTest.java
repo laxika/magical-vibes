@@ -1,10 +1,10 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.o.OppositionAgent;
 import com.github.laxika.magicalvibes.cards.b.BiblioplexTomekeeper;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -30,7 +30,6 @@ class DinasGuidanceTest extends BaseCardTest {
         PendingInteraction.LibrarySearch search =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search.params().cards()).hasSize(2).allMatch(card -> card.hasType(CardType.CREATURE));
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.HAND_OR_GRAVEYARD);
         assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
     }
@@ -46,9 +45,9 @@ class DinasGuidanceTest extends BaseCardTest {
                 .params().cards().getFirst();
         harness.handleCardChosen(player1, 0);
 
-        assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.LibrarySearchDestinationChoice.class);
-        harness.handleListChoice(player1, "Hand");
+        assertThat(gameLogContains("reveals " + chosen.getName())).isTrue();
+        assertThat(gd.playerDecks.get(player1.getId())).contains(chosen);
+        harness.handleListChoice(player1, "Put it into your hand");
 
         assertThat(gd.playerHands.get(player1.getId())).contains(chosen);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(chosen);
@@ -65,7 +64,7 @@ class DinasGuidanceTest extends BaseCardTest {
         Card chosen = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)
                 .params().cards().getFirst();
         harness.handleCardChosen(player1, 0);
-        harness.handleListChoice(player1, "Graveyard");
+        harness.handleListChoice(player1, "Put it into your graveyard");
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(chosen);
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(chosen);
@@ -130,5 +129,23 @@ class DinasGuidanceTest extends BaseCardTest {
 
     private void setupLibrary() {
         harness.setLibrary(player1, List.of(new Plains(), new BiblioplexTomekeeper(), new BiblioplexTomekeeper()));
+    }
+
+    @Test
+    @CardUsed(OppositionAgent.class)
+    @DisplayName("Under Opposition Agent the card found is exiled, and nobody is asked where to put it")
+    void oppositionAgentLeavesNothingToPut() {
+        harness.addToBattlefield(player2, new OppositionAgent());
+        Card found = new BiblioplexTomekeeper();
+        setupAndCast();
+        harness.setLibrary(player1, List.of(found));
+        harness.passBothPriorities();
+
+        harness.handleCardChosen(player2, 0);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(found);
+        assertThat(gd.playerHands.get(player1.getId())).doesNotContain(found);
+        assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(found);
     }
 }

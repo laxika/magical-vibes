@@ -136,4 +136,44 @@ class PutCardsIntoLibraryEffectHandlerTest {
         assertThat(put.movedCards()).containsExactly(
                 new MovedCard(discarded.getId(), discarded.getId(), Zone.LIBRARY, player2Id));
     }
+
+    private StackEntry foundInTheLibrary(PutCardsIntoLibraryEffect effect, Card found) {
+        StackEntry entry = entry(effect);
+        entry.recordStep(StepKind.SEARCH, StepOutcome.ofObjects(List.of(found.getId()), List.of(player2Id),
+                List.of(new MovedCard(found.getId(), found.getId(), Zone.LIBRARY, player2Id))));
+        when(subjectResolutionService.locatedCards(gd, entry, effect, effect.cards()))
+                .thenReturn(List.of(new LocatedCard(found, Zone.LIBRARY, player2Id)));
+        return entry;
+    }
+
+    @Test
+    @DisplayName("A card a search found goes third from the top, the log naming no card")
+    void putsAFoundCardThirdFromTheTop() {
+        Card found = card("Dispel");
+        Card first = card("Forest");
+        Card second = card("Island");
+        Card third = card("Swamp");
+        gd.playerDecks.get(player2Id).addAll(List.of(first, second, third, found));
+        var effect = PutCardsIntoLibraryEffect.nthFromTop(Subjects.foundThisWay(), 3);
+
+        handler.resolve(gd, foundInTheLibrary(effect, found), effect);
+
+        assertThat(gd.playerDecks.get(player2Id)).containsExactly(first, second, found, third);
+        ArgumentCaptor<GameLogEntry> logged = ArgumentCaptor.forClass(GameLogEntry.class);
+        verify(gameLogService).append(eq(gd), logged.capture());
+        assertThat(logged.getValue().plainText()).contains("third from the top").doesNotContain("Dispel");
+    }
+
+    @Test
+    @DisplayName("In a library with too few cards above it, that card goes on the bottom")
+    void nthFromTopOfASmallLibraryIsItsBottom() {
+        Card found = card("Dispel");
+        Card other = card("Forest");
+        gd.playerDecks.get(player2Id).addAll(List.of(found, other));
+        var effect = PutCardsIntoLibraryEffect.nthFromTop(Subjects.foundThisWay(), 3);
+
+        handler.resolve(gd, foundInTheLibrary(effect, found), effect);
+
+        assertThat(gd.playerDecks.get(player2Id)).containsExactly(other, found);
+    }
 }

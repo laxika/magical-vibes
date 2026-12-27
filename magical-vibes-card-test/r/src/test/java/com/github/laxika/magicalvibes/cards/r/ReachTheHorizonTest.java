@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.cards.s.StartingTown;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -35,12 +34,15 @@ class ReachTheHorizonTest extends BaseCardTest {
         PendingInteraction.LibrarySearch search = activeSearch();
         assertThat(search).isNotNull();
         assertThat(search.params().remainingCount()).isEqualTo(2);
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.BATTLEFIELD_TAPPED);
         assertThat(search.params().limits().together())
                 .isEqualTo(SearchLimits.Together.DIFFERENT_NAMES);
         assertThat(search.params().cards())
                 .extracting(Card::getName)
                 .containsExactlyInAnyOrder("Forest", "Plains", "Town One");
+
+        Card found = takeFirstOffered(player1);
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .anyMatch(permanent -> permanent.getCard() == found && permanent.isTapped());
     }
 
     @Test

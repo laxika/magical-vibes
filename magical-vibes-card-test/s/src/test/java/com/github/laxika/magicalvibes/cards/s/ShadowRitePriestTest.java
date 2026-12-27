@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.f.FeralShadow;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.o.OnduWarCleric;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -67,7 +66,6 @@ class ShadowRitePriestTest extends BaseCardTest {
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).extracting(card -> card.getName())
                 .containsExactly("Feral Shadow");
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.BATTLEFIELD);
 
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
 

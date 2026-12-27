@@ -29,13 +29,12 @@ class GoldenWishTest extends BaseCardTest {
 
         GoldenWish wish = castGoldenWish();
 
-        PendingInteraction.LibrarySearch search = pendingSearch();
-        assertThat(search.params().cards()).containsExactly(artifact, enchantment);
-        assertThat(search.params().sourceSideboard()).isTrue();
-        assertThat(search.params().reveals()).isTrue();
-        assertThat(search.params().canFailToFind()).isTrue();
+        PendingInteraction.MultiGraveyardChoice choice = pendingChoice();
+        assertThat(choice.cards()).containsExactly(artifact, enchantment);
+        assertThat(choice.minCount()).isZero();
 
         choose(artifact);
+        assertThat(gameLogContains("reveals ")).isTrue();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(artifact);
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(enchantment, creature);
@@ -64,7 +63,7 @@ class GoldenWishTest extends BaseCardTest {
 
         GoldenWish wish = castGoldenWish();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(creature);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(wish);
     }
@@ -79,7 +78,7 @@ class GoldenWishTest extends BaseCardTest {
 
         GoldenWish wish = castGoldenWish();
 
-        assertThat(pendingSearch()).isNull();
+        assertThat(pendingChoice()).isNull();
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(ownCreature);
         assertThat(gd.playerSideboards.get(player2.getId())).containsExactly(opponentArtifact);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(wish);
@@ -111,7 +110,7 @@ class GoldenWishTest extends BaseCardTest {
 
         GoldenWish wish = castGoldenWish();
 
-        assertThat(pendingSearch()).isNull();
+        assertThat(pendingChoice()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(artifact, enchantment, wish);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(wish);
@@ -128,14 +127,12 @@ class GoldenWishTest extends BaseCardTest {
         gd.playerSideboards.put(player1.getId(), new ArrayList<>(List.of(cards)));
     }
 
-    private PendingInteraction.LibrarySearch pendingSearch() {
-        return gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+    private PendingInteraction.MultiGraveyardChoice pendingChoice() {
+        return gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
     }
 
     private void choose(Card card) {
-        PendingInteraction.LibrarySearch search = pendingSearch();
-        int index = card == null ? -1 : search.params().cards().indexOf(card);
-        harness.handleCardChosen(player1, index);
+        harness.handleMultipleCardsChosen(player1, card == null ? List.of() : List.of(card.getId()));
     }
 
     private void setSideboard(Player player, Card... cards) {

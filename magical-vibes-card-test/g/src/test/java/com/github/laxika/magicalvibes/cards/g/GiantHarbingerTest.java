@@ -156,7 +156,7 @@ class GiantHarbingerTest extends BaseCardTest {
         GameData gd = harness.getGameData();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(giant, island);
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gd.gameLog).anySatisfy(entry -> assertThat(entry.plainText()).contains("Library is shuffled"));
+        assertThat(gd.gameLog).anySatisfy(entry -> assertThat(entry.plainText()).contains("shuffles their library."));
     }
 
     @Test
@@ -173,7 +173,7 @@ class GiantHarbingerTest extends BaseCardTest {
         GameData gd = harness.getGameData();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(island);
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gd.gameLog).anySatisfy(entry -> assertThat(entry.plainText()).contains("Library is shuffled"));
+        assertThat(gd.gameLog).anySatisfy(entry -> assertThat(entry.plainText()).contains("shuffles their library."));
     }
 
     @Test

@@ -62,7 +62,7 @@ class SafewrightQuestTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gameLogContains("reveals Plains")).isTrue();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         harness.assertInGraveyard(player1, "Safewright Quest");
     }
 
@@ -82,7 +82,7 @@ class SafewrightQuestTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(garden).hasSize(1);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gameLogContains("reveals Temple Garden")).isTrue();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -97,7 +97,7 @@ class SafewrightQuestTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(3);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         harness.assertInGraveyard(player1, "Safewright Quest");
     }
 
@@ -113,7 +113,7 @@ class SafewrightQuestTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(creature);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         harness.assertInGraveyard(player1, "Safewright Quest");
     }
 
@@ -128,7 +128,7 @@ class SafewrightQuestTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         harness.assertInGraveyard(player1, "Safewright Quest");
     }
 

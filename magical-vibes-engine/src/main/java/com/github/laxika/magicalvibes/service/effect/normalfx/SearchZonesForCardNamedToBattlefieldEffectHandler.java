@@ -162,7 +162,7 @@ public class SearchZonesForCardNamedToBattlefieldEffectHandler implements Normal
             boolean canFailToFind = matches.isEmpty();
             librarySearchSupport.performLibrarySearch(gameData, controllerId,
                     card -> findable(gameData, card, cardName, Zone.LIBRARY), "cards named " + cardName,
-                    "Find a card named " + cardName + " in your graveyard or library.", false, true,
+                    GameText.plain("Find a card named " + cardName + " in your graveyard or library."), true,
                     LibrarySearchDestination.BATTLEFIELD_ATTACHED_TO_PERMANENT,
                     LibrarySearchFollowUp.NONE, host.getId());
             var pending = gameData.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
@@ -247,14 +247,11 @@ public class SearchZonesForCardNamedToBattlefieldEffectHandler implements Normal
                 card -> findable(gameData, card, cardName, Zone.LIBRARY),
                 "cards named " + cardName,
                 prompt.build(),
-                false,
                 true,
                 host == null ? LibrarySearchDestination.BATTLEFIELD
                         : LibrarySearchDestination.BATTLEFIELD_ATTACHED_TO_PERMANENT,
                 LibrarySearchFollowUp.NONE,
-                host == null ? null : host.getId(),
-                null,
-                true);
+                host == null ? null : host.getId());
     }
     /**
      * "Search your graveyard, hand, and library for a card named X, put it onto the battlefield, then shuffle"

@@ -126,7 +126,7 @@ class ChangelingWayfinderTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
 
         // Log mentions the reveal
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(entry -> entry.contains("reveals") && entry.contains("puts it into their hand"));
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(entry -> entry.contains("reveals")).anyMatch(entry -> entry.contains("puts") && entry.contains("into their hand"));
     }
 
     @Test

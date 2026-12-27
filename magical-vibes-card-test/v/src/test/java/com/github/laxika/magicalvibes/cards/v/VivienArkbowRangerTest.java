@@ -86,13 +86,12 @@ class VivienArkbowRangerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
 
-        PendingInteraction.LibrarySearch search =
-                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(search).isNotNull();
-        assertThat(search.params().sourceSideboard()).isTrue();
-        assertThat(search.params().cards()).containsExactly(creature);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.cards()).containsExactly(creature);
 
-        harness.handleCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).contains(creature);
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(nonCreature);
@@ -185,7 +184,7 @@ class VivienArkbowRangerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, -1);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(creature);
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(creature);

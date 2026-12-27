@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.t.TreetopVillage;
 import com.github.laxika.magicalvibes.cards.y.YavimayaWurm;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -63,7 +62,6 @@ class CropRotationTest extends BaseCardTest {
 
         PendingInteraction.LibrarySearch search =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.BATTLEFIELD);
         assertThat(search.params().cards().stream().map(Card::getName))
                 .containsExactly("Treetop Village");
 

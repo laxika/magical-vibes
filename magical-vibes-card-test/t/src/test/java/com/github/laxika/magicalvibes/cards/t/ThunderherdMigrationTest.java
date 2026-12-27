@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -75,7 +74,6 @@ class ThunderherdMigrationTest extends BaseCardTest {
         assertThat(search.params().cards())
                 .allMatch(card -> card.hasType(CardType.LAND)
                         && card.getSupertypes().contains(CardSupertype.BASIC));
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.BATTLEFIELD_TAPPED);
 
         harness.handleCardChosen(player1, 0);
     }

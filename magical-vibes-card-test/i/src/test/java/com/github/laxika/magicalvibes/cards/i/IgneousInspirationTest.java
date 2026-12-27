@@ -30,8 +30,8 @@ class IgneousInspirationTest extends BaseCardTest {
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(17);
         harness.handleMayAbilityChosen(player1, false);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
-        harness.handleCardChosen(player1, 0);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        harness.handleMultipleCardsChosen(player1, List.of(lesson.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).contains(lesson);
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(nonLesson);
@@ -63,8 +63,8 @@ class IgneousInspirationTest extends BaseCardTest {
         castIgneousInspiration(player2.getId());
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(17);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
-        harness.handleCardChosen(player1, 0);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        harness.handleMultipleCardsChosen(player1, List.of(lesson.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).contains(lesson);
     }
@@ -78,7 +78,7 @@ class IgneousInspirationTest extends BaseCardTest {
 
         castIgneousInspiration(player2.getId(), retained);
         harness.handleMayAbilityChosen(player1, false);
-        harness.handleCardChosen(player1, -1);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(retained);
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(lesson);
@@ -95,7 +95,7 @@ class IgneousInspirationTest extends BaseCardTest {
         gd.playerSideboards.put(player1.getId(), new ArrayList<>(List.of(lesson)));
 
         castIgneousInspiration(target.getId());
-        harness.handleCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(lesson.getId()));
 
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(creature);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(lesson);

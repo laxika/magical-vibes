@@ -203,7 +203,7 @@ class LifesFinaleTest extends BaseCardTest {
         harness.handleCardChosen(player1, -1);
 
         // Log should mention shuffle
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains("shuffled") || log.contains("Library is shuffled"));
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains("shuffles their library."));
     }
 
     @Test

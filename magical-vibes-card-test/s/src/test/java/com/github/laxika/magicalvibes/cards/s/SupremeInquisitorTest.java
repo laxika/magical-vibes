@@ -45,7 +45,7 @@ class SupremeInquisitorTest extends BaseCardTest {
                 .filter(Permanent::isTapped)
                 .count()).isEqualTo(5);
         assertThat(inquisitor.isTapped()).isTrue();
-        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("Library is shuffled."));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffles their library."));
     }
 
     @Test
@@ -112,7 +112,8 @@ class SupremeInquisitorTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
         assertThat(gd.gameLog).anyMatch(entry -> entry.plainText()
                 .contains("searches " + gd.playerIdToName.get(player2.getId())
-                        + "'s library but it is empty. Library is shuffled."));
+                        + "'s library but it is empty."));
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -144,7 +145,7 @@ class SupremeInquisitorTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(2);
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test

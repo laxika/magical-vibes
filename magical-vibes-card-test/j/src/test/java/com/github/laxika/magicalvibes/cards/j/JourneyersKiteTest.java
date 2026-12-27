@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.f.ForbiddenOrchard;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -40,8 +39,8 @@ class JourneyersKiteTest extends BaseCardTest {
         assertThat(search.params().cards())
                 .extracting(Card::getName)
                 .containsExactlyInAnyOrder("Forest", "Plains");
-        assertThat(search.params().destination())
-                .isEqualTo(LibrarySearchDestination.HAND);
+
+        assertThat(gd.playerHands.get(player1.getId())).contains(takeFirstOffered(player1));
     }
 
     @Test

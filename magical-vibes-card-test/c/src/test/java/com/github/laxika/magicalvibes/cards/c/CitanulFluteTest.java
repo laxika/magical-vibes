@@ -252,8 +252,8 @@ class CitanulFluteTest extends BaseCardTest {
 
         harness.handleCardChosen(player1, 0);
 
-        // Log should mention "reveals" and "puts it into their hand"
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(entry -> entry.contains("reveals") && entry.contains("puts it into their hand"));
+        // Log should say that the card is revealed and where it goes
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(entry -> entry.contains("reveals")).anyMatch(entry -> entry.contains("puts") && entry.contains("into their hand"));
     }
 
     @Test
@@ -358,7 +358,7 @@ class CitanulFluteTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(opposingCreature);
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("reveals") && entry.contains("puts it into their hand"));
+                .anyMatch(entry -> entry.contains("reveals")).anyMatch(entry -> entry.contains("puts") && entry.contains("into their hand"));
     }
     private void addFluteAndActivate(int xValue) {
         harness.addToBattlefield(player1, new CitanulFlute());

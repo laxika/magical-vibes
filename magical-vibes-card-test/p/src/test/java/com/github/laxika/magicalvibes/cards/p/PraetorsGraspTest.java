@@ -89,7 +89,7 @@ class PraetorsGraspTest extends BaseCardTest {
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
 
         // Log should mention shuffle
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains("shuffled") || log.contains("Library is shuffled"));
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains("shuffles their library."));
     }
 
 
@@ -221,5 +221,22 @@ class PraetorsGraspTest extends BaseCardTest {
 
         // Should count as a land play
         assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("The card exiled face down is shown to its exiler and hidden from its owner")
+    void exiledCardStaysHiddenFromItsOwner() {
+        Card shock = new Shock();
+        Card swamp = new Swamp();
+        harness.setLibrary(player2, List.of(shock, swamp));
+        harness.setHand(player1, List.of(new PraetorsGrasp()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        harness.castAndResolveSorcery(player1, 0, player2.getId());
+
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.findExiledCard(shock.getId()).faceDown()).isTrue();
+        assertHiddenFrom(player2, shock, swamp);
+        assertThat(connectionOf(player1).getSentMessages()).anyMatch(message -> message.contains(shock.getName()));
     }
 }

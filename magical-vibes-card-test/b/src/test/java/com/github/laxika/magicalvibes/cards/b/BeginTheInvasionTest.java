@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -37,11 +36,14 @@ class BeginTheInvasionTest extends BaseCardTest {
         castBeginTheInvasion(2);
 
         PendingInteraction.LibrarySearch search = activeSearch();
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.BATTLEFIELD);
         assertThat(search.params().remainingCount()).isEqualTo(2);
         assertThat(search.params().limits().together())
                 .isEqualTo(SearchLimits.Together.DIFFERENT_NAMES);
         assertThat(search.params().cards()).containsExactly(firstBattle, duplicateBattle, secondBattle);
+
+        Card found = takeFirstOffered(player1);
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .anyMatch(permanent -> permanent.getCard() == found && !permanent.isTapped());
     }
 
     @Test

@@ -13,8 +13,8 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
  * ability resolves (the spell as it last existed on the stack once it has left, CR 608.2h). Because every candidate
  * then shares a name, the name-filtered form never prompts for a choice.
  *
- * <p>Companion to {@link SearchLibraryForCardsToExileWithSourceEffect}. Used by Endless Horizons's
- * upkeep trigger.
+ * <p>Companion to a {@link SearchLibraryEffect} whose cards are exiled with the source. Used by Endless
+ * Horizons's upkeep trigger.
  */
 public record PutCardExiledWithSourceIntoHandEffect(CardPredicate filter, boolean toOwnersHand,
                                                    boolean sameNameAsTriggeringCard) implements CardEffect {

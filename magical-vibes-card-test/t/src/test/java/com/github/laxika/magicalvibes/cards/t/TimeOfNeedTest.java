@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.k.KokushoTheEveningStar;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -36,7 +35,8 @@ class TimeOfNeedTest extends BaseCardTest {
         assertThat(search.params().cards()).containsExactly(expectedCard);
         assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.HAND);
+
+        assertThat(gd.playerHands.get(player1.getId())).contains(takeFirstOffered(player1));
     }
 
     @Test
@@ -55,7 +55,7 @@ class TimeOfNeedTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).anyMatch(c -> c == chosenCard);
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -71,7 +71,7 @@ class TimeOfNeedTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -84,7 +84,7 @@ class TimeOfNeedTest extends BaseCardTest {
 
         assertThat(harness.getGameData().interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
         assertThat(harness.getGameData().playerHands.get(player1.getId())).isEmpty();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -96,7 +96,7 @@ class TimeOfNeedTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(harness.getGameData().interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -126,7 +126,7 @@ class TimeOfNeedTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gameLogContains("reveals Kokusho, the Evening Star")).isTrue();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
     private void setupAndCast() {
         harness.castFromHand(player1, new TimeOfNeed(), "{1}{G}");

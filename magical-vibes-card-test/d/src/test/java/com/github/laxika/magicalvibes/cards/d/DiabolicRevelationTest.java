@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -33,8 +32,9 @@ class DiabolicRevelationTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
         assertThat(offeredNames()).containsExactlyInAnyOrder(
                 "Grizzly Bears", "Llanowar Elves", "Air Elemental", "Shock");
-        assertThat(activeSearch().params().destination()).isEqualTo(LibrarySearchDestination.HAND);
         assertThat(activeSearch().params().remainingCount()).isEqualTo(2);
+
+        assertThat(gd.playerHands.get(player1.getId())).contains(takeFirstOffered(player1));
     }
 
     @Test

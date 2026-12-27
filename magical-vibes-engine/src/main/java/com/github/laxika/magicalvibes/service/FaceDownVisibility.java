@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.effect.ExileTargetPlayerHandEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardFaceDownInsteadOfDrawReplacement;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardsToSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.SearchLibraryForCardsToExileFaceDownPileEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
@@ -191,9 +190,8 @@ public final class FaceDownVisibility {
      * ({@link ExiledCardEntry#exiledWithoutLook()}), since the source can become something else later.
      */
     public static boolean exilesWithoutLook(Card source) {
-        if (source.getStaticEffects().stream().anyMatch(ExileTopCardFaceDownInsteadOfDrawReplacement.class::isInstance)
-                || source.getOwnEntryEffects().stream()
-                .anyMatch(SearchLibraryForCardsToExileFaceDownPileEffect.class::isInstance)) {
+        if (source.getStaticEffects().stream()
+                .anyMatch(ExileTopCardFaceDownInsteadOfDrawReplacement.class::isInstance)) {
             return true;
         }
         List<CardEffect> effects = Stream.of(source.getCastingCostsAndSpellEffects().stream(),

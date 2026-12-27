@@ -50,7 +50,7 @@ class GoblinMatronTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).contains(chosenCard);
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(chosenCard);
         assertThat(gameLogContains("reveals")).isTrue();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -81,7 +81,7 @@ class GoblinMatronTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(island);
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(island);
         assertThat(gameLogContains("finds no Goblin cards")).isTrue();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -125,7 +125,7 @@ class GoblinMatronTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(raider, island);
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gameLogContains("reveals")).isFalse();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
@@ -141,7 +141,7 @@ class GoblinMatronTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 

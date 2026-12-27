@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.t.TangledIslet;
 import com.github.laxika.magicalvibes.cards.y.YavimayaSojourner;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -33,7 +32,6 @@ class SlimefootsSurveyTest extends BaseCardTest {
 
         PendingInteraction.LibrarySearch search = activeLibrarySearch();
         assertThat(search.params().cards()).containsExactly(forest, islet);
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.BATTLEFIELD_TAPPED);
 
         harness.handleCardChosen(player1, 0);
         activeLibrarySearch();

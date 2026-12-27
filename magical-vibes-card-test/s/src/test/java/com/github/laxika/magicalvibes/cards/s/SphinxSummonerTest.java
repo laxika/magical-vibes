@@ -130,7 +130,8 @@ class SphinxSummonerTest extends BaseCardTest {
 
         assertThat(harness.getGameData().interaction.activeInteraction()).isNull();
         assertThat(harness.getGameData().gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("library but it is empty") && entry.contains("Library is shuffled"));
+                .anyMatch(entry -> entry.contains("library but it is empty"))
+                .anyMatch(entry -> entry.contains("shuffles their library."));
     }
 
     @Test

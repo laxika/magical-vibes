@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.cards.u.UnderworldCharger;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -36,7 +35,6 @@ class GravebreakerLamiaTest extends BaseCardTest {
         PendingInteraction.LibrarySearch search =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search.params().cards()).containsExactly(creature, plains, swamp);
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.GRAVEYARD);
         assertThat(search.params().canFailToFind()).isFalse();
 
         harness.handleCardChosen(player1, 0);

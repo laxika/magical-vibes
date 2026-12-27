@@ -259,7 +259,7 @@ class ShredMemoryTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(matchingCard);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
     @Test
     void transmuteStillSearchesAfterItsSourceIsExiledInResponse() {
@@ -291,7 +291,7 @@ class ShredMemoryTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(matchingCard);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(nonMatchingCard);
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(shredMemory);
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
 }

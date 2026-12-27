@@ -53,7 +53,7 @@ class DemonicCollusionTest extends BaseCardTest {
 
         assertThat(handNames(player1)).containsExactly(chosenName);
         harness.assertInGraveyard(player1, "Demonic Collusion");
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test

@@ -79,7 +79,7 @@ class SylvanScryingTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
 
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -157,8 +157,9 @@ class SylvanScryingTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(nonland);
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(opposingLand);
         harness.assertNotInHand(player2, "Tree of Tales");
-        assertThat(gameLogContains("reveals Tree of Tales and puts it into their hand")).isTrue();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("reveals Tree of Tales")).isTrue();
+        assertThat(gameLogContains("puts Tree of Tales into their hand")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertInGraveyard(player1, "Sylvan Scrying");
     }
@@ -177,7 +178,7 @@ class SylvanScryingTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(land, nonland);
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertInGraveyard(player1, "Sylvan Scrying");
     }
@@ -194,7 +195,7 @@ class SylvanScryingTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(nonland);
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertInGraveyard(player1, "Sylvan Scrying");
     }

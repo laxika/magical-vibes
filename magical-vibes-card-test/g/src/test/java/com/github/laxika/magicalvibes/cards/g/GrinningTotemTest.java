@@ -61,7 +61,7 @@ class GrinningTotemTest extends BaseCardTest {
         assertThat(gd.exilePlayPermissionHolder(swamp.getId())).isEqualTo(player1.getId());
         assertThat(gd.playerDecks.get(player2.getId()))
                 .noneMatch(c -> c.getId().equals(swamp.getId()));
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
 
         // Cleanup is scheduled for the caster's next upkeep, targeting the true owner's graveyard.
         List<TemporaryGlobalTriggeredAbility> scheduled =
@@ -187,7 +187,8 @@ class GrinningTotemTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
         assertThat(gameLogContains("searches " + player2.getUsername()
-                + "'s library but it is empty. Library is shuffled.")).isTrue();
+                + "'s library but it is empty.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
         harness.assertNotOnBattlefield(player1, "Grinning Totem");
         harness.assertInGraveyard(player1, "Grinning Totem");

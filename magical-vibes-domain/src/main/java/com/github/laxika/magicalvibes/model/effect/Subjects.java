@@ -462,7 +462,8 @@ public final class Subjects {
     /**
      * "That card", "it" after "search your library for a card and [put it into your hand | put it into your graveyard |
      * exile it | reveal it]": the cards the resolution's most recent library search found, still in the zone the search
-     * put them in (the library, for a search that reveals and keeps them there). A step result.
+     * left them in (the library, until a following step moves them). Only "becomes a copy of that card" names a card a
+     * step has moved, wherever it went. A step result.
      */
     public static CardSubject foundThisWay() {
         return cardsThisWay(StepKind.SEARCH);

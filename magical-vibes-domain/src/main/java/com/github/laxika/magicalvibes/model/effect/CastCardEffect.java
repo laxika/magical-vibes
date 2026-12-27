@@ -307,8 +307,9 @@ public record CastCardEffect(
 
     /**
      * "You may cast {@code cards} [from your graveyard]", for its mana cost, as itself (not as an Adventure), put into a
-     * graveyard as usual; a card named in exile is offered only once {@link #withoutPayingItsManaCost} makes the cast
-     * free. A land card is never offered (it is played, not cast). A target subject's scope is the graveyards the card
+     * graveyard as usual; a card the resolution exiled ({@code cardsThisWay(EXILE)}, "exile that card. You may cast the
+     * exiled card") is offered from there, any other card named in exile only once {@link #withoutPayingItsManaCost}
+     * makes the cast free. A land card is never offered (it is played, not cast). A target subject's scope is the graveyards the card
      * may be in.
      */
     public static CastCardEffect of(CardSubject cards) {

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.l.LlanowarElite;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -54,7 +53,6 @@ class SterlingGroveTest extends BaseCardTest {
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).hasSize(1);
         assertThat(search.params().cards()).allMatch(card -> card.hasType(CardType.ENCHANTMENT));
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.TOP_OF_LIBRARY);
         assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
 
@@ -66,7 +64,7 @@ class SterlingGroveTest extends BaseCardTest {
                 .containsExactlyInAnyOrderElementsOf(library);
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gameLogContains("reveals")).isTrue();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -113,7 +111,7 @@ class SterlingGroveTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrderElementsOf(library);
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gameLogContains("reveals")).isFalse();
     }
 
@@ -132,6 +130,6 @@ class SterlingGroveTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId()))
                 .containsExactlyInAnyOrderElementsOf(library);
         assertThat(gameLogContains("finds no")).isTrue();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 }

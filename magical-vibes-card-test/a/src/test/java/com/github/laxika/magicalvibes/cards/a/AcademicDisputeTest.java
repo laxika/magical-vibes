@@ -76,10 +76,10 @@ class AcademicDisputeTest extends BaseCardTest {
         castAcademicDispute(target);
         harness.handleMayAbilityChosen(player1, false);
 
-        PendingInteraction.LibrarySearch search =
-                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(search.params().cards()).containsExactly(lesson);
-        harness.handleCardChosen(player1, 0);
+        PendingInteraction.MultiGraveyardChoice search =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(search.cards()).containsExactly(lesson);
+        harness.handleMultipleCardsChosen(player1, List.of(lesson.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).contains(lesson);
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(nonLesson);
@@ -140,7 +140,7 @@ class AcademicDisputeTest extends BaseCardTest {
         castAcademicDispute(target, retained);
         harness.handleMayAbilityChosen(player1, false);
         harness.handleMayAbilityChosen(player1, false);
-        harness.handleCardChosen(player1, -1);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gqs.hasKeyword(gd, target, Keyword.REACH)).isFalse();
         assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), MustBlockEachCombatEffect.class)).isTrue();

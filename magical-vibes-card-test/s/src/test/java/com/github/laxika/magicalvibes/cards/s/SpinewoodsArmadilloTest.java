@@ -93,7 +93,7 @@ class SpinewoodsArmadilloTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(forest, desert);
         harness.assertLife(player1, 23);
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 

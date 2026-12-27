@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import java.util.Objects;
 
 
 /**
@@ -64,9 +65,19 @@ public record ExileCardsEffect(
         CardPredicate eventValueFilter, boolean grantPlayPermissionUntilEndOfTurn,
         boolean allowZeroTargets, boolean putKickCounters,
         boolean untilSourceLeaves,
-        boolean defendingPlayerOnly, boolean imprint, CardSubject cards, String abilityLink, boolean faceDown,
+        boolean defendingPlayerOnly, boolean imprint, CardSubject cards, String abilityLink, FaceDown faceDown,
         boolean randomTarget)
         implements GraveyardCardChoosingEffect {
+
+    /** Who may look at the cards a {@link GraveyardExileScope#CARDS} exile exiles face down (CR 406.3). */
+    public enum FaceDown {
+        /** The players the source permanent the cards are exiled with lets look at them. */
+        AS_SOURCE_ALLOWS,
+        /** "You may look at that card for as long as it remains exiled": you, whatever becomes of the source. */
+        YOU_MAY_LOOK,
+        /** "In a face-down pile, shuffle that pile": nobody, and the cards exiled with the source are shuffled. */
+        SHUFFLED_PILE
+    }
 
     public ExileCardsEffect(int count, GraveyardExileScope scope, CardPredicate filter,
                             boolean exactTargetCount,
@@ -75,7 +86,7 @@ public record ExileCardsEffect(
                             boolean allowZeroTargets, boolean putKickCounters,
                             boolean untilSourceLeaves,
                             boolean defendingPlayerOnly, boolean imprint, CardSubject cards,
-                            String abilityLink, boolean faceDown) {
+                            String abilityLink, FaceDown faceDown) {
         this(count, scope, filter, exactTargetCount, trackWithSource, fromBattlefieldThisTurn, eventValueFilter,
                 grantPlayPermissionUntilEndOfTurn, allowZeroTargets, putKickCounters,
                 untilSourceLeaves, defendingPlayerOnly, imprint, cards, abilityLink, faceDown,
@@ -92,7 +103,7 @@ public record ExileCardsEffect(
                                      String abilityLink) {
         this(count, scope, filter, exactTargetCount, trackWithSource, fromBattlefieldThisTurn, eventValueFilter,
                 grantPlayPermissionUntilEndOfTurn, allowZeroTargets, putKickCounters,
-                untilSourceLeaves, defendingPlayerOnly, imprint, cards, abilityLink, false);
+                untilSourceLeaves, defendingPlayerOnly, imprint, cards, abilityLink, null);
     }
 
     public ExileCardsEffect(int count, GraveyardExileScope scope, CardPredicate filter,
@@ -123,7 +134,7 @@ public record ExileCardsEffect(
                 && scope != GraveyardExileScope.CARDS))) {
             throw new IllegalArgumentException("Only cards tracked with the source return when it leaves: " + scope);
         }
-        if (faceDown && scope != GraveyardExileScope.CARDS) {
+        if (faceDown != null && scope != GraveyardExileScope.CARDS) {
             throw new IllegalArgumentException("Only the CARDS scope exiles face down: " + scope);
         }
         if (imprint && scope != GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD
@@ -340,10 +351,15 @@ public record ExileCardsEffect(
      * the source permanent the cards are exiled with lets look at them may (CR 406.3).
      */
     public ExileCardsEffect exiledFaceDown() {
+        return exiledFaceDown(FaceDown.AS_SOURCE_ALLOWS);
+    }
+
+    /** {@link #exiledFaceDown()} with who may look at the cards named. */
+    public ExileCardsEffect exiledFaceDown(FaceDown who) {
         return new ExileCardsEffect(count, scope, filter, exactTargetCount, trackWithSource,
                 fromBattlefieldThisTurn, eventValueFilter, grantPlayPermissionUntilEndOfTurn, allowZeroTargets,
                 putKickCounters, untilSourceLeaves, defendingPlayerOnly, imprint, cards,
-                abilityLink, true, randomTarget);
+                abilityLink, Objects.requireNonNull(who, "who"), randomTarget);
     }
 
     /**

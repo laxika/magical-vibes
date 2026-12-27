@@ -30,7 +30,6 @@ class EerieProcessionTest extends BaseCardTest {
         assertThat(search.params().cards()).allMatch(c -> c.getSubtypes().contains(CardSubtype.ARCANE));
         assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
-        assertThat(search.params().shuffleAfterSelection()).isTrue();
     }
 
     @Test
@@ -48,6 +47,7 @@ class EerieProcessionTest extends BaseCardTest {
         harness.assertInHand(player1, "Dampen Thought");
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(deckBefore - 1);
         harness.assertInGraveyard(player1, "Eerie Procession");
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test

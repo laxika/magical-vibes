@@ -47,9 +47,9 @@ class SylvanTutorTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
 
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("reveals " + chosenName)
-                        && entry.contains("puts it on top of their library")
-                        && entry.contains("Library is shuffled."));
+                .anyMatch(entry -> entry.contains("reveals " + chosenName))
+                .anyMatch(entry -> entry.contains("on top of their library"))
+                .anyMatch(entry -> entry.contains("shuffles their library."));
     }
 
     @Test

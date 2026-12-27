@@ -10,8 +10,9 @@ import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfOwnLibraryEffec
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnExiledCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.SearchTargetPlayerLibraryForNamedCardToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -24,7 +25,8 @@ public class PakoArcaneRetriever extends Card {
 
     public PakoArcaneRetriever() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(
-                new SearchTargetPlayerLibraryForNamedCardToHandEffect(PARTNER_NAME),
+                new SearchLibraryEffect(new CardNamedPredicate(PARTNER_NAME))
+                        .searchedBy(Subjects.targetPlayer()),
                 "Have target player put Haldan, Avid Arcanist into their hand from their library?",
                 null,
                 MayChoicePlayer.TARGET_PLAYER));

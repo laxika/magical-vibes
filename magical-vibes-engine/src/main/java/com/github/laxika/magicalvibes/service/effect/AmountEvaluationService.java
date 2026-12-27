@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.service.effect;
 
 import com.github.laxika.magicalvibes.model.DepartureSnapshot;
+import com.github.laxika.magicalvibes.model.amount.SacrificedPermanentColorCount;
+import com.github.laxika.magicalvibes.model.filter.CardColorCountEqualsAmountPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardHasExactlyNColorsPredicate;
 import com.github.laxika.magicalvibes.model.rules.PermanentStatusHistory;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.CardNames;
@@ -552,6 +555,8 @@ public class AmountEvaluationService {
                     (int) ctx.repeatedAdditionalCosts().stream().filter(a.manaCost()::equals).count();
             case Scaled s ->
                     s.factor() * evaluate(gameData, s.amount(), ctx);
+            case SacrificedPermanentColorCount ignored ->
+                    ctx.stackEntry() == null ? 0 : ctx.stackEntry().getSacrificedColorCount();
             case SacrificedPermanentPower ignored ->
                     Math.max(0, ctx.sacrificedPower());
             case SacrificedPermanentToughness ignored ->
@@ -3054,8 +3059,8 @@ public class AmountEvaluationService {
     }
 
     /**
-     * {@code filter} with each "mana value at most [amount]" ({@link CardManaValueAtMostAmountPredicate}) bound to its
-     * amount, evaluated once now in {@code ctx} (CR 608.2h): "if the spell's mana value is less than or equal to the
+     * {@code filter} with each "mana value at most [amount]" ({@link CardManaValueAtMostAmountPredicate}) and "exactly
+     * [amount] colors" ({@link CardColorCountEqualsAmountPredicate}) bound to its amount, evaluated once now in {@code ctx} (CR 608.2h): "if the spell's mana value is less than or equal to the
      * amount of life you gained this turn" (Bre of Clan Stoutarm). A filter without the predicate is returned as it is.
      */
     public CardPredicate bindAmounts(GameData gameData, CardPredicate filter, AmountContext ctx) {
@@ -3072,6 +3077,8 @@ public class AmountEvaluationService {
             case null -> null;
             case CardManaValueAtMostAmountPredicate atMost ->
                     new CardMaxManaValuePredicate(evaluate(gameData, atMost.amount(), ctx), asSpell);
+            case CardColorCountEqualsAmountPredicate equal ->
+                    new CardHasExactlyNColorsPredicate(evaluate(gameData, equal.amount(), ctx));
             case CardAllOfPredicate all -> new CardAllOfPredicate(all.predicates().stream()
                     .map(part -> bindAmounts(gameData, part, ctx, asSpell)).toList());
             case CardAnyOfPredicate any -> new CardAnyOfPredicate(any.predicates().stream()

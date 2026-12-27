@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.e.EvolvingWilds;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
@@ -32,7 +31,6 @@ class FarfinderTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).containsExactly(forest);
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.HAND);
 
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
 
@@ -88,8 +86,9 @@ class FarfinderTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(forest);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(wilds);
-        assertThat(gameLogContains("reveals Forest and puts it into their hand")).isTrue();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("reveals Forest")).isTrue();
+        assertThat(gameLogContains("puts Forest into their hand")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -106,7 +105,8 @@ class FarfinderTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        assertThat(gameLogContains("chooses not to take a card. Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("chooses not to take a card.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 

@@ -105,7 +105,7 @@ class SteelshapersGiftTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertInGraveyard(player1, "Steelshaper's Gift");
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("Library is shuffled."));
+                .anyMatch(entry -> entry.contains("shuffles their library."));
     }
 
     @Test
@@ -131,8 +131,8 @@ class SteelshapersGiftTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertInGraveyard(player1, "Steelshaper's Gift");
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("reveals Grafted Wargear")
-                        && entry.contains("puts it into their hand"));
+                .anyMatch(entry -> entry.contains("reveals Grafted Wargear"))
+                .anyMatch(entry -> entry.contains("puts Grafted Wargear into their hand"));
     }
 
     private void setupAndCast() {

@@ -98,7 +98,8 @@ class SazhKatzroyTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).contains(forest);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gameLogContains("reveals Forest and puts it into their hand")).isTrue();
+        assertThat(gameLogContains("reveals Forest")).isTrue();
+        assertThat(gameLogContains("puts Forest into their hand")).isTrue();
     }
 
     @Test
@@ -113,7 +114,7 @@ class SazhKatzroyTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(forest);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest);
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
@@ -126,7 +127,7 @@ class SazhKatzroyTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 

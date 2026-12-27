@@ -37,11 +37,11 @@ class DreamStrixTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(p -> p.getId().equals(strix.getId()));
         harness.assertInGraveyard(player1, "Dream Strix");
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).cards())
                 .containsExactly(lesson);
 
-        harness.handleCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(lesson.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).contains(lesson);
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(nonLesson);
@@ -119,7 +119,7 @@ class DreamStrixTest extends BaseCardTest {
         castLashAt(strix);
         resolveSacrificeAndLearn();
         harness.handleMayAbilityChosen(player1, false);
-        harness.handleCardChosen(player1, -1);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(kept);
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(lesson);
@@ -139,7 +139,7 @@ class DreamStrixTest extends BaseCardTest {
         harness.castSorceryWithSacrifice(player1, 0, strix.getId());
         harness.assertInGraveyard(player1, "Dream Strix");
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(lesson.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(lesson);
         harness.assertNotOnBattlefield(player1, "Bayou Groff");

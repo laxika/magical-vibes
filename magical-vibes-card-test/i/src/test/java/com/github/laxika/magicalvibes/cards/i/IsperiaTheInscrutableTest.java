@@ -110,7 +110,7 @@ class IsperiaTheInscrutableTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(flyingCreature);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        assertThat(gameLogContains("shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -127,7 +127,7 @@ class IsperiaTheInscrutableTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(nonFlyingCreature);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        assertThat(gameLogContains("shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     private void dealCombatDamageWithIsperia() {

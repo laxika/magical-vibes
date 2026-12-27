@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -39,7 +38,10 @@ class WoodedFoothillsTest extends BaseCardTest {
         assertThat(search.params().cards())
                 .allMatch(card -> card.getName().equals("Mountain") || card.getName().equals("Forest"))
                 .noneMatch(card -> card.getName().equals("Plains") || card.getName().equals("Wooded Foothills"));
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.BATTLEFIELD);
+
+        Card found = takeFirstOffered(player1);
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .anyMatch(permanent -> permanent.getCard() == found && !permanent.isTapped());
     }
 
     @Test

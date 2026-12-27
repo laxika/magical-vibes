@@ -78,7 +78,8 @@ class FabricateTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
 
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("reveals") && entry.contains("Library is shuffled"));
+                .anyMatch(entry -> entry.contains("reveals"))
+                .anyMatch(entry -> entry.contains("shuffles their library."));
     }
 
     @Test
@@ -174,8 +175,8 @@ class FabricateTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(artifact, land);
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("chooses not to take a card")
-                        && entry.contains("Library is shuffled"));
+                .anyMatch(entry -> entry.contains("chooses not to take a card"))
+                .anyMatch(entry -> entry.contains("shuffles their library."));
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertInGraveyard(player1, "Fabricate");
     }

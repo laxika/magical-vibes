@@ -4375,4 +4375,24 @@ class SubjectResolutionServiceTest extends BaseCardTest {
         assertThat(permanents(resolving, theirs)).isEmpty();
         assertThat(players(resolving, controllerOf(theirs))).containsExactly(player2.getId());
     }
+
+    @Test
+    @DisplayName("A card a search found is copied from wherever a later step put it, and named as \"that card\" only while in the library")
+    void foundCardIsCopiedWhereItIs() {
+        Card bears = new GrizzlyBears();
+        gd.playerDecks.get(player1.getId()).add(bears);
+        StackEntry entry = entry(player1, null, null);
+        entry.recordStep(StepKind.SEARCH, StepOutcome.ofObjects(List.of(bears.getId()), List.of(player1.getId()),
+                List.of(new MovedCard(bears.getId(), bears.getId(), Zone.LIBRARY, player1.getId()))));
+
+        assertThat(subjects.cardsToDuplicate(gd, entry, EFFECT, Subjects.foundThisWay()))
+                .containsExactly(new SubjectResolutionService.LocatedCard(bears, Zone.LIBRARY, player1.getId()));
+
+        gd.playerDecks.get(player1.getId()).remove(bears);
+        gd.playerGraveyards.get(player1.getId()).add(bears);
+
+        assertThat(subjects.cardsToDuplicate(gd, entry, EFFECT, Subjects.foundThisWay()))
+                .containsExactly(new SubjectResolutionService.LocatedCard(bears, Zone.GRAVEYARD, player1.getId()));
+        assertThat(subjects.locatedCards(gd, entry, EFFECT, Subjects.foundThisWay())).isEmpty();
+    }
 }

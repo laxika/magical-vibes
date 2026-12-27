@@ -96,4 +96,23 @@ class PutExiledCardsIntoOwnersGraveyardEffectHandlerTest {
 
         verify(graveyardService, never()).addCardToGraveyard(eq(gd), any(), any(), any(Zone.class));
     }
+
+    @Test
+    @DisplayName("Cards named in one library go to the graveyard together, and only those that got there are recorded")
+    void libraryCardsAreOneEvent() {
+        Card first = new Card();
+        Card replaced = new Card();
+        gd.playerDecks.put(ownerId, new ArrayList<>(List.of(first, replaced)));
+        when(subjectResolutionService.locatedCards(gd, entry, effect, effect.cards())).thenReturn(List.of(
+                new LocatedCard(first, Zone.LIBRARY, ownerId), new LocatedCard(replaced, Zone.LIBRARY, ownerId)));
+        when(graveyardService.addCardsFromLibraryToGraveyard(gd, ownerId, List.of(first, replaced)))
+                .thenReturn(List.of(first));
+
+        handler.resolve(gd, entry, effect);
+
+        verify(graveyardService).addCardsFromLibraryToGraveyard(gd, ownerId, List.of(first, replaced));
+        verify(graveyardService, never()).addCardToGraveyard(eq(gd), any(), any(), any(Zone.class));
+        assertThat(entry.getResolutionResults().outcome(StepKind.PUT_INTO_GRAVEYARD).objectIds())
+                .containsExactly(first.getId());
+    }
 }

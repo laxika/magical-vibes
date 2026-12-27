@@ -41,9 +41,8 @@ class JestersCapTest extends BaseCardTest {
 
         harness.handleCardChosen(player1, 0);
         harness.handleCardChosen(player1, 0);
-        assertThat(gd.exileBatchOpen).isTrue();
+        assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
         harness.handleCardChosen(player1, 0);
-        assertThat(gd.exileBatchOpen).isFalse();
         resolveAllTriggers();
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).hasSize(3);
@@ -71,7 +70,7 @@ class JestersCapTest extends BaseCardTest {
         // The exiled cards are owned by the target player and are face up.
         assertThat(gd.getPlayerExiledCards(player2.getId())).hasSize(3);
         assertThat(gd.exiledCards).noneMatch(com.github.laxika.magicalvibes.model.ExiledCardEntry::faceDown);
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         // No further interaction pending
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
         // Jester's Cap was sacrificed
@@ -131,7 +130,7 @@ class JestersCapTest extends BaseCardTest {
         // ... but "then that player shuffles" is a separate instruction that still resolves, and the
         // library it shuffles is the one that was to be searched.
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .contains(gd.playerIdToName.get(player2.getId()) + "'s library is shuffled.");
+                .contains(gd.playerIdToName.get(player2.getId()) + " shuffles their library.");
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyElementsOf(ownLibrary);
     }
 
@@ -147,7 +146,8 @@ class JestersCapTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
         assertThat(gameLogContains("searches " + gd.playerIdToName.get(player2.getId())
-                + "'s library but it is empty. Library is shuffled.")).isTrue();
+                + "'s library but it is empty.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         harness.assertInGraveyard(player1, "Jester's Cap");
     }
 

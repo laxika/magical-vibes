@@ -3,10 +3,8 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.effect.CastExiledCardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.IntuitionEffect;
-import com.github.laxika.magicalvibes.model.effect.SearchLibraryForCardsToExileWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryForCreatureWithSameTotalPowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchTargetLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.SearchTargetPlayerLibraryForNamedCardToHandEffect;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -654,7 +652,6 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
      */
     private SearchedLibrary searchedLibrary(GameData gameData, StackEntry entry, CardEffect action) {
         UUID controllerId = entry.getControllerId();
-        UUID targetId = entry.getTargetId();
         return switch (action) {
             case SearchLibraryEffect search -> {
                 UUID searcherId = subjectResolutionService.player(gameData, entry, search, search.searchPlayer());
@@ -665,9 +662,6 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
                 yield ownerId == null ? null : new SearchedLibrary(
                         search.searchPlayer() instanceof PlayerSubject.You ? controllerId : ownerId, ownerId);
             }
-            case SearchTargetPlayerLibraryForNamedCardToHandEffect ignored ->
-                    targetId == null ? null : new SearchedLibrary(targetId, targetId);
-            case SearchLibraryForCardsToExileWithSourceEffect ignored -> new SearchedLibrary(controllerId, controllerId);
             case SearchLibraryForCreatureWithSameTotalPowerToughnessEffect ignored ->
                     new SearchedLibrary(controllerId, controllerId);
             case IntuitionEffect ignored -> new SearchedLibrary(controllerId, controllerId);

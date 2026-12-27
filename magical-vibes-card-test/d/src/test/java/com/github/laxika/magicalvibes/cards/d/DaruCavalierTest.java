@@ -87,7 +87,7 @@ class DaruCavalierTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(second, other);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gameLogContains("reveals Daru Cavalier")).isTrue();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -104,7 +104,7 @@ class DaruCavalierTest extends BaseCardTest {
         harness.assertNotInHand(player1, "Daru Cavalier");
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(copy, other);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test

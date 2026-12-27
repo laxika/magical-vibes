@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.n.Negate;
 import com.github.laxika.magicalvibes.cards.p.Ponder;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -37,9 +36,10 @@ class SpellseekerTest extends BaseCardTest {
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).extracting(Card::getName)
                 .containsExactlyInAnyOrder("Negate", "Shock");
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.HAND);
         assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
+
+        assertThat(gd.playerHands.get(player1.getId())).contains(takeFirstOffered(player1));
     }
 
     @Test
@@ -55,7 +55,7 @@ class SpellseekerTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).contains(negate);
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(negate);
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -159,7 +159,7 @@ class SpellseekerTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(ponder);
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(ponder);
         assertThat(gameLogContains("reveals Ponder")).isTrue();
-        assertThat(gameLogContains("shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -175,7 +175,7 @@ class SpellseekerTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).contains(ponder);
-        assertThat(gameLogContains("shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -188,7 +188,7 @@ class SpellseekerTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gameLogContains("shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 }

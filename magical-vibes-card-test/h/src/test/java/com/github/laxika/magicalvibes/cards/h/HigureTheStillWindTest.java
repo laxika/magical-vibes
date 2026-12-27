@@ -201,7 +201,7 @@ class HigureTheStillWindTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSize);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(ninja, nonNinja);
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -220,7 +220,7 @@ class HigureTheStillWindTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSize);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(nonNinja);
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test

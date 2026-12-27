@@ -123,7 +123,7 @@ class SilverDeputyTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(forest, desert);
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -137,7 +137,7 @@ class SilverDeputyTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(nonMatch);
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test

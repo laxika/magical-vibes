@@ -154,7 +154,7 @@ class TreasureMageTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("Library is shuffled"));
+                .anyMatch(entry -> entry.contains("shuffles their library."));
     }
 
     @Test

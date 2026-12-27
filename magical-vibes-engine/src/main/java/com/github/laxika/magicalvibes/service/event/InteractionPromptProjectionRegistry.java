@@ -126,8 +126,6 @@ public class InteractionPromptProjectionRegistry {
                 (gameData, interaction) -> projectHandChoice(interaction, interaction.prompt(), false));
         register(PendingInteraction.DiscardCostChoice.class,
                 (gameData, interaction) -> projectHandChoice(interaction, interaction.prompt(), false));
-        register(PendingInteraction.LibrarySearchDestinationChoice.class,
-                this::projectLibrarySearchDestinationChoice);
         register(PendingInteraction.LibraryRevealChoice.class, this::projectLibraryRevealChoice);
         registerForRecipient(PendingInteraction.LibrarySearch.class, this::projectLibrarySearch);
         registerForRecipient(PendingInteraction.PermanentChoice.class, this::projectPermanentChoice);
@@ -581,15 +579,6 @@ public class InteractionPromptProjectionRegistry {
             PendingInteraction.HandChoice interaction, String prompt, boolean declinable) {
         return InteractionPromptMessage.cardIndexPick(
                 interaction.validIndices(), prompt, declinable);
-    }
-
-    private InteractionPromptMessage projectLibrarySearchDestinationChoice(
-            GameData gameData,
-            PendingInteraction.LibrarySearchDestinationChoice interaction) {
-        return InteractionPromptMessage.listPick(
-                PendingInteraction.LibrarySearchDestinationChoice.OPTIONS,
-                "Put " + interaction.card().getName() + " into your hand or graveyard?",
-                false);
     }
 
     private InteractionPromptMessage projectLibraryRevealChoice(

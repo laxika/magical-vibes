@@ -179,7 +179,6 @@ class TheCavesOfAndrozaniTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search.params().cards()).containsExactly(doctor);
         assertThat(search.params().reveals()).isTrue();
-        assertThat(search.params().shuffleAfterSelection()).isTrue();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(saga);
         harness.handleCardChosen(player1, 0);
 
@@ -187,6 +186,7 @@ class TheCavesOfAndrozaniTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(nonDoctor);
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(saga);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(saga.getCard());
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test

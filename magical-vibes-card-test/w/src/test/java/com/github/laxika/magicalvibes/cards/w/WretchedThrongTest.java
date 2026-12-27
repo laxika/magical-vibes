@@ -128,7 +128,8 @@ class WretchedThrongTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(4);
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("chooses not to take a card. Library is shuffled."));
+                .anyMatch(entry -> entry.contains("chooses not to take a card."))
+                .anyMatch(entry -> entry.contains("shuffles their library."));
     }
 
     @Test
@@ -143,6 +144,7 @@ class WretchedThrongTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSize);
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("library but it is empty. Library is shuffled."));
+                .anyMatch(entry -> entry.contains("library but it is empty."))
+                .anyMatch(entry -> entry.contains("shuffles their library."));
     }
 }

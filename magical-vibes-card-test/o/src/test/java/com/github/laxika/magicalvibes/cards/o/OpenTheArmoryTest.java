@@ -93,7 +93,7 @@ class OpenTheArmoryTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(equipment, aura);
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.gameLog).extracting(GameLogEntry::plainText)
-                .anyMatch(message -> message.contains("Library is shuffled"));
+                .anyMatch(message -> message.contains("shuffles their library."));
     }
 
     @Test

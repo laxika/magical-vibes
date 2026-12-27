@@ -93,7 +93,9 @@ public class ExileCardsEffectHandler implements NormalEffectHandlerBean {
             case ALL_PLAYERS -> resolveAllGraveyards(gameData, entry, e);
             case ALL_OPPONENTS -> resolveAllOpponentsGraveyards(gameData, entry, e);
             case EACH_OPPONENT_KEEP -> resolveEachOpponentKeep(gameData, entry, e);
-            case CARDS -> resolveSubjectCards(gameData, entry, e, subjectCards);
+            // The cards are exiled in one event, so "one or more cards are put into exile" triggers once (CR 603.2c).
+            case CARDS -> gameData.runAsSingleCardExileBatch(
+                    () -> resolveSubjectCards(gameData, entry, e, subjectCards));
         }
     }
 
@@ -136,8 +138,15 @@ public class ExileCardsEffectHandler implements NormalEffectHandlerBean {
                     continue;
                 }
             }
-            if (e.faceDown()) {
+            if (e.faceDown() == ExileCardsEffect.FaceDown.YOU_MAY_LOOK) {
+                exileService.exileCardFaceDown(gameData, located.ownerId(), card, sourcePermanentId,
+                        entry.getControllerId());
+                gameData.grantExileLookPermission(card.getId(), entry.getControllerId());
+            } else if (e.faceDown() != null) {
                 exileService.exileCardFaceDown(gameData, located.ownerId(), card, sourcePermanentId);
+                if (e.faceDown() == ExileCardsEffect.FaceDown.SHUFFLED_PILE) {
+                    gameData.recordExiledWithoutLook(card.getId());
+                }
             } else if (sourcePermanentId != null) {
                 exileService.exileCard(gameData, located.ownerId(), card, sourcePermanentId);
             } else {
@@ -160,13 +169,16 @@ public class ExileCardsEffectHandler implements NormalEffectHandlerBean {
                 case HAND -> "'s hand";
                 default -> "'s graveyard";
             };
-            if (e.faceDown()) {
+            if (e.faceDown() != null) {
                 gameLogService.append(gameData, GameLog.text(entry.getCard().getName() + " exiles a card from "
                         + owner + zone + " face down."));
             } else {
                 gameLogService.append(gameData, GameLog.cardTextCard(entry.getCard(), " exiles ", card,
                         " from " + owner + zone + "."));
             }
+        }
+        if (e.faceDown() == ExileCardsEffect.FaceDown.SHUFFLED_PILE) {
+            gameData.shuffleExilePile(sourcePermanentId);
         }
     }
 

@@ -86,8 +86,8 @@ class SunSpiderNimbleWebberTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(ineligible);
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(1);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains(
-                "reveals Web-Shooters and puts it into their hand."));
+        assertThat(gameLogContains("reveals Web-Shooters.")).isTrue();
+        assertThat(gameLogContains("puts Web-Shooters into their hand.")).isTrue();
     }
 
     @Test

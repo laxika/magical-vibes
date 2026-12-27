@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.ShuffleLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
@@ -28,9 +29,10 @@ public class MyrIncubator extends Card {
                 List.of(
                         new SacrificeSelfCost(),
                         new SearchLibraryEffect(new CardsInLibrary(CountScope.CONTROLLER),
-                                new CardTypePredicate(CardType.ARTIFACT), LibrarySearchDestination.EXILE),
-                        new CreateTokenEffect(new AmountThisWay(StepKind.SEARCH), "Myr", 1, 1, null,
-                                List.of(CardSubtype.MYR), Set.of(), Set.of(CardType.ARTIFACT))
+                                new CardTypePredicate(CardType.ARTIFACT), LibrarySearchDestination.EXILE).withoutShuffle(),
+                        new CreateTokenEffect(new AmountThisWay(StepKind.EXILE), "Myr", 1, 1, null,
+                                List.of(CardSubtype.MYR), Set.of(), Set.of(CardType.ARTIFACT)),
+                        new ShuffleLibraryEffect(false)
                 ),
                 "{6}, {T}, Sacrifice this artifact: Search your library for any number of artifact cards, exile them, then create that many 1/1 colorless Myr artifact creature tokens. Then shuffle."
         ));

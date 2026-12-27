@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.i;
 import com.github.laxika.magicalvibes.cards.r.RavagesOfWar;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -31,7 +30,9 @@ class ImperialSealTest extends BaseCardTest {
         assertThat(search.params().cards()).hasSize(3);
         assertThat(search.params().reveals()).isFalse();
         assertThat(search.params().canFailToFind()).isFalse();
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.TOP_OF_LIBRARY);
+
+        Card found = takeFirstOffered(player1);
+        assertThat(gd.playerDecks.get(player1.getId()).getFirst()).isSameAs(found);
     }
 
     @Test

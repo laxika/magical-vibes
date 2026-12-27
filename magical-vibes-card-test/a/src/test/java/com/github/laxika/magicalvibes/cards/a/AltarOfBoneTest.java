@@ -77,7 +77,6 @@ class AltarOfBoneTest extends BaseCardTest {
                 .noneMatch(Plains.class::isInstance);
         assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
-        assertThat(search.params().shuffleAfterSelection()).isTrue();
     }
 
     @Test
@@ -94,6 +93,7 @@ class AltarOfBoneTest extends BaseCardTest {
                 .noneMatch(BalduvianBears.class::isInstance);
         harness.assertInGraveyard(player1, "Altar of Bone");
         assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test

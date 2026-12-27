@@ -125,7 +125,8 @@ class GreenseekerTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(nonbasic);
         assertThat(gd.playerHands.get(player2.getId())).doesNotContain(basic);
         assertThat(gd.gameLog).extracting(GameLogEntry::plainText)
-                .anyMatch(text -> text.contains("reveals Forest") && text.contains("Library is shuffled"));
+                .anyMatch(text -> text.contains("reveals Forest"))
+                .anyMatch(text -> text.contains("shuffles their library."));
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -148,7 +149,8 @@ class GreenseekerTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Mountain");
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.gameLog).extracting(GameLogEntry::plainText)
-                .anyMatch(text -> text.contains("chooses not to take a card") && text.contains("Library is shuffled"));
+                .anyMatch(text -> text.contains("chooses not to take a card"))
+                .anyMatch(text -> text.contains("shuffles their library."));
     }
 
     @Test

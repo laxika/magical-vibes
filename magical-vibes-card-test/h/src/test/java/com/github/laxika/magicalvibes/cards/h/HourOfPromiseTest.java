@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.cards.d.DesertOfTheIndomitable;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FrilledSandwalla;
@@ -9,7 +10,6 @@ import com.github.laxika.magicalvibes.cards.v.ValakutTheMoltenPinnacle;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -42,11 +42,14 @@ class HourOfPromiseTest extends BaseCardTest {
 
         assertThat(activeSearch()).isNotNull();
         assertThat(activeSearch().params().remainingCount()).isEqualTo(2);
-        assertThat(activeSearch().params().destination()).isEqualTo(LibrarySearchDestination.BATTLEFIELD_TAPPED);
         assertThat(activeSearch().params().canFailToFind()).isTrue();
         assertThat(activeSearch().params().cards())
                 .allMatch(c -> c.hasType(CardType.LAND))
                 .noneMatch(c -> c.getName().equals("Frilled Sandwalla"));
+
+        Card found = takeFirstOffered(player1);
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .anyMatch(permanent -> permanent.getCard() == found && permanent.isTapped());
     }
 
     @Test

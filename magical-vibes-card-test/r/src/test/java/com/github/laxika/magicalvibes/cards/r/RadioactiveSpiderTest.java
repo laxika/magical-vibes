@@ -92,7 +92,7 @@ class RadioactiveSpiderTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).extracting(card -> card.getName())
                 .containsExactly("Arachne, Psionic Weaver");
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -105,7 +105,7 @@ class RadioactiveSpiderTest extends BaseCardTest {
         harness.assertNotInHand(player1, "Radioactive Spider");
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -117,7 +117,7 @@ class RadioactiveSpiderTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Radioactive Spider");
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test

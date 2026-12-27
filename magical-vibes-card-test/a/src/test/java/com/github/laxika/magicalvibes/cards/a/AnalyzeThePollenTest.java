@@ -89,7 +89,7 @@ class AnalyzeThePollenTest extends BaseCardTest {
         assertThat(gd.gameLog).anySatisfy(entry ->
                 assertThat(entry.plainText()).contains("reveals Forest"));
         assertThat(gd.gameLog).anySatisfy(entry ->
-                assertThat(entry.plainText()).contains("Library is shuffled"));
+                assertThat(entry.plainText()).contains("shuffles their library."));
     }
 
     @Test
@@ -180,7 +180,7 @@ class AnalyzeThePollenTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(land);
         assertThat(gd.gameLog).anySatisfy(entry ->
-                assertThat(entry.plainText()).contains("Library is shuffled"));
+                assertThat(entry.plainText()).contains("shuffles their library."));
         harness.assertInGraveyard(player1, "Analyze the Pollen");
     }
 

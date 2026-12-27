@@ -29,13 +29,12 @@ class GlitteringWishTest extends BaseCardTest {
 
         GlitteringWish wish = castGlitteringWish();
 
-        PendingInteraction.LibrarySearch search = pendingSearch();
-        assertThat(search.params().cards()).containsExactly(multicolored);
-        assertThat(search.params().sourceSideboard()).isTrue();
-        assertThat(search.params().reveals()).isTrue();
-        assertThat(search.params().canFailToFind()).isTrue();
+        PendingInteraction.MultiGraveyardChoice choice = pendingChoice();
+        assertThat(choice.cards()).containsExactly(multicolored);
+        assertThat(choice.minCount()).isZero();
 
         choose(multicolored);
+        assertThat(gameLogContains("reveals ")).isTrue();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(multicolored);
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(monocolored);
@@ -64,7 +63,7 @@ class GlitteringWishTest extends BaseCardTest {
 
         GlitteringWish wish = castGlitteringWish();
 
-        assertThat(pendingSearch()).isNull();
+        assertThat(pendingChoice()).isNull();
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(monocolored);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(wish);
     }
@@ -77,7 +76,7 @@ class GlitteringWishTest extends BaseCardTest {
 
         GlitteringWish wish = castGlitteringWish();
 
-        assertThat(pendingSearch()).isNull();
+        assertThat(pendingChoice()).isNull();
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(colorless);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(wish);
     }
@@ -90,7 +89,7 @@ class GlitteringWishTest extends BaseCardTest {
 
         GlitteringWish wish = castGlitteringWish();
 
-        assertThat(pendingSearch()).isNull();
+        assertThat(pendingChoice()).isNull();
         assertThat(gd.playerSideboards.get(player2.getId())).containsExactly(multicolored);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(wish);
     }
@@ -102,7 +101,7 @@ class GlitteringWishTest extends BaseCardTest {
 
         GlitteringWish wish = castGlitteringWish();
 
-        assertThat(pendingSearch()).isNull();
+        assertThat(pendingChoice()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(wish);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(wish);
@@ -117,7 +116,7 @@ class GlitteringWishTest extends BaseCardTest {
 
         GlitteringWish wish = castGlitteringWish();
 
-        assertThat(pendingSearch()).isNull();
+        assertThat(pendingChoice()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(multicolored, wish);
     }
@@ -130,11 +129,11 @@ class GlitteringWishTest extends BaseCardTest {
         setSideboard(first, second);
 
         GlitteringWish wish = castGlitteringWish();
-        assertThat(pendingSearch().params().cards()).containsExactly(first, second);
+        assertThat(pendingChoice().cards()).containsExactly(first, second);
 
         choose(second);
 
-        assertThat(pendingSearch()).isNull();
+        assertThat(pendingChoice()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(second);
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(first);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(wish);
@@ -158,13 +157,11 @@ class GlitteringWishTest extends BaseCardTest {
         gd.playerSideboards.put(player.getId(), new ArrayList<>(List.of(cards)));
     }
 
-    private PendingInteraction.LibrarySearch pendingSearch() {
-        return gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+    private PendingInteraction.MultiGraveyardChoice pendingChoice() {
+        return gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
     }
 
     private void choose(Card card) {
-        PendingInteraction.LibrarySearch search = pendingSearch();
-        int index = card == null ? -1 : search.params().cards().indexOf(card);
-        harness.handleCardChosen(player1, index);
+        harness.handleMultipleCardsChosen(player1, card == null ? List.of() : List.of(card.getId()));
     }
 }

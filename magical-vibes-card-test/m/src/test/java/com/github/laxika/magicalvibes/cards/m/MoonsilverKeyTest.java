@@ -112,7 +112,7 @@ class MoonsilverKeyTest extends BaseCardTest {
         harness.assertInHand(player1, "Mind Stone");
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1).allMatch(card -> card instanceof Forest);
         assertThat(gameLogContains("reveals Mind Stone")).isTrue();
-        assertThat(gameLogContains("shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
     }
     @Test
@@ -129,6 +129,6 @@ class MoonsilverKeyTest extends BaseCardTest {
 
         harness.assertNotInHand(player1, "Forest");
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 }

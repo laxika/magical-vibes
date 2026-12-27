@@ -77,7 +77,8 @@ class SkitteringSurveyorTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(chosen);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(3).doesNotContain(chosen);
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("reveals " + chosenName) && entry.contains("puts it into their hand"));
+                .anyMatch(entry -> entry.contains("reveals " + chosenName))
+                .anyMatch(entry -> entry.contains("puts " + chosenName + " into their hand"));
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 

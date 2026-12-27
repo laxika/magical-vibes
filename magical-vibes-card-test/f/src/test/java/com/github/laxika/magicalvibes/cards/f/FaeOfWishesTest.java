@@ -39,12 +39,12 @@ class FaeOfWishesTest extends BaseCardTest {
         harness.castAdventure(player1, 0, List.of());
         harness.passBothPriorities();
 
-        PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(search.params().reveals()).isTrue();
-        assertThat(search.params().cards()).containsExactly(chosen);
+        PendingInteraction.MultiGraveyardChoice choice = gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.cards()).containsExactly(chosen);
 
-        harness.handleCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
 
+        assertThat(gameLogContains("reveals " + chosen.getName())).isTrue();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(chosen);
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(ineligible);
         assertThat(gd.findExiledCard(fae.getId())).isNotNull();
@@ -83,7 +83,7 @@ class FaeOfWishesTest extends BaseCardTest {
 
         harness.castAdventure(player1, 0, List.of());
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, -1);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(available);

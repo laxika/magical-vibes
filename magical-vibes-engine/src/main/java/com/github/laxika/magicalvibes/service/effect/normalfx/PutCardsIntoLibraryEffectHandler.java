@@ -65,6 +65,7 @@ public class PutCardsIntoLibraryEffectHandler implements NormalEffectHandlerBean
         Map<UUID, Boolean> publiclyKnown = new LinkedHashMap<>();
         List<UUID> movedIds = new ArrayList<>();
         List<UUID> revealedIds = entry.getResolutionResults().outcome(StepKind.REVEAL).objectIds();
+        List<UUID> searchedIds = entry.getResolutionResults().outcome(StepKind.SEARCH).objectIds();
         List<UUID> lookedAtIds = entry.getResolutionResults().outcome(StepKind.LOOK).objectIds();
         List<Card> planarCards = new ArrayList<>();
         // "Damage equal to that card's power": a card from a graveyard as it last existed there (CR 608.2h).
@@ -84,13 +85,15 @@ public class PutCardsIntoLibraryEffectHandler implements NormalEffectHandlerBean
                     continue;
                 }
                 // Revealing or looking at a card doesn't make it leave its library or hand (CR 701.20b, 701.20e); a
-                // looked-at card was seen only by the player who looked.
+                // looked-at card was seen only by the player who looked, a found one that wasn't revealed only by the
+                // player who searched (CR 701.23e).
                 boolean stillRevealed = located.zone() == Zone.LIBRARY && revealedIds.contains(card.getId());
-                boolean stillLookedAt = located.zone() == Zone.LIBRARY && lookedAtIds.contains(card.getId());
+                boolean stillKnown = located.zone() == Zone.LIBRARY
+                        && (lookedAtIds.contains(card.getId()) || searchedIds.contains(card.getId()));
                 boolean seen = stillRevealed || located.zone() == Zone.GRAVEYARD
                         || located.zone() == Zone.EXILE && !gameData.isExiledFaceDown(card.getId());
                 if (located.zone() == Zone.LIBRARY) {
-                    if (!stillRevealed && !stillLookedAt || !gameData.playerDecks.get(located.ownerId())
+                    if (!stillRevealed && !stillKnown || !gameData.playerDecks.get(located.ownerId())
                             .removeIf(inLibrary -> inLibrary.getId().equals(card.getId()))) {
                         continue;
                     }
@@ -131,7 +134,12 @@ public class PutCardsIntoLibraryEffectHandler implements NormalEffectHandlerBean
                             .withLastKnownCards(asInGraveyard.stream()
                                     .filter(known -> movedIds.contains(known.cardId())).toList()));
         }
-        String position = put.onTop() ? " on top of" : " on the bottom of";
+        String position = switch (put.cardsAbove()) {
+            case 0 -> put.onTop() ? " on top of" : " on the bottom of";
+            case 1 -> " second from the top of";
+            case 2 -> " third from the top of";
+            default -> " " + (put.cardsAbove() + 1) + "th from the top of";
+        };
         boolean asked = !planarCards.isEmpty() && intoPlanarDeck(gameData, entry, put, planarCards, position);
         for (Map.Entry<UUID, List<Card>> group : byOwner.entrySet()) {
             UUID ownerId = group.getKey();
@@ -147,7 +155,8 @@ public class PutCardsIntoLibraryEffectHandler implements NormalEffectHandlerBean
             if (cards.size() == 1 || put.randomOrder()) {
                 Collections.shuffle(cards, ThreadLocalRandom.current());
                 List<Card> library = gameData.playerDecks.get(ownerId);
-                library.addAll(put.onTop() ? 0 : library.size(), cards);
+                // On the bottom when the library has too few cards for the position (CR 401.7).
+                library.addAll(put.onTop() ? Math.min(put.cardsAbove(), library.size()) : library.size(), cards);
                 continue;
             }
             String prompt = put.onTop()

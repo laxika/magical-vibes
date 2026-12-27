@@ -24,7 +24,8 @@ class RingOfMarFTest extends BaseCardTest {
     @DisplayName("Replaces the next draw with a card chosen from outside the game")
     void replacesNextDrawWithOutsideGameCard() {
         Card outsideCard = new GrizzlyBears();
-        setSideboard(outsideCard);
+        Card other = new RingOfMarF();
+        setSideboard(outsideCard, other);
         harness.addToBattlefield(player1, new RingOfMarF());
         harness.setHand(player1, List.of());
         Card libraryCard = new GrizzlyBears();
@@ -33,18 +34,17 @@ class RingOfMarFTest extends BaseCardTest {
         activateRing();
         draw(player1);
 
-        PendingInteraction.LibrarySearch search =
-                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(search).isNotNull();
-        assertThat(search.params().cards()).containsExactly(outsideCard);
-        assertThat(search.params().sourceSideboard()).isTrue();
-        assertThat(search.params().reveals()).isFalse();
-        assertThat(search.params().canFailToFind()).isFalse();
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.cards()).containsExactly(outsideCard, other);
+        assertThat(choice.minCount()).isEqualTo(1);
 
-        harness.handleCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(outsideCard.getId()));
+        assertThat(gameLogContains("reveals ")).isFalse();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(outsideCard);
-        assertThat(gd.playerSideboards.get(player1.getId())).isEmpty();
+        assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(other);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCard);
     }
 
@@ -117,7 +117,7 @@ class RingOfMarFTest extends BaseCardTest {
 
         activateRing();
         harness.inMutationScope(() -> harness.getDrawService().resolveDrawCards(gd, player1.getId(), 2));
-        harness.handleCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(outsideCard.getId()));
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(outsideCard, libraryCard);
@@ -144,7 +144,6 @@ class RingOfMarFTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(opponentLibraryCard);
         draw(player1);
-        harness.handleCardChosen(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(outsideCard);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCard);

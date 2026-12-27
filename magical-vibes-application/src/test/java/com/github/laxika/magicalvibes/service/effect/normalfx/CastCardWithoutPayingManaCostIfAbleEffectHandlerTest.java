@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.input.LibraryChoiceHandlerService;
 import com.github.laxika.magicalvibes.model.IfNotCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -49,6 +50,7 @@ class CastCardWithoutPayingManaCostIfAbleEffectHandlerTest {
     @Mock private SpellCastFinalizer spellCastFinalizer;
     @Mock private CastSessionService castSessionService;
     @Mock private AdditionalSpellCostService additionalSpellCostService;
+    @Mock private LibraryChoiceHandlerService libraryChoiceHandlerService;
 
     @InjectMocks
     private CastCardWithoutPayingManaCostIfAbleEffectHandler handler;
@@ -100,6 +102,21 @@ class CastCardWithoutPayingManaCostIfAbleEffectHandlerTest {
 
         resolveWithHandCard(instant);
 
+        verify(castSessionService, never()).castFromHand(any(), any(), any(), any(), any(), anyBoolean());
+    }
+
+    @Test
+    @DisplayName("A card in a library is cast from there by the library's owner")
+    void libraryCardIsCastFromTheLibrary() {
+        ReflectionTestUtils.setField(handler, "libraryChoiceHandlerService", libraryChoiceHandlerService);
+        Card instant = EffectHandlerTestFixtures.createInstantCard("Found Bolt");
+        when(subjectResolutionService.locatedCards(eq(gd), any(), eq(effect), any()))
+                .thenReturn(List.of(new SubjectResolutionService.LocatedCard(instant, Zone.LIBRARY, player1Id)));
+
+        handler.resolve(gd, EffectHandlerTestFixtures.createEntry(
+                EffectHandlerTestFixtures.createCard("Sunforger"), player1Id, List.of(effect)), effect);
+
+        verify(libraryChoiceHandlerService).castFromLibraryIfAble(gd, player1Id, instant);
         verify(castSessionService, never()).castFromHand(any(), any(), any(), any(), any(), anyBoolean());
     }
 }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.cards.o.OppositionAgent;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.o.ObNixilisUnshackled;
 import com.github.laxika.magicalvibes.cards.p.Plains;
@@ -254,5 +255,25 @@ class EndlessHorizonsTest extends BaseCardTest {
         assertThat(LibraryHistoryFixtures.searchers(gd)).containsExactly(player1.getId());
         // Ob Nixilis's 10 and Psychogenic Probe's 2 for the shuffle.
         harness.assertLife(player1, 18);
+    }
+
+    @Test
+    @CardUsed(OppositionAgent.class)
+    @DisplayName("Plains Opposition Agent exiles aren't exiled with the enchantment: they are the Agent's player's to play")
+    void oppositionAgentExilesAreNotExiledWithIt() {
+        Plains first = new Plains();
+        Plains second = new Plains();
+        harness.addToBattlefield(player2, new OppositionAgent());
+        castAndResolveEtb(List.of(first, second));
+        UUID permId = harness.getPermanentId(player1, "Endless Horizons");
+
+        harness.handleCardChosen(player2, 0);
+        harness.handleCardChosen(player2, -1);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(first);
+        assertThat(gd.getCardsExiledByPermanent(permId)).isEmpty();
+        assertThat(gd.exilePlayPermissionHolder(first.getId())).isEqualTo(player2.getId());
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(second);
     }
 }

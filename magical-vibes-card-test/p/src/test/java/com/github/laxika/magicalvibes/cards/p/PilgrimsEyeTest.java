@@ -98,7 +98,7 @@ class PilgrimsEyeTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(plains);
-        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("Library is shuffled"));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffles their library."));
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -116,7 +116,7 @@ class PilgrimsEyeTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(nonbasic, creature);
-        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("Library is shuffled"));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffles their library."));
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -26,8 +25,6 @@ class LivelyDirgeTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(searchedCard, new GrizzlyBears()));
 
         cast(new int[]{0}, 3);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)
-                .params().destination()).isEqualTo(LibrarySearchDestination.GRAVEYARD);
 
         harness.handleCardChosen(player1, 0);
 

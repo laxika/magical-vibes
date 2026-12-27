@@ -112,7 +112,8 @@ class SylvanRangerTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(opponentsLand);
         harness.assertNotOnBattlefield(player1, "Forest");
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("reveals Forest") && entry.contains("Library is shuffled"));
+                .anyMatch(entry -> entry.contains("reveals Forest"))
+                .anyMatch(entry -> entry.contains("shuffles their library."));
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
     }
@@ -134,7 +135,8 @@ class SylvanRangerTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(forest, bear);
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("chooses not to take a card") && entry.contains("Library is shuffled"));
+                .anyMatch(entry -> entry.contains("chooses not to take a card"))
+                .anyMatch(entry -> entry.contains("shuffles their library."));
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
     }
@@ -155,7 +157,8 @@ class SylvanRangerTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(nonbasic, bear);
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("finds no basic land cards") && entry.contains("Library is shuffled"));
+                .anyMatch(entry -> entry.contains("finds no basic land cards"))
+                .anyMatch(entry -> entry.contains("shuffles their library."));
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
     }
@@ -174,7 +177,8 @@ class SylvanRangerTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("library but it is empty") && entry.contains("Library is shuffled"));
+                .anyMatch(entry -> entry.contains("library but it is empty"))
+                .anyMatch(entry -> entry.contains("shuffles their library."));
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
         harness.assertOnBattlefield(player1, "Sylvan Ranger");

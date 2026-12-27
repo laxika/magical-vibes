@@ -6,7 +6,8 @@ import java.util.Objects;
  * "Put the rest on the bottom of their owners' libraries", "put that card on top of its owner's library", "puts all
  * the cards from their graveyard on the bottom of their library in a random order": each card {@code cards} names
  * that is in a graveyard, in exile, in a hand or outside the game, or still revealed in that library (CR 701.20b:
- * {@code Subjects.revealedThisWay()}, "the rest on the bottom"), goes there, all as one event, each owner ordering
+ * {@code Subjects.revealedThisWay()}, "the rest on the bottom") or found there by a search ("then shuffle and put that
+ * card on top": {@code Subjects.foundThisWay()} behind the shuffle, CR 701.24b), goes there, all as one event, each owner ordering
  * their own unless the order is random (CR 401.4). A card the subject finds in another zone stays there. Records
  * {@code StepKind.PUT_INTO_LIBRARY}: "if you do, draw a card", "then draw that many cards".
  *
@@ -28,9 +29,11 @@ import java.util.Objects;
  * @param shuffled       shuffled into the library rather than put in a position
  * @param alwaysShuffled when shuffled in, the players whose library is shuffled even if none of the cards went into
  *                       it; {@code null} for none
+ * @param cardsAbove     when put on top, how many of the library's cards stay above it ("third from the top": 2); on the
+ *                       bottom of a library with fewer (CR 401.7)
  */
 public record PutCardsIntoLibraryEffect(CardSubject cards, boolean onTop, boolean randomOrder, boolean shuffled,
-                                        PlayerSubject alwaysShuffled) implements CardEffect {
+                                        PlayerSubject alwaysShuffled, int cardsAbove) implements CardEffect {
 
     public PutCardsIntoLibraryEffect {
         Objects.requireNonNull(cards, "cards");
@@ -41,11 +44,14 @@ public record PutCardsIntoLibraryEffect(CardSubject cards, boolean onTop, boolea
             throw new IllegalArgumentException("Only a shuffle shuffles a library, of no target player: "
                     + alwaysShuffled);
         }
+        if (cardsAbove < 0 || cardsAbove > 0 && !onTop) {
+            throw new IllegalArgumentException("Only cards put on top go below others: " + cardsAbove);
+        }
     }
 
     /** Put in a position: on top or on the bottom, in any or a random order. */
     public PutCardsIntoLibraryEffect(CardSubject cards, boolean onTop, boolean randomOrder) {
-        this(cards, onTop, randomOrder, false, null);
+        this(cards, onTop, randomOrder, false, null, 0);
     }
 
     /** "On the bottom of its owner's library", "in any order". */
@@ -63,9 +69,14 @@ public record PutCardsIntoLibraryEffect(CardSubject cards, boolean onTop, boolea
         return new PutCardsIntoLibraryEffect(cards, true, false);
     }
 
+    /** "Put that card third from the top" ({@code n} is 3): one card with {@code n - 1} cards above it. */
+    public static PutCardsIntoLibraryEffect nthFromTop(CardSubject card, int n) {
+        return new PutCardsIntoLibraryEffect(card, true, false, false, null, n - 1);
+    }
+
     /** "Their owners shuffle those cards into their libraries": only libraries a card went into are shuffled. */
     public static PutCardsIntoLibraryEffect shuffledIn(CardSubject cards) {
-        return new PutCardsIntoLibraryEffect(cards, false, false, true, null);
+        return new PutCardsIntoLibraryEffect(cards, false, false, true, null, 0);
     }
 
     /**
@@ -73,7 +84,7 @@ public record PutCardsIntoLibraryEffect(CardSubject cards, boolean onTop, boolea
      * the library of each player {@code players} names, when none of the cards went into it (CR 701.24c, 701.24d).
      */
     public PutCardsIntoLibraryEffect alwaysShuffling(PlayerSubject players) {
-        return new PutCardsIntoLibraryEffect(cards, false, false, true, Objects.requireNonNull(players, "players"));
+        return new PutCardsIntoLibraryEffect(cards, false, false, true, Objects.requireNonNull(players, "players"), 0);
     }
 
     @Override

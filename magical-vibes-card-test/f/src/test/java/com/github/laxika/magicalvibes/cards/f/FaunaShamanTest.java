@@ -286,8 +286,9 @@ class FaunaShamanTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(found);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remaining);
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(text -> text.contains("reveals") && text.contains("Llanowar Elves")
-                        && text.contains("shuffled"));
+                .anyMatch(text -> text.contains("reveals"))
+                .anyMatch(text -> text.contains("Llanowar Elves"))
+                .anyMatch(text -> text.contains("shuffles their library."));
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
     }

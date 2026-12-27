@@ -8,7 +8,9 @@ import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.SearchTargetPlayerLibraryForNamedCardToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -19,7 +21,8 @@ public class ToothyImaginaryFriend extends Card {
 
     public ToothyImaginaryFriend() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(
-                new SearchTargetPlayerLibraryForNamedCardToHandEffect(PIR),
+                new SearchLibraryEffect(new CardNamedPredicate(PIR))
+                        .searchedBy(Subjects.targetPlayer()),
                 "Have target player put Pir into their hand from their library?",
                 null,
                 MayChoicePlayer.TARGET_PLAYER));

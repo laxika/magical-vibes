@@ -73,6 +73,7 @@ class LegionConquistadorTest extends BaseCardTest {
 
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
         harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, -1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore + 1);
         harness.assertInHand(player1, "Legion Conquistador");
@@ -172,7 +173,7 @@ class LegionConquistadorTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrderElementsOf(libraryBefore);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("Library is shuffled"));
+                .anyMatch(entry -> entry.contains("shuffles their library."));
     }
 
     @Test
@@ -190,7 +191,7 @@ class LegionConquistadorTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("Library is shuffled"));
+                .anyMatch(entry -> entry.contains("shuffles their library."));
     }
 
     private void setupAndCast() {

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.s.StoneworkPuma;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -53,10 +52,12 @@ class GigantiformTest extends BaseCardTest {
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).singleElement()
                 .extracting(Card::getName).isEqualTo("Gigantiform");
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.BATTLEFIELD);
 
         harness.handleCardChosen(player1, 0);
         assertThat(gd.interaction.activeInteraction()).isNull();
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .filteredOn(permanent -> permanent.getCard() instanceof Gigantiform && !permanent.isTapped()).hasSize(2);
     }
 
     @Test

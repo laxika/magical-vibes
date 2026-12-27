@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.filter.PermanentManaValueParityPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPowerAtMostControlledCreatureCountersPredicate;
+import com.github.laxika.magicalvibes.model.filter.PlayerCastSpellThisTurnPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerIdPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasChosenParityPredicate;
@@ -79,6 +80,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPowerAtMostPredicate
 import com.github.laxika.magicalvibes.model.filter.PermanentPowerLessThanTargetPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
+import com.github.laxika.magicalvibes.model.filter.PlayerPredicate;
 import com.github.laxika.magicalvibes.model.rules.CombatHistory;
 import com.github.laxika.magicalvibes.service.OutsideGameCards;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
@@ -901,7 +903,8 @@ public class SubjectResolutionService {
      * for {@link CardSubject.TriggeringCardsInHand} each card the event put into a hand as the event recorded it, also
      * once it has left that hand: a hand is hidden, so the duplicate reads the card's last known information
      * (CR 608.2h), for {@link CardSubject.ExiledAsCost} each card the cost exiled as it last existed in exile once it
-     * has left, and for {@code cardsOf(triggeringSpell())} the spell as it is on the stack, else as it last existed
+     * has left, for {@code foundThisWay()} each card the search found in whatever zone a later step put it ("put it into
+     * your graveyard. If you do, ~ becomes a copy of that card"), and for {@code cardsOf(triggeringSpell())} the spell as it is on the stack, else as it last existed
      * there ({@link #triggeringSpellAsLastKnown}). No token, which is no card (CR 108.2b).
      */
     public List<LocatedCard> cardsToDuplicate(GameData gameData, StackEntry entry, CardEffect effect,
@@ -911,6 +914,13 @@ public class SubjectResolutionService {
         }
         if (subject instanceof CardSubject.CardsThisWay thisWay && thisWay.kind() == StepKind.CHOOSE) {
             return chosenCardsAsLastKnown(gameData, entry, effect, thisWay);
+        }
+        if (subject instanceof CardSubject.CardsThisWay thisWay && thisWay.kind() == StepKind.SEARCH
+                && thisWay.filter() == null) {
+            return entry.getResolutionResults().outcome(StepKind.SEARCH).objectIds().stream()
+                    .map(cardId -> anywhere(gameData, cardId))
+                    .filter(Objects::nonNull)
+                    .toList();
         }
         if (subject instanceof CardSubject.EnchantedCard) {
             return enchantedCardAsLastKnown(gameData, entry);
@@ -1084,8 +1094,7 @@ public class SubjectResolutionService {
      * {@link CardSubject.CardsThisWay}: for each object the step recorded, the card it became in the zone the step put
      * it in ({@link StepOutcome#movedCards()}; every card of a merged permanent, CR 731.3c); an exiled card that kept
      * its id is looked for in exile, a discarded card in its graveyard, else in exile where a replacement put it, a revealed card in the library it
-     * was revealed from, a looked-at card in the library it was looked at in, a card put into a library in that library, a card a library search found in the zone the search put it in (a graveyard card a replacement
-     * exiled instead, in exile). Only
+     * was revealed from, a looked-at card in the library it was looked at in, a card put into a library in that library, a card a library search found in the zone the search left it in. Only
      * a card still in that zone is named, and, for a delayed ability's step, in the stay it was bound to
      * ({@link MovedCard#entryVersion()}, CR 603.7c); the subject's filter, when it has one, is then judged on each card
      * as it is there (a card exiled face down as a card with no characteristics, CR 406.3a).
@@ -1116,10 +1125,6 @@ public class SubjectResolutionService {
                     continue;
                 }
                 LocatedCard found = locate(gameData, card.cardId(), card.zone());
-                if (found == null && kind == StepKind.SEARCH && card.zone() == Zone.GRAVEYARD) {
-                    // A card a search put into a graveyard that a replacement exiled instead (Rest in Peace).
-                    found = locate(gameData, card.cardId(), Zone.EXILE);
-                }
                 // A destroyed or sacrificed token is no card, in the moment before it ceases to exist (CR 108.2b).
                 if (found != null && !((kind == StepKind.DESTROY || kind == StepKind.SACRIFICE)
                         && found.card().isToken())) {
@@ -3520,14 +3525,28 @@ public class SubjectResolutionService {
                     .outcome(StepKind.CHOOSE_OPTION).choosersOf(whoChose.option()).stream()
                     .filter(gameData.playerIds::contains)
                     .toList();
-            case PlayerSubject.Matching matching -> players(ctx, matching.players()).stream()
-                    .filter(playerId -> targetLegalityService.matchesPlayerPredicate(gameData, ctx.controllerId(),
-                            playerId, matching.filter(), ctx.sourceId(),
-                            ctx.entry() == null ? null : ctx.entry().getTriggeringPlayerId()))
-                    .toList();
+            case PlayerSubject.Matching matching -> {
+                PlayerPredicate filter = boundPlayerFilter(ctx, matching.filter());
+                yield players(ctx, matching.players()).stream()
+                        .filter(playerId -> targetLegalityService.matchesPlayerPredicate(gameData, ctx.controllerId(),
+                                playerId, filter, ctx.sourceId(),
+                                ctx.entry() == null ? null : ctx.entry().getTriggeringPlayerId()))
+                        .toList();
+            }
             case PlayerSubject.VotedForAChoice voted -> votedForAChoice(ctx, voted);
         };
         return inApnapOrder(gameData, players);
+    }
+
+    /**
+     * {@code filter} with the card subjects of a "who cast a spell matching" part bound as the step applies
+     * ({@link #bindCardSubjects}: "each opponent who cast a spell this turn with the same name as that card").
+     */
+    private PlayerPredicate boundPlayerFilter(Context ctx, PlayerPredicate filter) {
+        return ctx.entry() != null && filter instanceof PlayerCastSpellThisTurnPredicate(CardPredicate spells)
+                ? new PlayerCastSpellThisTurnPredicate(
+                        bindCardSubjects(ctx.gameData(), ctx.entry(), ctx.effect(), spells))
+                : filter;
     }
 
     /**

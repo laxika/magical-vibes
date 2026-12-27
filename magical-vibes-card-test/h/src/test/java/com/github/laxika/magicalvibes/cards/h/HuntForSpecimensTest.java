@@ -40,10 +40,10 @@ class HuntForSpecimensTest extends BaseCardTest {
                 CardColor.BLACK, CardColor.GREEN);
         assertThat(pest.getCard().getSubtypes()).contains(CardSubtype.PEST);
 
-        PendingInteraction.LibrarySearch search =
-                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(search.params().cards()).containsExactly(lesson);
-        harness.handleCardChosen(player1, 0);
+        PendingInteraction.MultiGraveyardChoice search =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(search.cards()).containsExactly(lesson);
+        harness.handleMultipleCardsChosen(player1, List.of(lesson.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).contains(lesson);
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(nonLesson);
@@ -98,7 +98,7 @@ class HuntForSpecimensTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.handleMayAbilityChosen(player1, false);
-        harness.handleCardChosen(player1, -1);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(kept);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCard);
@@ -120,7 +120,7 @@ class HuntForSpecimensTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.handleMayAbilityChosen(player1, false);
-        harness.handleCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(lesson.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactlyInAnyOrder(kept, lesson);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCard);

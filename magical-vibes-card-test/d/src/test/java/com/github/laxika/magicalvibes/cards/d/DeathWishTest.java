@@ -26,12 +26,11 @@ class DeathWishTest extends BaseCardTest {
 
         DeathWish wish = castDeathWish();
 
-        PendingInteraction.LibrarySearch search = pendingSearch();
-        assertThat(search.params().cards()).containsExactly(chosen);
-        assertThat(search.params().reveals()).isFalse();
-        assertThat(search.params().canFailToFind()).isTrue();
-        assertThat(search.params().sourceSideboard()).isTrue();
+        PendingInteraction.MultiGraveyardChoice choice = pendingChoice();
+        assertThat(choice.cards()).containsExactly(chosen);
+        assertThat(choice.minCount()).isZero();
         choose(chosen);
+        assertThat(gameLogContains("reveals ")).isFalse();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(chosen);
         assertThat(gd.playerSideboards.get(player1.getId())).isEmpty();
@@ -62,7 +61,7 @@ class DeathWishTest extends BaseCardTest {
 
         DeathWish wish = castDeathWish();
 
-        assertThat(pendingSearch()).isNull();
+        assertThat(pendingChoice()).isNull();
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(10);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(wish);
     }
@@ -78,14 +77,12 @@ class DeathWishTest extends BaseCardTest {
         gd.playerSideboards.put(player1.getId(), new ArrayList<>(List.of(cards)));
     }
 
-    private PendingInteraction.LibrarySearch pendingSearch() {
-        return gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+    private PendingInteraction.MultiGraveyardChoice pendingChoice() {
+        return gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
     }
 
     private void choose(Card card) {
-        PendingInteraction.LibrarySearch search = pendingSearch();
-        int index = card == null ? -1 : search.params().cards().indexOf(card);
-        harness.handleCardChosen(player1, index);
+        harness.handleMultipleCardsChosen(player1, card == null ? List.of() : List.of(card.getId()));
     }
 
     @Test
@@ -99,8 +96,8 @@ class DeathWishTest extends BaseCardTest {
 
         DeathWish wish = castDeathWish();
 
-        PendingInteraction.LibrarySearch search = pendingSearch();
-        assertThat(search.params().cards()).containsExactly(chosen);
+        PendingInteraction.MultiGraveyardChoice choice = pendingChoice();
+        assertThat(choice.cards()).containsExactly(chosen);
         choose(chosen);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(chosen);
@@ -129,12 +126,12 @@ class DeathWishTest extends BaseCardTest {
 
         DeathWish wish = castDeathWish();
 
-        assertThat(pendingSearch().params().cards()).containsExactly(unchosen, chosen);
+        assertThat(pendingChoice().cards()).containsExactly(unchosen, chosen);
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(11);
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(wish);
         choose(chosen);
 
-        assertThat(pendingSearch()).isNull();
+        assertThat(pendingChoice()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(chosen);
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(unchosen);
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(5);
@@ -151,7 +148,7 @@ class DeathWishTest extends BaseCardTest {
 
         DeathWish wish = castDeathWish();
 
-        assertThat(pendingSearch()).isNull();
+        assertThat(pendingChoice()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(exiled);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(exiled, wish);
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(10);

@@ -48,7 +48,7 @@ class SkyshipWeatherlightTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId()))
                 .extracting(Card::getName)
                 .containsExactly("Forsaken City");
-        assertThat(gameLogContains("library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -76,7 +76,7 @@ class SkyshipWeatherlightTest extends BaseCardTest {
                 .extracting(Card::getName)
                 .containsExactlyInAnyOrder("Mana Cylix", "Forsaken City");
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gameLogContains("library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -126,7 +126,7 @@ class SkyshipWeatherlightTest extends BaseCardTest {
         assertThat(gd.getCardsExiledByPermanent(sourceId)).containsExactly(artifact);
         assertThat(gd.playerDecks.get(player1.getId())).contains(creature).hasSize(2);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gameLogContains("library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
@@ -153,7 +153,7 @@ class SkyshipWeatherlightTest extends BaseCardTest {
         assertThat(gd.getCardsExiledByPermanent(sourceId)).containsExactlyInAnyOrder(first, second);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gameLogContains("library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -171,7 +171,7 @@ class SkyshipWeatherlightTest extends BaseCardTest {
         assertThat(gd.getCardsExiledByPermanent(sourceId)).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(land);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test

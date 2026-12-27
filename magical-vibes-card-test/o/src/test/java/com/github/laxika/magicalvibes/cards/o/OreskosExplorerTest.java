@@ -58,7 +58,7 @@ class OreskosExplorerTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).filteredOn(card -> card instanceof Plains).isEmpty();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
-        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("Library is shuffled."));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffles their library."));
     }
 
     @Test
@@ -94,7 +94,7 @@ class OreskosExplorerTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
-        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("Library is shuffled."));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffles their library."));
     }
 
     @Test
@@ -115,7 +115,7 @@ class OreskosExplorerTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1).allMatch(card -> card instanceof Plains);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
         assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("reveals Plains"));
-        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("Library is shuffled."));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffles their library."));
     }
 
     @Test
@@ -132,7 +132,7 @@ class OreskosExplorerTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
-        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("Library is shuffled."));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffles their library."));
     }
 
     private void castExplorer() {

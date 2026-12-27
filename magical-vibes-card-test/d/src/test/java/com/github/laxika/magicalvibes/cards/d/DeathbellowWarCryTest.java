@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.cards.s.SkophosWarleader;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
@@ -51,13 +50,15 @@ class DeathbellowWarCryTest extends BaseCardTest {
         assertThat(search.params().cards())
                 .containsExactlyInAnyOrder(mazeWarden, warleader, brawler, duplicateBrawler);
         assertThat(search.params().remainingCount()).isEqualTo(4);
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.BATTLEFIELD);
         assertThat(search.params().limits().together())
                 .isEqualTo(SearchLimits.Together.DIFFERENT_NAMES);
 
         chooseFromLibrary(brawler);
         assertThat(activeSearch().params().cards()).doesNotContain(duplicateBrawler);
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(-1));
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).singleElement()
+                .matches(permanent -> permanent.getCard() == brawler && !permanent.isTapped());
     }
 
     @Test

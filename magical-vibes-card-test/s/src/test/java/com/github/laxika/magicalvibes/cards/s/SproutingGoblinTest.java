@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.c.CrystalGrotto;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.n.NishobaBrawler;
 import com.github.laxika.magicalvibes.cards.m.MoltenTributary;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -37,7 +36,6 @@ class SproutingGoblinTest extends BaseCardTest {
                 .anyMatch(MoltenTributary.class::isInstance)
                 .anyMatch(Forest.class::isInstance)
                 .noneMatch(NishobaBrawler.class::isInstance);
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.HAND);
         assertThat(search.params().reveals()).isTrue();
 
         harness.handleCardChosen(player1, 0);

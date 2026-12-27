@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.cards.o.OppositionAgent;
 import com.github.laxika.magicalvibes.cards.r.RaiseTheAlarm;
 import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -210,5 +212,25 @@ class GrimReminderTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
         harness.assertLife(player2, 14);
+    }
+
+    @Test
+    @CardUsed(OppositionAgent.class)
+    @DisplayName("Under Opposition Agent the card found is exiled, so no opponent loses life for casting it")
+    void oppositionAgentLeavesNoNameToCompare() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addToBattlefield(player2, new OppositionAgent());
+        Card found = new RaiseTheAlarm();
+        harness.setLibrary(player1, List.of(found, new GreatFurnace()));
+        harness.castFromHand(player2, new RaiseTheAlarm(), "{1}{W}");
+        harness.passBothPriorities();
+        harness.castFromHand(player1, new GrimReminder(), "{2}{B}");
+        harness.passBothPriorities();
+
+        harness.handleCardChosen(player2, 0);
+
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(found);
+        harness.assertLife(player2, 20);
     }
 }

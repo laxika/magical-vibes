@@ -104,7 +104,10 @@ class SearchTargetLibraryEffectHandlerTest {
     }
 
     private StackEntry entryFor(SearchTargetLibraryEffect effect) {
-        return new StackEntry(StackEntryType.SORCERY_SPELL, card("Search"), player1Id, "Search", List.of(effect));
+        StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, card("Search"), player1Id, "Search",
+                List.of(effect));
+        entry.setResolvingEffectIndex(0);
+        return entry;
     }
 
     @Test
@@ -180,7 +183,6 @@ class SearchTargetLibraryEffectHandlerTest {
         when(predicateEvaluationService.matchesCardPredicate(eq(match), eq(bound), isNull(), eq(gd), eq(player2Id))).thenReturn(true);
         when(predicateEvaluationService.matchesCardPredicate(eq(other), eq(bound), isNull(), eq(gd), eq(player2Id))).thenReturn(false);
 
-        entry.setResolvingEffectIndex(0);
         handler.resolve(gd, entry, effect);
 
         var search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);

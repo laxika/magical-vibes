@@ -30,10 +30,10 @@ class RetrieverPhoenixTest extends BaseCardTest {
         harness.castFromHand(player1, phoenix, "{3}{R}");
         resolveAllTriggers();
 
-        PendingInteraction.LibrarySearch search =
-                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(search.params().cards()).containsExactly(lesson);
-        harness.handleCardChosen(player1, 0);
+        PendingInteraction.MultiGraveyardChoice search =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(search.cards()).containsExactly(lesson);
+        harness.handleMultipleCardsChosen(player1, List.of(lesson.getId()));
         assertThat(gd.playerHands.get(player1.getId())).contains(lesson);
     }
 
@@ -63,8 +63,8 @@ class RetrieverPhoenixTest extends BaseCardTest {
         castProfessor();
 
         harness.handleMayAbilityChosen(player1, false);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
-        harness.handleCardChosen(player1, 0);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        harness.handleMultipleCardsChosen(player1, List.of(lesson.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).contains(lesson);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(phoenix);
@@ -117,8 +117,8 @@ class RetrieverPhoenixTest extends BaseCardTest {
 
         castProfessor();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
-        harness.handleCardChosen(player1, 0);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        harness.handleMultipleCardsChosen(player1, List.of(lesson.getId()));
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(phoenix);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(lesson);
     }

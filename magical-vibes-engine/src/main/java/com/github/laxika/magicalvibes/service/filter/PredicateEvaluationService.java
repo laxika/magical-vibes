@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.filter;
 
 import com.github.laxika.magicalvibes.model.DepartureSnapshot;
+import com.github.laxika.magicalvibes.model.filter.CardColorCountEqualsAmountPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentSharesColorWithActivationManaPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentSharesColorWithImprintedCardPredicate;
 import com.github.laxika.magicalvibes.model.rules.CombatHistory;
@@ -1677,6 +1678,7 @@ public class PredicateEvaluationService {
             case CardManaValueAtMostEventValuePredicate ignored -> false;
             // Bound to its amount by the handler that has the resolving entry (AmountEvaluationService.bindAmounts).
             case CardManaValueAtMostAmountPredicate ignored -> false;
+            case CardColorCountEqualsAmountPredicate ignored -> false;
             // Bound to its cards' card types by the handler that has the resolving entry
             // (SubjectResolutionService.bindCardSubjects).
             case CardSharesCardTypeWithCardsPredicate ignored -> false;

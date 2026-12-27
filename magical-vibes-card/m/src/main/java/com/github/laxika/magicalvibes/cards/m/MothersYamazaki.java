@@ -14,9 +14,10 @@ import com.github.laxika.magicalvibes.model.condition.AllConditions;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.SearchTargetPlayerLibraryForNamedCardToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNamedPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -58,7 +59,8 @@ public class MothersYamazaki extends Card {
 
     public MothersYamazaki() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(
-                new SearchTargetPlayerLibraryForNamedCardToHandEffect(CARD_NAME),
+                new SearchLibraryEffect(new CardNamedPredicate(CARD_NAME))
+                        .searchedBy(Subjects.targetPlayer()),
                 "Have target player put Mothers Yamazaki into their hand from their library?",
                 null,
                 MayChoicePlayer.TARGET_PLAYER));

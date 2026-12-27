@@ -39,10 +39,10 @@ class InterdisciplinaryStudiesTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
 
         harness.handleMayAbilityChosen(player1, false);
-        PendingInteraction.LibrarySearch search =
-                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(search.params().cards()).containsExactly(lesson);
-        harness.handleCardChosen(player1, 0);
+        PendingInteraction.MultiGraveyardChoice search =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(search.cards()).containsExactly(lesson);
+        harness.handleMultipleCardsChosen(player1, List.of(lesson.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).contains(lesson);
     }
@@ -85,10 +85,10 @@ class InterdisciplinaryStudiesTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(monocolored, colorless);
-        PendingInteraction.LibrarySearch search =
-                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(search.params().cards()).containsExactly(lesson);
-        harness.handleCardChosen(player1, 0);
+        PendingInteraction.MultiGraveyardChoice search =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(search.cards()).containsExactly(lesson);
+        harness.handleMultipleCardsChosen(player1, List.of(lesson.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(lesson);
         assertThat(gd.playerSideboards.get(player1.getId())).doesNotContain(lesson);
@@ -105,7 +105,7 @@ class InterdisciplinaryStudiesTest extends BaseCardTest {
 
         castStudies();
         harness.handleMayAbilityChosen(player1, false);
-        harness.handleCardChosen(player1, -1);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(multicolored);
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(lesson);

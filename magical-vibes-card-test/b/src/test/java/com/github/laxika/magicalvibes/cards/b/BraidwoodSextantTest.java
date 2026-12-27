@@ -140,7 +140,7 @@ class BraidwoodSextantTest extends BaseCardTest {
         harness.assertInHand(player1, "Forest");
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gameLogContains("reveals Forest")).isTrue();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -180,7 +180,7 @@ class BraidwoodSextantTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test

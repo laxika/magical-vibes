@@ -116,7 +116,7 @@ class EmeritusOfWoeDemonicTutorTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.findExiledCard(copyId)).isNull();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     private Permanent castEmeritus() {

@@ -131,8 +131,8 @@ class FlamekinHarbingerTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(elemental, plains);
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gd.gameLog).anySatisfy(entry ->
-                assertThat(entry.plainText()).contains("chooses not to take a card. Library is shuffled."));
+        assertThat(gameLogContains("chooses not to take a card.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -150,8 +150,8 @@ class FlamekinHarbingerTest extends BaseCardTest {
         GameData gd = harness.getGameData();
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(plains, island);
-        assertThat(gd.gameLog).anySatisfy(entry ->
-                assertThat(entry.plainText()).contains("finds no", "Library is shuffled."));
+        assertThat(gameLogContains("finds no")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test

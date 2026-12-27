@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.input;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.MovedCard;
@@ -168,6 +169,38 @@ class LibrarySelectionServiceTest {
     }
 
     @Test
+    @DisplayName("A search that reveals its finds names them all in one line at its end and records the reveal")
+    void revealingSearchRevealsAllFindsAtItsEnd() {
+        LibrarySearchParams params = search(1, List.of(first)).params().toBuilder().reveals(true).build();
+
+        service.answer(gd, searcher, new PendingInteraction.LibrarySearch(params, "Search", true), 1);
+
+        assertThat(loggedLines()).containsExactly("Searcher reveals First, Second.");
+        assertThat(searching.getResolutionResults().outcome(StepKind.REVEAL).objectIds())
+                .containsExactly(first.getId(), second.getId());
+    }
+
+    @Test
+    @DisplayName("A search that doesn't reveal its finds names none of them to the other players")
+    void hiddenFindsAreNotNamed() {
+        service.answer(gd, searcher, search(1, List.of(first)), 1);
+
+        assertThat(loggedLines()).noneMatch(line -> line.contains("First") || line.contains("Second"));
+        assertThat(searching.getResolutionResults().outcome(StepKind.REVEAL).happened()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A revealing search that finds nothing reveals nothing")
+    void revealingSearchFindingNothingRevealsNothing() {
+        LibrarySearchParams params = search(1, List.of()).params().toBuilder().reveals(true).build();
+
+        service.answer(gd, searcher, new PendingInteraction.LibrarySearch(params, "Search", true), -1);
+
+        assertThat(loggedLines()).noneMatch(line -> line.contains("reveals"));
+        assertThat(searching.getResolutionResults().outcome(StepKind.REVEAL).happened()).isFalse();
+    }
+
+    @Test
     @DisplayName("A card that is no longer in the library can't be chosen")
     void missingCardIsRejected() {
         gd.playerDecks.get(searcherId).remove(first);
@@ -178,10 +211,16 @@ class LibrarySelectionServiceTest {
         verify(inputCompletionService, never()).finish(any());
     }
 
+    private List<String> loggedLines() {
+        ArgumentCaptor<GameLogEntry> lines = ArgumentCaptor.forClass(GameLogEntry.class);
+        verify(gameLogService, org.mockito.Mockito.atLeast(0)).append(eq(gd), lines.capture());
+        return lines.getAllValues().stream().map(GameLogEntry::plainText).toList();
+    }
+
     private PendingInteraction.LibrarySearch search(int remaining, List<Card> found) {
         return new PendingInteraction.LibrarySearch(LibrarySearchParams.builder(searcherId, List.of(first, second))
-                .remainingCount(remaining).canFailToFind(true).found(found).onlySelects(true)
-                .shuffleAfterSelection(false).destination(LibrarySearchDestination.BATTLEFIELD).build(),
+                .remainingCount(remaining).canFailToFind(true).found(found)
+                .shuffleAfterSelection(false).destination(LibrarySearchDestination.KEEP_IN_LIBRARY).build(),
                 "Search", true);
     }
 

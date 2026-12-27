@@ -89,7 +89,7 @@ class GatheringThrongTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(3)
                 .filteredOn(card -> card instanceof GatheringThrong).hasSize(2);
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -118,7 +118,7 @@ class GatheringThrongTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -133,8 +133,7 @@ class GatheringThrongTest extends BaseCardTest {
         }
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
-        assertThat(gd.gameLog.stream().filter(entry ->
-                entry.plainText().contains(" reveals Gathering Throng"))).hasSize(3);
+        assertThat(gameLogContains(" reveals Gathering Throng, Gathering Throng, Gathering Throng.")).isTrue();
         assertThat(gd.playerDecks.get(player1.getId())).singleElement()
                 .isInstanceOf(RaffinesInformant.class);
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -152,7 +151,7 @@ class GatheringThrongTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).singleElement()
                 .isInstanceOf(RaffinesInformant.class);
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     private void setupAndCast() {

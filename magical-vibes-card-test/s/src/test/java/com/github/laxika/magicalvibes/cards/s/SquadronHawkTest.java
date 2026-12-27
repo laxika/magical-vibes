@@ -76,6 +76,7 @@ class SquadronHawkTest extends BaseCardTest {
 
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
         harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, -1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore + 1);
         harness.assertInHand(player1, "Squadron Hawk");
@@ -175,7 +176,7 @@ class SquadronHawkTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(5);
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("Library is shuffled."));
+                .anyMatch(entry -> entry.contains("shuffles their library."));
     }
 
     @Test
@@ -195,8 +196,7 @@ class SquadronHawkTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId()).stream()
                 .filter(card -> card instanceof SquadronHawk)).hasSize(1);
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)
-                .filter(entry -> entry.contains("reveals Squadron Hawk"))).hasSize(3);
+        assertThat(gameLogContains("reveals Squadron Hawk, Squadron Hawk, Squadron Hawk.")).isTrue();
     }
 
     @Test
@@ -211,7 +211,7 @@ class SquadronHawkTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("Library is shuffled."));
+                .anyMatch(entry -> entry.contains("shuffles their library."));
     }
 
     private void setupAndCast() {

@@ -105,7 +105,7 @@ class MyrKinsmithTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(myr, other);
-        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffled"));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffles their library."));
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -121,7 +121,7 @@ class MyrKinsmithTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(other);
-        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffled"));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffles their library."));
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 

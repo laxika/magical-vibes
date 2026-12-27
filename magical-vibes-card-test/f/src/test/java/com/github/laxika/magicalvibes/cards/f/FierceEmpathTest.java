@@ -66,7 +66,7 @@ class FierceEmpathTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId()))
                 .extracting(Card::getName)
                 .doesNotContain("Goblin Brigand", "Temple of the False God");
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -108,7 +108,7 @@ class FierceEmpathTest extends BaseCardTest {
                 .extracting(Card::getName)
                 .containsExactlyInAnyOrder("Elvish Aberration", "Goblin Brigand", "Temple of the False God");
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -122,7 +122,7 @@ class FierceEmpathTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test

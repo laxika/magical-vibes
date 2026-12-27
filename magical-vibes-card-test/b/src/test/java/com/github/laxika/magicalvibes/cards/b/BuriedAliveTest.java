@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.s.SidisiBroodTyrant;
 import com.github.laxika.magicalvibes.cards.s.StripedBears;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -31,8 +30,9 @@ class BuriedAliveTest extends BaseCardTest {
         GameData gd = harness.getGameData();
         var search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search.params().cards()).extracting(Card::getName).containsOnly("Striped Bears");
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.GRAVEYARD);
         assertThat(search.params().canFailToFind()).isTrue();
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(takeFirstOffered(player1));
     }
 
     @Test

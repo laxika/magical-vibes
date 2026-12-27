@@ -360,11 +360,11 @@ public class LibrarySearchSupport {
                     playerId,
                     card -> true,
                     "cards",
-                    "Search your library for a card, then shuffle and put that card on top.",
-                    false,
+                    plainText("Search your library for a card, then shuffle and put that card on top."),
                     false,
                     LibrarySearchDestination.TOP_OF_LIBRARY,
-                    followUp.withRemainingTargetPlayerTopSearches(remaining));
+                    followUp.withRemainingTargetPlayerTopSearches(remaining),
+                    null);
             if (started) {
                 return true;
             }
@@ -711,37 +711,11 @@ public class LibrarySearchSupport {
     }
 
     /**
-     * Unified library search skeleton: check restriction -> get deck -> filter -> handle no matches ->
-     * begin interaction -> send message -> log. Returns true if the search was initiated, false otherwise.
-     */
-    public boolean performLibrarySearch(
-            GameData gameData,
-            UUID controllerId,
-            Predicate<Card> filter,
-            String noMatchDescription,
-            String prompt,
-            boolean reveals,
-            boolean canFailToFind,
-            LibrarySearchDestination destination) {
-        return performLibrarySearch(gameData, controllerId, filter, noMatchDescription, prompt,
-                reveals, canFailToFind, destination, LibrarySearchFollowUp.NONE);
-    }
-
-    public boolean performLibrarySearch(
-            GameData gameData,
-            UUID controllerId,
-            Predicate<Card> filter,
-            String noMatchDescription,
-            String prompt,
-            boolean reveals,
-            boolean canFailToFind,
-            LibrarySearchDestination destination,
-            LibrarySearchFollowUp followUp) {
-        return performLibrarySearch(gameData, controllerId, filter, noMatchDescription, prompt,
-                reveals, canFailToFind, destination, followUp, null);
-    }
-
-    /**
+     * The whole of an unrevealed search of {@code controllerId}'s own library: it begins (a prevented search shuffles),
+     * ends without a choice when the library is empty or none of its searchable cards matches, and otherwise offers the
+     * matches. {@code prompt} may name a face-down permanent, rendered for the searcher (CR 708.5, 708.6). Returns true
+     * when the matches were offered.
+     *
      * @param attachToPermanentId when non-null (paired with
      *        {@link LibrarySearchDestination#BATTLEFIELD_ATTACHED_TO_PERMANENT}), the found card
      *        enters the battlefield attached to that permanent.
@@ -751,84 +725,20 @@ public class LibrarySearchSupport {
             UUID controllerId,
             Predicate<Card> filter,
             String noMatchDescription,
-            String prompt,
-            boolean reveals,
+            GameText prompt,
             boolean canFailToFind,
             LibrarySearchDestination destination,
             LibrarySearchFollowUp followUp,
             UUID attachToPermanentId) {
-        return performLibrarySearch(gameData, controllerId, filter, noMatchDescription, prompt,
-                reveals, canFailToFind, destination, followUp, attachToPermanentId, null);
-    }
-
-    public boolean performLibrarySearch(
-            GameData gameData,
-            UUID controllerId,
-            Predicate<Card> filter,
-            String noMatchDescription,
-            String prompt,
-            boolean reveals,
-            boolean canFailToFind,
-            LibrarySearchDestination destination,
-            LibrarySearchFollowUp followUp,
-            UUID attachToPermanentId,
-            Integer mayCastManaValueAtMost) {
-        return performLibrarySearch(gameData, controllerId, filter, noMatchDescription, prompt,
-                reveals, canFailToFind, destination, followUp, attachToPermanentId,
-                mayCastManaValueAtMost, true);
-    }
-
-    /**
-     * The whole of a search of {@code controllerId}'s own library: it begins (a prevented search shuffles when
-     * {@code shuffleAfterSelection}), ends without a choice when the library is empty or none of its searchable cards
-     * matches, and otherwise offers the matches. Returns true when the matches were offered.
-     */
-    public boolean performLibrarySearch(
-            GameData gameData,
-            UUID controllerId,
-            Predicate<Card> filter,
-            String noMatchDescription,
-            String prompt,
-            boolean reveals,
-            boolean canFailToFind,
-            LibrarySearchDestination destination,
-            LibrarySearchFollowUp followUp,
-            UUID attachToPermanentId,
-            Integer mayCastManaValueAtMost,
-            boolean shuffleAfterSelection) {
-        return performLibrarySearch(gameData, controllerId, filter, noMatchDescription, plainText(prompt),
-                reveals, canFailToFind, destination, followUp, attachToPermanentId, mayCastManaValueAtMost,
-                shuffleAfterSelection);
-    }
-
-    /**
-     * {@link #performLibrarySearch(GameData, UUID, Predicate, String, String, boolean, boolean,
-     * LibrarySearchDestination, LibrarySearchFollowUp, UUID, Integer, boolean)} with a prompt that may name a
-     * face-down permanent, rendered for the searcher (CR 708.5, 708.6).
-     */
-    public boolean performLibrarySearch(
-            GameData gameData,
-            UUID controllerId,
-            Predicate<Card> filter,
-            String noMatchDescription,
-            GameText prompt,
-            boolean reveals,
-            boolean canFailToFind,
-            LibrarySearchDestination destination,
-            LibrarySearchFollowUp followUp,
-            UUID attachToPermanentId,
-            Integer mayCastManaValueAtMost,
-            boolean shuffleAfterSelection) {
-        BegunSearch begun = beginSearch(gameData, controllerId, shuffleAfterSelection);
+        BegunSearch begun = beginSearch(gameData, controllerId, true);
         if (begun == null) return false;
 
         List<Card> deck = gameData.playerDecks.get(controllerId);
         String playerName = gameData.playerIdToName.get(controllerId);
-        String shuffled = shuffleAfterSelection ? " Library is shuffled." : "";
 
         if (deck == null || deck.isEmpty()) {
-            endSearch(gameData, begun, shuffleAfterSelection,
-                    playerName + " searches their library but it is empty." + shuffled);
+            endSearch(gameData, begun, true,
+                    playerName + " searches their library but it is empty. Library is shuffled.");
             return false;
         }
 
@@ -837,21 +747,18 @@ public class LibrarySearchSupport {
                 .toList();
 
         if (matchingCards.isEmpty()) {
-            endSearch(gameData, begun, shuffleAfterSelection,
-                    playerName + " searches their library but finds no " + noMatchDescription + "." + shuffled);
+            endSearch(gameData, begun, true,
+                    playerName + " searches their library but finds no " + noMatchDescription + ". Library is shuffled.");
             log.info("Game {} - {} searches library, no {} found", gameData.id, playerName, noMatchDescription);
             return false;
         }
 
         sendLibrarySearchToPlayer(gameData, begun, LibrarySearchParams.builder(controllerId, matchingCards)
-                .reveals(reveals)
                 .canFailToFind(canFailToFind)
-                .prompt(prompt == null ? null : prompt.renderPublic())
+                .prompt(prompt.renderPublic())
                 .destination(destination)
-                .shuffleAfterSelection(shuffleAfterSelection)
                 .followUp(followUp)
                 .attachToPermanentId(attachToPermanentId)
-                .mayCastManaValueAtMost(mayCastManaValueAtMost)
                 .build(), prompt, canFailToFind);
 
         log.info("Game {} - {} searches their library ({} matches)", gameData.id, playerName, matchingCards.size());
@@ -922,7 +829,6 @@ public class LibrarySearchSupport {
     /** Applies the controller of the most recently entered opposing Opposition Agent, if any. */
     public LibrarySearchParams applyOppositionAgentControl(GameData gameData, LibrarySearchParams params) {
         if (params.decisionPlayerId() != null
-                || params.sourceSideboard()
                 || params.sourceCards() != null
                 || (params.targetPlayerId() != null && !params.targetPlayerId().equals(params.playerId()))) {
             return params;
@@ -1041,7 +947,6 @@ public class LibrarySearchSupport {
         // A card the search would let its searcher cast is not offered while an Opposition Agent's player makes the
         // search's choices: that player can't have the searcher find a card the search doesn't ask for (its ruling).
         boolean ownLibrarySearch = (params.targetPlayerId() == null || params.targetPlayerId().equals(playerId))
-                && !params.sourceSideboard()
                 && params.sourceCards() == null
                 && applyOppositionAgentControl(gameData, params).decisionPlayerId() == null;
         if (ownLibrarySearch) {

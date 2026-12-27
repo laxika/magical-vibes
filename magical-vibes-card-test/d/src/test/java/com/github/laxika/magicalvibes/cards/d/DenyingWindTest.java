@@ -53,7 +53,7 @@ class DenyingWindTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player2.getId())).hasSize(7);
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(1);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -79,7 +79,7 @@ class DenyingWindTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(3);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -90,7 +90,8 @@ class DenyingWindTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
-        assertThat(gameLogContains("but it is empty. Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("but it is empty.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -127,6 +128,6 @@ class DenyingWindTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(controllerFirst, controllerSecond);
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 }

@@ -81,7 +81,7 @@ class RangerOfEosTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(squire, nacatl);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffled"));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffles their library."));
     }
 
     @Test
@@ -99,9 +99,8 @@ class RangerOfEosTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(first, second);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(third);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gd.gameLog.stream()
-                .filter(entry -> entry.plainText().contains("reveals Akrasan Squire"))).hasSize(2);
-        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffled"));
+        assertThat(gameLogContains("reveals Akrasan Squire, Akrasan Squire.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -119,7 +118,7 @@ class RangerOfEosTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(nacatl);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("reveals Akrasan Squire"));
-        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffled"));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffles their library."));
     }
 
     @Test
@@ -137,7 +136,7 @@ class RangerOfEosTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(visionary, capsule);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("reveals Akrasan Squire"));
-        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffled"));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffles their library."));
     }
 
     @Test
@@ -151,7 +150,7 @@ class RangerOfEosTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(visionary, capsule);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffled"));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffles their library."));
     }
 
     @Test
@@ -162,7 +161,7 @@ class RangerOfEosTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffled"));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffles their library."));
     }
 
     private void acceptSearch() {

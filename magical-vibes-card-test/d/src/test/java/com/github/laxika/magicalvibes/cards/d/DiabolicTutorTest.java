@@ -75,7 +75,7 @@ class DiabolicTutorTest extends BaseCardTest {
         // Awaiting state is cleared
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -172,7 +172,8 @@ class DiabolicTutorTest extends BaseCardTest {
 
         GameData gd = harness.getGameData();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
-        assertThat(gameLogContains("it is empty. Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("it is empty.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     // ===== Completing the search fully finishes the paused resolution =====
@@ -231,7 +232,7 @@ class DiabolicTutorTest extends BaseCardTest {
         assertThat(gd.pendingEffectResolutionEntry).isNull();
         assertThat(gd.deferPlayerLossCheck).isFalse();
         harness.assertInGraveyard(player1, "Diabolic Tutor");
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test

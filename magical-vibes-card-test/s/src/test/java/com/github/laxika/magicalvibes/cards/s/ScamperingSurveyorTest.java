@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.c.CavernousMaw;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -30,7 +29,6 @@ class ScamperingSurveyorTest extends BaseCardTest {
         GameData gameData = harness.getGameData();
         PendingInteraction.LibrarySearch search =
                 gameData.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.BATTLEFIELD_TAPPED);
         assertThat(search.params().cards()).containsExactlyInAnyOrder(basicLand, cave);
 
         int caveIndex = search.params().cards().indexOf(cave);

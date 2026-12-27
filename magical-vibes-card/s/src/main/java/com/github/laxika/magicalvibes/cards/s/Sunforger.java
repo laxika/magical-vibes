@@ -8,8 +8,10 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.EquipActivatedAbility;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.CastCardWithoutPayingManaCostIfAbleEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaValueBound;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.ShuffleLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UnattachSourceEquipmentCost;
@@ -40,8 +42,10 @@ public class Sunforger extends Card {
                                                 new CardColorPredicate(CardColor.RED),
                                                 new CardColorPredicate(CardColor.WHITE))),
                                         new CardTypePredicate(CardType.INSTANT))),
-                                LibrarySearchDestination.CAST_WITHOUT_PAYING,
-                                new ManaValueBound(new Fixed(4), false, 0))
+                                LibrarySearchDestination.KEEP_IN_LIBRARY,
+                                new ManaValueBound(new Fixed(4), false, 0), false),
+                        new CastCardWithoutPayingManaCostIfAbleEffect(Subjects.foundThisWay()),
+                        new ShuffleLibraryEffect(false)
                 ),
                 "{R}{W}, Unattach this Equipment: Search your library for a red or white instant card "
                         + "with mana value 4 or less and cast that card without paying its mana cost. "

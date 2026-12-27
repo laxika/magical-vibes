@@ -28,11 +28,11 @@ class CramSessionTest extends BaseCardTest {
         castCramSession();
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(24);
-        PendingInteraction.LibrarySearch search =
-                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(search.params().cards()).containsExactly(lesson);
+        PendingInteraction.MultiGraveyardChoice search =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(search.cards()).containsExactly(lesson);
 
-        harness.handleCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(lesson.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).contains(lesson);
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(nonLesson);
@@ -71,7 +71,7 @@ class CramSessionTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.handleMayAbilityChosen(player1, false);
-        harness.handleCardChosen(player1, -1);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         harness.assertLife(player1, 24);
         harness.assertLife(player2, 20);
@@ -138,10 +138,10 @@ class CramSessionTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.handleMayAbilityChosen(player1, false);
-        PendingInteraction.LibrarySearch search =
-                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(search.params().cards()).containsExactly(lesson);
-        harness.handleCardChosen(player1, 0);
+        PendingInteraction.MultiGraveyardChoice search =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(search.cards()).containsExactly(lesson);
+        harness.handleMultipleCardsChosen(player1, List.of(lesson.getId()));
 
         harness.assertLife(player1, 24);
         harness.assertLife(player2, 20);

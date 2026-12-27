@@ -168,7 +168,7 @@ class SanarUnfinishedGeniusWildIdeaTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
         harness.assertInHand(player1, "Ponder");
         assertThat(gameLogContains("reveals")).isTrue();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test

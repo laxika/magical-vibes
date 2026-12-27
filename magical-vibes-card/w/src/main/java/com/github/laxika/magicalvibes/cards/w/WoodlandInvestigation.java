@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.w;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantCardCharacteristicsEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
@@ -29,6 +30,6 @@ public class WoodlandInvestigation extends Card {
                         "{2}",
                         List.of(new SacrificeSelfCost(), new DrawCardEffect()),
                         "{2}, Sacrifice this permanent: Draw a card.")))
-                .to(Subjects.foundThisWay()));
+                .to(Subjects.cardsThisWay(StepKind.RETURN)));
     }
 }

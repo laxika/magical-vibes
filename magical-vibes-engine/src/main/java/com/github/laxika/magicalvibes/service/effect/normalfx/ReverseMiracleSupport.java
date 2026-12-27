@@ -41,7 +41,6 @@ public class ReverseMiracleSupport {
     public boolean offerBeforeSearch(GameData gameData, UUID playerId, LibrarySearchParams params,
                                      GameText prompt, boolean canFailToFind, String logMessage) {
         if (gameData.pendingReverseMiracleSearch != null
-                || params.sourceSideboard()
                 || params.sourceCards() != null
                 || (params.targetPlayerId() != null && !params.targetPlayerId().equals(playerId))) {
             return false;

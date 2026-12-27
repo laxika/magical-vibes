@@ -67,7 +67,7 @@ class CallTheGatewatchTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(planeswalker);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
         harness.assertInGraveyard(player1, "Call the Gatewatch");
-        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("Library is shuffled"));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffles their library."));
     }
 
     @Test
@@ -81,7 +81,7 @@ class CallTheGatewatchTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
         harness.assertInGraveyard(player1, "Call the Gatewatch");
-        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("Library is shuffled"));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffles their library."));
     }
 
     @Test
@@ -103,8 +103,8 @@ class CallTheGatewatchTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
         harness.assertNotOnBattlefield(player1, "Chandra Nalaar");
         harness.assertInGraveyard(player1, "Call the Gatewatch");
-        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("reveals Chandra Nalaar")
-                && entry.plainText().contains("Library is shuffled"));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("reveals Chandra Nalaar"));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffles their library."));
     }
 
     private void castCallTheGatewatch() {

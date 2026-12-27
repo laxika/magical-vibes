@@ -36,10 +36,10 @@ class StudyBreakTest extends BaseCardTest {
 
         harness.handleMayAbilityChosen(player1, false);
 
-        PendingInteraction.LibrarySearch search =
-                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(search.params().cards()).containsExactly(lesson);
-        harness.handleCardChosen(player1, 0);
+        PendingInteraction.MultiGraveyardChoice search =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(search.cards()).containsExactly(lesson);
+        harness.handleMultipleCardsChosen(player1, List.of(lesson.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).contains(lesson);
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(nonLesson);
@@ -72,8 +72,8 @@ class StudyBreakTest extends BaseCardTest {
         castStudyBreak(List.of(creature.getId()));
 
         assertThat(creature.isTapped()).isTrue();
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
-        harness.handleCardChosen(player1, 0);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        harness.handleMultipleCardsChosen(player1, List.of(lesson.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).contains(lesson);
     }
@@ -97,7 +97,7 @@ class StudyBreakTest extends BaseCardTest {
         gd.playerSideboards.put(player1.getId(), new ArrayList<>(List.of(lesson)));
 
         castStudyBreak(List.of());
-        harness.handleCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(lesson.getId()));
 
         assertThat(creature.isTapped()).isFalse();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(lesson);
@@ -113,7 +113,7 @@ class StudyBreakTest extends BaseCardTest {
         castStudyBreak(List.of(), kept);
 
         harness.handleMayAbilityChosen(player1, false);
-        harness.handleCardChosen(player1, -1);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(kept);
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(lesson);
@@ -132,7 +132,7 @@ class StudyBreakTest extends BaseCardTest {
         harness.castInstant(player1, 0, List.of(removed.getId(), remaining.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(removed);
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(lesson.getId()));
 
         assertThat(remaining.isTapped()).isTrue();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(lesson);
@@ -179,7 +179,7 @@ class StudyBreakTest extends BaseCardTest {
         gd.playerSideboards.put(player1.getId(), new ArrayList<>(List.of(lesson)));
 
         castStudyBreak(List.of(creature.getId()));
-        harness.handleCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(lesson.getId()));
 
         assertThat(creature.isTapped()).isTrue();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(lesson);

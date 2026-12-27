@@ -108,7 +108,7 @@ class SpiritOfTheAldergardTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).contains(creature).doesNotContain(land);
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gameLogContains("reveals Rimewood Falls")).isTrue();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -123,7 +123,7 @@ class SpiritOfTheAldergardTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(land);
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -137,7 +137,7 @@ class SpiritOfTheAldergardTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(land, creature);
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test

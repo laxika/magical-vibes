@@ -35,7 +35,7 @@ class LandGrantTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
 
         harness.assertInHand(player1, "Forest");
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -124,7 +124,7 @@ class LandGrantTest extends BaseCardTest {
 
         harness.assertNotInHand(player1, "Forest");
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest);
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertInGraveyard(player1, "Land Grant");
     }

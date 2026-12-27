@@ -65,7 +65,7 @@ class DemonicTutorTest extends BaseCardTest {
                 .anyMatch(card -> card.getId().equals(chosenCard.getId()));
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .anyMatch(card -> card.getId().equals(tutor.getId()));
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -89,7 +89,7 @@ class DemonicTutorTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(tutor).doesNotContain(chosenCard);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
         assertThat(gameLogContains("reveals")).isFalse();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -107,7 +107,8 @@ class DemonicTutorTest extends BaseCardTest {
                 .noneMatch(card -> card.getId().equals(tutor.getId()));
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .anyMatch(card -> card.getId().equals(tutor.getId()));
-        assertThat(gameLogContains("it is empty. Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("it is empty.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
 }

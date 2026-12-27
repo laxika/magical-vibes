@@ -126,8 +126,8 @@ class KithkinHarbingerTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(changeling, giant);
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(opposingKithkin);
-        assertThat(gd.gameLog).anySatisfy(entry -> assertThat(entry.plainText())
-                .contains("reveals Shields of Velis Vel", "on top"));
+        assertThat(gameLogContains("reveals Shields of Velis Vel")).isTrue();
+        assertThat(gameLogContains("on top of their library")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 

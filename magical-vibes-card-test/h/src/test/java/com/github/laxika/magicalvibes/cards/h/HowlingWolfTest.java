@@ -150,7 +150,8 @@ class HowlingWolfTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrderElementsOf(libraryBefore);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("chooses not to take a card. Library is shuffled."));
+                .anyMatch(entry -> entry.contains("chooses not to take a card."))
+                .anyMatch(entry -> entry.contains("shuffles their library."));
     }
 
     @Test

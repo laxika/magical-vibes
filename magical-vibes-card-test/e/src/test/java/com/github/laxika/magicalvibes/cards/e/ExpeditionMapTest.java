@@ -105,7 +105,7 @@ class ExpeditionMapTest extends BaseCardTest {
         assertThat(gd.gameLog).anyMatch(entry ->
                 entry.plainText().contains("reveals Oran-Rief, the Vastwood"));
         assertThat(gd.gameLog).anyMatch(entry ->
-                entry.plainText().contains("Library is shuffled"));
+                entry.plainText().contains("shuffles their library."));
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -124,7 +124,7 @@ class ExpeditionMapTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(land);
         assertThat(gd.gameLog).anyMatch(entry ->
-                entry.plainText().contains("Library is shuffled"));
+                entry.plainText().contains("shuffles their library."));
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 

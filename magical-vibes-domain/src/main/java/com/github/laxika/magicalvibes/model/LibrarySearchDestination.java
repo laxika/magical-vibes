@@ -2,29 +2,22 @@ package com.github.laxika.magicalvibes.model;
 
 public enum LibrarySearchDestination {
     HAND,
-    /** Reveal the chosen card, then let the searcher put it into their hand or graveyard. */
-    HAND_OR_GRAVEYARD,
-    /** Reveal the chosen card, return it to the library, then shuffle. */
+    /** The found cards are revealed and stay in the library, which is then shuffled ({@code SearchLibraryEffect}). */
     REVEAL_ONLY,
     /**
-     * Return the chosen card to the library unrevealed, for a later step of the resolution to move: "search your library
-     * for an Aura card, put it onto the battlefield attached to it", where a card that can't be put there stays hidden
-     * in the library (CR 303.4g, 400.2).
+     * The found cards stay in the library, for later steps of the resolution to move
+     * ({@link LibrarySearchParams#onlySelects()}). On an effect it is a search whose own text does nothing more with
+     * them: neither revealed nor moved nor shuffled in by the search.
      */
     KEEP_IN_LIBRARY,
     BATTLEFIELD,
     BATTLEFIELD_TAPPED,
     EXILE_IMPRINT,
     EXILE,
-    /** Exile the chosen card tracked "with" a source permanent (Endless Horizons). Carries the
-     * {@code sourcePermanentId} and re-filters the library on each repeated pick. */
+    /** The cards are exiled "with" the source permanent of the effect ({@code SeekLibraryEffect}, {@code SearchLibraryEffect}). */
     EXILE_WITH_SOURCE,
     /** Exile any number of matching cards and grant permission to cast each until end of turn. */
     EXILE_PLAYABLE_ANY_NUMBER,
-    /** Exile the chosen card face down into a pile tracked "with" a source permanent, shuffling the
-     * pile once the last of {@code remainingCount} picks is made (Mangara's Tome). Carries the
-     * {@code sourcePermanentId}. */
-    EXILE_FACE_DOWN_PILE,
     /** Exile one card face down with a source while returning a preselected remainder to the bottom randomly. */
     EXILE_ONE_FACE_DOWN_REST_TO_BOTTOM_RANDOM,
     /** Exile two cards face down with a source while returning a preselected remainder to the bottom randomly. */
@@ -38,19 +31,11 @@ public enum LibrarySearchDestination {
     EXILE_FACE_DOWN,
     /** Exile one card face down with a source while putting a preselected remainder into the target player's graveyard. */
     EXILE_ONE_FACE_DOWN_REST_TO_GRAVEYARD,
-    EXILE_PLAYABLE,
-    /** Like {@link #EXILE_PLAYABLE}, but the play permission lasts only until the searcher's next
-     *  upkeep; if the card is still exiled then, it is put into its owner's graveyard (Grinning Totem). */
-    EXILE_PLAYABLE_UNTIL_NEXT_UPKEEP,
-    /** Exile the chosen card face up with permission to play it only until the end of this turn
-     *  (Thada Adel, Acquisitor). */
-    EXILE_PLAYABLE_UNTIL_END_OF_TURN,
     TOP_OF_LIBRARY,
     GRAVEYARD,
     /** Put the chosen card (an Aura) onto the battlefield attached to a specific permanent named by
      *  {@link LibrarySearchParams#attachToPermanentId()} (Sovereigns of Lost Alara). */
     BATTLEFIELD_ATTACHED_TO_PERMANENT,
-    SPHINX_AMBASSADOR,
     CAST_WITHOUT_PAYING,
     /** Discover a qualifying card: cast it for free or put it into its controller's hand. */
     DISCOVER,
@@ -74,10 +59,6 @@ public enum LibrarySearchDestination {
     /** Exile the chosen card face up and hold it for a later free cast, then continue the
     *  {@code PendingEachPlayerLibraryExile} queue (Jace, Architect of Thought's −8). */
     EXILE_FOR_FREE_CAST,
-    /** Exile the chosen card face up and offer its controller a one-time free cast. */
-    EXILE_FOR_MAY_CAST,
-    /** Exile the chosen card face up and offer its controller a one-time normal-cost cast. */
-    EXILE_FOR_MAY_CAST_WITH_NORMAL_COST,
     /** Put the chosen card onto the battlefield under the searching player's control (Bribery). */
     BATTLEFIELD_UNDER_SEARCHER,
     /** Gifts Ungiven — the chosen cards are held out of every zone until an opponent has chosen

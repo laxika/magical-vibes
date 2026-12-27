@@ -255,6 +255,23 @@ public abstract class BaseCardTest {
     }
 
     /**
+     * Has {@code searcher} find the first card their library search offers, and nothing more where they may stop, and
+     * returns it. The search is over then, and the card is where the effect puts it.
+     */
+    protected Card takeFirstOffered(Player searcher) {
+        Card found = librarySearch().params().cards().getFirst();
+        harness.handleCardChosen(searcher, 0);
+        while (librarySearch() != null) {
+            harness.handleCardChosen(searcher, librarySearch().params().canFailToFind() ? -1 : 0);
+        }
+        return found;
+    }
+
+    private PendingInteraction.LibrarySearch librarySearch() {
+        return gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+    }
+
+    /**
      * Nothing {@code viewer} is sent, including the game state and log view a fresh publish sends them, and no log line
      * as every player may read it, names any of {@code cards}: a face-down object's identity never reaches a player
      * who may not look at it (CR 708.5).

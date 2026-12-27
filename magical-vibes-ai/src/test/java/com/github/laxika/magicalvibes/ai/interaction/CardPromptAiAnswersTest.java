@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.HandToLibraryPlacement;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.SelectionCount;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.AttachAurasToSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.BeholdEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -40,7 +39,6 @@ import com.github.laxika.magicalvibes.model.effect.RevealTwoCardsSharingColorCos
 import com.github.laxika.magicalvibes.model.effect.RevealUpToFiveNonlandCardsFromHandThenCreateTreasureTokensEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealXCardsFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.ScrollRackEffect;
-import com.github.laxika.magicalvibes.model.effect.SearchLibraryForCardsToTopEffect;
 import com.github.laxika.magicalvibes.model.effect.SylvanLibraryDrawEffect;
 import com.github.laxika.magicalvibes.model.effect.VerdantMasteryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
@@ -161,10 +159,6 @@ class CardPromptAiAnswersTest {
                         new RevealUpToFiveNonlandCardsFromHandThenCreateTreasureTokensEffect()))),
                 prompt("cards of library and graveyard to keep", 2, exactly(2, forEffect(new DoomsdayEffect()))),
                 prompt("library cards to reveal", 3, exactly(3, forEffect(IntuitionEffect.cards(3)))),
-                prompt("library cards to put on top", 2, upTo(2, forEffect(
-                        new SearchLibraryForCardsToTopEffect(new CardTruePredicate(), 2)))),
-                prompt("two library cards to put on top", 2, exactly(2, forEffect(
-                        SearchLibraryForCardsToTopEffect.exact(new Fixed(2))))),
                 prompt("revealed cards for the searcher's hand", 2,
                         exactly(2, new CardChoiceContext.HandRestIntoLibrary(OPPONENT, CARDS))),
                 prompt("basic land cards to reveal", 3, upTo(3, forEffect(new VerdantMasteryEffect(true)))),

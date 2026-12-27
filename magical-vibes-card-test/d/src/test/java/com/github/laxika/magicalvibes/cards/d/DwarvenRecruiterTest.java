@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -28,8 +29,8 @@ class DwarvenRecruiterTest extends BaseCardTest {
 
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).cards())
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
                 .containsExactlyInAnyOrder(dwarfA, dwarfB);
     }
 
@@ -41,7 +42,7 @@ class DwarvenRecruiterTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(dwarf, new AvenFlock(), new AvenFlock()));
 
         resolveAllTriggers();
-        harness.handleMultipleCardsChosen(player1, List.of(dwarf.getId()));
+        find(player1, dwarf);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerDecks.get(player1.getId()).getFirst().getId()).isEqualTo(dwarf.getId());
@@ -57,7 +58,7 @@ class DwarvenRecruiterTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(dwarfA, dwarfB, new AvenFlock()));
 
         resolveAllTriggers();
-        harness.handleMultipleCardsChosen(player1, List.of(dwarfA.getId(), dwarfB.getId()));
+        find(player1, dwarfA, dwarfB);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibraryReorder.class);
 
@@ -79,7 +80,7 @@ class DwarvenRecruiterTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(chosenDwarf, unchosenDwarf, nonDwarf));
 
         resolveAllTriggers();
-        harness.handleMultipleCardsChosen(player1, List.of(chosenDwarf.getId()));
+        find(player1, chosenDwarf);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         List<Card> library = gd.playerDecks.get(player1.getId());
@@ -97,7 +98,7 @@ class DwarvenRecruiterTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(dwarf, new AvenFlock()));
 
         resolveAllTriggers();
-        harness.handleMultipleCardsChosen(player1, List.of());
+        find(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerDecks.get(player1.getId()))
@@ -113,7 +114,7 @@ class DwarvenRecruiterTest extends BaseCardTest {
 
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(entry -> entry.contains("finds no Dwarf cards"));
     }
 
@@ -125,7 +126,7 @@ class DwarvenRecruiterTest extends BaseCardTest {
 
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
         assertThat(gameLogContains("library but it is empty")).isTrue();
     }
 
@@ -157,7 +158,7 @@ class DwarvenRecruiterTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(dwarf));
 
         resolveAllTriggers();
-        harness.handleMultipleCardsChosen(player1, List.of());
+        find(player1);
         resolveAllTriggers();
 
         harness.assertLife(player1, 18);
@@ -175,7 +176,7 @@ class DwarvenRecruiterTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(dwarf));
 
         resolveAllTriggers();
-        harness.handleMultipleCardsChosen(player1, List.of(dwarf.getId()));
+        find(player1, dwarf);
         resolveAllTriggers();
 
         harness.assertLife(player1, 18);
@@ -194,9 +195,9 @@ class DwarvenRecruiterTest extends BaseCardTest {
 
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).cards())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
                 .containsExactly(ownDwarf);
-        harness.handleMultipleCardsChosen(player1, List.of(ownDwarf.getId()));
+        find(player1, ownDwarf);
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(ownDwarf);
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(opposingNonDwarf, opposingDwarf);
@@ -204,5 +205,19 @@ class DwarvenRecruiterTest extends BaseCardTest {
 
     private void setupAndCast() {
         harness.castFromHand(player1, new DwarvenRecruiter(), "{2}{R}");
+    }
+
+    /** {@code searcher} finds these cards one after another and then stops searching if more could be found. */
+    private void find(Player searcher, Card... found) {
+        for (Card card : found) {
+            harness.handleCardChosen(searcher, offered().indexOf(card));
+        }
+        if (gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class) != null) {
+            harness.handleCardChosen(searcher, -1);
+        }
+    }
+
+    private List<Card> offered() {
+        return gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards();
     }
 }

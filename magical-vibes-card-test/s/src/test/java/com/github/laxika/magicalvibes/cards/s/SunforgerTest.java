@@ -334,4 +334,25 @@ class SunforgerTest extends BaseCardTest {
         sunforger.setSummoningSick(false);
         return sunforger;
     }
+
+    @Test
+    @DisplayName("A found instant that can't be cast stays in the shuffled library, and the log names it to nobody")
+    void uncastableFoundCardIsNotNamed() {
+        Permanent creature = addCreatureReady(player1, new BorosRecruit());
+        addSunforgerReady(player1).setAttachedTo(creature.getId());
+        Card conclusion = new FieryConclusion();
+        harness.setLibrary(player1, List.of(conclusion));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        activateSearch(player1, 1);
+        gd.playerBattlefields.get(player1.getId()).remove(creature);
+        harness.passBothPriorities();
+
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(conclusion);
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
+        assertThat(gameLogContains("Fiery Conclusion")).isFalse();
+    }
 }

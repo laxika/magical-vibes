@@ -55,7 +55,7 @@ class ThreeDreamsTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(handNames()).contains("Dream Leash", "Flight of Fancy", "Fists of Ironwood");
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -74,7 +74,7 @@ class ThreeDreamsTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(handNames()).containsExactly("Dream Leash");
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(flightOfFancy, borosRecruit);
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -102,7 +102,7 @@ class ThreeDreamsTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(handNames()).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(dreamLeash, flightOfFancy);
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -121,7 +121,7 @@ class ThreeDreamsTest extends BaseCardTest {
         assertThat(handNames()).containsExactly("Dream Leash");
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(duplicate, nonAura);
         assertThat(gameLogContains("reveals Dream Leash")).isTrue();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -134,7 +134,7 @@ class ThreeDreamsTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(handNames()).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     private void cast() {

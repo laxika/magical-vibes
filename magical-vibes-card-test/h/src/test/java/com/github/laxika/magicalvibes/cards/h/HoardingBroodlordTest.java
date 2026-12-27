@@ -49,11 +49,10 @@ class HoardingBroodlordTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("It lets you cast the source-linked exiled spell with convoke")
+    @DisplayName("It lets you cast the card it exiled with convoke")
     void castsSourceLinkedExiledSpellWithConvoke() {
-        Permanent source = harness.addToBattlefieldAndReturn(player1, new HoardingBroodlord());
         Card exiledCard = new GrizzlyBears();
-        gd.addToExile(player1.getId(), exiledCard, source.getId(), true);
+        resolveSearch(exiledCard);
         Permanent convoker = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
         harness.forceActivePlayer(player1);
@@ -157,5 +156,15 @@ class HoardingBroodlordTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
         return source;
+    }
+
+    @Test
+    @DisplayName("The card exiled face down isn't named to the opponent")
+    void exiledCardStaysHidden() {
+        Card searched = new GrizzlyBears();
+        resolveSearch(searched);
+
+        assertThat(gd.findExiledCard(searched.getId()).faceDown()).isTrue();
+        assertHiddenFrom(player2, searched);
     }
 }

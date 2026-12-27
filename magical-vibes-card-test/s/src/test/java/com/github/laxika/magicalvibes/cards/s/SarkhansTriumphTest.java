@@ -44,9 +44,9 @@ class SarkhansTriumphTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(nonDragon);
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("reveals " + dragon.getName())
-                        && entry.contains("puts it into their hand")
-                        && entry.contains("Library is shuffled."));
+                .anyMatch(entry -> entry.contains("reveals " + dragon.getName()))
+                .anyMatch(entry -> entry.contains("puts " + dragon.getName() + " into their hand"))
+                .anyMatch(entry -> entry.contains("shuffles their library."));
     }
 
     @Test

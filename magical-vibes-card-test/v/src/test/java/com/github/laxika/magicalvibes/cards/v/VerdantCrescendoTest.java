@@ -39,8 +39,6 @@ class VerdantCrescendoTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(basicLandSearch).isNotNull();
         assertThat(basicLandSearch.params().cards()).containsExactly(forest);
-        assertThat(basicLandSearch.params().destination())
-                .isEqualTo(LibrarySearchDestination.BATTLEFIELD_TAPPED);
 
         harness.handleCardChosen(player1, 0);
 

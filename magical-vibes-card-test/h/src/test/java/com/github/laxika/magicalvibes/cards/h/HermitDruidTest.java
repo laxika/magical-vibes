@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.s.SidisiBroodTyrant;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.r.RootpathPurifier;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -187,5 +189,22 @@ class HermitDruidTest extends BaseCardTest {
 
     private Permanent addReadyDruid(Player player) {
         return addCreatureReady(player, new HermitDruid());
+    }
+
+    @Test
+    @CardUsed({SidisiBroodTyrant.class, GrizzlyBears.class})
+    @DisplayName("The creature cards it puts into the graveyard trigger \"one or more\" once")
+    void cardsPutIntoTheGraveyardAreOneEvent() {
+        addReadyDruid(player1);
+        harness.addToBattlefield(player1, new SidisiBroodTyrant());
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new Forest()));
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(2);
+        assertThat(findPermanents(player1, "Zombie")).hasSize(1);
     }
 }

@@ -146,8 +146,8 @@ class WanderersTwigTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remainingCard);
         assertThat(gd.playerHands.get(player2.getId())).containsExactlyElementsOf(opponentHand);
         harness.assertNotOnBattlefield(player1, "Forest");
-        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("reveals Forest")
-                && entry.plainText().contains("Library is shuffled"));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("reveals Forest"));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffles their library."));
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
     }

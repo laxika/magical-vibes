@@ -222,8 +222,7 @@ class AlpineHoundmasterTest extends BaseCardTest {
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
 
-        assertThat(gameLogContains("reveals Alpine Watchdog")).isTrue();
-        assertThat(gameLogContains("reveals Igneous Cur")).isTrue();
+        assertThat(gameLogContains("reveals Alpine Watchdog, Igneous Cur.")).isTrue();
     }
 
     private void castHoundmaster() {

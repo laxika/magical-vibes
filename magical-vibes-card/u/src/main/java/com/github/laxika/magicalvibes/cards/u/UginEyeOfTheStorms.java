@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.SearchLibraryForCardsToExileWithSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsColorlessPredicate;
@@ -58,7 +58,7 @@ public class UginEyeOfTheStorms extends Card {
         addActivatedAbility(new ActivatedAbility(
                 -11,
                 List.of(
-                        new SearchLibraryForCardsToExileWithSourceEffect(colorlessNonland),
+                        SearchLibraryEffect.anyNumberExiledWithSource(colorlessNonland),
                         AllowPlayCardsFromExileEffect.thisTurn(Subjects.cardsThisWay(StepKind.EXILE)).mayOnlyCast()
                                 .withoutPayingManaCost()
                 ),

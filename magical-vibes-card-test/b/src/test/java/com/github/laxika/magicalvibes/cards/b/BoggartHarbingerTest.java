@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.m.Mulldrifter;
 import com.github.laxika.magicalvibes.cards.t.Tarfire;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -45,11 +44,13 @@ class BoggartHarbingerTest extends BaseCardTest {
         assertThat(search).isNotNull();
         assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.TOP_OF_LIBRARY);
-        assertThat(search.params().shuffleAfterSelection()).isTrue();
         assertThat(search.params().cards())
                 .isNotEmpty()
                 .allMatch(c -> c.getSubtypes().contains(CardSubtype.GOBLIN));
+
+        Card found = takeFirstOffered(player1);
+        assertThat(gd.playerDecks.get(player1.getId()).getFirst()).isSameAs(found);
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test

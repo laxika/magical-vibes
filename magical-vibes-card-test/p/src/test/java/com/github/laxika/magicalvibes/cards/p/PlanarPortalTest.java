@@ -73,7 +73,8 @@ class PlanarPortalTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(deckSizeBefore - 1);
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gameLogContains(player1.getUsername()
-                + " puts a card into their hand. Library is shuffled.")).isTrue();
+                + " puts a card into their hand.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test

@@ -31,7 +31,6 @@ class MastermindsAcquisitionTest extends BaseCardTest {
 
         PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
-        assertThat(search.params().sourceSideboard()).isFalse();
         assertThat(search.params().reveals()).isFalse();
         assertThat(search.params().canFailToFind()).isFalse();
         assertThat(search.params().cards()).hasSize(2);
@@ -53,14 +52,13 @@ class MastermindsAcquisitionTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(search).isNotNull();
-        assertThat(search.params().sourceSideboard()).isTrue();
-        assertThat(search.params().reveals()).isFalse();
-        assertThat(search.params().canFailToFind()).isFalse();
-        assertThat(search.params().cards()).containsExactly(chosen, remaining);
+        PendingInteraction.MultiGraveyardChoice choice = gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.minCount()).isEqualTo(1);
+        assertThat(choice.cards()).containsExactly(chosen, remaining);
 
-        harness.handleCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
+        assertThat(gameLogContains("reveals ")).isFalse();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(chosen);
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(remaining);
@@ -101,23 +99,38 @@ class MastermindsAcquisitionTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("The outside-the-game mode must put a card into hand when the sideboard has one")
+    @DisplayName("The outside-the-game mode must put a card into hand when the sideboard has some")
     void outsideGameModeCannotDecline() {
         Card outsideCard = new Forest();
-        gd.playerSideboards.put(player1.getId(), new ArrayList<>(List.of(outsideCard)));
+        Card other = new Island();
+        gd.playerSideboards.put(player1.getId(), new ArrayList<>(List.of(outsideCard, other)));
         castWithMode(1);
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> harness.handleCardChosen(player1, -1))
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
 
-        harness.handleCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(outsideCard.getId()));
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(outsideCard);
+        assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(other);
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The outside-the-game mode puts the only card outside the game into hand without asking")
+    void outsideGameModeTakesTheOnlyCard() {
+        Card outsideCard = new Forest();
+        gd.playerSideboards.put(player1.getId(), new ArrayList<>(List.of(outsideCard)));
+        castWithMode(1);
+
+        harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(outsideCard);
         assertThat(gd.playerSideboards.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gd.stack).isEmpty();
     }
 
     private void castWithMode(int mode) {

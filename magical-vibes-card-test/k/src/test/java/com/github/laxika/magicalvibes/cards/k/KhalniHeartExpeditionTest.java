@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.o.OranRiefSurvivalist;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -56,8 +55,6 @@ class KhalniHeartExpeditionTest extends BaseCardTest {
         assertThat(search).isNotNull();
         assertThat(search.params().cards())
                 .containsExactlyInAnyOrder(forest, plains);
-        assertThat(search.params().destination())
-                .isEqualTo(LibrarySearchDestination.BATTLEFIELD_TAPPED);
 
         harness.handleCardChosen(player1, 0);
         harness.handleCardChosen(player1, 0);

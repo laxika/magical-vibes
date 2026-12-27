@@ -82,8 +82,8 @@ class RootlessYewTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).contains(highToughness);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remaining);
         assertThat(gd.gameLog).extracting(GameLogEntry::plainText)
-                .anyMatch(message -> message.contains("reveals Giant Ox")
-                        && message.contains("puts it into their hand"));
+                .anyMatch(message -> message.contains("reveals Giant Ox"))
+                .anyMatch(message -> message.contains("puts Giant Ox into their hand"));
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -103,7 +103,8 @@ class RootlessYewTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(qualifying);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(qualifying, remaining);
         assertThat(gd.gameLog).extracting(GameLogEntry::plainText)
-                .anyMatch(message -> message.contains("chooses not to take a card. Library is shuffled."));
+                .anyMatch(message -> message.contains("chooses not to take a card."))
+                .anyMatch(message -> message.contains("shuffles their library."));
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 

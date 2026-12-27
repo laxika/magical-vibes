@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -28,10 +29,10 @@ class ScoutingTrekTest extends BaseCardTest {
 
         cast();
 
-        PendingInteraction.CardPick choice =
-                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.cards()).containsExactlyInAnyOrder(plains, forest);
+        assertThat(choice.params().cards()).containsExactlyInAnyOrder(plains, forest);
     }
 
     @Test
@@ -42,7 +43,7 @@ class ScoutingTrekTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(plains, new Addle(), forest));
 
         cast();
-        harness.handleMultipleCardsChosen(player1, List.of(plains.getId(), forest.getId()));
+        find(player1, plains, forest);
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(1, 0)));
 
         assertThat(gd.playerDecks.get(player1.getId()).get(0)).isSameAs(forest);
@@ -58,7 +59,7 @@ class ScoutingTrekTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(chosen, nonland, unchosen));
 
         cast();
-        harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
+        find(player1, chosen);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerDecks.get(player1.getId()))
@@ -76,7 +77,7 @@ class ScoutingTrekTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(nonland, forest));
 
         cast();
-        harness.handleMultipleCardsChosen(player1, List.of());
+        find(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(nonland, forest);
@@ -89,7 +90,7 @@ class ScoutingTrekTest extends BaseCardTest {
 
         cast();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
     }
 
     @Test
@@ -103,10 +104,10 @@ class ScoutingTrekTest extends BaseCardTest {
 
         cast();
 
-        PendingInteraction.CardPick choice =
-                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
-        assertThat(choice.cards()).containsExactly(basic);
-        harness.handleMultipleCardsChosen(player1, List.of(basic.getId()));
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(choice.params().cards()).containsExactly(basic);
+        find(player1, basic);
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(basic, nonbasic);
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(opponentsLand);
@@ -122,7 +123,7 @@ class ScoutingTrekTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -134,7 +135,7 @@ class ScoutingTrekTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(first, second, third));
 
         cast();
-        harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId(), third.getId()));
+        find(player1, first, second, third);
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(2, 1, 0)));
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(third, second, first);
@@ -146,5 +147,19 @@ class ScoutingTrekTest extends BaseCardTest {
     private void cast() {
         harness.castFromHand(player1, new ScoutingTrek(), "{1}{G}");
         harness.passBothPriorities();
+    }
+
+    /** {@code searcher} finds these cards one after another and then stops searching if more could be found. */
+    private void find(Player searcher, Card... found) {
+        for (Card card : found) {
+            harness.handleCardChosen(searcher, offered().indexOf(card));
+        }
+        if (gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class) != null) {
+            harness.handleCardChosen(searcher, -1);
+        }
+    }
+
+    private List<Card> offered() {
+        return gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards();
     }
 }

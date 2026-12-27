@@ -163,6 +163,11 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
             return;
         }
         boolean paid = bound.alternativeGenericCost() != null;
+        if (!paid && !bound.withoutPayingManaCost()
+                && bound.cards() instanceof CardSubject.CardsThisWay thisWay && thisWay.kind() == StepKind.EXILE) {
+            offerExiledCardForItsManaCost(gameData, entry, bound, casterId);
+            return;
+        }
         List<SubjectResolutionService.LocatedCard> named = new ArrayList<>();
         List<SubjectResolutionService.LocatedCard> inLibrary = new ArrayList<>();
         List<Card> inHands = new ArrayList<>();
@@ -378,14 +383,7 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
                 offerCastFromExile(gameData, entry, effect, card, casterId);
                 return;
             }
-            gameData.pendingMayAbilities.addFirst(new PendingMayAbility(card, casterId,
-                    List.of(new MayCastExiledCardWithNormalCostEffect(UUID.randomUUID(), false)),
-                    GameText.builder()
-                            .ref(FaceDownVisibility.ref(gameData, entry))
-                            .text(" — Cast ")
-                            .ref(FaceDownVisibility.ref(gameData, card))
-                            .text("?")
-                            .build(), card.getId()));
+            offerNormalCostCast(gameData, entry, card, casterId);
             return;
         }
         if (!castableFromLibrary(gameData, entry, effect, casterId, card)) {
@@ -421,6 +419,33 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
                         .text(" for its mana cost?")
                         .build(),
                 offered.getId()));
+    }
+
+    /**
+     * "Exile that card. You may cast the exiled card": the first nonland card the subject names in exile that the bound
+     * filter admits is offered for its mana cost, cast during the resolution (CR 608.2g).
+     */
+    private void offerExiledCardForItsManaCost(GameData gameData, StackEntry entry, CastCardEffect effect,
+                                               UUID casterId) {
+        subjectResolutionService.locatedCards(gameData, entry, effect, effect.cards()).stream()
+                .filter(located -> located.zone() == Zone.EXILE)
+                .map(SubjectResolutionService.LocatedCard::card)
+                .filter(card -> offeredWithoutRiders(gameData, entry, effect, casterId, card, false))
+                .findFirst()
+                .ifPresentOrElse(card -> offerNormalCostCast(gameData, entry, card, casterId),
+                        () -> gameLogService.append(gameData, GameLog.text(entry.getDescription()
+                                + " — no card can be cast this way.")));
+    }
+
+    private void offerNormalCostCast(GameData gameData, StackEntry entry, Card card, UUID casterId) {
+        gameData.pendingMayAbilities.addFirst(new PendingMayAbility(card, casterId,
+                List.of(new MayCastExiledCardWithNormalCostEffect(UUID.randomUUID(), false)),
+                GameText.builder()
+                        .ref(FaceDownVisibility.ref(gameData, entry))
+                        .text(" — Cast ")
+                        .ref(FaceDownVisibility.ref(gameData, card))
+                        .text("?")
+                        .build(), card.getId()));
     }
 
     private static boolean exilesNothingInstead(CastCardEffect effect) {

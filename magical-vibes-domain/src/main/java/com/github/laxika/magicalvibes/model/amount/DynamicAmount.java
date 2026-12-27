@@ -221,6 +221,7 @@ public sealed interface DynamicAmount permits
         PlayersWithCardsInHandAtMost,
         RepeatedAdditionalCostCount,
         Scaled,
+        SacrificedPermanentColorCount,
         SacrificedPermanentPower,
         SacrificedPermanentToughness,
         SourceCardPower,

@@ -21,8 +21,8 @@ import java.util.Set;
  * <p>A {@code null} filter is an unrestricted search (any card): every card in the library is a
  * candidate, and one put into a hand is not revealed; a search for cards with a stated quality reveals what it puts
  * into a hand. The filter's {@code CardSharesNameWithPermanentsPredicate} and {@code CardSharesNameWithCardsPredicate}
- * are bound to what their subjects name as the search begins. Ordinary exile is face up; destinations that explicitly grant hidden play permission
- * handle their own face-down exile. A non-null filter narrows candidates and drives the prompt wording.
+ * are bound to what their subjects name as the search begins. The exile is face up; "exile it face down" is a step of the
+ * card behind a {@code KEEP_IN_LIBRARY} search. A non-null filter narrows candidates and drives the prompt wording.
  *
  * <p>{@code canFailToFind} separates a search for a bare quantity ("three cards"), where the searcher
  * must find that many if they are there (CR 701.23d), from a search for cards with a stated quality or
@@ -32,11 +32,12 @@ import java.util.Set;
  * ({@code targetPlayerDeclaredElsewhere()}: this effect's own target spec declares the player).
  * The count is evaluated as the search begins: "that many" is {@code AmountThisWay} over an earlier step.
  *
+ * <p>The search only finds, as {@link SearchLibraryEffect} does: the {@link #followingSteps} move the cards and shuffle.
+ * {@code KEEP_IN_LIBRARY} has none, so the card's own steps move what was found and shuffle that player's library
+ * ("exile it face down", "you may cast that card without paying its mana cost").
+ *
  * <p>Replaced the {@code SearchTargetLibraryFor*} family (cards-to-exile, cards-to-graveyard,
- * card-to-battlefield-under-your-control, and card-to-exile-with-play-permission). {@code CAST_WITHOUT_PAYING} is
- * "you may cast that card without paying its mana cost" (Knowledge Exploitation): a card that isn't cast stays in that
- * library, which is shuffled. A card put onto the battlefield is moved by the {@link #followingSteps}, as for
- * {@link SearchLibraryEffect}.
+ * card-to-battlefield-under-your-control, and card-to-exile-with-play-permission).
  */
 public record SearchTargetLibraryEffect(DynamicAmount count,
                                         CardPredicate filter,
@@ -45,19 +46,13 @@ public record SearchTargetLibraryEffect(DynamicAmount count,
                                         PlayerSubject searchPlayer,
                                         PlayerSubject libraryOwner) implements CardEffect {
 
-    /**
-     * The destinations a target-library search knows how to reach. Anything else would fall through
-     * the handler's prompt and payload switches, so it is rejected at card-construction time.
-     */
+    /** Where a search of another library can put what it finds: each has its steps in {@link #followingSteps}. */
     private static final Set<LibrarySearchDestination> SUPPORTED_DESTINATIONS = Set.of(
             LibrarySearchDestination.EXILE,
-            LibrarySearchDestination.EXILE_PLAYABLE,
-            LibrarySearchDestination.EXILE_PLAYABLE_UNTIL_NEXT_UPKEEP,
-            LibrarySearchDestination.EXILE_PLAYABLE_UNTIL_END_OF_TURN,
             LibrarySearchDestination.GRAVEYARD,
             LibrarySearchDestination.BATTLEFIELD_UNDER_SEARCHER,
             LibrarySearchDestination.HAND,
-            LibrarySearchDestination.CAST_WITHOUT_PAYING);
+            LibrarySearchDestination.KEEP_IN_LIBRARY);
 
     public SearchTargetLibraryEffect {
         if (!SUPPORTED_DESTINATIONS.contains(destination)) {
@@ -106,17 +101,25 @@ public record SearchTargetLibraryEffect(DynamicAmount count,
     }
 
     /**
-     * The steps that follow this search and move what it found: for a card put onto the battlefield, the put step under
-     * your control ("put that card onto the battlefield under your control"), then the library's owner shuffles.
+     * The steps that follow this search: the one that moves what it found (onto the battlefield "under your control", or
+     * into its owner's hand, graveyard or exile), then the library's owner shuffles.
      */
     public List<CardEffect> followingSteps() {
-        if (destination != LibrarySearchDestination.BATTLEFIELD_UNDER_SEARCHER) {
-            return List.of();
-        }
-        return List.of(
-                new PutCardsOntoBattlefieldEffect(Subjects.foundThisWay()).underControlOf(Subjects.you()),
-                new ShuffleLibraryEffect(libraryOwner.declaresTarget()
-                        ? Subjects.targetPlayerDeclaredElsewhere() : libraryOwner));
+        CardEffect move = switch (destination) {
+            case HAND -> new PutCardsIntoHandEffect(Subjects.foundThisWay());
+            case GRAVEYARD -> new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.foundThisWay());
+            case EXILE -> ExileCardsEffect.cards(Subjects.foundThisWay());
+            case BATTLEFIELD_UNDER_SEARCHER ->
+                    new PutCardsOntoBattlefieldEffect(Subjects.foundThisWay()).underControlOf(Subjects.you());
+            default -> null;
+        };
+        return move == null ? List.of() : List.of(move, new ShuffleLibraryEffect(libraryOwner.declaresTarget()
+                ? Subjects.targetPlayerDeclaredElsewhere() : libraryOwner));
+    }
+
+    /** Whether the found cards are revealed: those with a stated quality put into a hand (CR 701.23e). */
+    public boolean reveals() {
+        return destination == LibrarySearchDestination.HAND && filter != null;
     }
 
     @Override

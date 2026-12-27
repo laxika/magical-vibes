@@ -122,7 +122,7 @@ class AbzanMonumentTest extends BaseCardTest {
 
         harness.assertNotInHand(player1, "Plains");
         assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getName).containsExactly("Plains");
-        assertThat(gameLogContains("shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
@@ -139,7 +139,7 @@ class AbzanMonumentTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getName)
                 .containsExactlyInAnyOrder("Island", "Mountain");
-        assertThat(gameLogContains("shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -187,7 +187,7 @@ class AbzanMonumentTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Swamp");
         assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getName).containsExactly("Island");
         assertThat(gameLogContains("reveals Swamp")).isTrue();
-        assertThat(gameLogContains("shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test

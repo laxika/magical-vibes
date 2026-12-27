@@ -47,7 +47,7 @@ class UniversalAutomatonTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).contains(automaton).doesNotContain(nonGoblin);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(nonGoblin);
         assertThat(gameLogContains("reveals")).isTrue();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 }

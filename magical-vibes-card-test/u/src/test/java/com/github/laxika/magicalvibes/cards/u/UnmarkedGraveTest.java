@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -34,7 +33,6 @@ class UnmarkedGraveTest extends BaseCardTest {
         var search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search.params().cards()).extracting(Card::getName)
                 .containsExactly("Dusk Imp", "Plains", "Swamp");
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.GRAVEYARD);
         assertThat(search.params().reveals()).isFalse();
         assertThat(search.params().canFailToFind()).isTrue();
 

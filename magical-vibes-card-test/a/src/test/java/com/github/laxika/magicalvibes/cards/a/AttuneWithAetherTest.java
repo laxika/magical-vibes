@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
@@ -37,8 +36,9 @@ class AttuneWithAetherTest extends BaseCardTest {
         assertThat(search.params().cards())
                 .allMatch(card -> card.hasType(CardType.LAND)
                         && card.getSupertypes().contains(CardSupertype.BASIC));
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.HAND);
         assertThat(search.params().canFailToFind()).isTrue();
+
+        assertThat(gd.playerHands.get(player1.getId())).contains(takeFirstOffered(player1));
     }
 
     @Test
@@ -62,9 +62,11 @@ class AttuneWithAetherTest extends BaseCardTest {
         harness.getGameService().handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
 
         assertThat(gd.gameLog).anySatisfy(entry ->
-                assertThat(entry.plainText()).contains("reveals Plains", "into their hand"));
+                assertThat(entry.plainText()).contains("reveals Plains"));
         assertThat(gd.gameLog).anySatisfy(entry ->
-                assertThat(entry.plainText()).contains("Library is shuffled"));
+                assertThat(entry.plainText()).contains("puts Plains into their hand"));
+        assertThat(gd.gameLog).anySatisfy(entry ->
+                assertThat(entry.plainText()).contains("shuffles their library."));
         assertThat(gd.playerDecks.get(player1.getId()))
                 .extracting(Card::getName).containsExactlyInAnyOrder("Forest", "Island", "Kujar Seedsculptor");
     }

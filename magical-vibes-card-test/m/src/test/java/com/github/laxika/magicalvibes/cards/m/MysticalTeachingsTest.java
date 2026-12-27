@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.c.CrookclawTransmuter;
 import com.github.laxika.magicalvibes.cards.f.FledglingMawcor;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -34,9 +33,10 @@ class MysticalTeachingsTest extends BaseCardTest {
         var search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).containsExactlyInAnyOrder(instant, flashCreature);
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.HAND);
         assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
+
+        assertThat(gd.playerHands.get(player1.getId())).contains(takeFirstOffered(player1));
     }
 
     @Test
@@ -67,7 +67,7 @@ class MysticalTeachingsTest extends BaseCardTest {
         harness.handleCardChosen(player1, search.params().cards().indexOf(flashCreature));
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(instant);
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -134,7 +134,7 @@ class MysticalTeachingsTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(instant, flashCreature);
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(instant, flashCreature);
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -152,7 +152,7 @@ class MysticalTeachingsTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(teachings);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(teachings);
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     private void castWithLibrary(List<Card> library) {

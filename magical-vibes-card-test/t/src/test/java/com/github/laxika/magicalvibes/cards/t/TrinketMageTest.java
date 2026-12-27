@@ -138,7 +138,7 @@ class TrinketMageTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(1);
         harness.assertNotInHand(player2, "Paradise Mantle");
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -154,7 +154,7 @@ class TrinketMageTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gameLogContains("searches their library but it is empty")).isTrue();
-        assertThat(gameLogContains("shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     private void setupAndCast() {

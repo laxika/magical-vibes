@@ -75,7 +75,7 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
      * otherwise a card put into a hidden zone is no longer found, CR 400.7j); for {@link StepKind#CONJURE} the conjured
      * cards, in the hand, graveyard, exile or library they were put into (digital only: "you may cast that card", "the
      * duplicate perpetually gets +1/+1"); for {@link StepKind#SEARCH} the cards a library search found, in the hand,
-     * graveyard (or exile, where a replacement put a graveyard card instead) or exile it put them in, or in the library
+     * graveyard or exile it put them in, or in the library
      * (or the graveyard searched with it) for a search that keeps them there for a later step ("put that card into your
      * hand", CR 701.20b); a card a step put onto the battlefield is {@code Subjects.returnedThisResolution()}; for {@link StepKind#DRAW} "that card" of "draw a card and reveal
      * it": each card the draw instruction drew with no replacement effect changing its draw, while it is in the hand it

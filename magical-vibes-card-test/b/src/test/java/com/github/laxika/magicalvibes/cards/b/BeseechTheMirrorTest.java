@@ -230,7 +230,7 @@ class BeseechTheMirrorTest extends BaseCardTest {
         resolveAndChoose();
 
         assertInHand(chosen);
-        assertThat(gameLogContains("exiles a card face down and puts it into their hand.")).isTrue();
+        assertThat(gameLogContains("face down")).isTrue();
         assertThat(gameLogContains("Mintstrosity")).isFalse();
     }
 
@@ -246,7 +246,7 @@ class BeseechTheMirrorTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
 
         assertInHand(chosen);
-        assertThat(gameLogContains("declines to cast the face-down card and puts it into their hand.")).isTrue();
+        assertThat(gameLogContains("face down")).isTrue();
         assertThat(gameLogContains("Mintstrosity")).isFalse();
     }
 

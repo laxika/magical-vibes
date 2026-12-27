@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -39,10 +38,11 @@ class UncageTheMenagerieTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
         // Grizzly Bears, Ambush Viper, Runeclaw Bear are MV 2; Llanowar Elves (1), Air Elemental (5), Shock excluded.
         assertThat(offeredNames(gd)).containsExactlyInAnyOrder("Grizzly Bears", "Ambush Viper", "Runeclaw Bear");
-        assertThat(activeSearch().params().destination()).isEqualTo(LibrarySearchDestination.HAND);
         assertThat(activeSearch().params().remainingCount()).isEqualTo(2);
         assertThat(activeSearch().params().limits().together())
                 .isEqualTo(SearchLimits.Together.DIFFERENT_NAMES);
+
+        assertThat(gd.playerHands.get(player1.getId())).contains(takeFirstOffered(player1));
     }
 
     @Test
@@ -57,7 +57,6 @@ class UncageTheMenagerieTest extends BaseCardTest {
         int bearsIndex = indexOf(offeredNames(gd), "Grizzly Bears");
         harness.handleCardChosen(player1, bearsIndex);
 
-        harness.assertInHand(player1, "Grizzly Bears");
         assertThat(offeredNames(gd)).containsExactlyInAnyOrder("Ambush Viper", "Runeclaw Bear");
         assertThat(offeredNames(gd)).doesNotContain("Grizzly Bears");
         assertThat(activeSearch().params().remainingCount()).isEqualTo(1);
@@ -65,6 +64,7 @@ class UncageTheMenagerieTest extends BaseCardTest {
         int viperIndex = indexOf(offeredNames(gd), "Ambush Viper");
         harness.handleCardChosen(player1, viperIndex);
 
+        harness.assertInHand(player1, "Grizzly Bears");
         harness.assertInHand(player1, "Ambush Viper");
         assertThat(gd.interaction.activeInteraction()).isNull();
     }

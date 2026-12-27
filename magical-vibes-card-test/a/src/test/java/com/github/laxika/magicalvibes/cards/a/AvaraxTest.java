@@ -65,7 +65,8 @@ class AvaraxTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId()))
                 .extracting(Card::getName)
                 .containsExactly("Elvish Warrior");
-        assertThat(gameLogContains("finds no cards named Avarax. Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("finds no cards named Avarax.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -100,7 +101,8 @@ class AvaraxTest extends BaseCardTest {
         harness.assertNotInHand(player1, "Avarax");
         assertThat(gd.playerDecks.get(player1.getId())).contains(libraryCard).hasSize(2);
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("chooses not to take a card. Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("chooses not to take a card.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -115,7 +117,8 @@ class AvaraxTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertNotInHand(player1, "Avarax");
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gameLogContains("searches their library but it is empty. Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("searches their library but it is empty.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test

@@ -10,8 +10,10 @@ import com.github.laxika.magicalvibes.model.MayChoicePlayer;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneForTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.SearchTargetPlayerLibraryForNamedCardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -29,7 +31,8 @@ public class OwenGradyRaptorTrainer extends Card {
         // Partner with Blue, Loyal Raptor. When this creature enters, target player may search their
         // library for Blue, Loyal Raptor, reveal it, put it into their hand, then shuffle.
         addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(
-                new SearchTargetPlayerLibraryForNamedCardToHandEffect(PARTNER_CARD_NAME),
+                new SearchLibraryEffect(new CardNamedPredicate(PARTNER_CARD_NAME))
+                        .searchedBy(Subjects.targetPlayer()),
                 "Have target player put Blue, Loyal Raptor into their hand from their library?",
                 null,
                 MayChoicePlayer.TARGET_PLAYER));

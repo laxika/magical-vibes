@@ -105,14 +105,12 @@ class TheRavensWarningTest extends BaseCardTest {
         advanceSagaToNextChapter();
         harness.passBothPriorities();
 
-        PendingInteraction.LibrarySearch search =
-                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(search).isNotNull();
-        assertThat(search.params().sourceSideboard()).isTrue();
-        assertThat(search.params().reveals()).isFalse();
-        assertThat(search.params().shuffleAfterSelection()).isFalse();
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice).isNotNull();
 
-        harness.handleCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
+        assertThat(gameLogContains("reveals ")).isFalse();
 
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(remaining);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(chosen, existingTop);
@@ -150,7 +148,7 @@ class TheRavensWarningTest extends BaseCardTest {
 
         advanceSagaToNextChapter();
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, -1);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(outsideCard);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(existingTop);

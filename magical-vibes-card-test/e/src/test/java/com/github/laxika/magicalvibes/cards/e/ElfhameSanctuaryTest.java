@@ -37,7 +37,7 @@ class ElfhameSanctuaryTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(deckBeforeSearch - 1);
         harness.assertInHand(player1, "Plains");
         assertThat(gameLogContains("reveals Plains")).isTrue();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
 
         int handBeforeDraw = gd.playerHands.get(player1.getId()).size();
         int deckBeforeDraw = gd.playerDecks.get(player1.getId()).size();

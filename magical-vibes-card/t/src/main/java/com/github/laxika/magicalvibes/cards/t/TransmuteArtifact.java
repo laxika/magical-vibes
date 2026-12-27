@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect
 import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.ShuffleLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.filter.CardManaValueAtMostAmountPredicate;
@@ -31,7 +32,7 @@ public class TransmuteArtifact extends Card {
         // Sacrifice an artifact. If you do, search your library for an artifact card.
         addSpellEffect(new SacrificePermanentsEffect(1, new PermanentIsArtifactPredicate(), Subjects.you()));
         addSpellEffect(new ConditionalEffect(HappenedThisWay.sacrificed(), new SearchLibraryEffect(
-                new CardTypePredicate(CardType.ARTIFACT), LibrarySearchDestination.REVEAL_ONLY)));
+                new CardTypePredicate(CardType.ARTIFACT), LibrarySearchDestination.REVEAL_ONLY, null, false)));
         // If that card's mana value is less than or equal to the sacrificed artifact's mana value, put it onto the
         // battlefield.
         CardPredicate atMostSacrificed = new CardManaValueAtMostAmountPredicate(AmountThisWay.sacrificedManaValue());
@@ -46,5 +47,7 @@ public class TransmuteArtifact extends Card {
                                         new Scaled(AmountThisWay.sacrificedManaValue(), -1))),
                                 new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.foundThisWay()))
                         .ifPaid(new PutCardsOntoBattlefieldEffect(Subjects.foundThisWay()))));
+        // Then shuffle.
+        addSpellEffect(new ConditionalEffect(HappenedThisWay.sacrificed(), new ShuffleLibraryEffect(false)));
     }
 }

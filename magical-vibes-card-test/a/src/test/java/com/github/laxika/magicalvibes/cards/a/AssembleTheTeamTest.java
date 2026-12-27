@@ -45,7 +45,7 @@ class AssembleTheTeamTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getId)
                 .containsExactlyInAnyOrder(firstCard.getId(), thirdCard.getId(), fourthCard.getId());
         harness.assertInGraveyard(player1, "Assemble the Team");
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test

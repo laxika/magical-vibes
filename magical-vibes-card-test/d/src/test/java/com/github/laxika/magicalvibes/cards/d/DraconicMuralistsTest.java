@@ -69,7 +69,7 @@ class DraconicMuralistsTest extends BaseCardTest {
         harness.assertNotInHand(player1, "Draconic Muralists");
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("shuffled"));
+                .anyMatch(entry -> entry.contains("shuffles their library."));
     }
 
     @Test
@@ -86,7 +86,7 @@ class DraconicMuralistsTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(dragon);
         harness.assertNotInHand(player1, "Draconic Muralists");
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("shuffled"));
+                .anyMatch(entry -> entry.contains("shuffles their library."));
     }
 
     @Test
@@ -100,7 +100,7 @@ class DraconicMuralistsTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         harness.assertNotInHand(player1, "Draconic Muralists");
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("shuffled"));
+                .anyMatch(entry -> entry.contains("shuffles their library."));
     }
 
     private void killMuralists() {

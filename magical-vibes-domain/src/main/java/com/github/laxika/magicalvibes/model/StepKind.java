@@ -78,8 +78,8 @@ package com.github.laxika.magicalvibes.model;
  *       kind, so the second choice's {@link #CHOOSE} doesn't replace it: {@code Subjects.thisWay(CHOOSE_APART)} is the
  *       first choice and {@code thisWay(CHOOSE)} / {@code playersThisWay(CHOOSE)} the second. Also the cards named to
  *       discard for an "unless" ransom paid together, which leaves the {@link #CHOOSE} step to the branch;</li>
- *   <li>{@link #PUT_INTO_GRAVEYARD}: the number of exiled cards put into a graveyard ({@code
- *       PutExiledCardsIntoOwnersGraveyardEffect}; a card a replacement sent elsewhere is not counted), or the cards a
+ *   <li>{@link #PUT_INTO_GRAVEYARD}: the number of cards put into a graveyard ({@code
+ *       PutExiledCardsIntoOwnersGraveyardEffect}: exiled cards or cards a search found; a card a replacement sent elsewhere is not counted), or the cards a
  *       surveil put into its graveyard ({@code SurveilEffect}, named by {@code cardsThisWay(PUT_INTO_GRAVEYARD)}),
  *       those cards, their owners;</li>
  *   <li>{@link #REVEAL}: the number of cards revealed from the top of libraries
@@ -144,8 +144,8 @@ package com.github.laxika.magicalvibes.model;
  *       {@code SearchTargetLibraryEffect}, {@code IntuitionEffect}, {@code EachPlayerSearchesLibraryEffect}, the
  *       same-name searches of {@code SearchLibraryForSameNameAsEachPermanentEffect}), those cards, the searching player, each one's
  *       {@link StepOutcome#movedCards()} entry naming the zone the search left it in (a hand, a graveyard, exile, or the
- *       library for a search that keeps it there, revealed or not, CR 701.20b, or whose following step puts it onto the
- *       battlefield: {@code Subjects.returnedThisResolution()} names the permanent). A search that is prevented, finds
+ *       library for a search that keeps it there, revealed or not, CR 701.20b, until a following step moves it, whose own
+ *       outcome then names where it went: {@code Subjects.returnedThisResolution()} for a permanent). A search that is prevented, finds
  *       nothing or searches an empty library records the searching player and nothing found (CR 701.23a, 701.23b); a card
  *       Opposition Agent exiled instead is not found this way.</li>
  *   <li>{@link #BID}: the high bid once it stands ({@code BidLifeEffect}), nothing, the high bidder: "the high bidder
@@ -190,9 +190,7 @@ package com.github.laxika.magicalvibes.model;
  * ({@code ExileTargetPermanentEffect.all}), exile the source's or
  * the triggering card or target cards from a graveyard ({@code ExileCardsEffect} except where its player
  * chooses at a prompt), exile the top card of a library, a hand or a spell ({@code ExileTargetPlayerHandEffect},
- * {@code ExileTargetSpellEffect}), exile the top cards with the source ({@code ExileTopCardsToSourceEffect}), search
- * for cards to exile with the source ({@code SearchLibraryForCardsToExileWithSourceEffect}: each pick adds to it as it
- * is answered), seek cards ({@code SeekLibraryEffect}, {@code SeekCardsToHandEffect}), conjure cards ({@code ConjureCardsEffect}), put exiled cards into a graveyard, put cards into a hand ({@code PutCardsIntoHandEffect}), note a number, destroy, copy, create a token (also attached to a permanent, {@code CreateTokenAttachedToTargetEffect}, whose choice among triggering creatures adds the token as it is answered), manifest ({@code ManifestDreadEffect}: as its choice is answered), mill and exile the
+ * {@code ExileTargetSpellEffect}), exile the top cards with the source ({@code ExileTopCardsToSourceEffect}), seek cards ({@code SeekLibraryEffect}, {@code SeekCardsToHandEffect}), conjure cards ({@code ConjureCardsEffect}), put exiled cards into a graveyard, put cards into a hand ({@code PutCardsIntoHandEffect}), note a number, destroy, copy, create a token (also attached to a permanent, {@code CreateTokenAttachedToTargetEffect}, whose choice among triggering creatures adds the token as it is answered), manifest ({@code ManifestDreadEffect}: as its choice is answered), mill and exile the
  * source and return it transformed ({@code ExileSelfAndReturnTransformedEffect}), transform the source
  * ({@code TransformSelfEffect}) (never prompt, or
  * rerun before any change); the self sacrifice ({@code departAsStep}), discard (a hand too, {@code DiscardHandEffect};

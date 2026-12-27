@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.ShuffleLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
@@ -82,8 +84,6 @@ class SearchLibraryEffectHandlerTest {
     @Mock
     private AmountEvaluationService amountEvaluationService;
     @Mock
-    private CreateTokenEffectHandler createTokenEffectHandler;
-    @Mock
     private SubjectResolutionService subjectResolutionService;
     private LibrarySearchSupport support;
     private GameData gd;
@@ -118,6 +118,9 @@ class SearchLibraryEffectHandlerTest {
         gd.playerDecks.put(player2Id, Collections.synchronizedList(new ArrayList<>()));
         gd.activePlayerId = player1Id;
         lenient().when(amountEvaluationService.evaluate(any(GameData.class), any(), any())).thenReturn(1);
+        // A filter without amounts is bound to itself too.
+        lenient().when(amountEvaluationService.bindAmounts(any(), any(CardPredicate.class), any()))
+                .thenAnswer(invocation -> invocation.getArgument(1));
         // "You": the resolving entry's controller, as the resolver answers it.
         org.mockito.Mockito.lenient().when(subjectResolutionService.player(any(), any(), any(), any()))
                 .thenAnswer(invocation -> ((StackEntry) invocation.getArgument(1)).getControllerId());
@@ -125,7 +128,7 @@ class SearchLibraryEffectHandlerTest {
         org.mockito.Mockito.lenient().when(subjectResolutionService.bindCardSubjects(any(), any(), any(), any()))
                 .thenAnswer(invocation -> invocation.getArgument(3));
         searchLibraryHandler = new SearchLibraryEffectHandler(gameQueryService, gameLogService,
-                support, amountEvaluationService, createTokenEffectHandler,
+                support, amountEvaluationService,
                 subjectResolutionService,
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.aura.AuraAttachmentService.class));
         distantMemoriesHandler = new DistantMemoriesEffectHandler(drawService, gameLogService, support);
@@ -169,10 +172,6 @@ class SearchLibraryEffectHandlerTest {
         return arbiter;
     }
 
-    // =========================================================================
-    // SearchLibraryEffect — to hand / to battlefield
-    // =========================================================================
-
     @Test
     @DisplayName("Filters to matching cards and enters LIBRARY_SEARCH")
     void filtersToMatchingCards() {
@@ -192,6 +191,7 @@ class SearchLibraryEffectHandlerTest {
         SearchLibraryEffect effect = new SearchLibraryEffect(filter);
         StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, createCard("Sylvan Scrying"),
                 player1Id, "Sylvan Scrying", List.of(effect));
+        entry.setResolvingEffectIndex(0);
 
         searchLibraryHandler.resolve(gd, entry, effect);
 
@@ -215,6 +215,7 @@ class SearchLibraryEffectHandlerTest {
         SearchLibraryEffect effect = SearchLibraryEffect.topThirdOfLibraryToHand();
         StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, createCard("Assemble the Team"),
                 player1Id, "Assemble the Team", List.of(effect));
+        entry.setResolvingEffectIndex(0);
 
         searchLibraryHandler.resolve(gd, entry, effect);
 
@@ -234,11 +235,13 @@ class SearchLibraryEffectHandlerTest {
         SearchLibraryEffect effect = SearchLibraryEffect.withDeferredShuffle();
         StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, createCard("Gamble"),
                 player1Id, "Gamble", List.of(effect));
+        entry.setResolvingEffectIndex(0);
 
         searchLibraryHandler.resolve(gd, entry, effect);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)
-                .params().shuffleAfterSelection()).isFalse();
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
+        assertThat(entry.getEffectsToResolve()).containsExactly(effect,
+                new PutCardsIntoHandEffect(Subjects.foundThisWay()));
     }
 
     @Test
@@ -255,12 +258,14 @@ class SearchLibraryEffectHandlerTest {
         SearchLibraryEffect effect = new SearchLibraryEffect(filter);
         StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, createCard("Sylvan Scrying"),
                 player1Id, "Sylvan Scrying", List.of(effect));
+        entry.setResolvingEffectIndex(0);
 
         searchLibraryHandler.resolve(gd, entry, effect);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
         verify(gameLogService).append(eq(gd), argThat((GameLogEntry logEntry) ->
-                logEntry.plainText().contains("finds no") && logEntry.plainText().contains("Library is shuffled")));
+                logEntry.plainText().contains("finds no")));
+        assertThat(entry.getEffectsToResolve()).last().isEqualTo(new ShuffleLibraryEffect(Subjects.you()));
     }
 
     @Test
@@ -270,6 +275,7 @@ class SearchLibraryEffectHandlerTest {
         SearchLibraryEffect effect = new SearchLibraryEffect(filter);
         StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, createCard("Sylvan Scrying"),
                 player1Id, "Sylvan Scrying", List.of(effect));
+        entry.setResolvingEffectIndex(0);
 
         searchLibraryHandler.resolve(gd, entry, effect);
 
@@ -355,6 +361,7 @@ class SearchLibraryEffectHandlerTest {
         SearchLibraryEffect effect = new SearchLibraryEffect(filter);
         StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, createCard("Sylvan Scrying"),
                 player1Id, "Sylvan Scrying", List.of(effect));
+        entry.setResolvingEffectIndex(0);
 
         searchLibraryHandler.resolve(gd, entry, effect);
 
@@ -376,6 +383,7 @@ class SearchLibraryEffectHandlerTest {
         SearchLibraryEffect effect = new SearchLibraryEffect(filter);
         StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, createCard("Sylvan Scrying"),
                 player1Id, "Sylvan Scrying", List.of(effect));
+        entry.setResolvingEffectIndex(0);
 
         searchLibraryHandler.resolve(gd, entry, effect);
 
@@ -400,6 +408,7 @@ class SearchLibraryEffectHandlerTest {
         SearchLibraryEffect effect = new SearchLibraryEffect();
         StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, createCard("Diabolic Tutor"),
                 player1Id, "Diabolic Tutor", List.of(effect));
+        entry.setResolvingEffectIndex(0);
 
         searchLibraryHandler.resolve(gd, entry, effect);
 
@@ -460,5 +469,29 @@ class SearchLibraryEffectHandlerTest {
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> searchLibraryHandler.resolve(gd, entry, effect))
                 .isInstanceOf(IndexOutOfBoundsException.class);
         assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("A filter naming the cards revealed earlier is bound before the search starts a reveal of its own")
+    void filterReadsAnEarlierReveal() {
+        Card match = createCard("Swamp", CardType.LAND);
+        gd.playerDecks.get(player1Id).add(match);
+        CardPredicate filter = new CardNamedPredicate("Test Filter");
+        SearchLibraryEffect effect = new SearchLibraryEffect(filter);
+        StackEntry entry = searchingEntry(effect);
+        UUID revealedId = UUID.randomUUID();
+        entry.recordStep(StepKind.REVEAL, StepOutcome.ofObjects(List.of(revealedId), List.of(player1Id)));
+        List<UUID> revealedAtBinding = new ArrayList<>();
+        when(subjectResolutionService.bindCardSubjects(any(), any(), any(), any())).thenAnswer(invocation -> {
+            revealedAtBinding.addAll(entry.getResolutionResults().outcome(StepKind.REVEAL).objectIds());
+            return invocation.getArgument(3);
+        });
+        when(predicateEvaluationService.matchesCardPredicate(any(Card.class), eq(orAnyName(filter)), isNull(), eq(gd), eq(player1Id))).thenReturn(true);
+        stubCardViewFactory();
+
+        searchLibraryHandler.resolve(gd, entry, effect);
+
+        assertThat(revealedAtBinding).containsExactly(revealedId);
+        assertThat(entry.getResolutionResults().outcome(StepKind.REVEAL).objectIds()).isEmpty();
     }
 }

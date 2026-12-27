@@ -242,11 +242,10 @@ class ShahrazadTest extends BaseCardTest {
         Card source = gd.pendingEffectResolutionEntry.getCard();
         keep(child);
         castIn(child, new BurningWish(), ManaColor.RED, 2);
-        PendingInteraction.LibrarySearch search = child.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(search).isNotNull();
-        int index = search.params().cards().indexOf(source);
-        assertThat(index).isGreaterThanOrEqualTo(0);
-        gs.handleInteractionAnswer(child, player1, new InteractionAnswer.LibraryCardChosen(index));
+        PendingInteraction.MultiGraveyardChoice wish = child.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(wish).isNotNull();
+        assertThat(wish.cards()).contains(source);
+        gs.handleInteractionAnswer(child, player1, new InteractionAnswer.CardsChosen(List.of(source.getId())));
         assertThat(child.playerHands.get(player1.getId())).contains(source);
         gs.surrender(child, player2);
         assertThat(gd.playerDecks.get(player1.getId())).contains(source);
@@ -274,9 +273,7 @@ class ShahrazadTest extends BaseCardTest {
         GameData child = cast();
         keep(child);
         castIn(child, new com.github.laxika.magicalvibes.cards.l.LivingWish(), ManaColor.GREEN, 2);
-        PendingInteraction.LibrarySearch search = child.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        gs.handleInteractionAnswer(child, player1,
-                new InteractionAnswer.LibraryCardChosen(search.params().cards().indexOf(thragtusk)));
+        gs.handleInteractionAnswer(child, player1, new InteractionAnswer.CardsChosen(List.of(thragtusk.getId())));
         assertThat(child.playerHands.get(player1.getId())).contains(thragtusk);
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.stack).extracting(entry -> entry.getCard().getName()).containsExactly("Shahrazad");

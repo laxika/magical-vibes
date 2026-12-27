@@ -22,10 +22,10 @@ public class EmergentUltimatum extends Card {
         addSpellEffect(new SearchLibraryEffect(new Fixed(3), new CardHasExactlyNColorsPredicate(1),
                 LibrarySearchDestination.EXILE, null, true).withoutShuffle());
         addSpellEffect(ChoosePlayerEffect.opponent());
-        addSpellEffect(ChooseCardEffect.oneOf(Subjects.cardsThisWay(StepKind.SEARCH), "one of those cards")
+        addSpellEffect(ChooseCardEffect.oneOf(Subjects.cardsThisWay(StepKind.EXILE), "one of those cards")
                 .by(Subjects.playersThisWay(StepKind.CHOOSE)));
         addSpellEffect(PutCardsIntoLibraryEffect.shuffledIn(Subjects.cardsThisWay(StepKind.CHOOSE)));
-        addSpellEffect(CastCardsWithoutPayingManaCostEffect.anyNumber(Subjects.cardsThisWay(StepKind.SEARCH)));
+        addSpellEffect(CastCardsWithoutPayingManaCostEffect.anyNumber(Subjects.cardsThisWay(StepKind.EXILE)));
         addSpellEffect(new ExileSpellEffect());
     }
 }

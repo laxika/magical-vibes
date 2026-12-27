@@ -118,7 +118,7 @@ class RuneScarredDemonTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(creature);
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(opponentCard);
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     private void setupAndCast() {

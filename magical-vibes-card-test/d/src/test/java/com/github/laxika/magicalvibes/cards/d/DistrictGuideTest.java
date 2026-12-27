@@ -94,7 +94,8 @@ class DistrictGuideTest extends BaseCardTest {
                 .noneMatch(permanent -> permanent.getCard() == forest);
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("reveals Forest") && entry.contains("Library is shuffled"));
+                .anyMatch(entry -> entry.contains("reveals Forest"))
+                .anyMatch(entry -> entry.contains("shuffles their library."));
     }
 
     @Test
@@ -128,7 +129,8 @@ class DistrictGuideTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrderElementsOf(originalLibrary);
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("chooses not to take a card") && entry.contains("Library is shuffled"));
+                .anyMatch(entry -> entry.contains("chooses not to take a card"))
+                .anyMatch(entry -> entry.contains("shuffles their library."));
     }
 
     @Test
@@ -146,7 +148,8 @@ class DistrictGuideTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(nonbasic);
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("searches their library") && entry.contains("Library is shuffled"));
+                .anyMatch(entry -> entry.contains("searches their library"))
+                .anyMatch(entry -> entry.contains("shuffles their library."));
     }
 
     @Test
@@ -162,7 +165,8 @@ class DistrictGuideTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("library but it is empty") && entry.contains("Library is shuffled"));
+                .anyMatch(entry -> entry.contains("library but it is empty"))
+                .anyMatch(entry -> entry.contains("shuffles their library."));
     }
 
     private void setupAndCast() {

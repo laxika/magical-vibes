@@ -3,9 +3,10 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.amount.EventValue;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.SearchLibraryForCardsToExileWithSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessToAmountEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -20,11 +21,11 @@ public class TrenchGorger extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new MayEffect(
                         SequenceEffect.of(
-                                new SearchLibraryForCardsToExileWithSourceEffect(
+                                SearchLibraryEffect.anyNumberExiledWithSource(
                                         new CardTypePredicate(CardType.LAND)),
                                 new SetBasePowerToughnessToAmountEffect(
-                                        new EventValue(),
-                                        new EventValue(),
+                                        new AmountThisWay(StepKind.EXILE),
+                                        new AmountThisWay(StepKind.EXILE),
                                         Subjects.source())),
                         "Search your library for any number of land cards?"));
     }

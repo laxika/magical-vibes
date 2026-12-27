@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -31,9 +30,11 @@ class PersonalTutorTest extends BaseCardTest {
         assertThat(search.params().cards())
                 .containsExactly(deck.getLast())
                 .allMatch(c -> c.hasType(CardType.SORCERY));
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.TOP_OF_LIBRARY);
         assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
+
+        Card found = takeFirstOffered(player1);
+        assertThat(gd.playerDecks.get(player1.getId()).getFirst()).isSameAs(found);
     }
 
     @Test
@@ -53,7 +54,7 @@ class PersonalTutorTest extends BaseCardTest {
         assertThat(deckAfterSearch).containsExactlyInAnyOrderElementsOf(originalDeck);
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gameLogContains("reveals")).isTrue();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -79,7 +80,7 @@ class PersonalTutorTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player2.getId())).containsExactlyElementsOf(opponentDeck);
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gameLogContains("reveals")).isTrue();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -96,7 +97,7 @@ class PersonalTutorTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(deckSizeBefore)
                 .containsExactlyInAnyOrderElementsOf(originalDeck);
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -108,7 +109,7 @@ class PersonalTutorTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test

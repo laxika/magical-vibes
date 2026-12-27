@@ -110,11 +110,11 @@ class HeadGamesTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().remainingCount()).isEqualTo(1);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().targetPlayerId()).isEqualTo(player2.getId());
 
-        // One card should be in opponent's hand now
-        assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
+        harness.handleCardChosen(player1, 0);
 
-        // Library should have lost one card
-        assertThat(gd.playerDecks.get(player2.getId())).hasSize(deckSizeBefore - 1);
+        // Both cards go from the library to the opponent's hand once the search is over
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(2);
+        assertThat(gd.playerDecks.get(player2.getId())).hasSize(deckSizeBefore - 2);
     }
 
     @Test
@@ -195,7 +195,8 @@ class HeadGamesTest extends BaseCardTest {
 
         // The search for zero cards still happens, and the library is shuffled
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(log -> log.contains("library for no cards") && log.contains("shuffled"));
+                .anyMatch(log -> log.contains("library for no cards"))
+                .anyMatch(log -> log.contains("shuffles their library."));
     }
 
     @Test
@@ -368,7 +369,7 @@ class HeadGamesTest extends BaseCardTest {
 
         harness.handleCardChosen(player1, 0);
 
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains("library is shuffled"));
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains("shuffles their library."));
     }
 
     @Test

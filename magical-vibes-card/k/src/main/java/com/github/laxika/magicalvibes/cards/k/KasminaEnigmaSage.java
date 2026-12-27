@@ -7,6 +7,8 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateXTokenWithXCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
 import com.github.laxika.magicalvibes.model.effect.ShareLoyaltyAbilitiesWithOtherPlaneswalkersEffect;
@@ -45,7 +47,8 @@ public class KasminaEnigmaSage extends Card {
                                         new CardTypePredicate(CardType.INSTANT),
                                         new CardTypePredicate(CardType.SORCERY))),
                                 new CardSharesColorWithPermanentsPredicate(Subjects.source()))),
-                        LibrarySearchDestination.EXILE_FOR_MAY_CAST)),
+                        LibrarySearchDestination.EXILE),
+                        CastCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE)).withoutPayingItsManaCost()),
                 "−8: Search your library for an instant or sorcery card that shares a color with this planeswalker, "
                         + "exile that card, then shuffle. You may cast that card without paying its mana cost."
         );

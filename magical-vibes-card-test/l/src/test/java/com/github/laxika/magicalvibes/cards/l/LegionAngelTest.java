@@ -26,12 +26,11 @@ class LegionAngelTest extends BaseCardTest {
 
         castLegionAngel();
 
-        PendingInteraction.LibrarySearch search = pendingSearch();
-        assertThat(search.params().cards()).containsExactly(chosen);
-        assertThat(search.params().reveals()).isTrue();
-        assertThat(search.params().sourceSideboard()).isTrue();
+        PendingInteraction.MultiGraveyardChoice choice = pendingChoice();
+        assertThat(choice.cards()).containsExactly(chosen);
 
         choose(chosen);
+        assertThat(gameLogContains("reveals ")).isTrue();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(chosen);
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(nonmatching);
@@ -58,7 +57,7 @@ class LegionAngelTest extends BaseCardTest {
 
         castLegionAngel();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(nonmatching);
     }
 
@@ -71,7 +70,7 @@ class LegionAngelTest extends BaseCardTest {
 
         castLegionAngel();
 
-        assertThat(pendingSearch().params().cards()).containsExactly(first, second);
+        assertThat(pendingChoice().cards()).containsExactly(first, second);
         choose(second);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(second);
@@ -88,7 +87,7 @@ class LegionAngelTest extends BaseCardTest {
 
         castLegionAngel();
 
-        assertThat(pendingSearch()).isNull();
+        assertThat(pendingChoice()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerSideboards.get(player2.getId())).containsExactly(opponentsCard);
     }
@@ -102,7 +101,7 @@ class LegionAngelTest extends BaseCardTest {
 
         castLegionAngel();
 
-        assertThat(pendingSearch()).isNull();
+        assertThat(pendingChoice()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(exiled);
     }
@@ -117,13 +116,11 @@ class LegionAngelTest extends BaseCardTest {
         gd.playerSideboards.put(player1.getId(), new ArrayList<>(List.of(cards)));
     }
 
-    private PendingInteraction.LibrarySearch pendingSearch() {
-        return gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+    private PendingInteraction.MultiGraveyardChoice pendingChoice() {
+        return gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
     }
 
     private void choose(Card card) {
-        PendingInteraction.LibrarySearch search = pendingSearch();
-        int index = card == null ? -1 : search.params().cards().indexOf(card);
-        harness.handleCardChosen(player1, index);
+        harness.handleMultipleCardsChosen(player1, card == null ? List.of() : List.of(card.getId()));
     }
 }

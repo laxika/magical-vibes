@@ -6,8 +6,8 @@ import com.github.laxika.magicalvibes.cards.o.ObNixilisUnshackled;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.o.OppositionAgent;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.InteractionOptions;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -35,16 +35,15 @@ class CongregationAtDawnTest extends BaseCardTest {
 
         cast();
 
-        PendingInteraction.CardPick choice =
-                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.cards()).containsExactlyInAnyOrder(creatureA, creatureB, creatureC, creatureD);
-        assertThat(choice.count().max()).isEqualTo(3);
-        assertThat(((InteractionOptions.MultiCardPick) choice.legalOptions()).maxCount()).isEqualTo(3);
+        assertThat(choice.params().cards()).containsExactlyInAnyOrder(creatureA, creatureB, creatureC, creatureD);
+        assertThat(choice.params().remainingCount()).isEqualTo(3);
     }
 
     @Test
-    @DisplayName("Rejects a fourth creature and puts three chosen creatures on top in order")
+    @DisplayName("The search ends with the third creature, and the three go on top in the chosen order")
     void limitsSelectionAndOrdersChosenCreatures() {
         Card creatureA = new BorosRecruit();
         Card creatureB = new BorosRecruit();
@@ -55,12 +54,9 @@ class CongregationAtDawnTest extends BaseCardTest {
 
         cast();
 
-        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1,
-                List.of(creatureA.getId(), creatureB.getId(), creatureC.getId(), creatureD.getId())))
-                .isInstanceOf(IllegalStateException.class);
-
-        harness.handleMultipleCardsChosen(player1,
-                List.of(creatureA.getId(), creatureB.getId(), creatureC.getId()));
+        harness.handleCardChosen(player1, offered().indexOf(creatureA));
+        harness.handleCardChosen(player1, offered().indexOf(creatureB));
+        harness.handleCardChosen(player1, offered().indexOf(creatureC));
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibraryReorder.class);
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(2, 0, 1)));
 
@@ -78,7 +74,7 @@ class CongregationAtDawnTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(creature, forest));
 
         cast();
-        harness.handleMultipleCardsChosen(player1, List.of());
+        find(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(creature, forest);
@@ -92,7 +88,7 @@ class CongregationAtDawnTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(forest, creature));
 
         cast();
-        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
+        find(player1, creature);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(creature, forest);
@@ -120,7 +116,7 @@ class CongregationAtDawnTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(creatureA, forest, creatureB, creatureC));
 
         cast();
-        harness.handleMultipleCardsChosen(player1, List.of(creatureA.getId(), creatureB.getId()));
+        find(player1, creatureA, creatureB);
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(1, 0)));
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -132,21 +128,19 @@ class CongregationAtDawnTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Rejects noncreature and duplicate selections without losing the valid choice")
+    @DisplayName("Rejects a card not offered and another player's answer without losing the valid choice")
     void rejectsInvalidSelections() {
         Card creature = new BorosRecruit();
         Card forest = new Forest();
         harness.setLibrary(player1, List.of(creature, forest));
 
         cast();
-        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(forest.getId())))
+        assertThat(offered()).doesNotContain(forest);
+        assertThatThrownBy(() -> harness.handleCardChosen(player1, 1))
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1,
-                List.of(creature.getId(), creature.getId())))
+        assertThatThrownBy(() -> harness.handleCardChosen(player2, 0))
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player2, List.of(creature.getId())))
-                .isInstanceOf(IllegalStateException.class);
-        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
+        find(player1, creature);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(creature, forest);
@@ -187,9 +181,9 @@ class CongregationAtDawnTest extends BaseCardTest {
 
         cast();
 
-        PendingInteraction.CardPick choice =
-                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
-        assertThat(choice.cards()).containsExactly(top);
+        PendingInteraction.LibrarySearch choice =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(choice.params().cards()).containsExactly(top);
     }
 
     private void cast() {
@@ -209,7 +203,7 @@ class CongregationAtDawnTest extends BaseCardTest {
         cast();
 
         assertThat(gd.interaction.activeInteraction().decidingPlayerId()).isEqualTo(player2.getId());
-        harness.handleMultipleCardsChosen(player2, List.of(first.getId(), second.getId()));
+        find(player2, first, second);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(notFound);
@@ -227,8 +221,22 @@ class CongregationAtDawnTest extends BaseCardTest {
         cast();
         assertHiddenFrom(player2, found, notFound);
 
-        harness.handleMultipleCardsChosen(player1, List.of(found.getId()));
+        find(player1, found);
 
         assertHiddenFrom(player2, notFound);
+    }
+
+    /** {@code searcher} finds these cards one after another and then stops searching if more could be found. */
+    private void find(Player searcher, Card... found) {
+        for (Card card : found) {
+            harness.handleCardChosen(searcher, offered().indexOf(card));
+        }
+        if (gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class) != null) {
+            harness.handleCardChosen(searcher, -1);
+        }
+    }
+
+    private List<Card> offered() {
+        return gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards();
     }
 }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.cards.o.OppositionAgent;
 import com.github.laxika.magicalvibes.cards.a.AvenFarseer;
 import com.github.laxika.magicalvibes.cards.b.BrainFreeze;
 import com.github.laxika.magicalvibes.cards.w.WipeClean;
@@ -121,5 +122,37 @@ class LongTermPlansTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The opponent isn't told which card was put third from the top")
+    void chosenCardStaysHidden() {
+        Card first = new AvenFarseer();
+        Card chosen = new WipeClean();
+        harness.setLibrary(player1, List.of(first, chosen, new AvenFarseer(), new AvenFarseer()));
+        harness.castFromHand(player1, new LongTermPlans(), "{2}{U}");
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 1);
+
+        assertThat(gd.playerDecks.get(player1.getId()).get(2)).isSameAs(chosen);
+        assertHiddenFrom(player2, first, chosen);
+        assertThat(gameLogContains("third from the top")).isTrue();
+    }
+
+    @Test
+    @CardUsed(OppositionAgent.class)
+    @DisplayName("Under Opposition Agent the card found is exiled and the library keeps the others")
+    void oppositionAgentExilesTheFoundCard() {
+        harness.addToBattlefield(player2, new OppositionAgent());
+        Card first = new AvenFarseer();
+        Card chosen = new WipeClean();
+        harness.setLibrary(player1, List.of(first, chosen));
+        harness.castFromHand(player1, new LongTermPlans(), "{2}{U}");
+        harness.passBothPriorities();
+
+        harness.handleCardChosen(player2, 1);
+
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(chosen);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(first);
     }
 }

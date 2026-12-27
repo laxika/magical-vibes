@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -131,8 +130,10 @@ class ForesightTest extends BaseCardTest {
         assertThat(search.params().remainingCount()).isEqualTo(3);
         assertThat(search.params().reveals()).isFalse();
         assertThat(search.params().canFailToFind()).isFalse();
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.EXILE);
-        assertThat(search.params().shuffleAfterSelection()).isTrue();
+
+        Card found = takeFirstOffered(player1);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(found);
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test

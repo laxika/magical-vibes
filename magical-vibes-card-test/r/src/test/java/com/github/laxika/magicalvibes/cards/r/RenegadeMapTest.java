@@ -75,7 +75,7 @@ class RenegadeMapTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Plains");
         assertThat(gd.playerDecks.get(player1.getId())).singleElement().isInstanceOf(DruidOfTheCowl.class);
         assertThat(gameLogContains("reveals Plains")).isTrue();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -105,7 +105,7 @@ class RenegadeMapTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(plains);
         harness.assertInGraveyard(player1, "Renegade Map");
         assertThat(gd.stack).isEmpty();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -121,7 +121,7 @@ class RenegadeMapTest extends BaseCardTest {
         harness.assertNotInHand(player1, "Druid of the Cowl");
         harness.assertInGraveyard(player1, "Renegade Map");
         assertThat(gd.stack).isEmpty();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -135,6 +135,6 @@ class RenegadeMapTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Renegade Map");
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 }

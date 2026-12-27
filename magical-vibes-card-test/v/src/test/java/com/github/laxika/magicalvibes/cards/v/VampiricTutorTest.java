@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import java.util.stream.IntStream;
+import com.github.laxika.magicalvibes.cards.l.LeoninArbiter;
+import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
+import com.github.laxika.magicalvibes.cards.o.OppositionAgent;
 import com.github.laxika.magicalvibes.cards.i.Impulse;
 import com.github.laxika.magicalvibes.cards.j.JamuraanLion;
 import com.github.laxika.magicalvibes.cards.j.JujuBubble;
@@ -133,5 +137,61 @@ class VampiricTutorTest extends BaseCardTest {
 
     private void setupLibrary() {
         harness.setLibrary(player1, List.of(new Impulse(), new JujuBubble(), new JamuraanLion()));
+    }
+
+    @Test
+    @CardUsed(PsychogenicProbe.class)
+    @DisplayName("The library is shuffled before the card found goes on top, which stays there")
+    void cardOnTopSurvivesTheShuffle() {
+        harness.addToBattlefield(player2, new PsychogenicProbe());
+        harness.setLife(player1, 20);
+        List<Card> library = IntStream.range(0, 30).<Card>mapToObj(i -> new Impulse()).toList();
+        harness.setLibrary(player1, library);
+        cast();
+        harness.passBothPriorities();
+        Card chosen = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards().get(20);
+
+        harness.handleCardChosen(player1, 20);
+
+        assertThat(gd.playerDecks.get(player1.getId()).getFirst()).isSameAs(chosen);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrderElementsOf(library);
+        resolveAllTriggers();
+        // 2 for the Tutor and 2 for the one shuffle.
+        harness.assertLife(player1, 16);
+    }
+
+    @Test
+    @CardUsed({LeoninArbiter.class, PsychogenicProbe.class})
+    @DisplayName("A prevented search still shuffles and loses the life, and puts nothing on top")
+    void preventedSearchStillShuffles() {
+        harness.addToBattlefield(player2, new LeoninArbiter());
+        harness.addToBattlefield(player2, new PsychogenicProbe());
+        harness.setLife(player1, 20);
+        setupLibrary();
+        cast();
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(3);
+        resolveAllTriggers();
+        harness.assertLife(player1, 16);
+    }
+
+    @Test
+    @CardUsed(OppositionAgent.class)
+    @DisplayName("Under Opposition Agent the card found is exiled, so nothing goes on top and the life is still lost")
+    void oppositionAgentExilesTheFoundCard() {
+        harness.addToBattlefield(player2, new OppositionAgent());
+        harness.setLife(player1, 20);
+        setupLibrary();
+        cast();
+        harness.passBothPriorities();
+        Card chosen = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards().get(1);
+
+        harness.handleCardChosen(player2, 1);
+
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(chosen);
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(2).doesNotContain(chosen);
+        harness.assertLife(player1, 18);
     }
 }

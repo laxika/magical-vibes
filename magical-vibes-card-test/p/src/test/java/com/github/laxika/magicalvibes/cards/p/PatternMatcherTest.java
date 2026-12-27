@@ -67,7 +67,7 @@ class PatternMatcherTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertNotInHand(player1, "Grizzly Bears");
         assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test
@@ -102,7 +102,7 @@ class PatternMatcherTest extends BaseCardTest {
         harness.handleCardChosen(player1, -1);
         harness.assertNotInHand(player1, "Pattern Matcher");
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
-        assertThat(gameLogContains("Library is shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test

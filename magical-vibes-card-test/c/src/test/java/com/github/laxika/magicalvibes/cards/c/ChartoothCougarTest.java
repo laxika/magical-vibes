@@ -64,7 +64,6 @@ class ChartoothCougarTest extends BaseCardTest {
         assertThat(search).isNotNull();
         assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
-        assertThat(search.params().shuffleAfterSelection()).isTrue();
         assertThat(search.params().cards())
                 .allMatch(card -> card instanceof Mountain)
                 .hasSize(2);
@@ -72,6 +71,7 @@ class ChartoothCougarTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
 
         harness.assertInHand(player1, "Mountain");
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test

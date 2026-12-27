@@ -20,7 +20,6 @@ public record LibrarySearchParams(
         boolean canFailToFind,
         UUID targetPlayerId,
         int remainingCount,
-        boolean onlySelects,
         SearchLimits limits,
         List<Card> found,
         List<Card> sourceCards,
@@ -32,7 +31,6 @@ public record LibrarySearchParams(
         boolean shuffleAfterSelection,
         String prompt,
         LibrarySearchDestination destination,
-        int topLibraryPosition,
         int topLibraryCardLimit,
         Integer discoverValue,
         Set<CardType> filterCardTypes,
@@ -45,7 +43,6 @@ public record LibrarySearchParams(
         boolean returnToHandAtEndStep,
         EnterWithCountersEffect enterWithCounters,
         boolean repeatUntilDecline,
-        boolean sourceSideboard,
         boolean battlefieldIfChosenTapped,
         boolean placeBattlefieldCardsSimultaneously,
         boolean finalCardToHand,
@@ -67,9 +64,20 @@ public record LibrarySearchParams(
         if (limits == null) {
             limits = SearchLimits.NONE;
         }
+        // A search that only selects leaves the shuffle to a step of its effect.
+        shuffleAfterSelection &= destination != LibrarySearchDestination.KEEP_IN_LIBRARY;
         found = found == null ? List.of() : List.copyOf(found);
         castOnlyCardIds = castOnlyCardIds == null ? Set.of() : Set.copyOf(castOnlyCardIds);
         offeredFaces = offeredFaces == null ? Map.of() : Map.copyOf(offeredFaces);
+    }
+
+    /**
+     * Whether this is a search that only selects: each card it finds stays in the library, and when the search is over all
+     * of them are recorded as the parked entry's {@code StepKind.SEARCH} step. The effect's following steps move them
+     * and shuffle.
+     */
+    public boolean onlySelects() {
+        return destination == LibrarySearchDestination.KEEP_IN_LIBRARY;
     }
 
     public static Builder builder(UUID playerId, List<Card> cards) {
@@ -117,7 +125,6 @@ public record LibrarySearchParams(
         private boolean canFailToFind;
         private UUID targetPlayerId;
         private int remainingCount;
-        private boolean onlySelects;
         private SearchLimits limits = SearchLimits.NONE;
         private List<Card> found = List.of();
         private List<Card> sourceCards;
@@ -129,7 +136,6 @@ public record LibrarySearchParams(
         private boolean shuffleAfterSelection = true;
         private String prompt;
         private LibrarySearchDestination destination = LibrarySearchDestination.HAND;
-        private int topLibraryPosition;
         private int topLibraryCardLimit;
         private Integer discoverValue;
         private Set<CardType> filterCardTypes;
@@ -142,7 +148,6 @@ public record LibrarySearchParams(
         private boolean returnToHandAtEndStep;
         private EnterWithCountersEffect enterWithCounters;
         private boolean repeatUntilDecline;
-        private boolean sourceSideboard;
         private boolean battlefieldIfChosenTapped;
         private boolean placeBattlefieldCardsSimultaneously;
         private boolean finalCardToHand;
@@ -170,7 +175,6 @@ public record LibrarySearchParams(
             this.canFailToFind = params.canFailToFind;
             this.targetPlayerId = params.targetPlayerId;
             this.remainingCount = params.remainingCount;
-            this.onlySelects = params.onlySelects;
             this.limits = params.limits;
             this.found = params.found;
             this.sourceCards = params.sourceCards;
@@ -182,7 +186,6 @@ public record LibrarySearchParams(
             this.shuffleAfterSelection = params.shuffleAfterSelection;
             this.prompt = params.prompt;
             this.destination = params.destination;
-            this.topLibraryPosition = params.topLibraryPosition;
             this.topLibraryCardLimit = params.topLibraryCardLimit;
             this.discoverValue = params.discoverValue;
             this.filterCardTypes = params.filterCardTypes;
@@ -195,7 +198,6 @@ public record LibrarySearchParams(
             this.returnToHandAtEndStep = params.returnToHandAtEndStep;
             this.enterWithCounters = params.enterWithCounters;
             this.repeatUntilDecline = params.repeatUntilDecline;
-            this.sourceSideboard = params.sourceSideboard;
             this.battlefieldIfChosenTapped = params.battlefieldIfChosenTapped;
             this.placeBattlefieldCardsSimultaneously = params.placeBattlefieldCardsSimultaneously;
             this.finalCardToHand = params.finalCardToHand;
@@ -209,15 +211,6 @@ public record LibrarySearchParams(
             this.offeredFaces = params.offeredFaces;
             this.recordsChoice = params.recordsChoice;
             this.castBaseGenericCost = params.castBaseGenericCost;
-        }
-
-        /**
-         * A search that only selects: each card it finds stays in the library, and when the search is over all of them are
-         * recorded as the parked entry's {@code StepKind.SEARCH} step. The effect's following steps move them and shuffle.
-         */
-        public Builder onlySelects(boolean onlySelects) {
-            this.onlySelects = onlySelects;
-            return this;
         }
 
         public Builder limits(SearchLimits limits) {
@@ -312,11 +305,6 @@ public record LibrarySearchParams(
             return this;
         }
 
-        public Builder topLibraryPosition(int topLibraryPosition) {
-            this.topLibraryPosition = topLibraryPosition;
-            return this;
-        }
-
         public Builder topLibraryCardLimit(int topLibraryCardLimit) {
             this.topLibraryCardLimit = topLibraryCardLimit;
             return this;
@@ -374,11 +362,6 @@ public record LibrarySearchParams(
 
         public Builder repeatUntilDecline(boolean repeatUntilDecline) {
             this.repeatUntilDecline = repeatUntilDecline;
-            return this;
-        }
-
-        public Builder sourceSideboard(boolean sourceSideboard) {
-            this.sourceSideboard = sourceSideboard;
             return this;
         }
 
@@ -467,11 +450,11 @@ public record LibrarySearchParams(
         public LibrarySearchParams build() {
             return new LibrarySearchParams(
                     playerId, decisionPlayerId, cards, reveals, canFailToFind, targetPlayerId, remainingCount,
-                    onlySelects, limits, found, sourceCards, reorderRemainingToBottom, reorderRemainingToTop,
+                    limits, found, sourceCards, reorderRemainingToBottom, reorderRemainingToTop,
                     restToGraveyard, restToExile, restToHand, shuffleAfterSelection, prompt, destination,
-                    topLibraryPosition, topLibraryCardLimit, discoverValue, filterCardTypes, attachToPermanentId,
+                    topLibraryCardLimit, discoverValue, filterCardTypes, attachToPermanentId,
                     battlefieldControllerId, sourcePermanentId, followUp, grantHaste, sacrificeAtEndStep,
-                    returnToHandAtEndStep, enterWithCounters, repeatUntilDecline, sourceSideboard,
+                    returnToHandAtEndStep, enterWithCounters, repeatUntilDecline,
                     battlefieldIfChosenTapped, placeBattlefieldCardsSimultaneously, finalCardToHand,
                     allowCastFromLibraryWhileSearching, grantExilePlayPermission, exileManaSpending,
                     exilePlayPermissionFilter, mayCastManaValueAtMost, returnToHandAtControllerEndStepId,

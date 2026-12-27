@@ -150,7 +150,8 @@ class OminousParcelTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
 
         harness.assertInHand(player1, "Forest");
-        assertThat(gameLogContains("reveals Forest and puts it into their hand")).isTrue();
+        assertThat(gameLogContains("reveals Forest")).isTrue();
+        assertThat(gameLogContains("puts Forest into their hand")).isTrue();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
     }
 

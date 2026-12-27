@@ -4,12 +4,12 @@ import com.github.laxika.magicalvibes.model.AnyManaSpending;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.SearchLimits;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -81,7 +81,7 @@ public class LibrarySelectionService {
                     found, ownerId);
             if (!offered.isEmpty()) {
                 begin(gameData, new PendingInteraction.LibrarySearch(advanced.withCards(offered),
-                        agentDecides ? search.messagePrompt() : GameText.plain(nextPrompt(gameData, advanced)),
+                        agentDecides ? search.messagePrompt() : GameText.plain(params.prompt() + " (" + advanced.remainingCount() + " remaining)."),
                         search.messageCanFailToFind()));
                 return;
             }
@@ -93,18 +93,30 @@ public class LibrarySelectionService {
 
     /**
      * Ends the search: the found cards that are still in the library are its {@link StepKind#SEARCH} step, with who
-     * searched, and the resolution goes on.
+     * searched, and for a search that reveals what it finds its {@link StepKind#REVEAL} step too; the resolution goes on.
+     * A search that doesn't reveal them names none to the other players (CR 701.23e).
      */
     void finish(GameData gameData, LibrarySearchParams params) {
         UUID ownerId = libraryOwnerId(params);
         List<Card> library = gameData.playerDecks.getOrDefault(ownerId, List.of());
-        List<UUID> foundIds = params.found().stream().filter(card -> contains(library, card))
-                .map(Card::getId).toList();
-        Objects.requireNonNull(gameData.pendingEffectResolutionEntry, "A search belongs to a parked resolution")
-                .recordStep(StepKind.SEARCH, foundIds.isEmpty()
-                        ? StepOutcome.ofAmount(0, List.of(params.playerId()))
-                        : StepOutcome.ofObjects(foundIds, List.of(params.playerId()), foundIds.stream()
-                        .map(id -> new MovedCard(id, id, Zone.LIBRARY, ownerId)).toList()));
+        List<Card> found = params.found().stream().filter(card -> contains(library, card)).toList();
+        StackEntry entry = Objects.requireNonNull(gameData.pendingEffectResolutionEntry,
+                "A search belongs to a parked resolution");
+        StepOutcome outcome = StepOutcome.ofAmount(0, List.of(params.playerId()));
+        if (!found.isEmpty()) {
+            outcome = StepOutcome.ofObjects(found.stream().map(Card::getId).toList(), List.of(params.playerId()),
+                    found.stream().map(card -> new MovedCard(card.getId(), card.getId(), Zone.LIBRARY, ownerId)).toList());
+        }
+        entry.recordStep(StepKind.SEARCH, outcome);
+        if (params.reveals() && !found.isEmpty()) {
+            entry.recordStep(StepKind.REVEAL, outcome);
+            GameLog.Builder revealed = GameLog.builder()
+                    .text(gameData.playerIdToName.get(params.playerId()) + " reveals ");
+            for (int i = 0; i < found.size(); i++) {
+                revealed.text(i == 0 ? "" : ", ").card(found.get(i));
+            }
+            gameLogService.append(gameData, revealed.text(".").build());
+        }
         inputCompletionService.finish(gameData);
     }
 
@@ -142,19 +154,5 @@ public class LibrarySelectionService {
 
     private static UUID libraryOwnerId(LibrarySearchParams params) {
         return params.targetPlayerId() != null ? params.targetPlayerId() : params.playerId();
-    }
-
-    private static String nextPrompt(GameData gameData, LibrarySearchParams params) {
-        return "Search " + (params.targetPlayerId() == null ? "your"
-                : gameData.playerIdToName.get(params.targetPlayerId()) + "'s") + " library for a matching card"
-                + switch (params.limits().together()) {
-                    case ANYTHING -> "";
-                    case DIFFERENT_NAMES -> " with a different name";
-                    case DIFFERENT_POWERS -> " with a different power";
-                    case SHARED_LAND_TYPE -> " that shares a land type";
-                }
-                + (params.destination() == LibrarySearchDestination.BATTLEFIELD_TAPPED
-                ? " to put onto the battlefield tapped (" : " to put onto the battlefield (")
-                + params.remainingCount() + " remaining).";
     }
 }

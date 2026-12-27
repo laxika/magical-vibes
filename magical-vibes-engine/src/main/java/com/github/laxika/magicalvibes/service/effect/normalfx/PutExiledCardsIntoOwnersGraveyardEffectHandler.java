@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -14,7 +15,11 @@ import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * Puts the cards the subject names in exile, in a library or in a hand into their owners' graveyards, each from the
@@ -38,16 +43,30 @@ public class PutExiledCardsIntoOwnersGraveyardEffectHandler implements NormalEff
         var put = (PutExiledCardsIntoOwnersGraveyardEffect) effect;
         var cards = subjectResolutionService.locatedCards(gameData, entry, put, put.cards());
         entry.recordStep(StepKind.PUT_INTO_GRAVEYARD, StepOutcome.NONE);
+        Map<UUID, List<Card>> fromLibraries = new LinkedHashMap<>();
         for (SubjectResolutionService.LocatedCard located : cards) {
             if (!removeFromItsZone(gameData, located)) {
                 continue;
             }
-            if (graveyardService.addCardToGraveyard(gameData, located.ownerId(), located.card(), located.zone())) {
-                entry.addToStep(StepKind.PUT_INTO_GRAVEYARD,
-                        StepOutcome.ofObjects(List.of(located.card().getId()), List.of(located.ownerId())));
+            if (located.zone() == Zone.LIBRARY) {
+                fromLibraries.computeIfAbsent(located.ownerId(), ignored -> new ArrayList<>()).add(located.card());
+            } else if (graveyardService.addCardToGraveyard(gameData, located.ownerId(), located.card(),
+                    located.zone())) {
+                recordPut(entry, located.ownerId(), List.of(located.card()));
             }
             gameLogService.append(gameData, GameLog.textCardText(entry.getDescription() + " puts ", located.card(),
                     " into its owner's graveyard."));
+        }
+        // The cards from one library are put there in one event, so "one or more cards" abilities trigger once.
+        fromLibraries.forEach((ownerId, fromLibrary) -> recordPut(entry, ownerId,
+                graveyardService.addCardsFromLibraryToGraveyard(gameData, ownerId, fromLibrary)));
+    }
+
+    /** Adds the cards that entered {@code ownerId}'s graveyard to the step's result. */
+    private static void recordPut(StackEntry entry, UUID ownerId, List<Card> entered) {
+        if (!entered.isEmpty()) {
+            entry.addToStep(StepKind.PUT_INTO_GRAVEYARD, StepOutcome.ofObjects(
+                    entered.stream().map(Card::getId).toList(), List.of(ownerId)));
         }
     }
 

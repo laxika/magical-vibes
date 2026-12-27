@@ -117,7 +117,7 @@ class TravelersAmuletTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(land).hasSize(1);
         harness.assertNotOnBattlefield(player1, "Plains");
         assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("reveals Plains"));
-        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("Library is shuffled."));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffles their library."));
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
     }
@@ -138,7 +138,7 @@ class TravelersAmuletTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(land);
         harness.assertInGraveyard(player1, "Traveler's Amulet");
-        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("Library is shuffled."));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffles their library."));
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
     }
@@ -157,7 +157,7 @@ class TravelersAmuletTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(creature);
-        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("Library is shuffled."));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffles their library."));
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
     }

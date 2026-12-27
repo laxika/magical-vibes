@@ -54,6 +54,23 @@ class TransmuteArtifactTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The library is shuffled only once the found artifact has left it")
+    void shufflesAfterTheArtifactIsPut() {
+        harness.addToBattlefield(player1, new Ornithopter());
+        harness.setLibrary(player1, List.of(new Millstone(), new Ornithopter()));
+        castTransmuteArtifact();
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        assertThat(gameLogContains("shuffles their library.")).isFalse();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertOnBattlefield(player1, "Millstone");
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
+    }
+
+    @Test
     @DisplayName("Declining to pay the difference puts the more expensive artifact into its owner's graveyard")
     void decliningThePaymentPutsTheArtifactIntoItsOwnersGraveyard() {
         harness.addToBattlefield(player1, new Ornithopter());

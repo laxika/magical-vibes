@@ -1,5 +1,10 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.amount.SacrificedPermanentColorCount;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.amount.Sum;
+import com.github.laxika.magicalvibes.model.filter.CardHasExactlyNColorsPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardColorCountEqualsAmountPredicate;
 import com.github.laxika.magicalvibes.testutil.PrintedCharacteristics;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -577,5 +582,17 @@ class ResolutionScratchpadAmountTest {
     private StepOutcome discardedBy(UUID playerId) {
         return new StepOutcome(1, List.of(UUID.randomUUID()), List.of(playerId), List.of(), List.of(), List.of(), 0,
                 java.util.Map.of(playerId, 1));
+    }
+
+    @Test
+    @DisplayName("\"Exactly that many colors plus one\" is bound to the colors of the permanent sacrificed as a cost")
+    void colorCountFilterIsBoundToTheSacrificedPermanent() {
+        entry.setSacrificedColorCount(2);
+        var oneMoreColor = new CardColorCountEqualsAmountPredicate(
+                new Sum(new SacrificedPermanentColorCount(), new Fixed(1)));
+
+        assertThat(evaluate(new SacrificedPermanentColorCount())).isEqualTo(2);
+        assertThat(amountEvaluationService.bindAmounts(gd, oneMoreColor, AmountContext.forStackEntry(entry, null)))
+                .isEqualTo(new CardHasExactlyNColorsPredicate(3));
     }
 }

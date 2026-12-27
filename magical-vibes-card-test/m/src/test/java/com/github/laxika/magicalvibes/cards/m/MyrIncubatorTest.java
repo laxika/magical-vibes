@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.cards.a.AuriokBladewarden;
 import com.github.laxika.magicalvibes.cards.a.AvenMindcensor;
 import com.github.laxika.magicalvibes.cards.g.GoldMyr;
@@ -191,5 +192,20 @@ class MyrIncubatorTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("The Myr are created before the library is shuffled")
+    void createsTheTokensBeforeTheShuffle() {
+        resolveActivation(List.of(new IronMyr(), new AuriokBladewarden()));
+
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
+
+        List<String> log = gd.gameLog.stream().map(GameLogEntry::plainText).toList();
+        int shuffled = log.indexOf(player1.getUsername() + " shuffles their library.");
+        assertThat(findPermanents(player1, "Myr")).hasSize(1);
+        assertThat(shuffled).isPositive();
+        assertThat(log.subList(0, shuffled)).anyMatch(line -> line.contains("Myr") && line.contains("token"));
+        assertThat(log.subList(shuffled, log.size())).noneMatch(line -> line.contains("token"));
     }
 }

@@ -115,7 +115,7 @@ class SupplyDemandTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
         harness.assertInGraveyard(player1, "Supply // Demand");
         assertThat(gd.gameLog).anySatisfy(entry ->
-                assertThat(entry.plainText()).containsIgnoringCase("shuffled"));
+                assertThat(entry.plainText()).containsIgnoringCase("shuffles their library."));
     }
 
     @Test

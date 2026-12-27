@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.t.TempleGarden;
 import com.github.laxika.magicalvibes.cards.w.Watchwolf;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -40,7 +39,6 @@ class PerilousForaysTest extends BaseCardTest {
                 .containsExactly("Temple Garden", "Forest")
                 .doesNotContain("Watchwolf");
         assertThat(search.params().cards()).allMatch(card -> card.hasType(CardType.LAND));
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.BATTLEFIELD_TAPPED);
 
         harness.handleCardChosen(player1, 0);
 

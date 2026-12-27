@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -28,7 +27,6 @@ class CateranSummonsTest extends BaseCardTest {
         assertThat(search.params().cards()).extracting(Card::getName).containsExactly("Cateran Persuader");
         assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().canFailToFind()).isTrue();
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.HAND);
 
         harness.handleCardChosen(player1, 0);
 
@@ -48,8 +46,8 @@ class CateranSummonsTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
-        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("finds no")
-                && entry.plainText().contains("Library is shuffled"));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("finds no"));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffles their library."));
     }
 
     @Test
@@ -66,8 +64,8 @@ class CateranSummonsTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertNotInHand(player1, "Cateran Persuader");
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
-        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("chooses not to take a card")
-                && entry.plainText().contains("Library is shuffled"));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("chooses not to take a card"));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffles their library."));
     }
 
     @Test
@@ -81,8 +79,8 @@ class CateranSummonsTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         harness.assertInGraveyard(player1, "Cateran Summons");
-        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("library but it is empty")
-                && entry.plainText().contains("Library is shuffled"));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("library but it is empty"));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffles their library."));
     }
 
     @Test
@@ -109,7 +107,7 @@ class CateranSummonsTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(opponentsCard);
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertInGraveyard(player1, "Cateran Summons");
-        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("Library is shuffled"));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffles their library."));
     }
 
     private void cast() {

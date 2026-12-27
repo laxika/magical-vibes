@@ -39,7 +39,6 @@ public final class AiInteractionStrategies {
         register(new GraveyardExileCostChoiceAiStrategy());
         register(new LibraryRevealChoiceAiStrategy());
         register(new LibrarySearchAiStrategy());
-        register(new LibrarySearchDestinationChoiceAiStrategy());
         register(new PermanentChoiceAiStrategy());
         register(new YesNoPickAiStrategy());
         register(new MaySearchLibraryChoiceAiStrategy());

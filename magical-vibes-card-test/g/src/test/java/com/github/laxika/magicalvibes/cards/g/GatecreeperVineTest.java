@@ -92,7 +92,7 @@ class GatecreeperVineTest extends BaseCardTest {
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
                 .anyMatch(e -> e.contains("reveals Forest"));
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(e -> e.toLowerCase().contains("library is shuffled"));
+                .anyMatch(e -> e.toLowerCase().contains("shuffles their library."));
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -113,7 +113,7 @@ class GatecreeperVineTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(forest, gate);
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(e -> e.contains("Library is shuffled"));
+                .anyMatch(e -> e.contains("shuffles their library."));
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -132,7 +132,7 @@ class GatecreeperVineTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(land);
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(e -> e.contains("Library is shuffled"));
+                .anyMatch(e -> e.contains("shuffles their library."));
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -150,7 +150,7 @@ class GatecreeperVineTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(e -> e.contains("Library is shuffled"));
+                .anyMatch(e -> e.contains("shuffles their library."));
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 

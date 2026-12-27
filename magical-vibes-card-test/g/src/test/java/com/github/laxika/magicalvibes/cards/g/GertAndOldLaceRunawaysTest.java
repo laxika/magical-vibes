@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -38,15 +37,14 @@ class GertAndOldLaceRunawaysTest extends BaseCardTest {
                 .hasSize(2)
                 .allMatch(card -> card.hasType(CardType.LAND)
                         && card.getSupertypes().contains(CardSupertype.BASIC));
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.HAND);
         assertThat(search.params().reveals()).isTrue();
-        assertThat(search.params().shuffleAfterSelection()).isTrue();
 
         harness.handleCardChosen(player1, 0);
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
         assertThat(gd.playerHands.get(player1.getId())).anyMatch(card ->
                 card.getName().equals("Forest") || card.getName().equals("Island"));
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test

@@ -147,9 +147,8 @@ class BattalionFootSoldierTest extends BaseCardTest {
         harness.handleCardChosen(player1, -1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
-        assertThat(gd.gameLog.stream()
-                .filter(entry -> entry.plainText().contains("reveals Battalion Foot Soldier"))).hasSize(2);
-        assertThat(gameLogContains("Library is shuffled")).isTrue();
+        assertThat(gameLogContains("reveals Battalion Foot Soldier, Battalion Foot Soldier.")).isTrue();
+        assertThat(gameLogContains("shuffles their library.")).isTrue();
     }
 
     @Test

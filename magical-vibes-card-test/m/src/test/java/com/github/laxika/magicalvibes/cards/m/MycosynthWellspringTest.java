@@ -174,7 +174,8 @@ class MycosynthWellspringTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(land);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(otherCard);
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("reveals Forest") && entry.contains("hand"));
+                .anyMatch(entry -> entry.contains("reveals Forest"))
+                .anyMatch(entry -> entry.contains("puts Forest into their hand"));
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -190,7 +191,7 @@ class MycosynthWellspringTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(land);
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("Library is shuffled"));
+                .anyMatch(entry -> entry.contains("shuffles their library."));
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -204,7 +205,7 @@ class MycosynthWellspringTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(otherCard);
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("Library is shuffled"));
+                .anyMatch(entry -> entry.contains("shuffles their library."));
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 

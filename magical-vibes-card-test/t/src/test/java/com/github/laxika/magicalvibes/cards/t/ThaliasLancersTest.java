@@ -89,8 +89,8 @@ class ThaliasLancersTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(otherCard);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.gameLog).extracting(GameLogEntry::plainText)
-                .anyMatch(text -> text.contains("reveals " + legendaryLand.getName())
-                        && text.contains("into their hand"));
+                .anyMatch(text -> text.contains("reveals " + legendaryLand.getName()))
+                .anyMatch(text -> text.contains("puts " + legendaryLand.getName() + " into their hand"));
     }
 
     @Test
