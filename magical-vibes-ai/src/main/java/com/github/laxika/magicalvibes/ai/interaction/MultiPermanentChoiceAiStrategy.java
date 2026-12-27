@@ -27,7 +27,8 @@ import java.util.UUID;
  * exactly one valid permanent of every player. A free cast's target group, and a cast's division, gets at least its
  * least number of targets (a division of beneficial counters going on the AI's own biggest creatures). A cast's cost
  * steps (its additional costs, convoke) are answered by the decision engine's cost planner before this strategy is
- * asked ({@code AiDecisionEngine#answerCastCost}).
+ * asked ({@code AiDecisionEngine#answerCastCost}). Under untap locks it takes the offered choice that keeps within
+ * every lock.
  */
 @Slf4j
 class MultiPermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.MultiPermanentChoice> {
@@ -84,6 +85,8 @@ class MultiPermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInt
         } else if (interaction.context() instanceof MultiPermanentChoiceContext.ActivatedAbilityCostPermanents cost
                 && cost.fewest() != null) {
             chosen = cost.fewest();
+        } else if (interaction.context() instanceof MultiPermanentChoiceContext.StaticOrbUntap untap) {
+            chosen = untap.withinCaps();
         } else if (interaction.context() instanceof MultiPermanentChoiceContext.ResolutionCostPayment payment
                 && payment.cost() instanceof SacrificeCreaturesWithTotalPowerCost power) {
             chosen = creaturesReachingPower(validPermanentIds, ctx, power.totalPower());

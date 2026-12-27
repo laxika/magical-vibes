@@ -1830,6 +1830,10 @@ public class PlayerInputService {
         log.info("Game {} - Awaiting {} to choose a permanent type (Teferi's Realm)", gameData.id, playerName);
     }
 
+    /**
+     * Asks {@code playerId} which of their permanents untap under the untap locks binding at once. No more are offered
+     * than a lock covering every one of them allows, and the prompt carries a choice that keeps within every lock.
+     */
     public void beginStaticOrbUntapChoice(GameData gameData, UUID playerId, List<UUID> candidateIds,
                                           int maxUntap,
                                           com.github.laxika.magicalvibes.model.filter.PermanentPredicate filter) {
@@ -1837,21 +1841,57 @@ public class PlayerInputService {
                 untapStepService == null ? List.of() : untapStepService.bindingUntapRestrictions(gameData, playerId);
         Set<UUID> pool = new java.util.LinkedHashSet<>(candidateIds);
         int cap = maxUntap;
+        List<UUID> withinCaps;
         if (restrictions.size() > 1) {
-            cap = 0;
+            List<UntapCap> caps = restrictions.stream()
+                    .map(restriction -> new UntapCap(restriction.maxUntap(), Set.copyOf(
+                            untapStepService.staticOrbUntapCandidates(gameData, playerId, restriction))))
+                    .toList();
             for (var restriction : restrictions) {
                 pool.addAll(untapStepService.staticOrbUntapCandidates(gameData, playerId, restriction));
-                cap += restriction.maxUntap();
             }
+            cap = caps.stream().mapToInt(UntapCap::maxUntap).sum();
+            for (UntapCap untapCap : caps) {
+                if (untapCap.coveredIds().containsAll(pool)) {
+                    cap = Math.min(cap, untapCap.maxUntap());
+                }
+            }
+            withinCaps = untapsWithinCaps(pool, caps);
+        } else {
+            withinCaps = pool.stream().limit(maxUntap).toList();
         }
         String prompt = "Choose up to " + cap + " permanent" + (cap == 1 ? "" : "s") + " to untap.";
         beginMultiPermanentChoice(gameData, playerId, List.copyOf(pool), cap,
-                new MultiPermanentChoiceContext.StaticOrbUntap(playerId, filter, restrictions, List.of()),
+                new MultiPermanentChoiceContext.StaticOrbUntap(playerId, filter, restrictions, List.of(), withinCaps),
                 prompt);
 
         String playerName = gameData.playerIdToName.get(playerId);
         log.info("Game {} - Awaiting {} to choose up to {} permanent(s) to untap (untap lock)",
                 gameData.id, playerName, cap);
+    }
+
+    /** At most {@code maxUntap} of the permanents {@code coveredIds} may untap. */
+    private record UntapCap(int maxUntap, Set<UUID> coveredIds) {
+    }
+
+    /**
+     * Permanents of {@code pool} that may untap together under every cap, to which no other can be added. Those the
+     * fewest caps cover go first, so that one permanent doesn't use up several caps other permanents could fill.
+     */
+    private static List<UUID> untapsWithinCaps(Set<UUID> pool, List<UntapCap> caps) {
+        List<UUID> fewestCapsFirst = pool.stream()
+                .sorted(java.util.Comparator.comparingLong(
+                        (UUID id) -> caps.stream().filter(cap -> cap.coveredIds().contains(id)).count()))
+                .toList();
+        List<UUID> chosen = new ArrayList<>();
+        for (UUID id : fewestCapsFirst) {
+            boolean allowed = caps.stream().filter(cap -> cap.coveredIds().contains(id))
+                    .allMatch(cap -> chosen.stream().filter(cap.coveredIds()::contains).count() < cap.maxUntap());
+            if (allowed) {
+                chosen.add(id);
+            }
+        }
+        return List.copyOf(chosen);
     }
 
     private static List<Integer> allHandIndices(List<Card> hand) {

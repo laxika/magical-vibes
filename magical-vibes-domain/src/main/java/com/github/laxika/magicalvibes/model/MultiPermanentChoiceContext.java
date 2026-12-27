@@ -869,19 +869,22 @@ public sealed interface MultiPermanentChoiceContext {
      * The untap-step bookkeeping and turn advance then resume exactly as they would have without the
      * restriction. When several caps bind at once, {@code remainingRestrictions} lists every binding cap
      * and the single choice must satisfy all of them (Static Orb with Winter Orb or Stoic Angel).
+     * {@code withinCaps} is a choice that does, for a player answered for automatically: the first offered permanents
+     * alone may break a cap that covers only some of them.
      */
     record StaticOrbUntap(UUID activePlayerId,
                           com.github.laxika.magicalvibes.model.filter.PermanentPredicate filter,
                           List<com.github.laxika.magicalvibes.model.effect.StaticOrbEffect> remainingRestrictions,
-                          List<UUID> excludedIds)
+                          List<UUID> excludedIds, List<UUID> withinCaps)
             implements MultiPermanentChoiceContext {
         public StaticOrbUntap {
             remainingRestrictions = List.copyOf(remainingRestrictions);
             excludedIds = List.copyOf(excludedIds);
+            withinCaps = List.copyOf(withinCaps);
         }
         public StaticOrbUntap(UUID activePlayerId,
                 com.github.laxika.magicalvibes.model.filter.PermanentPredicate filter) {
-            this(activePlayerId, filter, List.of(), List.of());
+            this(activePlayerId, filter, List.of(), List.of(), List.of());
         }
     }
 

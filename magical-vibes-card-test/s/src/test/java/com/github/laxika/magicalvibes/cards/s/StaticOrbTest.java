@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.l.LowlandGiant;
 import com.github.laxika.magicalvibes.cards.l.LotusPetal;
 import com.github.laxika.magicalvibes.cards.m.MinimusContainment;
 import com.github.laxika.magicalvibes.cards.w.WinterOrb;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -197,6 +198,9 @@ class StaticOrbTest extends BaseCardTest {
 
         advanceToNextTurn(player2);
 
+        // Static Orb covers every permanent, so its cap of two bounds the whole choice.
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).maxCount())
+                .isEqualTo(2);
         assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1,
                 List.of(firstForest.getId(), secondForest.getId())))
                 .isInstanceOf(IllegalStateException.class);

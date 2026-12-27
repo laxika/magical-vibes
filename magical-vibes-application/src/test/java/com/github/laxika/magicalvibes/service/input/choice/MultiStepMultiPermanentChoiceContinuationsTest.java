@@ -693,7 +693,7 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
             Permanent first = permanent("Forest", alice.getId());
             Permanent second = permanent("Island", alice.getId());
             var context = new MultiPermanentChoiceContext.StaticOrbUntap(alice.getId(), null,
-                    List.of(new StaticOrbEffect(1, null, false)), List.of());
+                    List.of(new StaticOrbEffect(1, null, false)), List.of(), List.of());
 
             assertThatThrownBy(() -> continuation.validate(gameData, alice, context,
                     List.of(first.getId(), second.getId())))

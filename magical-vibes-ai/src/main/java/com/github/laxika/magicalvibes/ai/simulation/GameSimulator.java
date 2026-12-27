@@ -1248,6 +1248,10 @@ public class GameSimulator {
                     && cost.fewest() != null ->
                     gameService.handleInteractionAnswer(gd, senderFor(gd, player),
                             new InteractionAnswer.PermanentsChosen(cost.fewest()));
+            case PendingInteraction.MultiPermanentChoice choice
+                    when choice.context() instanceof MultiPermanentChoiceContext.StaticOrbUntap untap ->
+                    gameService.handleInteractionAnswer(gd, senderFor(gd, player),
+                            new InteractionAnswer.PermanentsChosen(untap.withinCaps()));
             case PendingInteraction.CardPick pick -> gameService.handleInteractionAnswer(gd, senderFor(gd, player),
                     new InteractionAnswer.CardsChosen(ChosenCardUse.choosable(pick).stream()
                             .limit(pick.count().max()).map(Card::getId).toList()));
