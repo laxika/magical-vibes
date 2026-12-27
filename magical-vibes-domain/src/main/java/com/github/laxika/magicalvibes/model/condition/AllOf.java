@@ -10,7 +10,7 @@ import java.util.stream.Collectors;
  * "not came under your control this turn"). Evaluation recurses into each inner condition
  * with the same {@code ConditionContext}.
  */
-public record AllOf(List<Condition> conditions) implements Condition {
+public record AllOf(List<Condition> conditions) implements CombinedCondition {
 
     @Override
     public String conditionName() {

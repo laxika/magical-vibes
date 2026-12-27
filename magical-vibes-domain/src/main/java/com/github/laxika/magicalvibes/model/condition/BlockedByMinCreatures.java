@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The source creature is being blocked by at least {@code minBlockers} creatures. */
-public record BlockedByMinCreatures(int minBlockers) implements Condition {
+public record BlockedByMinCreatures(int minBlockers) implements SourceCondition {
 
     @Override
     public String conditionName() {

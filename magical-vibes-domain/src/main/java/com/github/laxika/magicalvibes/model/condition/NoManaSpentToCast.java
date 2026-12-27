@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The permanent was cast without spending mana to cast it, or was not cast. */
-public record NoManaSpentToCast() implements Condition {
+public record NoManaSpentToCast() implements CastCondition {
 
     @Override
     public String conditionName() {

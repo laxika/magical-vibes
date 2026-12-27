@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.model.condition;
 
 import com.github.laxika.magicalvibes.model.CardColor;
 
-public record SourceHasColor(CardColor color) implements Condition {
+public record SourceHasColor(CardColor color) implements SourceCondition {
 
     @Override
     public String conditionName() {

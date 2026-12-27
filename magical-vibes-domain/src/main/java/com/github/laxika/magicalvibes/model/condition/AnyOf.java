@@ -10,7 +10,7 @@ import java.util.stream.Collectors;
  * a Desert or there is a Desert card in your graveyard"). Evaluation recurses into each inner
  * condition with the same {@code ConditionContext}.
  */
-public record AnyOf(List<Condition> conditions) implements Condition {
+public record AnyOf(List<Condition> conditions) implements CombinedCondition {
 
     @Override
     public String conditionName() {

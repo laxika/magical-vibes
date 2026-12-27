@@ -5,7 +5,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * intervening-if of Spiny Starfish's "At the beginning of each end step, if this creature
  * regenerated this turn, …".
  */
-public record SourceRegeneratedThisTurn() implements Condition {
+public record SourceRegeneratedThisTurn() implements SourceCondition {
 
     @Override
     public String conditionName() {

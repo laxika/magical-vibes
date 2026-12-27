@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.model.condition;
 
-public record AllBendingTypesCompletedThisTurn() implements Condition {
+public record AllBendingTypesCompletedThisTurn() implements HistoryCondition {
 
     @Override
     public String conditionName() {

@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The controller currently has at least one player-scoped boon. */
-public record ControllerHasBoon() implements Condition {
+public record ControllerHasBoon() implements PlayerCondition {
 
     @Override
     public String conditionName() {

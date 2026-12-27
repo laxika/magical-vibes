@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.model.condition;
 import com.github.laxika.magicalvibes.model.Keyword;
 
 /** The permanent that caused the trigger has the given keyword. */
-public record TriggeringPermanentHasKeyword(Keyword keyword) implements Condition {
+public record TriggeringPermanentHasKeyword(Keyword keyword) implements TriggeringObjectCondition {
 
     @Override
     public String conditionName() {

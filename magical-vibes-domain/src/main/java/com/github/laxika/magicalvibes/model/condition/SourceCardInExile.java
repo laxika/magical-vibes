@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The source card is currently represented by a face-up card in exile. */
-public record SourceCardInExile() implements Condition {
+public record SourceCardInExile() implements SourceCondition {
 
     @Override
     public String conditionName() {

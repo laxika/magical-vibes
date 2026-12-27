@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** Whether the controller has reached speed 4. */
-public record MaxSpeed() implements Condition {
+public record MaxSpeed() implements PlayerCondition {
 
     @Override
     public String conditionName() {

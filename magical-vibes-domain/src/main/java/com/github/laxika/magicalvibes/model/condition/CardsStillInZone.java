@@ -15,7 +15,7 @@ import java.util.UUID;
  * @param entryVersions each card's entry version into that zone as the condition was made
  *                      ({@code GameData.handEntryVersions} or {@code exileEntryVersions}, 0 when never recorded)
  */
-public record CardsStillInZone(Zone zone, Map<UUID, Long> entryVersions) implements Condition {
+public record CardsStillInZone(Zone zone, Map<UUID, Long> entryVersions) implements ResolutionCondition {
 
     public CardsStillInZone {
         entryVersions = Map.copyOf(entryVersions);

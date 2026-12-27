@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The targeted spell was cast without spending mana, or is an uncast spell copy. */
-public record TargetSpellNoManaSpentToCast() implements Condition {
+public record TargetSpellNoManaSpentToCast() implements TargetCondition {
 
     @Override
     public String conditionName() {

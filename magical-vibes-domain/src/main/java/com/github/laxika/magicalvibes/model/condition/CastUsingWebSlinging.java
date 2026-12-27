@@ -5,7 +5,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * (Amazing Spider-Man), e.g. Scarlet Spider's "If Scarlet Spider was cast using web-slinging". Another alternative cost
  * isn't web-slinging, and a copy that wasn't cast wasn't cast using it.
  */
-public record CastUsingWebSlinging() implements Condition, EntryFactCondition {
+public record CastUsingWebSlinging() implements CastCondition, EntryFactCondition {
 
     @Override
     public String conditionName() {

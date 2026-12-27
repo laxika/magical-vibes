@@ -5,7 +5,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * end a pairing (CR 702.95e), so "paired with a creature with soulbond" needs the partner's
  * current keywords checked as well as the pairing itself. Flowering Lumberknot.
  */
-public record SourcePairedWithSoulboundCreature() implements Condition {
+public record SourcePairedWithSoulboundCreature() implements SourceCondition {
 
     @Override
     public String conditionName() {

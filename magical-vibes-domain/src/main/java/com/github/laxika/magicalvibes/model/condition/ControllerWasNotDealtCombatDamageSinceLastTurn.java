@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** Matches when the source controller has not been dealt combat damage since their last turn. */
-public record ControllerWasNotDealtCombatDamageSinceLastTurn() implements Condition {
+public record ControllerWasNotDealtCombatDamageSinceLastTurn() implements HistoryCondition {
 
     @Override
     public String conditionName() {

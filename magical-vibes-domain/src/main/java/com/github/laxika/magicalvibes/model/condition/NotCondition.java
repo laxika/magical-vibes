@@ -5,7 +5,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * (e.g. Hotheaded Giant's "unless you've cast another red spell this turn"). Evaluation
  * recurses into {@code inner} with the same {@code ConditionContext}.
  */
-public record NotCondition(Condition inner) implements Condition {
+public record NotCondition(Condition inner) implements CombinedCondition {
 
     @Override
     public String conditionName() {

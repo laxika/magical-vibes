@@ -12,7 +12,7 @@ import java.util.Objects;
  * @param option  the option read
  * @param reading what about it
  */
-public record VoteResult(String option, Reading reading) implements Condition {
+public record VoteResult(String option, Reading reading) implements ResolutionCondition {
 
     /** What a {@link VoteResult} reads about its option. */
     public enum Reading {

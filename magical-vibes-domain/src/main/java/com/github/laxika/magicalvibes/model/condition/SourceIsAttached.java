@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The source permanent is attached to another permanent. */
-public record SourceIsAttached() implements Condition {
+public record SourceIsAttached() implements SourceCondition {
 
     @Override
     public String conditionName() {

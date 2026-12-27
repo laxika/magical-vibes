@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The source Case is solved. */
-public record SourceIsSolved() implements Condition {
+public record SourceIsSolved() implements SourceCondition {
 
     @Override
     public String conditionName() {

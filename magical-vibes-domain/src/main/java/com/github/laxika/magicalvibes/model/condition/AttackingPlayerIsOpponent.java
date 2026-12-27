@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** Whether the player whose attack caused this trigger is an opponent of the source controller. */
-public record AttackingPlayerIsOpponent() implements Condition {
+public record AttackingPlayerIsOpponent() implements CombatCondition {
 
     @Override
     public String conditionName() {

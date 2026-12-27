@@ -4,7 +4,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * True when the controller of the source permanent dealt damage to the target permanent this turn
  * with a Giant, Wizard, or spell.
  */
-public record GiantWizardOrSpellDealtDamageToTargetThisTurn() implements Condition {
+public record GiantWizardOrSpellDealtDamageToTargetThisTurn() implements TargetCondition {
 
     @Override
     public String conditionName() {

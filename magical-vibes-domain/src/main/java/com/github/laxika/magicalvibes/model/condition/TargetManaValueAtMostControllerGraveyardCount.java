@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The targeted permanent's mana value is at most the controller's graveyard size. */
-public record TargetManaValueAtMostControllerGraveyardCount() implements Condition {
+public record TargetManaValueAtMostControllerGraveyardCount() implements TargetCondition {
 
     @Override
     public String conditionName() {

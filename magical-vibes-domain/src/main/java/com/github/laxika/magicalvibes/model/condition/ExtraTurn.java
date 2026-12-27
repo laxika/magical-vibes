@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The current turn was created by an extra-turn effect. */
-public record ExtraTurn() implements Condition {
+public record ExtraTurn() implements TurnCondition {
 
     @Override
     public String conditionName() {

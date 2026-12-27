@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** A creature other than the targeted creature died this turn. */
-public record AnotherCreatureDiedThisTurn() implements Condition {
+public record AnotherCreatureDiedThisTurn() implements HistoryCondition {
 
     @Override
     public String conditionName() {

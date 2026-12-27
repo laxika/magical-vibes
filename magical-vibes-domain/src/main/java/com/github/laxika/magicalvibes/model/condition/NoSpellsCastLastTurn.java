@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** No spells were cast by any player during the previous turn (werewolf front faces). */
-public record NoSpellsCastLastTurn() implements Condition {
+public record NoSpellsCastLastTurn() implements HistoryCondition {
 
     @Override
     public String conditionName() {

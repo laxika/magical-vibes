@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The targeted graveyard card's mana value is at most the specified amount. */
-public record TargetGraveyardCardManaValueAtMost(int maxManaValue) implements Condition {
+public record TargetGraveyardCardManaValueAtMost(int maxManaValue) implements TargetCondition {
 
     @Override
     public String conditionName() {

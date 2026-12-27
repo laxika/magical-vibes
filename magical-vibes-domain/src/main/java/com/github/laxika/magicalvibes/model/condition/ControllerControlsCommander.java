@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** Whether the controller currently controls one of their designated commanders. */
-public record ControllerControlsCommander() implements Condition {
+public record ControllerControlsCommander() implements PlayerCondition {
 
     @Override
     public String conditionName() {

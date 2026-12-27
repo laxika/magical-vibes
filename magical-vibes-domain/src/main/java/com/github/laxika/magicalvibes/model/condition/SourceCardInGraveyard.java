@@ -12,7 +12,7 @@ package com.github.laxika.magicalvibes.model.condition;
  *                        player's will do, as for "when this creature dies, you may exile it" of a creature an opponent
  *                        owns
  */
-public record SourceCardInGraveyard(boolean controllersOnly) implements Condition {
+public record SourceCardInGraveyard(boolean controllersOnly) implements SourceCondition {
 
     public SourceCardInGraveyard() {
         this(false);

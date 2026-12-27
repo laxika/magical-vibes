@@ -6,7 +6,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * {@link CameUnderControlThisTurn} this reads the entered-this-turn record, so a permanent
  * whose control merely changed this turn does not satisfy it.
  */
-public record SourceEnteredThisTurn() implements Condition {
+public record SourceEnteredThisTurn() implements SourceCondition {
 
     @Override
     public String conditionName() {

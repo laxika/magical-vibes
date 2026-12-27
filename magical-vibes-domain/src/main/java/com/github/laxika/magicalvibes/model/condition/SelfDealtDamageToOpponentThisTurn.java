@@ -6,7 +6,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * path through which such a creature deals damage to a player. Checks against the source's current
  * controller, so a creature that changed control after dealing the damage does not qualify.
  */
-public record SelfDealtDamageToOpponentThisTurn() implements Condition {
+public record SelfDealtDamageToOpponentThisTurn() implements SourceCondition {
 
     @Override
     public String conditionName() {

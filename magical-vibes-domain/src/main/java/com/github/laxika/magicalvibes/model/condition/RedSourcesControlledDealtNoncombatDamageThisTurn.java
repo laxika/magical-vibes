@@ -4,7 +4,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * The controller's red sources have dealt at least {@code minimumAmount} noncombat damage this
  * turn.
  */
-public record RedSourcesControlledDealtNoncombatDamageThisTurn(int minimumAmount) implements Condition {
+public record RedSourcesControlledDealtNoncombatDamageThisTurn(int minimumAmount) implements HistoryCondition {
 
     @Override
     public String conditionName() {

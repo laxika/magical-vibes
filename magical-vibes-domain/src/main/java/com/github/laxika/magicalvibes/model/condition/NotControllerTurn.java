@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** It is a turn other than the source permanent's controller's turn. */
-public record NotControllerTurn() implements Condition {
+public record NotControllerTurn() implements TurnCondition {
 
     @Override
     public String conditionName() {

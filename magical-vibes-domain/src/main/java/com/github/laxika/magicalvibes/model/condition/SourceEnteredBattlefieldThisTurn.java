@@ -7,7 +7,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * for the turn the permanent actually entered. Used by Fungus Elemental's "Activate only if this
  * creature entered this turn".
  */
-public record SourceEnteredBattlefieldThisTurn() implements Condition {
+public record SourceEnteredBattlefieldThisTurn() implements SourceCondition {
 
     @Override
     public String conditionName() {

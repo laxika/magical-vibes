@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.model.condition;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 
 /** The controller can behold a matching permanent or card in hand. */
-public record CanBeholdSubtype(CardSubtype subtype) implements Condition {
+public record CanBeholdSubtype(CardSubtype subtype) implements PlayerCondition {
 
     @Override
     public String conditionName() {

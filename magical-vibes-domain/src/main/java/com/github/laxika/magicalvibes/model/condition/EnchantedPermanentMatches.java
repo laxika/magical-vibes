@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * @param filter      predicate the enchanted permanent must match
  * @param description human-readable description of the requirement, e.g. "enchanted creature is white"
  */
-public record EnchantedPermanentMatches(PermanentPredicate filter, String description) implements Condition {
+public record EnchantedPermanentMatches(PermanentPredicate filter, String description) implements SourceCondition {
 
     @Override
     public String conditionName() {

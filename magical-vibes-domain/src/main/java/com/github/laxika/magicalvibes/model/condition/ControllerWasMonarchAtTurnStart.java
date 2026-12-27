@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The source permanent's controller was the monarch when the current turn began. */
-public record ControllerWasMonarchAtTurnStart() implements Condition {
+public record ControllerWasMonarchAtTurnStart() implements HistoryCondition {
 
     @Override
     public String conditionName() {

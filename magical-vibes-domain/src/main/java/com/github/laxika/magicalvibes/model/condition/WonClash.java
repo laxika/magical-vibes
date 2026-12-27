@@ -5,7 +5,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * during resolution and read by a later effect on the same stack entry — e.g. Whirlpool Whelm's
  * "If you win, you may put that creature on top of its owner's library instead."
  */
-public record WonClash() implements Condition {
+public record WonClash() implements ResolutionCondition {
 
     @Override
     public String conditionName() {

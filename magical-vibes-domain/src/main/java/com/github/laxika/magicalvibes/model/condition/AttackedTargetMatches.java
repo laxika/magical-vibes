@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.model.condition;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
 /** The permanent this creature attacked matches the predicate. */
-public record AttackedTargetMatches(PermanentPredicate filter) implements Condition {
+public record AttackedTargetMatches(PermanentPredicate filter) implements CombatCondition {
 
     @Override
     public String conditionName() {

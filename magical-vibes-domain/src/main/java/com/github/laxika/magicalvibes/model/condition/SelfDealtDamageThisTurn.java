@@ -5,7 +5,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * players, planeswalkers, battles or creatures, in combat or out of it (Chandra, Fire of Kaladesh).
  * Read from the turn's damage history ({@code DamageHistory}).
  */
-public record SelfDealtDamageThisTurn(int minimumAmount) implements Condition {
+public record SelfDealtDamageThisTurn(int minimumAmount) implements SourceCondition {
 
     @Override
     public String conditionName() {

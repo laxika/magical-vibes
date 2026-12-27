@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 /** The source blocks an attacker with enough blockers, all matching the given predicate. */
 public record SourceBlocksWithAtLeastAndOnlyMatchingBlockers(
         int minimumBlockers,
-        PermanentPredicate blockerPredicate) implements Condition {
+        PermanentPredicate blockerPredicate) implements SourceCondition {
 
     @Override
     public String conditionName() {

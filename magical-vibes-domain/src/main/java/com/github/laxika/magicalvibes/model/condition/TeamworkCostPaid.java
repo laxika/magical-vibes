@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The spell's teamwork additional cost was paid. */
-public record TeamworkCostPaid() implements Condition {
+public record TeamworkCostPaid() implements CastCondition {
 
     @Override
     public String conditionName() {

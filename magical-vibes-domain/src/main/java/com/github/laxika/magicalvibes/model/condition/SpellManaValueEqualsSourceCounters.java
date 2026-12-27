@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 
 /** The triggering spell's mana value equals the source's counter count plus {@code offset}. */
 public record SpellManaValueEqualsSourceCounters(CounterType counterType, int offset)
-        implements Condition {
+        implements TriggeringObjectCondition {
 
     @Override
     public String conditionName() {

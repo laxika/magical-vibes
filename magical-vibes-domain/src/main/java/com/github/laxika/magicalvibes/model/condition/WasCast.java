@@ -7,7 +7,7 @@ package com.github.laxika.magicalvibes.model.condition;
  *                     compared with the caster the permanent (or the resolving spell) recorded; false is "if it was
  *                     cast", which accepts a spell cast by any player
  */
-public record WasCast(boolean byController) implements Condition, EntryFactCondition {
+public record WasCast(boolean byController) implements CastCondition, EntryFactCondition {
 
     public WasCast() {
         this(false);

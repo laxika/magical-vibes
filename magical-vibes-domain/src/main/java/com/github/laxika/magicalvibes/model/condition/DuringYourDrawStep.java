@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** Met during the draw step when the controller is the active player ("during your draw step"). */
-public record DuringYourDrawStep() implements Condition {
+public record DuringYourDrawStep() implements TurnCondition {
 
     @Override
     public String conditionName() {

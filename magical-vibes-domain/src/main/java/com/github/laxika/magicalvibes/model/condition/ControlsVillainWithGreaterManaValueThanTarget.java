@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The controller controls a Villain with greater mana value than the target permanent. */
-public record ControlsVillainWithGreaterManaValueThanTarget() implements Condition {
+public record ControlsVillainWithGreaterManaValueThanTarget() implements PlayerCondition {
 
     @Override
     public String conditionName() {

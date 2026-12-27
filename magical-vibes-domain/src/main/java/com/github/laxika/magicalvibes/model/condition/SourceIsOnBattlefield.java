@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The source permanent is still on the battlefield. */
-public record SourceIsOnBattlefield() implements Condition {
+public record SourceIsOnBattlefield() implements SourceCondition {
 
     @Override
     public String conditionName() {

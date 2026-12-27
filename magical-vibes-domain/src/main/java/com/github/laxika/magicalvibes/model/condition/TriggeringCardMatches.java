@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
  * card in the zone it moved to for a zone change, or the spell for a cast trigger. A filter on what triggers the
  * ability is the trigger's own ({@code Triggers.creatureDies(...).withFilter(...)}), not this.
  */
-public record TriggeringCardMatches(CardPredicate predicate) implements Condition {
+public record TriggeringCardMatches(CardPredicate predicate) implements TriggeringObjectCondition {
 
     @Override
     public String conditionName() {

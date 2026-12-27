@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** Whether the attacking creature attacked the player who is currently the monarch. */
-public record AttackedTargetIsMonarch() implements Condition {
+public record AttackedTargetIsMonarch() implements CombatCondition {
 
     @Override
     public String conditionName() {

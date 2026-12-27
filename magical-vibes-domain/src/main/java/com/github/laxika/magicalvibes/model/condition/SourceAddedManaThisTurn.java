@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The source permanent has already added mana with this ability this turn. */
-public record SourceAddedManaThisTurn() implements Condition {
+public record SourceAddedManaThisTurn() implements SourceCondition {
 
     @Override
     public String conditionName() {

@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The permanent that caused the trigger has strictly greater power than every other creature. */
-public record TriggeringPermanentHasUniqueGreatestPowerAmongAllCreatures() implements Condition {
+public record TriggeringPermanentHasUniqueGreatestPowerAmongAllCreatures() implements TriggeringObjectCondition {
 
     @Override
     public String conditionName() {

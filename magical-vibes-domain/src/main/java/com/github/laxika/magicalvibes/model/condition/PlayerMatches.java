@@ -12,7 +12,7 @@ import java.util.Objects;
  * the subject names no player; when it names several, each must match. A subject that reads a stack entry is judged
  * only where the condition has one (an effect's "if" as it resolves).
  */
-public record PlayerMatches(PlayerSubject player, PlayerPredicate filter) implements Condition {
+public record PlayerMatches(PlayerSubject player, PlayerPredicate filter) implements CombinedCondition {
 
     public PlayerMatches {
         Objects.requireNonNull(player, "player");

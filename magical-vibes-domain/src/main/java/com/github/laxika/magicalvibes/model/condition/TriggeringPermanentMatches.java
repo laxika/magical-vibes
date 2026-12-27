@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * judged as it last existed there. A filter on what triggers the ability is the trigger's own
  * ({@code Triggers.creatureYouControlDealsCombatDamageToPlayer().withFilter(...)}), not this.
  */
-public record TriggeringPermanentMatches(PermanentPredicate filter) implements Condition {
+public record TriggeringPermanentMatches(PermanentPredicate filter) implements TriggeringObjectCondition {
 
     @Override
     public String conditionName() {

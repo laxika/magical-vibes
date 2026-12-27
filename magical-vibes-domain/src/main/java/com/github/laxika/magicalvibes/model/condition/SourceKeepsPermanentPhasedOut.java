@@ -5,7 +5,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * ({@code PhaseOutTargetPermanentWhileSourceTappedEffect}, The Pandorica): the event condition of the source's "when
  * this becomes untapped, that permanent phases in", which exists only once the source has phased a permanent out.
  */
-public record SourceKeepsPermanentPhasedOut() implements Condition {
+public record SourceKeepsPermanentPhasedOut() implements SourceCondition {
 
     @Override
     public String conditionName() {

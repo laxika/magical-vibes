@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** True if the source permanent was declared as an attacker or blocker this turn. */
-public record SourceAttackedOrBlockedThisTurn() implements Condition {
+public record SourceAttackedOrBlockedThisTurn() implements SourceCondition {
 
     @Override
     public String conditionName() {

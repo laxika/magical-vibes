@@ -12,7 +12,7 @@ import java.util.Objects;
  *
  * @param kind the step whose amount the mana value is compared with ({@code PAY_MANA})
  */
-public record TargetGraveyardCardManaValueEqualsStepAmount(StepKind kind) implements Condition {
+public record TargetGraveyardCardManaValueEqualsStepAmount(StepKind kind) implements TargetCondition {
 
     public TargetGraveyardCardManaValueEqualsStepAmount {
         Objects.requireNonNull(kind, "kind");

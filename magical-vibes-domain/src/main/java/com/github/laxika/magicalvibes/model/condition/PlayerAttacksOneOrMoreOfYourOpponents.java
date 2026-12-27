@@ -6,7 +6,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * opponents") it triggers once per attacking player per combat, however many of the opponents were attacked, where
  * {@code Triggers.playerAttacksOneOfYourOpponents()} triggers once for each one.
  */
-public record PlayerAttacksOneOrMoreOfYourOpponents() implements Condition {
+public record PlayerAttacksOneOrMoreOfYourOpponents() implements CombatCondition {
 
     @Override
     public String conditionName() {

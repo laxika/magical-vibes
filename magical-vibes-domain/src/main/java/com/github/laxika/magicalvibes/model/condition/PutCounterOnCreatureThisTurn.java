@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.model.condition;
 /**
  * True when the controller put at least one counter on a creature during the current turn.
  */
-public record PutCounterOnCreatureThisTurn() implements Condition {
+public record PutCounterOnCreatureThisTurn() implements HistoryCondition {
 
     @Override
     public String conditionName() {

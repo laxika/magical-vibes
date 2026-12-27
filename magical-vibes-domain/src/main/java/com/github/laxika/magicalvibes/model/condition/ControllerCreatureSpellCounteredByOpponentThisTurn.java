@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** A creature spell cast by the controller this turn was countered by an opponent. */
-public record ControllerCreatureSpellCounteredByOpponentThisTurn() implements Condition {
+public record ControllerCreatureSpellCounteredByOpponentThisTurn() implements HistoryCondition {
 
     @Override
     public String conditionName() {

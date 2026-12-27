@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** Met during the active player's declare blockers step when the controller is that player. */
-public record DuringYourDeclareBlockers() implements Condition {
+public record DuringYourDeclareBlockers() implements TurnCondition {
 
     @Override
     public String conditionName() {

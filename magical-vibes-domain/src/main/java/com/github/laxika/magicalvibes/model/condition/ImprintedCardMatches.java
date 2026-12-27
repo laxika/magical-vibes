@@ -13,7 +13,8 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
  *                    default, "discarded card" for a discard cost that imprints what it paid with
  *                    (Necromancer's Stockpile)
  */
-public record ImprintedCardMatches(CardPredicate filter, String description, String subject) implements Condition {
+public record ImprintedCardMatches(CardPredicate filter, String description, String subject)
+        implements SourceCondition {
 
     public ImprintedCardMatches(CardPredicate filter, String description) {
         this(filter, description, "exiled card");

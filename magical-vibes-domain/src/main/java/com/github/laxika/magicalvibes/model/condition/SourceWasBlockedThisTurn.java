@@ -7,7 +7,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * source has left the battlefield, which is what a dies
  * trigger's intervening-"if" needs. Used by Fyndhorn Druid.
  */
-public record SourceWasBlockedThisTurn() implements Condition {
+public record SourceWasBlockedThisTurn() implements SourceCondition {
 
     @Override
     public String conditionName() {

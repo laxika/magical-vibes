@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.model.condition;
 /**
  * The controller of the effect's source had no cards in hand when their current turn began.
  */
-public record ControllerHadNoCardsInHandAtTurnStart() implements Condition {
+public record ControllerHadNoCardsInHandAtTurnStart() implements HistoryCondition {
 
     @Override
     public String conditionName() {

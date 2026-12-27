@@ -14,7 +14,7 @@ import java.util.Objects;
  * each must match. A subject that reads a stack entry is judged only where the condition has one (an effect's "if" as
  * it resolves).
  */
-public record PermanentMatches(PermanentSubject permanent, PermanentPredicate filter) implements Condition {
+public record PermanentMatches(PermanentSubject permanent, PermanentPredicate filter) implements CombinedCondition {
 
     public PermanentMatches {
         Objects.requireNonNull(permanent, "permanent");

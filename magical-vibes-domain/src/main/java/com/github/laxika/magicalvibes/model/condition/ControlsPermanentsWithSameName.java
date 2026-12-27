@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.model.condition;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
 /** The controller controls at least {@code minCount} matching permanents with the same name. */
-public record ControlsPermanentsWithSameName(int minCount, PermanentPredicate filter) implements Condition {
+public record ControlsPermanentsWithSameName(int minCount, PermanentPredicate filter) implements PlayerCondition {
 
     @Override
     public String conditionName() {

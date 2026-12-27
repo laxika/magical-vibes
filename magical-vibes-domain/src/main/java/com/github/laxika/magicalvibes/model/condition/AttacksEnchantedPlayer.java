@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** Whether the current attack directly attacks this Aura's enchanted player with a creature. */
-public record AttacksEnchantedPlayer() implements Condition {
+public record AttacksEnchantedPlayer() implements CombatCondition {
 
     @Override
     public String conditionName() {

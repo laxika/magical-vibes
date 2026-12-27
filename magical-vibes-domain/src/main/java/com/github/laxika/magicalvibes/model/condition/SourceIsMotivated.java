@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The source permanent has been motivated. */
-public record SourceIsMotivated() implements Condition {
+public record SourceIsMotivated() implements SourceCondition {
 
     @Override
     public String conditionName() {

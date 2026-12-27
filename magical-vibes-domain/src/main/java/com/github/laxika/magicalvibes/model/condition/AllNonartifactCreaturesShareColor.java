@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** True when every nonartifact creature on the battlefield shares at least one color. */
-public record AllNonartifactCreaturesShareColor() implements Condition {
+public record AllNonartifactCreaturesShareColor() implements PlayerCondition {
 
     @Override
     public String conditionName() {

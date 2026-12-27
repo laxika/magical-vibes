@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The source Room permanent has the given door unlocked. */
-public record SourceRoomDoorUnlocked(int doorIndex) implements Condition {
+public record SourceRoomDoorUnlocked(int doorIndex) implements SourceCondition {
 
     public SourceRoomDoorUnlocked {
         if (doorIndex < 0 || doorIndex > 1) {

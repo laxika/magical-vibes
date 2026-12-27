@@ -6,7 +6,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * timing only, never a cast of a sorcery spell, so an effect that stops casting sorceries doesn't change it. "Each
  * opponent can cast spells only any time they could cast a sorcery" (Teferi) restricts while it isn't met.
  */
-public record TargetPlayerCouldCastSorcery() implements Condition {
+public record TargetPlayerCouldCastSorcery() implements TargetCondition {
 
     @Override
     public String conditionName() {

@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The source permanent is renowned (CR 702.112b). */
-public record SourceIsRenowned() implements Condition {
+public record SourceIsRenowned() implements SourceCondition {
 
     @Override
     public String conditionName() {

@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The controller turned a permanent face up this turn. */
-public record PermanentTurnedFaceUpThisTurn() implements Condition {
+public record PermanentTurnedFaceUpThisTurn() implements HistoryCondition {
 
     @Override
     public String conditionName() {

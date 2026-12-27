@@ -9,7 +9,7 @@ import java.util.UUID;
  * a placeholder the granting effect fills in with its controller as it resolves ({@link #withPlayer}); it matches no
  * player.
  */
-public record TargetPlayerIs(UUID playerId) implements Condition {
+public record TargetPlayerIs(UUID playerId) implements TargetCondition {
 
     /** This condition naming {@code newPlayerId}. */
     public TargetPlayerIs withPlayer(UUID newPlayerId) {

@@ -7,7 +7,7 @@ import java.util.List;
  * Evaluation recurses into each inner condition with the same {@code ConditionContext}
  * (e.g. Qasali Ambusher's "a creature is attacking you and you control a Forest and a Plains").
  */
-public record AllConditions(List<Condition> conditions) implements Condition {
+public record AllConditions(List<Condition> conditions) implements CombinedCondition {
 
     @Override
     public String conditionName() {

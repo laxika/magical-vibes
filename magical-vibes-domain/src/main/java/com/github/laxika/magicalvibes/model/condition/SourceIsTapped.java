@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The source permanent is tapped. */
-public record SourceIsTapped() implements Condition {
+public record SourceIsTapped() implements SourceCondition {
 
     @Override
     public String conditionName() {

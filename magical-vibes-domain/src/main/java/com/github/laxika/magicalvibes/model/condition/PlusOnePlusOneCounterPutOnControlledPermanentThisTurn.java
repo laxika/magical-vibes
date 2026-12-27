@@ -4,7 +4,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * True when a +1/+1 counter was put on a permanent controlled by the condition's controller
  * during the current turn.
  */
-public record PlusOnePlusOneCounterPutOnControlledPermanentThisTurn() implements Condition {
+public record PlusOnePlusOneCounterPutOnControlledPermanentThisTurn() implements HistoryCondition {
 
     @Override
     public String conditionName() {

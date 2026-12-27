@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The creature the source Equipment is attached to has at least {@code minimum} Equipment attached. */
-public record EquippedCreatureHasAtLeastEquipment(int minimum) implements Condition {
+public record EquippedCreatureHasAtLeastEquipment(int minimum) implements SourceCondition {
 
     @Override
     public String conditionName() {

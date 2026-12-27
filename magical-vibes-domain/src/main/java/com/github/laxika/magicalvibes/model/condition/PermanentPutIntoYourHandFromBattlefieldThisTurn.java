@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** A permanent was put into the controller's hand from the battlefield this turn. */
-public record PermanentPutIntoYourHandFromBattlefieldThisTurn() implements Condition {
+public record PermanentPutIntoYourHandFromBattlefieldThisTurn() implements HistoryCondition {
 
     @Override
     public String conditionName() {

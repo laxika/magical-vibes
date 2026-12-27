@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** True while the source permanent was cast using escape. */
-public record SourceWasCastWithEscape() implements Condition {
+public record SourceWasCastWithEscape() implements SourceCondition {
 
     @Override
     public String conditionName() {

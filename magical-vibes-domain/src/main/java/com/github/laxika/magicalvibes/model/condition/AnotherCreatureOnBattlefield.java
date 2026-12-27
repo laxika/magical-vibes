@@ -10,7 +10,7 @@ package com.github.laxika.magicalvibes.model.condition;
  *
  * @param count how many other creatures there must be, at least 1
  */
-public record AnotherCreatureOnBattlefield(int count) implements Condition {
+public record AnotherCreatureOnBattlefield(int count) implements PlayerCondition {
 
     public AnotherCreatureOnBattlefield {
         if (count < 1) {

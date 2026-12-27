@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The controller owns at least one card in exile. */
-public record ControllerOwnsCardInExile() implements Condition {
+public record ControllerOwnsCardInExile() implements PlayerCondition {
 
     @Override
     public String conditionName() {

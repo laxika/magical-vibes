@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** True when the controller played a land or cast a spell from somewhere other than their hand this turn. */
-public record ControllerPlayedOrCastFromOutsideHandThisTurn() implements Condition {
+public record ControllerPlayedOrCastFromOutsideHandThisTurn() implements HistoryCondition {
 
     @Override
     public String conditionName() {

@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** Metalcraft: the controller controls three or more artifacts. */
-public record Metalcraft() implements Condition {
+public record Metalcraft() implements PlayerCondition {
 
     @Override
     public String conditionName() {

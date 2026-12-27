@@ -43,8 +43,18 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.Comparison;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.condition.CastCondition;
+import com.github.laxika.magicalvibes.model.condition.CombatCondition;
+import com.github.laxika.magicalvibes.model.condition.CombinedCondition;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.condition.AmountComparison;
+import com.github.laxika.magicalvibes.model.condition.HistoryCondition;
+import com.github.laxika.magicalvibes.model.condition.PlayerCondition;
+import com.github.laxika.magicalvibes.model.condition.ResolutionCondition;
+import com.github.laxika.magicalvibes.model.condition.SourceCondition;
+import com.github.laxika.magicalvibes.model.condition.TargetCondition;
+import com.github.laxika.magicalvibes.model.condition.TriggeringObjectCondition;
+import com.github.laxika.magicalvibes.model.condition.TurnCondition;
 import com.github.laxika.magicalvibes.model.condition.VoteResult;
 import com.github.laxika.magicalvibes.model.effect.RemoveDamageFromTargetLandInsteadOfNextDestructionEffect;
 import com.github.laxika.magicalvibes.model.effect.IgnoreSourceAuraEffectsUntilEndOfTurnEffect;
@@ -408,9 +418,9 @@ import org.springframework.stereotype.Service;
 /**
  * The single evaluation point for every {@link Condition} in the engine.
  *
- * <p>The switch in {@link #isMetByType} is exhaustive over the sealed {@link Condition} hierarchy —
- * adding a condition without an evaluation is a compile error, never a silent
- * {@code false}. All evaluation contexts (stack resolution, trigger collection, ETB gating,
+ * <p>There is a switch for each family of the sealed {@link Condition} hierarchy, as one over all of them would be too
+ * long for HotSpot to compile. Each is exhaustive — adding a condition without an evaluation is a compile error, never
+ * a silent {@code false}. All evaluation contexts (stack resolution, trigger collection, ETB gating,
  * combat triggers, static bonus computation) call this service with a {@link ConditionContext}
  * describing where the values (kicked flag, source zone, x value, …) come from at that site.</p>
  */
@@ -542,30 +552,53 @@ public class ConditionEvaluationService {
 
     private boolean isMet(GameData gameData, Condition condition, ConditionContext ctx,
                           Integer eventValue) {
-        // The switch over every condition is too long for HotSpot to compile (it interprets a method of more than 8,000
-        // bytecodes forever), so the comparisons the static abilities of a board ask all the time don't enter it.
-        if (condition instanceof AmountComparison comparison) {
-            return amountComparison(gameData, comparison, ctx, eventValue);
-        }
-        if (condition instanceof PlayerComparison comparison) {
-            return playerComparison(gameData, comparison, ctx, eventValue);
-        }
-        if (condition instanceof PlayerMeets meets) {
-            return playerMeets(gameData, meets, ctx, eventValue);
-        }
-        return isMetByType(gameData, condition, ctx, eventValue);
+        return switch (condition) {
+            case CombinedCondition c -> isCombinedConditionMet(gameData, c, ctx, eventValue);
+            case SourceCondition c -> isSourceConditionMet(gameData, c, ctx, eventValue);
+            case TargetCondition c -> isTargetConditionMet(gameData, c, ctx, eventValue);
+            case TriggeringObjectCondition c -> isTriggeringObjectConditionMet(gameData, c, ctx, eventValue);
+            case CastCondition c -> isCastConditionMet(gameData, c, ctx, eventValue);
+            case ResolutionCondition c -> isResolutionConditionMet(gameData, c, ctx, eventValue);
+            case HistoryCondition c -> isHistoryConditionMet(gameData, c, ctx, eventValue);
+            case CombatCondition c -> isCombatConditionMet(gameData, c, ctx, eventValue);
+            case TurnCondition c -> isTurnConditionMet(gameData, c, ctx, eventValue);
+            case PlayerCondition c -> isPlayerConditionMet(gameData, c, ctx, eventValue);
+        };
     }
 
-    private boolean isMetByType(GameData gameData, Condition condition, ConditionContext ctx, Integer eventValue) {
+    private boolean isCombinedConditionMet(GameData gameData, CombinedCondition condition,
+                                           ConditionContext ctx, Integer eventValue) {
         return switch (condition) {
+            // A switch tries its cases in order: first what the static abilities of a board ask all the time.
+            case AmountComparison c -> amountComparison(gameData, c, ctx, eventValue);
+            case PlayerComparison c -> playerComparison(gameData, c, ctx, eventValue);
+            case PlayerMeets c -> playerMeets(gameData, c, ctx, eventValue);
             case NotCondition c ->
                     !isMet(gameData, c.inner(), ctx, eventValue);
             case AllConditions c ->
                     c.conditions().stream().allMatch(inner -> isMet(gameData, inner, ctx, eventValue));
-            case CreatureAttackingController ignored ->
-                    ctx.controllerId() != null && creatureAttackingPlayer(gameData, ctx.controllerId());
-            case CreatureAttackingAndCreatureBlocking ignored ->
-                    creatureAttackingAndCreatureBlocking(gameData);
+            case AllOf c ->
+                    c.conditions().stream().allMatch(inner -> isMet(gameData, inner, ctx, eventValue));
+            case AnyOf c ->
+                    c.conditions().stream().anyMatch(inner -> isMet(gameData, inner, ctx, eventValue));
+            case PlayerMatches c -> {
+                List<UUID> players = conditionPlayers(gameData, ctx, c.player());
+                yield !players.isEmpty() && players.stream().allMatch(playerId ->
+                        targetLegalityService.matchesPlayerPredicate(
+                                gameData, ctx.controllerId(), playerId, c.filter(), ctx.sourcePermanentId(), null,
+                                ctx.gainLink()));
+            }
+            case PermanentMatches c -> {
+                List<Permanent> permanents = conditionPermanents(gameData, ctx, c.permanent());
+                yield !permanents.isEmpty() && permanents.stream()
+                        .allMatch(permanent -> matchesPermanent(gameData, permanent, c.filter(), ctx));
+            }
+        };
+    }
+
+    private boolean isSourceConditionMet(GameData gameData, SourceCondition condition,
+                                         ConditionContext ctx, Integer eventValue) {
+        return switch (condition) {
             case SourceAttacksActivatingPlayer ignored -> {
                 Permanent source = sourcePermanent(gameData, ctx);
                 yield source != null
@@ -574,12 +607,6 @@ public class ConditionEvaluationService {
                         && gameData.playerIds.contains(ctx.controllerId())
                         && ctx.controllerId().equals(source.getAttackTarget());
             }
-            case AllOf c ->
-                    c.conditions().stream().allMatch(inner -> isMet(gameData, inner, ctx, eventValue));
-            case AnyOf c ->
-                    c.conditions().stream().anyMatch(inner -> isMet(gameData, inner, ctx, eventValue));
-            case AnotherPermanentEnteredLastTurn c ->
-                    anotherPermanentEnteredLastTurn(gameData, ctx, c);
             case CameUnderControlThisTurn ignored -> {
                 Permanent source = sourcePermanent(gameData, ctx);
                 UUID currentController = source == null ? null
@@ -609,96 +636,6 @@ public class ConditionEvaluationService {
                 Permanent source = sourcePermanent(gameData, ctx);
                 yield source != null && sourceEnteredBattlefieldThisTurn(gameData, ctx, source);
             }
-            case PlaneswalkedToPlaneThisTurn c ->
-                    gameData.planechase != null
-                            && gameData.turnNumber == gameData.planechase.planeswalkedToTurn
-                            && gameData.planechase.planeswalkedToNamesThisTurn.contains(c.planeName());
-            case Metalcraft ignored ->
-                    isMetalcraftMet(gameData, ctx);
-            case MaxSpeed ignored ->
-                    ctx.controllerId() != null && gameData.playerSpeeds.getOrDefault(ctx.controllerId(), 0) == 4;
-            case CoolnessAtLeast c ->
-                    ctx.controllerId() != null
-                            && gameData.playerCoolness.getOrDefault(ctx.controllerId(), 0) >= c.threshold();
-            case Coven ignored ->
-                    isCovenMet(gameData, ctx);
-            case FullParty ignored ->
-                    AmountEvaluationService.partyIsAlwaysFull(gameData, ctx.controllerId(), gameQueryService)
-                            || AmountEvaluationService.partySize(gameData, ctx.controllerId(), gameQueryService) == 4;
-            case AnotherCreatureDiedThisTurn ignored ->
-                    DepartureHistory.creatureDeaths(gameData.turnHistory())
-                            .anyMatch(death -> !death.permanent().getId().equals(ctx.targetId()));
-            case AnotherCreatureOnBattlefield another -> otherCreatureCount(gameData, ctx) >= another.count();
-            case Morbid ignored ->
-                    gameQueryService.isMorbidMet(gameData);
-            case ArtifactOrCreaturePutIntoGraveyardFromBattlefieldThisTurn ignored ->
-                    DepartureHistory.deaths(gameData.turnHistory()).map(DepartureHistory::lastKnownCard)
-                            .anyMatch(card -> card.hasType(CardType.ARTIFACT) || card.hasType(CardType.CREATURE));
-            case EnchantmentPutIntoGraveyardFromBattlefieldThisTurn ignored ->
-                    ctx.controllerId() != null
-                            && DepartureHistory.deaths(gameData.turnHistory())
-                            .filter(death -> ctx.controllerId().equals(death.ownerId()))
-                            .anyMatch(death -> DepartureHistory.lastKnownCard(death).hasType(CardType.ENCHANTMENT));
-            case LandPutIntoGraveyardFromBattlefieldThisTurn ignored ->
-                    DepartureHistory.deathsUnder(gameData.turnHistory(), ctx.controllerId())
-                            .anyMatch(death -> DepartureHistory.lastKnownCard(death).hasType(CardType.LAND));
-            case ModifiedCreatureDiedUnderYourControlThisTurn ignored ->
-                    DepartureHistory.creatureDeathsUnder(gameData.turnHistory(), ctx.controllerId())
-                            .anyMatch(DepartureHistory::wasModified);
-            case Kicked ignored ->
-                    ctx.kicked();
-            // As an entering permanent's own enters ability judges it, the promise is the permanent's.
-            case GiftPromised ignored -> ctx.giftPromised()
-                    || ctx.sourcePermanent() != null && ctx.sourcePermanent().isGiftPromised();
-            case NotKicked ignored ->
-                    !ctx.kicked();
-            case BuybackPaid ignored ->
-                    ctx.buyback();
-            case CasualtyCostPaid ignored ->
-                    ctx.casualtyCostPaid();
-            case BeholdCostPaid ignored ->
-                    ctx.beholdCostPaid();
-            case RevealCardFromHandCostPaid ignored -> ctx.revealCardFromHandCostPaid()
-                    || ctx.sourcePermanent() != null && ctx.sourcePermanent().isRevealCardFromHandCostPaid();
-            case WaterbendCostPaid ignored ->
-                    ctx.waterbendCostPaid();
-            case TeamworkCostPaid ignored ->
-                    ctx.teamworkCostPaid();
-            case AllBendingTypesCompletedThisTurn ignored ->
-                    KeywordActionHistory.bentEveryWay(gameData.turnHistory(), ctx.controllerId());
-            case CollectEvidenceCostPaid ignored ->
-                    ctx.collectEvidenceCostPaid();
-            case CanBeholdSubtype c ->
-                    canBeholdSubtype(gameData, ctx.controllerId(), c.subtype());
-            case PutCounterCostPaid ignored ->
-                    ctx.putCounterCostPaid();
-            case CastForForetellCost ignored ->
-                    ctx.castForForetell();
-            case CastForAlternateCost ignored -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield ctx.alternateCost() || (source != null && source.isAlternateCost());
-            }
-            case CastForMadnessCost ignored ->
-                    ctx.madness();
-            case CastForProwlCost ignored ->
-                    ctx.prowl();
-            case CastUsingWebSlinging ignored -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && source.isCastUsingWebSlinging();
-            }
-            case Freerunning ignored ->
-                    isFreerunningMet(gameData, ctx.controllerId());
-            case CastForSpectacleCost ignored ->
-                    ctx.spectacle();
-            case Overloaded ignored ->
-                    ctx.overloaded();
-            case Raid ignored ->
-                    AttackHistory.attacked(gameData.turnHistory(), ctx.controllerId());
-            case ControllerControlledPermanentExploredThisTurn ignored ->
-                    KeywordActionHistory.controlledPermanentThatExplored(gameData.turnHistory(), ctx.controllerId());
-            case AttackedWithCommanderThisTurn ignored ->
-                    AttackHistory.attackedWith(gameData.turnHistory(), ctx.controllerId(),
-                            declared -> !gameData.commanderCardsOf(declared).isEmpty());
             case Equipped ignored ->
                     isSourceEquipped(gameData, ctx);
             case EquippedCreatureDidntDealCombatDamageToCreatureThisTurn ignored ->
@@ -707,29 +644,307 @@ public class ConditionEvaluationService {
                     equippedCreatureHasAtLeastEquipment(gameData, ctx, c.minimum());
             case Enchanted ignored ->
                     isSourceEnchanted(gameData, ctx);
-            case ExtraTurn ignored -> gameData.isExtraTurn();
-            case AmountComparison c -> amountComparison(gameData, c, ctx, eventValue);
-            case PlayerMeets c -> playerMeets(gameData, c, ctx, eventValue);
-            case PlayerComparison c -> playerComparison(gameData, c, ctx, eventValue);
-            case FaceDownCreatureEnteredThisTurn ignored ->
-                    EntryHistory.faceDownCreatureEnteredUnder(gameData.turnHistory(), ctx.controllerId());
-            case FaceDownPermanentEnteredThisTurn ignored ->
-                    EntryHistory.faceDownEnteredUnder(gameData.turnHistory(), ctx.controllerId());
-            case PermanentTurnedFaceUpThisTurn ignored ->
-                    PermanentStatusHistory.permanentTurnedFaceUpUnder(gameData.turnHistory(), ctx.controllerId());
-            case ControllerRingLevelAtLeast ringLevel ->
+            case SourceRegeneratedThisTurn ignored ->
+                    sourcePermanent(gameData, ctx) != null && PermanentStatusHistory.timesRegenerated(
+                            gameData.turnHistory(), sourcePermanent(gameData, ctx).getId()) > 0;
+            case CardsAboveSelfInGraveyard c ->
+                    countCardsAboveSelfInGraveyard(gameData, ctx, c) >= c.threshold();
+            case CardDirectlyAboveSelfInGraveyard c ->
+                    matchesCardDirectlyAboveSelfInGraveyard(gameData, ctx, c);
+            case ExiledCardTypeThreshold c ->
+                    countExiledCardTypesWithSource(gameData, ctx) >= c.threshold();
+            case SourceExploitedTriggeringPermanent ignored ->
+                    ctx.sourcePermanentId() != null && ctx.triggeringPermanentId() != null
+                            && gameData.exploitedPermanentIdsBySource
+                            .getOrDefault(ctx.sourcePermanentId(), java.util.Set.of())
+                            .contains(ctx.triggeringPermanentId());
+            case SourceWasCastWithEscape ignored ->
+                    ctx.sourcePermanent() != null && ctx.sourcePermanent().isEscaped();
+            case DidntAttack ignored ->
+                    sourceDidntAttackThisTurn(gameData, ctx);
+            case EnchantedCreatureDidntAttack ignored ->
+                    enchantedCreatureDidntAttackThisTurn(gameData, ctx);
+            case EnchantedPermanentMatches c ->
+                    enchantedPermanentMatches(gameData, ctx, c.filter());
+            case SelfDealtDamageThisTurn c ->
+                    ctx.sourcePermanentId() != null
+                            && DamageHistory.sum(gameData.turnHistory(), DamageHistory.by(ctx.sourcePermanentId()))
+                            >= c.minimumAmount();
+            case SelfDealtDamageToCreatureThisTurn ignored ->
+                    ctx.sourcePermanentId() != null
+                            && DamageHistory.any(gameData.turnHistory(), DamageHistory.by(ctx.sourcePermanentId())
+                                    .and(DamageHistory.toCreature())
+                                    .and(damage -> !damage.toPermanent(ctx.sourcePermanentId())));
+            case SourceHasDealtDamage c ->
+                    ctx.sourcePermanentId() != null
+                            && (c.combatOnly()
+                                    ? gameData.permanentsThatHaveDealtCombatDamage
+                                    : gameData.permanentsThatHaveDealtDamage)
+                                    .contains(ctx.sourcePermanentId());
+            case SelfDealtDamageToOpponentThisTurn ignored ->
+                    sourceDealtDamageToOpponentThisTurn(gameData, ctx);
+            case SourceDealtDamageToTargetPlayerThisTurn c -> {
+                UUID thatPlayerId = thatPlayer(gameData, ctx);
+                yield thatPlayerId != null && ctx.sourcePermanentId() != null
+                        && DamageHistory.sum(gameData.turnHistory(), DamageHistory.by(ctx.sourcePermanentId())
+                                .and(DamageHistory.toPlayer(thatPlayerId))) >= c.minimum();
+            }
+            case SourceKeepsPermanentPhasedOut ignored ->
+                    ctx.sourcePermanentId() != null
+                            && !gameData.permanentsPhasedOutBySource
+                            .getOrDefault(ctx.sourcePermanentId(), Set.of()).isEmpty();
+            case SourceDamagedCreatureDiedThisTurn ignored ->
+                    ctx.sourcePermanentId() != null
+                            && !DamageHistory.damagedCreatureDeaths(gameData.turnHistory(),
+                                    DamageHistory.by(ctx.sourcePermanentId())).isEmpty();
+            case ActivationCount c ->
+                    activationCountThisTurn(gameData, ctx, c.abilityIndex()) >= c.threshold();
+            case PutCounterOnSourceThisTurn c -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && (c.byAnyPlayer()
+                        ? CounterHistory.countersPutOn(gameData.turnHistory(), source.getId())
+                        : CounterHistory.putCountersOn(gameData.turnHistory(), ctx.controllerId(), source.getId()));
+            }
+            case SourceWasSecondSpellCastThisTurn ignored ->
                     ctx.controllerId() != null
-                            && gameData.ringLevel(ctx.controllerId()) >= ringLevel.minimumLevel();
-            case CommittedCrimeThisTurn ignored ->
-                    ctx.controllerId() != null && gameData.hasCommittedCrimeThisTurn(ctx.controllerId());
-            case ControlledMountAsCast ignored -> ctx.controlledMountAsCast();
-            case ControlledDragonAsCast ignored -> ctx.controlledDragonAsCast()
-                    || ctx.sourcePermanent() != null && ctx.sourcePermanent().isControlledDragonAsCast();
-            case ControlledCommanderAsCast ignored -> controlsCommander(gameData, ctx);
-            case ControllerControlsCommander ignored -> controllerControlsCommander(gameData, ctx);
-            case ControllerControlsOwnCommander ignored -> controllerControlsOwnCommander(gameData, ctx);
-            case ControlledFaerieAsCast ignored -> ctx.controlledFaerieAsCast();
-            case ControlledModifiedCreatureAsCast ignored -> ctx.controlledModifiedCreatureAsCast();
+                            && ctx.sourceCard() != null
+                            && gameData.getSpellsCastThisTurn(ctx.controllerId()).size() > 1
+                            && ctx.sourceCard().getId().equals(
+                            gameData.getSpellsCastThisTurn(ctx.controllerId()).get(1).getId());
+            case SourceMatchesPermanentPredicate c -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && matchesPermanent(gameData, source, c.predicate(), ctx);
+            }
+            case SourceHasSubtype c ->
+                    sourceHasSubtype(gameData, ctx, c.subtype());
+            case SourceWasCrewedBySubtypeThisTurn c ->
+                    sourceWasCrewedBySubtypeThisTurn(gameData, ctx, c.subtype());
+            case SourceHasColor c -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && gameQueryService.getEffectiveColors(gameData, source).contains(c.color());
+            }
+            case SourceHasChosenMode c -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && sourceChoices(source, ctx).modes().contains(c.mode());
+            }
+            case SelfHasKeyword c -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && selfHasKeyword(gameData, source, c.keyword());
+            }
+            case SourceCardInCommandZone ignored ->
+                    isSourceCardInCommandZone(gameData, ctx);
+            case SourceCardOnBattlefield ignored ->
+                    isSourceCardOnBattlefield(gameData, ctx);
+            case SourceCardInGraveyard c ->
+                    isSourceCardInGraveyard(gameData, ctx, c.controllersOnly())
+                            && (ctx.sourceGraveyardEntryVersion() < 0
+                            || gameData.graveyardEntryVersion(sourceObjectCard(ctx).getId())
+                            == ctx.sourceGraveyardEntryVersion());
+            case SourceCardInExile ignored ->
+                    isSourceCardInExile(gameData, ctx);
+            case SourceCardInExileWithCounter c -> ctx.sourceCard() != null
+                    && gameData.exiledCardHasCounter(ctx.sourceCard().getId(), c.kind())
+                    && gameData.findExiledCard(ctx.sourceCard().getId()) != null;
+            case SourceCardToughnessAtLeast c ->
+                    sourceCardToughnessAtLeast(gameData, ctx, c.threshold());
+            case SourceCardSuspended ignored ->
+                    isSourceCardSuspended(gameData, ctx);
+            case SourceAttackedOrBlockedThisCombat ignored -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && (CombatHistory.attacked(gameData.turnHistory(), source.getId())
+                        || CombatHistory.blocked(gameData.turnHistory(), source.getId()));
+            }
+            case SourceAttackedOrBlockedThisTurn ignored -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && (AttackHistory.creatureAttacked(gameData.turnHistory(), source.getId())
+                        || BlockHistory.blocked(gameData.turnHistory(), source.getId()));
+            }
+            case SourceAttackedThisTurn ignored -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && AttackHistory.creatureAttacked(gameData.turnHistory(), source.getId());
+            }
+            case SourceAttackedDuringControllersLastTurn ignored -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && AttackHistory.creatureAttacked(gameData.pastTurns.lastTurnOf(
+                        gameQueryService.findPermanentController(gameData, source.getId())), source.getId());
+            }
+            case SourceIsPaired ignored -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && source.getPairedWithId() != null;
+            }
+            case SourcePairedWithSoulboundCreature ignored -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                Permanent partner = source == null || source.getPairedWithId() == null
+                        ? null
+                        : gameQueryService.findPermanentById(gameData, source.getPairedWithId());
+                yield partner != null && gameQueryService.hasKeyword(gameData, partner, Keyword.SOULBOND);
+            }
+            case SourceIsRingBearer ignored ->
+                    ctx.controllerId() != null
+                            && ctx.sourcePermanentId() != null
+                            && ctx.sourcePermanentId().equals(gameData.ringBearerId(ctx.controllerId()));
+            case SourceCanSoulbond ignored ->
+                    canSoulbond(gameData, ctx);
+            case SourceIsRenowned ignored -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && source.isRenowned();
+            }
+            case SourceIsSuspected ignored -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && source.isSuspected();
+            }
+            case SourceIsPrepared ignored -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && source.isPrepared();
+            }
+            case SourceIsMonstrous ignored -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && source.isMonstrous();
+            }
+            case SourceIsMotivated ignored -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && ctx.controllerId() != null && ctx.controllerId().equals(source.getMotivatedByPlayerId());
+            }
+            case SourceIsHarnessed ignored -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && source.isHarnessed();
+            }
+            case SourceIsSaddled ignored -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && CrewHistory.isSaddled(gameData.turnHistory(), source.getId());
+            }
+            case SourceIsSolved ignored -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && source.isSolved();
+            }
+            case SourceClassLevelAtLeast c -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && source.getClassLevel() >= c.level();
+            }
+            case SourceExiledDifferentManaValuesThreshold c ->
+                    ctx.sourcePermanentId() != null
+                            && gameData.exiledCards.stream()
+                                    .filter(e -> e.exiledWith(ctx.sourcePermanentId(), ctx.sourceCard()))
+                                    .filter(e -> !e.card().isToken())
+                                    .map(e -> gameData.manaValueOf(e.card()))
+                                    .distinct()
+                                    .count() >= c.threshold();
+            case SourceCounterCountParity c -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                int counterCount = source == null
+                        ? -1
+                        : source.getCounters().values().stream().mapToInt(Integer::intValue).sum();
+                yield source != null && c.parity().matches(counterCount);
+            }
+            case SourcePowerParity c -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                int power = source == null ? 0
+                        : GameQueryService.isStaticEvaluationActive()
+                        ? gameQueryService.powerForStaticFilter(source)
+                        : gameQueryService.getEffectivePower(gameData, source);
+                yield source != null && c.parity().matches(power);
+            }
+            case SourceAddedManaThisTurn ignored ->
+                    ctx.sourcePermanentId() != null
+                            && gameData.turnRecords.permanentsThatAddedManaWithAbility.contains(ctx.sourcePermanentId());
+            case SourceExertedThisTurn ignored ->
+                    ctx.sourcePermanentId() != null
+                            && KeywordActionHistory.exerted(gameData.turnHistory(), ctx.sourcePermanentId());
+            case SourceAttackedBattleThisTurn ignored ->
+                    AttackHistory.attackedBattle(gameData.turnHistory(), ctx.sourcePermanentId());
+            case SourceAttackingPlayer ignored -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && source.isAttacking() && source.getAttackTarget() != null
+                        && gameData.playerIds.contains(source.getAttackTarget());
+            }
+            case DevouredCreature ignored -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && !source.getDevouredCreatures().isEmpty();
+            }
+            case SourceUntapped ignored -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && !source.isTapped();
+            }
+            case SourceStartedTurnUntapped ignored -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && source.isUntappedAtTurnStart();
+            }
+            case SourceBlockedOrWasBlockedByColorThisTurn c ->
+                    BlockHistory.blockedOrWasBlockedBy(gameData.turnHistory(), ctx.sourcePermanentId(),
+                            opponent -> opponent.colors().contains(c.color()));
+            case SourceWasBlockedThisTurn ignored ->
+                    BlockHistory.wasBlocked(gameData.turnHistory(), ctx.sourcePermanentId());
+            case SourceAttackedThisCombat ignored -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && CombatHistory.attacked(gameData.turnHistory(), source.getId());
+            }
+            case SourceIsAttacking ignored -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && source.isAttacking();
+            }
+            case SourceIsBlocked ignored -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && source.isAttacking()
+                        && (source.isBlockedWithoutBlockers() || countBlockersOfSource(gameData, ctx) > 0);
+            }
+            case SourceIsAttackingOrBlocking ignored -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && (source.isAttacking() || source.isBlocking());
+            }
+            case SourceIsCreature ignored -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && isCreatureForCondition(gameData, source);
+            }
+            case SourceIsEnchantment ignored -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && gameQueryService.isEnchantment(gameData, source);
+            }
+            case SourceIsFaceDown ignored -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && source.isFaceDown();
+            }
+            case SourceIsOnBattlefield ignored -> ctx.sourcePermanentId() != null
+                    && gameQueryService.findPermanentById(gameData, ctx.sourcePermanentId()) != null;
+            case SourceEntryCostPaid ignored -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && source.isEntryCostPaid();
+            }
+            case SourceIsTapped ignored -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && source.isTapped();
+            }
+            case SourceRemainsTapped c -> {
+                Permanent source = ctx.sourcePermanentId() == null ? null
+                        : gameQueryService.findPermanentById(gameData, ctx.sourcePermanentId());
+                yield source != null && source.isTapped() && source.getUntapSequence() == c.untapSequence();
+            }
+            case SourceLibraryPlayPermissionUsedThisTurn ignored -> ctx.sourcePermanentId() != null
+                    && gameData.turnRecords.libraryPlayPermissionsUsed.contains(ctx.sourcePermanentId());
+            case SourceIsAttached ignored -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && source.isAttached();
+            }
+            case SourceRoomDoorUnlocked c -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && source.isRoomDoorUnlocked(c.doorIndex());
+            }
+            case SourceIsToken ignored -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && gameQueryService.isToken(gameData, source);
+            }
+            case BlockedByMinCreatures c ->
+                    countBlockersOfSource(gameData, ctx) >= c.minBlockers();
+            case SourceBlocksWithAtLeastAndOnlyMatchingBlockers c ->
+                    sourceBlocksWithAtLeastAndOnlyMatchingBlockers(gameData, ctx, c);
+            case ImprintedCardMatches c -> imprintedCardMatches(gameData, ctx, c);
+            case ImprintedCardNameMatchesEnteringPermanent ignored ->
+                    imprintedCardNameMatches(gameData, ctx);
+        };
+    }
+
+    private boolean isTargetConditionMet(GameData gameData, TargetCondition condition,
+                                         ConditionContext ctx, Integer eventValue) {
+        return switch (condition) {
             case GiantWizardOrSpellDealtDamageToTargetThisTurn ignored ->
                     ctx.controllerId() != null
                             && ctx.targetId() != null
@@ -737,72 +952,6 @@ public class ConditionEvaluationService {
                             .and(DamageHistory.byController(ctx.controllerId()))
                             .and(damage -> damage.source().spell() || DamageHistory.bySubtype(CardSubtype.GIANT)
                                     .or(DamageHistory.bySubtype(CardSubtype.WIZARD)).test(damage)));
-            case ControlsPermanent c ->
-                    controlsMatchingPermanent(gameData, ctx, c.filter());
-            case ControlsVillainWithGreaterManaValueThanTarget ignored ->
-                    controlsVillainWithGreaterManaValueThanTarget(gameData, ctx);
-            case ControlsAnotherPermanent c ->
-                    controlsAnotherMatchingPermanent(gameData, ctx, c.filter());
-            case ControlsDistinctUnlockedRoomNamesCount c ->
-                    countDistinctUnlockedRoomNames(gameData, ctx.controllerId()) >= c.minCount();
-            case AtLeastPlayersLostGame c ->
-                    gameData.playersWhoLostGameThisMatch.stream()
-                            .filter(gameData.playerIds::contains)
-                            .count() >= c.minimum();
-            case ControlsPermanentsWithSameName c ->
-                    controlsMatchingPermanentsWithSameName(gameData, ctx, c.minCount(), c.filter());
-            case SourceRegeneratedThisTurn ignored ->
-                    sourcePermanent(gameData, ctx) != null && PermanentStatusHistory.timesRegenerated(
-                            gameData.turnHistory(), sourcePermanent(gameData, ctx).getId()) > 0;
-            case NoMonarch ignored ->
-                    gameData.monarchPlayerId == null;
-            case ControllerHasCityBlessing ignored ->
-                    ctx.controllerId() != null && gameData.playersWithCityBlessing.contains(ctx.controllerId());
-            case ControllerHasInitiative ignored ->
-                    ctx.controllerId() != null && ctx.controllerId().equals(gameData.initiativePlayerId);
-            case ControllerHasEnduringStory ignored ->
-                    ctx.controllerId() != null && gameData.playersWithEnduringStory.contains(ctx.controllerId());
-            case ControllerHasCompletedDungeon completed ->
-                    ctx.controllerId() != null && (completed.dungeon() == null
-                            ? gameData.playersWhoCompletedDungeon.contains(ctx.controllerId())
-                            : gameData.completedDungeonsByPlayer.getOrDefault(ctx.controllerId(), Set.of())
-                            .contains(completed.dungeon()));
-            case ControllerHasBoon ignored ->
-                    ctx.controllerId() != null && gameData.temporaryGlobalTriggeredAbilities.stream()
-                            .anyMatch(delayed -> delayed.boon() && ctx.controllerId().equals(delayed.controllerId()));
-            case ControllerHasEmblem ignored ->
-                    ctx.controllerId() != null
-                            && gameData.emblems.stream()
-                            .anyMatch(emblem -> ctx.controllerId().equals(emblem.controllerId()));
-            case ControllerLostGameThisMatch ignored ->
-                    ctx.controllerId() != null
-                            && gameData.playersWhoLostGameThisMatch.contains(ctx.controllerId());
-            case WayBehind ignored -> wayBehind(gameData, ctx.controllerId());
-            case CardTypesAmongControlledPermanentsAndGraveyardAtLeast c ->
-                    countCardTypesAmongControlledPermanentsAndGraveyard(gameData, ctx) >= c.threshold();
-            case CardsAboveSelfInGraveyard c ->
-                    countCardsAboveSelfInGraveyard(gameData, ctx, c) >= c.threshold();
-            case CardDirectlyAboveSelfInGraveyard c ->
-                    matchesCardDirectlyAboveSelfInGraveyard(gameData, ctx, c);
-            case StartingDeckAtLeast c ->
-                    startingDeckSize(gameData, ctx.controllerId())
-                            >= gameData.format.minimumDeckSize() + c.cardsOverMinimum();
-            case CardPutIntoExileThisTurn ignored ->
-                    ZoneMoveHistory.anyArrival(gameData.turnHistory(), null, Zone.EXILE, move -> true);
-            case ControllerControlsMorePermanentsThanEachOtherPlayer c ->
-                    controllerControlsMorePermanentsThanEachOtherPlayer(gameData, ctx.controllerId())
-                            && (!c.requireDampingRestrictionActive()
-                            || ctx.sourcePermanent() != null
-                            && !gameData.ignoresEffectOf(ctx.sourcePermanent().getId(), IgnoreSourceAuraEffectsUntilEndOfTurnEffect.class, ctx.controllerId()));
-            case ExiledCardTypeThreshold c ->
-                    countExiledCardTypesWithSource(gameData, ctx) >= c.threshold();
-            case ControllerMaximumHandSizeOtherThanSeven ignored ->
-                    isMaximumHandSizeOtherThanSeven(gameData, ctx);
-            case ControllerOwnsCardInExile ignored ->
-                    controllerOwnsCardInExile(gameData, ctx.controllerId());
-            case ControllerHadNoCardsInHandAtTurnStart ignored ->
-                    ctx.controllerId() != null
-                            && gameData.turnRecords.handSizeAtTurnStart.getOrDefault(ctx.controllerId(), -1) == 0;
             case TargetPlayerAttackedBySubtypeControllerControlledThisTurn c -> {
                 UUID thatPlayerId = thatPlayer(gameData, ctx);
                 yield thatPlayerId != null && ctx.controllerId() != null
@@ -826,24 +975,11 @@ public class ConditionEvaluationService {
                         gameData, ctx.controllerId(), judgedPlayerId, c.predicate(), ctx.sourcePermanentId(), null,
                         ctx.gainLink());
             }
-            case PlayerMatches c -> {
-                List<UUID> players = conditionPlayers(gameData, ctx, c.player());
-                yield !players.isEmpty() && players.stream().allMatch(playerId ->
-                        targetLegalityService.matchesPlayerPredicate(
-                                gameData, ctx.controllerId(), playerId, c.filter(), ctx.sourcePermanentId(), null,
-                                ctx.gainLink()));
-            }
-            case PermanentMatches c -> {
-                List<Permanent> permanents = conditionPermanents(gameData, ctx, c.permanent());
-                yield !permanents.isEmpty() && permanents.stream()
-                        .allMatch(permanent -> matchesPermanent(gameData, permanent, c.filter(), ctx));
-            }
             case TargetPlayerCouldCastSorcery ignored ->
                     ctx.targetId() != null && ctx.targetId().equals(gameData.activePlayerId)
                             && (gameData.currentStep == TurnStep.PRECOMBAT_MAIN
                             || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN)
                             && gameData.stack.isEmpty();
-            case StackIsEmpty ignored -> gameData.stack.isEmpty();
             case TargetPlayerIsController ignored ->
                     ctx.targetId() != null && ctx.targetId().equals(ctx.controllerId());
             case TargetPlayerIs c -> c.playerId() != null && c.playerId().equals(ctx.targetId());
@@ -852,382 +988,11 @@ public class ConditionEvaluationService {
                 yield ctx.targetId() != null && source != null
                         && sourceChoices(source, ctx).players().contains(ctx.targetId());
             }
-            case CastFromZone c ->
-                    !ctx.copiedSpell() && c.sourceZone() == ctx.sourceZone()
-                            && (c.sourceZone() != Zone.HAND || isCastFromControllersHand(gameData, ctx))
-                            && (!c.fromControllersZone() || isCastFromControllersZone(gameData, ctx));
-            case EnteredFromZone c -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && c.sourceZone() == source.getEnteredFromZone()
-                        && (!c.played() || source.isPlayedAsLand())
-                        && (!c.fromControllersZone() || (c.sourceZone() == Zone.LIBRARY
-                        ? isOwnedBy(gameData, source.getCard(), ctx.controllerId())
-                        : java.util.Objects.equals(ctx.controllerId(),
-                        source.getEnteredFromGraveyardOwnerId())));
-            }
-            case CastNotFromHand ignored ->
-                    !ctx.copiedSpell() && ctx.sourceZone() != null
-                            && (ctx.sourceZone() != Zone.HAND || isCastFromAnotherPlayersHand(gameData, ctx));
-            case NoManaSpentToCast ignored -> {
-                Permanent castPermanent = ctx.triggeringPermanentId() == null
-                        ? ctx.sourcePermanent()
-                        : gameQueryService.findPermanentById(gameData, ctx.triggeringPermanentId());
-                yield castPermanent == null || !castPermanent.isCast()
-                        || castPermanent.getManaSpentToCast() == 0;
-            }
-            case WasCast wasCastCondition -> {
-                if (ctx.copiedSpell()) yield false;
-                Permanent triggeringPermanent = ctx.triggeringPermanentId() == null
-                        ? null : gameQueryService.findPermanentById(gameData, ctx.triggeringPermanentId());
-                if (wasCastCondition.byController()) {
-                    Permanent castPermanent = triggeringPermanent != null
-                            ? triggeringPermanent : ctx.sourcePermanent();
-                    if (castPermanent == null) {
-                        yield ctx.sourceZone() != null && ctx.resolvingEntry() != null
-                                && isResolvingSpellsCasterItsController(ctx);
-                    }
-                    yield castPermanent.isCast()
-                            && java.util.Objects.equals(castPermanent.getCastControllerId(), ctx.controllerId());
-                }
-                yield triggeringPermanent != null
-                        ? triggeringPermanent.isCast()
-                        : ctx.sourcePermanent() != null
-                        ? ctx.sourcePermanent().isCast()
-                        : ctx.sourceZone() != null;
-            }
-            case SourceExploitedTriggeringPermanent ignored ->
-                    ctx.sourcePermanentId() != null && ctx.triggeringPermanentId() != null
-                            && gameData.exploitedPermanentIdsBySource
-                            .getOrDefault(ctx.sourcePermanentId(), java.util.Set.of())
-                            .contains(ctx.triggeringPermanentId());
-            case SourceWasCastWithEscape ignored ->
-                    ctx.sourcePermanent() != null && ctx.sourcePermanent().isEscaped();
-            case DidntAttack ignored ->
-                    sourceDidntAttackThisTurn(gameData, ctx);
-            case EnchantedCreatureDidntAttack ignored ->
-                    enchantedCreatureDidntAttackThisTurn(gameData, ctx);
-            case EnchantedPermanentMatches c ->
-                    enchantedPermanentMatches(gameData, ctx, c.filter());
-            case AttacksAlone ignored ->
-                    countAttackingCreatures(gameData, ctx.controllerId()) == 1;
-            case AttacksPlayerAlone ignored ->
-                    attacksPlayerAlone(gameData, ctx);
-            case AttackingCreaturesGreaterThanSourceCounters c -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null
-                        && countAttackingCreatures(gameData, ctx.controllerId()) > source.getCounterCount(c.counterType());
-            }
-            case AttackedTargetMatches c -> {
-                Permanent target = gameQueryService.findPermanentById(gameData, ctx.targetId());
-                yield target != null && matchesPermanent(gameData, target, c.filter(), ctx);
-            }
-            case AttackedTargetIsOpponent ignored -> {
-                UUID attackedId = ctx.targetId();
-                if ((attackedId == null || !gameData.playerIds.contains(attackedId))
-                        && ctx.triggeringPermanentId() != null) {
-                    Permanent attacker = gameQueryService.findPermanentById(gameData, ctx.triggeringPermanentId());
-                    if (attacker != null && attacker.getAttackTarget() != null) {
-                        attackedId = attacker.getAttackTarget();
-                    }
-                }
-                yield attackedId != null && gameData.playerIds.contains(attackedId)
-                        && ctx.controllerId() != null && !ctx.controllerId().equals(attackedId);
-            }
-            case AttackedOpponentHasMoreLifeThanAnotherOpponent ignored -> {
-                UUID attackedId = attackedTarget(ctx);
-                yield attackedId != null && ctx.controllerId() != null
-                        && gameData.playerIds.contains(attackedId)
-                        && !attackedId.equals(ctx.controllerId())
-                        && gameData.orderedPlayerIds.stream()
-                                .filter(playerId -> !playerId.equals(ctx.controllerId())
-                                        && !playerId.equals(attackedId))
-                                .anyMatch(playerId -> gameData.getLife(attackedId) > gameData.getLife(playerId));
-            }
-            case AttackedTargetIsMonarch ignored -> {
-                UUID attackedId = attackedTarget(ctx);
-                yield attackedId != null && gameData.playerIds.contains(attackedId)
-                        && attackedId.equals(gameData.monarchPlayerId);
-            }
-            case AttackedPlayerPoisoned ignored ->
-                    attackedPlayerPoisoned(gameData, ctx);
-            case AttacksEnchantedPlayer ignored -> attacksEnchantedPlayer(gameData, ctx);
-            case AttackingPlayerIsOpponent ignored ->
-                    ctx.targetId() != null && gameData.playerIds.contains(ctx.targetId())
-                            && ctx.controllerId() != null && !ctx.controllerId().equals(ctx.targetId());
-            case ControllerAndEnchantedPlayerAttackEachOther ignored ->
-                    controllerAndEnchantedPlayerAttackEachOther(gameData, ctx);
             case TargetPermanentAttackedTargetMatches c -> {
                 Permanent target = gameQueryService.findPermanentById(gameData, ctx.targetId());
                 Permanent attackedTarget = target == null || target.getAttackTarget() == null
                         ? null : gameQueryService.findPermanentById(gameData, target.getAttackTarget());
                 yield attackedTarget != null && matchesPermanent(gameData, attackedTarget, c.filter(), ctx);
-            }
-            case AllMatchingCreaturesAttack c ->
-                    allMatchingCreaturesAttack(gameData, ctx, c.filter());
-            case DuringCombat ignored ->
-                    gameData.currentStep != null && gameData.currentStep.isCombatPhase();
-            case DuringDeclareAttackers ignored ->
-                    gameData.currentStep == TurnStep.DECLARE_ATTACKERS;
-            case DuringYourUntapStep ignored ->
-                    gameData.currentStep == TurnStep.UNTAP
-                            && ctx.controllerId() != null
-                            && ctx.controllerId().equals(gameData.activePlayerId);
-            case DuringYourDrawStep ignored ->
-                    gameData.currentStep == TurnStep.DRAW
-                            && ctx.controllerId() != null
-                            && ctx.controllerId().equals(gameData.activePlayerId);
-            case DuringYourDeclareBlockers ignored ->
-                    gameData.currentStep == TurnStep.DECLARE_BLOCKERS
-                            && ctx.controllerId() != null
-                            && ctx.controllerId().equals(gameData.activePlayerId);
-            case FirstCombatPhase ignored ->
-                    gameData.isFirstCombatPhase();
-            case MinimumAttackersThisCombat c ->
-                    CombatHistory.attackerCount(gameData.turnHistory()) >= c.minimumAttackers();
-            case OpponentAttacksWithAtLeastCreatures c ->
-                    countOpponentAttackersAtControllerOrPlaneswalkers(gameData, ctx, c.includePlaneswalkers())
-                            >= c.minimum();
-            case OpponentsAttackWithAtLeastCreatures c ->
-                    countOpponentAttackingCreatures(gameData, ctx) >= c.minimum();
-            case OpponentAttacksPlaneswalker ignored ->
-                    opponentAttacksPlaneswalker(gameData, ctx);
-            case PlayerAttacksOneOrMoreOfYourOpponents ignored ->
-                    playerAttacksOneOrMoreOfYourOpponents(gameData, ctx);
-            case AttackersHavePowerOrToughnessEqualToSourceChosenNumber ignored ->
-                    attackersHaveSourceChosenNumber(gameData, ctx);
-            case PlayerAttacksNotController ignored ->
-                    playerAttacksNotController(gameData, ctx);
-            case TotalPermanentCountEven ignored ->
-                    totalPermanentCount(gameData) % 2 == 0;
-            case NoSpellsCastLastTurn ignored ->
-                    noSpellsCastLastTurn(gameData);
-            case IsNight ignored ->
-                    gameData.dayNight == DayNight.NIGHT;
-            case TwoOrMoreSpellsCastLastTurn ignored ->
-                    CastHistory.anyPlayerCastAtLeast(gameData.pastTurns.lastTurn(), 2);
-            case PreviousActivePlayerCastTwoOrMoreSpellsLastTurn ignored ->
-                    CastHistory.countCastBy(gameData.pastTurns.lastTurn(), gameData.previousTurnActivePlayerId) >= 2;
-            case OpponentOwnsCardInExile ignored ->
-                    opponentOwnsCardInExile(gameData, ctx.controllerId());
-            case OwnsCardInAllZones c -> ownsCardInAllZones(gameData, ctx, c.filter());
-            case OpponentSearchedLibraryThisTurn ignored ->
-                    ctx.controllerId() != null
-                            && gameData.orderedPlayerIds.stream()
-                            .filter(playerId -> !playerId.equals(ctx.controllerId()))
-                            .anyMatch(playerId -> LibraryHistory.searched(gameData.turnHistory(), playerId));
-            case PermanentPutIntoYourHandFromBattlefieldThisTurn ignored ->
-                    ctx.controllerId() != null
-                            && DepartureHistory.departures(gameData.turnHistory())
-                            .anyMatch(departure -> departure.to() == Zone.HAND
-                                    && ctx.controllerId().equals(departure.ownerId()));
-            case PermanentLeftBattlefieldUnderYourControlThisTurn ignored ->
-                    DepartureHistory.departuresUnder(gameData.turnHistory(), ctx.controllerId())
-                            .findAny().isPresent();
-            case VoteResult c -> voteResult(ctx.resolutionResults().outcome(StepKind.VOTE), c);
-            case HappenedThisWay c -> c.died()
-                    ? diedThisWay(gameData, ctx, c)
-                    : c.shared() != null
-                    ? twoCardsShareTypes(gameData, ctx, c)
-                    : c.player() != null
-                    ? recordedPlayerMatches(ctx, c)
-                    : c.kind() == StepKind.REVEAL && c.cardFilter() != null
-                    ? revealedCardMatches(gameData, ctx, c)
-                    : c.kind() == StepKind.SEARCH && c.cardFilter() != null
-                    ? searchedCardMatches(gameData, ctx, c)
-                    : c.cardFilter() != null
-                    // An exiled permanent is judged as the card it became (Deicide's ruling: the card in exile).
-                    ? Stream.concat(ctx.resolutionResults().outcome(c.kind()).objectIds().stream(),
-                            ctx.resolutionResults().outcome(c.kind()).movedCards().stream().map(MovedCard::cardId))
-                    .map(id -> gameQueryService.findCardById(gameData, id))
-                    .anyMatch(card -> card != null && predicateEvaluationService.matchesCardPredicate(
-                            card, c.cardFilter(), ctx.sourceCard() == null ? null : ctx.sourceCard().getId(),
-                            gameData, gameData.ownerOf(card)))
-                    : c.filter() == null
-                    ? ctx.resolutionResults().outcome(c.kind()).amount() >= minimumOf(gameData, c, ctx)
-                    : ctx.resolutionResults().outcome(c.kind()).objectIds().stream()
-                    .map(id -> c.kind() == StepKind.SACRIFICE || c.kind() == StepKind.DESTROY
-                            || c.kind() == StepKind.RETURN || c.kind() == StepKind.EXILE
-                            ? permanentOrLastKnown(gameData, id) : gameQueryService.findPermanentById(gameData, id))
-                    .anyMatch(permanent -> permanent != null && matchesPermanent(gameData, permanent, c.filter(), ctx));
-            // The context carries no triggering spell: EffectResolutionService judges it against the resolving entry's.
-            // "If it has a single target": the spell or ability the event was about, as the ability triggers (CR 603.4),
-            // judged from the ability's controller and source.
-            case TriggeringSpellMatches matches -> ctx.triggeringSpell() != null
-                    && targetLegalityService.matchesStackEntryPredicate(gameData, ctx.triggeringSpell(),
-                    matches.filter(), ctx.controllerId(), ctx.sourcePermanent(), null, null, ctx.gainLink());
-            case VoidCondition ignored ->
-                    DepartureHistory.nonlandPermanentLeft(gameData.turnHistory()) || gameData.spellWarpedThisTurn();
-            case DidntActivateLoyaltyAbilityThisTurn ignored ->
-                    ctx.controllerId() != null
-                            && !ActivationHistory.activatedBy(gameData.turnHistory(), ctx.controllerId(),
-                            ActivationHistory.ability(ActivationHistory::isLoyaltyAbility));
-            case DealtDamageByRedSpellThisTurn ignored ->
-                    DamageHistory.lastRedSpellControllerThatDealtDamageTo(gameData.turnHistory(),
-                            ctx.controllerId()) != null;
-            case OpponentPermanentDealtExcessDamageThisTurn ignored ->
-                    ctx.controllerId() != null && DamageHistory.any(gameData.turnHistory(), DamageHistory.excess()
-                            .and(damage -> damage.recipient().creature() || damage.recipient().planeswalker())
-                            .and(damage -> damage.recipient().controllerId() != null
-                                    && !ctx.controllerId().equals(damage.recipient().controllerId())));
-            case OpponentDealtCombatDamageByLegendaryCreatureThisTurn ignored ->
-                    opponentWasDealtCombatDamageByLegendaryCreatureThisTurn(gameData, ctx.controllerId());
-            case SelfDealtDamageThisTurn c ->
-                    ctx.sourcePermanentId() != null
-                            && DamageHistory.sum(gameData.turnHistory(), DamageHistory.by(ctx.sourcePermanentId()))
-                            >= c.minimumAmount();
-            case SelfDealtDamageToCreatureThisTurn ignored ->
-                    ctx.sourcePermanentId() != null
-                            && DamageHistory.any(gameData.turnHistory(), DamageHistory.by(ctx.sourcePermanentId())
-                                    .and(DamageHistory.toCreature())
-                                    .and(damage -> !damage.toPermanent(ctx.sourcePermanentId())));
-            case SourceHasDealtDamage c ->
-                    ctx.sourcePermanentId() != null
-                            && (c.combatOnly()
-                                    ? gameData.permanentsThatHaveDealtCombatDamage
-                                    : gameData.permanentsThatHaveDealtDamage)
-                                    .contains(ctx.sourcePermanentId());
-            case ControllerControlledSourcesDealtDamageThisTurn c ->
-                    ctx.controllerId() != null
-                            && DamageHistory.sources(gameData.turnHistory(),
-                                    DamageHistory.byController(ctx.controllerId())).size()
-                                    >= Math.max(1, c.minimumSources());
-            case RedSourcesControlledDealtNoncombatDamageThisTurn c ->
-                    ctx.controllerId() != null
-                            && DamageHistory.sum(gameData.turnHistory(), DamageHistory.noncombat()
-                                    .and(DamageHistory.byController(ctx.controllerId()))
-                                    .and(DamageHistory.byColor(CardColor.RED))) >= c.minimumAmount();
-            case ControllerWasAttackedByPlayerLastTurn ignored ->
-                    ctx.controllerId() != null && gameData.orderedPlayerIds.stream()
-                            .anyMatch(playerId -> attackedDuringLastTurn(gameData, playerId, ctx.controllerId()));
-            case ControllerWasNotDealtCombatDamageSinceLastTurn ignored ->
-                    ctx.controllerId() != null
-                            && Stream.concat(Stream.of(gameData.turnHistory()),
-                                            gameData.pastTurns.sinceLastTurnOfBegan(ctx.controllerId()).stream())
-                                    .noneMatch(turn -> DamageHistory.any(turn, DamageHistory.combat()
-                                            .and(DamageHistory.toPlayer(ctx.controllerId()))));
-            case ControllerWasNotStartingPlayer ignored ->
-                    ctx.controllerId() != null
-                            && gameData.startingPlayerId != null
-                            && !ctx.controllerId().equals(gameData.startingPlayerId);
-            case ControllerDealtDamageByAtLeastCreaturesThisTurn c ->
-                    countCreatureDamageSourcesToPlayer(gameData, ctx.controllerId())
-                            >= Math.max(1, c.minimumCreatures());
-            case ControllerDrewAtLeastCardsLastTurn c ->
-                    ctx.controllerId() != null
-                            && LibraryHistory.cardsDrawn(gameData.pastTurns.lastTurn(), ctx.controllerId()) >= c.minimum();
-            case ControllerSurveiledThisTurn ignored ->
-                    ctx.controllerId() != null
-                            && LibraryHistory.surveilled(gameData.turnHistory(), ctx.controllerId());
-            case ControllerScriedThisTurn ignored ->
-                    ctx.controllerId() != null
-                            && LibraryHistory.scried(gameData.turnHistory(), ctx.controllerId());
-            case SelfDealtDamageToOpponentThisTurn ignored ->
-                    sourceDealtDamageToOpponentThisTurn(gameData, ctx);
-            case SourceDealtDamageToTargetPlayerThisTurn c -> {
-                UUID thatPlayerId = thatPlayer(gameData, ctx);
-                yield thatPlayerId != null && ctx.sourcePermanentId() != null
-                        && DamageHistory.sum(gameData.turnHistory(), DamageHistory.by(ctx.sourcePermanentId())
-                                .and(DamageHistory.toPlayer(thatPlayerId))) >= c.minimum();
-            }
-            case SourceKeepsPermanentPhasedOut ignored ->
-                    ctx.sourcePermanentId() != null
-                            && !gameData.permanentsPhasedOutBySource
-                            .getOrDefault(ctx.sourcePermanentId(), Set.of()).isEmpty();
-            case SourceDamagedCreatureDiedThisTurn ignored ->
-                    ctx.sourcePermanentId() != null
-                            && !DamageHistory.damagedCreatureDeaths(gameData.turnHistory(),
-                                    DamageHistory.by(ctx.sourcePermanentId())).isEmpty();
-            case AnyPlayerDealtCombatDamageAtLeastThisTurn c ->
-                    didAnyPlayerReceiveCombatDamageAtLeast(gameData, c.minimumAmount());
-            case AnyPlayerDealtCombatDamageBySubtypeThisTurn c ->
-                    didAnyPlayerReceiveCombatDamageBySubtype(gameData, c.subtype());
-            case OpponentDealtNoncombatDamageLastTurn ignored ->
-                    ctx.controllerId() != null && DamageHistory.any(gameData.pastTurns.lastTurn(),
-                            DamageHistory.noncombat().and(DamageHistory.toPlayerOtherThan(ctx.controllerId())));
-            case OpponentLostLifeLastTurn ignored ->
-                    didAnyOpponentLoseLifeLastTurn(gameData, ctx.controllerId());
-            case ControllerLostLifeLastTurn ignored ->
-                    ctx.controllerId() != null
-                            && LifeHistory.lifeLost(gameData.pastTurns.lastTurn(), ctx.controllerId()) > 0;
-            case ActivationCount c ->
-                    activationCountThisTurn(gameData, ctx, c.abilityIndex()) >= c.threshold();
-            // Exact equality: "if this is the Nth time this ability has resolved this turn"
-            // fires on the exact n-th resolution and never on a later one.
-            case PutCounterOnCreatureThisTurn ignored ->
-                    CounterHistory.putCountersOnCreature(gameData.turnHistory(), ctx.controllerId());
-            case PutCounterOnSourceThisTurn c -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && (c.byAnyPlayer()
-                        ? CounterHistory.countersPutOn(gameData.turnHistory(), source.getId())
-                        : CounterHistory.putCountersOn(gameData.turnHistory(), ctx.controllerId(), source.getId()));
-            }
-            case PlusOnePlusOneCounterPutOnCreatureThisTurn ignored ->
-                    CounterHistory.putPlusOneCountersOnCreature(gameData.turnHistory(), ctx.controllerId());
-            case PlusOnePlusOneCounterPutOnControlledPermanentThisTurn ignored ->
-                    CounterHistory.plusOneCountersPutOnPermanentOf(gameData.turnHistory(), ctx.controllerId());
-            case OilCounterEventThisTurn ignored ->
-                    CounterHistory.oilCountersRemovedFromPermanentOf(gameData.turnHistory(), ctx.controllerId())
-                            || DepartureHistory.deaths(gameData.turnHistory())
-                            .anyMatch(death -> death.permanent().getCounterCount(CounterType.OIL) > 0);
-            case ControllerCastSpellFromGraveyardOrActivatedGraveyardAbilityThisTurn ignored ->
-                    ctx.controllerId() != null
-                            && (gameData.getSpellsCastThisTurnCount(ctx.controllerId(), Zone.GRAVEYARD) > 0
-                            || ActivationHistory.activatedBy(gameData.turnHistory(), ctx.controllerId(),
-                            ActivationHistory.ofGraveyardCard()));
-            case ControllerCycledCardNamedAtLeastThisGame c ->
-                    ctx.controllerId() != null
-                            && gameData.getCardsCycledThisGameByNameCount(ctx.controllerId(), c.cardName()) >= c.minimum();
-            case ControllerCycledAtLeastCardsThisTurn c ->
-                    ctx.controllerId() != null
-                            && LibraryHistory.countCycled(gameData.turnHistory(), ctx.controllerId()) >= c.minimum();
-            case ControllerHasNotCastSpellThisGame ignored ->
-                    ctx.controllerId() != null && gameData.getSpellsCastThisGameCount(ctx.controllerId()) == 0;
-            case SourceWasSecondSpellCastThisTurn ignored ->
-                    ctx.controllerId() != null
-                            && ctx.sourceCard() != null
-                            && gameData.getSpellsCastThisTurn(ctx.controllerId()).size() > 1
-                            && ctx.sourceCard().getId().equals(
-                            gameData.getSpellsCastThisTurn(ctx.controllerId()).get(1).getId());
-            case ControllerCreatureSpellCounteredByOpponentThisTurn ignored ->
-                    StackHistory.creatureSpellCounteredByOpponent(gameData.turnHistory(), ctx.controllerId());
-            case ControllerDidntPlayCardFromExileThisTurn ignored ->
-                    ctx.controllerId() != null
-                            && !CastHistory.playedCardFromExile(gameData.turnHistory(), ctx.controllerId());
-            case ControllerControlsPrimeNumberOfLands ignored ->
-                    isPrime(countMatchingControlledPermanents(
-                            gameData, ctx.controllerId(), new PermanentIsLandPredicate(), ctx));
-            case NoncreaturePermanentDestroyedByOpponentThisTurn ignored ->
-                    DepartureHistory.departuresUnder(gameData.turnHistory(), ctx.controllerId())
-                            .anyMatch(departure -> departure.cause() == ZoneChangeCause.DESTROY
-                                    && !DepartureHistory.wasCreature(departure)
-                                    && departure.causeControllerId() != null
-                                    && !departure.causeControllerId().equals(ctx.controllerId()));
-            // "If at least N mana (from creatures) was spent to cast it": what the triggering spell recorded as it became
-            // cast, the same as the ability triggers and as it resolves, once the spell has left the stack too.
-            case SpellCreatureManaSpentAtLeast c ->
-                    ctx.triggeringSpell() != null
-                            && ctx.triggeringSpell().creatureManaSpentToCastThisSpell() >= c.minMana();
-            case SpellManaValueEqualsSourceCounters c -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                int counterCount = source == null
-                        ? -1
-                        : c.counterType() == CounterType.ANY
-                                ? source.getCounters().values().stream().mapToInt(Integer::intValue).sum()
-                                : source.getCounterCount(c.counterType());
-                int spellManaValue = eventValue != null ? eventValue : ctx.eventValue();
-                yield source != null && spellManaValue == counterCount + c.offset();
-            }
-            case SpellManaSpentGreaterThanSourcePower ignored -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && ctx.triggeringSpell() != null
-                        && ctx.triggeringSpell().manaSpentToCastThisSpell()
-                        > gameQueryService.getEffectivePower(gameData, source);
-            }
-            case SpellManaSpentGreaterThanSourceToughness ignored -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && ctx.triggeringSpell() != null
-                        && ctx.triggeringSpell().manaSpentToCastThisSpell()
-                        > gameQueryService.getEffectiveToughness(gameData, source);
             }
             case TargetManaValueAtMostControllerGraveyardCount ignored ->
                     targetManaValueAtMostControllerGraveyardCount(gameData, ctx);
@@ -1238,36 +1003,6 @@ public class ConditionEvaluationService {
             case TargetGraveyardCardMatches c -> targetGraveyardCardMatches(gameData, ctx, c);
             case TargetGraveyardCardManaValueEqualsStepAmount c ->
                     targetGraveyardCardManaValueEqualsStepAmount(gameData, ctx, c.kind());
-            case CastDuringMainPhase ignored ->
-                    ctx.castDuringMainPhase() && isResolvingSpellsCasterItsController(ctx);
-            case ControllerTurn ignored ->
-                    ctx.controllerId() != null && ctx.controllerId().equals(gameData.activePlayerId);
-            case ControllerIsMonarch ignored ->
-                    ctx.controllerId() != null && ctx.controllerId().equals(gameData.monarchPlayerId);
-            case ControllerWasMonarchAtTurnStart ignored ->
-                    gameData.wasMonarchAtTurnStart(ctx.controllerId());
-            case ControllerIsStartingPlayer ignored ->
-                    ctx.controllerId() != null && ctx.controllerId().equals(gameData.startingPlayerId);
-            case ControllerIsNotStartingPlayer ignored ->
-                    ctx.controllerId() != null && gameData.startingPlayerId != null
-                            && !ctx.controllerId().equals(gameData.startingPlayerId);
-            case ControllerMainPhase ignored ->
-                    ctx.controllerId() != null
-                            && ctx.controllerId().equals(gameData.activePlayerId)
-                            && (gameData.currentStep == TurnStep.PRECOMBAT_MAIN
-                            || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN);
-            case OpponentEndStep ignored ->
-                    ctx.controllerId() != null
-                            && !ctx.controllerId().equals(gameData.activePlayerId)
-                            && gameData.currentStep == TurnStep.END_STEP;
-            case ControllerEndStep ignored ->
-                    ctx.controllerId() != null
-                            && ctx.controllerId().equals(gameData.activePlayerId)
-                            && gameData.currentStep == TurnStep.END_STEP;
-            case ControllerPlayedOrCastFromOutsideHandThisTurn ignored ->
-                    CastHistory.playedOrCastFromOutsideHand(gameData.turnHistory(), ctx.controllerId());
-            case NotControllerTurn ignored ->
-                    ctx.controllerId() != null && !ctx.controllerId().equals(gameData.activePlayerId);
             case TargetPermanentMatches c -> {
                 Permanent target = gameQueryService.findPermanentById(gameData, ctx.targetId());
                 if (target == null && ctx.targetId() != null) {
@@ -1369,127 +1104,47 @@ public class ConditionEvaluationService {
                     targetSpellWouldDestroyLandYouControl(gameData, ctx);
             case TargetSpellSharesColorWithControlledCreature ignored ->
                     targetSpellSharesColorWithControlledCreature(gameData, ctx);
-            case SourceMatchesPermanentPredicate c -> {
+        };
+    }
+
+    private boolean isTriggeringObjectConditionMet(GameData gameData, TriggeringObjectCondition condition,
+                                                   ConditionContext ctx, Integer eventValue) {
+        return switch (condition) {
+            // The context carries no triggering spell: EffectResolutionService judges it against the resolving entry's.
+            // "If it has a single target": the spell or ability the event was about, as the ability triggers (CR 603.4),
+            // judged from the ability's controller and source.
+            case TriggeringSpellMatches matches -> ctx.triggeringSpell() != null
+                    && targetLegalityService.matchesStackEntryPredicate(gameData, ctx.triggeringSpell(),
+                    matches.filter(), ctx.controllerId(), ctx.sourcePermanent(), null, null, ctx.gainLink());
+            // "If at least N mana (from creatures) was spent to cast it": what the triggering spell recorded as it became
+            // cast, the same as the ability triggers and as it resolves, once the spell has left the stack too.
+            case SpellCreatureManaSpentAtLeast c ->
+                    ctx.triggeringSpell() != null
+                            && ctx.triggeringSpell().creatureManaSpentToCastThisSpell() >= c.minMana();
+            case SpellManaValueEqualsSourceCounters c -> {
                 Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && matchesPermanent(gameData, source, c.predicate(), ctx);
+                int counterCount = source == null
+                        ? -1
+                        : c.counterType() == CounterType.ANY
+                                ? source.getCounters().values().stream().mapToInt(Integer::intValue).sum()
+                                : source.getCounterCount(c.counterType());
+                int spellManaValue = eventValue != null ? eventValue : ctx.eventValue();
+                yield source != null && spellManaValue == counterCount + c.offset();
             }
-            case SourceHasSubtype c ->
-                    sourceHasSubtype(gameData, ctx, c.subtype());
-            case SourceWasCrewedBySubtypeThisTurn c ->
-                    sourceWasCrewedBySubtypeThisTurn(gameData, ctx, c.subtype());
-            case SourceHasColor c -> {
+            case SpellManaSpentGreaterThanSourcePower ignored -> {
                 Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && gameQueryService.getEffectiveColors(gameData, source).contains(c.color());
+                yield source != null && ctx.triggeringSpell() != null
+                        && ctx.triggeringSpell().manaSpentToCastThisSpell()
+                        > gameQueryService.getEffectivePower(gameData, source);
             }
-            case SourceHasChosenMode c -> {
+            case SpellManaSpentGreaterThanSourceToughness ignored -> {
                 Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && sourceChoices(source, ctx).modes().contains(c.mode());
+                yield source != null && ctx.triggeringSpell() != null
+                        && ctx.triggeringSpell().manaSpentToCastThisSpell()
+                        > gameQueryService.getEffectiveToughness(gameData, source);
             }
-            case SelfHasKeyword c -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && selfHasKeyword(gameData, source, c.keyword());
-            }
-            case SourceCardInCommandZone ignored ->
-                    isSourceCardInCommandZone(gameData, ctx);
-            case SourceCardOnBattlefield ignored ->
-                    isSourceCardOnBattlefield(gameData, ctx);
-            case SourceCardInGraveyard c ->
-                    isSourceCardInGraveyard(gameData, ctx, c.controllersOnly())
-                            && (ctx.sourceGraveyardEntryVersion() < 0
-                            || gameData.graveyardEntryVersion(sourceObjectCard(ctx).getId())
-                            == ctx.sourceGraveyardEntryVersion());
-            case SourceCardInExile ignored ->
-                    isSourceCardInExile(gameData, ctx);
-            case CardsStillInZone c -> cardsStillInZone(gameData, ctx, c);
             case TriggeringCardInExile ignored -> ctx.triggeringCard() != null
                     && gameData.findExiledCard(ctx.triggeringCard().getId()) != null;
-            case SourceCardInExileWithCounter c -> ctx.sourceCard() != null
-                    && gameData.exiledCardHasCounter(ctx.sourceCard().getId(), c.kind())
-                    && gameData.findExiledCard(ctx.sourceCard().getId()) != null;
-            case SourceCardToughnessAtLeast c ->
-                    sourceCardToughnessAtLeast(gameData, ctx, c.threshold());
-            case SourceCardSuspended ignored ->
-                    isSourceCardSuspended(gameData, ctx);
-            case SourceAttackedOrBlockedThisCombat ignored -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && (CombatHistory.attacked(gameData.turnHistory(), source.getId())
-                        || CombatHistory.blocked(gameData.turnHistory(), source.getId()));
-            }
-            case SourceAttackedOrBlockedThisTurn ignored -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && (AttackHistory.creatureAttacked(gameData.turnHistory(), source.getId())
-                        || BlockHistory.blocked(gameData.turnHistory(), source.getId()));
-            }
-            case SourceAttackedThisTurn ignored -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && AttackHistory.creatureAttacked(gameData.turnHistory(), source.getId());
-            }
-            case SourceAttackedDuringControllersLastTurn ignored -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && AttackHistory.creatureAttacked(gameData.pastTurns.lastTurnOf(
-                        gameQueryService.findPermanentController(gameData, source.getId())), source.getId());
-            }
-            case SourceIsPaired ignored -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && source.getPairedWithId() != null;
-            }
-            case SourcePairedWithSoulboundCreature ignored -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                Permanent partner = source == null || source.getPairedWithId() == null
-                        ? null
-                        : gameQueryService.findPermanentById(gameData, source.getPairedWithId());
-                yield partner != null && gameQueryService.hasKeyword(gameData, partner, Keyword.SOULBOND);
-            }
-            case SourceIsRingBearer ignored ->
-                    ctx.controllerId() != null
-                            && ctx.sourcePermanentId() != null
-                            && ctx.sourcePermanentId().equals(gameData.ringBearerId(ctx.controllerId()));
-            case SourceCanSoulbond ignored ->
-                    canSoulbond(gameData, ctx);
-            case SourceIsRenowned ignored -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && source.isRenowned();
-            }
-            case SourceIsSuspected ignored -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && source.isSuspected();
-            }
-            case SourceIsPrepared ignored -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && source.isPrepared();
-            }
-            case SourceIsMonstrous ignored -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && source.isMonstrous();
-            }
-            case SourceIsMotivated ignored -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && ctx.controllerId() != null && ctx.controllerId().equals(source.getMotivatedByPlayerId());
-            }
-            case SourceIsHarnessed ignored -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && source.isHarnessed();
-            }
-            case SourceIsSaddled ignored -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && CrewHistory.isSaddled(gameData.turnHistory(), source.getId());
-            }
-            case SourceIsSolved ignored -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && source.isSolved();
-            }
-            case SourceClassLevelAtLeast c -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && source.getClassLevel() >= c.level();
-            }
-            case SourceExiledDifferentManaValuesThreshold c ->
-                    ctx.sourcePermanentId() != null
-                            && gameData.exiledCards.stream()
-                                    .filter(e -> e.exiledWith(ctx.sourcePermanentId(), ctx.sourceCard()))
-                                    .filter(e -> !e.card().isToken())
-                                    .map(e -> gameData.manaValueOf(e.card()))
-                                    .distinct()
-                                    .count() >= c.threshold();
             case TriggeringPermanentPowerGreaterThanSourcePower ignored -> {
                 Permanent source = sourcePermanent(gameData, ctx);
                 if (source == null || ctx.triggeringPermanentPowerAtTrigger() == null) {
@@ -1605,119 +1260,6 @@ public class ConditionEvaluationService {
                         : ctx.triggeringCard() != null
                         && ctx.triggeringCard().getSubtypes().contains(c.subtype());
             }
-            case SourceCounterCountParity c -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                int counterCount = source == null
-                        ? -1
-                        : source.getCounters().values().stream().mapToInt(Integer::intValue).sum();
-                yield source != null && c.parity().matches(counterCount);
-            }
-            case SourcePowerParity c -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                int power = source == null ? 0
-                        : GameQueryService.isStaticEvaluationActive()
-                        ? gameQueryService.powerForStaticFilter(source)
-                        : gameQueryService.getEffectivePower(gameData, source);
-                yield source != null && c.parity().matches(power);
-            }
-            case SourceAddedManaThisTurn ignored ->
-                    ctx.sourcePermanentId() != null
-                            && gameData.turnRecords.permanentsThatAddedManaWithAbility.contains(ctx.sourcePermanentId());
-            case SourceExertedThisTurn ignored ->
-                    ctx.sourcePermanentId() != null
-                            && KeywordActionHistory.exerted(gameData.turnHistory(), ctx.sourcePermanentId());
-            case SourceAttackedBattleThisTurn ignored ->
-                    AttackHistory.attackedBattle(gameData.turnHistory(), ctx.sourcePermanentId());
-            case SourceAttackingPlayer ignored -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && source.isAttacking() && source.getAttackTarget() != null
-                        && gameData.playerIds.contains(source.getAttackTarget());
-            }
-            case DevouredCreature ignored -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && !source.getDevouredCreatures().isEmpty();
-            }
-            case SourceUntapped ignored -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && !source.isTapped();
-            }
-            case SourceStartedTurnUntapped ignored -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && source.isUntappedAtTurnStart();
-            }
-            case SourceBlockedOrWasBlockedByColorThisTurn c ->
-                    BlockHistory.blockedOrWasBlockedBy(gameData.turnHistory(), ctx.sourcePermanentId(),
-                            opponent -> opponent.colors().contains(c.color()));
-            case SourceWasBlockedThisTurn ignored ->
-                    BlockHistory.wasBlocked(gameData.turnHistory(), ctx.sourcePermanentId());
-            case SourceAttackedThisCombat ignored -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && CombatHistory.attacked(gameData.turnHistory(), source.getId());
-            }
-            case SourceIsAttacking ignored -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && source.isAttacking();
-            }
-            case SourceIsBlocked ignored -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && source.isAttacking()
-                        && (source.isBlockedWithoutBlockers() || countBlockersOfSource(gameData, ctx) > 0);
-            }
-            case SourceIsAttackingOrBlocking ignored -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && (source.isAttacking() || source.isBlocking());
-            }
-            case SourceIsCreature ignored -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && isCreatureForCondition(gameData, source);
-            }
-            case SourceIsEnchantment ignored -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && gameQueryService.isEnchantment(gameData, source);
-            }
-            case SourceIsFaceDown ignored -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && source.isFaceDown();
-            }
-            case SourceIsOnBattlefield ignored -> ctx.sourcePermanentId() != null
-                    && gameQueryService.findPermanentById(gameData, ctx.sourcePermanentId()) != null;
-            case SourceEntryCostPaid ignored -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && source.isEntryCostPaid();
-            }
-            case SourceIsTapped ignored -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && source.isTapped();
-            }
-            case SourceRemainsTapped c -> {
-                Permanent source = ctx.sourcePermanentId() == null ? null
-                        : gameQueryService.findPermanentById(gameData, ctx.sourcePermanentId());
-                yield source != null && source.isTapped() && source.getUntapSequence() == c.untapSequence();
-            }
-            case SourceLibraryPlayPermissionUsedThisTurn ignored -> ctx.sourcePermanentId() != null
-                    && gameData.turnRecords.libraryPlayPermissionsUsed.contains(ctx.sourcePermanentId());
-            case SourceIsAttached ignored -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && source.isAttached();
-            }
-            case SourceRoomDoorUnlocked c -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && source.isRoomDoorUnlocked(c.doorIndex());
-            }
-            case SourceIsToken ignored -> {
-                Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && gameQueryService.isToken(gameData, source);
-            }
-            case SacrificedCardMatches c -> sacrificedPermanentMatches(gameData, ctx, c);
-            case TopCardOfLibraryColor c ->
-                    isTopCardOfLibraryColor(gameData, ctx.controllerId(), c);
-            case TopCardOfLibraryMatchesPredicate c ->
-                    isTopCardOfLibraryMatchesPredicate(
-                            gameData, ctx, firstConditionPlayer(gameData, ctx, c.libraryOwner()), c);
-            case TopCardOfLibraryType c ->
-                    isTopCardOfLibraryType(gameData, firstConditionPlayer(gameData, ctx, c.libraryOwner()), c);
-            case BlockedByMinCreatures c ->
-                    countBlockersOfSource(gameData, ctx) >= c.minBlockers();
             case BlockPairLesserPower c -> {
                 Permanent attacker = ctx.triggeringPermanentId() == null
                         ? null : gameQueryService.findPermanentById(gameData, ctx.triggeringPermanentId());
@@ -1731,13 +1273,540 @@ public class ConditionEvaluationService {
                 yield c.lesser() == com.github.laxika.magicalvibes.model.effect.BlockParticipant.BLOCKER
                         ? blockerPower < attackerPower : attackerPower < blockerPower;
             }
-            case SourceBlocksWithAtLeastAndOnlyMatchingBlockers c ->
-                    sourceBlocksWithAtLeastAndOnlyMatchingBlockers(gameData, ctx, c);
-            case ImprintedCardMatches c -> imprintedCardMatches(gameData, ctx, c);
-            case ImprintedCardNameMatchesEnteringPermanent ignored ->
-                    imprintedCardNameMatches(gameData, ctx);
+        };
+    }
+
+    private boolean isCastConditionMet(GameData gameData, CastCondition condition,
+                                       ConditionContext ctx, Integer eventValue) {
+        return switch (condition) {
+            case Kicked ignored ->
+                    ctx.kicked();
+            // As an entering permanent's own enters ability judges it, the promise is the permanent's.
+            case GiftPromised ignored -> ctx.giftPromised()
+                    || ctx.sourcePermanent() != null && ctx.sourcePermanent().isGiftPromised();
+            case NotKicked ignored ->
+                    !ctx.kicked();
+            case BuybackPaid ignored ->
+                    ctx.buyback();
+            case CasualtyCostPaid ignored ->
+                    ctx.casualtyCostPaid();
+            case BeholdCostPaid ignored ->
+                    ctx.beholdCostPaid();
+            case RevealCardFromHandCostPaid ignored -> ctx.revealCardFromHandCostPaid()
+                    || ctx.sourcePermanent() != null && ctx.sourcePermanent().isRevealCardFromHandCostPaid();
+            case WaterbendCostPaid ignored ->
+                    ctx.waterbendCostPaid();
+            case TeamworkCostPaid ignored ->
+                    ctx.teamworkCostPaid();
+            case CollectEvidenceCostPaid ignored ->
+                    ctx.collectEvidenceCostPaid();
+            case PutCounterCostPaid ignored ->
+                    ctx.putCounterCostPaid();
+            case CastForForetellCost ignored ->
+                    ctx.castForForetell();
+            case CastForAlternateCost ignored -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield ctx.alternateCost() || (source != null && source.isAlternateCost());
+            }
+            case CastForMadnessCost ignored ->
+                    ctx.madness();
+            case CastForProwlCost ignored ->
+                    ctx.prowl();
+            case CastUsingWebSlinging ignored -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && source.isCastUsingWebSlinging();
+            }
+            case CastForSpectacleCost ignored ->
+                    ctx.spectacle();
+            case Overloaded ignored ->
+                    ctx.overloaded();
+            case ControlledMountAsCast ignored -> ctx.controlledMountAsCast();
+            case ControlledDragonAsCast ignored -> ctx.controlledDragonAsCast()
+                    || ctx.sourcePermanent() != null && ctx.sourcePermanent().isControlledDragonAsCast();
+            case ControlledCommanderAsCast ignored -> controlsCommander(gameData, ctx);
+            case ControlledFaerieAsCast ignored -> ctx.controlledFaerieAsCast();
+            case ControlledModifiedCreatureAsCast ignored -> ctx.controlledModifiedCreatureAsCast();
+            case CastFromZone c ->
+                    !ctx.copiedSpell() && c.sourceZone() == ctx.sourceZone()
+                            && (c.sourceZone() != Zone.HAND || isCastFromControllersHand(gameData, ctx))
+                            && (!c.fromControllersZone() || isCastFromControllersZone(gameData, ctx));
+            case EnteredFromZone c -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && c.sourceZone() == source.getEnteredFromZone()
+                        && (!c.played() || source.isPlayedAsLand())
+                        && (!c.fromControllersZone() || (c.sourceZone() == Zone.LIBRARY
+                        ? isOwnedBy(gameData, source.getCard(), ctx.controllerId())
+                        : java.util.Objects.equals(ctx.controllerId(),
+                        source.getEnteredFromGraveyardOwnerId())));
+            }
+            case CastNotFromHand ignored ->
+                    !ctx.copiedSpell() && ctx.sourceZone() != null
+                            && (ctx.sourceZone() != Zone.HAND || isCastFromAnotherPlayersHand(gameData, ctx));
+            case NoManaSpentToCast ignored -> {
+                Permanent castPermanent = ctx.triggeringPermanentId() == null
+                        ? ctx.sourcePermanent()
+                        : gameQueryService.findPermanentById(gameData, ctx.triggeringPermanentId());
+                yield castPermanent == null || !castPermanent.isCast()
+                        || castPermanent.getManaSpentToCast() == 0;
+            }
+            case WasCast wasCastCondition -> {
+                if (ctx.copiedSpell()) yield false;
+                Permanent triggeringPermanent = ctx.triggeringPermanentId() == null
+                        ? null : gameQueryService.findPermanentById(gameData, ctx.triggeringPermanentId());
+                if (wasCastCondition.byController()) {
+                    Permanent castPermanent = triggeringPermanent != null
+                            ? triggeringPermanent : ctx.sourcePermanent();
+                    if (castPermanent == null) {
+                        yield ctx.sourceZone() != null && ctx.resolvingEntry() != null
+                                && isResolvingSpellsCasterItsController(ctx);
+                    }
+                    yield castPermanent.isCast()
+                            && java.util.Objects.equals(castPermanent.getCastControllerId(), ctx.controllerId());
+                }
+                yield triggeringPermanent != null
+                        ? triggeringPermanent.isCast()
+                        : ctx.sourcePermanent() != null
+                        ? ctx.sourcePermanent().isCast()
+                        : ctx.sourceZone() != null;
+            }
+            case CastDuringMainPhase ignored ->
+                    ctx.castDuringMainPhase() && isResolvingSpellsCasterItsController(ctx);
+        };
+    }
+
+    private boolean isResolutionConditionMet(GameData gameData, ResolutionCondition condition,
+                                             ConditionContext ctx, Integer eventValue) {
+        return switch (condition) {
+            case VoteResult c -> voteResult(ctx.resolutionResults().outcome(StepKind.VOTE), c);
+            case HappenedThisWay c -> c.died()
+                    ? diedThisWay(gameData, ctx, c)
+                    : c.shared() != null
+                    ? twoCardsShareTypes(gameData, ctx, c)
+                    : c.player() != null
+                    ? recordedPlayerMatches(ctx, c)
+                    : c.kind() == StepKind.REVEAL && c.cardFilter() != null
+                    ? revealedCardMatches(gameData, ctx, c)
+                    : c.kind() == StepKind.SEARCH && c.cardFilter() != null
+                    ? searchedCardMatches(gameData, ctx, c)
+                    : c.cardFilter() != null
+                    // An exiled permanent is judged as the card it became (Deicide's ruling: the card in exile).
+                    ? Stream.concat(ctx.resolutionResults().outcome(c.kind()).objectIds().stream(),
+                            ctx.resolutionResults().outcome(c.kind()).movedCards().stream().map(MovedCard::cardId))
+                    .map(id -> gameQueryService.findCardById(gameData, id))
+                    .anyMatch(card -> card != null && predicateEvaluationService.matchesCardPredicate(
+                            card, c.cardFilter(), ctx.sourceCard() == null ? null : ctx.sourceCard().getId(),
+                            gameData, gameData.ownerOf(card)))
+                    : c.filter() == null
+                    ? ctx.resolutionResults().outcome(c.kind()).amount() >= minimumOf(gameData, c, ctx)
+                    : ctx.resolutionResults().outcome(c.kind()).objectIds().stream()
+                    .map(id -> c.kind() == StepKind.SACRIFICE || c.kind() == StepKind.DESTROY
+                            || c.kind() == StepKind.RETURN || c.kind() == StepKind.EXILE
+                            ? permanentOrLastKnown(gameData, id) : gameQueryService.findPermanentById(gameData, id))
+                    .anyMatch(permanent -> permanent != null && matchesPermanent(gameData, permanent, c.filter(), ctx));
+            case CardsStillInZone c -> cardsStillInZone(gameData, ctx, c);
+            case SacrificedCardMatches c -> sacrificedPermanentMatches(gameData, ctx, c);
+            case WonClash ignored ->
+                    ctx.controllerId() != null
+                            && gameData.lastClashWonByController.getOrDefault(ctx.controllerId(), false);
+        };
+    }
+
+    private boolean isHistoryConditionMet(GameData gameData, HistoryCondition condition,
+                                          ConditionContext ctx, Integer eventValue) {
+        return switch (condition) {
+            case AnotherPermanentEnteredLastTurn c ->
+                    anotherPermanentEnteredLastTurn(gameData, ctx, c);
+            case PlaneswalkedToPlaneThisTurn c ->
+                    gameData.planechase != null
+                            && gameData.turnNumber == gameData.planechase.planeswalkedToTurn
+                            && gameData.planechase.planeswalkedToNamesThisTurn.contains(c.planeName());
+            case AnotherCreatureDiedThisTurn ignored ->
+                    DepartureHistory.creatureDeaths(gameData.turnHistory())
+                            .anyMatch(death -> !death.permanent().getId().equals(ctx.targetId()));
+            case Morbid ignored ->
+                    gameQueryService.isMorbidMet(gameData);
+            case ArtifactOrCreaturePutIntoGraveyardFromBattlefieldThisTurn ignored ->
+                    DepartureHistory.deaths(gameData.turnHistory()).map(DepartureHistory::lastKnownCard)
+                            .anyMatch(card -> card.hasType(CardType.ARTIFACT) || card.hasType(CardType.CREATURE));
+            case EnchantmentPutIntoGraveyardFromBattlefieldThisTurn ignored ->
+                    ctx.controllerId() != null
+                            && DepartureHistory.deaths(gameData.turnHistory())
+                            .filter(death -> ctx.controllerId().equals(death.ownerId()))
+                            .anyMatch(death -> DepartureHistory.lastKnownCard(death).hasType(CardType.ENCHANTMENT));
+            case LandPutIntoGraveyardFromBattlefieldThisTurn ignored ->
+                    DepartureHistory.deathsUnder(gameData.turnHistory(), ctx.controllerId())
+                            .anyMatch(death -> DepartureHistory.lastKnownCard(death).hasType(CardType.LAND));
+            case ModifiedCreatureDiedUnderYourControlThisTurn ignored ->
+                    DepartureHistory.creatureDeathsUnder(gameData.turnHistory(), ctx.controllerId())
+                            .anyMatch(DepartureHistory::wasModified);
+            case AllBendingTypesCompletedThisTurn ignored ->
+                    KeywordActionHistory.bentEveryWay(gameData.turnHistory(), ctx.controllerId());
+            case Freerunning ignored ->
+                    isFreerunningMet(gameData, ctx.controllerId());
+            case Raid ignored ->
+                    AttackHistory.attacked(gameData.turnHistory(), ctx.controllerId());
+            case ControllerControlledPermanentExploredThisTurn ignored ->
+                    KeywordActionHistory.controlledPermanentThatExplored(gameData.turnHistory(), ctx.controllerId());
+            case AttackedWithCommanderThisTurn ignored ->
+                    AttackHistory.attackedWith(gameData.turnHistory(), ctx.controllerId(),
+                            declared -> !gameData.commanderCardsOf(declared).isEmpty());
+            case FaceDownCreatureEnteredThisTurn ignored ->
+                    EntryHistory.faceDownCreatureEnteredUnder(gameData.turnHistory(), ctx.controllerId());
+            case FaceDownPermanentEnteredThisTurn ignored ->
+                    EntryHistory.faceDownEnteredUnder(gameData.turnHistory(), ctx.controllerId());
+            case PermanentTurnedFaceUpThisTurn ignored ->
+                    PermanentStatusHistory.permanentTurnedFaceUpUnder(gameData.turnHistory(), ctx.controllerId());
+            case CommittedCrimeThisTurn ignored ->
+                    ctx.controllerId() != null && gameData.hasCommittedCrimeThisTurn(ctx.controllerId());
+            case AtLeastPlayersLostGame c ->
+                    gameData.playersWhoLostGameThisMatch.stream()
+                            .filter(gameData.playerIds::contains)
+                            .count() >= c.minimum();
+            case ControllerLostGameThisMatch ignored ->
+                    ctx.controllerId() != null
+                            && gameData.playersWhoLostGameThisMatch.contains(ctx.controllerId());
+            case WayBehind ignored -> wayBehind(gameData, ctx.controllerId());
+            case CardPutIntoExileThisTurn ignored ->
+                    ZoneMoveHistory.anyArrival(gameData.turnHistory(), null, Zone.EXILE, move -> true);
+            case ControllerHadNoCardsInHandAtTurnStart ignored ->
+                    ctx.controllerId() != null
+                            && gameData.turnRecords.handSizeAtTurnStart.getOrDefault(ctx.controllerId(), -1) == 0;
+            case NoSpellsCastLastTurn ignored ->
+                    noSpellsCastLastTurn(gameData);
+            case TwoOrMoreSpellsCastLastTurn ignored ->
+                    CastHistory.anyPlayerCastAtLeast(gameData.pastTurns.lastTurn(), 2);
+            case PreviousActivePlayerCastTwoOrMoreSpellsLastTurn ignored ->
+                    CastHistory.countCastBy(gameData.pastTurns.lastTurn(), gameData.previousTurnActivePlayerId) >= 2;
+            case OpponentSearchedLibraryThisTurn ignored ->
+                    ctx.controllerId() != null
+                            && gameData.orderedPlayerIds.stream()
+                            .filter(playerId -> !playerId.equals(ctx.controllerId()))
+                            .anyMatch(playerId -> LibraryHistory.searched(gameData.turnHistory(), playerId));
+            case PermanentPutIntoYourHandFromBattlefieldThisTurn ignored ->
+                    ctx.controllerId() != null
+                            && DepartureHistory.departures(gameData.turnHistory())
+                            .anyMatch(departure -> departure.to() == Zone.HAND
+                                    && ctx.controllerId().equals(departure.ownerId()));
+            case PermanentLeftBattlefieldUnderYourControlThisTurn ignored ->
+                    DepartureHistory.departuresUnder(gameData.turnHistory(), ctx.controllerId())
+                            .findAny().isPresent();
+            case VoidCondition ignored ->
+                    DepartureHistory.nonlandPermanentLeft(gameData.turnHistory()) || gameData.spellWarpedThisTurn();
+            case DidntActivateLoyaltyAbilityThisTurn ignored ->
+                    ctx.controllerId() != null
+                            && !ActivationHistory.activatedBy(gameData.turnHistory(), ctx.controllerId(),
+                            ActivationHistory.ability(ActivationHistory::isLoyaltyAbility));
+            case DealtDamageByRedSpellThisTurn ignored ->
+                    DamageHistory.lastRedSpellControllerThatDealtDamageTo(gameData.turnHistory(),
+                            ctx.controllerId()) != null;
+            case OpponentPermanentDealtExcessDamageThisTurn ignored ->
+                    ctx.controllerId() != null && DamageHistory.any(gameData.turnHistory(), DamageHistory.excess()
+                            .and(damage -> damage.recipient().creature() || damage.recipient().planeswalker())
+                            .and(damage -> damage.recipient().controllerId() != null
+                                    && !ctx.controllerId().equals(damage.recipient().controllerId())));
+            case OpponentDealtCombatDamageByLegendaryCreatureThisTurn ignored ->
+                    opponentWasDealtCombatDamageByLegendaryCreatureThisTurn(gameData, ctx.controllerId());
+            case ControllerControlledSourcesDealtDamageThisTurn c ->
+                    ctx.controllerId() != null
+                            && DamageHistory.sources(gameData.turnHistory(),
+                                    DamageHistory.byController(ctx.controllerId())).size()
+                                    >= Math.max(1, c.minimumSources());
+            case RedSourcesControlledDealtNoncombatDamageThisTurn c ->
+                    ctx.controllerId() != null
+                            && DamageHistory.sum(gameData.turnHistory(), DamageHistory.noncombat()
+                                    .and(DamageHistory.byController(ctx.controllerId()))
+                                    .and(DamageHistory.byColor(CardColor.RED))) >= c.minimumAmount();
+            case ControllerWasAttackedByPlayerLastTurn ignored ->
+                    ctx.controllerId() != null && gameData.orderedPlayerIds.stream()
+                            .anyMatch(playerId -> attackedDuringLastTurn(gameData, playerId, ctx.controllerId()));
+            case ControllerWasNotDealtCombatDamageSinceLastTurn ignored ->
+                    ctx.controllerId() != null
+                            && Stream.concat(Stream.of(gameData.turnHistory()),
+                                            gameData.pastTurns.sinceLastTurnOfBegan(ctx.controllerId()).stream())
+                                    .noneMatch(turn -> DamageHistory.any(turn, DamageHistory.combat()
+                                            .and(DamageHistory.toPlayer(ctx.controllerId()))));
+            case ControllerDealtDamageByAtLeastCreaturesThisTurn c ->
+                    countCreatureDamageSourcesToPlayer(gameData, ctx.controllerId())
+                            >= Math.max(1, c.minimumCreatures());
+            case ControllerDrewAtLeastCardsLastTurn c ->
+                    ctx.controllerId() != null
+                            && LibraryHistory.cardsDrawn(gameData.pastTurns.lastTurn(), ctx.controllerId()) >= c.minimum();
+            case ControllerSurveiledThisTurn ignored ->
+                    ctx.controllerId() != null
+                            && LibraryHistory.surveilled(gameData.turnHistory(), ctx.controllerId());
+            case ControllerScriedThisTurn ignored ->
+                    ctx.controllerId() != null
+                            && LibraryHistory.scried(gameData.turnHistory(), ctx.controllerId());
+            case AnyPlayerDealtCombatDamageAtLeastThisTurn c ->
+                    didAnyPlayerReceiveCombatDamageAtLeast(gameData, c.minimumAmount());
+            case AnyPlayerDealtCombatDamageBySubtypeThisTurn c ->
+                    didAnyPlayerReceiveCombatDamageBySubtype(gameData, c.subtype());
+            case OpponentDealtNoncombatDamageLastTurn ignored ->
+                    ctx.controllerId() != null && DamageHistory.any(gameData.pastTurns.lastTurn(),
+                            DamageHistory.noncombat().and(DamageHistory.toPlayerOtherThan(ctx.controllerId())));
+            case OpponentLostLifeLastTurn ignored ->
+                    didAnyOpponentLoseLifeLastTurn(gameData, ctx.controllerId());
+            case ControllerLostLifeLastTurn ignored ->
+                    ctx.controllerId() != null
+                            && LifeHistory.lifeLost(gameData.pastTurns.lastTurn(), ctx.controllerId()) > 0;
+            // Exact equality: "if this is the Nth time this ability has resolved this turn"
+            // fires on the exact n-th resolution and never on a later one.
+            case PutCounterOnCreatureThisTurn ignored ->
+                    CounterHistory.putCountersOnCreature(gameData.turnHistory(), ctx.controllerId());
+            case PlusOnePlusOneCounterPutOnCreatureThisTurn ignored ->
+                    CounterHistory.putPlusOneCountersOnCreature(gameData.turnHistory(), ctx.controllerId());
+            case PlusOnePlusOneCounterPutOnControlledPermanentThisTurn ignored ->
+                    CounterHistory.plusOneCountersPutOnPermanentOf(gameData.turnHistory(), ctx.controllerId());
+            case OilCounterEventThisTurn ignored ->
+                    CounterHistory.oilCountersRemovedFromPermanentOf(gameData.turnHistory(), ctx.controllerId())
+                            || DepartureHistory.deaths(gameData.turnHistory())
+                            .anyMatch(death -> death.permanent().getCounterCount(CounterType.OIL) > 0);
+            case ControllerCastSpellFromGraveyardOrActivatedGraveyardAbilityThisTurn ignored ->
+                    ctx.controllerId() != null
+                            && (gameData.getSpellsCastThisTurnCount(ctx.controllerId(), Zone.GRAVEYARD) > 0
+                            || ActivationHistory.activatedBy(gameData.turnHistory(), ctx.controllerId(),
+                            ActivationHistory.ofGraveyardCard()));
+            case ControllerCycledCardNamedAtLeastThisGame c ->
+                    ctx.controllerId() != null
+                            && gameData.getCardsCycledThisGameByNameCount(ctx.controllerId(), c.cardName()) >= c.minimum();
+            case ControllerCycledAtLeastCardsThisTurn c ->
+                    ctx.controllerId() != null
+                            && LibraryHistory.countCycled(gameData.turnHistory(), ctx.controllerId()) >= c.minimum();
+            case ControllerHasNotCastSpellThisGame ignored ->
+                    ctx.controllerId() != null && gameData.getSpellsCastThisGameCount(ctx.controllerId()) == 0;
+            case ControllerCreatureSpellCounteredByOpponentThisTurn ignored ->
+                    StackHistory.creatureSpellCounteredByOpponent(gameData.turnHistory(), ctx.controllerId());
+            case ControllerDidntPlayCardFromExileThisTurn ignored ->
+                    ctx.controllerId() != null
+                            && !CastHistory.playedCardFromExile(gameData.turnHistory(), ctx.controllerId());
+            case NoncreaturePermanentDestroyedByOpponentThisTurn ignored ->
+                    DepartureHistory.departuresUnder(gameData.turnHistory(), ctx.controllerId())
+                            .anyMatch(departure -> departure.cause() == ZoneChangeCause.DESTROY
+                                    && !DepartureHistory.wasCreature(departure)
+                                    && departure.causeControllerId() != null
+                                    && !departure.causeControllerId().equals(ctx.controllerId()));
+            case ControllerWasMonarchAtTurnStart ignored ->
+                    gameData.wasMonarchAtTurnStart(ctx.controllerId());
+            case ControllerPlayedOrCastFromOutsideHandThisTurn ignored ->
+                    CastHistory.playedOrCastFromOutsideHand(gameData.turnHistory(), ctx.controllerId());
+        };
+    }
+
+    private boolean isCombatConditionMet(GameData gameData, CombatCondition condition,
+                                         ConditionContext ctx, Integer eventValue) {
+        return switch (condition) {
+            case CreatureAttackingController ignored ->
+                    ctx.controllerId() != null && creatureAttackingPlayer(gameData, ctx.controllerId());
+            case CreatureAttackingAndCreatureBlocking ignored ->
+                    creatureAttackingAndCreatureBlocking(gameData);
+            case AttacksAlone ignored ->
+                    countAttackingCreatures(gameData, ctx.controllerId()) == 1;
+            case AttacksPlayerAlone ignored ->
+                    attacksPlayerAlone(gameData, ctx);
+            case AttackingCreaturesGreaterThanSourceCounters c -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null
+                        && countAttackingCreatures(gameData, ctx.controllerId()) > source.getCounterCount(c.counterType());
+            }
+            case AttackedTargetMatches c -> {
+                Permanent target = gameQueryService.findPermanentById(gameData, ctx.targetId());
+                yield target != null && matchesPermanent(gameData, target, c.filter(), ctx);
+            }
+            case AttackedTargetIsOpponent ignored -> {
+                UUID attackedId = ctx.targetId();
+                if ((attackedId == null || !gameData.playerIds.contains(attackedId))
+                        && ctx.triggeringPermanentId() != null) {
+                    Permanent attacker = gameQueryService.findPermanentById(gameData, ctx.triggeringPermanentId());
+                    if (attacker != null && attacker.getAttackTarget() != null) {
+                        attackedId = attacker.getAttackTarget();
+                    }
+                }
+                yield attackedId != null && gameData.playerIds.contains(attackedId)
+                        && ctx.controllerId() != null && !ctx.controllerId().equals(attackedId);
+            }
+            case AttackedOpponentHasMoreLifeThanAnotherOpponent ignored -> {
+                UUID attackedId = attackedTarget(ctx);
+                yield attackedId != null && ctx.controllerId() != null
+                        && gameData.playerIds.contains(attackedId)
+                        && !attackedId.equals(ctx.controllerId())
+                        && gameData.orderedPlayerIds.stream()
+                                .filter(playerId -> !playerId.equals(ctx.controllerId())
+                                        && !playerId.equals(attackedId))
+                                .anyMatch(playerId -> gameData.getLife(attackedId) > gameData.getLife(playerId));
+            }
+            case AttackedTargetIsMonarch ignored -> {
+                UUID attackedId = attackedTarget(ctx);
+                yield attackedId != null && gameData.playerIds.contains(attackedId)
+                        && attackedId.equals(gameData.monarchPlayerId);
+            }
+            case AttackedPlayerPoisoned ignored ->
+                    attackedPlayerPoisoned(gameData, ctx);
+            case AttacksEnchantedPlayer ignored -> attacksEnchantedPlayer(gameData, ctx);
+            case AttackingPlayerIsOpponent ignored ->
+                    ctx.targetId() != null && gameData.playerIds.contains(ctx.targetId())
+                            && ctx.controllerId() != null && !ctx.controllerId().equals(ctx.targetId());
+            case ControllerAndEnchantedPlayerAttackEachOther ignored ->
+                    controllerAndEnchantedPlayerAttackEachOther(gameData, ctx);
+            case AllMatchingCreaturesAttack c ->
+                    allMatchingCreaturesAttack(gameData, ctx, c.filter());
+            case MinimumAttackersThisCombat c ->
+                    CombatHistory.attackerCount(gameData.turnHistory()) >= c.minimumAttackers();
+            case OpponentAttacksWithAtLeastCreatures c ->
+                    countOpponentAttackersAtControllerOrPlaneswalkers(gameData, ctx, c.includePlaneswalkers())
+                            >= c.minimum();
+            case OpponentsAttackWithAtLeastCreatures c ->
+                    countOpponentAttackingCreatures(gameData, ctx) >= c.minimum();
+            case OpponentAttacksPlaneswalker ignored ->
+                    opponentAttacksPlaneswalker(gameData, ctx);
+            case PlayerAttacksOneOrMoreOfYourOpponents ignored ->
+                    playerAttacksOneOrMoreOfYourOpponents(gameData, ctx);
+            case AttackersHavePowerOrToughnessEqualToSourceChosenNumber ignored ->
+                    attackersHaveSourceChosenNumber(gameData, ctx);
+            case PlayerAttacksNotController ignored ->
+                    playerAttacksNotController(gameData, ctx);
+        };
+    }
+
+    private boolean isTurnConditionMet(GameData gameData, TurnCondition condition,
+                                       ConditionContext ctx, Integer eventValue) {
+        return switch (condition) {
+            case ExtraTurn ignored -> gameData.isExtraTurn();
+            case StackIsEmpty ignored -> gameData.stack.isEmpty();
+            case DuringCombat ignored ->
+                    gameData.currentStep != null && gameData.currentStep.isCombatPhase();
+            case DuringDeclareAttackers ignored ->
+                    gameData.currentStep == TurnStep.DECLARE_ATTACKERS;
+            case DuringYourUntapStep ignored ->
+                    gameData.currentStep == TurnStep.UNTAP
+                            && ctx.controllerId() != null
+                            && ctx.controllerId().equals(gameData.activePlayerId);
+            case DuringYourDrawStep ignored ->
+                    gameData.currentStep == TurnStep.DRAW
+                            && ctx.controllerId() != null
+                            && ctx.controllerId().equals(gameData.activePlayerId);
+            case DuringYourDeclareBlockers ignored ->
+                    gameData.currentStep == TurnStep.DECLARE_BLOCKERS
+                            && ctx.controllerId() != null
+                            && ctx.controllerId().equals(gameData.activePlayerId);
+            case FirstCombatPhase ignored ->
+                    gameData.isFirstCombatPhase();
+            case IsNight ignored ->
+                    gameData.dayNight == DayNight.NIGHT;
+            case ControllerTurn ignored ->
+                    ctx.controllerId() != null && ctx.controllerId().equals(gameData.activePlayerId);
+            case ControllerMainPhase ignored ->
+                    ctx.controllerId() != null
+                            && ctx.controllerId().equals(gameData.activePlayerId)
+                            && (gameData.currentStep == TurnStep.PRECOMBAT_MAIN
+                            || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN);
+            case OpponentEndStep ignored ->
+                    ctx.controllerId() != null
+                            && !ctx.controllerId().equals(gameData.activePlayerId)
+                            && gameData.currentStep == TurnStep.END_STEP;
+            case ControllerEndStep ignored ->
+                    ctx.controllerId() != null
+                            && ctx.controllerId().equals(gameData.activePlayerId)
+                            && gameData.currentStep == TurnStep.END_STEP;
+            case NotControllerTurn ignored ->
+                    ctx.controllerId() != null && !ctx.controllerId().equals(gameData.activePlayerId);
             case FirstUpkeepThisTurn ignored -> StepHistory.count(
                     gameData.turnHistory(), StepTrigger.Moment.UPKEEP, gameData.activePlayerId) == 1;
+        };
+    }
+
+    private boolean isPlayerConditionMet(GameData gameData, PlayerCondition condition,
+                                         ConditionContext ctx, Integer eventValue) {
+        return switch (condition) {
+            case Metalcraft ignored ->
+                    isMetalcraftMet(gameData, ctx);
+            case MaxSpeed ignored ->
+                    ctx.controllerId() != null && gameData.playerSpeeds.getOrDefault(ctx.controllerId(), 0) == 4;
+            case CoolnessAtLeast c ->
+                    ctx.controllerId() != null
+                            && gameData.playerCoolness.getOrDefault(ctx.controllerId(), 0) >= c.threshold();
+            case Coven ignored ->
+                    isCovenMet(gameData, ctx);
+            case FullParty ignored ->
+                    AmountEvaluationService.partyIsAlwaysFull(gameData, ctx.controllerId(), gameQueryService)
+                            || AmountEvaluationService.partySize(gameData, ctx.controllerId(), gameQueryService) == 4;
+            case AnotherCreatureOnBattlefield another -> otherCreatureCount(gameData, ctx) >= another.count();
+            case CanBeholdSubtype c ->
+                    canBeholdSubtype(gameData, ctx.controllerId(), c.subtype());
+            case ControllerRingLevelAtLeast ringLevel ->
+                    ctx.controllerId() != null
+                            && gameData.ringLevel(ctx.controllerId()) >= ringLevel.minimumLevel();
+            case ControllerControlsCommander ignored -> controllerControlsCommander(gameData, ctx);
+            case ControllerControlsOwnCommander ignored -> controllerControlsOwnCommander(gameData, ctx);
+            case ControlsPermanent c ->
+                    controlsMatchingPermanent(gameData, ctx, c.filter());
+            case ControlsVillainWithGreaterManaValueThanTarget ignored ->
+                    controlsVillainWithGreaterManaValueThanTarget(gameData, ctx);
+            case ControlsAnotherPermanent c ->
+                    controlsAnotherMatchingPermanent(gameData, ctx, c.filter());
+            case ControlsDistinctUnlockedRoomNamesCount c ->
+                    countDistinctUnlockedRoomNames(gameData, ctx.controllerId()) >= c.minCount();
+            case ControlsPermanentsWithSameName c ->
+                    controlsMatchingPermanentsWithSameName(gameData, ctx, c.minCount(), c.filter());
+            case NoMonarch ignored ->
+                    gameData.monarchPlayerId == null;
+            case ControllerHasCityBlessing ignored ->
+                    ctx.controllerId() != null && gameData.playersWithCityBlessing.contains(ctx.controllerId());
+            case ControllerHasInitiative ignored ->
+                    ctx.controllerId() != null && ctx.controllerId().equals(gameData.initiativePlayerId);
+            case ControllerHasEnduringStory ignored ->
+                    ctx.controllerId() != null && gameData.playersWithEnduringStory.contains(ctx.controllerId());
+            case ControllerHasCompletedDungeon completed ->
+                    ctx.controllerId() != null && (completed.dungeon() == null
+                            ? gameData.playersWhoCompletedDungeon.contains(ctx.controllerId())
+                            : gameData.completedDungeonsByPlayer.getOrDefault(ctx.controllerId(), Set.of())
+                            .contains(completed.dungeon()));
+            case ControllerHasBoon ignored ->
+                    ctx.controllerId() != null && gameData.temporaryGlobalTriggeredAbilities.stream()
+                            .anyMatch(delayed -> delayed.boon() && ctx.controllerId().equals(delayed.controllerId()));
+            case ControllerHasEmblem ignored ->
+                    ctx.controllerId() != null
+                            && gameData.emblems.stream()
+                            .anyMatch(emblem -> ctx.controllerId().equals(emblem.controllerId()));
+            case CardTypesAmongControlledPermanentsAndGraveyardAtLeast c ->
+                    countCardTypesAmongControlledPermanentsAndGraveyard(gameData, ctx) >= c.threshold();
+            case StartingDeckAtLeast c ->
+                    startingDeckSize(gameData, ctx.controllerId())
+                            >= gameData.format.minimumDeckSize() + c.cardsOverMinimum();
+            case ControllerControlsMorePermanentsThanEachOtherPlayer c ->
+                    controllerControlsMorePermanentsThanEachOtherPlayer(gameData, ctx.controllerId())
+                            && (!c.requireDampingRestrictionActive()
+                            || ctx.sourcePermanent() != null
+                            && !gameData.ignoresEffectOf(ctx.sourcePermanent().getId(), IgnoreSourceAuraEffectsUntilEndOfTurnEffect.class, ctx.controllerId()));
+            case ControllerMaximumHandSizeOtherThanSeven ignored ->
+                    isMaximumHandSizeOtherThanSeven(gameData, ctx);
+            case ControllerOwnsCardInExile ignored ->
+                    controllerOwnsCardInExile(gameData, ctx.controllerId());
+            case TotalPermanentCountEven ignored ->
+                    totalPermanentCount(gameData) % 2 == 0;
+            case OpponentOwnsCardInExile ignored ->
+                    opponentOwnsCardInExile(gameData, ctx.controllerId());
+            case OwnsCardInAllZones c -> ownsCardInAllZones(gameData, ctx, c.filter());
+            case ControllerWasNotStartingPlayer ignored ->
+                    ctx.controllerId() != null
+                            && gameData.startingPlayerId != null
+                            && !ctx.controllerId().equals(gameData.startingPlayerId);
+            case ControllerControlsPrimeNumberOfLands ignored ->
+                    isPrime(countMatchingControlledPermanents(
+                            gameData, ctx.controllerId(), new PermanentIsLandPredicate(), ctx));
+            case ControllerIsMonarch ignored ->
+                    ctx.controllerId() != null && ctx.controllerId().equals(gameData.monarchPlayerId);
+            case ControllerIsStartingPlayer ignored ->
+                    ctx.controllerId() != null && ctx.controllerId().equals(gameData.startingPlayerId);
+            case ControllerIsNotStartingPlayer ignored ->
+                    ctx.controllerId() != null && gameData.startingPlayerId != null
+                            && !ctx.controllerId().equals(gameData.startingPlayerId);
+            case TopCardOfLibraryColor c ->
+                    isTopCardOfLibraryColor(gameData, ctx.controllerId(), c);
+            case TopCardOfLibraryMatchesPredicate c ->
+                    isTopCardOfLibraryMatchesPredicate(
+                            gameData, ctx, firstConditionPlayer(gameData, ctx, c.libraryOwner()), c);
+            case TopCardOfLibraryType c ->
+                    isTopCardOfLibraryType(gameData, firstConditionPlayer(gameData, ctx, c.libraryOwner()), c);
             case ActivePlayerIsMonarch ignored ->
                     gameData.activePlayerId != null && gameData.activePlayerId.equals(gameData.monarchPlayerId);
             case ChosenColorStrictlyMostCommonAmongOpponentNontokens ignored -> {
@@ -1753,9 +1822,6 @@ public class ConditionEvaluationService {
                     isMostCommonPermanentColor(gameData, c.color());
             case AllNonartifactCreaturesShareColor ignored ->
                     allNonartifactCreaturesShareColor(gameData);
-            case WonClash ignored ->
-                    ctx.controllerId() != null
-                            && gameData.lastClashWonByController.getOrDefault(ctx.controllerId(), false);
         };
     }
 

@@ -7,7 +7,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * is the same effect with every "target" read as "each". Per CR 702.96b an overloaded spell
  * requires no targets at all, so the upgraded branch must be a non-targeting (mass) effect.
  */
-public record Overloaded() implements Condition {
+public record Overloaded() implements CastCondition {
 
     @Override
     public String conditionName() {

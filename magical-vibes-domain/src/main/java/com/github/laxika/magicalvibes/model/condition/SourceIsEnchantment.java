@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The source permanent is an enchantment. */
-public record SourceIsEnchantment() implements Condition {
+public record SourceIsEnchantment() implements SourceCondition {
 
     @Override
     public String conditionName() {

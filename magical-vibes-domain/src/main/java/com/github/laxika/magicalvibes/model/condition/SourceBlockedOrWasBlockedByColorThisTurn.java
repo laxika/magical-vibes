@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
  * creature's color is judged at the moment of the block, so the condition stays true after combat ends or
  * the other creature leaves the battlefield / changes color. Used by Sea Troll's regeneration ability.
  */
-public record SourceBlockedOrWasBlockedByColorThisTurn(CardColor color) implements Condition {
+public record SourceBlockedOrWasBlockedByColorThisTurn(CardColor color) implements SourceCondition {
 
     @Override
     public String conditionName() {

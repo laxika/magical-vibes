@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * collection time for {@code Triggers.youAttack()}; the wrapper is unwrapped onto the stack
  * so resolution does not re-check (not an intervening-if).
  */
-public record AllMatchingCreaturesAttack(PermanentPredicate filter) implements Condition {
+public record AllMatchingCreaturesAttack(PermanentPredicate filter) implements CombatCondition {
 
     @Override
     public String conditionName() {

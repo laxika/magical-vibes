@@ -5,7 +5,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * or one of that player's planeswalkers, or when the enchanted player attacks the source's
  * controller or one of that player's planeswalkers.
  */
-public record ControllerAndEnchantedPlayerAttackEachOther() implements Condition {
+public record ControllerAndEnchantedPlayerAttackEachOther() implements CombatCondition {
 
     @Override
     public String conditionName() {

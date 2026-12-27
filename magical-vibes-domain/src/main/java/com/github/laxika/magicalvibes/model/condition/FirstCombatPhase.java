@@ -6,7 +6,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * {@code GameData.isFirstCombatPhase()}; guards additional-combat effects from looping across
  * the extra combat phases they create.
  */
-public record FirstCombatPhase() implements Condition {
+public record FirstCombatPhase() implements TurnCondition {
 
     @Override
     public String conditionName() {

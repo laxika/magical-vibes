@@ -5,7 +5,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * control) — Qasali Ambusher's "if a creature is attacking you". Evaluated against the current
  * declared attackers.
  */
-public record CreatureAttackingController() implements Condition {
+public record CreatureAttackingController() implements CombatCondition {
 
     @Override
     public String conditionName() {

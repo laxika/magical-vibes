@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.filter.StackEntryPredicate;
  * existed there once it has left (CR 608.2h), judged from the ability's controller and source. A condition of the
  * cast itself is the trigger's own ({@code Triggers.youCastSpell().withStackEntryFilter(...)}), not this.
  */
-public record TriggeringSpellMatches(StackEntryPredicate filter) implements Condition {
+public record TriggeringSpellMatches(StackEntryPredicate filter) implements TriggeringObjectCondition {
 
     @Override
     public String conditionName() {

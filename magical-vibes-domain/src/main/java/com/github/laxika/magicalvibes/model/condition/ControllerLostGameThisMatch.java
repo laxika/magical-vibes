@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The controller has lost a game in the current match. */
-public record ControllerLostGameThisMatch() implements Condition {
+public record ControllerLostGameThisMatch() implements HistoryCondition {
 
     @Override
     public String conditionName() {

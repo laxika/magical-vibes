@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.model.condition;
 
-public record SourceStartedTurnUntapped() implements Condition {
+public record SourceStartedTurnUntapped() implements SourceCondition {
 
     @Override
     public String conditionName() {

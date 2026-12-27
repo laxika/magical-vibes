@@ -8,7 +8,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * wording, so a creature removed from combat no longer counts (Tomik, Wielder of Law).</p>
  */
 public record OpponentAttacksWithAtLeastCreatures(int minimum, boolean includePlaneswalkers,
-                                                 boolean countsRemovedAttackers) implements Condition {
+                                                 boolean countsRemovedAttackers) implements CombatCondition {
 
     public OpponentAttacksWithAtLeastCreatures(int minimum, boolean includePlaneswalkers) {
         this(minimum, includePlaneswalkers, true);

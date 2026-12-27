@@ -4,7 +4,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * The controller's effective maximum hand size is not seven, including when that player has no
  * maximum hand size.
  */
-public record ControllerMaximumHandSizeOtherThanSeven() implements Condition {
+public record ControllerMaximumHandSizeOtherThanSeven() implements PlayerCondition {
 
     @Override
     public String conditionName() {

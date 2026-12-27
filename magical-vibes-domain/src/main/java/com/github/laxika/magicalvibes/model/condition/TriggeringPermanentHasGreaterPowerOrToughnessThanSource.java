@@ -6,7 +6,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * Each permanent is read as it is on the battlefield, or as it last existed there once it has left (CR 608.2h); one
  * that isn't a creature never compares as greater or smaller (CR 702.100c).
  */
-public record TriggeringPermanentHasGreaterPowerOrToughnessThanSource() implements Condition {
+public record TriggeringPermanentHasGreaterPowerOrToughnessThanSource() implements TriggeringObjectCondition {
 
     @Override
     public String conditionName() {

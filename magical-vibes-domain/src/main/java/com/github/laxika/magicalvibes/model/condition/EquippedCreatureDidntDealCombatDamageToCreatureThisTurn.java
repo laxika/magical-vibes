@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The source is attached to a creature that dealt no combat damage to a creature this turn. */
-public record EquippedCreatureDidntDealCombatDamageToCreatureThisTurn() implements Condition {
+public record EquippedCreatureDidntDealCombatDamageToCreatureThisTurn() implements SourceCondition {
 
     @Override
     public String conditionName() {

@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.model.condition;
 /**
  * The controller has not cast any spell during this game.
  */
-public record ControllerHasNotCastSpellThisGame() implements Condition {
+public record ControllerHasNotCastSpellThisGame() implements HistoryCondition {
 
     @Override
     public String conditionName() {

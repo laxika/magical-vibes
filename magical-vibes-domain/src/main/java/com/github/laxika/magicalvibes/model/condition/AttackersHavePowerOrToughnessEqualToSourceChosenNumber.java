@@ -7,7 +7,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * {@code Triggers.playerAttacksOneOfYourOpponents()}, judged against the opponent attacked as the ability triggers and
  * against the stack entry's attacked target as it resolves.
  */
-public record AttackersHavePowerOrToughnessEqualToSourceChosenNumber() implements Condition {
+public record AttackersHavePowerOrToughnessEqualToSourceChosenNumber() implements CombatCondition {
 
     @Override
     public String conditionName() {

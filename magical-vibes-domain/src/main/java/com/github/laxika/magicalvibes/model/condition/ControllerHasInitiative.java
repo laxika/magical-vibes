@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The controller currently has the initiative designation. */
-public record ControllerHasInitiative() implements Condition {
+public record ControllerHasInitiative() implements PlayerCondition {
 
     @Override
     public String conditionName() {

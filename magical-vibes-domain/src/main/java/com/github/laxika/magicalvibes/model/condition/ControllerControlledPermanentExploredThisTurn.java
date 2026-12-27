@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** A permanent the controller controlled explored at least once this turn. */
-public record ControllerControlledPermanentExploredThisTurn() implements Condition {
+public record ControllerControlledPermanentExploredThisTurn() implements HistoryCondition {
 
     @Override
     public String conditionName() {

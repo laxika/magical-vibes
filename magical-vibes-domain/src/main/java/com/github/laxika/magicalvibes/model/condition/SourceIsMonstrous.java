@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The source permanent is monstrous. */
-public record SourceIsMonstrous() implements Condition {
+public record SourceIsMonstrous() implements SourceCondition {
 
     @Override
     public String conditionName() {

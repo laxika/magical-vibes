@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The controller has cycled at least the specified number of cards with the given name this game. */
-public record ControllerCycledCardNamedAtLeastThisGame(int minimum, String cardName) implements Condition {
+public record ControllerCycledCardNamedAtLeastThisGame(int minimum, String cardName) implements HistoryCondition {
 
     @Override
     public String conditionName() {

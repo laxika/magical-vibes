@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** True when at least {@code minimum} players have lost a game. */
-public record AtLeastPlayersLostGame(int minimum) implements Condition {
+public record AtLeastPlayersLostGame(int minimum) implements HistoryCondition {
 
     @Override
     public String conditionName() {

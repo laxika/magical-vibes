@@ -13,7 +13,7 @@ import java.util.Objects;
  * @param each      whether every one of them has to meet the condition, instead of at least one
  * @param condition the condition, whose controller is the player it is judged for
  */
-public record PlayerMeets(CountScope players, boolean each, Condition condition) implements Condition {
+public record PlayerMeets(CountScope players, boolean each, Condition condition) implements CombinedCondition {
 
     public PlayerMeets {
         Objects.requireNonNull(players, "players");

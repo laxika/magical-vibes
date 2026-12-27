@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The controller was dealt damage by at least the given number of distinct creatures this turn. */
-public record ControllerDealtDamageByAtLeastCreaturesThisTurn(int minimumCreatures) implements Condition {
+public record ControllerDealtDamageByAtLeastCreaturesThisTurn(int minimumCreatures) implements HistoryCondition {
 
     @Override
     public String conditionName() {

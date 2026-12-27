@@ -11,7 +11,7 @@ import java.util.Objects;
  *
  * @param kind the kind of counter
  */
-public record SourceCardInExileWithCounter(CounterType kind) implements Condition {
+public record SourceCardInExileWithCounter(CounterType kind) implements SourceCondition {
 
     public SourceCardInExileWithCounter {
         Objects.requireNonNull(kind, "kind");

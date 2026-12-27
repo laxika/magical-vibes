@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** Whether the attacking player did not attack this condition's controller directly. */
-public record PlayerAttacksNotController() implements Condition {
+public record PlayerAttacksNotController() implements CombatCondition {
 
     @Override
     public String conditionName() {

@@ -7,7 +7,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * the condition is false while another player controls the source. Used by Erg Raiders' "unless
  * it came under your control this turn".
  */
-public record CameUnderControlThisTurn() implements Condition {
+public record CameUnderControlThisTurn() implements SourceCondition {
 
     @Override
     public String conditionName() {

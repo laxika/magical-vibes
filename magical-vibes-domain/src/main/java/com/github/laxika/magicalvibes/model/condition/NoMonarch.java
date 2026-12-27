@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** No player is currently the monarch. */
-public record NoMonarch() implements Condition {
+public record NoMonarch() implements PlayerCondition {
 
     @Override
     public String conditionName() {

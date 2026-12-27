@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** Whether one or more poisoned players are being attacked by the attacking player. */
-public record AttackedPlayerPoisoned() implements Condition {
+public record AttackedPlayerPoisoned() implements CombatCondition {
 
     @Override
     public String conditionName() {

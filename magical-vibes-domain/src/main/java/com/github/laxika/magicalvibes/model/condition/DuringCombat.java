@@ -6,7 +6,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * and resolves in the same combat step the creature died in, so the current step still answers
  * whether the death happened during combat.
  */
-public record DuringCombat() implements Condition {
+public record DuringCombat() implements TurnCondition {
 
     @Override
     public String conditionName() {

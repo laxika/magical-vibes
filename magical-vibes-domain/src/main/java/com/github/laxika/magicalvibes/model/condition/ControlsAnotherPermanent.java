@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * The controller controls at least one permanent matching the predicate, excluding
  * the source permanent itself.
  */
-public record ControlsAnotherPermanent(PermanentPredicate filter) implements Condition {
+public record ControlsAnotherPermanent(PermanentPredicate filter) implements PlayerCondition {
 
     @Override
     public String conditionName() {

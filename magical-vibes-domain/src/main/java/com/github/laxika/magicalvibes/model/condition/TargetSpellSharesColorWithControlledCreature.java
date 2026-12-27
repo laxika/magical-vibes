@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The targeted spell shares a color with a creature controlled by the effect's controller. */
-public record TargetSpellSharesColorWithControlledCreature() implements Condition {
+public record TargetSpellSharesColorWithControlledCreature() implements TargetCondition {
 
     @Override
     public String conditionName() {

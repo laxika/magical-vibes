@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The controller has the city's blessing. */
-public record ControllerHasCityBlessing() implements Condition {
+public record ControllerHasCityBlessing() implements PlayerCondition {
 
     @Override
     public String conditionName() {

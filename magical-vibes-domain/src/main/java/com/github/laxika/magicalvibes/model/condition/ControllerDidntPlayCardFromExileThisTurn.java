@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The controller has not played a card from exile this turn. */
-public record ControllerDidntPlayCardFromExileThisTurn() implements Condition {
+public record ControllerDidntPlayCardFromExileThisTurn() implements HistoryCondition {
 
     @Override
     public String conditionName() {

@@ -1,7 +1,8 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The controller has completed at least one dungeon this game. */
-public record ControllerHasCompletedDungeon(com.github.laxika.magicalvibes.model.Dungeon dungeon) implements Condition {
+public record ControllerHasCompletedDungeon(com.github.laxika.magicalvibes.model.Dungeon dungeon)
+        implements PlayerCondition {
 
     public ControllerHasCompletedDungeon() {
         this(null);

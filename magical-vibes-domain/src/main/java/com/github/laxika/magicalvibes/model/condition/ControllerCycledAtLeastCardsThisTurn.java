@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The controller cycled at least {@code minimum} cards this turn. */
-public record ControllerCycledAtLeastCardsThisTurn(int minimum) implements Condition {
+public record ControllerCycledAtLeastCardsThisTurn(int minimum) implements HistoryCondition {
 
     public ControllerCycledAtLeastCardsThisTurn {
         if (minimum < 1) {

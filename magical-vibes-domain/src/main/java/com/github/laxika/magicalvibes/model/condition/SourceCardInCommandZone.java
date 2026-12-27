@@ -6,7 +6,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * Fails if the card left the command zone (including when cast onto the stack / battlefield),
  * so a BF→command zone move cannot satisfy a battlefield-sourced trigger via this condition.
  */
-public record SourceCardInCommandZone() implements Condition {
+public record SourceCardInCommandZone() implements SourceCondition {
 
     @Override
     public String conditionName() {

@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.model.condition;
 /**
  * True if the source card was its controller's second spell cast this turn.
  */
-public record SourceWasSecondSpellCastThisTurn() implements Condition {
+public record SourceWasSecondSpellCastThisTurn() implements SourceCondition {
 
     @Override
     public String conditionName() {

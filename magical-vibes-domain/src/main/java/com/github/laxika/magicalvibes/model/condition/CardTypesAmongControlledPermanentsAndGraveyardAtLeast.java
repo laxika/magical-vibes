@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The controller has at least {@code threshold} distinct card types among their permanents and graveyard. */
-public record CardTypesAmongControlledPermanentsAndGraveyardAtLeast(int threshold) implements Condition {
+public record CardTypesAmongControlledPermanentsAndGraveyardAtLeast(int threshold) implements PlayerCondition {
 
     @Override
     public String conditionName() {

@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** An enchantment was put into a player's graveyard from the battlefield this turn. */
-public record EnchantmentPutIntoGraveyardFromBattlefieldThisTurn() implements Condition {
+public record EnchantmentPutIntoGraveyardFromBattlefieldThisTurn() implements HistoryCondition {
 
     @Override
     public String conditionName() {

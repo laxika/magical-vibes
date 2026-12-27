@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** It is an end step of a turn that isn't the source controller's turn. */
-public record OpponentEndStep() implements Condition {
+public record OpponentEndStep() implements TurnCondition {
 
     @Override
     public String conditionName() {

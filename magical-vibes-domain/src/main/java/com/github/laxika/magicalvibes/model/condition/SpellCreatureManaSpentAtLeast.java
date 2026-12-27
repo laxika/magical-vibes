@@ -5,7 +5,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * recorded as it became cast ({@code StackEntry.creatureManaSpentToCastThisSpell()}), read from the condition context's
  * triggering spell.
  */
-public record SpellCreatureManaSpentAtLeast(int minMana) implements Condition {
+public record SpellCreatureManaSpentAtLeast(int minMana) implements TriggeringObjectCondition {
 
     @Override
     public String conditionName() {

@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** At least one card has been put into exile during the current turn. */
-public record CardPutIntoExileThisTurn() implements Condition {
+public record CardPutIntoExileThisTurn() implements HistoryCondition {
 
     @Override
     public String conditionName() {

@@ -75,7 +75,7 @@ import java.util.Objects;
  */
 public record HappenedThisWay(StepKind kind, int minimum, PermanentPredicate filter, CardPredicate cardFilter,
                               PlayerRelation player, boolean died, SharedTypes shared, DynamicAmount minimumAmount)
-        implements Condition {
+        implements ResolutionCondition {
 
     /** How two cards a step recorded share their card types ({@link #twoSharing}). */
     public enum SharedTypes {

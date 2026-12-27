@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The targeted permanent's effective toughness is at most the controller's graveyard size. */
-public record TargetToughnessAtMostControllerGraveyardCount() implements Condition {
+public record TargetToughnessAtMostControllerGraveyardCount() implements TargetCondition {
 
     @Override
     public String conditionName() {

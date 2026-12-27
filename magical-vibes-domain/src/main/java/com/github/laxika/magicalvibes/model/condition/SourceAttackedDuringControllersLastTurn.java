@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** True if the source permanent attacked during its controller's previous turn. */
-public record SourceAttackedDuringControllersLastTurn() implements Condition {
+public record SourceAttackedDuringControllersLastTurn() implements SourceCondition {
 
     @Override
     public String conditionName() {

@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The controller has at least {@code minCount} different names among unlocked Room doors. */
-public record ControlsDistinctUnlockedRoomNamesCount(int minCount) implements Condition {
+public record ControlsDistinctUnlockedRoomNamesCount(int minCount) implements PlayerCondition {
 
     @Override
     public String conditionName() {

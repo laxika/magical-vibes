@@ -12,7 +12,7 @@ import java.util.Objects;
  * names; {@link PlayerSubject.You} is the condition's controller wherever it is checked, any other subject is judged
  * as {@link PlayerMatches} judges its subject.
  */
-public record TopCardOfLibraryType(CardType cardType, PlayerSubject libraryOwner) implements Condition {
+public record TopCardOfLibraryType(CardType cardType, PlayerSubject libraryOwner) implements PlayerCondition {
 
     public TopCardOfLibraryType {
         Objects.requireNonNull(cardType, "cardType");

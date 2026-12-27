@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** Whether the opponent whose attack caused the trigger attacked one or more planeswalkers controlled by this condition's controller. */
-public record OpponentAttacksPlaneswalker() implements Condition {
+public record OpponentAttacksPlaneswalker() implements CombatCondition {
 
     @Override
     public String conditionName() {

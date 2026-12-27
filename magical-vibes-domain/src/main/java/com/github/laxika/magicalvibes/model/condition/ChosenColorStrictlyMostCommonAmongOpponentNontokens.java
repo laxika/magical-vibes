@@ -14,7 +14,7 @@ import java.util.UUID;
  * controlled by an opponent (two-player: the single opponent). Multicolored permanents count for
  * each of their colors; colorless permanents are ignored. Used by Call to Arms.
  */
-public record ChosenColorStrictlyMostCommonAmongOpponentNontokens() implements Condition {
+public record ChosenColorStrictlyMostCommonAmongOpponentNontokens() implements PlayerCondition {
 
     @Override
     public String conditionName() {

@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.Zone;
  * was played from there as a land rather than put onto the battlefield ("if it was played from your hand").
  */
 public record EnteredFromZone(Zone sourceZone, boolean fromControllersZone, boolean played)
-        implements Condition, EntryFactCondition {
+        implements CastCondition, EntryFactCondition {
 
     public EnteredFromZone(Zone sourceZone) {
         this(sourceZone, false);

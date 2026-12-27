@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** True when a nonland permanent left the battlefield or a spell was cast for its Warp cost this turn. */
-public record VoidCondition() implements Condition {
+public record VoidCondition() implements HistoryCondition {
 
     @Override
     public String conditionName() {

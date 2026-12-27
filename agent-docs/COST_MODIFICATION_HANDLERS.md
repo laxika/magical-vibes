@@ -93,7 +93,7 @@ colored components are exhausted (CR 118.7c).
   `Condition` via `ConditionEvaluationService` against `ConditionContext.forCasting(...)` and, when
   met, delegates to the wrapped effect's registered spell-self handler. Reuse existing conditions
   (`Metalcraft`, `ControlsPermanent`, `Conditions.anOpponentHasAtLeastMore(n, PermanentCount.creaturesYouControl())`, `Conditions.cardsLeftGraveyardThisTurnAtLeast(1)`,
-  …); add a new `Condition` (sealed permit + `ConditionEvaluationService.isMet`) only for a genuinely
+  …); add a new `Condition` (its family: `EFFECTS_INDEX.md`, "Conditional effects") only for a genuinely
   new game-state check — never a new cost effect.
 
   Battlefield permanents use the same `ConditionalEffect` wrapper around
@@ -272,7 +272,7 @@ optionally wrapped in
 (a new battlefield-source tax/discount, or a new `Condition` for the wrapper).
 
 1. Add the effect record in `magical-vibes-domain/.../model/effect/` if it does not exist (or a new
-   `Condition` in `model/condition/`, wired into `ConditionEvaluationService.isMet`).
+   `Condition` in `model/condition/`, evaluated in the switch of its family in `ConditionEvaluationService`).
 2. Create the handler class in `costmod/` following the naming convention above; decide
    `onSpellItself()` and do the scoping inside `modifyCost`.
 3. Register it in `CostModificationTestRegistry.build(...)` so unit tests exercise real dispatch.

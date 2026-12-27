@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** Whether the spell's controller controlled a Mount when the spell was finished being cast. */
-public record ControlledMountAsCast() implements Condition {
+public record ControlledMountAsCast() implements CastCondition {
 
     @Override
     public String conditionName() {

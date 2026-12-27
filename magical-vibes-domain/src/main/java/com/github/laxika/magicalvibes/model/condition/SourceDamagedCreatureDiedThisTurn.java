@@ -5,7 +5,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * Read from the turn's damage history ({@code DamageHistory.damagedCreatureDeaths}): such a death counts for the
  * rest of the turn even if the card later leaves the graveyard.
  */
-public record SourceDamagedCreatureDiedThisTurn() implements Condition {
+public record SourceDamagedCreatureDiedThisTurn() implements SourceCondition {
 
     @Override
     public String conditionName() {

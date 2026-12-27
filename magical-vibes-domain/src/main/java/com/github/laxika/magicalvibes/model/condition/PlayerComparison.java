@@ -20,7 +20,7 @@ import java.util.Objects;
  * @param margin     what is added to yours first: "at least four more creatures than you" is at least yours plus 4
  */
 public record PlayerComparison(CountScope players, boolean each, DynamicAmount amount, Comparison comparison,
-                               int margin) implements Condition {
+                               int margin) implements CombinedCondition {
 
     public PlayerComparison {
         Objects.requireNonNull(players, "players");

@@ -6,7 +6,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * ("whenever two or more creatures your opponents control attack"). Contrast
  * {@link OpponentAttacksWithAtLeastCreatures}, which counts only attackers aimed at the controller.
  */
-public record OpponentsAttackWithAtLeastCreatures(int minimum) implements Condition {
+public record OpponentsAttackWithAtLeastCreatures(int minimum) implements CombatCondition {
 
     @Override
     public String conditionName() {

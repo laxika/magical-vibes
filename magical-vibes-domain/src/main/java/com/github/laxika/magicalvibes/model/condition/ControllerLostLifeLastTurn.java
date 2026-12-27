@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** Matches when the controller of the source permanent lost life during the immediately preceding turn. */
-public record ControllerLostLifeLastTurn() implements Condition {
+public record ControllerLostLifeLastTurn() implements HistoryCondition {
 
     @Override
     public String conditionName() {

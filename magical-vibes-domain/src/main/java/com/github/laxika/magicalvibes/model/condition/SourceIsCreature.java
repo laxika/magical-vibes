@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The source permanent is a creature. */
-public record SourceIsCreature() implements Condition {
+public record SourceIsCreature() implements SourceCondition {
 
     @Override
     public String conditionName() {

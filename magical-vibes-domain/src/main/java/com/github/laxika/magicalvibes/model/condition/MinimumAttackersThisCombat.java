@@ -6,7 +6,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * from the combat's declared attackers rather than a trigger-time snapshot, so an "at end of combat,
  * if … attacked this combat" trigger can check it (Kytheon, Hero of Akros).
  */
-public record MinimumAttackersThisCombat(int minimumAttackers) implements Condition {
+public record MinimumAttackersThisCombat(int minimumAttackers) implements CombatCondition {
 
     @Override
     public String conditionName() {

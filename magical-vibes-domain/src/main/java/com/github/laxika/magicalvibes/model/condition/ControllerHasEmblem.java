@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The controller has one or more emblems. */
-public record ControllerHasEmblem() implements Condition {
+public record ControllerHasEmblem() implements PlayerCondition {
 
     @Override
     public String conditionName() {

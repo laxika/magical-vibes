@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The source permanent has been exerted this turn (Combat Celebrant). */
-public record SourceExertedThisTurn() implements Condition {
+public record SourceExertedThisTurn() implements SourceCondition {
 
     @Override
     public String conditionName() {

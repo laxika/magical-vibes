@@ -10,7 +10,8 @@ import java.util.Objects;
  * controlled" (Ramses, Assassin Lord). The attacker is judged as it was declared, so a later change of control or
  * subtype, or its leaving the battlefield, doesn't undo the attack.
  */
-public record TargetPlayerAttackedBySubtypeControllerControlledThisTurn(CardSubtype subtype) implements Condition {
+public record TargetPlayerAttackedBySubtypeControllerControlledThisTurn(CardSubtype subtype)
+        implements TargetCondition {
 
     public TargetPlayerAttackedBySubtypeControllerControlledThisTurn {
         Objects.requireNonNull(subtype, "subtype");

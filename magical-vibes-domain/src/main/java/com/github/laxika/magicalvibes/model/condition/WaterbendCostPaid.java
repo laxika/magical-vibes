@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The spell's waterbend additional cost was paid. */
-public record WaterbendCostPaid() implements Condition {
+public record WaterbendCostPaid() implements CastCondition {
 
     @Override
     public String conditionName() {

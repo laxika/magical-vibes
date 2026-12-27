@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The source permanent's controller is the game's starting player. */
-public record ControllerIsStartingPlayer() implements Condition {
+public record ControllerIsStartingPlayer() implements PlayerCondition {
 
     @Override
     public String conditionName() {

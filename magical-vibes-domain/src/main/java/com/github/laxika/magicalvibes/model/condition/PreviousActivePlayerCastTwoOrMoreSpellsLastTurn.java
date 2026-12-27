@@ -5,7 +5,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * of CR 731.2b used by nightbound faces. Older werewolf back faces say "a player" and use
  * {@link TwoOrMoreSpellsCastLastTurn} instead.
  */
-public record PreviousActivePlayerCastTwoOrMoreSpellsLastTurn() implements Condition {
+public record PreviousActivePlayerCastTwoOrMoreSpellsLastTurn() implements HistoryCondition {
 
     @Override
     public String conditionName() {

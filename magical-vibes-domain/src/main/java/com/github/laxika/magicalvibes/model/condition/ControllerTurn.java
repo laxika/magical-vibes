@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** It is the source permanent's controller's turn. */
-public record ControllerTurn() implements Condition {
+public record ControllerTurn() implements TurnCondition {
 
     @Override
     public String conditionName() {

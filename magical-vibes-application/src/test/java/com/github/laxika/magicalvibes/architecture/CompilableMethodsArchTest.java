@@ -45,8 +45,6 @@ class CompilableMethodsArchTest {
 
     /** The methods over the limit, and why each may be. */
     private static final Map<String, String> ALLOWED = Map.of(
-            "ConditionEvaluationService.isMetByType",
-            "its bare cases alone come to the limit: it needs a switch for each kind of condition",
             "PredicateEvaluationService.matchesPermanentPredicate",
             "its bare cases alone come near the limit: it needs a switch for each kind of predicate");
 

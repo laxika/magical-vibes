@@ -6,7 +6,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * trigger's event condition it is "when the chosen player draws a card" (Booby Trap). The chosen player stays the same
  * when control of the source changes; it matches no player when the source chose none or is gone.
  */
-public record TargetPlayerIsChosenPlayer() implements Condition {
+public record TargetPlayerIsChosenPlayer() implements TargetCondition {
 
     @Override
     public String conditionName() {

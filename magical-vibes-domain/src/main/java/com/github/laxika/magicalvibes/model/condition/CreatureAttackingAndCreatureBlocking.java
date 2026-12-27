@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** At least one creature is attacking and at least one creature is blocking. */
-public record CreatureAttackingAndCreatureBlocking() implements Condition {
+public record CreatureAttackingAndCreatureBlocking() implements CombatCondition {
 
     @Override
     public String conditionName() {

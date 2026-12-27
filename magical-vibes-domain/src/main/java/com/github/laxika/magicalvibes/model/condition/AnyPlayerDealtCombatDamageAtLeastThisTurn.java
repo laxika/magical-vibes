@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** At least one player was dealt the requested amount of combat damage this turn. */
-public record AnyPlayerDealtCombatDamageAtLeastThisTurn(int minimumAmount) implements Condition {
+public record AnyPlayerDealtCombatDamageAtLeastThisTurn(int minimumAmount) implements HistoryCondition {
 
     @Override
     public String conditionName() {

@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The controller has the enduring story designation. */
-public record ControllerHasEnduringStory() implements Condition {
+public record ControllerHasEnduringStory() implements PlayerCondition {
 
     @Override
     public String conditionName() {

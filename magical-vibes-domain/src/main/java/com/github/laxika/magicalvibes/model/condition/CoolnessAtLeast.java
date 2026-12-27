@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The controller has at least the specified percentage of coolness. */
-public record CoolnessAtLeast(int threshold) implements Condition {
+public record CoolnessAtLeast(int threshold) implements PlayerCondition {
 
     public CoolnessAtLeast {
         if (threshold < 0) {

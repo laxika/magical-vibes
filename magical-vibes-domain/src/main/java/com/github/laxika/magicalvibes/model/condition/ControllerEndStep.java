@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** It is the source controller's end step. */
-public record ControllerEndStep() implements Condition {
+public record ControllerEndStep() implements TurnCondition {
 
     @Override
     public String conditionName() {

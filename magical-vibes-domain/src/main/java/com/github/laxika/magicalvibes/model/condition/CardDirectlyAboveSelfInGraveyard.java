@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
  * {@link CardsAboveSelfInGraveyard}, which counts all cards anywhere above it.
  * Used by Krovikan Horror ("with a creature card directly above it").
  */
-public record CardDirectlyAboveSelfInGraveyard(CardPredicate filter) implements Condition,
+public record CardDirectlyAboveSelfInGraveyard(CardPredicate filter) implements SourceCondition,
         GraveyardOrderReader {
 
     @Override

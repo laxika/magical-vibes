@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The targeted spell's mana value is at most the greatest mana value among your permanents. */
-public record TargetSpellManaValueAtMostGreatestControlledPermanentManaValue() implements Condition {
+public record TargetSpellManaValueAtMostGreatestControlledPermanentManaValue() implements TargetCondition {
 
     @Override
     public String conditionName() {

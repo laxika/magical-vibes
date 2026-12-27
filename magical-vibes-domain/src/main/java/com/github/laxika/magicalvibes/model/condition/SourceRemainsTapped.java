@@ -6,7 +6,7 @@ package com.github.laxika.magicalvibes.model.condition;
  *
  * @param untapSequence the source's untap count ({@code Permanent.getUntapSequence()}) as the duration began
  */
-public record SourceRemainsTapped(int untapSequence) implements Condition {
+public record SourceRemainsTapped(int untapSequence) implements SourceCondition {
 
     @Override
     public String conditionName() {

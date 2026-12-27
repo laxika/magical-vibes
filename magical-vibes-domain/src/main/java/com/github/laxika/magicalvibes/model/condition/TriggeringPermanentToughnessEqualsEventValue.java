@@ -5,7 +5,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * event condition, "deals damage to a creature equal to that creature's toughness" (Taii Wakeen, Perfect Shot), the
  * damage dealt against the creature's toughness as it was dealt (damage already marked on it doesn't matter).
  */
-public record TriggeringPermanentToughnessEqualsEventValue() implements Condition {
+public record TriggeringPermanentToughnessEqualsEventValue() implements TriggeringObjectCondition {
 
     @Override
     public String conditionName() {

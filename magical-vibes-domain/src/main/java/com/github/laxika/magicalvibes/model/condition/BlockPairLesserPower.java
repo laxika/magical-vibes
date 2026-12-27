@@ -13,7 +13,7 @@ import java.util.Objects;
  *
  * @param lesser the side of the pair with the lesser power
  */
-public record BlockPairLesserPower(BlockParticipant lesser) implements Condition {
+public record BlockPairLesserPower(BlockParticipant lesser) implements TriggeringObjectCondition {
 
     public BlockPairLesserPower {
         Objects.requireNonNull(lesser, "lesser");

@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** Raid: the controller attacked with a creature this turn. */
-public record Raid() implements Condition {
+public record Raid() implements HistoryCondition {
 
     @Override
     public String conditionName() {

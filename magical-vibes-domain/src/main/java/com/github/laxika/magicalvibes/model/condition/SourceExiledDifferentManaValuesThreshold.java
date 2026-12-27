@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The source permanent has cards with at least {@code threshold} different mana values exiled with it. */
-public record SourceExiledDifferentManaValuesThreshold(int threshold) implements Condition {
+public record SourceExiledDifferentManaValuesThreshold(int threshold) implements SourceCondition {
 
     @Override
     public String conditionName() {

@@ -6,7 +6,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * @param combatOnly when {@code true}, only combat damage counts ("hasn't dealt combat damage yet",
  *                   Ruric Thar, Magecrusher)
  */
-public record SourceHasDealtDamage(boolean combatOnly) implements Condition {
+public record SourceHasDealtDamage(boolean combatOnly) implements SourceCondition {
 
     /** Any damage, combat or noncombat, counts. */
     public SourceHasDealtDamage() {

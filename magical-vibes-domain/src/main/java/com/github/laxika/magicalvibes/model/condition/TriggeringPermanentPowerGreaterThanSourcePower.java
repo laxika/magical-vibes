@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The permanent that caused the trigger has greater power than the source permanent. */
-public record TriggeringPermanentPowerGreaterThanSourcePower() implements Condition {
+public record TriggeringPermanentPowerGreaterThanSourcePower() implements TriggeringObjectCondition {
 
     @Override
     public String conditionName() {

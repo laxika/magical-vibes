@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** A player cast two or more spells during the previous turn (werewolf back faces). */
-public record TwoOrMoreSpellsCastLastTurn() implements Condition {
+public record TwoOrMoreSpellsCastLastTurn() implements HistoryCondition {
 
     @Override
     public String conditionName() {

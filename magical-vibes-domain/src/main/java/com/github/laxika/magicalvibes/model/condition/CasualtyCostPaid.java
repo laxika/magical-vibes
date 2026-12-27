@@ -5,7 +5,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * (CR 702.153a). Read from the spell as its cast trigger triggers, and from the trigger's stack entry, which records
  * the spell's payment, as it resolves.
  */
-public record CasualtyCostPaid() implements Condition {
+public record CasualtyCostPaid() implements CastCondition {
 
     @Override
     public String conditionName() {

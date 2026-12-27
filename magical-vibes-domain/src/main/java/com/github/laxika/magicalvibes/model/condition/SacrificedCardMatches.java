@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * commander, CR 608.2h). Exactly one of the two filters is set.
  */
 public record SacrificedCardMatches(CardPredicate filter, PermanentPredicate permanentFilter, String description)
-        implements Condition {
+        implements ResolutionCondition {
 
     public SacrificedCardMatches {
         if ((filter == null) == (permanentFilter == null)) {

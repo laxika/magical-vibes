@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The source permanent is its controller's Ring-bearer. */
-public record SourceIsRingBearer() implements Condition {
+public record SourceIsRingBearer() implements SourceCondition {
 
     @Override
     public String conditionName() {

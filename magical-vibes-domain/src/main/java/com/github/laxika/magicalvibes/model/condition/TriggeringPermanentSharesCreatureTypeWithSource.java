@@ -4,7 +4,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * The permanent that caused the trigger shares at least one creature type with the source
  * permanent. Used as an intervening-if so it is checked again on resolution (CR 603.4).
  */
-public record TriggeringPermanentSharesCreatureTypeWithSource() implements Condition {
+public record TriggeringPermanentSharesCreatureTypeWithSource() implements TriggeringObjectCondition {
 
     @Override
     public String conditionName() {

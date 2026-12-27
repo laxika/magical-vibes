@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** True when the damaged opponent meets Creepy Crawler's "afraid of you" condition. */
-public record TargetPlayerIsAfraidOfController() implements Condition {
+public record TargetPlayerIsAfraidOfController() implements TargetCondition {
 
     @Override
     public String conditionName() {

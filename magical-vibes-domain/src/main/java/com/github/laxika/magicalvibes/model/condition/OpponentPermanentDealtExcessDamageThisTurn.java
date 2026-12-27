@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** An opponent-controlled creature or planeswalker was dealt excess damage this turn. */
-public record OpponentPermanentDealtExcessDamageThisTurn() implements Condition {
+public record OpponentPermanentDealtExcessDamageThisTurn() implements HistoryCondition {
 
     @Override
     public String conditionName() {

@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The game has the night designation. */
-public record IsNight() implements Condition {
+public record IsNight() implements TurnCondition {
 
     @Override
     public String conditionName() {

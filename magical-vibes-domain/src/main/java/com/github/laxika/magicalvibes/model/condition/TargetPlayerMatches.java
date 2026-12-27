@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.filter.PlayerPredicate;
  * matches the predicate: "defending player controls the most creatures or is tied for the most" (Hooded Horror),
  * "unless defending player controls three or more creatures that share a creature type" (Graxiplon, negated).
  */
-public record TargetPlayerMatches(PlayerPredicate predicate) implements Condition {
+public record TargetPlayerMatches(PlayerPredicate predicate) implements TargetCondition {
 
     @Override
     public String conditionName() {

@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** A permanent left the battlefield under the controller's control this turn. */
-public record PermanentLeftBattlefieldUnderYourControlThisTurn() implements Condition {
+public record PermanentLeftBattlefieldUnderYourControlThisTurn() implements HistoryCondition {
 
     @Override
     public String conditionName() {

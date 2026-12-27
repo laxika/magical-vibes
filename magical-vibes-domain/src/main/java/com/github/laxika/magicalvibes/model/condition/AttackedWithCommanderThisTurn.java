@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The controller attacked with a commander during this turn. */
-public record AttackedWithCommanderThisTurn() implements Condition {
+public record AttackedWithCommanderThisTurn() implements HistoryCondition {
 
     @Override
     public String conditionName() {

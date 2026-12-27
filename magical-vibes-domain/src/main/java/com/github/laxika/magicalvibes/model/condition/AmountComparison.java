@@ -19,7 +19,8 @@ import java.util.Objects;
  * <p>An amount reads the condition's own controller, source, target, X and event value. One that reads what only a stack
  * entry records (the mana spent, what a step did, the triggering spell) is 0 where no entry resolves.
  */
-public record AmountComparison(DynamicAmount amount, Comparison comparison, DynamicAmount other) implements Condition {
+public record AmountComparison(DynamicAmount amount, Comparison comparison, DynamicAmount other)
+        implements CombinedCondition {
 
     public AmountComparison {
         Objects.requireNonNull(amount, "amount");

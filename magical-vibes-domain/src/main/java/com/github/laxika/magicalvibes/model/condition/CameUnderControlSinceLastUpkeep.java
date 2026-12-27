@@ -6,7 +6,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * control through at most the beginning of this upkeep. "Your" is the controller of the ability being evaluated, so
  * the condition is false while another player controls the source.
  */
-public record CameUnderControlSinceLastUpkeep() implements Condition {
+public record CameUnderControlSinceLastUpkeep() implements SourceCondition {
 
     @Override
     public String conditionName() {

@@ -5,7 +5,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * "Cast this spell only if you were dealt damage this turn by a red instant or sorcery spell").
  * Reads the turn's damage history ({@code DamageHistory.lastRedSpellControllerThatDealtDamageTo}).
  */
-public record DealtDamageByRedSpellThisTurn() implements Condition {
+public record DealtDamageByRedSpellThisTurn() implements HistoryCondition {
 
     @Override
     public String conditionName() {

@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** Intervening condition for an ability that requires its source card to remain suspended. */
-public record SourceCardSuspended() implements Condition {
+public record SourceCardSuspended() implements SourceCondition {
 
     @Override
     public String conditionName() {

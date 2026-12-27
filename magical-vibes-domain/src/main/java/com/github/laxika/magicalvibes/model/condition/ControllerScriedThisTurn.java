@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** The controller has scried at least once this turn. */
-public record ControllerScriedThisTurn() implements Condition {
+public record ControllerScriedThisTurn() implements HistoryCondition {
 
     @Override
     public String conditionName() {

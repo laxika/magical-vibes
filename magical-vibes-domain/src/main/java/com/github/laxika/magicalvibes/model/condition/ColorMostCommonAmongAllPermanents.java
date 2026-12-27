@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.model.condition;
 import com.github.laxika.magicalvibes.model.CardColor;
 
 /** True when the given color is tied for the most common color among all permanents. */
-public record ColorMostCommonAmongAllPermanents(CardColor color) implements Condition {
+public record ColorMostCommonAmongAllPermanents(CardColor color) implements PlayerCondition {
 
     @Override
     public String conditionName() {

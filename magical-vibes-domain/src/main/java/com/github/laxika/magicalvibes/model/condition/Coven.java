@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** Coven: the controller controls three or more creatures with different powers. */
-public record Coven() implements Condition {
+public record Coven() implements PlayerCondition {
 
     @Override
     public String conditionName() {

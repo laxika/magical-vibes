@@ -1247,9 +1247,24 @@ spell of its own to leave out (Dream Thief blinked after it was cast). For a cop
 
 All conditions are evaluated in one place, the engine's `ConditionEvaluationService`
 (exhaustive switch over the sealed hierarchy � adding a condition without an evaluation is a
-compile error). New conditions: add the record to `model/condition/`, add it to the `permits`
-list on `Condition`, and add its case to `ConditionEvaluationService.isMet`. Never add a new
-per-condition wrapper effect class.
+compile error). New conditions: add the record to `model/condition/`, let it implement the family of what
+its "if" is about, add it to that family's `permits` list and its case to the family's switch in
+`ConditionEvaluationService`. Never add a new per-condition wrapper effect class.
+
+| Family | The "if" is about |
+|---|---|
+| `CombinedCondition` | other conditions, amounts, players, permanents: not, all of, any of, a comparison |
+| `SourceCondition` | the source: `Source..`, `Self..`, `Enchanted..`, `Equipped..`, what is imprinted or exiled with it |
+| `TargetCondition` | the target of the spell or ability |
+| `TriggeringObjectCondition` | the permanent, card or spell the trigger event names |
+| `CastCondition` | how the spell was cast: kicked, from where, for which cost |
+| `ResolutionCondition` | what an earlier step or a cost did ("if you do") |
+| `HistoryCondition` | what happened this turn, last turn, this game |
+| `CombatCondition` | who attacks whom |
+| `TurnCondition` | whose turn, which step, day or night, an empty stack |
+| `PlayerCondition` | what players have or control now |
+
+Where two fit, the first in the table is it: "if this creature attacked this turn" is a `SourceCondition`.
 
 `Conditions.targetPlayer(AmountComparison.exactly(new ControllerLifeTotal(), n))` checks the targeted player's life total at resolution. It is a
 resolution-time condition, so it does not narrow which players can be targeted.

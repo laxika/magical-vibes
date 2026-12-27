@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** Whether the named plane was entered by planeswalking during the current turn. */
-public record PlaneswalkedToPlaneThisTurn(String planeName) implements Condition {
+public record PlaneswalkedToPlaneThisTurn(String planeName) implements HistoryCondition {
 
     @Override
     public String conditionName() {

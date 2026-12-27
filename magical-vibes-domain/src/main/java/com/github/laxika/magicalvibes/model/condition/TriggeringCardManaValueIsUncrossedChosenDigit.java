@@ -6,7 +6,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * number"). It reads the triggering spell as it is on the stack, X the number chosen for it, else the triggering card
  * (the land played).
  */
-public record TriggeringCardManaValueIsUncrossedChosenDigit() implements Condition {
+public record TriggeringCardManaValueIsUncrossedChosenDigit() implements TriggeringObjectCondition {
 
     @Override
     public String conditionName() {

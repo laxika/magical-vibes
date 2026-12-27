@@ -8,7 +8,7 @@ package com.github.laxika.magicalvibes.model.condition;
  *                    counter put on it by any player or effect counts ("if a counter was put on this
  *                    creature this turn")
  */
-public record PutCounterOnSourceThisTurn(boolean byAnyPlayer) implements Condition {
+public record PutCounterOnSourceThisTurn(boolean byAnyPlayer) implements SourceCondition {
 
     public PutCounterOnSourceThisTurn() {
         this(false);

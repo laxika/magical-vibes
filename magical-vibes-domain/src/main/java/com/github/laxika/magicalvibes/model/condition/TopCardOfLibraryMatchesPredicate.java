@@ -12,7 +12,7 @@ import java.util.Objects;
  * judged as {@link PlayerMatches} judges its subject.
  */
 public record TopCardOfLibraryMatchesPredicate(CardPredicate predicate, PlayerSubject libraryOwner)
-        implements Condition {
+        implements PlayerCondition {
 
     public TopCardOfLibraryMatchesPredicate {
         Objects.requireNonNull(predicate, "predicate");

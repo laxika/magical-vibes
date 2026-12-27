@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
  * The source permanent currently has the given keyword (accounting for temporary
  * keyword removal from activated abilities).
  */
-public record SelfHasKeyword(Keyword keyword) implements Condition {
+public record SelfHasKeyword(Keyword keyword) implements SourceCondition {
 
     @Override
     public String conditionName() {

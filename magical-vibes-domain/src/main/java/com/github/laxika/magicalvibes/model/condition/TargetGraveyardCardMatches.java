@@ -12,7 +12,7 @@ import java.util.Objects;
  * @param filter      what the targeted card must be
  * @param description the card description used in log messages ("an artifact creature card")
  */
-public record TargetGraveyardCardMatches(CardPredicate filter, String description) implements Condition {
+public record TargetGraveyardCardMatches(CardPredicate filter, String description) implements TargetCondition {
 
     public TargetGraveyardCardMatches {
         Objects.requireNonNull(filter, "filter");

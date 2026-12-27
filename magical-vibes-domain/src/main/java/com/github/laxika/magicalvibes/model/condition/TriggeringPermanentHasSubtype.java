@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.model.condition;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 
 /** The permanent that caused the trigger has the given subtype. */
-public record TriggeringPermanentHasSubtype(CardSubtype subtype) implements Condition {
+public record TriggeringPermanentHasSubtype(CardSubtype subtype) implements TriggeringObjectCondition {
 
     @Override
     public String conditionName() {

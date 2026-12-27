@@ -4,7 +4,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * True when an oil counter was removed from a permanent controlled by the activating player, or
  * when a permanent with an oil counter on it was put into a graveyard, during the current turn.
  */
-public record OilCounterEventThisTurn() implements Condition {
+public record OilCounterEventThisTurn() implements HistoryCondition {
 
     @Override
     public String conditionName() {

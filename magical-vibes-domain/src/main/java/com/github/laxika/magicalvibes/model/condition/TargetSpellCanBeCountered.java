@@ -9,7 +9,7 @@ package com.github.laxika.magicalvibes.model.condition;
  * this way" card (Psychic Rebuttal), so the rider is skipped when the counter itself does
  * nothing.</p>
  */
-public record TargetSpellCanBeCountered() implements Condition {
+public record TargetSpellCanBeCountered() implements TargetCondition {
 
     @Override
     public String conditionName() {

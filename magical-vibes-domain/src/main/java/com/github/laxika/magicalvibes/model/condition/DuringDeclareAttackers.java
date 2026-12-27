@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** Met while the game is in the declare attackers step. */
-public record DuringDeclareAttackers() implements Condition {
+public record DuringDeclareAttackers() implements TurnCondition {
 
     @Override
     public String conditionName() {

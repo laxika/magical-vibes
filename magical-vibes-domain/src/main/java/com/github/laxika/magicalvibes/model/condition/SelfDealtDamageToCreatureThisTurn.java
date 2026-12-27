@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /** True when the source permanent dealt damage to another creature this turn. */
-public record SelfDealtDamageToCreatureThisTurn() implements Condition {
+public record SelfDealtDamageToCreatureThisTurn() implements SourceCondition {
 
     @Override
     public String conditionName() {

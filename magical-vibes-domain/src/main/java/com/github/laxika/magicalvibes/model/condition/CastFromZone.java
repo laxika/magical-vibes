@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.Zone;
  * hand"): a spell cast from another player's hand (Sen Triplets), or cast by another player before you gained control
  * of it or its permanent entered under your control, wasn't cast from {@code HAND}.
  */
-public record CastFromZone(Zone sourceZone, boolean fromControllersZone) implements Condition, EntryFactCondition {
+public record CastFromZone(Zone sourceZone, boolean fromControllersZone) implements CastCondition, EntryFactCondition {
 
     public CastFromZone(Zone sourceZone) {
         this(sourceZone, false);

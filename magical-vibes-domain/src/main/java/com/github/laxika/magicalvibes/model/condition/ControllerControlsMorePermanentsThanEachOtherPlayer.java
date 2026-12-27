@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.model.condition;
 
 /** True when the controller has more permanents than every other player. */
 public record ControllerControlsMorePermanentsThanEachOtherPlayer(boolean requireDampingRestrictionActive)
-        implements Condition {
+        implements PlayerCondition {
 
     @Override
     public String conditionName() {
