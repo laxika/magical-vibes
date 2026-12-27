@@ -1841,9 +1841,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
 
         List<AbilityCandidate> candidates = new ArrayList<>();
 
-        for (int permIdx = 0; permIdx < battlefield.size(); permIdx++) {
-            Permanent permanent = battlefield.get(permIdx);
-
+        for (Permanent permanent : battlefield) {
             // Build the full ability list matching AbilityActivationService's logic
             List<ActivatedAbility> abilities = buildEffectiveAbilityList(gameData, permanent);
 
@@ -1869,7 +1867,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
 
                 for (AbilityPlay play : AbilityPlay.of(permanent, ability)) {
                     AbilityCandidate candidate = abilityCandidate(
-                            gameData, permanent, permIdx, abilIdx, play, virtualPool);
+                            gameData, permanent, abilIdx, play, virtualPool);
                     if (candidate != null) {
                         candidates.add(candidate);
                     }
@@ -1887,14 +1885,23 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                 gameActions.getActivatedAbilityAdditionalGenericCost(
                         gameData, best.permanent(), best.abilityIndex(), best.targetId(), null);
         if (best.ability().getTotalManaCost() != null || additionalGenericCost > 0) {
-            manaManager.tapSourcesForAbilityCost(
+            boolean targetKept = manaManager.tapSourcesForAbilityCost(
                     gameData, aiPlayer.getId(), best.ability().getTotalManaCost(),
                     additionalGenericCost, manaTapAction(),
-                    best.ability().isRequiresTap() ? best.permanent().getId() : null, best.tappedForMana(),
-                    ManaPaidFor.ability(best.permanent(), best.ability()));
+                    best.ability().isRequiresTap() ? best.permanent().getId() : null, best.targetId(),
+                    best.tappedForMana(), ManaPaidFor.ability(best.permanent(), best.ability()));
             if (gameData.interaction.isAwaitingInput()) {
                 return true; // Mana ability triggered a pending choice
             }
+            if (!targetKept) {
+                return false;
+            }
+        }
+
+        // A mana ability can take a permanent off the battlefield (Diamond Lion), shifting the ones after it.
+        final int permIdx = battlefield.indexOf(best.permanent());
+        if (permIdx < 0) {
+            return false;
         }
 
         // Re-verify with the engine against the ACTUAL pool: tapping can under-deliver
@@ -1909,7 +1916,6 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                 best.abilityIndex(), best.permanent().getCard().getName(),
                 String.format("%.1f", best.value()), gameId);
 
-        final int permIdx = best.permanentIndex();
         final int abilIdx = best.abilityIndex();
         final UUID finalTargetId = best.targetId();
         send(() -> gameActions.handleActivateAbility(
@@ -1918,20 +1924,20 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         return true;
     }
 
-    private record AbilityCandidate(int permanentIndex, int abilityIndex, ActivatedAbility ability, Integer mode,
+    private record AbilityCandidate(int abilityIndex, ActivatedAbility ability, Integer mode,
                                     Permanent permanent, double value, UUID targetId,
                                     List<UUID> tappedForMana) {}
 
     /** The creatures tapped rather than pay mana of an ability's cost, null when it has no such cost. */
     private List<UUID> creaturesPayingMana(GameData gameData, Permanent permanent, ActivatedAbility ability,
                                            int abilityIndex, UUID targetId) {
-        return manaManager.creaturesPayingMana(gameData, aiPlayer.getId(), permanent, ability,
+        return manaManager.creaturesPayingMana(gameData, aiPlayer.getId(), permanent, ability, targetId,
                 (pool, creatures) -> canActivateAbility(
                         gameData, permanent, ability, abilityIndex, pool, targetId, creatures));
     }
 
     /** The target, timing and worth of one play of an ability of {@code permanent}, or null when it isn't worth making. */
-    private AbilityCandidate abilityCandidate(GameData gameData, Permanent permanent, int permIdx, int abilIdx,
+    private AbilityCandidate abilityCandidate(GameData gameData, Permanent permanent, int abilIdx,
                                               AbilityPlay play, ManaPool virtualPool) {
         ActivatedAbility ability = play.ability();
         // Spell-targeting abilities (counterspell-type, e.g. Spiketail Hatchling):
@@ -1954,7 +1960,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                     gameData, ability, permanent, aiPlayer.getId());
             if (value <= 0) return null;
 
-            return new AbilityCandidate(permIdx, abilIdx, ability, play.mode(), permanent, value, spellTargetId,
+            return new AbilityCandidate(abilIdx, ability, play.mode(), permanent, value, spellTargetId,
                     tappedForMana);
         }
 
@@ -1970,7 +1976,9 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         }
         List<UUID> tappedForMana = creaturesPayingMana(gameData, permanent, ability, abilIdx, targetId);
         if (!canActivateAbility(
-                gameData, permanent, ability, abilIdx, virtualPool, targetId, tappedForMana)) {
+                gameData, permanent, ability, abilIdx,
+                manaManager.poolKeepingTarget(gameData, aiPlayer.getId(), virtualPool, targetId),
+                targetId, tappedForMana)) {
             return null;
         }
 
@@ -1986,7 +1994,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
 
         if (value <= 0) return null;
 
-        return new AbilityCandidate(permIdx, abilIdx, ability, play.mode(), permanent, value, targetId, tappedForMana);
+        return new AbilityCandidate(abilIdx, ability, play.mode(), permanent, value, targetId, tappedForMana);
     }
 
     /**
@@ -2034,7 +2042,8 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             return false;
         }
         ActivatedAbility ability = AbilityPlay.withMode(abilities.get(action.abilityIndex()), action.mode()).ability();
-        ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
+        ManaPool virtualPool = manaManager.poolKeepingTarget(gameData, aiPlayer.getId(),
+                manaManager.buildVirtualManaPool(gameData, aiPlayer.getId()), action.targetId());
         List<UUID> tappedForMana = creaturesPayingMana(
                 gameData, permanent, ability, action.abilityIndex(), action.targetId());
         if (!canActivateAbility(
@@ -2047,13 +2056,16 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                 gameActions.getActivatedAbilityAdditionalGenericCost(
                         gameData, permanent, action.abilityIndex(), action.targetId(), null);
         if (ability.getTotalManaCost() != null || additionalGenericCost > 0) {
-            manaManager.tapSourcesForAbilityCost(
+            boolean targetKept = manaManager.tapSourcesForAbilityCost(
                     gameData, aiPlayer.getId(), ability.getTotalManaCost(), additionalGenericCost,
                     manaTapAction(),
-                    ability.isRequiresTap() ? permanent.getId() : null, tappedForMana,
+                    ability.isRequiresTap() ? permanent.getId() : null, action.targetId(), tappedForMana,
                     ManaPaidFor.ability(permanent, ability));
             if (gameData.interaction.isAwaitingInput()) {
                 return true;
+            }
+            if (!targetKept) {
+                return false;
             }
         }
 
@@ -2062,7 +2074,11 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             return false;
         }
 
-        int selectedPermanentIndex = permanentIndex;
+        // A mana ability can take a permanent off the battlefield (Diamond Lion), shifting the ones after it.
+        int selectedPermanentIndex = battlefield.indexOf(permanent);
+        if (selectedPermanentIndex < 0) {
+            return false;
+        }
         log.info("AI (Hard/MCTS): Activating ability {} on {} targeting {} in game {}",
                 action.abilityIndex(), permanent.getCard().getName(), action.targetId(), gameId);
         send(() -> gameActions.handleActivateAbility(

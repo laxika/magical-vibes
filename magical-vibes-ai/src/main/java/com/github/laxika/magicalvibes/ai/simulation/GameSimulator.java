@@ -770,8 +770,8 @@ public class GameSimulator {
             actions.add(new SimulationAction.ActivateAbility(source.getId(), abilityIndex, play.mode(), null));
         }
         rankAbilityTargets(gd, playerId, source, ability, validTargets).stream()
-                .filter(targetId -> gameService.canActivateAbility(
-                        gd, playerId, source, abilityIndex, virtualPool, targetId, null))
+                .filter(targetId -> gameService.canActivateAbility(gd, playerId, source, abilityIndex,
+                        manaManager.poolKeepingTarget(gd, playerId, virtualPool, targetId), targetId, null))
                 .limit(MAX_TARGET_CANDIDATES)
                 .map(targetId -> new SimulationAction.ActivateAbility(
                         source.getId(), abilityIndex, play.mode(), targetId))
@@ -781,7 +781,7 @@ public class GameSimulator {
     /** The creatures tapped rather than pay mana of an ability's cost, null when it has no such cost. */
     private List<UUID> creaturesPayingMana(GameData gd, UUID playerId, Permanent source, ActivatedAbility ability,
                                            int abilityIndex, UUID targetId) {
-        return manaManager.creaturesPayingMana(gd, playerId, source, ability,
+        return manaManager.creaturesPayingMana(gd, playerId, source, ability, targetId,
                 (pool, creatures) -> gameService.canActivateAbility(
                         gd, playerId, source, abilityIndex, pool, targetId, creatures));
     }
@@ -897,12 +897,12 @@ public class GameSimulator {
         List<UUID> tappedForMana = creaturesPayingMana(
                 gd, player.getId(), source, ability, action.abilityIndex(), action.targetId());
         if (ability.getTotalManaCost() != null || additionalGenericCost > 0) {
-            manaManager.tapSourcesForAbilityCost(
+            boolean targetKept = manaManager.tapSourcesForAbilityCost(
                     gd, player.getId(), ability.getTotalManaCost(), additionalGenericCost,
                     CastStepPolicy.tapsIn(gameService, gd, player),
-                    ability.isRequiresTap() ? source.getId() : null, tappedForMana,
+                    ability.isRequiresTap() ? source.getId() : null, action.targetId(), tappedForMana,
                     ManaPaidFor.ability(source, ability));
-            if (gd.interaction.isAwaitingInput()) {
+            if (!targetKept || gd.interaction.isAwaitingInput()) {
                 return;
             }
         }

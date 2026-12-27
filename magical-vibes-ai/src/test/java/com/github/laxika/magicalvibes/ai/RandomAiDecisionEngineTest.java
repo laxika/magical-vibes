@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.v.VectisGloves;
+import com.github.laxika.magicalvibes.cards.d.DiamondLion;
 import com.github.laxika.magicalvibes.cards.f.Forcefield;
 import com.github.laxika.magicalvibes.cards.s.SearingBlaze;
 import com.github.laxika.magicalvibes.cards.w.WhiteLotusTile;
@@ -4377,5 +4379,68 @@ class RandomAiDecisionEngineTest {
 
         assertThat(gameData.stack).singleElement()
                 .satisfies(entry -> assertThat(entry.getCard()).isInstanceOf(Forcefield.class));
+    }
+
+    @Test
+    @CardUsed({DiamondLion.class, VectisGloves.class})
+    @DisplayName("Random AI does not sacrifice Diamond Lion for the mana to equip it")
+    void doesNotSacrificeEquipTargetForItsMana() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        harness.setHand(aiPlayer, List.of());
+        harness.setHand(harness.getPlayer1(), List.of());
+        Permanent lion = harness.addToBattlefieldAndReturn(aiPlayer, new DiamondLion());
+        lion.setSummoningSick(false);
+        harness.addToBattlefield(aiPlayer, new VectisGloves());
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.playerBattlefields.get(aiPlayer.getId())).contains(lion);
+        assertThat(gameData.stack).isEmpty();
+        assertThat(gameData.playerManaPools.get(aiPlayer.getId()).getTotal()).isZero();
+        assertThat(gameData.priorityPassedBy).contains(aiPlayer.getId());
+    }
+
+    @Test
+    @CardUsed({DiamondLion.class, VectisGloves.class, Mountain.class})
+    @DisplayName("Random AI taps its lands to equip Diamond Lion")
+    void equipsManaSacrificeCreatureWithOtherMana() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        harness.setHand(aiPlayer, List.of());
+        harness.setHand(harness.getPlayer1(), List.of());
+        Permanent lion = harness.addToBattlefieldAndReturn(aiPlayer, new DiamondLion());
+        lion.setSummoningSick(false);
+        harness.addToBattlefield(aiPlayer, new VectisGloves());
+        harness.addToBattlefield(aiPlayer, new Mountain());
+        harness.addToBattlefield(aiPlayer, new Mountain());
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.playerBattlefields.get(aiPlayer.getId())).contains(lion);
+        assertThat(gameData.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getTargetId()).isEqualTo(lion.getId()));
     }
 }

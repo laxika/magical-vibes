@@ -258,12 +258,13 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
 
             UUID announcedTargetId = targetId;
             List<UUID> tappedForMana = manaManager.creaturesPayingMana(
-                    gameData, aiPlayer.getId(), permanent, candidate.ability(),
+                    gameData, aiPlayer.getId(), permanent, candidate.ability(), announcedTargetId,
                     (pool, creatures) -> canActivateAbility(gameData, permanent, candidate.ability(),
                             candidate.abilityIndex(), pool, announcedTargetId, creatures));
             if (!canActivateAbility(
                     gameData, permanent, candidate.ability(), candidate.abilityIndex(),
-                    virtualPool, targetId, tappedForMana)) {
+                    manaManager.poolKeepingTarget(gameData, aiPlayer.getId(), virtualPool, targetId),
+                    targetId, tappedForMana)) {
                 continue;
             }
 
@@ -288,14 +289,17 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                     : candidate.ability().getManaCost();
             if (manaCost != null || additionalGenericCost > 0) {
                 // A {T}-ability's own source must not be tapped for mana
-                manaManager.tapSourcesForAbilityCost(
+                boolean targetKept = manaManager.tapSourcesForAbilityCost(
                         gameData, aiPlayer.getId(), manaCost,
                         additionalGenericCost, manaTapAction(),
                         candidate.ability().isRequiresTap() ? candidate.permanent().getId() : null,
-                        tappedForMana,
+                        targetId, tappedForMana,
                         ManaPaidFor.ability(candidate.permanent(), candidate.ability()));
                 if (gameData.interaction.isAwaitingInput()) {
                     return true; // Mana ability triggered a pending choice; will resume after it resolves
+                }
+                if (!targetKept) {
+                    continue;
                 }
             }
 

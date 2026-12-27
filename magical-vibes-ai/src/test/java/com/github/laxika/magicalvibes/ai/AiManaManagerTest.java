@@ -1577,9 +1577,40 @@ class AiManaManagerTest {
             AiManaManager.ManaTapAction action = (permanentIndex, abilityIndex) ->
                     gd.playerManaPools.get(player1Id).add(ManaColor.COLORLESS, 1);
 
-            manager.tapSourcesForAbilityCost(gd, player1Id, null, 2, action, null, CAST);
+            manager.tapSourcesForAbilityCost(gd, player1Id, null, 2, action, null, null, null, CAST);
 
             assertThat(gd.playerManaPools.get(player1Id).getTotal()).isEqualTo(2);
+        }
+
+        @Test
+        @DisplayName("leaves a target that is sacrificed for mana out of the payment of an ability")
+        void targetSacrificedForManaIsNeverTapped() {
+            Permanent target = addUntappedChargeCounterColorlessManaArtifact("Shrine", 3);
+            Permanent forest = addUntappedLand("Forest", ManaColor.GREEN);
+            when(gameQueryService.findPermanentById(gd, target.getId())).thenReturn(target);
+            List<Integer> tappedIndices = new ArrayList<>();
+            AiManaManager.ManaTapAction action = (permanentIndex, abilityIndex) -> {
+                tappedIndices.add(permanentIndex);
+                gd.playerManaPools.get(player1Id).add(ManaColor.GREEN, 1);
+            };
+
+            boolean targetKept = manager.tapSourcesForAbilityCost(
+                    gd, player1Id, "{1}", 0, action, null, target.getId(), null, CAST);
+
+            assertThat(targetKept).isTrue();
+            assertThat(tappedIndices).containsExactly(gd.playerBattlefields.get(player1Id).indexOf(forest));
+        }
+
+        @Test
+        @DisplayName("reports a target that a mana ability's cost took off the battlefield")
+        void reportsTargetLostToTheCostOfAManaAbility() {
+            Permanent target = addUntappedLand("Plains", ManaColor.WHITE);
+            when(gameQueryService.findPermanentById(gd, target.getId())).thenReturn(target, (Permanent) null);
+            AiManaManager.ManaTapAction action = (permanentIndex, abilityIndex) ->
+                    gd.playerManaPools.get(player1Id).add(ManaColor.WHITE, 1);
+
+            assertThat(manager.tapSourcesForAbilityCost(
+                    gd, player1Id, "{1}", 0, action, null, target.getId(), null, CAST)).isFalse();
         }
 
         @Test

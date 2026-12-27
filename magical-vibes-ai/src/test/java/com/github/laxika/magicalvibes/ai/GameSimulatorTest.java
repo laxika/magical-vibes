@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.v.VectisGloves;
+import com.github.laxika.magicalvibes.cards.d.DiamondLion;
 import com.github.laxika.magicalvibes.cards.h.HuntingWilds;
 import com.github.laxika.magicalvibes.cards.w.WaxmaneBaku;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -1972,6 +1974,33 @@ class GameSimulatorTest {
 
         assertThat(simulator.getLegalActions(gd, player1.getId()))
                 .doesNotContain(new SimulationAction.ActivateAbility(epic.getId(), 0, null, null));
+    }
+
+    @Test
+    @CardUsed({DiamondLion.class, VectisGloves.class, Mountain.class})
+    @DisplayName("Equipping Diamond Lion is enumerated and simulated only with mana that doesn't sacrifice it")
+    void equipsDiamondLionOnlyWithOtherMana() {
+        harness.setHand(player1, List.of());
+        Permanent lion = harness.addToBattlefieldAndReturn(player1, new DiamondLion());
+        lion.setSummoningSick(false);
+        Permanent gloves = harness.addToBattlefieldAndReturn(player1, new VectisGloves());
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.forceActivePlayer(player1);
+        gd.stack.clear();
+        SimulationAction.ActivateAbility equipLion =
+                new SimulationAction.ActivateAbility(gloves.getId(), 0, null, lion.getId());
+
+        assertThat(simulator.getLegalActions(gd, player1.getId())).doesNotContain(equipLion);
+
+        harness.addToBattlefield(player1, new Mountain());
+        harness.addToBattlefield(player1, new Mountain());
+        assertThat(simulator.getLegalActions(gd, player1.getId())).contains(equipLion);
+
+        simulator.applyAction(gd, player1.getId(), equipLion);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(lion);
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getTargetId()).isEqualTo(lion.getId()));
     }
 
     @Test

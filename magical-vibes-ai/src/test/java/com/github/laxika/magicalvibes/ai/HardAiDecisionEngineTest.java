@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.v.VectisGloves;
+import com.github.laxika.magicalvibes.cards.d.DiamondLion;
 import com.github.laxika.magicalvibes.model.effect.MaximumCombatCreaturesEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.cards.c.CandelabraOfTawnos;
@@ -4636,5 +4638,76 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
                 .satisfies(spell -> assertThat(spell.getCard().getName()).isEqualTo("Splinterfright"));
         assertThat(gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard() instanceof Forest && permanent.isTapped())).hasSize(3);
+    }
+
+    @Test
+    @CardUsed({DiamondLion.class, VectisGloves.class})
+    @DisplayName("Hard AI does not sacrifice Diamond Lion for the mana to equip it")
+    void doesNotSacrificeEquipTargetForItsMana() {
+        pinLibrariesAndHands();
+        giveAiPriority(player1);
+        harness.setHand(player1, List.of());
+        Permanent lion = harness.addToBattlefieldAndReturn(player1, new DiamondLion());
+        lion.setSummoningSick(false);
+        Permanent gloves = harness.addToBattlefieldAndReturn(player1, new VectisGloves());
+        HardAiDecisionEngine ai = createHardAi(player1);
+        MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
+        Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
+                .thenReturn(new SimulationAction.ActivateAbility(gloves.getId(), 0, null, lion.getId()));
+        ai.setMctsEngine(mcts);
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(lion, gloves);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @CardUsed({DiamondLion.class, VectisGloves.class, Mountain.class})
+    @DisplayName("Hard AI taps its lands to equip Diamond Lion")
+    void equipsManaSacrificeCreatureWithOtherMana() {
+        pinLibrariesAndHands();
+        giveAiPriority(player1);
+        harness.setHand(player1, List.of());
+        Permanent lion = harness.addToBattlefieldAndReturn(player1, new DiamondLion());
+        lion.setSummoningSick(false);
+        Permanent gloves = harness.addToBattlefieldAndReturn(player1, new VectisGloves());
+        givePlayerMountains(player1, 2);
+        HardAiDecisionEngine ai = createHardAi(player1);
+        MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
+        Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
+                .thenReturn(new SimulationAction.ActivateAbility(gloves.getId(), 0, null, lion.getId()));
+        ai.setMctsEngine(mcts);
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(lion);
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getTargetId()).isEqualTo(lion.getId()));
+    }
+
+    @Test
+    @CardUsed({DiamondLion.class, VectisGloves.class, GrizzlyBears.class})
+    @DisplayName("Hard AI equips Grizzly Bears after sacrificing Diamond Lion, which stood before the Equipment, for mana")
+    void activatesAbilityAfterSacrificingEarlierPermanentForMana() {
+        pinLibrariesAndHands();
+        giveAiPriority(player1);
+        harness.setHand(player1, List.of());
+        Permanent lion = harness.addToBattlefieldAndReturn(player1, new DiamondLion());
+        lion.setSummoningSick(false);
+        Permanent gloves = harness.addToBattlefieldAndReturn(player1, new VectisGloves());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        HardAiDecisionEngine ai = createHardAi(player1);
+        MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
+        Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
+                .thenReturn(new SimulationAction.ActivateAbility(gloves.getId(), 0, null, bears.getId()));
+        ai.setMctsEngine(mcts);
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(gloves, bears);
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getTargetId()).isEqualTo(bears.getId()));
     }
 }
