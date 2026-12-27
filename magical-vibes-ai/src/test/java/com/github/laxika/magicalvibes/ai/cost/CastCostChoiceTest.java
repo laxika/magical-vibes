@@ -1,5 +1,10 @@
 package com.github.laxika.magicalvibes.ai.cost;
 
+import com.github.laxika.magicalvibes.cards.r.Reshape;
+import com.github.laxika.magicalvibes.cards.d.DemandAnswers;
+import com.github.laxika.magicalvibes.cards.m.MindStone;
+import com.github.laxika.magicalvibes.cards.s.ShrapnelBlast;
+import com.github.laxika.magicalvibes.cards.l.LotusPetal;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.u.UlalekFusedAtrocity;
@@ -186,6 +191,56 @@ class CastCostChoiceTest extends BaseCardTest {
 
         harness.addToBattlefield(player1, new Swamp());
         assertThat(costOf(new FenHauler(), ownMana())).contains(new CastCostChoice.PaidCost(null));
+    }
+
+    @Test
+    @DisplayName("Is none when a cost could only sacrifice an artifact that sacrifices itself for mana the spell needs")
+    @CardUsed({ShrapnelBlast.class, LotusPetal.class, Mountain.class})
+    void sacrificesNoManaSourceTwice() {
+        harness.addToBattlefield(player1, new LotusPetal());
+        harness.addToBattlefield(player1, new LotusPetal());
+        assertThat(costOf(new ShrapnelBlast(), ownMana())).isEmpty();
+
+        harness.addToBattlefield(player1, new Mountain());
+        assertThat(costOf(new ShrapnelBlast(), ownMana())).contains(new CastCostChoice.PaidCost(null));
+    }
+
+    @Test
+    @DisplayName("Counts the mana of an artifact that stays when tapped for it, though a cost then sacrifices it")
+    @CardUsed({ShrapnelBlast.class, MindStone.class, Mountain.class})
+    void sacrificesATappedManaSource() {
+        harness.addToBattlefield(player1, new MindStone());
+        harness.addToBattlefield(player1, new Mountain());
+
+        assertThat(costOf(new ShrapnelBlast(), ownMana())).contains(new CastCostChoice.PaidCost(null));
+    }
+
+    @Test
+    @DisplayName("Judges a discard or sacrifice cost by whichever side can be paid")
+    @CardUsed({DemandAnswers.class, LotusPetal.class, Shock.class})
+    void judgesEachSideOfAnAnyOfCost() {
+        harness.addToBattlefield(player1, new LotusPetal());
+        harness.addToBattlefield(player1, new LotusPetal());
+        assertThat(costOf(new DemandAnswers(), ownMana())).isEmpty();
+
+        Card answers = new DemandAnswers();
+        harness.setHand(player1, List.of(answers, new Shock()));
+        assertThat(choice.beforeChoices(gd, new CastCandidate(player1.getId(), answers, Zone.HAND), ownMana(), 0))
+                .contains(new CastCostChoice.PaidCost(null));
+    }
+
+    @Test
+    @DisplayName("The greatest X leaves out the mana of the artifact the spell's cost sacrifices")
+    @CardUsed({Reshape.class, LotusPetal.class, Island.class})
+    void greatestXSparesTheSacrificedManaSource() {
+        harness.addToBattlefield(player1, new LotusPetal());
+        for (int island = 0; island < 3; island++) {
+            harness.addToBattlefield(player1, new Island());
+        }
+        CastCandidate reshape = new CastCandidate(player1.getId(), new Reshape(), Zone.HAND);
+        harness.setHand(player1, List.of(reshape.face()));
+
+        assertThat(choice.greatestX(gd, reshape, CastRequest.builder().build(), ownMana())).hasValue(1);
     }
 
     @Test

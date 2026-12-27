@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.s.ShrapnelBlast;
+import com.github.laxika.magicalvibes.cards.l.LotusPetal;
 import com.github.laxika.magicalvibes.cards.s.SinisterWaltz;
 import com.github.laxika.magicalvibes.cards.t.ThwartTheGrave;
 import com.github.laxika.magicalvibes.cards.m.MarchOfOtherworldlyLight;
@@ -2246,6 +2248,62 @@ class RandomAiDecisionEngineTest {
         assertThat(gameData.stack).isEmpty();
         assertThat(gameData.playerHands.get(aiPlayer.getId())).containsExactly(thwart);
         assertThat(gameData.playerManaPools.get(aiPlayer.getId()).getTotal()).isEqualTo(6);
+    }
+
+    @Test
+    @DisplayName("Random AI does not cast Shrapnel Blast when its mana needs every artifact it could sacrifice")
+    void doesNotSacrificeAPetalShrapnelBlastNeedsForMana() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addToBattlefield(aiPlayer, new LotusPetal());
+        harness.addToBattlefield(aiPlayer, new LotusPetal());
+        ShrapnelBlast blast = new ShrapnelBlast();
+        harness.setHand(aiPlayer, List.of(blast));
+        harness.setLife(harness.getPlayer1(), 5);
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.stack).isEmpty();
+        assertThat(gameData.playerBattlefields.get(aiPlayer.getId())).hasSize(2);
+        assertThat(gameData.playerHands.get(aiPlayer.getId())).containsExactly(blast);
+    }
+
+    @Test
+    @DisplayName("Random AI casts Shrapnel Blast with two Lotus Petals for mana by sacrificing its other artifact")
+    void sacrificesTheArtifactShrapnelBlastNeedsNoManaFrom() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addToBattlefield(aiPlayer, new LotusPetal());
+        harness.addToBattlefield(aiPlayer, new LotusPetal());
+        harness.addToBattlefield(aiPlayer, new Ornithopter());
+        ShrapnelBlast blast = new ShrapnelBlast();
+        harness.setHand(aiPlayer, List.of(blast));
+        harness.setLife(harness.getPlayer1(), 5);
+
+        engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gameData.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(blast.getId()));
+        assertThat(gameData.playerBattlefields.get(aiPlayer.getId())).isEmpty();
     }
 
     @Test

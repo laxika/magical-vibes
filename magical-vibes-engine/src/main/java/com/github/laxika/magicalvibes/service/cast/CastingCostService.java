@@ -3818,6 +3818,17 @@ public class CastingCostService {
     }
 
     /**
+     * What {@code part}, one cost of {@code playerId}'s cast of {@code card} from {@code zone} as {@code request}
+     * announces it, may take or choose, wherever the card is; {@code null} when it takes no object a player names.
+     * A pure read.
+     */
+    public CostCandidates costCandidates(GameData gameData, UUID playerId, Card card, Zone zone, CastRequest request,
+                                         CastCosts.PayableCost part) {
+        return gameQueryService.withQueryScope(gameData, () -> castCostQuestions.candidates(gameData, playerId,
+                costingCast(card, zone, request, null), part));
+    }
+
+    /**
      * The permanents {@code playerId}'s cast of the card {@code castCardId}, a spell with convoke or improvise, made
      * with {@code choices} and X {@code xValue}, may tap for its total cost, with the fewest that pay it
      * ({@link CastCostQuestions#convoke}); {@code null} when it taps none. A pure read.

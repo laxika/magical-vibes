@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.s.ShrapnelBlast;
+import com.github.laxika.magicalvibes.cards.l.LotusPetal;
 import com.github.laxika.magicalvibes.cards.s.SinisterWaltz;
 import com.github.laxika.magicalvibes.cards.t.ThwartTheGrave;
 import com.github.laxika.magicalvibes.cards.m.MarchOfOtherworldlyLight;
@@ -1907,6 +1909,48 @@ class EasyAiDecisionEngineTest {
                 assertThat(entry.getCard().getId()).isEqualTo(thwart.getId());
                 assertThat(entry.getTargetCardIds()).containsExactly(bears.getId());
             });
+        }
+
+        @Test
+        @DisplayName("Easy AI does not cast Shrapnel Blast when its mana needs every artifact it could sacrifice")
+        void doesNotSacrificeAPetalShrapnelBlastNeedsForMana() {
+            giveAiPriority();
+            testHarness.addToBattlefield(aiTestPlayer, new LotusPetal());
+            testHarness.addToBattlefield(aiTestPlayer, new LotusPetal());
+            ShrapnelBlast blast = new ShrapnelBlast();
+            testHarness.setHand(aiTestPlayer, List.of(blast));
+            testHarness.setLife(testHarness.getPlayer1(), 5);
+
+            FuzzLogWatcher watcher = FuzzLogWatcher.install();
+            try {
+                easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+                assertThat(watcher.recentRejections()).isEmpty();
+            } finally {
+                watcher.uninstall();
+            }
+
+            assertThat(testGd.stack).isEmpty();
+            assertThat(testGd.playerBattlefields.get(aiTestPlayer.getId())).hasSize(2);
+            assertThat(testGd.playerHands.get(aiTestPlayer.getId())).containsExactly(blast);
+        }
+
+        @Test
+        @DisplayName("Easy AI casts Shrapnel Blast with two Lotus Petals for mana by sacrificing its other artifact")
+        void sacrificesTheArtifactShrapnelBlastNeedsNoManaFrom() {
+            giveAiPriority();
+            testHarness.addToBattlefield(aiTestPlayer, new LotusPetal());
+            testHarness.addToBattlefield(aiTestPlayer, new LotusPetal());
+            testHarness.addToBattlefield(aiTestPlayer, new Ornithopter());
+            ShrapnelBlast blast = new ShrapnelBlast();
+            testHarness.setHand(aiTestPlayer, List.of(blast));
+            testHarness.setLife(testHarness.getPlayer1(), 5);
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).singleElement()
+                    .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(blast.getId()));
+            assertThat(testGd.playerBattlefields.get(aiTestPlayer.getId())).isEmpty();
         }
 
         @Test

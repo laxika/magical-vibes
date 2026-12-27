@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.s.ShrapnelBlast;
+import com.github.laxika.magicalvibes.cards.l.LotusPetal;
 import com.github.laxika.magicalvibes.cards.s.SinisterWaltz;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.cards.t.ThwartTheGrave;
@@ -3928,6 +3930,52 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
             assertThat(entry.getCard().getId()).isEqualTo(thwart.getId());
             assertThat(entry.getTargetCardIds()).containsExactly(bears.getId());
         });
+    }
+
+    @Test
+    @DisplayName("Hard AI does not cast Shrapnel Blast when its mana needs every artifact it could sacrifice")
+    void doesNotSacrificeAPetalShrapnelBlastNeedsForMana() {
+        pinLibrariesAndHands();
+        HardAiDecisionEngine ai = createHardAi(player1);
+        giveAiPriority(player1);
+        harness.addToBattlefield(player1, new LotusPetal());
+        harness.addToBattlefield(player1, new LotusPetal());
+        ShrapnelBlast blast = new ShrapnelBlast();
+        harness.setHand(player1, List.of(blast));
+        harness.setLife(player2, 5);
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.recentRejections()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(blast);
+    }
+
+    @Test
+    @DisplayName("Hard AI casts Shrapnel Blast with two Lotus Petals for mana by sacrificing its other artifact")
+    void sacrificesTheArtifactShrapnelBlastNeedsNoManaFrom() {
+        pinLibrariesAndHands();
+        HardAiDecisionEngine ai = createHardAi(player1);
+        giveAiPriority(player1);
+        harness.addToBattlefield(player1, new LotusPetal());
+        harness.addToBattlefield(player1, new LotusPetal());
+        harness.addToBattlefield(player1, new Ornithopter());
+        ShrapnelBlast blast = new ShrapnelBlast();
+        harness.setHand(player1, List.of(blast));
+        harness.setLife(player2, 5);
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(blast.getId()));
+        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
     }
 
     @Test

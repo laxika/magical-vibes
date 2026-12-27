@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.ai.cost;
 
+import com.github.laxika.magicalvibes.cards.s.ShrapnelBlast;
+import com.github.laxika.magicalvibes.cards.m.MindStone;
+import com.github.laxika.magicalvibes.cards.l.LotusPetal;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.c.CallerOfTheHunt;
 import com.github.laxika.magicalvibes.cards.c.ChampionOfThePath;
@@ -69,6 +72,20 @@ class AiCostPlannerTest {
         gd = harness.getGameData();
         player1 = harness.getPlayer1();
         planner = plannerValuing(Map.of());
+    }
+
+    @Test
+    @DisplayName("A sacrifice spares an artifact that sacrifices itself for mana the spell needs")
+    void sacrificeSparesNeededMana() {
+        harness.addToBattlefield(player1, new LotusPetal());
+        Permanent spared = harness.addToBattlefieldAndReturn(player1, new LotusPetal());
+        Permanent stone = harness.addToBattlefieldAndReturn(player1, new MindStone());
+        Card blast = castFromHand(new ShrapnelBlast());
+
+        assertThat(choose(blast)).hasSize(1).doesNotContain(stone.getId());
+
+        gd.playerBattlefields.get(player1.getId()).remove(spared);
+        assertThat(choose(blast)).containsExactly(stone.getId());
     }
 
     @Test

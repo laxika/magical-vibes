@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.ManaDue;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
@@ -121,14 +120,15 @@ public final class AiCastPayment {
     /**
      * The permanents the cast {@code step} asks to pay sacrifices, exiles or returns to hand for any of its costs, its
      * own or one a permanent imposes on it (Drought): they may give their mana first, as mana abilities are activated
-     * before costs are paid (CR 601.2g, 601.2h), unless one of their abilities sacrifices them itself.
+     * before costs are paid (CR 601.2g, 601.2h), unless a mana ability of theirs sacrifices them itself.
      */
     private Set<UUID> givenUpUntapped(GameData gameData, UUID playerId, ChoiceContext.CastStepChoice step) {
         CastRequest request = step.cast().request();
         if (step.face() == null || request.costPayments().isEmpty()) {
             return Set.of();
         }
-        CastCosts.CastChoices choices = new CastCosts.CastChoices(paidAlternativeCost(gameData, playerId, step),
+        CastCosts.CastChoices choices = new CastCosts.CastChoices(paidAlternativeCost(gameQueryService, gameData, playerId,
+                step.cast(), step.face()),
                 step.cast().castSource(), request.kicked(), request.buyback(), request.repeatedAdditionalCosts());
         Set<CostKey> givingUp = castingCostService.payableCosts(gameData, playerId, step.face(), choices).stream()
                 .filter(part -> part.action() == CostAction.SACRIFICE || part.action() == CostAction.EXILE_PERMANENT
@@ -139,30 +139,28 @@ public final class AiCastPayment {
                 .flatMap(payment -> payment.permanentIds().stream())
                 .filter(id -> {
                     Permanent permanent = gameQueryService.findPermanentById(gameData, id);
-                    return permanent != null && permanent.getCard().getActivatedAbilities().stream()
-                            .noneMatch(ability -> ability.getEffects().stream()
-                                    .anyMatch(SacrificeSelfCost.class::isInstance));
+                    return permanent != null && !manaManager.sacrificesItselfForMana(gameData, permanent);
                 })
                 .collect(Collectors.toSet());
     }
 
     /**
-     * The alternative cost the cast {@code step} asks to pay is made for: the one it names, or the only one there is
+     * The alternative cost {@code playerId}'s cast {@code cast} of {@code face} is made for: the one it names, or the only one there is
      * when it is forced to pay one and names none; {@code null} for none.
      */
-    private HandAlternativeCost paidAlternativeCost(GameData gameData, UUID playerId,
-                                                    ChoiceContext.CastStepChoice step) {
-        GameData.SpellCastReplay cast = step.cast();
+    public static HandAlternativeCost paidAlternativeCost(GameQueryService gameQueryService, GameData gameData,
+                                                          UUID playerId, GameData.SpellCastReplay cast, Card face) {
         String named = cast.alternativeCostId();
         if (named == null && !cast.request().forceAlternateCost()) {
             return null;
         }
-        return gameQueryService.handAlternativeCosts(gameData, playerId, step.face(), cast.request().xValue(),
+        return gameQueryService.handAlternativeCosts(gameData, playerId, face, cast.request().xValue(),
                         castZone(cast)).stream()
                 .filter(cost -> named == null || cost.id().equals(named)).findFirst().orElse(null);
     }
 
-    private static Zone castZone(GameData.SpellCastReplay cast) {
+    /** The zone {@code cast} casts its card from. */
+    public static Zone castZone(GameData.SpellCastReplay cast) {
         return cast.castSource() != null ? cast.castSource().zone()
                 : cast.commandCastCardId() != null ? Zone.COMMAND : Zone.HAND;
     }

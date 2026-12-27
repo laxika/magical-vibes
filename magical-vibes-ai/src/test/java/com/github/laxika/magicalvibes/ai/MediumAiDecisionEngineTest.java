@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.s.ShrapnelBlast;
+import com.github.laxika.magicalvibes.cards.l.LotusPetal;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnUpToOneOfEachFilterFromGraveyardToDestinationsEffect;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
@@ -3114,6 +3116,54 @@ class MediumAiDecisionEngineTest {
                 true));
         spell.addSpellEffect(new DrawCardEffect(2));
         return spell;
+    }
+
+    @Test
+    @DisplayName("Medium AI does not cast Shrapnel Blast when its mana needs every artifact it could sacrifice")
+    void doesNotSacrificeAPetalShrapnelBlastNeedsForMana() {
+        giveAiPriority();
+        harness.forceActivePlayer(human);
+        harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
+        gd.priorityPassedBy.add(human.getId());
+        harness.addToBattlefield(aiPlayer, new LotusPetal());
+        harness.addToBattlefield(aiPlayer, new LotusPetal());
+        ShrapnelBlast blast = new ShrapnelBlast();
+        harness.setHand(aiPlayer, List.of(blast));
+        harness.setLife(human, 5);
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.recentRejections()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerBattlefields.get(aiPlayer.getId())).hasSize(2);
+        assertThat(gd.playerHands.get(aiPlayer.getId())).contains(blast);
+    }
+
+    @Test
+    @DisplayName("Medium AI casts Shrapnel Blast with two Lotus Petals for mana by sacrificing its other artifact")
+    void sacrificesTheArtifactShrapnelBlastNeedsNoManaFrom() {
+        giveAiPriority();
+        harness.forceActivePlayer(human);
+        harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
+        gd.priorityPassedBy.add(human.getId());
+        harness.addToBattlefield(aiPlayer, new LotusPetal());
+        harness.addToBattlefield(aiPlayer, new LotusPetal());
+        harness.addToBattlefield(aiPlayer, new Ornithopter());
+        ShrapnelBlast blast = new ShrapnelBlast();
+        harness.setHand(aiPlayer, List.of(blast));
+        harness.setLife(human, 5);
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(blast.getId()));
+        assertThat(gd.playerBattlefields.get(aiPlayer.getId())).isEmpty();
     }
 
     @Test

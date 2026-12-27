@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
+import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -374,6 +376,17 @@ public class AiManaManager {
         }
         tapSourcesFor(gameData, playerId, due, 0, action, excludedPermanentIds);
         return true;
+    }
+
+    /**
+     * Whether a mana ability of {@code permanent} sacrifices it (Treasure, Lotus Petal): it can't both give that mana
+     * and be given up for another cost of the same cast, as mana abilities are activated before costs are paid
+     * (CR 601.2g, 601.2h).
+     */
+    public boolean sacrificesItselfForMana(GameData gameData, Permanent permanent) {
+        return potentialManaService.activatedAbilitiesFor(gameData, permanent, permanent.getCard()).stream()
+                .anyMatch(ability -> AbilityActivationService.isManaAbility(ability)
+                        && ability.getEffects().stream().anyMatch(SacrificeSelfCost.class::isInstance));
     }
 
     /**

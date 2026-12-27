@@ -37,7 +37,7 @@ import java.util.function.Predicate;
  * one only when it names it as it begins (CR 601.2b, 118.9a). The live AI and the search share it, so the search never
  * counts on a cast the AI doesn't make. Legality and every price are the engine's answers, but how an AI pays is its own
  * to know: a pool holds the mana of each option of its sources and of the permanents convoke and improvise tap, so a
- * cost only mana counted twice or the AI's last life would pay is none it pays ({@link AiCostPlanner#onlySeemsPayable}).
+ * cost only mana counted twice, a mana source given up both for its mana and for another cost, or the AI's last life would pay is none it pays ({@link AiCostPlanner#onlySeemsPayable}).
  */
 public class CastCostChoice {
 
@@ -169,7 +169,9 @@ public class CastCostChoice {
         }
         CastCostQuestions.LeastPayment owed = castingCostService.leastPayment(gameData, playerId, card,
                 candidate.zone(), request, alternative);
-        return owed != null && costPlanner.onlySeemsPayable(gameData, playerId, card, owed, additionalGeneric, pool, hypothetical);
+        return owed != null && (costPlanner.onlySeemsPayable(gameData, playerId, card, owed, additionalGeneric, pool,
+                hypothetical) || !hypothetical && costPlanner.givesUpNeededMana(gameData, playerId, card,
+                candidate.zone(), request, owed, additionalGeneric));
     }
 
     /** Whether anything of {@code candidate}'s cast could be counted that the AI doesn't pay with, before it is priced. */
@@ -177,7 +179,7 @@ public class CastCostChoice {
         UUID playerId = candidate.playerId();
         Card card = candidate.face();
         ManaCost cost = gameData.manaCostOf(card);
-        return !hypothetical && pool.getFlexibleOvercount() > 0
+        return !hypothetical && (pool.getFlexibleOvercount() > 0 || !card.getCastingCosts().isEmpty())
                 || cost != null && cost.hasPhyrexianMana()
                 || gameQueryService.canPayBlackManaWithLife(gameData, playerId)
                 || castingCostService.hasCastKeyword(gameData, playerId, card, Keyword.CONVOKE, candidate.zone())
