@@ -27,69 +27,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class TriggeredAbilityTest {
 
     @Test
-    void onlyACastTriggeredAbilityNamesItsOwnTargetFilter() {
+    @DisplayName("Whatever triggers it, an ability can name its own target filter, which its copies keep")
+    void anyTriggeredAbilityNamesItsOwnTargetFilter() {
         TargetFilter creature = TargetFilters.creature();
-        TriggeredAbility cast = new TriggeredAbility(Triggers.youCastSpell().anySpell(), new DrawCardEffect(1))
+        TriggeredAbility endStep = new TriggeredAbility(Triggers.endStep(ActivePlayer.YOU), new DrawCardEffect(1))
                 .withTargetFilter(creature);
 
-        assertThat(cast.targetFilter()).isSameAs(creature);
-        assertThat(cast.withEffects(cast.effects()).targetFilter()).isSameAs(creature);
-        assertThatThrownBy(() -> new TriggeredAbility(Triggers.endStep(ActivePlayer.YOU), new DrawCardEffect(1))
-                .withTargetFilter(creature))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("own target filter");
-    }
-
-    @Test
-    void aYourUpkeepAbilityNamesItsOwnTargetFilterForTheYourUpkeepReader() {
-        TargetFilter creature = TargetFilters.creature();
-        TriggeredAbility upkeep = new TriggeredAbility(Triggers.upkeep(ActivePlayer.YOU), new DrawCardEffect(1))
-                .withTargetFilter(creature);
-
-        assertThat(upkeep.targetFilter()).isSameAs(creature);
-        assertThatThrownBy(() -> new TriggeredAbility(Triggers.upkeep(ActivePlayer.ANY), new DrawCardEffect(1))
-                .withTargetFilter(creature))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("own target filter");
-    }
-
-    @Test
-    void aYouGainLifeAbilityNamesItsOwnTargetFilterForTheEmblemReader() {
-        TargetFilter creature = TargetFilters.creature();
-        TriggeredAbility lifeGain = new TriggeredAbility(Triggers.youGainLife(), new DrawCardEffect(1))
-                .withTargetFilter(creature);
-
-        assertThat(lifeGain.targetFilter()).isSameAs(creature);
-        assertThatThrownBy(() -> new TriggeredAbility(Triggers.opponentGainsLife(), new DrawCardEffect(1))
-                .withTargetFilter(creature))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("own target filter");
-    }
-
-    @Test
-    void aYouDrawACardAbilityNamesItsOwnTargetFilterForTheEmblemReader() {
-        TargetFilter opponentsPermanent = TargetFilters.permanentAnOpponentControls();
-        TriggeredAbility draw = new TriggeredAbility(Triggers.youDrawCard(), new DrawCardEffect(1))
-                .withTargetFilter(opponentsPermanent);
-
-        assertThat(draw.targetFilter()).isSameAs(opponentsPermanent);
-        assertThatThrownBy(() -> new TriggeredAbility(Triggers.opponentDrawsCard(), new DrawCardEffect(1))
-                .withTargetFilter(opponentsPermanent))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("own target filter");
-    }
-
-    @Test
-    void aCreatureDiesAbilityNamesItsOwnTargetFilterForTheEmblemReader() {
-        TargetFilter creature = TargetFilters.creature();
-        TriggeredAbility death = new TriggeredAbility(Triggers.creatureDies(ObjectRelation.ANY), new DrawCardEffect(1))
-                .withTargetFilter(creature);
-
-        assertThat(death.targetFilter()).isSameAs(creature);
-        assertThatThrownBy(() -> new TriggeredAbility(Triggers.creatureDies(ObjectRelation.YOU_CONTROL),
-                new DrawCardEffect(1)).withTargetFilter(creature))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("own target filter");
+        assertThat(endStep.targetFilter()).isSameAs(creature);
+        assertThat(endStep.withEffects(endStep.effects()).targetFilter()).isSameAs(creature);
     }
 
     private static final List<EffectRegistration> ZOMBIE =

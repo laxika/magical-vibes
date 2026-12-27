@@ -48,9 +48,9 @@ public class GwaihirGreatestOfTheEagles extends Card {
                 CardColor.WHITE, null,
                 List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of(),
                 false, false,
-                List.of(new TriggeredAbility(Triggers.attacks(), birdAttackTrigger)), List.of(),
-                false, false, false, 0, Set.of())
-                .withTokenTargetFilter(attackingCreature);
+                List.of(new TriggeredAbility(Triggers.attacks(), birdAttackTrigger)
+                        .withTargetFilter(attackingCreature)), List.of(),
+                false, false, false, 0, Set.of());
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.lifeGainedThisTurnAtLeast(3)),
                 birdToken);

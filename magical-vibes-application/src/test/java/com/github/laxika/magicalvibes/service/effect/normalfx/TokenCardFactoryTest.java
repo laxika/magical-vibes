@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Seeds unique set codes into {@link CardPrintingRegistry} so these cases do not clear or replace
@@ -121,15 +122,21 @@ class TokenCardFactoryTest {
     }
 
     @Test
-    @DisplayName("A token's target filter restricts its triggered ability; an Aura token's is what it enchants")
-    void targetFilterIsTheTriggeredAbilitys() {
+    @DisplayName("An Aura token's target filter is what it enchants, not what its attack ability targets")
+    void targetFilterIsWhatAnAuraEnchants() {
         CardEffect destroy = new DestroyTargetPermanentEffect();
-        Card giant = TokenCardFactory.create(attackingToken(CardSubtype.GIANT, destroy), 2, 2, PREFERRED);
         Card aura = TokenCardFactory.create(attackingToken(CardSubtype.AURA, destroy), 2, 2, PREFERRED);
 
-        assertThat(TriggerTargetLegality.targetGroupsOf(giant, List.of(destroy))).singleElement()
-                .satisfies(group -> assertThat(group.getFilter()).isEqualTo(TargetFilters.land()));
+        assertThat(aura.getTargetFilter()).isEqualTo(TargetFilters.land());
         assertThat(TriggerTargetLegality.targetGroupsOf(aura, List.of(destroy))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A token that isn't an Aura is refused a target filter: its abilities name their own")
+    void onlyAnAuraTokenHasATargetFilter() {
+        assertThatThrownBy(() -> attackingToken(CardSubtype.GIANT, new DestroyTargetPermanentEffect()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Only an Aura token");
     }
 
     private static CreateTokenEffect attackingToken(CardSubtype subtype, CardEffect effect) {

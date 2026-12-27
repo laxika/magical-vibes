@@ -34,9 +34,9 @@ public class TheComingOfGalactus extends Card {
                 CardColor.BLACK, Set.of(), List.of(CardSubtype.ELDER, CardSubtype.ALIEN),
                 Set.of(Keyword.FLYING, Keyword.TRAMPLE), Set.of(), false, false,
                 List.of(new TriggeredAbility(Triggers.attacks(),
-                        new DestroyTargetPermanentEffect(new PermanentIsLandPredicate()))),
-                List.of(), false, false, true, 0, Set.of())
-                .withTokenTargetFilter(TargetFilters.land());
+                        new DestroyTargetPermanentEffect(new PermanentIsLandPredicate()))
+                        .withTargetFilter(TargetFilters.land())),
+                List.of(), false, false, true, 0, Set.of());
         addTrigger(Triggers.chapter(4), galactus);
     }
 }

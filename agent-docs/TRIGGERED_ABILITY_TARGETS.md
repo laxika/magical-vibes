@@ -52,9 +52,9 @@ opposing creature). How the choices are kept and judged: `architecture/triggers.
   are targeted separately.
 - **"Up to one":** `target(filter, 0, 1)`; the controller may choose none. An effect whose
   `hasOptionalTarget()` is true may also go on the stack without its target.
-- **An ability with no card to hold its group** (an emblem's, or a granted ability's "target
-  opponent") names its filter itself: `new TriggeredAbility(…).withTargetFilter(filter)`. The
-  constructor rejects it on a trigger whose reader doesn't honour it.
+- **An ability with no card to hold its group** (an emblem's, a created token's, or a granted
+  ability's "target opponent") names its filter itself: `new TriggeredAbility(…).withTargetFilter(filter)`,
+  whatever its trigger.
 - **Saga chapters** declare targets the same way, one group per chapter:
   `target(filter, min, max).addTrigger(Triggers.chapter(n), …)`. A card's per-player constraint ("for each
   player, up to one ...") is of the chapters with a group of several targets, not of one with a single target.

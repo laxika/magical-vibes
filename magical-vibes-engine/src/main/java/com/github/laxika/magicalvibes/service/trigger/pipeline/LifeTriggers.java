@@ -281,8 +281,8 @@ public class LifeTriggers {
     /**
      * {@code ability}'s life condition watched as {@code watched}, its trigger-level parts ("for the first time each
      * turn", the spell that caused a gain) for the matcher to judge. This throws on what no life matcher reads: a limit
-     * other than "once each turn" or "do this only once each turn", an ability's own target filter, a spell filter or
-     * a count on another player's event, options beside "for the first time during each of their turns".
+     * other than "once each turn" or "do this only once each turn", a spell filter or a count on another
+     * player's event, options beside "for the first time during each of their turns".
      */
     static LifeTrigger trigger(TriggeredAbility ability, Trigger watched) {
         LifeTrigger condition = EventAbilitySupport.condition(ability, LifeTrigger.class, watched);

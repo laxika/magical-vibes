@@ -200,7 +200,7 @@ class TapTriggersTest {
 
     private static TapTriggers.Source source(Permanent source, UUID controllerId, CardEffect effect) {
         return new TapTriggers.Source(source, controllerId, List.of(effect), source == null ? null : source.getCard(),
-                null);
+                null, null);
     }
 
     @Nested

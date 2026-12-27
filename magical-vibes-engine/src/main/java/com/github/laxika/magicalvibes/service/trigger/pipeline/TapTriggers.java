@@ -25,6 +25,7 @@ import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSourceCardPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
+import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.planar.PlanarObject;
 import com.github.laxika.magicalvibes.model.rules.PermanentStatusHistory;
 import com.github.laxika.magicalvibes.model.effect.AddManaWhenTappedForManaEffect;
@@ -193,7 +194,7 @@ public class TapTriggers {
                             tappingPlayerId, tappedLandId)) {
                         continue;
                     }
-                    if (collect(gameData, new Source(perm, playerId, effectsOf(reads), perm.getCard(), null),
+                    if (collect(gameData, source(perm, playerId, reads, perm.getCard(), null),
                             tappingPlayerId, tappedLandId, produced, tappingPlayerId)) {
                         anyTriggered[0] = true;
                     }
@@ -211,7 +212,7 @@ public class TapTriggers {
                             tappingPlayerId, tappedLandId)) {
                         continue;
                     }
-                    if (collect(gameData, new Source(null, planarControllerId, effectsOf(reads), object.getCard(),
+                    if (collect(gameData, source(null, planarControllerId, reads, object.getCard(),
                             object.copy()), tappingPlayerId, tappedLandId, produced, tappingPlayerId)) {
                         anyTriggered[0] = true;
                     }
@@ -225,7 +226,7 @@ public class TapTriggers {
                         || !floating.affectedPlayerId().equals(tappingPlayerId)) {
                     continue;
                 }
-                if (collect(gameData, new Source(null, floating.affectedPlayerId(), List.of(effect), null, null),
+                if (collect(gameData, new Source(null, floating.affectedPlayerId(), List.of(effect), null, null, null),
                         tappingPlayerId, tappedLandId, produced, tappingPlayerId)) {
                     anyTriggered[0] = true;
                 }
@@ -246,9 +247,9 @@ public class TapTriggers {
         List<Permanent> battlefield = gameData.playerBattlefields.get(tappingPlayerId);
         if (battlefield == null) return;
         for (Permanent perm : List.copyOf(battlefield)) {
-            for (List<CardEffect> effects : strictEffects(abilities.abilities(gameData, perm, YOU_TAP_CREATURE),
+            for (List<TapRead> reads : strictReads(abilities.abilities(gameData, perm, YOU_TAP_CREATURE),
                     YOU_TAP_CREATURE)) {
-                collect(gameData, new Source(perm, tappingPlayerId, effects, perm.getCard(), null), tappingPlayerId,
+                collect(gameData, source(perm, tappingPlayerId, reads, perm.getCard(), null), tappingPlayerId,
                         tappedCreatureId, produced, tappedCreatureId);
             }
         }
@@ -268,8 +269,8 @@ public class TapTriggers {
                 ? List.of(YOU_TAP_NONLAND_PERMANENT, YOU_TAP_ARTIFACT_TOKEN) : List.of(YOU_TAP_NONLAND_PERMANENT);
         for (Trigger trigger : watched) {
             for (Permanent perm : List.copyOf(battlefield)) {
-                for (List<CardEffect> effects : strictEffects(abilities.abilities(gameData, perm, trigger), trigger)) {
-                    collect(gameData, new Source(perm, tappingPlayerId, effects, perm.getCard(), null),
+                for (List<TapRead> reads : strictReads(abilities.abilities(gameData, perm, trigger), trigger)) {
+                    collect(gameData, source(perm, tappingPlayerId, reads, perm.getCard(), null),
                             tappingPlayerId, tappedPermanent.getId(), event.produced(), tappedPermanent.getId());
                 }
             }
@@ -295,15 +296,15 @@ public class TapTriggers {
                         tappingPlayerId, tappedPermanentId)) {
                     continue;
                 }
-                collect(gameData, new Source(permanent, controllerId, effectsOf(reads), permanent.getCard(), null),
+                collect(gameData, source(permanent, controllerId, reads, permanent.getCard(), null),
                         tappingPlayerId, tappedPermanentId, event.produced(), tappedPermanentId);
             }
         });
         if (gameData.planechase != null && gameData.planechase.controllerId != null) {
             for (PlanarObject object : List.copyOf(gameData.planechase.faceUp)) {
-                for (List<CardEffect> effects : strictEffects(EventAbilitySupport.planarAbilities(object.getCard(),
+                for (List<TapRead> reads : strictReads(EventAbilitySupport.planarAbilities(object.getCard(),
                         PLAYER_TAPS_PERMANENT), PLAYER_TAPS_PERMANENT)) {
-                    collect(gameData, new Source(null, gameData.planechase.controllerId, effects, object.getCard(),
+                    collect(gameData, source(null, gameData.planechase.controllerId, reads, object.getCard(),
                                     object.copy()), tappingPlayerId, tappedPermanentId, event.produced(),
                             tappedPermanentId);
                 }
@@ -354,7 +355,7 @@ public class TapTriggers {
                     ConditionContext.forPermanent(perm, playerId));
             for (List<TapRead> reads : readAsJudged(abilities.abilities(gameData, perm, LAND_ABILITY_ADDS_MANA),
                     LAND_ABILITY_ADDS_MANA, judge)) {
-                if (collect(gameData, new Source(perm, playerId, effectsOf(reads), perm.getCard(), null),
+                if (collect(gameData, source(perm, playerId, reads, perm.getCard(), null),
                         playerId, landId, produced, playerId)) {
                     anyTriggered = true;
                 }
@@ -386,7 +387,7 @@ public class TapTriggers {
             if (types.contains(bonus.subtype())
                     && (!bonus.youOnly() || tappingPlayerId.equals(floating.controllerId()))) {
                 collect(gameData, new Source(null, floating.controllerId(),
-                        List.of(AddManaWhenTappedForManaEffect.ofTappingPlayer(bonus.color())), null, null),
+                        List.of(AddManaWhenTappedForManaEffect.ofTappingPlayer(bonus.color())), null, null, null),
                         tappingPlayerId, tappedLandId, produced, tappingPlayerId);
             }
         }
@@ -394,14 +395,22 @@ public class TapTriggers {
 
     /**
      * The source of a tapped-for-mana ability: a permanent, a face-up plane ({@code planarObject}), or a player's
-     * granted ability with no source card.
+     * granted ability with no source card. {@code targetFilter} is the ability's own
+     * ({@link TriggeredAbility#targetFilter()}), or {@code null}.
      */
     record Source(Permanent permanent, UUID controllerId, List<CardEffect> effects, Card sourceCard,
-                          PlanarObject planarObject) {
+                          PlanarObject planarObject, TargetFilter targetFilter) {
 
         boolean admits(TargetPredicate.Kind kind) {
             return effects.stream().anyMatch(effect -> effect.targetSpec().admits(kind));
         }
+    }
+
+    /** The source of the ability {@code reads} are the effects of. */
+    private static Source source(Permanent permanent, UUID controllerId, List<TapRead> reads, Card sourceCard,
+                                 PlanarObject planarObject) {
+        return new Source(permanent, controllerId, reads.stream().map(TapRead::effect).toList(), sourceCard,
+                planarObject, reads.getFirst().ability().targetFilter());
     }
 
     /**
@@ -479,8 +488,8 @@ public class TapTriggers {
                 ? ConditionContext.forPermanent(source.permanent(), source.controllerId())
                 : ConditionContext.forCard(sourceCard, source.controllerId());
         return new TriggeredAbilityRequest(new TriggeredAbility(TAPPED_FOR_MANA,
-                effects.toArray(CardEffect[]::new)), sourceCard, source.permanent(), source.controllerId(),
-                description, context, record);
+                effects.toArray(CardEffect[]::new)).withTargetFilter(source.targetFilter()), sourceCard,
+                source.permanent(), source.controllerId(), description, context, record);
     }
 
     /**
@@ -908,21 +917,17 @@ public class TapTriggers {
         return byAbility;
     }
 
-    /** The effects of each of {@code abilities}, one list per ability, for a matcher that judges nothing of them. */
-    private static List<List<CardEffect>> strictEffects(List<TriggeredAbility> abilities, Trigger watched) {
-        List<List<CardEffect>> byAbility = new ArrayList<>();
+    /** Each of {@code abilities} as read, one list per ability, for a matcher that judges nothing of them. */
+    private static List<List<TapRead>> strictReads(List<TriggeredAbility> abilities, Trigger watched) {
+        List<List<TapRead>> byAbility = new ArrayList<>();
         for (TriggeredAbility ability : abilities) {
             List<TapRead> reads = read(ability, watched);
             reads.forEach(read -> requireNothingToJudge(read, watched));
             if (!reads.isEmpty()) {
-                byAbility.add(effectsOf(reads));
+                byAbility.add(reads);
             }
         }
         return byAbility;
-    }
-
-    private static List<CardEffect> effectsOf(List<TapRead> reads) {
-        return reads.stream().map(TapRead::effect).toList();
     }
 
     /** The effects of {@code ability}, as its matcher reads them for the condition watched as {@code watched}. */

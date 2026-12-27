@@ -20,10 +20,7 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.PermanentChangeTrigger;
 import com.github.laxika.magicalvibes.model.trigger.PlanarTrigger;
 import com.github.laxika.magicalvibes.model.trigger.PlayerActionTrigger;
-import com.github.laxika.magicalvibes.model.trigger.PlayerRelation;
-import com.github.laxika.magicalvibes.model.trigger.SpellTrigger;
 import com.github.laxika.magicalvibes.model.trigger.StateTrigger;
-import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.model.trigger.TapTrigger;
 import com.github.laxika.magicalvibes.model.trigger.TargetTrigger;
 import com.github.laxika.magicalvibes.model.trigger.Trigger;
@@ -38,7 +35,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -61,11 +57,9 @@ import java.util.UUID;
  *                   this Equipment", "other than Animal Friend") read it from the stack entry the ability's collector
  *                   builds ({@code StackEntry.getGrantingPermanentId()}). A printed ability has none.
  * @param targetFilter the restriction on the ability's target when no card's target groups hold it, or {@code null}:
- *                   an emblem's ability ("target opponent gets two poison counters") or a granted one has no card that
- *                   binds its effects to a target group, so it names its target filter itself. Only the spell-cast
- *                   collector, the emblems' life-gain, draw and creature-death readers and the your-upkeep reader's
- *                   player-target choice read it, so only an ability whose every trigger condition is one of theirs
- *                   has one.
+ *                   an emblem's ability ("target opponent gets two poison counters"), a created token's or a granted one
+ *                   has no card that binds its effects to a target group, so it names its target filter itself. The
+ *                   stack door puts it on the entry ({@code StackEntry.getTargetFilter()}), whatever triggered it.
  * @param gainLink   the gain through which the object that has this ability gained it from another object ("has all
  *                   activated and triggered abilities of"), or {@code null} for an ability of the object's own:
  *                   abilities gained by the same effect from the same object share it and are linked only to each
@@ -104,36 +98,6 @@ public record TriggeredAbility(List<TriggerCondition> conditions, TriggerOptions
         requireZoneChangeOptions(conditions, options);
         requireFirstTimeReader(conditions, options);
         requireOwnEntryOptions(conditions, options);
-        requireTargetFilterReader(conditions, targetFilter);
-    }
-
-    /**
-     * Rejects a {@link #targetFilter} on an ability with a trigger condition other than a cast trigger, "whenever you
-     * gain life", "whenever you draw a card", "when you cycle this card", "whenever a creature dies" or "at the
-     * beginning of your upkeep": only the spell-cast collector, the stack door for a cycled card's own ability
-     * (Choking Tethers' "tap target creature", apart from the spell's target), the emblems' life-gain, draw and creature-death readers (Teferi, Hero of Dominaria's
-     * "exile target permanent an opponent controls", Sephiroth, One-Winged Angel's "target opponent") and the
-     * your-upkeep reader's player-target choice (a granted ability's "target opponent", Custody Battle) read the
-     * ability's own target filter (the permanents' life collectors reject one as they read the ability).
-     */
-    private static void requireTargetFilterReader(List<TriggerCondition> conditions, TargetFilter targetFilter) {
-        if (targetFilter != null && conditions.stream().map(TriggerCondition::trigger).anyMatch(trigger
-                -> !(trigger instanceof SpellTrigger spell && spell.event() == SpellTrigger.SpellEvent.CAST)
-                && !(trigger instanceof LifeTrigger life && life.event() == LifeTrigger.LifeEvent.GAINS
-                && life.player() == PlayerRelation.YOU && life.spellFilter() == null && !life.firstEachTurn())
-                && !(trigger instanceof LibraryTrigger draw && draw.event() == LibraryTrigger.LibraryEvent.DRAWS
-                && draw.player() == PlayerRelation.YOU && draw.qualifier() == null && draw.nth() == 0)
-                && !(trigger instanceof LibraryTrigger cycled && cycled.event() == LibraryTrigger.LibraryEvent.THIS_CYCLED)
-                && !(trigger instanceof ZoneChangeTrigger death && death.relation() == ObjectRelation.ANY
-                && death.from().equals(Set.of(Zone.BATTLEFIELD)) && death.to() == Zone.GRAVEYARD
-                && death.causes().isEmpty())
-                && !(trigger instanceof StepTrigger step && step.moment() == StepTrigger.Moment.UPKEEP
-                && step.player() == ActivePlayer.YOU))) {
-            throw new IllegalArgumentException("Only the spell-cast collector, the cycled card's door, the emblems' "
-                    + "life-gain, draw and "
-                    + "creature-death readers and the your-upkeep reader read an ability's own target filter: "
-                    + conditions);
-        }
     }
 
     /** An ability of the object's own, with {@code targetFilter} as its own target filter. */

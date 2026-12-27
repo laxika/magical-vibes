@@ -1166,8 +1166,8 @@ public class TriggeredAbilityStackService extends StackDoor {
         boolean eventNamesObject = entry.isNonTargeting() && entry.getTargetId() != null
                 && (!entry.getTargetId().equals(entry.getSourcePermanentId())
                 || entry.getTargetId().equals(entry.getTriggeringPermanentId()));
-        // An ability with a target filter of its own (an emblem's or a granted ability's "target opponent") declares
-        // its target.
+        // An ability with a target filter of its own (an emblem's, a token's or a granted ability's "target opponent")
+        // declares its target.
         if (!eventNamesObject || entry.getTargetFilter() != null) {
             return true;
         }

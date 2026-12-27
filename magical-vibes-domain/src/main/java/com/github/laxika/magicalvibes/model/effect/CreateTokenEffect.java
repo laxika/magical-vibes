@@ -57,6 +57,10 @@ public record CreateTokenEffect(
         if (attackTarget != null && (!tappedAndAttacking || attackTarget.planeswalkersTheyControl())) {
             throw new IllegalArgumentException("Only a token created attacking has a stated attack target, a player");
         }
+        if (tokenTargetFilter != null && !subtypes.contains(CardSubtype.AURA)) {
+            throw new IllegalArgumentException("Only an Aura token has a target filter, what it enchants; the \""
+                    + tokenName + "\" token's abilities name their own (TriggeredAbility.withTargetFilter)");
+        }
     }
 
     /** Compatibility constructor for a blueprint whose attacking tokens attack what their controller chooses. */
@@ -311,8 +315,8 @@ public record CreateTokenEffect(
                 tokenTargetFilter, newInvestigate, List.of(), attackingUntapped, manaCost, controller, attackTarget);
     }
     /**
-     * Copy with the token target filter: an Aura token's enchant restriction ("enchant creature"), or the
-     * target filter of the token's triggered abilities that target.
+     * Copy with an Aura token's enchant restriction ("enchant creature"). What a triggered ability of the token
+     * targets is said by the ability ({@code TriggeredAbility.withTargetFilter}).
      */
     public CreateTokenEffect withTokenTargetFilter(TargetFilter newTokenTargetFilter) {
         return new CreateTokenEffect(primaryType, amount, tokenName, power, toughness, color, colors,
