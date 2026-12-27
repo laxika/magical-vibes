@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
+import com.github.laxika.magicalvibes.cards.m.MarchOfOtherworldlyLight;
+import com.github.laxika.magicalvibes.cards.m.MarchOfBurgeoningLife;
 import com.github.laxika.magicalvibes.cards.v.VectisGloves;
 import com.github.laxika.magicalvibes.cards.d.DiamondLion;
 import com.github.laxika.magicalvibes.model.effect.MaximumCombatCreaturesEffect;
@@ -1370,6 +1373,53 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         assertThat(gd.stack.getFirst().getCard()).isSameAs(dominate);
         assertThat(gd.stack.getFirst().getTargetId()).isEqualTo(target.getId());
         assertThat(gd.stack.getFirst().getTargetId()).isNotEqualTo(tooExpensive.getId());
+        assertThat(gd.stack.getFirst().getXValue()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Hard AI announces an X greater than the mana value of a target that must have less than X")
+    void castsLessThanXSpellWithXAboveTargetManaValue() {
+        HardAiDecisionEngine ai = createHardAi(player1);
+        pinLibrariesAndHands();
+        giveAiPriority(player1);
+        harness.addMana(player1, ManaColor.GREEN, 5); // X of at most 4
+        harness.addToBattlefield(player2, new HillGiant()); // MV=4, out of reach
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears()); // MV=2
+        MarchOfBurgeoningLife march = new MarchOfBurgeoningLife();
+        // The AI gives the search no value of its own, so the tokens make the spell worth casting.
+        march.addSpellEffect(new CreateTokenEffect(2, "Elf Warrior", 1, 1, CardColor.GREEN,
+                List.of(CardSubtype.ELF, CardSubtype.WARRIOR), Set.of(), Set.of()));
+        harness.setHand(player1, List.of(march));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard()).isSameAs(march);
+        assertThat(gd.stack.getFirst().getTargetId()).isEqualTo(target.getId());
+        assertThat(gd.stack.getFirst().getXValue()).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Hard AI targets only a permanent within reach when its mana value may be at most X")
+    void castsMaxXSpellWithTargetWithinAnnouncedX() {
+        HardAiDecisionEngine ai = createHardAi(player1);
+        pinLibrariesAndHands();
+        harness.forceActivePlayer(player2);
+        // Exiling the target is removal, which the Hard AI casts in the opponent's combat.
+        harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
+        harness.clearPriorityPassed();
+        gd.priorityPassedBy.add(player2.getId());
+        harness.addMana(player1, ManaColor.WHITE, 4); // X of at most 3
+        harness.addToBattlefield(player2, new HillGiant()); // MV=4, out of reach
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears()); // MV=2
+        MarchOfOtherworldlyLight march = new MarchOfOtherworldlyLight();
+        harness.setHand(player1, List.of(march));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard()).isSameAs(march);
+        assertThat(gd.stack.getFirst().getTargetId()).isEqualTo(target.getId());
         assertThat(gd.stack.getFirst().getXValue()).isEqualTo(2);
     }
 

@@ -1386,11 +1386,12 @@ public class ValidTargetService {
      * Full permanent-target validation for {@code spell}, a spell being cast — the same logic used by
      * {@link #computeValidTargetsForSpell} (and therefore the frontend UI): whether it may target the permanent at all
      * ({@link TargetabilityService}), the spell's TargetFilter, and the "any target = creature/planeswalker/player"
-     * restriction.
+     * restriction, for the X announced ({@code null}: not known).
      */
-    public boolean isValidSpellPermanentTarget(GameData gameData, TargetSource spell, Permanent perm) {
+    public boolean isValidSpellPermanentTarget(GameData gameData, TargetSource spell, Permanent perm,
+                                               Integer xValue) {
         return isValidPermanentTarget(gameData, spell, perm, spell.card().getMaxTargets() > 1, null,
-                spell.card().getCastingCostsAndSpellEffects(), null, null);
+                spell.card().getCastingCostsAndSpellEffects(), xValue, null);
     }
 
     /**

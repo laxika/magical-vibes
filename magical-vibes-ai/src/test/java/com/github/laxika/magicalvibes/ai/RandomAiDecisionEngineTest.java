@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.m.MarchOfOtherworldlyLight;
+import com.github.laxika.magicalvibes.cards.m.MarchOfBurgeoningLife;
 import com.github.laxika.magicalvibes.cards.v.VectisGloves;
 import com.github.laxika.magicalvibes.cards.d.DiamondLion;
 import com.github.laxika.magicalvibes.cards.f.Forcefield;
@@ -2011,6 +2013,72 @@ class RandomAiDecisionEngineTest {
         assertThat(gameData.stack.getFirst().getCard()).isSameAs(dominate);
         assertThat(gameData.stack.getFirst().getTargetId()).isEqualTo(target.getId());
         assertThat(gameData.stack.getFirst().getTargetId()).isNotEqualTo(tooExpensive.getId());
+        assertThat(gameData.stack.getFirst().getXValue()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Random AI announces an X greater than the mana value of a target that must have less than X")
+    void castsLessThanXSpellWithXAboveTargetManaValue() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player opponent = harness.getPlayer1();
+        Player aiPlayer = harness.getPlayer2();
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(aiPlayer, ManaColor.GREEN, 5); // X of at most 4
+        harness.addToBattlefield(opponent, new HillGiant()); // MV=4, out of reach
+        Permanent target = harness.addToBattlefieldAndReturn(opponent, new GrizzlyBears()); // MV=2
+        MarchOfBurgeoningLife march = new MarchOfBurgeoningLife();
+        harness.setHand(aiPlayer, List.of(march));
+
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.stack).hasSize(1);
+        assertThat(gameData.stack.getFirst().getCard()).isSameAs(march);
+        assertThat(gameData.stack.getFirst().getTargetId()).isEqualTo(target.getId());
+        assertThat(gameData.stack.getFirst().getXValue()).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Random AI targets only a permanent within reach when its mana value may be at most X")
+    void castsMaxXSpellWithTargetWithinAnnouncedX() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player opponent = harness.getPlayer1();
+        Player aiPlayer = harness.getPlayer2();
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(aiPlayer, ManaColor.WHITE, 4); // X of at most 3
+        harness.addToBattlefield(opponent, new HillGiant()); // MV=4, out of reach
+        Permanent target = harness.addToBattlefieldAndReturn(opponent, new GrizzlyBears()); // MV=2
+        MarchOfOtherworldlyLight march = new MarchOfOtherworldlyLight();
+        harness.setHand(aiPlayer, List.of(march));
+
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.stack).hasSize(1);
+        assertThat(gameData.stack.getFirst().getCard()).isSameAs(march);
+        assertThat(gameData.stack.getFirst().getTargetId()).isEqualTo(target.getId());
         assertThat(gameData.stack.getFirst().getXValue()).isEqualTo(2);
     }
 

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.k.KineticOoze;
 import com.github.laxika.magicalvibes.cards.c.CharixTheRagingIsle;
 import com.github.laxika.magicalvibes.cards.h.HagraMauling;
 import com.github.laxika.magicalvibes.cards.g.GoldmeadowStalwart;
@@ -2632,24 +2633,30 @@ class AiDecisionEngineTest {
         }
     }
 
-    // ===== hasPermanentManaValueEqualsXTarget =====
+    // ===== hasPermanentManaValueXTarget =====
 
     @Test
-    @DisplayName("hasPermanentManaValueEqualsXTarget returns true for Entrancing Melody")
-    void hasPermanentManaValueEqualsXTargetTrueForEntrancingMelody() {
-        assertThat(ai.hasPermanentManaValueEqualsXTarget(new EntrancingMelody())).isTrue();
+    @DisplayName("hasPermanentManaValueXTarget returns true for Entrancing Melody")
+    void hasPermanentManaValueXTargetTrueForEntrancingMelody() {
+        assertThat(ai.hasPermanentManaValueXTarget(new EntrancingMelody())).isTrue();
     }
 
     @Test
-    @DisplayName("hasPermanentManaValueEqualsXTarget returns false for non-X-targeting spell")
-    void hasPermanentManaValueEqualsXTargetFalseForGrizzlyBears() {
-        assertThat(ai.hasPermanentManaValueEqualsXTarget(new GrizzlyBears())).isFalse();
+    @DisplayName("hasPermanentManaValueXTarget returns false for non-X-targeting spell")
+    void hasPermanentManaValueXTargetFalseForGrizzlyBears() {
+        assertThat(ai.hasPermanentManaValueXTarget(new GrizzlyBears())).isFalse();
     }
 
     @Test
-    @DisplayName("hasPermanentManaValueEqualsXTarget returns false for X damage spell (Blaze)")
-    void hasPermanentManaValueEqualsXTargetFalseForBlaze() {
-        assertThat(ai.hasPermanentManaValueEqualsXTarget(new Blaze())).isFalse();
+    @DisplayName("hasPermanentManaValueXTarget returns false for X damage spell (Blaze)")
+    void hasPermanentManaValueXTargetFalseForBlaze() {
+        assertThat(ai.hasPermanentManaValueXTarget(new Blaze())).isFalse();
+    }
+
+    @Test
+    @DisplayName("X does not bound the target of a spell whose own target is chosen only as its enters ability triggers")
+    void hasPermanentManaValueXTargetFalseForEntersAbilityTarget() {
+        assertThat(ai.hasPermanentManaValueXTarget(new KineticOoze())).isFalse();
     }
 
     // ===== AI casts Entrancing Melody with correct X and target =====

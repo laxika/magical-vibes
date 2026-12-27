@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.m.MarchOfBurgeoningLife;
 import com.github.laxika.magicalvibes.cards.v.VectisGloves;
 import com.github.laxika.magicalvibes.cards.d.DiamondLion;
 import com.github.laxika.magicalvibes.cards.h.HuntingWilds;
@@ -563,6 +564,22 @@ class GameSimulatorTest {
                 assertThat(cast.stack).hasSize(1);
             }
         }
+    }
+
+    @Test
+    @DisplayName("A spell whose target's mana value must be less than X offers only an X above a target's mana value")
+    void manaValueLessThanXSpellOffersXAboveTargetManaValue() {
+        harness.setHand(player1, List.of(new MarchOfBurgeoningLife()));
+        harness.addMana(player1, ManaColor.GREEN, 5); // {X}{G} leaves maxX = 4
+        harness.addToBattlefield(player2, new HillGiant()); // MV=4, out of reach
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears()); // MV=2
+        setUpMainPhase(player1);
+
+        GameData copy = beginCastOnCopy(0);
+
+        assertThat(xValuesOffered(copy)).containsExactly(3);
+        acceptedByEngine(copy, simulator.getLegalActions(copy, player1.getId()).getFirst());
+        assertThat(targetsOffered(copy)).containsExactly(target.getId());
     }
 
     @Test

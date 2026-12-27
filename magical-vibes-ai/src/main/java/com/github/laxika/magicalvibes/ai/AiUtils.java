@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.CardDrawingEffect;
@@ -18,14 +19,16 @@ import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEff
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentManaValueAtMostXPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentManaValueEqualsXPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentManaValueLessThanXPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentMaxManaValueXPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
-import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.service.ActingSeat;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * Shared static utility methods for AI decision classes.
@@ -151,42 +154,46 @@ public final class AiUtils {
     }
 
     /**
-     * Whether the card's target filter contains a {@link PermanentManaValueEqualsXPredicate}, so
-     * the announced X must equal the chosen target's mana value rather than being free to pick
-     * (Entrancing Melody, Detonate). Every AI X chooser has to special-case these, including the
-     * MCTS simulator's action enumeration, which is why this lives here rather than on one engine.
+     * Whether {@code card} is cast at a target whose mana value its X bounds: equal to X (Entrancing Melody), X or
+     * less (Dominate, March of Otherworldly Light) or less than X (March of Burgeoning Life). Its X is then not free
+     * to pick: a target and an X that allows it ({@link #xForTargetManaValue}) go together, as X is announced before
+     * the target is chosen (CR 601.2b, 601.2c). Every AI X chooser asks this, the MCTS simulator's included. A target
+     * chosen only as an ability triggers (Kinetic Ooze) doesn't count: the cast announces its X without it.
      */
-    public static boolean hasManaValueEqualsXTarget(Card card) {
-        TargetFilter filter = card.getTargetFilter();
-        return filter instanceof PermanentPredicateTargetFilter pf
-                && containsManaValueEqualsXPredicate(pf.predicate());
-    }
-
-    private static boolean containsManaValueEqualsXPredicate(PermanentPredicate predicate) {
-        if (predicate instanceof PermanentManaValueEqualsXPredicate) {
-            return true;
-        }
-        return predicate instanceof PermanentAllOfPredicate allOf
-                && allOf.predicates().stream().anyMatch(AiUtils::containsManaValueEqualsXPredicate);
+    public static boolean hasManaValueXTarget(Card card) {
+        return card.getTargetFilter() instanceof PermanentPredicateTargetFilter filter
+                && requires(filter.predicate(), AiUtils::boundsManaValueByX)
+                && EffectResolution.needsTarget(card);
     }
 
     /**
-     * Whether the card's target filter contains a {@link PermanentManaValueAtMostXPredicate}, so
-     * the announced X must be at least the chosen target's mana value rather than being free to
-     * pick.
+     * The least X with which {@code card}, whose X bounds its target's mana value ({@link #hasManaValueXTarget}), can
+     * target a permanent of {@code manaValue}; the only one when the mana value must equal X.
      */
-    public static boolean hasManaValueAtMostXTarget(Card card) {
-        TargetFilter filter = card.getTargetFilter();
-        return filter instanceof PermanentPredicateTargetFilter pf
-                && containsManaValueAtMostXPredicate(pf.predicate());
+    public static int xForTargetManaValue(Card card, int manaValue) {
+        return card.getTargetFilter() instanceof PermanentPredicateTargetFilter filter
+                && requires(filter.predicate(), PermanentManaValueLessThanXPredicate.class::isInstance)
+                ? manaValue + 1 : manaValue;
     }
 
-    private static boolean containsManaValueAtMostXPredicate(PermanentPredicate predicate) {
-        if (predicate instanceof PermanentManaValueAtMostXPredicate) {
-            return true;
-        }
-        return predicate instanceof PermanentAllOfPredicate allOf
-                && allOf.predicates().stream().anyMatch(AiUtils::containsManaValueAtMostXPredicate);
+    private static boolean boundsManaValueByX(PermanentPredicate predicate) {
+        return predicate instanceof PermanentManaValueEqualsXPredicate
+                || predicate instanceof PermanentManaValueAtMostXPredicate
+                || predicate instanceof PermanentMaxManaValueXPredicate
+                || predicate instanceof PermanentManaValueLessThanXPredicate;
+    }
+
+    private static boolean requires(PermanentPredicate predicate, Predicate<PermanentPredicate> wanted) {
+        return wanted.test(predicate) || predicate instanceof PermanentAllOfPredicate allOf
+                && allOf.predicates().stream().anyMatch(part -> requires(part, wanted));
+    }
+
+    /**
+     * Whether {@code card}'s target must have mana value exactly X, so no greater X will do for a permanent.
+     */
+    public static boolean hasManaValueEqualsXTarget(Card card) {
+        return hasManaValueXTarget(card) && card.getTargetFilter() instanceof PermanentPredicateTargetFilter filter
+                && requires(filter.predicate(), PermanentManaValueEqualsXPredicate.class::isInstance);
     }
 
     /**

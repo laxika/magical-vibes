@@ -1156,7 +1156,7 @@ public abstract class AiDecisionEngine {
         } else {
             chosen = !EffectResolution.needsTarget(spell) && !spell.isAura()
                     || targetSelector.needsXScaledTargetSelection(gameData, spell)
-                    || hasPermanentManaValueEqualsXTarget(spell) || hasPermanentManaValueAtMostXTarget(spell)
+                    || hasPermanentManaValueXTarget(spell)
                     || targetSelector.chooseTarget(gameData, spell, playerId) != null;
         }
         return chosen && targetSelector.hasWorthwhileEtbTargets(gameData, spell, playerId);
@@ -3324,8 +3324,7 @@ public abstract class AiDecisionEngine {
                 && !EffectResolution.needsDamageDistribution(card)
                 && (EffectResolution.needsTarget(card) || card.isAura())
                 && !targetSelector.needsXScaledTargetSelection(gameData, card)
-                && !hasPermanentManaValueEqualsXTarget(card)
-                && !hasPermanentManaValueAtMostXTarget(card)) {
+                && !hasPermanentManaValueXTarget(card)) {
             targetId = targetSelector.chooseTarget(gameData, card, aiPlayer.getId());
             if (targetId == null) return null;
         }
@@ -3337,7 +3336,7 @@ public abstract class AiDecisionEngine {
         if (gameData.manaCostOf(card).hasX() && xValue == null) {
             int maxX = greatestX(gameData, card, option.zone(), targetId, multiTargetIds);
             if (maxX <= 0) return null;
-            if (hasPermanentManaValueEqualsXTarget(card) || hasPermanentManaValueAtMostXTarget(card)) {
+            if (hasPermanentManaValueXTarget(card)) {
                 // X is constrained by the target permanent's mana value, not by what the spell does to it: the target
                 // and X are chosen together.
                 List<Permanent> validTargets =
@@ -3348,9 +3347,8 @@ public abstract class AiDecisionEngine {
                         .max(Comparator.comparingInt(p -> gameQueryService.getPermanentManaValue(gameData, p)))
                         .orElse(validTargets.getFirst());
                 targetId = chosen.getId();
-                xValue = hasPermanentManaValueEqualsXTarget(card)
-                        ? gameQueryService.getPermanentManaValue(gameData, chosen)
-                        : Math.max(1, gameQueryService.getPermanentManaValue(gameData, chosen));
+                xValue = Math.max(1, AiUtils.xForTargetManaValue(card,
+                        gameQueryService.getPermanentManaValue(gameData, chosen)));
             } else {
                 int smartX = fitXToCastingRestrictions(gameData, card,
                         manaManager.calculateSmartX(gameData, card, targetId, maxX));
@@ -3487,19 +3485,11 @@ public abstract class AiDecisionEngine {
     }
 
     /**
-     * Returns true when the target's mana value must match X (e.g. Entrancing Melody). See
-     * {@link AiUtils#hasManaValueEqualsXTarget}, which the MCTS simulator shares.
+     * Returns true when X bounds the target's mana value (e.g. Entrancing Melody, Dominate, March of Burgeoning
+     * Life). See {@link AiUtils#hasManaValueXTarget}, which the MCTS simulator shares.
      */
-    protected boolean hasPermanentManaValueEqualsXTarget(Card card) {
-        return AiUtils.hasManaValueEqualsXTarget(card);
-    }
-
-    /**
-     * Returns true when the target's mana value must be no greater than X (e.g. Dominate). See
-     * {@link AiUtils#hasManaValueAtMostXTarget}, which the MCTS simulator shares.
-     */
-    protected boolean hasPermanentManaValueAtMostXTarget(Card card) {
-        return AiUtils.hasManaValueAtMostXTarget(card);
+    protected boolean hasPermanentManaValueXTarget(Card card) {
+        return AiUtils.hasManaValueXTarget(card);
     }
 
     /**

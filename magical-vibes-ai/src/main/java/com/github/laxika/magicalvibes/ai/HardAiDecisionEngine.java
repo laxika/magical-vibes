@@ -1215,7 +1215,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             // For X spells whose permanent target has a mana-value constraint (e.g. Entrancing
             // Melody or Dominate), verify valid targets exist for the affordable maxX. Without this check,
             // MCTS would wastefully simulate the spell when no targets can be hit.
-            if ((hasPermanentManaValueEqualsXTarget(card) || hasPermanentManaValueAtMostXTarget(card))
+            if (hasPermanentManaValueXTarget(card)
                     && gameData.manaCostOf(card).hasX()) {
                 int maxX = greatestX(gameData, card, Zone.HAND, null, null);
                 if (maxX <= 0 || targetSelector.findValidPermanentTargetsForManaValueX(

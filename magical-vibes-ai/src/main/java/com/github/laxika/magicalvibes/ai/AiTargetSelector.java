@@ -1365,19 +1365,20 @@ class AiTargetSelector {
     /** The permanents {@code card} could be cast targeting, as a test for a sweep over many of them. */
     Predicate<Permanent> validPermanentTargets(GameData gameData, Card card, UUID aiPlayerId) {
         TargetSource spell = targetabilityService.spell(gameData, card, aiPlayerId);
-        return target -> isValidPermanentTarget(gameData, spell, target);
+        return target -> isValidPermanentTarget(gameData, spell, target, null);
     }
 
-    private boolean isValidPermanentTarget(GameData gameData, TargetSource spell, Permanent target) {
+    /** Whether {@code spell} could be cast targeting {@code target} with the X announced ({@code null}: not known). */
+    private boolean isValidPermanentTarget(GameData gameData, TargetSource spell, Permanent target, Integer xValue) {
         Card card = spell.card();
         // Use the same full validation as the frontend UI (protection, hexproof, shroud,
         // target filter, and "any target" creature/planeswalker restriction)
-        if (!validTargetService.isValidSpellPermanentTarget(gameData, spell, target)) {
+        if (!validTargetService.isValidSpellPermanentTarget(gameData, spell, target, xValue)) {
             return false;
         }
         // Run the same @ValidatesTarget validators that spell casting uses
-        TargetValidationContext ctx = new TargetValidationContext(gameData, target.getId(), null, card, 0,
-                spell.controllerId(), null);
+        TargetValidationContext ctx = new TargetValidationContext(gameData, target.getId(), null, card,
+                xValue != null ? xValue : 0, spell.controllerId(), null);
         if (targetValidationService.checkEffectTargets(card.getCastingCostsAndSpellEffects(), ctx).isPresent()) {
             return false;
         }
@@ -1481,22 +1482,22 @@ class AiTargetSelector {
 
     /**
      * Returns all valid permanent targets for an X spell whose target filter includes a mana-value
-     * constraint, filtered to those reachable with an announced X up to maxAffordableX.
+     * constraint, filtered to those reachable with an announced X from 1 up to maxAffordableX.
      */
     List<Permanent> findValidPermanentTargetsForManaValueX(GameData gameData, Card card,
                                                             UUID aiPlayerId, int maxAffordableX) {
         UUID opponentId = AiUtils.getOpponentId(gameData, aiPlayerId);
-        Predicate<Permanent> validTargets = validPermanentTargets(gameData, card, aiPlayerId);
+        TargetSource spell = targetabilityService.spell(gameData, card, aiPlayerId);
         List<Permanent> result = new ArrayList<>();
-        boolean allowsZeroManaValue = AiUtils.hasManaValueAtMostXTarget(card);
+        boolean exactX = AiUtils.hasManaValueEqualsXTarget(card);
         // Search opponent's battlefield first (more likely target for steal effects)
         for (UUID playerId : new UUID[]{opponentId, aiPlayerId}) {
             if (playerId == null) continue;
             for (Permanent p : gameData.playerBattlefields.getOrDefault(playerId, List.of())) {
-                int mv = gameQueryService.getPermanentManaValue(gameData, p);
-                if ((allowsZeroManaValue || mv >= 1)
-                        && mv <= maxAffordableX
-                        && validTargets.test(p)) {
+                int x = AiUtils.xForTargetManaValue(card, gameQueryService.getPermanentManaValue(gameData, p));
+                if ((!exactX || x >= 1)
+                        && x <= maxAffordableX
+                        && isValidPermanentTarget(gameData, spell, p, x)) {
                     result.add(p);
                 }
             }

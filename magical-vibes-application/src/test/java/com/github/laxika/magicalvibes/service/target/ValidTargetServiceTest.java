@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.target;
 
+import com.github.laxika.magicalvibes.service.effect.TargetValidationContext;
 import com.github.laxika.magicalvibes.testutil.PrintedCharacteristics;
 import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
@@ -262,9 +263,23 @@ class ValidTargetServiceTest {
             Permanent perm = new Permanent(creatureCard);
 
             boolean result = validTargetService.isValidSpellPermanentTarget(gameData,
-                    targetabilityService.spell(gameData, spell, player1Id), perm);
+                    targetabilityService.spell(gameData, spell, player1Id), perm, null);
 
             assertThat(result).isTrue();
+        }
+
+        @Test
+        @DisplayName("checks the restrictions the spell's effects put on the target with the X announced")
+        void checksEffectRestrictionsWithAnnouncedX() {
+            Card spell = createCard();
+            TargetSource source = targetabilityService.spell(gameData, spell, player1Id);
+            Permanent perm = addPermanentToBattlefield(player2Id, createCreatureCard());
+            when(targetValidationService.checkEffectTargets(any(), any())).thenAnswer(invocation ->
+                    invocation.<TargetValidationContext>getArgument(1).xValue() >= 2
+                            ? Optional.empty() : Optional.of("Target must have mana value X or less"));
+
+            assertThat(validTargetService.isValidSpellPermanentTarget(gameData, source, perm, 1)).isFalse();
+            assertThat(validTargetService.isValidSpellPermanentTarget(gameData, source, perm, 2)).isTrue();
         }
 
         @Test
@@ -278,7 +293,7 @@ class ValidTargetServiceTest {
             when(gameQueryService.hasKeyword(gameData, perm, Keyword.SHROUD)).thenReturn(true);
 
             boolean result = validTargetService.isValidSpellPermanentTarget(gameData,
-                    targetabilityService.spell(gameData, spell, player1Id), perm);
+                    targetabilityService.spell(gameData, spell, player1Id), perm, null);
 
             assertThat(result).isFalse();
         }
@@ -296,7 +311,7 @@ class ValidTargetServiceTest {
             when(gameQueryService.findPermanentController(gameData, perm.getId())).thenReturn(player2Id);
 
             boolean result = validTargetService.isValidSpellPermanentTarget(gameData,
-                    targetabilityService.spell(gameData, spell, player1Id), perm);
+                    targetabilityService.spell(gameData, spell, player1Id), perm, null);
 
             assertThat(result).isFalse();
         }
@@ -316,7 +331,7 @@ class ValidTargetServiceTest {
             when(gameQueryService.findPermanentController(gameData, perm.getId())).thenReturn(player1Id);
 
             boolean result = validTargetService.isValidSpellPermanentTarget(gameData,
-                    targetabilityService.spell(gameData, spell, player1Id), perm);
+                    targetabilityService.spell(gameData, spell, player1Id), perm, null);
 
             assertThat(result).isTrue();
         }
@@ -336,7 +351,7 @@ class ValidTargetServiceTest {
                     .thenReturn(Optional.of(GameText.plain("invalid target")));
 
             boolean result = validTargetService.isValidSpellPermanentTarget(gameData,
-                    targetabilityService.spell(gameData, spell, player1Id), perm);
+                    targetabilityService.spell(gameData, spell, player1Id), perm, null);
 
             assertThat(result).isFalse();
         }
@@ -355,7 +370,7 @@ class ValidTargetServiceTest {
             // checkTargetFilter gives no reason → accepted
 
             boolean result = validTargetService.isValidSpellPermanentTarget(gameData,
-                    targetabilityService.spell(gameData, spell, player1Id), perm);
+                    targetabilityService.spell(gameData, spell, player1Id), perm, null);
 
             assertThat(result).isTrue();
         }
@@ -1802,7 +1817,7 @@ class ValidTargetServiceTest {
             when(gameQueryService.findPermanentController(gameData, perm.getId())).thenReturn(null);
 
             boolean result = validTargetService.isValidSpellPermanentTarget(gameData,
-                    targetabilityService.spell(gameData, spell, player1Id), perm);
+                    targetabilityService.spell(gameData, spell, player1Id), perm, null);
 
             // null controller → hexproof check skipped → true
             assertThat(result).isTrue();
@@ -1817,7 +1832,7 @@ class ValidTargetServiceTest {
             Permanent perm = new Permanent(creatureCard);
 
             boolean result = validTargetService.isValidSpellPermanentTarget(gameData,
-                    targetabilityService.spell(gameData, spell, player1Id), perm);
+                    targetabilityService.spell(gameData, spell, player1Id), perm, null);
 
             assertThat(result).isTrue();
         }

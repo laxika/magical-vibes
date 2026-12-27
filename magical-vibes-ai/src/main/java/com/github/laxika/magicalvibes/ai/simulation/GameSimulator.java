@@ -987,25 +987,25 @@ public class GameSimulator {
 
     /**
      * The X values the search tries at an X step, all within its bounds: its largest, its least (1 rather than 0 when
-     * more is possible, as {@link #enumerateCastableSpellsFromSource} assumes) and one between. A spell whose target
-     * must have mana value X (Entrancing Melody) tries instead the mana values of the permanents in reach, the
-     * opponent's first and the greatest of those before the others, since any other X leaves it without a legal target
-     * (CR 601.2c).
+     * more is possible, as {@link #enumerateCastableSpellsFromSource} assumes) and one between. A spell whose X
+     * bounds its target's mana value (Entrancing Melody, March of Burgeoning Life) tries instead the least X for each
+     * of the permanents in reach, the opponent's first and the greatest of those before the others, since another X
+     * can leave it without a legal target (CR 601.2c).
      */
     private List<Integer> xValuesToTry(GameData gd, UUID playerId, Card spell, PendingInteraction.XValueChoice choice) {
         int least = choice.minValue();
         int most = choice.maxValue();
         Set<Integer> values = new LinkedHashSet<>();
-        if (spell != null && AiUtils.hasManaValueEqualsXTarget(spell)) {
+        if (spell != null && AiUtils.hasManaValueXTarget(spell)) {
             UUID opponentId = getOpponentId(gd, playerId);
             List<Permanent> permanents = new ArrayList<>(gd.playerBattlefields.getOrDefault(opponentId, List.of()));
             permanents.sort(Comparator.comparingInt(
                     (Permanent permanent) -> gameQueryService.getPermanentManaValue(gd, permanent)).reversed());
             permanents.addAll(gd.playerBattlefields.getOrDefault(playerId, List.of()));
             for (Permanent permanent : permanents) {
-                int manaValue = gameQueryService.getPermanentManaValue(gd, permanent);
-                if (manaValue >= least && manaValue <= most) {
-                    values.add(manaValue);
+                int x = AiUtils.xForTargetManaValue(spell, gameQueryService.getPermanentManaValue(gd, permanent));
+                if (x >= least && x <= most) {
+                    values.add(x);
                 }
             }
             return values.stream().limit(MAX_TARGET_CANDIDATES).toList();

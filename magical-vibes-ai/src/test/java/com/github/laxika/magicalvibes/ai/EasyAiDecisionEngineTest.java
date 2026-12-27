@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.m.MarchOfOtherworldlyLight;
+import com.github.laxika.magicalvibes.cards.m.MarchOfBurgeoningLife;
 import com.github.laxika.magicalvibes.cards.d.DiamondLion;
 import com.github.laxika.magicalvibes.model.effect.MaximumCombatCreaturesEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
@@ -3557,6 +3559,42 @@ class EasyAiDecisionEngineTest {
             assertThat(testGd.stack.getFirst().getCard()).isSameAs(dominate);
             assertThat(testGd.stack.getFirst().getTargetId()).isEqualTo(target.getId());
             assertThat(testGd.stack.getFirst().getTargetId()).isNotEqualTo(tooExpensive.getId());
+            assertThat(testGd.stack.getFirst().getXValue()).isEqualTo(2);
+        }
+
+        @Test
+        @DisplayName("Easy AI announces an X greater than the mana value of a target that must have less than X")
+        void castsLessThanXSpellWithXAboveTargetManaValue() {
+            giveAiPriorityLocal();
+            testHarness.addMana(aiTestPlayer, ManaColor.GREEN, 5); // X of at most 4
+            testHarness.addToBattlefield(human, new HillGiant()); // MV=4, out of reach
+            Permanent target = testHarness.addToBattlefieldAndReturn(human, new GrizzlyBears()); // MV=2
+            MarchOfBurgeoningLife march = new MarchOfBurgeoningLife();
+            testHarness.setHand(aiTestPlayer, List.of(march));
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).hasSize(1);
+            assertThat(testGd.stack.getFirst().getCard()).isSameAs(march);
+            assertThat(testGd.stack.getFirst().getTargetId()).isEqualTo(target.getId());
+            assertThat(testGd.stack.getFirst().getXValue()).isEqualTo(3);
+        }
+
+        @Test
+        @DisplayName("Easy AI targets only a permanent within reach when its mana value may be at most X")
+        void castsMaxXSpellWithTargetWithinAnnouncedX() {
+            giveAiPriorityLocal();
+            testHarness.addMana(aiTestPlayer, ManaColor.WHITE, 4); // X of at most 3
+            testHarness.addToBattlefield(human, new HillGiant()); // MV=4, out of reach
+            Permanent target = testHarness.addToBattlefieldAndReturn(human, new GrizzlyBears()); // MV=2
+            MarchOfOtherworldlyLight march = new MarchOfOtherworldlyLight();
+            testHarness.setHand(aiTestPlayer, List.of(march));
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).hasSize(1);
+            assertThat(testGd.stack.getFirst().getCard()).isSameAs(march);
+            assertThat(testGd.stack.getFirst().getTargetId()).isEqualTo(target.getId());
             assertThat(testGd.stack.getFirst().getXValue()).isEqualTo(2);
         }
 

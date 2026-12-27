@@ -526,8 +526,7 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                     && (EffectResolution.needsTarget(card) || card.isAura())
                     && !targetSelector.needsXScaledTargetSelection(gameData, card)
                     && !hasRequiresManaValueAtMostX(card)
-                    && !hasPermanentManaValueEqualsXTarget(card)
-                    && !hasPermanentManaValueAtMostXTarget(card)) {
+                    && !hasPermanentManaValueXTarget(card)) {
                 targetId = pickRandomTarget(gameData, card);
                 if (targetId == null) {
                     telemetry.recordSkip("spell: no valid target", card.getName());
@@ -569,7 +568,7 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                     xValue = minimumX + (maxX == minimumX
                             ? 0
                             : rng.nextInt(maxX - minimumX + 1));
-                } else if (hasPermanentManaValueEqualsXTarget(card) || hasPermanentManaValueAtMostXTarget(card)) {
+                } else if (hasPermanentManaValueXTarget(card)) {
                     // For permanent mana-value-constrained spells, co-select the target and X.
                     List<Permanent> validTargets = targetSelector.findValidPermanentTargetsForManaValueX(
                             gameData, card, aiPlayer.getId(), maxX);
@@ -579,9 +578,8 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                     }
                     Permanent chosen = validTargets.get(rng.nextInt(validTargets.size()));
                     targetId = chosen.getId();
-                    xValue = hasPermanentManaValueEqualsXTarget(card)
-                            ? chosen.getCard().getManaValue()
-                            : Math.max(1, chosen.getCard().getManaValue());
+                    xValue = Math.max(1, AiUtils.xForTargetManaValue(card,
+                            gameQueryService.getPermanentManaValue(gameData, chosen)));
                 } else {
                     // Pick a random X between 1 and maxX that no mana-value casting restriction forbids
                     // (Void Winnower stops an {X}{B} spell at X=1 but not at X=2).
