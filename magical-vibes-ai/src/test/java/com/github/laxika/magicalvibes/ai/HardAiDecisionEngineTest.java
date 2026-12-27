@@ -4710,4 +4710,32 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         assertThat(gd.stack).singleElement()
                 .satisfies(entry -> assertThat(entry.getTargetId()).isEqualTo(bears.getId()));
     }
+
+    @Test
+    @CardUsed({DiamondLion.class, Forest.class, GrizzlyBears.class})
+    @DisplayName("Hard AI doesn't count on Diamond Lion's mana, which can't be made while casting, for a creature in hand")
+    void doesNotCountInstantSpeedManaForSpell() {
+        pinLibrariesAndHands();
+        giveAiPriority(player1);
+        HardAiDecisionEngine ai = createHardAi(player1);
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setHand(player1, List.of(bears));
+        Permanent lion = harness.addToBattlefieldAndReturn(player1, new DiamondLion());
+        lion.setSummoningSick(false);
+        Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+
+        assertThat(ai.buildSpellCastingPlan(gd, 0, null, false)).isNull();
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(bears);
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(lion, forest);
+        assertThat(forest.isTapped()).isFalse();
+    }
 }

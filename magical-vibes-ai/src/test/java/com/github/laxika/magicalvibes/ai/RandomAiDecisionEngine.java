@@ -435,7 +435,7 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
             return false;
         }
 
-        ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
+        ManaPool virtualPool = manaManager.buildVirtualManaPoolForCast(gameData, aiPlayer.getId());
         List<Card> graveyard = gameData.playerGraveyards.getOrDefault(aiPlayer.getId(), List.of());
 
         // Collect all castable spell indices

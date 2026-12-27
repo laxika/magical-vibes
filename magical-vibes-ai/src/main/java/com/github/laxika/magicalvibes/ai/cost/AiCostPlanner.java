@@ -339,11 +339,11 @@ public final class AiCostPlanner {
      */
     private List<UUID> tapsBesideMana(GameData gameData, UUID playerId, Card spell, ManaCost cost,
                                       int additionalGeneric, Map<UUID, Set<ManaColor>> helpers) {
-        int everyMana = manaManager.buildVirtualManaPool(gameData, playerId).getTotal();
+        int everyMana = manaManager.buildVirtualManaPoolForCast(gameData, playerId).getTotal();
         List<UUID> manaless = new ArrayList<>();
         Map<List<Object>, List<UUID>> sources = new LinkedHashMap<>();
         helpers.forEach((id, colors) -> {
-            int otherMana = manaManager.buildVirtualManaPoolWithout(gameData, playerId, Set.of(id)).getTotal();
+            int otherMana = manaManager.buildVirtualManaPoolForCast(gameData, playerId, Set.of(id)).getTotal();
             if (otherMana == everyMana) {
                 manaless.add(id);
             } else {
@@ -378,7 +378,7 @@ public final class AiCostPlanner {
     private boolean paysBesideTaps(GameData gameData, UUID playerId, Card spell, ManaCost cost, int additionalGeneric,
                                    Map<UUID, Set<ManaColor>> helpers, List<UUID> tapped) {
         return paysWithTaps(gameData, playerId, spell, cost, additionalGeneric,
-                manaManager.buildVirtualManaPoolWithout(gameData, playerId, Set.copyOf(tapped)),
+                manaManager.buildVirtualManaPoolForCast(gameData, playerId, Set.copyOf(tapped)),
                 tapped.stream().map(helpers::get).toList());
     }
 

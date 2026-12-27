@@ -153,6 +153,20 @@ public class AiManaManager {
         return potentialManaService.buildVirtualManaPool(gameData, aiPlayerId);
     }
 
+    /**
+     * The mana {@code playerId} could pay for a spell with: as {@link #buildVirtualManaPool}, without the abilities that
+     * can't be activated while casting ({@link PotentialManaService#buildVirtualManaPoolForCast}).
+     */
+    public VirtualManaPool buildVirtualManaPoolForCast(GameData gameData, UUID playerId) {
+        return buildVirtualManaPoolForCast(gameData, playerId, Set.of());
+    }
+
+    /** As {@link #buildVirtualManaPoolForCast}, without the mana of the permanents {@code excludedPermanentIds}. */
+    public VirtualManaPool buildVirtualManaPoolForCast(GameData gameData, UUID playerId,
+                                                       Set<UUID> excludedPermanentIds) {
+        return potentialManaService.buildVirtualManaPoolForCast(gameData, playerId, excludedPermanentIds);
+    }
+
     /** As {@link #buildVirtualManaPool}, without the mana of the permanents {@code excludedPermanentIds}. */
     public VirtualManaPool buildVirtualManaPoolWithout(GameData gameData, UUID playerId,
                                                        Set<UUID> excludedPermanentIds) {
@@ -382,7 +396,7 @@ public class AiManaManager {
         Card spell = due.paidFor().card();
         ManaPool currentPool = gameData.playerManaPools.get(playerId);
         // Whether mana came from a basic land isn't part of a planned tap, so those lands are judged all together.
-        ManaPool pool = spell.isRequiresBasicLandMana() ? buildVirtualManaPool(gameData, playerId) : currentPool;
+        ManaPool pool = spell.isRequiresBasicLandMana() ? buildVirtualManaPoolForCast(gameData, playerId) : currentPool;
         ManaSpendContext context = contextFor(gameData, playerId, pool, due.paidFor())
                 .withPermissions(due.permissions());
         return covers(pool, context, cost, due)
@@ -780,7 +794,7 @@ public class AiManaManager {
             boolean skipChoiceSources, boolean creaturesOnly, Set<UUID> excludedPermanentIds,
             ManaPaymentRequirement requirement) {
         List<ManaSourceOptions> sources = collectManaSourceOptions(gameData, playerId,
-                skipChoiceSources, creaturesOnly, excludedPermanentIds);
+                skipChoiceSources, creaturesOnly, excludedPermanentIds, false);
         if (sources.isEmpty()) {
             return null;
         }
@@ -791,13 +805,16 @@ public class AiManaManager {
         return orderPaymentPlan(gameData, playerId, cost, currentPool, search.bestPlan);
     }
 
-    /** Whether there is any plan {@link #findPaymentPlanWithRequirement} could pick, looking no further than the first. */
+    /**
+     * Whether there is any plan {@link #findPaymentPlanWithRequirement} could pick while a spell is cast, looking no
+     * further than the first.
+     */
     private boolean hasPaymentPlan(GameData gameData, UUID playerId, ManaPool currentPool, boolean creaturesOnly,
                                    Set<UUID> excludedPermanentIds, ManaPaymentRequirement requirement) {
         PaymentSearch search = new PaymentSearch();
         search.firstPlanOnly = true;
-        searchPaymentPlans(collectManaSourceOptions(gameData, playerId, false, creaturesOnly, excludedPermanentIds), 0,
-                requirement, new ManaPool(currentPool), new ArrayList<>(), new HashSet<>(), 0, search);
+        searchPaymentPlans(collectManaSourceOptions(gameData, playerId, false, creaturesOnly, excludedPermanentIds, true),
+                0, requirement, new ManaPool(currentPool), new ArrayList<>(), new HashSet<>(), 0, search);
         return search.bestPlan != null;
     }
 
@@ -953,7 +970,8 @@ public class AiManaManager {
     private List<ManaSourceOptions> collectManaSourceOptions(GameData gameData, UUID playerId,
                                                               boolean skipChoiceSources,
                                                               boolean creaturesOnly,
-                                                              Set<UUID> excludedPermanentIds) {
+                                                              Set<UUID> excludedPermanentIds,
+                                                              boolean whileCasting) {
         List<ManaSourceOptions> sources = new ArrayList<>();
         List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(playerId, List.of());
         for (Permanent permanent : battlefield) {
@@ -971,7 +989,7 @@ public class AiManaManager {
             }
 
             List<ManaOption> options = manaOptionsForPermanent(
-                    gameData, playerId, permanent, skipChoiceSources);
+                    gameData, playerId, permanent, skipChoiceSources, whileCasting);
             if (!options.isEmpty()) {
                 sources.add(new ManaSourceOptions(options, creature));
             }
@@ -981,7 +999,7 @@ public class AiManaManager {
 
     private List<ManaOption> manaOptionsForPermanent(GameData gameData, UUID playerId,
                                                       Permanent permanent,
-                                                      boolean skipChoiceSources) {
+                                                      boolean skipChoiceSources, boolean whileCasting) {
         if (skipChoiceSources && potentialManaService.wouldTapForManaOpenChoice(gameData, permanent)) {
             return List.of();
         }
@@ -1007,7 +1025,9 @@ public class AiManaManager {
         List<ActivatedAbility> abilities = potentialManaService.activatedAbilitiesFor(gameData, permanent, card);
         for (int i = 0; i < abilities.size(); i++) {
             ActivatedAbility ability = abilities.get(i);
-            if (!potentialManaService.canTapForManaNow(ability, i, permanent, gameData, playerId)) {
+            if (!(whileCasting
+                    ? potentialManaService.canTapForManaWhileCasting(ability, i, permanent, gameData, playerId)
+                    : potentialManaService.canTapForManaNow(ability, i, permanent, gameData, playerId))) {
                 continue;
             }
             boolean painful = ability.getEffects().stream()

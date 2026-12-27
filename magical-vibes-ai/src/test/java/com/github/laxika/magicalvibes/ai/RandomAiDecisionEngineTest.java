@@ -4443,4 +4443,38 @@ class RandomAiDecisionEngineTest {
         assertThat(gameData.stack).singleElement()
                 .satisfies(entry -> assertThat(entry.getTargetId()).isEqualTo(lion.getId()));
     }
+
+    @Test
+    @CardUsed({DiamondLion.class, Forest.class, GrizzlyBears.class})
+    @DisplayName("Random AI doesn't count on Diamond Lion's mana, which can't be made while casting, for a creature in hand")
+    void doesNotCountInstantSpeedManaForSpell() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+        harness.setHand(harness.getPlayer1(), List.of());
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setHand(aiPlayer, List.of(bears));
+        Permanent lion = harness.addToBattlefieldAndReturn(aiPlayer, new DiamondLion());
+        lion.setSummoningSick(false);
+        Permanent forest = harness.addToBattlefieldAndReturn(aiPlayer, new Forest());
+
+        assertThat(engine.buildSpellCastingPlan(gameData, 0, null, false)).isNull();
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.stack).isEmpty();
+        assertThat(gameData.playerHands.get(aiPlayer.getId())).containsExactly(bears);
+        assertThat(gameData.playerBattlefields.get(aiPlayer.getId())).contains(lion, forest);
+        assertThat(forest.isTapped()).isFalse();
+    }
 }

@@ -2056,4 +2056,24 @@ class GameSimulatorTest {
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(3);
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
     }
+
+    @Test
+    @CardUsed({DiamondLion.class, Forest.class, GrizzlyBears.class})
+    @DisplayName("A spell only Diamond Lion's mana would pay for is not enumerated, and is once lands pay for it")
+    void doesNotEnumerateSpellPaidWithInstantSpeedMana() {
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setHand(player1, List.of(bears));
+        harness.addToBattlefieldAndReturn(player1, new DiamondLion()).setSummoningSick(false);
+        harness.addToBattlefield(player1, new Forest());
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.forceActivePlayer(player1);
+        gd.stack.clear();
+
+        assertThat(simulator.getLegalActions(gd, player1.getId()))
+                .noneMatch(SimulationAction.BeginCast.class::isInstance);
+
+        harness.addToBattlefield(player1, new Forest());
+        assertThat(simulator.getLegalActions(gd, player1.getId()))
+                .anyMatch(SimulationAction.BeginCast.class::isInstance);
+    }
 }

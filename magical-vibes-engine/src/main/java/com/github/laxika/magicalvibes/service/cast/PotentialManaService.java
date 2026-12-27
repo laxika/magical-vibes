@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
+import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -155,6 +156,18 @@ public class PotentialManaService {
                                                        Set<UUID> excludedPermanentIds) {
         return gameQueryService.withQueryScope(gameData, () -> buildVirtualManaPoolInScope(
                 gameData, playerId, excludedPermanentIds, false, null));
+    }
+
+    /**
+     * The mana {@code playerId} could pay for a spell with, without the mana of the permanents
+     * {@code excludedPermanentIds}: as {@link #buildVirtualManaPoolWithout}, leaving out abilities that read "Activate
+     * only as an instant" (Diamond Lion). Those need priority, so they can't be activated while a spell is
+     * being cast (CR 602.5e, 601.2g).
+     */
+    public VirtualManaPool buildVirtualManaPoolForCast(GameData gameData, UUID playerId,
+                                                       Set<UUID> excludedPermanentIds) {
+        return gameQueryService.withQueryScope(gameData, () -> buildVirtualManaPoolInScope(
+                gameData, playerId, excludedPermanentIds, false, new SourceChecks(true)));
     }
 
     /**
@@ -504,7 +517,7 @@ public class PotentialManaService {
      * Builds a virtual mana pool from non-creature mana sources only (lands, artifacts, etc.).
      * Used to estimate mana available after an alpha strike where all creatures will be
      * tapped from attacking. Includes mana already in the pool plus untapped non-creature
-     * permanents with mana abilities.
+     * permanents with mana abilities that can be activated while casting a spell.
      */
     public VirtualManaPool buildLandOnlyVirtualManaPool(GameData gameData, UUID playerId) {
         return gameQueryService.withQueryScope(gameData,
@@ -556,7 +569,8 @@ public class PotentialManaService {
                 } else if (!gameQueryService.intrinsicBasicLandManaColors(gameData, perm).isEmpty()) {
                     addIntrinsicBasicLandManaToVirtualPool(virtual, gameData, playerId, perm, false);
                 } else {
-                    addActivatedManaAbilitiesToVirtualPool(perm.getCard(), virtual, false, perm, gameData, playerId);
+                    addActivatedManaAbilitiesToVirtualPool(perm.getCard(), virtual, false, perm, gameData, playerId,
+                            false, new SourceChecks(true), false);
                 }
             }
         }
@@ -1195,8 +1209,28 @@ public class PotentialManaService {
                 gameData, playerId, permanent, abilityIndex, NO_MANA_AVAILABLE);
     }
 
+    /**
+     * As {@link #canTapForManaNow(ActivatedAbility, int, Permanent, GameData, UUID)}, for a spell {@code playerId} would
+     * cast: not an ability that needs priority ({@link #needsPriority}).
+     */
+    public boolean canTapForManaWhileCasting(ActivatedAbility ability, int abilityIndex, Permanent permanent,
+                                             GameData gameData, UUID playerId) {
+        return !needsPriority(ability) && canTapForManaNow(ability, abilityIndex, permanent, gameData, playerId);
+    }
+
+    /**
+     * Whether {@code ability} reads "Activate only as an instant": it needs priority (CR 602.5e), so even a mana ability
+     * can't be activated while a spell is cast.
+     */
+    public static boolean needsPriority(ActivatedAbility ability) {
+        return ability.getTimingRestriction() == ActivationTimingRestriction.INSTANT_SPEED;
+    }
+
     private boolean canTapForManaNow(ActivatedAbility ability, int abilityIndex, Permanent permanent,
                                      GameData gameData, UUID playerId, SourceChecks checks) {
+        if (checks != null && checks.whileCasting && needsPriority(ability)) {
+            return false;
+        }
         if (checks == null || permanent == null || !isFreeTapManaAbility(ability)) {
             return canTapForManaNow(ability, abilityIndex, permanent, gameData, playerId);
         }
@@ -1228,6 +1262,16 @@ public class PotentialManaService {
 
         private final Map<UUID, Boolean> canActivateManaAbility = new HashMap<>();
         private final Map<SourceAbility, Boolean> canTapForManaNow = new HashMap<>();
+        private final boolean whileCasting;
+
+        public SourceChecks() {
+            this(false);
+        }
+
+        /** @param whileCasting whether the mana is for a spell, so that no ability needing priority gives any */
+        private SourceChecks(boolean whileCasting) {
+            this.whileCasting = whileCasting;
+        }
 
         private record SourceAbility(UUID playerId, UUID permanentId, int abilityIndex) {
         }

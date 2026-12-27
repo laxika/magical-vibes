@@ -102,20 +102,21 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
     /** Derived values shared only while one unchanged game state is being evaluated. */
     private final class DecisionContext {
         private final GameData gameData;
-        private VirtualManaPool virtualManaPool;
-        private long virtualManaPoolStateVersion = -1;
+        private VirtualManaPool castManaPool;
+        private long castManaPoolStateVersion = -1;
 
         private DecisionContext(GameData gameData) {
             this.gameData = gameData;
         }
 
-        private VirtualManaPool virtualManaPool() {
+        /** The mana the AI could pay for a spell with. */
+        private VirtualManaPool castManaPool() {
             long stateVersion = gameData.domainStateVersion();
-            if (virtualManaPool == null || virtualManaPoolStateVersion != stateVersion) {
-                virtualManaPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
-                virtualManaPoolStateVersion = stateVersion;
+            if (castManaPool == null || castManaPoolStateVersion != stateVersion) {
+                castManaPool = manaManager.buildVirtualManaPoolForCast(gameData, aiPlayer.getId());
+                castManaPoolStateVersion = stateVersion;
             }
-            return virtualManaPool;
+            return castManaPool;
         }
     }
 
@@ -213,7 +214,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         List<Card> hand = gameData.playerHands.get(aiPlayer.getId());
 
         // Multiple lands: evaluate which one enables the most valuable spells
-        VirtualManaPool basePool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
+        VirtualManaPool basePool = manaManager.buildVirtualManaPoolForCast(gameData, aiPlayer.getId());
 
         // Collect non-land spells for evaluation
         List<Card> spells = new ArrayList<>();
@@ -399,7 +400,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         List<Card> hand = gameData.playerHands.get(aiPlayer.getId());
         if (hand == null || hand.isEmpty()) return false;
 
-        ManaPool virtualPool = decisionContext.virtualManaPool();
+        ManaPool virtualPool = decisionContext.castManaPool();
         UUID opponentId = AiUtils.getOpponentId(gameData, aiPlayer.getId());
         int opponentLife = gameData.getLife(opponentId);
 
@@ -471,7 +472,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         List<Card> hand = gameData.playerHands.get(aiPlayer.getId());
         if (hand == null || hand.isEmpty()) return false;
 
-        ManaPool virtualPool = decisionContext.virtualManaPool();
+        ManaPool virtualPool = decisionContext.castManaPool();
         UUID opponentId = AiUtils.getOpponentId(gameData, aiPlayer.getId());
 
         // Gather combat state
@@ -1026,7 +1027,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         List<Card> hand = gameData.playerHands.get(aiPlayer.getId());
         if (hand == null) return false;
 
-        ManaPool virtualPool = decisionContext.virtualManaPool();
+        ManaPool virtualPool = decisionContext.castManaPool();
 
         // Compute total value of ALL castable sorcery-speed spells (no reservation)
         double totalSorceryValue = estimateTotalCastableValue(gameData, hand, virtualPool, 0);
@@ -1201,7 +1202,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         List<Card> hand = gameData.playerHands.get(aiPlayer.getId());
         if (hand == null) return false;
 
-        ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
+        ManaPool virtualPool = manaManager.buildVirtualManaPoolForCast(gameData, aiPlayer.getId());
 
         Set<UUID> legalCastIds = legalHandCastIds(gameData, virtualPool);
 
@@ -1336,7 +1337,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             return false;
         }
 
-        ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
+        ManaPool virtualPool = manaManager.buildVirtualManaPoolForCast(gameData, aiPlayer.getId());
 
         Set<UUID> legalCastIds = legalHandCastIds(gameData, virtualPool);
 
@@ -1454,7 +1455,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         List<Card> hand = gameData.playerHands.get(aiPlayer.getId());
         if (hand == null) return false;
 
-        ManaPool virtualPool = decisionContext.virtualManaPool();
+        ManaPool virtualPool = decisionContext.castManaPool();
 
         record TimedCandidate(int index, ZoneCast zoneCast, double adjustedValue) {}
         List<TimedCandidate> candidates = new ArrayList<>();
@@ -1838,7 +1839,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             }
         }
 
-        ManaPool virtualPool = decisionContext.virtualManaPool();
+        ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
 
         List<AbilityCandidate> candidates = new ArrayList<>();
 
@@ -2708,7 +2709,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         List<Card> hand = gameData.playerHands.get(aiPlayer.getId());
         if (hand == null || hand.isEmpty()) return false;
 
-        ManaPool virtualPool = decisionContext.virtualManaPool();
+        ManaPool virtualPool = decisionContext.castManaPool();
 
         // Collect castable burn spells that can target a player
         List<Card> castableBurn = new ArrayList<>();
@@ -2759,7 +2760,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         List<Card> hand = evaluatingOwnChoices
                 ? gameData.playerHands.getOrDefault(actingPlayerId, List.of())
                 : List.of();
-        ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, actingPlayerId);
+        ManaPool virtualPool = manaManager.buildVirtualManaPoolForCast(gameData, actingPlayerId);
 
         List<Card> castableBurn = new ArrayList<>();
         for (Card card : hand) {

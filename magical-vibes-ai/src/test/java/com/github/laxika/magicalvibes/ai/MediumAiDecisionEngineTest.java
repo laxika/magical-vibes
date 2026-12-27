@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.d.DiamondLion;
 import com.github.laxika.magicalvibes.model.effect.MaximumCombatCreaturesEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.cards.c.ColossalDreadmaw;
@@ -4215,5 +4216,32 @@ class MediumAiDecisionEngineTest {
                 .satisfies(spell -> assertThat(spell.getCard().getName()).isEqualTo("Splinterfright"));
         assertThat(gd.playerBattlefields.get(aiPlayer.getId()).stream()
                 .filter(permanent -> permanent.getCard() instanceof Forest && permanent.isTapped())).hasSize(3);
+    }
+
+    @Test
+    @CardUsed({DiamondLion.class, Forest.class, GrizzlyBears.class})
+    @DisplayName("Medium AI doesn't count on Diamond Lion's mana, which can't be made while casting, for a creature in hand")
+    void doesNotCountInstantSpeedManaForSpell() {
+        giveAiPriority();
+        harness.setHand(human, List.of());
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setHand(aiPlayer, List.of(bears));
+        Permanent lion = harness.addToBattlefieldAndReturn(aiPlayer, new DiamondLion());
+        lion.setSummoningSick(false);
+        Permanent forest = harness.addToBattlefieldAndReturn(aiPlayer, new Forest());
+
+        assertThat(ai.buildSpellCastingPlan(gd, 0, null, false)).isNull();
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(aiPlayer.getId())).containsExactly(bears);
+        assertThat(gd.playerBattlefields.get(aiPlayer.getId())).contains(lion, forest);
+        assertThat(forest.isTapped()).isFalse();
     }
 }

@@ -421,7 +421,7 @@ public abstract class AiDecisionEngine {
             boolean playable = gameData.isCommander(card.getId()) && !wasGivenUp(gameData, card)
                     && gameQueryService.canCastSpellFromZone(gameData, card, Zone.COMMAND, playerId)
                     && castCosts.beforeChoices(gameData, new CastCandidate(playerId, card, Zone.COMMAND),
-                            manaManager.buildVirtualManaPool(gameData, playerId), 0).isPresent();
+                            manaManager.buildVirtualManaPoolForCast(gameData, playerId), 0).isPresent();
             if (!playable) continue;
             SpellCastingPlan plan = buildCommanderCastingPlan(gameData, card);
             if (plan == null) continue;
@@ -461,7 +461,7 @@ public abstract class AiDecisionEngine {
     /** Whether this AI could cast {@code card} from {@code ownerId}'s hand now ({@link CastCostChoice#beforeChoices}). */
     protected boolean isCastableFromHandOf(GameData gameData, Card card, UUID ownerId) {
         return castCosts.beforeChoices(gameData, new CastCandidate(aiPlayer.getId(), card, Zone.HAND, ownerId),
-                manaManager.buildVirtualManaPool(gameData, aiPlayer.getId()), 0).isPresent();
+                manaManager.buildVirtualManaPoolForCast(gameData, aiPlayer.getId()), 0).isPresent();
     }
 
     protected abstract void handleGameState(GameData gameData);
@@ -3225,7 +3225,7 @@ public abstract class AiDecisionEngine {
         return castCosts.ofAnnounced(gameData,
                         new CastCandidate(aiPlayer.getId(), card, option.zone(), option.zoneOwnerId()),
                         announced(xValue, modalXValue, targetId, targetIds, damageAssignments),
-                        manaManager.buildVirtualManaPool(gameData, aiPlayer.getId()))
+                        manaManager.buildVirtualManaPoolForCast(gameData, aiPlayer.getId()))
                 .map(cost -> new SpellCastingPlan(option, card, targetId, targetIds, xValue, modalXValue,
                         damageAssignments, cost.alternativeCostId())).orElse(null);
     }
@@ -3240,7 +3240,7 @@ public abstract class AiDecisionEngine {
     protected int greatestX(GameData gameData, Card card, Zone zone, UUID targetId, List<UUID> targetIds) {
         return Math.max(0, castCosts.greatestX(gameData, new CastCandidate(aiPlayer.getId(), card, zone),
                 announced(null, null, targetId, targetIds, null),
-                manaManager.buildVirtualManaPool(gameData, aiPlayer.getId())).orElse(0));
+                manaManager.buildVirtualManaPoolForCast(gameData, aiPlayer.getId())).orElse(0));
     }
 
     /** {@link #buildSpellCastingPlan(GameData, UUID, int, UUID, boolean)} for a card in the AI's own hand. */
@@ -3605,7 +3605,7 @@ public abstract class AiDecisionEngine {
     protected ModalCastPlan prepareModalSpellCast(GameData gameData, Card card) {
         ChooseOneEffect coe = findChooseOneEffect(card);
         if (coe == null) return null;
-        ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
+        ManaPool virtualPool = manaManager.buildVirtualManaPoolForCast(gameData, aiPlayer.getId());
         if (coe.choicesEqualModalXValue()) {
             return prepareChooseXModalCast(gameData, card, coe, virtualPool);
         }
@@ -3863,7 +3863,7 @@ public abstract class AiDecisionEngine {
                                      ChooseOneEffect.ChooseOneOption option) {
         if (isModalDoubleFacedBackFaceOption(card, optionIndex)
                 && !actionAvailabilityService.isCardPlayable(gameData, aiPlayer.getId(), card.getBackFaceCard(),
-                manaManager.buildVirtualManaPool(gameData, aiPlayer.getId()), 0)) {
+                manaManager.buildVirtualManaPoolForCast(gameData, aiPlayer.getId()), 0)) {
             return false;
         }
         if (!canCastModeWithTimingNow(gameData, card, optionIndex)) {

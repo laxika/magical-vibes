@@ -2182,9 +2182,10 @@ public class SpellEvaluator {
             if (perm.isTapped()) continue;
             if (gameQueryService.isCreature(gameData, perm) && perm.isSummoningSick()
                     && !gameQueryService.hasKeyword(gameData, perm, Keyword.HASTE)) continue;
-            // One tap: the first "{T}: Add …" ability that costs no mana.
+            // One tap: the first "{T}: Add …" ability that costs no mana and can be activated while a cost is paid.
             List<CardEffect> tapManaEffects = ManaAbilities.withIntrinsic(perm.getCard()).stream()
                     .filter(PotentialManaService::isFreeTapManaAbility)
+                    .filter(ability -> !PotentialManaService.needsPriority(ability))
                     .findFirst()
                     .map(ActivatedAbility::getEffects)
                     .orElse(List.of());

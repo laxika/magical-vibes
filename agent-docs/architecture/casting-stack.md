@@ -470,6 +470,10 @@ Removed permanents' controllers, cards milled as a cost, the mana-payment player
 Owner: `StackEntry`.
 Why: a later choice or copy must not read another activation's state or add a stack object.
 
+### Mana for a spell leaves out abilities that need priority (CR 602.5e, 601.2g)
+Before a cast begins, the AI judges what it can pay by `PotentialManaService.buildVirtualManaPoolForCast`, not `buildVirtualManaPool`: a mana ability with `ActivationTimingRestriction.INSTANT_SPEED` ("Activate only as an instant": Diamond Lion) can't be activated mid-cast. The plain pool still counts it, for an activated ability whose mana the AI makes first, with priority.
+Owner: `PotentialManaService.needsPriority`, `AiManaManager`.
+
 ## Unverified
 
 Explicit graveyard targets are retained on the spell entry before paying delve costs.

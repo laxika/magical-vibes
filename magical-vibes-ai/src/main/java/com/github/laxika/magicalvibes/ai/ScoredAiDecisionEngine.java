@@ -100,7 +100,7 @@ public abstract class ScoredAiDecisionEngine extends AiDecisionEngine {
      * @return true if the spell was cast or is still being cast
      */
     protected boolean castBest(GameData gameData, boolean instants) {
-        ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
+        ManaPool virtualPool = manaManager.buildVirtualManaPoolForCast(gameData, aiPlayer.getId());
         List<ScoredCast> casts = new ArrayList<>();
         List<ScoredCast> afterHand = new ArrayList<>();
         for (ZoneCast cast : castableZoneCasts(gameData, virtualPool, instants)) {

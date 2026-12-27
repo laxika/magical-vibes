@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.d.DiamondLion;
 import com.github.laxika.magicalvibes.model.effect.MaximumCombatCreaturesEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.cards.c.ColossalDreadmaw;
@@ -4836,5 +4837,46 @@ class EasyAiDecisionEngineTest {
                 .satisfies(spell -> assertThat(spell.getCard().getName()).isEqualTo("Splinterfright"));
         assertThat(testGameData.playerBattlefields.get(testAiPlayer.getId()).stream()
                 .filter(permanent -> permanent.getCard() instanceof Forest && permanent.isTapped())).hasSize(3);
+    }
+
+    @Test
+    @CardUsed({DiamondLion.class, Forest.class, GrizzlyBears.class})
+    @DisplayName("Easy AI doesn't count on Diamond Lion's mana, which can't be made while casting, for a creature in hand")
+    void doesNotCountInstantSpeedManaForSpell() {
+        GameTestHarness testHarness = new GameTestHarness();
+        Player testAiPlayer = testHarness.getPlayer2();
+        GameData testGameData = testHarness.getGameData();
+        testHarness.skipMulligan();
+        testHarness.clearMessages();
+        EasyAiDecisionEngine ai = new EasyAiDecisionEngine(
+                testGameData.id, testAiPlayer, testHarness.getGameRegistry(),
+                testHarness.getGameService(), testHarness.getGameQueryService(),
+                testHarness.getBlockLegalityService(), testHarness.getCombatAttackService(),
+                testHarness.getGameActionAvailabilityService(), testHarness.getCastingCostService(),
+                testHarness.getCastingPermissionService(), testHarness.getTargetValidationService(),
+                testHarness.getTargetLegalityService());
+        testHarness.forceActivePlayer(testAiPlayer);
+        testHarness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        testHarness.clearPriorityPassed();
+        testHarness.setHand(testHarness.getPlayer1(), List.of());
+        GrizzlyBears bears = new GrizzlyBears();
+        testHarness.setHand(testAiPlayer, List.of(bears));
+        Permanent lion = testHarness.addToBattlefieldAndReturn(testAiPlayer, new DiamondLion());
+        lion.setSummoningSick(false);
+        Permanent forest = testHarness.addToBattlefieldAndReturn(testAiPlayer, new Forest());
+
+        assertThat(ai.buildSpellCastingPlan(testGameData, 0, null, false)).isNull();
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(testGameData.stack).isEmpty();
+        assertThat(testGameData.playerHands.get(testAiPlayer.getId())).containsExactly(bears);
+        assertThat(testGameData.playerBattlefields.get(testAiPlayer.getId())).contains(lion, forest);
+        assertThat(forest.isTapped()).isFalse();
     }
 }

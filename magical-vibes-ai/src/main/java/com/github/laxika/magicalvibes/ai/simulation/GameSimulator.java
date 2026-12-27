@@ -225,7 +225,7 @@ public class GameSimulator {
             boolean isActivePlayer = playerId.equals(gd.activePlayerId);
 
             if (isMainPhase && isActivePlayer && gd.stack.isEmpty()) {
-                ManaPool virtualPool = manaManager.buildVirtualManaPool(gd, playerId);
+                ManaPool virtualPool = manaManager.buildVirtualManaPoolForCast(gd, playerId);
                 actions.addAll(enumerateCastableSpells(gd, playerId, virtualPool));
                 actions.addAll(enumerateZoneCasts(gd, playerId, virtualPool));
             }
@@ -1089,7 +1089,7 @@ public class GameSimulator {
         try {
             List<Card> hand = gd.playerHands.get(opponentId);
             if (hand == null) return false;
-            ManaPool virtualPool = manaManager.buildVirtualManaPool(gd, opponentId);
+            ManaPool virtualPool = manaManager.buildVirtualManaPoolForCast(gd, opponentId);
             int bestIndex = -1;
             Card bestCard = null;
             for (int i = 0; i < hand.size(); i++) {
