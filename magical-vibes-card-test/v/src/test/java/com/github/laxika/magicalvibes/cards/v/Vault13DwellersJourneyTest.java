@@ -273,7 +273,8 @@ class Vault13DwellersJourneyTest extends BaseCardTest {
     }
 
     @Test
-    void chapterIIIKeepsAuraExiledWhenThereIsNothingItCanEnchant() {
+    @DisplayName("An exiled Aura with nothing to enchant can't be one of the returned cards and goes to the bottom with the rest (CR 608.2d)")
+    void chapterIIIPutsAuraWithNothingToEnchantOnTheBottom() {
         Permanent saga = addSagaWithLore(2);
         AlmostPerfect aura = new AlmostPerfect();
         gd.addToExile(player2.getId(), aura, saga.getId());
@@ -281,8 +282,29 @@ class Vault13DwellersJourneyTest extends BaseCardTest {
         triggerChapter();
         harness.passBothPriorities();
 
-        assertThat(gd.exiledCards).extracting(entry -> entry.card().getId()).contains(aura.getId());
+        assertThat(gd.playerDecks.get(player2.getId()).getLast().getId()).isEqualTo(aura.getId());
+        assertThat(gd.exiledCards).extracting(entry -> entry.card().getId()).doesNotContain(aura.getId());
+        assertThat(findCardOnBattlefield(player2, aura.getId())).isNull();
         harness.assertNotInGraveyard(player2, "Almost Perfect");
+    }
+
+    @Test
+    @DisplayName("Beside an Aura with nothing to enchant, the two other exiled cards return")
+    void chapterIIIReturnsTheTwoCardsThatCanEnter() {
+        Permanent saga = addSagaWithLore(2);
+        AlmostPerfect aura = new AlmostPerfect();
+        InfestingRadroach first = new InfestingRadroach();
+        InfestingRadroach second = new InfestingRadroach();
+        gd.addToExile(player2.getId(), aura, saga.getId());
+        gd.addToExile(player2.getId(), first, saga.getId());
+        gd.addToExile(player2.getId(), second, saga.getId());
+
+        triggerChapter();
+        harness.passBothPriorities();
+
+        assertThat(findCardOnBattlefield(player2, first.getId())).isNotNull();
+        assertThat(findCardOnBattlefield(player2, second.getId())).isNotNull();
+        assertThat(gd.playerDecks.get(player2.getId()).getLast().getId()).isEqualTo(aura.getId());
     }
 
     private Permanent addSagaWithLore(int loreCounters) {
