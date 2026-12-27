@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.t.ThwartTheGrave;
 import com.github.laxika.magicalvibes.cards.m.MarchOfOtherworldlyLight;
 import com.github.laxika.magicalvibes.cards.m.MarchOfBurgeoningLife;
 import com.github.laxika.magicalvibes.cards.v.VectisGloves;
@@ -2213,6 +2214,37 @@ class RandomAiDecisionEngineTest {
         assertThat(gameData.stack.getFirst().getCard()).isSameAs(torrentOfSouls);
         assertThat(gameData.stack.getFirst().getTargetId()).isNull();
         assertThat(gameData.stack.getFirst().getTargetIds()).containsExactly(opponent.getId());
+    }
+
+    @Test
+    @DisplayName("Random AI does not cast Thwart the Grave without a creature card in its graveyard")
+    void doesNotCastThwartTheGraveWithoutCreatureInGraveyard() {
+        GameTestHarness harness = new GameTestHarness();
+        harness.skipMulligan();
+        GameData gameData = harness.getGameData();
+        Player aiPlayer = harness.getPlayer2();
+
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(aiPlayer, ManaColor.BLACK, 6);
+        gameData.playerGraveyards.get(aiPlayer.getId()).add(new HolyDay());
+        ThwartTheGrave thwart = new ThwartTheGrave();
+        harness.setHand(aiPlayer, List.of(thwart));
+
+        RandomAiDecisionEngine engine = createAlwaysActivateEngine(harness, aiPlayer);
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            engine.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gameData.stack).isEmpty();
+        assertThat(gameData.playerHands.get(aiPlayer.getId())).containsExactly(thwart);
+        assertThat(gameData.playerManaPools.get(aiPlayer.getId()).getTotal()).isEqualTo(6);
     }
 
     @Test

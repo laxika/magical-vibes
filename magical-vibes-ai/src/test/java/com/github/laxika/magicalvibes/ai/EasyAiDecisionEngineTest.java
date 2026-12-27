@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.t.ThwartTheGrave;
 import com.github.laxika.magicalvibes.cards.m.MarchOfOtherworldlyLight;
 import com.github.laxika.magicalvibes.cards.m.MarchOfBurgeoningLife;
 import com.github.laxika.magicalvibes.cards.d.DiamondLion;
@@ -1863,6 +1864,48 @@ class EasyAiDecisionEngineTest {
                     .allMatch(permanent -> !permanent.isTapped());
             assertThat(testGd.playerHands.get(aiTestPlayer.getId())).singleElement()
                     .isInstanceOf(Unbury.class);
+        }
+
+        @Test
+        @DisplayName("Easy AI does not cast Thwart the Grave without a creature card in its graveyard")
+        void doesNotCastThwartTheGraveWithoutCreatureInGraveyard() {
+            giveAiPriority();
+            giveManaSources(Swamp::new, 6);
+            testHarness.setGraveyard(aiTestPlayer, List.of(new HolyDay()));
+            ThwartTheGrave thwart = new ThwartTheGrave();
+            testHarness.setHand(aiTestPlayer, List.of(thwart));
+
+            FuzzLogWatcher watcher = FuzzLogWatcher.install();
+            try {
+                easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+                assertThat(watcher.recentRejections()).isEmpty();
+            } finally {
+                watcher.uninstall();
+            }
+
+            assertThat(testGd.stack).isEmpty();
+            assertThat(testGd.playerBattlefields.get(aiTestPlayer.getId()))
+                    .allMatch(permanent -> !permanent.isTapped());
+            assertThat(testGd.playerHands.get(aiTestPlayer.getId())).containsExactly(thwart);
+        }
+
+        @Test
+        @DisplayName("Easy AI casts Thwart the Grave targeting the creature card among other cards in its graveyard")
+        void castsThwartTheGraveTargetingCreatureInGraveyard() {
+            giveAiPriority();
+            giveManaSources(Swamp::new, 6);
+            GrizzlyBears bears = new GrizzlyBears();
+            testHarness.setGraveyard(aiTestPlayer, List.of(new HolyDay(), bears));
+            ThwartTheGrave thwart = new ThwartTheGrave();
+            testHarness.setHand(aiTestPlayer, List.of(thwart));
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getCard().getId()).isEqualTo(thwart.getId());
+                assertThat(entry.getTargetCardIds()).containsExactly(bears.getId());
+            });
         }
 
         @Test

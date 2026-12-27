@@ -766,6 +766,27 @@ public class SpellCastingService {
     }
 
     /**
+     * Whether the caster chooses the cards of the spell's independent graveyard target groups ({@code targets}, Thwart
+     * the Grave): refused when a group that must have a target has none, and nothing is asked when no card fits any
+     * group (CR 601.2c).
+     */
+    private GraveyardTargetChoice independentGraveyardTargetsChoice(GameData gameData, UUID playerId, Card card,
+                                                                    IndependentlyTargetedGraveyardCardsEffect targets,
+                                                                    List<CardEffect> spellEffects) {
+        if (!targetLegalityService.hasRequiredGraveyardCardTargets(gameData, card, spellEffects, playerId)) {
+            return GraveyardTargetChoice.refused("Not enough legal graveyard targets");
+        }
+        for (int group = 0; group < targets.targetFilters().size(); group++) {
+            if (!targets.targetGroupsOnlyWhenKicked().get(group) && targetableGraveyardCardCount(gameData, playerId,
+                    card, targets.targetScopes().get(group).graveyardOwners(gameData.orderedPlayerIds, playerId),
+                    targets.targetFilters().get(group), false) > 0) {
+                return GraveyardTargetChoice.ASKED;
+            }
+        }
+        return GraveyardTargetChoice.NONE;
+    }
+
+    /**
      * Whether the caster chooses the spell's "X target cards from target player's graveyard" ({@code targets}, Suffer
      * the Past): exactly {@code xValue} of them, from {@code targetGraveyardOwner}'s graveyard, whichever zone the
      * spell is cast from (CR 601.2c). Nothing is asked when X is 0: the spell has no graveyard targets and goes on the
@@ -862,6 +883,15 @@ public class SpellCastingService {
                     ? exactXTargetPlayerGraveyardCardsChoice(gameData, playerId, targetId, card, targetGraveyardCards,
                             xValue)
                     : targetGraveyardCardsChoice(gameData, playerId, card, targetGraveyardCards, effects);
+        }
+
+        IndependentlyTargetedGraveyardCardsEffect independentTargets = EffectResolution
+                .expandConditionalTargetingEffects(effects).stream()
+                .filter(IndependentlyTargetedGraveyardCardsEffect.class::isInstance)
+                .map(IndependentlyTargetedGraveyardCardsEffect.class::cast)
+                .findFirst().orElse(null);
+        if (independentTargets != null) {
+            return independentGraveyardTargetsChoice(gameData, playerId, card, independentTargets, effects);
         }
 
         ExileCardsFromGraveyardEffect exileFromGraveyard = effects.stream()

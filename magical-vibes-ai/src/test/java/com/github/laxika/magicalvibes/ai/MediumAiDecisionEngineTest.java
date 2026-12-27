@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.model.effect.ReturnUpToOneOfEachFilterFromGraveyardToDestinationsEffect;
+import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.cards.m.MarchOfOtherworldlyLight;
 import com.github.laxika.magicalvibes.cards.m.MarchOfBurgeoningLife;
@@ -3051,6 +3055,64 @@ class MediumAiDecisionEngineTest {
                 .allMatch(permanent -> !permanent.isTapped());
         assertThat(gd.playerHands.get(aiPlayer.getId())).singleElement()
                 .isInstanceOf(Unbury.class);
+    }
+
+    @Test
+    @DisplayName("Medium AI does not cast a spell whose required graveyard target group has no matching card")
+    void doesNotCastIndependentGraveyardTargetSpellWithoutRequiredTarget() {
+        giveAiPriority();
+        giveAiSwamps(6);
+        harness.setGraveyard(aiPlayer, List.of(new HolyDay()));
+        Card spell = returnCreatureAndDraw();
+        harness.setHand(aiPlayer, List.of(spell));
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.recentRejections()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerBattlefields.get(aiPlayer.getId()))
+                .allMatch(permanent -> !permanent.isTapped());
+        assertThat(gd.playerHands.get(aiPlayer.getId())).containsExactly(spell);
+    }
+
+    @Test
+    @DisplayName("Medium AI chooses the matching card for a spell with a required graveyard target group")
+    void castsIndependentGraveyardTargetSpellAtMatchingCard() {
+        giveAiPriority();
+        giveAiSwamps(6);
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setGraveyard(aiPlayer, List.of(new HolyDay(), bears));
+        Card spell = returnCreatureAndDraw();
+        harness.setHand(aiPlayer, List.of(spell));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard().getId()).isEqualTo(spell.getId());
+            assertThat(entry.getTargetCardIds()).containsExactly(bears.getId());
+        });
+    }
+
+    private static Card returnCreatureAndDraw() {
+        CardPredicate creature = new CardTypePredicate(CardType.CREATURE);
+        Card spell = new Card();
+        spell.setName("Inspired Return");
+        spell.setType(CardType.SORCERY);
+        spell.setManaCost("{4}{B}{B}");
+        spell.addSpellEffect(new ReturnUpToOneOfEachFilterFromGraveyardToDestinationsEffect(
+                List.of(creature, creature),
+                List.of(GraveyardChoiceDestination.BATTLEFIELD, GraveyardChoiceDestination.BATTLEFIELD),
+                List.of("creature card", "creature card"),
+                List.of(1, 0),
+                true));
+        spell.addSpellEffect(new DrawCardEffect(2));
+        return spell;
     }
 
     @Test

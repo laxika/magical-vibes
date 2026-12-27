@@ -29,6 +29,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.effect.IndependentlyTargetedGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -3115,9 +3116,10 @@ public class TargetLegalityService {
     /**
      * Whether the spell can choose as many of the target cards in graveyards its steps name
      * ({@link CardSubject.TargetGraveyardCards}) as they require at least ("two target creature cards in your graveyard":
-     * two), from one graveyard where they say so, and those its "return target cards from your graveyard to your hand"
-     * requires ({@link #checkGraveyardReturnTargets}); a spell that can't choose them can't be cast (CR 601.2c). True
-     * when it requires none.
+     * two), from one graveyard where they say so, those its "return target cards from your graveyard to your hand"
+     * requires ({@link #checkGraveyardReturnTargets}), and one for each independent group that must have a target
+     * ({@link IndependentlyTargetedGraveyardCardsEffect}), a kicked spell's own groups aside; a spell that can't
+     * choose them can't be cast (CR 601.2c). True when it requires none.
      */
     public boolean hasRequiredGraveyardCardTargets(GameData gameData, Card card, List<CardEffect> spellEffects,
                                                    UUID controllerId) {
@@ -3125,6 +3127,12 @@ public class TargetLegalityService {
                 .map(ReturnTargetCardsFromGraveyardToHandEffect.class::cast).findFirst()
                 .flatMap(returned -> checkGraveyardReturnTargets(gameData, controllerId, card, returned, false, false))
                 .isPresent()) {
+            return false;
+        }
+        if (EffectResolution.expandConditionalTargetingEffects(spellEffects).stream()
+                .filter(IndependentlyTargetedGraveyardCardsEffect.class::isInstance)
+                .map(IndependentlyTargetedGraveyardCardsEffect.class::cast)
+                .anyMatch(independent -> !hasRequiredIndependentTargets(gameData, card, independent, controllerId))) {
             return false;
         }
         CardSubject.TargetGraveyardCards targets = EffectResolution.targetGraveyardCards(spellEffects);
@@ -3144,6 +3152,24 @@ public class TargetLegalityService {
             total = targets.singleGraveyard() ? Math.max(total, inThisGraveyard) : total + inThisGraveyard;
         }
         return total >= targets.minTargets();
+    }
+
+    private boolean hasRequiredIndependentTargets(GameData gameData, Card card,
+                                                  IndependentlyTargetedGraveyardCardsEffect effect,
+                                                  UUID controllerId) {
+        for (int group = 0; group < effect.targetFilters().size(); group++) {
+            if (effect.minimumTargetCounts().get(group) == 0 || effect.targetGroupsOnlyWhenKicked().get(group)) {
+                continue;
+            }
+            CardPredicate filter = effect.targetFilters().get(group);
+            if (effect.targetScopes().get(group).graveyardOwners(gameData.orderedPlayerIds, controllerId).stream()
+                    .flatMap(ownerId -> targetCardsIn(gameData, ownerId, controllerId))
+                    .noneMatch(candidate -> predicateEvaluationService.matchesCardPredicate(
+                            candidate, filter, card.getId(), gameData))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

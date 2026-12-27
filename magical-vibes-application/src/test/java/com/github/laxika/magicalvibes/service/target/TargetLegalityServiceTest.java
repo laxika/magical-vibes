@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.target;
 
+import com.github.laxika.magicalvibes.model.effect.ReturnUpToOneOfEachFilterFromGraveyardToDestinationsEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.testutil.PrintedCharacteristics;
@@ -642,6 +643,27 @@ class TargetLegalityServiceTest {
             assertThat(sut.hasRequiredGraveyardCardTargets(gd, source, effects, player1Id)).isFalse();
 
             when(gameQueryService.shareCreatureType(gd, first, second)).thenReturn(true);
+
+            assertThat(sut.hasRequiredGraveyardCardTargets(gd, source, effects, player1Id)).isTrue();
+        }
+
+        @Test
+        @DisplayName("An independent target group that must have a target needs a card matching its own filter")
+        void requiredIndependentGroupNeedsAMatchingCard() {
+            Card source = createCreature("Source", CardColor.BLACK);
+            CardPredicate required = new CardTypePredicate(CardType.CREATURE);
+            CardPredicate optional = new CardTypePredicate(CardType.ARTIFACT);
+            List<CardEffect> effects = List.of(new ReturnUpToOneOfEachFilterFromGraveyardToDestinationsEffect(
+                    List.of(required, optional),
+                    List.of(GraveyardChoiceDestination.BATTLEFIELD, GraveyardChoiceDestination.BATTLEFIELD),
+                    List.of("creature card", "artifact card"), List.of(1, 0), false));
+            Card candidate = createCreature("Candidate", CardColor.GREEN);
+            when(gameQueryService.targetableGraveyardCards(gd, player1Id, player1Id)).thenReturn(List.of(candidate));
+
+            assertThat(sut.hasRequiredGraveyardCardTargets(gd, source, effects, player1Id)).isFalse();
+
+            when(predicateEvaluationService.matchesCardPredicate(candidate, required, source.getId(), gd))
+                    .thenReturn(true);
 
             assertThat(sut.hasRequiredGraveyardCardTargets(gd, source, effects, player1Id)).isTrue();
         }

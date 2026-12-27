@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
+import com.github.laxika.magicalvibes.cards.t.ThwartTheGrave;
 import com.github.laxika.magicalvibes.cards.m.MarchOfOtherworldlyLight;
 import com.github.laxika.magicalvibes.cards.m.MarchOfBurgeoningLife;
 import com.github.laxika.magicalvibes.cards.v.VectisGloves;
@@ -3880,6 +3881,52 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
                 .allMatch(permanent -> !permanent.isTapped());
         assertThat(gd.playerHands.get(player1.getId())).singleElement()
                 .isInstanceOf(Unbury.class);
+    }
+
+    @Test
+    @DisplayName("Hard AI does not cast Thwart the Grave without a creature card in its graveyard")
+    void doesNotCastThwartTheGraveWithoutCreatureInGraveyard() {
+        pinLibrariesAndHands();
+        HardAiDecisionEngine ai = createHardAi(player1);
+        giveAiPriority(player1);
+        givePlayerSwamps(player1, 6);
+        harness.setGraveyard(player1, List.of(new HolyDay()));
+        ThwartTheGrave thwart = new ThwartTheGrave();
+        harness.setHand(player1, List.of(thwart));
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(watcher.recentRejections()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .allMatch(permanent -> !permanent.isTapped());
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(thwart);
+    }
+
+    @Test
+    @DisplayName("Hard AI casts Thwart the Grave targeting the creature card among other cards in its graveyard")
+    void castsThwartTheGraveTargetingCreatureInGraveyard() {
+        pinLibrariesAndHands();
+        HardAiDecisionEngine ai = createHardAi(player1);
+        giveAiPriority(player1);
+        givePlayerSwamps(player1, 6);
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(new HolyDay(), bears));
+        ThwartTheGrave thwart = new ThwartTheGrave();
+        harness.setHand(player1, List.of(thwart));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard().getId()).isEqualTo(thwart.getId());
+            assertThat(entry.getTargetCardIds()).containsExactly(bears.getId());
+        });
     }
 
     @Test

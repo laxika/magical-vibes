@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.TargetGroup;
 import com.github.laxika.magicalvibes.model.TargetType;
+import com.github.laxika.magicalvibes.model.effect.IndependentlyTargetedGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.LinkedCopyScope;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CastTimeXValueModifierEffect;
@@ -2103,7 +2104,10 @@ public class ValidTargetService {
                         c, declaredFilter, sourceCardId, gameData, cardOwnerId, xValue, gainLink)) {
             return false;
         }
-        if (effect instanceof GrantTargetCreatureCardGraveyardCastAndCopyActivatedAbilitiesEffect) {
+        if (effect instanceof IndependentlyTargetedGraveyardCardsEffect e) {
+            return e.targetFilters().stream().anyMatch(filter -> predicateEvaluationService
+                    .matchesCardPredicateForAbility(c, filter, sourceCardId, gameData, cardOwnerId, xValue, gainLink));
+        } else if (effect instanceof GrantTargetCreatureCardGraveyardCastAndCopyActivatedAbilitiesEffect) {
             return gameQueryService.cardHasType(c, CardType.CREATURE, gameData);
         } else if (effect instanceof GrantTargetGraveyardCardCastEffect e) {
             return e.filter() == null || predicateEvaluationService.matchesCardPredicateForAbility(c, e.filter(),

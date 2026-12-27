@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.model.CardNames;
+import com.github.laxika.magicalvibes.model.effect.IndependentlyTargetedGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.rules.BlockHistory;
 import com.github.laxika.magicalvibes.model.rules.CombatHistory;
@@ -1552,6 +1553,11 @@ class AiTargetSelector {
                         && e.scope() == GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD && e.filter() != null) {
                     candidates = candidates.stream()
                             .filter(c -> predicateEvaluationService.matchesCardPredicate(c, e.filter(), card.getId(), gameData)).toList();
+                } else if (effect instanceof IndependentlyTargetedGraveyardCardsEffect independent) {
+                    candidates = candidates.stream()
+                            .filter(c -> independent.targetFilters().stream().anyMatch(filter ->
+                                    predicateEvaluationService.matchesCardPredicate(c, filter, card.getId(), gameData)))
+                            .toList();
                 } else if (effect instanceof PutCardFromOpponentGraveyardOntoBattlefieldEffect) {
                     candidates = candidates.stream()
                             .filter(c -> c.hasType(CardType.ARTIFACT) || c.hasType(CardType.CREATURE)).toList();

@@ -89,6 +89,11 @@ final class FuzzLogWatcher extends AppenderBase<ILoggingEvent> {
         return drained;
     }
 
+    /** The recent engine refusals, oldest first, whether or not a failure followed them. */
+    List<String> recentRejections() {
+        return List.copyOf(recentRejections);
+    }
+
     @Override
     protected void append(ILoggingEvent event) {
         if (!event.getLoggerName().startsWith(PROJECT_LOGGER_PREFIX)) {
