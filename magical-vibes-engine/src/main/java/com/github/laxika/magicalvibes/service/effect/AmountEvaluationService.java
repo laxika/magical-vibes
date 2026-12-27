@@ -1417,7 +1417,8 @@ public class AmountEvaluationService {
         }
         if (thisWay.kind() == StepKind.PAY_MANA || thisWay.kind() == StepKind.PAY_ENERGY
                 || thisWay.kind() == StepKind.PAY_LIFE || thisWay.kind() == StepKind.SHUFFLE_INTO_LIBRARY
-                || thisWay.kind() == StepKind.DISCARD || thisWay.kind() == StepKind.CHOOSE_NUMBER) {
+                || thisWay.kind() == StepKind.DISCARD || thisWay.kind() == StepKind.DRAW
+                || thisWay.kind() == StepKind.CHOOSE_NUMBER) {
             return ctx.controllerId() == null ? 0
                     : results.outcome(thisWay.kind()).amountByPlayer().getOrDefault(ctx.controllerId(), 0);
         }

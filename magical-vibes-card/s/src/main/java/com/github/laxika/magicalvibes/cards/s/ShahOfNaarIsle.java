@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerMayDrawUpToNGainLifePerCardBelowEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawUpToNCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.EchoEffect;
 
 import java.util.List;
@@ -13,7 +13,6 @@ public class ShahOfNaarIsle extends Card {
 
     public ShahOfNaarIsle() {
         addStaticEffect(new EchoEffect("{0}",
-                        List.of(EachPlayerMayDrawUpToNGainLifePerCardBelowEffect.drawUpToInTurnOrder(
-                3, Subjects.eachOpponent()))));
+                        List.of(DrawUpToNCardsEffect.eachInTurn(3, Subjects.eachOpponent()))));
     }
 }

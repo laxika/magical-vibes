@@ -19,7 +19,9 @@ import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -58,7 +60,7 @@ public class DrawCardEffectHandler implements NormalEffectHandlerBean {
 
         if (!entry.getDrawsAwaitingAnswer().isEmpty()) {
             // Run again after the answer its draws waited for: they are done now (or wait for another answer).
-            recordWhenDrawn(gameData, entry, entry.getDrawsAwaitingAnswer(), true);
+            recordWhenDrawn(gameData, entry, effect, entry.getDrawsAwaitingAnswer(), true);
             return;
         }
         // Only a step of the resolution itself is run again; one a wrapper or a nested resolution dispatches is not.
@@ -94,7 +96,7 @@ public class DrawCardEffectHandler implements NormalEffectHandlerBean {
             before.add(DrawnThisWay.before(gameData, playerId));
             playerInteractionSupport.applyDrawCards(gameData, playerId, amounts.get(i));
         }
-        recordWhenDrawn(gameData, entry, before, resolvesAsStep);
+        recordWhenDrawn(gameData, entry, effect, before, resolvesAsStep);
     }
 
     /**
@@ -102,16 +104,20 @@ public class DrawCardEffectHandler implements NormalEffectHandlerBean {
      * (an optional replacement, a dredge, a draw from anywhere in the library), the instruction is run again after it
      * ({@link GameData#rerunCurrentEffectAfterInteraction}) and records them then, so the step a later instruction reads
      * ("reveal it", "that card's mana value") has the card drawn after the answer. A replacement's payload that waits is
-     * a resolution of its own, after which this one goes on with its next instruction: the step has the cards drawn
-     * so far, the waiting draw being a replaced one. So does an instruction a wrapper or a nested resolution runs,
-     * which is not run again.
+     * a resolution of its own, after which this one goes on with its next instruction: that is this one again, and
+     * records them. An instruction a wrapper or a nested resolution runs is not run again: its step has the cards drawn
+     * so far.
      */
-    private void recordWhenDrawn(GameData gameData, StackEntry entry, List<DrawnThisWay> before,
+    private void recordWhenDrawn(GameData gameData, StackEntry entry, CardEffect effect, List<DrawnThisWay> before,
                                  boolean resolvesAsStep) {
         boolean waiting = gameData.interaction.isAwaitingInput() || !gameData.pendingMayAbilities.isEmpty();
-        if (resolvesAsStep && waiting && !DrawService.drawReplacementResolutionPending(gameData)) {
+        if (resolvesAsStep && waiting) {
             entry.setDrawsAwaitingAnswer(List.copyOf(before));
-            gameData.rerunCurrentEffectAfterInteraction = true;
+            boolean payloadWaits = DrawService.drawReplacementResolutionPending(gameData);
+            gameData.rerunCurrentEffectAfterInteraction = !payloadWaits;
+            if (payloadWaits) {
+                entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, List.of(effect));
+            }
             return;
         }
         if (!entry.getDrawsAwaitingAnswer().isEmpty()) {
@@ -127,6 +133,7 @@ public class DrawCardEffectHandler implements NormalEffectHandlerBean {
         List<UUID> drawnCardIds = new ArrayList<>();
         List<UUID> drawingPlayerIds = new ArrayList<>();
         List<MovedCard> thatCards = new ArrayList<>();
+        Map<UUID, Integer> drawnByPlayer = new LinkedHashMap<>();
         for (DrawnThisWay snapshot : before) {
             List<Card> drawn = snapshot.cards(gameData);
             for (Card card : drawn) {
@@ -139,10 +146,14 @@ public class DrawCardEffectHandler implements NormalEffectHandlerBean {
                             new MovedCard(card.getId(), card.getId(), Zone.HAND, snapshot.playerId())));
                 }
             }
+            if (!drawn.isEmpty()) {
+                drawnByPlayer.merge(snapshot.playerId(), drawn.size(), Integer::sum);
+            }
             if (!drawn.isEmpty() && !drawingPlayerIds.contains(snapshot.playerId())) {
                 drawingPlayerIds.add(snapshot.playerId());
             }
         }
-        entry.recordStep(StepKind.DRAW, StepOutcome.ofObjects(drawnCardIds, drawingPlayerIds, thatCards));
+        entry.recordStep(StepKind.DRAW, StepOutcome.ofObjects(drawnCardIds, drawingPlayerIds, thatCards)
+                .withAmountByPlayer(drawnByPlayer));
     }
 }

@@ -11,12 +11,14 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawUpToNCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfOwnLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
+import com.github.laxika.magicalvibes.model.effect.RepeatEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentManaValueAtMostXPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentManaValueEqualsXPredicate;
@@ -99,12 +101,16 @@ public final class AiUtils {
      * The draw {@code effect} makes, seen through a condition around it ({@link #unconditional}): the effect itself
      * when it is a draw, else the draw of a delayed ability about
      * nothing it creates ("draw a card at the beginning of the next turn's upkeep"), read as card advantage the way the
-     * draw itself is; {@code null} when it makes none.
+     * draw itself is; a run for each player that draws up to a number is that draw by all of them; {@code null} when it
+     * makes none.
      */
     public static CardDrawingEffect drawOf(CardEffect effect) {
         effect = unconditional(effect);
         if (effect instanceof CardDrawingEffect draw) {
             return draw;
+        }
+        if (effect instanceof RepeatEffect(RepeatEffect.ForEachPlayer run, DrawUpToNCardsEffect draw)) {
+            return new DrawUpToNCardsEffect(draw.max(), run.players());
         }
         if (effect instanceof RegisterDelayedStepTriggerEffect delayed && delayed.about() == null
                 && delayed.permanent() == null && delayed.card() == null && delayed.player() == null) {

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.model.effect.DrawUpToNCardsEffect;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -122,5 +123,12 @@ class AiUtilsTest {
 
         gameData.combatRecords.firstStrikeStepComplete = true;
         assertThat(AiUtils.combatDamageStillToCome(gameData)).isTrue();
+    }
+
+    @Test
+    @DisplayName("\"Each player draws up to three cards\", run player by player, is read as a draw by all of them")
+    void drawOfSeesThroughARunForEachPlayer() {
+        assertThat(AiUtils.drawOf(DrawUpToNCardsEffect.eachInTurn(3, Subjects.eachPlayer())))
+                .isEqualTo(new DrawUpToNCardsEffect(3, Subjects.eachPlayer()));
     }
 }

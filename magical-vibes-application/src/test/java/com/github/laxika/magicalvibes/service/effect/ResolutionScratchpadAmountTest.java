@@ -153,7 +153,7 @@ class ResolutionScratchpadAmountTest {
     void diedOfAnotherKindIsRefused() {
         assertThatThrownBy(() -> AmountThisWay.died(StepKind.DRAW))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new AmountThisWay(StepKind.DRAW).controlledByYou())
+        assertThatThrownBy(() -> new AmountThisWay(StepKind.TAP).controlledByYou())
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> AmountThisWay.died(StepKind.EXILE))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -285,7 +285,7 @@ class ResolutionScratchpadAmountTest {
     @Test
     @DisplayName("Only a step counted per player has a greatest part")
     void greatestOfAStepNotCountedPerPlayerIsRefused() {
-        assertThatThrownBy(() -> new AmountThisWay(StepKind.DRAW, AmountThisWay.Stat.MOST_BY_A_PLAYER))
+        assertThatThrownBy(() -> new AmountThisWay(StepKind.TAP, AmountThisWay.Stat.MOST_BY_A_PLAYER))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

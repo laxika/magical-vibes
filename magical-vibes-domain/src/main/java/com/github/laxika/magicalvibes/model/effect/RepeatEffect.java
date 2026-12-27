@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.MayChoicePlayer;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
@@ -76,12 +77,15 @@ public record RepeatEffect(Loop loop, CardEffect effect) implements CardEffect {
      * Once, then again each time its controller answers yes to {@code prompt} after a repetition; asked only while
      * {@code offeredWhile} holds (a repetition that could do nothing isn't offered), or always when it is
      * {@code null}. With a {@code manaCost} the controller pays it to repeat ("you may pay {G}. If you do, repeat this
-     * process").
+     * process"). {@code decider} is who chooses, normally the controller ("that opponent may repeat this process as many
+     * times as they choose").
      */
-    public record MayRepeat(String prompt, Condition offeredWhile, String manaCost) implements Loop {
+    public record MayRepeat(String prompt, Condition offeredWhile, String manaCost, MayChoicePlayer decider)
+            implements Loop {
 
         public MayRepeat {
             Objects.requireNonNull(prompt, "prompt");
+            Objects.requireNonNull(decider, "decider");
         }
     }
 
@@ -243,7 +247,16 @@ public record RepeatEffect(Loop loop, CardEffect effect) implements CardEffect {
      * {@code offeredWhile} holds.
      */
     public static RepeatEffect youMayRepeat(CardEffect effect, String prompt, Condition offeredWhile) {
-        return new RepeatEffect(new MayRepeat(prompt, offeredWhile, null), Objects.requireNonNull(effect, "effect"));
+        return new RepeatEffect(new MayRepeat(prompt, offeredWhile, null, MayChoicePlayer.CONTROLLER),
+                Objects.requireNonNull(effect, "effect"));
+    }
+
+    /** This "you may repeat this process" with {@code decider} choosing ("that opponent may repeat this process"). */
+    public RepeatEffect decidedBy(MayChoicePlayer decider) {
+        if (!(loop instanceof MayRepeat may) || may.manaCost() != null) {
+            throw new IllegalStateException("Only a free \"may repeat\" is another player's choice: " + loop);
+        }
+        return new RepeatEffect(new MayRepeat(may.prompt(), may.offeredWhile(), null, decider), effect);
     }
 
     /**
@@ -252,7 +265,7 @@ public record RepeatEffect(Loop loop, CardEffect effect) implements CardEffect {
      */
     public static RepeatEffect youMayPayToRepeat(String manaCost, CardEffect effect) {
         return new RepeatEffect(new MayRepeat("Pay " + manaCost + " to repeat this process?", null,
-                Objects.requireNonNull(manaCost, "manaCost")), Objects.requireNonNull(effect, "effect"));
+                Objects.requireNonNull(manaCost, "manaCost"), MayChoicePlayer.CONTROLLER), Objects.requireNonNull(effect, "effect"));
     }
 
     /** A {@link ForEachTarget} loop declares the targets of the effect it performs for each of them. */

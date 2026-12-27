@@ -1253,7 +1253,7 @@ class StepResultsTest extends BaseCardTest {
         void returnedToYourHandIsACountOfAReturnStep() {
             assertThatThrownBy(() -> new AmountThisWay(StepKind.RETURN, AmountThisWay.Stat.TOUGHNESS, null, true))
                     .isInstanceOf(IllegalArgumentException.class);
-            assertThatThrownBy(() -> new AmountThisWay(StepKind.DRAW, AmountThisWay.Stat.AMOUNT, null, true))
+            assertThatThrownBy(() -> new AmountThisWay(StepKind.TAP, AmountThisWay.Stat.AMOUNT, null, true))
                     .isInstanceOf(IllegalArgumentException.class);
         }
     }

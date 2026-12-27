@@ -9,7 +9,7 @@ package com.github.laxika.magicalvibes.model;
  * {@link StepOutcome#playerIds()}):</p>
  * <ul>
  *   <li>{@link #DRAW}, {@link #DISCARD}, {@link #MILL}: the number of cards, those cards, the players they belonged to
- *       (a discard step also how many each player discarded, {@link StepOutcome#amountByPlayer()}; a card discarded
+ *       (a draw and a discard step also how many each player drew or discarded, {@link StepOutcome#amountByPlayer()}; a card discarded
  *       into a library unrevealed counts, but isn't among those cards, CR 701.9c);</li>
  *   <li>{@link #EXILE}, {@link #DESTROY}, {@link #SACRIFICE}: the number of permanents, the permanents by their id as
  *       the step acted on them (a sacrifice made outside a departure: the card's

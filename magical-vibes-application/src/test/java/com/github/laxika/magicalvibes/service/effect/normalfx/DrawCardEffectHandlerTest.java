@@ -219,6 +219,39 @@ class DrawCardEffectHandlerTest extends AbstractPlayerInteractionHandlerTest {
     }
 
     @Test
+    @DisplayName("A draw step whose replacement waits for an answer is the next instruction again, and records the card then")
+    void drawWaitingForAReplacementRecordsTheCardAfterIt() {
+        Card top = givenLibraryTop();
+        DrawCardEffect effect = new DrawCardEffect(1);
+        StackEntry entry = createEntry(createCard("Truce"), player1Id, List.of(effect));
+        entry.setResolvingEffectIndex(0);
+        StackEntry payload = createEntry(createCard("Zur's Weirding"), player1Id, List.of());
+        payload.setDrawReplacement(true);
+        doAnswer(invocation -> {
+            gd.pendingEffectResolutionEntry = payload;
+            gd.interaction.beginInteraction(new PendingInteraction.MayAbilityChoice(player1Id, GameText.plain("Pay 2 life?"), null));
+            return null;
+        }).when(drawService).resolveDrawCards(gd, player1Id, 1);
+        gd.stepDepartureEffect = effect;
+
+        resolveEffect(gd, entry, effect);
+
+        assertThat(gd.rerunCurrentEffectAfterInteraction).isFalse();
+        assertThat(entry.getEffectsToResolve()).containsExactly(effect, effect);
+        assertThat(entry.getResolutionResults().outcome(StepKind.DRAW)).isEqualTo(StepOutcome.NONE);
+
+        gd.interaction.clearAwaitingInput();
+        gd.pendingEffectResolutionEntry = null;
+        draw(top, true);
+        entry.setResolvingEffectIndex(1);
+        resolveEffect(gd, entry, effect);
+
+        verify(drawService, times(1)).resolveDrawCards(gd, player1Id, 1);
+        assertThat(entry.getDrawsAwaitingAnswer()).isEmpty();
+        assertThat(entry.getResolutionResults().outcome(StepKind.DRAW).objectIds()).containsExactly(top.getId());
+    }
+
+    @Test
     @DisplayName("A draw a wrapper runs that waits for an answer records what was drawn so far and is not run again")
     void drawNotAStepIsNotRunAgain() {
         givenLibraryTop();
@@ -274,6 +307,23 @@ class DrawCardEffectHandlerTest extends AbstractPlayerInteractionHandlerTest {
         assertThat(entry.getDrawnCardIdsThisResolution())
                 .containsExactly(replacedDraw.getId(), unreplacedDraw.getId());
         assertThat(entry.getUnreplacedDrawnCardIdsThisResolution()).containsExactly(unreplacedDraw.getId());
+    }
+
+    @Test
+    @DisplayName("The cards drawn are counted for each player who drew")
+    void countsWhatEachPlayerDrew() {
+        Card top = givenLibraryTop();
+        DrawCardEffect effect = new DrawCardEffect(1, Subjects.eachPlayer());
+        StackEntry entry = createEntry(createCard("Howling Mine"), player1Id, List.of(effect));
+        doAnswer(invocation -> {
+            draw(top, true);
+            return null;
+        }).when(drawService).resolveDrawCards(gd, player1Id, 1);
+
+        resolveEffect(gd, entry, effect);
+
+        assertThat(entry.getResolutionResults().outcome(StepKind.DRAW).amountByPlayer())
+                .containsOnly(java.util.Map.entry(player1Id, 1));
     }
 
     private Card givenLibraryTop() {

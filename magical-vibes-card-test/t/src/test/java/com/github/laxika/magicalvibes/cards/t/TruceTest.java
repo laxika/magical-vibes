@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.o.OmenMachine;
+import com.github.laxika.magicalvibes.cards.s.SpiritOfTheLabyrinth;
 import com.github.laxika.magicalvibes.cards.z.ZursWeirding;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -138,5 +140,32 @@ class TruceTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
         harness.assertLife(player1, 24);
         harness.assertLife(player2, 22);
+    }
+
+    @Test
+    @CardUsed({SpiritOfTheLabyrinth.class})
+    @DisplayName("A player who can't draw more than one card each turn can choose no more than one (CR 121.2b)")
+    void noMoreThanCanBeDrawnIsOffered() {
+        harness.addToBattlefield(player2, new SpiritOfTheLabyrinth());
+        castTruce();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).maxValue()).isEqualTo(1);
+        harness.handleXValueChosen(player1, 1);
+        harness.handleXValueChosen(player2, 0);
+
+        harness.assertLife(player1, 22);
+        harness.assertLife(player2, 24);
+    }
+
+    @Test
+    @CardUsed({OmenMachine.class})
+    @DisplayName("Players who can't draw are asked nothing and gain life for both cards (CR 121.3)")
+    void playersWhoCannotDrawAreNotAsked() {
+        harness.addToBattlefield(player2, new OmenMachine());
+        castTruce();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        harness.assertLife(player1, 24);
+        harness.assertLife(player2, 24);
     }
 }

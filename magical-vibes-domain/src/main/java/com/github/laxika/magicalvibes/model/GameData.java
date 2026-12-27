@@ -1395,12 +1395,6 @@ public class GameData {
     /** Owners whose libraries Don't Blink's replacement must shuffle once after a batch of creatures enters from exile together; null outside such a batch (never spans a mutation, so not copied). */
     @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "Only set during one engine call, which takes no copy.")
     public Set<UUID> exileEntryShuffleBatchOwners;
-    /** APNAP-ordered queue of players still to act in an "each player may draw" effect (Temporary Truce): the head player is prompted while choices are made, then each player in turn draws their chosen count. */
-    public final List<UUID> pendingEachPlayerDrawUpToQueue = Collections.synchronizedList(new ArrayList<>());
-    /** Each player's chosen draw count for the current "each player may draw up to N" effect, in APNAP order. */
-    public final Map<UUID, Integer> pendingEachPlayerDrawUpToChoices = Collections.synchronizedMap(new LinkedHashMap<>());
-    /** Each player's draw count before the simultaneous optional draw of the current "each player may draw up to N" effect began, retained across replacement choices; null until every player has chosen. */
-    public Map<UUID, Integer> pendingEachPlayerDrawUpToInitialCounts;
     /** Primal Surge-style repeat step paused behind the prompt opened by the permanent just put onto the battlefield. */
     public PendingExileTopCardRepeat pendingExileTopCardRepeat;
     /**

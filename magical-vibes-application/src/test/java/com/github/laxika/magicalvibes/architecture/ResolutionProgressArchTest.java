@@ -126,8 +126,6 @@ class ResolutionProgressArchTest {
                     "pendingReverseMiracleSearch",
                     "pendingDividedDamageTargetId", "pendingConnive",
                     "pendingAuctionNext", "pendingGraveyardReturnQueue", "pendingGraveyardReturnBatch",
-                    "pendingEachPlayerDrawUpToQueue", "pendingEachPlayerDrawUpToChoices",
-                    "pendingEachPlayerDrawUpToInitialCounts",
                     "pendingExileTopCardRepeat", "pendingFreeCastQueue", "pendingFreeCastAsCopyIds",
                     "pendingFreeCastLifeLosses", "pendingFreeCastLandPlayIds", "pendingFreeCastAdventureIds",
                     "pendingFreeCastFrontFaceIds", "pendingFreeCastEitherFaceIds",

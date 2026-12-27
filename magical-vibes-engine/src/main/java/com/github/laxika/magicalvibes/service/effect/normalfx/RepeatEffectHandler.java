@@ -96,7 +96,7 @@ public class RepeatEffectHandler implements NormalEffectHandlerBean {
                 }
             }
             case RepeatEffect.MayRepeat may -> {
-                CardEffect again = may.manaCost() == null ? new MayEffect(repeat, may.prompt())
+                CardEffect again = may.manaCost() == null ? new MayEffect(repeat, may.prompt(), null, may.decider())
                         : new UnlessPaysEffect(Subjects.you(), new PayManaCost(may.manaCost()), null, repeat,
                                 may.prompt());
                 if (may.offeredWhile() != null) {

@@ -206,7 +206,8 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
                     + "count of the permanents it exiled: " + kind);
         }
         boolean byPlayer = kind == StepKind.PAY_MANA || kind == StepKind.PAY_ENERGY || kind == StepKind.PAY_LIFE
-                || kind == StepKind.SHUFFLE_INTO_LIBRARY || kind == StepKind.DISCARD || kind == StepKind.CHOOSE_NUMBER;
+                || kind == StepKind.SHUFFLE_INTO_LIBRARY || kind == StepKind.DISCARD || kind == StepKind.DRAW
+                || kind == StepKind.CHOOSE_NUMBER;
         boolean perPlayer = kind == StepKind.REVEAL || byPlayer;
         if (stat == Stat.MOST_BY_A_PLAYER && (!byPlayer || yours || filter != null || cardFilter != null
                 || !manaColors.isEmpty())) {
@@ -216,8 +217,8 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
                 && (kind != StepKind.EXILE || cardFilter != null
                 || stat == Stat.STILL_EXILED || stat == Stat.FROM_HAND)) {
             throw new IllegalArgumentException(
-                    "Only a removal, return, reveal, payment, shuffle, discard or number step records whose what it acted on was: "
-                            + kind + " " + stat);
+                    "Only a removal, return, reveal, payment, shuffle, discard, draw or number step records whose what it "
+                            + "acted on was: " + kind + " " + stat);
         }
         if (includesUnremoved && (kind != StepKind.DESTROY || stat == Stat.DIED)) {
             throw new IllegalArgumentException(
@@ -546,6 +547,14 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
     /** "The amount of mana they paid this way": what the amount's controller paid. */
     public static AmountThisWay manaPaidByYou() {
         return manaPaid().controlledByYou();
+    }
+
+    /**
+     * "For each card less than two a player draws this way" (Truce): how many cards the amount's controller drew in the
+     * most recent draw step, a draw replaced by something else not among them.
+     */
+    public static AmountThisWay cardsYouDrew() {
+        return new AmountThisWay(StepKind.DRAW).controlledByYou();
     }
 
     /** "Their number", "the number of items they revealed": the number the amount's controller chose secretly. */

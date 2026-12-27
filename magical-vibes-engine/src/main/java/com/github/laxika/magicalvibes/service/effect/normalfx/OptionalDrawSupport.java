@@ -40,6 +40,18 @@ public class OptionalDrawSupport {
         return amount > 0 && drawService.isDrawPrevented(gameData, playerId, amount - 1);
     }
 
+    /**
+     * The most cards, up to {@code max}, a player offered to draw "up to" a number of cards can choose: no more than
+     * they could draw now (CR 121.2b, 121.3).
+     */
+    public int mostChoosable(GameData gameData, UUID playerId, int max) {
+        int most = 0;
+        while (most < max && !drawService.isDrawPrevented(gameData, playerId, most)) {
+            most++;
+        }
+        return most;
+    }
+
     /** {@link #cannotChooseToDraw} for one of the draws the optional {@code action} offers ({@link #offeredDraws}). */
     public boolean offersImpossibleDraw(GameData gameData, StackEntry entry, CardEffect action, UUID playerId) {
         return offeredDraws(action).stream().anyMatch(draw -> cannotChooseToDraw(gameData, entry, draw, playerId));

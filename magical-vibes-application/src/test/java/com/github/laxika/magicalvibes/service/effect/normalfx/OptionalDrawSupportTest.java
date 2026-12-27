@@ -96,4 +96,19 @@ class OptionalDrawSupportTest {
 
         assertThat(support.offersImpossibleDraw(gameData, entry, rummage, playerId)).isFalse();
     }
+
+    @Test
+    @DisplayName("\"Up to three cards\" can be chosen only as far as the player could draw them")
+    void upToStopsAtTheLastDrawableCard() {
+        when(drawService.isDrawPrevented(gameData, playerId, 0)).thenReturn(false);
+        when(drawService.isDrawPrevented(gameData, playerId, 1)).thenReturn(true);
+
+        assertThat(support.mostChoosable(gameData, playerId, 3)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A player nothing stops from drawing can choose the whole \"up to three cards\"")
+    void upToIsWholeWithoutARestriction() {
+        assertThat(support.mostChoosable(gameData, playerId, 3)).isEqualTo(3);
+    }
 }

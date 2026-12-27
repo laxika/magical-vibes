@@ -2,9 +2,10 @@ package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerMayDrawUpToNGainLifePerCardBelowEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawUpToNCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerShufflesZonesIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfOwnLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 @CardRegistration(set = "6ED", collectorNumber = "65")
 @CardRegistration(set = "ALL", collectorNumber = "26")
@@ -22,6 +23,6 @@ public class DiminishingReturns extends Card {
         }
 
         // Then each player draws up to seven cards: each chooses and draws before the next player chooses.
-        addSpellEffect(EachPlayerMayDrawUpToNGainLifePerCardBelowEffect.drawUpToInTurnOrder(7));
+        addSpellEffect(DrawUpToNCardsEffect.eachInTurn(7, Subjects.eachPlayer()));
     }
 }

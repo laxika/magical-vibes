@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.MayChoicePlayer;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StepKind;
@@ -420,6 +421,18 @@ class RepeatEffectHandlerTest {
             handler.resolve(gd, entry, repeat);
 
             assertThat(entry.getEffectsToResolve()).containsExactly(repeat, DRAW, new MayEffect(repeat, "Again?"));
+        }
+
+        @Test
+        @DisplayName("\"That opponent may repeat this process\" asks the player named")
+        void asksTheDecider() {
+            RepeatEffect repeat = RepeatEffect.youMayRepeat(DRAW, "Again?").decidedBy(MayChoicePlayer.TARGET_PLAYER);
+            StackEntry entry = resolving(repeat);
+
+            handler.resolve(gd, entry, repeat);
+
+            assertThat(entry.getEffectsToResolve()).containsExactly(repeat, DRAW,
+                    new MayEffect(repeat, "Again?", null, MayChoicePlayer.TARGET_PLAYER));
         }
 
         @Test
