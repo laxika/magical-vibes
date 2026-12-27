@@ -1,6 +1,6 @@
 {
+  "disableClaudeAiConnectors": true,
   "permissions": {
-    "allow": [
-    ]
+    "allow": []
   }
 }

@@ -17,7 +17,7 @@ The hard rules in `AGENTS.md` (rules accuracy, reuse over creation, testing conv
 
 ## Test execution limits
 
-- Never run the full test suite, module-wide tests, package filters, wildcards, or unrelated cards' tests. Run only an exact test class belonging to the card being reviewed, one class at a time, through `scripts/run-card-test.ps1 <ExactCardTestClass> -TimeoutSeconds 7200`. Never invoke Gradle directly for a review.
+- Never run the full test suite, module-wide tests, package filters, wildcards, or unrelated cards' tests. Run only an exact test class belonging to the card being reviewed, one class at a time, through `scripts/run-card-test.sh <ExactCardTestClass> --timeout-seconds 7200` (on Windows `scripts/run-card-test.ps1 <ExactCardTestClass> -TimeoutSeconds 7200`). Never invoke Gradle directly for a review.
 - Allow the full **7200 seconds (two hours)** for compilation and test execution. Even a single filtered class can require compiling more than 30,000 card/test classes. A quiet build or a long `compileTestJava` step is expected and is not evidence of a failure. If a tool yields a running session, keep polling until it finishes or the actual two-hour deadline expires; never abandon, cancel, or restart it after a shorter wait.
 - When invoked by `review-worker.ps1`, **do not compile or run tests in the agent session**. Create or update the needed card tests and return the completed oracle/implementation review. The worker publishes permitted test changes directly without local validation; the CI server compiles and runs tests and alerts us to failures. Tests awaiting CI validation are not an execution error. This worker-specific instruction overrides the optional test-running steps below.
 
@@ -26,7 +26,8 @@ The hard rules in `AGENTS.md` (rules accuracy, reuse over creation, testing conv
 Run the helper once (same as implement-card). It loads compact Scryfall oracle data through the shared Card Info whole-set cache, finds the existing class/test paths, and prints reprint status:
 
 ```
-bash -c 'powershell.exe -NoProfile -File scripts/implement-card-context.ps1 <SET> <COLLECTOR_NUMBER> [<COLLECTOR_NUMBER> ...]'
+scripts/implement-card-context.sh <SET> <COLLECTOR_NUMBER> [<COLLECTOR_NUMBER> ...]
+# on Windows: bash -c 'powershell.exe -NoProfile -File scripts/implement-card-context.ps1 <SET> <COLLECTOR_NUMBER> [<COLLECTOR_NUMBER> ...]'
 ```
 
 If the script reports **EXISTING CLASS FOUND** for a reprint registration only (no unique logic in this set's class), say so briefly and treat a correct `@CardRegistration` as a pass unless the shared class itself is wrong for this printing's oracle.
@@ -45,7 +46,7 @@ Using oracle text from Step 1, verify:
 2. **Reuse over creation** — effects/predicates composed from existing building blocks; no unnecessary new effect/predicate classes.
 3. **Abilities, targeting, costs** — spell effects via `addSpellEffect`, additional cast costs via `addCastingCost` (never as spell effects), static abilities via `addStaticEffect` ("enters with" / "as this enters" abilities are static, never `Triggers.enters(ObjectRelation.THIS)`), triggered abilities via one `addTrigger(Triggers.…, effects)` per Oracle ability with the `Triggers` factory whose Javadoc matches the wording, a restriction on the triggering object as the trigger's `.withFilter(…)`, intervening "if" / event condition / limit / "one or more" as `TriggerOptions` (never a `ConditionalEffect` or wrapper effect around the ability's effects), a triggered "choose one —" as `ChooseOneAtTriggerTimeEffect`, grants of abilities as `new TriggeredAbility(…)` / `StaticAbility.of(…)`; target filters/`TargetSpec`, activated ability wiring. Grep `agent-docs/` when unsure (never read those docs in full): `CARD_PATTERN_INDEX.md`, `ORACLE_TEXT_EFFECT_MAP.md`, `EFFECTS_QUICK_REFERENCE.md`, `TRIGGERED_ABILITY_TARGETS.md`, `ACTIVATED_ABILITY_GUIDE.md`, `PREDICATES_REFERENCE.md`.
 4. **Constructor hygiene** — constructor is engine logic only; no manual metadata setters.
-5. **Tests** — present when required (not basic land / vanilla); exercise behavior through the harness (`harness`/`gs`/`gd`), not Scryfall metadata or white-box wiring (`getSpellEffects`, `getStaticEffects`, `getTriggeredAbilities`, reflection); contain no unused imports, variables, setup, helpers, or dead test code. Remove every unused piece you find. Skip running the full suite; optionally run the focused test via `scripts/run-card-test.ps1` only if needed to confirm a suspected bug.
+5. **Tests** — present when required (not basic land / vanilla); exercise behavior through the harness (`harness`/`gs`/`gd`), not Scryfall metadata or white-box wiring (`getSpellEffects`, `getStaticEffects`, `getTriggeredAbilities`, reflection); contain no unused imports, variables, setup, helpers, or dead test code. Remove every unused piece you find. Skip running the full suite; optionally run the focused test via `scripts/run-card-test.sh` (`.ps1` on Windows) only if needed to confirm a suspected bug.
 
 ## Step 4 — Improve test coverage (encouraged)
 
@@ -65,7 +66,7 @@ If you add tests:
 - Put them in the card’s existing test class (create the test file only if missing and tests are required).
 - Match nearby `BaseCardTest` patterns; keep cases focused and named for the behavior.
 - Make sure that only one set's cards are used in the test, preferably the set where the tested card is from. If that is not possible, other sets may be used, but keep the number of sets as limited as practical.
-- Optionally run only that card’s tests via `scripts/run-card-test.ps1`. If a new test fails and confirms a real bug, that is a **FAIL** finding (implementation still wrong) — leave the failing test in place unless it is flaky/invalid; note it in the result file. If the new test passes, that strengthens coverage; it alone does not create a FAIL.
+- Optionally run only that card’s tests via `scripts/run-card-test.sh` (`.ps1` on Windows). If a new test fails and confirms a real bug, that is a **FAIL** finding (implementation still wrong) — leave the failing test in place unless it is flaky/invalid; note it in the result file. If the new test passes, that strengthens coverage; it alone does not create a FAIL.
 
 Still do **not** change production card/effect code in this step.
 

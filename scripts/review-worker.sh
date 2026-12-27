@@ -118,7 +118,7 @@ You are running unattended in a review worker. Do not ask questions, wait for co
 The shared implementation is $(json field "$task" className), at $(json field "$task" sourcePath). Review the full shared implementation and related card faces even when this printing is a reprint. A registration-only check is insufficient.
 
 Gathering context:
-- PowerShell is not available, so skip scripts/implement-card-context.ps1. Get the oracle text with the scryfall get_card tool and rulings with get_rulings. Its automatic MTGJSON fallback is an accepted source.
+- Skip scripts/implement-card-context.sh, which is not among the allowed commands. Get the oracle text with the scryfall get_card tool and rulings with get_rulings. Its automatic MTGJSON fallback is an accepted source.
 - Find the implementation and tests by file name under magical-vibes-card and magical-vibes-card-test.
 - Run one plain read-only command per Bash call (grep, find, ls, cat, sed -n, git log, git show, git diff). Other commands are denied.
 

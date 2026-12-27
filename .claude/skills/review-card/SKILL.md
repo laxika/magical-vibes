@@ -20,7 +20,8 @@ The hard rules in `AGENTS.md` (rules accuracy, reuse over creation, testing conv
 Run the helper once (same as implement-card). It loads compact Scryfall oracle data through the shared Card Info whole-set cache, finds the existing class/test paths, and prints reprint status:
 
 ```
-bash -c 'powershell.exe -NoProfile -File scripts/implement-card-context.ps1 <SET> <COLLECTOR_NUMBER> [<COLLECTOR_NUMBER> ...]'
+scripts/implement-card-context.sh <SET> <COLLECTOR_NUMBER> [<COLLECTOR_NUMBER> ...]
+# on Windows: bash -c 'powershell.exe -NoProfile -File scripts/implement-card-context.ps1 <SET> <COLLECTOR_NUMBER> [<COLLECTOR_NUMBER> ...]'
 ```
 
 If the script reports **EXISTING CLASS FOUND** for a reprint registration only (no unique logic in this set's class), say so briefly and treat a correct `@CardRegistration` as a pass unless the shared class itself is wrong for this printing's oracle.
@@ -43,7 +44,7 @@ Using oracle text from Step 1, verify:
 3c. **"Target" against "that creature"** — in a block or "becomes blocked" ability, an effect whose target the card doesn't declare acts on the creature the event names; a printed "target …" or "any target" there must be declared with `target(...)` (Elite Javelineer, Close Quarters), and a printed "that creature" must not be. The same holds for attack, combat-damage, step, cast, land-play, activation and becomes-the-target abilities ("that creature", "that player": a "whenever you cast" ability's "target player" must be declared, Drowned Secrets); an Aura whose enchant `target(...)` is chained onto a trigger declares that trigger's "that player" a target and must be split (Destructive Urge). Damage, life, counter and tap abilities name the player or permanent the event was about the same way: a printed "target opponent" is declared with `target(...)` (an effect's `withTriggeredTargetFilter` isn't read), and "that permanent or player" of a damage-recipient ability is `DealDamageEffect.toEventObject(...)`. Draw, discard, scry, surveil and tax abilities name the player who drew, discarded, scried, surveilled or paid; a library, action or misc ability's printed target must be declared (Entangling Trap's "target creature an opponent controls"), a cycling trigger beside a spell with its own target group names its own filter (`TriggeredAbility.withTargetFilter`, Choking Tethers), "of an opponent's choice" is `DealDamageEffect.toAnyTargetOfAnOpponentsChoice`, and a discard replacement ("put it onto the battlefield instead") is a static `EnterBattlefieldOnDiscardEffect`, never a trigger.
 3d. **Delayed abilities name the event's object** — a delayed ability ("until end of turn, whenever …", "when that creature dies this turn") has the spell or ability that created it as its source (CR 603.7d, 603.7e): its "it" / "that creature" must read the event (`Subjects.triggering()`, `PutCountersEffect` on the creature the event names, `DealDamageEffect.byTriggeringPermanent`), and "you" is its controller ("dies under your control" is the trigger filter `PermanentControlledBySourceControllerPredicate`). Flag `Subjects.source()`, `PutCountersEffect.onSelf` or a "target player" for "you" or for "that creature's controller" (`TRIGGERING_PERMANENT_CONTROLLER`) in one.
 4. **Constructor hygiene** — constructor is engine logic only; no manual metadata setters.
-5. **Tests** — present when required (not basic land / vanilla); exercise behavior through the harness (`harness`/`gs`/`gd`), not Scryfall metadata or white-box wiring (`getSpellEffects`, `getStaticEffects`, `getTriggeredAbilities`, reflection). Skip running the full suite; optionally run the focused test via `scripts/run-card-test.ps1` only if needed to confirm a suspected bug.
+5. **Tests** — present when required (not basic land / vanilla); exercise behavior through the harness (`harness`/`gs`/`gd`), not Scryfall metadata or white-box wiring (`getSpellEffects`, `getStaticEffects`, `getTriggeredAbilities`, reflection). Skip running the full suite; optionally run the focused test via `scripts/run-card-test.sh` (`.ps1` on Windows) only if needed to confirm a suspected bug.
 
 ## Step 4 — Improve test coverage (encouraged)
 
@@ -62,7 +63,7 @@ Do **not** add tests for:
 If you add tests:
 - Put them in the card’s existing test class (create the test file only if missing and tests are required).
 - Match nearby `BaseCardTest` patterns; keep cases focused and named for the behavior.
-- Optionally run only that card’s tests via `scripts/run-card-test.ps1`. If a new test fails and confirms a real bug, that is a **FAIL** finding (implementation still wrong) — leave the failing test in place unless it is flaky/invalid; note it in the result file. If the new test passes, that strengthens coverage; it alone does not create a FAIL.
+- Optionally run only that card’s tests via `scripts/run-card-test.sh` (`.ps1` on Windows). If a new test fails and confirms a real bug, that is a **FAIL** finding (implementation still wrong) — leave the failing test in place unless it is flaky/invalid; note it in the result file. If the new test passes, that strengthens coverage; it alone does not create a FAIL.
 
 Still do **not** change production card/effect code in this step.
 
