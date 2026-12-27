@@ -129,24 +129,30 @@ class EchocastingSymposiumTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("A multi-target spell mid-queue still lets Improvisation Capstone cast the rest")
-    void multiTargetSpellMidQueueResumesRemainingCasts() {
+    @DisplayName("Improvisation Capstone offers the other exiled card once a multi-target spell has its targets")
+    void multiTargetSpellCastFirstStillLetsTheRestBeCast() {
         EchocastingSymposium echo = new EchocastingSymposium();
-        NoxiousNewt queuedCreature = new NoxiousNewt();
+        NoxiousNewt otherCreature = new NoxiousNewt();
         UUID newtId = harness.addToBattlefieldAndReturn(player1, new NoxiousNewt()).getId();
         // The low mana value creature is exiled first so Improvisation Capstone keeps exiling until it
-        // reaches Echocasting; both then land in exile. The chosen queue casts Echocasting (multi-
-        // target) first, so the queued creature must be cast once Echocasting finishes its targets.
-        harness.setLibrary(player1, List.of(queuedCreature, echo));
+        // reaches Echocasting; both then land in exile. The spells are cast one at a time, Echocasting
+        // (multi-target) first, so the creature is offered again once Echocasting has its targets.
+        harness.setLibrary(player1, List.of(otherCreature, echo));
         harness.castFromHand(player1, new ImprovisationCapstone(), "{5}{R}{R}");
         harness.passBothPriorities();
 
-        harness.handleMultipleCardsChosen(player1, List.of(echo.getId(), queuedCreature.getId()));
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).validCardIds())
+                .containsExactlyInAnyOrder(echo.getId(), otherCreature.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(echo.getId()));
         harness.handlePermanentChosen(player1, player2.getId());
         harness.handlePermanentChosen(player1, newtId);
 
-        // The queued creature spell was cast after the multi-target spell finished its targets.
-        assertThat(gd.stack.stream().anyMatch(e -> e.getCard().getId().equals(queuedCreature.getId()))).isTrue();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).validCardIds())
+                .containsExactly(otherCreature.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(otherCreature.getId()));
+
+        assertThat(gd.stack).extracting(e -> e.getCard().getId())
+                .containsExactly(echo.getId(), otherCreature.getId());
     }
 
     @Test
