@@ -50,6 +50,8 @@ opposing creature). How the choices are kept and judged: `architecture/triggers.
   is bound to belongs to the ability of the next bound group (Gimli's Reckless Might), or, when it is
   the last, to the last bound group's (Iroh, Tea Master). Two `addTrigger` calls are two abilities that
   are targeted separately.
+- **A card in a graveyard:** `target(new GraveyardCardPredicateTargetFilter(predicate, scope)).addTrigger(…)`, or an effect that says
+  it itself (`ReturnCardFromGraveyardEffect.builder()….targetGraveyard(true)`), which needs no group.
 - **"Up to one":** `target(filter, 0, 1)`; the controller may choose none. An effect whose
   `hasOptionalTarget()` is true may also go on the stack without its target.
 - **An ability with no card to hold its group** (an emblem's, a created token's, or a granted
@@ -61,6 +63,46 @@ opposing creature). How the choices are kept and judged: `architecture/triggers.
 - **A total mana value the targets may have together** is said by the effect (`AggregateManaValueTargetEffect`;
   `GainControlOfTargetEffect.withinTotalManaValue(6)`).
 - **"Of defending player's choice"** combat targets: `setCombatTriggerTargetChosenByDefendingPlayer(true)`.
+
+## Printed "target" or the event's object
+
+An effect that takes a target acts on the object or player the event names, without targeting it, unless the card declares
+the target. So a printed "target …" is always declared with `target(...)`, and "that creature" / "that player" never is:
+"deals 1 damage to that creature" is `addTrigger(Triggers.blocks(), DealDamageEffect.toTargetCreature(1))` (Ashmouth Hound),
+"to target attacking creature" `target(TargetFilters.attackingCreature()).addTrigger(...)` (Elite Javelineer), "to any target"
+`target(1, 1).addTrigger(...)` (Close Quarters). An effect that could target another kind of object too ("any target", "target
+player or planeswalker", "target permanent or player") is always chosen.
+
+| Ability | Its event names |
+|---|---|
+| Blocks, becomes blocked | "that creature": the creature on the other side of the block, for a watcher the blocked creature |
+| Attacks | the attacking creature |
+| Combat damage to a player | the damaged player |
+| Step or phase | the player whose step it is, a Curse's enchanted player, the controller of an Aura's enchanted permanent |
+| Cast, land play | the player who cast the spell or played the land, even for "whenever you cast" |
+| "An opponent activates" | the activating player |
+| Becomes the target | the creature that became the target |
+| Damage, life, counters, tapping | the player or permanent the event was about |
+| Draw, discard, scry, surveil, tax | the player who drew, discarded, scried, surveilled or paid |
+
+- "Whenever you cast …, target player mills two cards": `target(new PlayerPredicateTargetFilter(new
+  PlayerRelationPredicate(PlayerRelation.ANY), "Target must be a player")).addTrigger(...)` (Drowned Secrets). "Target opponent"
+  beside a damaged player is the same with `PlayerRelation.OPPONENT` (Brash Taunter).
+- "Whenever you clash, tap target creature an opponent controls": `target(TargetFilters.creatureAnOpponentControls()).addTrigger(...)`
+  (Entangling Trap).
+- "Other than that creature": `PermanentNotPredicate(PermanentIsTriggeringPermanentPredicate)` in the target's filter (Pawpatch
+  Recruit; "any target other than that permanent", Toralf, God of Fury). "Target permanent that player controls":
+  `PermanentControlledByTriggeringPlayerPredicate` (Scalelord Reckoner).
+- "Deals damage to that permanent or player": `DealDamageEffect.toEventObject(...)` (Ghyrson Starn). "Any target of an opponent's
+  choice": `DealDamageEffect.toAnyTargetOfAnOpponentsChoice(n)` (Karplusan Minotaur).
+- An Aura's enchant target is a statement of its own. `target(TargetFilters.creature()).addTrigger(...)` would declare the
+  trigger's "that player" a target (Destructive Urge writes the two apart).
+- A cycling trigger beside a spell with its own target group names its filter itself:
+  `addTriggeredAbility(new TriggeredAbility(Triggers.youCycleThisCard(), ...).withTargetFilter(TargetFilters.creature()))`
+  (Choking Tethers).
+- An effect whose Oracle text says no "target" must not declare a `targetSpec()`: the stack door chooses a declared target as the
+  ability goes on the stack. "Each creature blocking or blocked by this creature" targets nothing (Dread Wight, Kjeldoran
+  Frostbeast).
 
 ## Modes
 

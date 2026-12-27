@@ -372,7 +372,7 @@ Create a new `CardEffect` record only if both are true:
 
 Then do all of:
 - Add effect record in `magical-vibes-domain/src/main/java/com/github/laxika/magicalvibes/model/effect/`
-  - If it targets, override `targetSpec()` to return a non-NONE `TargetSpec` (a `TargetPredicates` factory + `harmful` flag + optional `PermanentPredicate`; see `EFFECTS_INDEX.md`). This drives `EffectResolution.needsTarget()`/`needsSpellTarget()` computation, the cast-time type check, and the `targetsPlayer` flag in `CardViewFactory`.
+  - If it targets, override `targetSpec()` (left at `NONE`, the cast path checks no target type: the Fireball-burns-a-Plains bug) to return a non-NONE `TargetSpec` (a `TargetPredicates` factory + `harmful` flag + optional `PermanentPredicate`; see `EFFECTS_INDEX.md`). This drives `EffectResolution.needsTarget()`/`needsSpellTarget()` computation, the cast-time type check, and the `targetsPlayer` flag in `CardViewFactory`.
 - Add a handler in `magical-vibes-engine/.../service/effect/normalfx/`:
   ```java
   @Component
@@ -406,7 +406,10 @@ Then do all of:
   ```
   It returns why the target isn't legal, empty when it is, and never throws for an illegal target. Use `TargetValidationService` helper methods: `checkTargetChosen()`, `checkBattlefieldTarget()`, `checkCreatureTarget()`, `checkTargetPlayer()`. Shroud, hexproof, protection and "can't be the target of" are not theirs: `TargetabilityService` answers those for every target.
 - If the effect fits an AI-scored family, implement the matching **capability interface** in `model/effect/` (`DamageDealingEffect`, `RemovalEffect`, `ManaProducingEffect`, `CardDrawingEffect`, `LifeGainEffect`, `TokenCreatingEffect`, `CreatureBoostEffect`, `StaticCreatureBoostEffect`, `KeywordGrantingEffect`, `ControlStealingEffect`, `CounterSpellingEffect`, `RegenerationEffect`) so the AI reads a FACT about it instead of `instanceof`-ing the concrete type. Implementations return existing record components — purely additive. See `EFFECTS_QUICK_REFERENCE.md` § "Capability / marker interfaces". Do not reach for a new concrete-effect `instanceof` outside `service/effect/**` / `service/validate/**` — it is unenforced now, but still the pattern these interfaces replace.
-- Add test coverage for normal path + invalid/fizzle path if applicable
+- If Scryfall returns a new subtype or keyword, add it to `CardSubtype` / `Keyword` and bump `StoredSet.CONVERSION_VERSION`: sets are stored already mapped, so without the bump the stored card still lacks it.
+- If the effect needs a new view flag, update `CardView` / `CardViewFactory` and the frontend `Card` interface in `websocket.service.ts`.
+- Update the relevant `agent-docs/` files so the new effect is discoverable.
+- Add test coverage for normal path + invalid/fizzle path if applicable, and for the new behavior of any service you extended that has unit tests
 
 ## When a new PermanentPredicate is required
 

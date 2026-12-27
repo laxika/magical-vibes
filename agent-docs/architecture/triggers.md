@@ -637,7 +637,7 @@ Besides `put` (which holds what triggers while a mana ability is activated or re
 
 ### Targets and modes
 
-How a card declares targets: [TRIGGERED_ABILITY_TARGETS.md](../TRIGGERED_ABILITY_TARGETS.md).
+Which factory an Oracle wording is: [TRIGGERS_REFERENCE.md](../TRIGGERS_REFERENCE.md). How a card declares targets: [TRIGGERED_ABILITY_TARGETS.md](../TRIGGERED_ABILITY_TARGETS.md).
 
 - **Mode.** `modesChosenAsItTriggers` (CR 603.3c) parks with the record's attacked target and triggering permanent;
   "choose up to X" reads X from the stamped entry (`maximumModesChosenAsItTriggers`, Riku of Many Paths), none removes

@@ -1077,6 +1077,8 @@ addSpellEffect(effect);     // effect resolved when spell resolves
 
 ## Trigger quick reference
 
+When each trigger fires and what its entry records. Which factory an Oracle wording is: `TRIGGERS_REFERENCE.md`.
+
 **Ongoing schemes use the ordinary triggers.** A face-up scheme in the command zone (CR 314.4) triggers
 from the same triggers as a permanent: the trigger pipeline reads `GameData.permanentsAndFaceUpSchemes(playerId)`
 or `GameData.forEachFaceUpSchemeSource` (a stable `Permanent` view of each face-up scheme, not on any
