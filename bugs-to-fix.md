@@ -417,3 +417,18 @@ all six are (CR 603.2, 603.10a: each Blood Artist sees both others and itself di
 
 **Likely fix:** the simulator binds both to its own pipeline on every copy it is handed (at `MCTSEngine`'s copies, or as
 `GameSimulator` begins an action on a game not yet bound). It makes simulated games do more, so measure the search again.
+
+---
+
+## 717. An AI answers "remove X counters" with an X its own target doesn't allow, and stops
+
+**Found:** 2026-12-27, AI games of R82s5 (6 of 6 games on main without R82s5, each with Quillmane Baku in play from the start).
+
+Quillmane Baku: "{1}, {T}, Remove X ki counters from this creature: Return target creature with mana value X or less to its owner's
+hand." With one ki counter and only creatures of a greater mana value to choose from, the Hard AI activates the ability at such a
+creature. `XValueChoiceAiStrategy` then answers with the greatest X (1), and the engine refuses it: "Target must be a creature with
+mana value X or less." Nothing asks the AI again, so in the test games it did nothing more and the game stood still.
+
+**Likely fix:** when the AI picks targets for an activated ability with a counter-removal X, judge them with the greatest X the
+counters allow (as is done for an X paid with mana), and don't activate without a target. An AI whose X was refused should also
+give the activation up, as it gives up a cast. Dominate and Blue Sun's Twilight have the same target text; not checked.
