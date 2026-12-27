@@ -44,8 +44,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <p>Disabled by default; run with {@code -DmctsBench=true}:
  * <pre>./gradlew :magical-vibes-ai:test --tests "*.MCTSBenchmarkTest" -DmctsBench=true</pre>
  *
- * <p>The test JVM runs with {@code -XX:TieredStopAtLevel=1}, so absolute numbers are
- * pessimistic vs production — only before/after ratios on the same machine matter.
+ * <p>The test JVM checks the layer system's shortcuts against the full work they save ({@code verify...} properties
+ * in the root build file), and the machine's load changes the numbers up to threefold, so they are pessimistic vs
+ * production: only before/after ratios of runs side by side, with those checks set to {@code false}, matter.
  */
 @Tag("scryfall")
 @EnabledIfSystemProperty(named = "mctsBench", matches = "true")

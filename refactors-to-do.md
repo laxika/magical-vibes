@@ -87,25 +87,6 @@ handleLibraryCardChosen. Run the affected card tests by FQCN. Don't commit.
 
 ---
 
-## 108. One Hard AI search iteration costs about 0.5 s of CPU, against the 18-28 ms its Javadoc assumes
-
-**Found:** 2026-12-24, while measuring the simulation copy (entry 92)
-
-`MCTSEngine.DEFAULT_TIME_BUDGET_MS` says 2,500 ms "buys roughly 90-140 iterations per decision". On the board of
-`MCTSBenchmarkTest` (22 permanents, five root actions), one thread on a loaded machine, main at 1220e847821 took 437-855 ms of CPU
-per iteration in seeded searches of 20, and finished 24-32 iterations in 15 s once warm. At that rate a 2.5 s decision gets about five
-iterations. The run used the test harness's engine (`HeadlessSimulationContext`), not a running server, and nobody measured
-when it became slow.
-
-The copy of the game isn't the cause (under 0.1 ms). In 25 stack samples of one run, 24 were in `GameSimulator.applyAction`; nine were in
-`LayerSystemService.beginPass`, seven in `GameQueryService.computeStaticBonus`, seven in `StateBasedActionService`. That is
-too few samples to name the cause.
-
-**Likely direction:** profile a search with JFR first (a real server's configuration too), then compare with older commits to see
-whether one change did it.
-
----
-
 ## 112. Pricing a hand card swaps the player's hand while it is priced
 **Found:** 2026-12-24, making cast availability side-effect free.
 `CastingCostService.getCastCostModifier` puts a hand without the card into `gameData.playerHands` (and drops `layeredBoardCache`) while it
@@ -125,20 +106,6 @@ convoke, where a player could pay with those permanents, and gives up a spell on
 The simulator has the same gap one step on: when a mana ability it activates for a cast asks a question of its own (Evendo
 Brushrazer's "sacrifice a land"), `CastStepPolicy` answers the payment step with nothing and that line ends, so the search
 doesn't see casts paid that way. The live AI answers the question and then pays.
-
----
-
-## 120. The layer pass of a board with leveler creatures seems to cost more than twice a normal one, perhaps in the dependency trials
-
-**Found:** 2026-12-26, refactors entry 97 stage 5b, measuring the seeded AI search (150 iterations a seed) on a board with a Student of Warfare and a Knight of Cliffhaven on
-each side: on main and on the branch alike the test's three warm-up searches had not finished after 13 CPU minutes, when I stopped the run, where the same board with Baloth Pup and Ainok Artillerist instead needs about 110 s a search. A single stack
-dump showed `computeBoardState` -> `applyLayer6` -> `orderByDependency` -> `dependencyRelation` -> `trial` -> `applyStaticInstanceViaHandlers`; one sample, so the cause is a guess until it is profiled.
-
-**Problem.** `LayerSystemService.orderByDependency` finds dependencies (CR 613.8) by applying each effect of a layer against trial states of the others, so its cost grows with the
-square of the effects in the layer. A leveler has two or more keyword effects in layer 6 for itself alone.
-
-**Proposed direction.** Profile it with JFR, then skip the trials of pairs that cannot depend on each other: effects whose condition and affected permanents read nothing the
-other changes (a counter threshold with a grant to its own source reads no keyword).
 
 ---
 

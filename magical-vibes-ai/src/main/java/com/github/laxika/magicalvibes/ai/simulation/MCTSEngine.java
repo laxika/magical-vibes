@@ -47,11 +47,14 @@ public class MCTSEngine {
     private static final int DEFAULT_ROLLOUT_DEPTH = 20;
     /**
      * Default per-decision think time, overridable via the
-     * {@code ai.mcts.time-budget-ms} application property. 2500ms buys roughly
-     * 90–140 iterations per decision. The simulated opponent playing lands and
-     * creatures during rollouts (GameSimulator's greedy policy) makes each
-     * iteration costlier and narrows root-action reward gaps, so the old 1200ms
-     * (~30–60 iterations) no longer separated good casts from passes.
+     * {@code ai.mcts.time-budget-ms} application property. An iteration takes about
+     * 200ms of CPU on a board with two plain creatures a side and about twice that with
+     * leveler creatures, so 2500ms buys each worker ({@link #autoParallelism()} of them for
+     * the live AI) about 12 or 6 iterations, and less than half of that in a JVM just started. A search ends
+     * sooner once its rewards or its visits settle the decision. The simulated opponent playing
+     * lands and creatures during rollouts (GameSimulator's greedy policy) makes each iteration
+     * costlier and narrows root-action reward gaps, so half this budget didn't separate good
+     * casts from passes.
      */
     public static final long DEFAULT_TIME_BUDGET_MS = 2500;
 
@@ -173,7 +176,7 @@ public class MCTSEngine {
      * Worker count for parallel time-budgeted searches when the {@code ai.mcts.parallelism}
      * property asks for auto-sizing: half the available cores. Each MCTS iteration works on
      * its own determinized {@code GameData} copy, so workers only meet at the shared tree
-     * (guarded by {@link #treeLock}); iteration cost is milliseconds while tree operations
+     * (guarded by {@link #treeLock}); an iteration takes hundreds of milliseconds while tree operations
      * are microseconds, so contention is negligible and throughput scales near-linearly.
      * The other half of the cores is left for the live game, other AI games, and the web
      * layer; set {@code ai.mcts.parallelism} explicitly to override.
