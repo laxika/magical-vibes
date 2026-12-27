@@ -70,16 +70,16 @@ class ActivationHistoryTest {
                 List.of());
         TurnHistory history = TurnHistory.EMPTY
                 .append(new SpellEvent.Activated(activator, fromGraveyard, ability, null, activator, false, 0,
-                        false), activator)
+                        0), activator)
                 .append(new SpellEvent.Activated(other, fromBattlefield, ability, new Permanent(new Card()), other,
-                        false, 0, false), activator);
+                        false, 0, 0), activator);
 
         assertThat(ActivationHistory.activatedBy(history, activator, ActivationHistory.ofGraveyardCard())).isTrue();
         assertThat(ActivationHistory.activatedBy(history, other, ActivationHistory.ofGraveyardCard())).isFalse();
     }
 
     private static SpellEvent.Activated activated(UUID playerId, ActivatedAbility ability, boolean artifact) {
-        return new SpellEvent.Activated(playerId, null, ability, null, playerId, false, 0, false, 0, artifact);
+        return new SpellEvent.Activated(playerId, null, ability, null, playerId, false, 0, 0, 0, artifact);
     }
 
     @Test
@@ -116,7 +116,7 @@ class ActivationHistoryTest {
 
     private static SpellEvent.Activated activatedOf(UUID playerId, ActivatedAbility ability, Permanent permanent,
                                                     Set<UUID> tappedToPay) {
-        return new SpellEvent.Activated(playerId, null, ability, permanent, playerId, false, 0, false, 0, false,
+        return new SpellEvent.Activated(playerId, null, ability, permanent, playerId, false, 0, 0, 0, false,
                 tappedToPay);
     }
 }

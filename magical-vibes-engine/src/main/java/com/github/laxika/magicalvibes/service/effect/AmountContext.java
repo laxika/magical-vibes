@@ -54,6 +54,8 @@ import java.util.UUID;
  *                          source's choices it reads (CR 607.5a)
  * @param triggeringSpell   the spell a cast trigger is about, as it was cast; {@code null} for none
  * @param attackedTargetId  the player, planeswalker or battle an attack event names as attacked, {@code null} for none
+ * @param treasureManaSpentToActivate how much mana from Treasures was spent to activate the resolving ability or, as an
+ *                          ability triggers on an activation, on that activation
  */
 @With
 public record AmountContext(
@@ -78,7 +80,8 @@ public record AmountContext(
         UUID triggeringPermanentId,
         String gainLink,
         StackEntry triggeringSpell,
-        UUID attackedTargetId
+        UUID attackedTargetId,
+        int treasureManaSpentToActivate
 ) {
 
     public AmountContext(UUID controllerId, Permanent sourcePermanent, UUID targetPermanentId,
@@ -94,7 +97,8 @@ public record AmountContext(
                 stackEntry == null ? null : stackEntry.getTriggeringPermanentId(),
                 stackEntry == null ? null : stackEntry.getGainLink(),
                 stackEntry == null ? null : stackEntry.getTriggeringSpellSnapshot(),
-                stackEntry == null ? null : stackEntry.getAttackedTargetId());
+                stackEntry == null ? null : stackEntry.getAttackedTargetId(),
+                stackEntry == null ? 0 : stackEntry.getActivationTreasureManaSpent());
     }
 
     /** Backward-compatible full context constructor for contexts that are not madness casts. */
@@ -146,7 +150,7 @@ public record AmountContext(
                 stackEntry, chosenPermanentPowerAtTrigger, triggeringPermanentPowerAtTrigger,
                 sacrificedPower, sacrificedToughness, targetCardIds, madness, convokeCreatureCount,
                 selectedTargetIds == null ? List.of() : List.copyOf(selectedTargetIds),
-                triggeringPermanentId, gainLink, triggeringSpell, attackedTargetId);
+                triggeringPermanentId, gainLink, triggeringSpell, attackedTargetId, treasureManaSpentToActivate);
     }
 
     /** Context for resolving an effect on a stack entry (stack resolution time). */
@@ -163,7 +167,7 @@ public record AmountContext(
                 entry.isMadness(), entry.getConvokeCreatureIds().size(),
                 entry.getTargetIds() == null ? List.of() : List.copyOf(entry.getTargetIds()),
                 entry.getTriggeringPermanentId(), entry.getGainLink(), entry.getTriggeringSpellSnapshot(),
-                entry.getAttackedTargetId());
+                entry.getAttackedTargetId(), entry.getActivationTreasureManaSpent());
     }
 
     /**
@@ -183,7 +187,7 @@ public record AmountContext(
                 condition.madness(), entry == null ? 0 : entry.getConvokeCreatureIds().size(),
                 entry == null || entry.getTargetIds() == null ? List.of() : List.copyOf(entry.getTargetIds()),
                 condition.triggeringPermanentId(), condition.gainLink(), condition.triggeringSpell(),
-                condition.attackedTargetId());
+                condition.attackedTargetId(), condition.treasureManaSpentToActivate());
     }
 
     /**
@@ -251,7 +255,7 @@ public record AmountContext(
     /** Cast-time context that also records whether the spell is being cast using madness. */
     public static AmountContext forCasting(UUID castingPlayerId, int xValue, boolean madness) {
         return new AmountContext(castingPlayerId, null, null, xValue, 0, false, null,
-                List.of(), null, null, null, null, 0, 0, List.of(), madness, 0, List.of(), null, null, null, null);
+                List.of(), null, null, null, null, 0, 0, List.of(), madness, 0, List.of(), null, null, null, null, 0);
     }
 
     /** Cast-time context for a spell whose source card is still in a zone being counted. */
@@ -269,7 +273,7 @@ public record AmountContext(
                 staticEvaluation, chosenPermanentId, repeatedAdditionalCosts, card, stackEntry,
                 chosenPermanentPowerAtTrigger, triggeringPermanentPowerAtTrigger, sacrificedPower,
                 sacrificedToughness, targetCardIds, madness, convokeCreatureCount, targetIds,
-                triggeringPermanentId, gainLink, triggeringSpell, attackedTargetId);
+                triggeringPermanentId, gainLink, triggeringSpell, attackedTargetId, treasureManaSpentToActivate);
     }
 
     /** This context of {@code entry}, whose step results "that many" and "the exiled creature's power" read. */
@@ -280,6 +284,7 @@ public record AmountContext(
                 sacrificedToughness, targetCardIds, madness, convokeCreatureCount, targetIds,
                 entry == null ? null : entry.getTriggeringPermanentId(), entry == null ? null : entry.getGainLink(),
                 entry == null ? null : entry.getTriggeringSpellSnapshot(),
-                entry == null ? null : entry.getAttackedTargetId());
+                entry == null ? null : entry.getAttackedTargetId(),
+                entry == null ? 0 : entry.getActivationTreasureManaSpent());
     }
 }

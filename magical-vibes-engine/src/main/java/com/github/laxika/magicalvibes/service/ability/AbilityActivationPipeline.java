@@ -329,18 +329,18 @@ public class AbilityActivationPipeline {
 
     /**
      * Pays {@code manaCost} and {@code costChange} more generic mana for an ability of {@code card} ({@code null}
-     * when nothing is paid), recording whether mana from a Treasure was spent on it.
+     * when nothing is paid), recording how much mana from Treasures was spent on it.
      */
     private void payMana(GameData gameData, UUID playerId, Card card, String manaCost, int xValue, int costChange,
                          Integer phyrexianLifeCount) {
-        boolean treasureMana = false;
+        int treasureMana = 0;
         if (manaCost != null) {
             ManaPayment spent = gameData.playerManaPools.get(playerId).recordSpending(() ->
                     abilityActivationService.payManaCostFor(gameData, playerId, activating(card), manaCost, xValue,
                             costChange, phyrexianLifeCount));
-            treasureMana = spent.count(ManaSourceTrait.TREASURE) > 0;
+            treasureMana = spent.count(ManaSourceTrait.TREASURE);
         }
-        gameData.abilityActivationUsedTreasureMana.put(card.getId(), treasureMana);
+        gameData.abilityActivationTreasureManaSpent.put(card.getId(), treasureMana);
     }
 
     /**

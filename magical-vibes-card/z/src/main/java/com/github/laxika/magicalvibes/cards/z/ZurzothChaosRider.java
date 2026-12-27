@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.TargetPlayerIsActive;
+import com.github.laxika.magicalvibes.model.condition.TargetPlayerTurn;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
@@ -33,7 +33,7 @@ public class ZurzothChaosRider extends Card {
                 List.of(CardSubtype.DEVIL), Set.of(), Set.of(), devilTokenEffects);
 
         addTrigger(Triggers.opponentDrawsNthCardEachTurn(1),
-                TriggerOptions.DEFAULT.withInterveningIf(new NotCondition(new TargetPlayerIsActive())),
+                TriggerOptions.DEFAULT.withInterveningIf(new NotCondition(new TargetPlayerTurn())),
                 devilToken);
 
         addTrigger(Triggers.youAttackPlayer(),

@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.TreasureManaSpentToActivate;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import static org.mockito.ArgumentMatchers.any;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -1229,7 +1228,7 @@ class TriggeredAbilityStackServiceTest {
     void eventFactInterveningIfIsJudgedOnce() {
         Card card = createCreature("Negotiator", 3, 3);
         Permanent source = new Permanent(card);
-        var condition = new TreasureManaSpentToActivate();
+        var condition = Conditions.treasureManaSpentToActivate();
         when(conditionEvaluationService.isMet(eq(gd), eq(condition), any(ConditionContext.class))).thenReturn(true);
 
         stackService.put(gd, new TriggeredAbilityRequest(new TriggeredAbility(Triggers.opponentActivatesAbility(),

@@ -39,17 +39,19 @@ class ConditionsTest {
     void eventFacts() {
         assertThat(List.of(Conditions.eventValueAtLeast(1), Conditions.attackersAtLeast(2), Conditions.attackersExactly(2),
                 Conditions.attackedWith(new PermanentTruePredicate()), Conditions.attackersTotalPowerAtLeast(6),
+                Conditions.treasureManaSpentToActivate(),
                 new AllOf(List.of(Conditions.attackersAtLeast(2), Conditions.eventValueAtLeast(1)))))
-                .allMatch(EventFactCondition::isEventFact);
+                .allMatch(Conditions::isEventFact);
         assertThat(List.of(Conditions.controlsAtLeast(2, new PermanentTruePredicate()), Conditions.nthResolutionThisTurn(2),
                 AmountComparison.greaterThan(new XValue(), new CardsInLibrary(CountScope.CONTROLLER)),
-                Conditions.spentToCast(ManaColor.RED))).noneMatch(EventFactCondition::isEventFact);
+                Conditions.spentToCast(ManaColor.RED))).noneMatch(Conditions::isEventFact);
     }
 
     @Test
     @DisplayName("What was paid for a permanent was fixed as it was cast; the event's value and the board weren't")
     void entryFacts() {
         assertThat(List.of(Conditions.spentToCast(ManaColor.RED), Conditions.additionalCostPaid("{1}{B}"),
+                Conditions.snowManaSpentToCast(), Conditions.treasureManaSpentToCast(),
                 new NotCondition(Conditions.spentToCast(ManaColor.RED)))).allMatch(EntryFactCondition::isEntryFact);
         assertThat(List.of(Conditions.xAtLeast(5), Conditions.eventValueAtLeast(1),
                 Conditions.controlsAtLeast(2, new PermanentTruePredicate()))).noneMatch(EntryFactCondition::isEntryFact);

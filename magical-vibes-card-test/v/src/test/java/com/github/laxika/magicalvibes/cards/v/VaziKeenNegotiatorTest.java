@@ -4,6 +4,8 @@ import com.github.laxika.magicalvibes.cards.f.ForswornPaladin;
 import com.github.laxika.magicalvibes.cards.f.ForsakeTheWorldly;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.k.KopalaWardenOfWaves;
+import com.github.laxika.magicalvibes.cards.p.ProdigalPyromancer;
 import com.github.laxika.magicalvibes.cards.w.WilyGoblin;
 import com.github.laxika.magicalvibes.cards.w.WitchbaneOrb;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
@@ -27,10 +29,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.enteredEarlierThisTurn;
 
 @CardUsed({VaziKeenNegotiator.class, WilyGoblin.class, GiantGrowth.class,
-        GrizzlyBears.class, ForswornPaladin.class, WitchbaneOrb.class, ForsakeTheWorldly.class})
+        GrizzlyBears.class, ForswornPaladin.class, WitchbaneOrb.class, ForsakeTheWorldly.class,
+        KopalaWardenOfWaves.class, ProdigalPyromancer.class})
 class VaziKeenNegotiatorTest extends BaseCardTest {
 
     @Test
+    @DisplayName("The opponent creates as many Treasures as its controller created this turn")
     void createsAsManyTreasuresAsTheControllerCreatedThisTurn() {
         Permanent vazi = addCreatureReady(player1, new VaziKeenNegotiator());
         harness.setHand(player1, List.of(new WilyGoblin()));
@@ -48,6 +52,7 @@ class VaziKeenNegotiatorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's spell paid with Treasure mana puts a counter on the target creature and draws a card")
     void treasurePaidOpponentSpellPutsCounterOnCreatureAndDraws() {
         addCreatureReady(player1, new VaziKeenNegotiator());
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
@@ -71,6 +76,7 @@ class VaziKeenNegotiatorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's ability paid with Treasure mana triggers it too")
     void treasurePaidOpponentAbilityAlsoTriggers() {
         addCreatureReady(player1, new VaziKeenNegotiator());
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
@@ -108,6 +114,7 @@ class VaziKeenNegotiatorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Creates no Treasures when none were created this turn")
     void createsNoTreasuresWhenNoneWereCreatedThisTurn() {
         Permanent vazi = addCreatureReady(player1, new VaziKeenNegotiator());
 
@@ -129,6 +136,7 @@ class VaziKeenNegotiatorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't target an opponent with hexproof")
     void cannotTargetOpponentWithHexproof() {
         Permanent vazi = addCreatureReady(player1, new VaziKeenNegotiator());
         harness.addToBattlefield(player2, new WitchbaneOrb());
@@ -140,6 +148,7 @@ class VaziKeenNegotiatorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's spell paid with other mana doesn't trigger it")
     void opponentSpellPaidWithOrdinaryManaDoesNotTrigger() {
         Permanent vazi = addCreatureReady(player1, new VaziKeenNegotiator());
         Card drawn = new GrizzlyBears();
@@ -158,6 +167,7 @@ class VaziKeenNegotiatorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Its controller's own spell paid with Treasure mana doesn't trigger it")
     void controllersOwnTreasurePaidSpellDoesNotTrigger() {
         Permanent vazi = addCreatureReady(player1, new VaziKeenNegotiator());
         addTreasureToken(player1);
@@ -176,6 +186,7 @@ class VaziKeenNegotiatorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Draws no card when the only target is gone as it resolves")
     void doesNotDrawWhenTheTriggeredAbilitysOnlyTargetLeaves() {
         addCreatureReady(player1, new VaziKeenNegotiator());
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
@@ -199,6 +210,7 @@ class VaziKeenNegotiatorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Counts Treasures created this turn that have been sacrificed")
     void countsTreasuresCreatedEvenAfterTheyAreSacrificed() {
         addCreatureReady(player1, new VaziKeenNegotiator());
         harness.setHand(player1, List.of(new WilyGoblin(), new WilyGoblin()));
@@ -218,6 +230,7 @@ class VaziKeenNegotiatorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's ability paid with other mana doesn't trigger it")
     void opponentAbilityPaidWithOrdinaryManaDoesNotTrigger() {
         Permanent vazi = addCreatureReady(player1, new VaziKeenNegotiator());
         addCreatureReady(player2, new ForswornPaladin());
@@ -237,6 +250,7 @@ class VaziKeenNegotiatorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cycling a card with Treasure mana triggers it")
     void treasurePaidOpponentCyclingTriggersCounterAndDraw() {
         Permanent vazi = addCreatureReady(player1, new VaziKeenNegotiator());
         addTreasureToken(player2);
@@ -256,6 +270,54 @@ class VaziKeenNegotiatorTest extends BaseCardTest {
 
         assertThat(vazi.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
+    }
+
+    @Test
+    @DisplayName("Triggers for an ability without a mana cost when a Treasure paid what it costs more")
+    void treasurePaidTaxOfAnAbilityWithoutManaCostTriggers() {
+        addCreatureReady(player1, new VaziKeenNegotiator());
+        Permanent kopala = addCreatureReady(player1, new KopalaWardenOfWaves());
+        addCreatureReady(player2, new ProdigalPyromancer());
+        addTreasureToken(player2);
+        Card drawn = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(drawn));
+        harness.setHand(player1, List.of());
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        harness.forceActivePlayer(player2);
+
+        harness.activateAbility(player2, 1, null, null);
+        harness.handleListChoice(player2, "RED");
+        harness.activateAbility(player2, 0, null, kopala.getId());
+        harness.handlePermanentChosen(player1, kopala.getId());
+        resolveAllTriggers();
+
+        assertThat(kopala.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
+    }
+
+    @Test
+    @DisplayName("Doesn't trigger for an ability that costs no mana, whatever paid for that creature's last ability")
+    void freeAbilityAfterATreasurePaidOneDoesNotTrigger() {
+        Permanent vazi = addCreatureReady(player1, new VaziKeenNegotiator());
+        Permanent kopala = addCreatureReady(player1, new KopalaWardenOfWaves());
+        Permanent pyromancer = addCreatureReady(player2, new ProdigalPyromancer());
+        addTreasureToken(player2);
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
+        harness.setHand(player1, List.of());
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        harness.forceActivePlayer(player2);
+        harness.activateAbility(player2, 1, null, null);
+        harness.handleListChoice(player2, "RED");
+        harness.activateAbility(player2, 0, null, kopala.getId());
+        harness.handlePermanentChosen(player1, vazi.getId());
+        resolveAllTriggers();
+
+        pyromancer.untap();
+        harness.activateAbility(player2, 0, null, player1.getId());
+        resolveAllTriggers();
+
+        assertThat(vazi.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
     }
 
     private Permanent addTreasureToken(com.github.laxika.magicalvibes.model.Player player) {

@@ -29,6 +29,8 @@ import java.util.UUID;
  * own), so a condition reading "the chosen player / mode / number" reads what was chosen for that ability's linked
  * abilities, and nothing for a gained ability whose choice wasn't gained with it (CR 607.5a): the entry's as it resolves
  * ({@link #forStackEntry}), the triggered ability's as it triggers ({@link #withGainLink}).
+ * {@code treasureManaSpentToActivate} is how much mana from Treasures was spent to activate the entry's ability or, as an
+ * ability triggers on an activation, on that activation.
  */
 @With
 public record ConditionContext(
@@ -64,7 +66,7 @@ public record ConditionContext(
         boolean giftPromised,
         boolean revealCardFromHandCostPaid,
         boolean controlledDragonAsCast
-, boolean treasureManaSpentToActivate, boolean teamworkCostPaid, boolean controlledModifiedCreatureAsCast, boolean copiedSpell,
+, int treasureManaSpentToActivate, boolean teamworkCostPaid, boolean controlledModifiedCreatureAsCast, boolean copiedSpell,
         UUID attackedTargetId,
         ResolutionResults resolutionResults,
         long sourceGraveyardEntryVersion,
@@ -108,7 +110,7 @@ public record ConditionContext(
         boolean giftPromised,
         boolean revealCardFromHandCostPaid,
         boolean controlledDragonAsCast
-, boolean treasureManaSpentToActivate, boolean teamworkCostPaid, boolean controlledModifiedCreatureAsCast, boolean copiedSpell,
+, int treasureManaSpentToActivate, boolean teamworkCostPaid, boolean controlledModifiedCreatureAsCast, boolean copiedSpell,
         UUID attackedTargetId,
         ResolutionResults resolutionResults,
         long sourceGraveyardEntryVersion,
@@ -154,7 +156,7 @@ public record ConditionContext(
         boolean giftPromised,
         boolean revealCardFromHandCostPaid,
         boolean controlledDragonAsCast
-, boolean treasureManaSpentToActivate, boolean teamworkCostPaid, boolean controlledModifiedCreatureAsCast, boolean copiedSpell,
+, int treasureManaSpentToActivate, boolean teamworkCostPaid, boolean controlledModifiedCreatureAsCast, boolean copiedSpell,
         UUID attackedTargetId,
         ResolutionResults resolutionResults,
         long sourceGraveyardEntryVersion,
@@ -201,7 +203,7 @@ public record ConditionContext(
         boolean giftPromised,
         boolean revealCardFromHandCostPaid,
         boolean controlledDragonAsCast
-, boolean treasureManaSpentToActivate, boolean teamworkCostPaid, boolean controlledModifiedCreatureAsCast, boolean copiedSpell,
+, int treasureManaSpentToActivate, boolean teamworkCostPaid, boolean controlledModifiedCreatureAsCast, boolean copiedSpell,
         UUID attackedTargetId,
         ResolutionResults resolutionResults,
         long sourceGraveyardEntryVersion,
@@ -247,7 +249,7 @@ public record ConditionContext(
         boolean giftPromised,
         boolean revealCardFromHandCostPaid,
         boolean controlledDragonAsCast
-, boolean treasureManaSpentToActivate, boolean teamworkCostPaid, boolean controlledModifiedCreatureAsCast, boolean copiedSpell,
+, int treasureManaSpentToActivate, boolean teamworkCostPaid, boolean controlledModifiedCreatureAsCast, boolean copiedSpell,
         UUID attackedTargetId,
         ResolutionResults resolutionResults,
         long sourceGraveyardEntryVersion,
@@ -289,7 +291,7 @@ public record ConditionContext(
         boolean giftPromised,
         boolean revealCardFromHandCostPaid,
         boolean controlledDragonAsCast
-, boolean treasureManaSpentToActivate, boolean teamworkCostPaid, boolean controlledModifiedCreatureAsCast, boolean copiedSpell,
+, int treasureManaSpentToActivate, boolean teamworkCostPaid, boolean controlledModifiedCreatureAsCast, boolean copiedSpell,
         UUID attackedTargetId,
         ResolutionResults resolutionResults,
         long sourceGraveyardEntryVersion) {
@@ -330,7 +332,7 @@ public record ConditionContext(
         boolean giftPromised,
         boolean revealCardFromHandCostPaid,
         boolean controlledDragonAsCast
-, boolean treasureManaSpentToActivate, boolean teamworkCostPaid, boolean controlledModifiedCreatureAsCast, boolean copiedSpell,
+, int treasureManaSpentToActivate, boolean teamworkCostPaid, boolean controlledModifiedCreatureAsCast, boolean copiedSpell,
         UUID attackedTargetId,
         ResolutionResults resolutionResults) {
         this(controllerId, sourcePermanentId, sourcePermanent, sourceCard, kicked, buyback, prowl, madness, castForForetell, overloaded, sourceZone, xValue, targetId, triggeringCard, staticEvaluation, putCounterCostPaid, beholdCostPaid, triggeringPermanentId, triggeringPermanentPowerAtTrigger, sacrificedCard, repeatedAdditionalCosts, alternateCost, spectacle, controlledMountAsCast, controlledFaerieAsCast, collectEvidenceCostPaid, castDuringMainPhase, eventValue, waterbendCostPaid, giftPromised, revealCardFromHandCostPaid, controlledDragonAsCast, treasureManaSpentToActivate, teamworkCostPaid, controlledModifiedCreatureAsCast, copiedSpell, attackedTargetId, resolutionResults, -1L);
@@ -370,7 +372,7 @@ public record ConditionContext(
         boolean giftPromised,
         boolean revealCardFromHandCostPaid,
         boolean controlledDragonAsCast
-, boolean treasureManaSpentToActivate, boolean teamworkCostPaid, boolean controlledModifiedCreatureAsCast, boolean copiedSpell) {
+, int treasureManaSpentToActivate, boolean teamworkCostPaid, boolean controlledModifiedCreatureAsCast, boolean copiedSpell) {
         this(controllerId, sourcePermanentId, sourcePermanent, sourceCard, kicked, buyback, prowl, madness, castForForetell, overloaded, sourceZone, xValue, targetId, triggeringCard, staticEvaluation, putCounterCostPaid, beholdCostPaid, triggeringPermanentId, triggeringPermanentPowerAtTrigger, sacrificedCard, repeatedAdditionalCosts, alternateCost, spectacle, controlledMountAsCast, controlledFaerieAsCast, collectEvidenceCostPaid, castDuringMainPhase, eventValue, waterbendCostPaid, giftPromised, revealCardFromHandCostPaid, controlledDragonAsCast, treasureManaSpentToActivate, teamworkCostPaid, controlledModifiedCreatureAsCast, copiedSpell, null, ResolutionResults.EMPTY);
     }
 
@@ -407,7 +409,7 @@ public record ConditionContext(
         boolean giftPromised,
         boolean revealCardFromHandCostPaid,
         boolean controlledDragonAsCast
-, boolean treasureManaSpentToActivate, boolean teamworkCostPaid, boolean controlledModifiedCreatureAsCast) {
+, int treasureManaSpentToActivate, boolean teamworkCostPaid, boolean controlledModifiedCreatureAsCast) {
         this(controllerId, sourcePermanentId, sourcePermanent, sourceCard, kicked, buyback, prowl, madness, castForForetell, overloaded, sourceZone, xValue, targetId, triggeringCard, staticEvaluation, putCounterCostPaid, beholdCostPaid, triggeringPermanentId, triggeringPermanentPowerAtTrigger, sacrificedCard, repeatedAdditionalCosts, alternateCost, spectacle, controlledMountAsCast, controlledFaerieAsCast, collectEvidenceCostPaid, castDuringMainPhase, eventValue, waterbendCostPaid, giftPromised, revealCardFromHandCostPaid, controlledDragonAsCast, treasureManaSpentToActivate, teamworkCostPaid, controlledModifiedCreatureAsCast, false);
     }
 
@@ -444,7 +446,7 @@ public record ConditionContext(
         boolean giftPromised,
         boolean revealCardFromHandCostPaid,
         boolean controlledDragonAsCast
-, boolean treasureManaSpentToActivate, boolean teamworkCostPaid) {
+, int treasureManaSpentToActivate, boolean teamworkCostPaid) {
         this(controllerId, sourcePermanentId, sourcePermanent, sourceCard, kicked, buyback, prowl, madness, castForForetell, overloaded, sourceZone, xValue, targetId, triggeringCard, staticEvaluation, putCounterCostPaid, beholdCostPaid, triggeringPermanentId, triggeringPermanentPowerAtTrigger, sacrificedCard, repeatedAdditionalCosts, alternateCost, spectacle, controlledMountAsCast, controlledFaerieAsCast, collectEvidenceCostPaid, castDuringMainPhase, eventValue, waterbendCostPaid, giftPromised, revealCardFromHandCostPaid, controlledDragonAsCast, treasureManaSpentToActivate, teamworkCostPaid, false);
     }
 
@@ -481,7 +483,7 @@ public record ConditionContext(
         boolean giftPromised,
         boolean revealCardFromHandCostPaid,
         boolean controlledDragonAsCast
-, boolean treasureManaSpentToActivate) {
+, int treasureManaSpentToActivate) {
         this(controllerId, sourcePermanentId, sourcePermanent, sourceCard, kicked, buyback, prowl, madness, castForForetell, overloaded, sourceZone, xValue, targetId, triggeringCard, staticEvaluation, putCounterCostPaid, beholdCostPaid, triggeringPermanentId, triggeringPermanentPowerAtTrigger, sacrificedCard, repeatedAdditionalCosts, alternateCost, spectacle, controlledMountAsCast, controlledFaerieAsCast, collectEvidenceCostPaid, castDuringMainPhase, eventValue, waterbendCostPaid, giftPromised, revealCardFromHandCostPaid, controlledDragonAsCast, treasureManaSpentToActivate, false);
     }
 
@@ -519,7 +521,7 @@ public record ConditionContext(
         boolean revealCardFromHandCostPaid,
         boolean controlledDragonAsCast
 ) {
-            this(controllerId, sourcePermanentId, sourcePermanent, sourceCard, kicked, buyback, prowl, madness, castForForetell, overloaded, sourceZone, xValue, targetId, triggeringCard, staticEvaluation, putCounterCostPaid, beholdCostPaid, triggeringPermanentId, triggeringPermanentPowerAtTrigger, sacrificedCard, repeatedAdditionalCosts, alternateCost, spectacle, controlledMountAsCast, controlledFaerieAsCast, collectEvidenceCostPaid, castDuringMainPhase, eventValue, waterbendCostPaid, giftPromised, revealCardFromHandCostPaid, controlledDragonAsCast, false);
+            this(controllerId, sourcePermanentId, sourcePermanent, sourceCard, kicked, buyback, prowl, madness, castForForetell, overloaded, sourceZone, xValue, targetId, triggeringCard, staticEvaluation, putCounterCostPaid, beholdCostPaid, triggeringPermanentId, triggeringPermanentPowerAtTrigger, sacrificedCard, repeatedAdditionalCosts, alternateCost, spectacle, controlledMountAsCast, controlledFaerieAsCast, collectEvidenceCostPaid, castDuringMainPhase, eventValue, waterbendCostPaid, giftPromised, revealCardFromHandCostPaid, controlledDragonAsCast, 0);
         }
 
     public ConditionContext {
@@ -547,7 +549,7 @@ public record ConditionContext(
                 triggeringPermanentPowerAtTrigger, sacrificedCard, repeatedAdditionalCosts,
                 alternateCost, spectacle, controlledMountAsCast, false, collectEvidenceCostPaid,
                 castDuringMainPhase, eventValue, waterbendCostPaid, false,
-                false, false, false);
+                false, false, 0);
     }
 
     public ConditionContext(
@@ -565,7 +567,7 @@ public record ConditionContext(
                 staticEvaluation, putCounterCostPaid, beholdCostPaid, triggeringPermanentId,
                 triggeringPermanentPowerAtTrigger, sacrificedCard, repeatedAdditionalCosts,
                 alternateCost, spectacle, controlledMountAsCast, controlledFaerieAsCast, false,
-                castDuringMainPhase, eventValue, false, false, false, false, false);
+                castDuringMainPhase, eventValue, false, false, false, false, 0);
     }
 
     public ConditionContext(UUID controllerId, UUID sourcePermanentId, Permanent sourcePermanent,
@@ -731,7 +733,7 @@ public record ConditionContext(
                 entry.isCollectEvidenceCostPaid(),
                 entry.isCastDuringMainPhase(), entry.getEventValue(), entry.isWaterbendCostPaid(),
                 entry.isGiftPromised(), entry.isRevealCardFromHandCostPaid(),
-                entry.isControlledDragonAsCast(), entry.getActivationTreasureManaSpent() > 0 || entry.isActivationUsedTreasureMana(), entry.isTeamworkCostPaid(), entry.isControlledModifiedCreatureAsCast(), entry.isUncastCopy(),
+                entry.isControlledDragonAsCast(), entry.getActivationTreasureManaSpent(), entry.isTeamworkCostPaid(), entry.isControlledModifiedCreatureAsCast(), entry.isUncastCopy(),
                 entry.getAttackedTargetId(), entry.getResolutionResults(), entry.sourceCardGraveyardEntryVersion(),
                 entry.isCasualtyCostPaid(), entry.getTriggeringSpellSnapshot(), entry.getSacrificedPermanentSnapshot(),
                 entry);
@@ -758,6 +760,7 @@ public record ConditionContext(
                 .withGainLink(amount.gainLink())
                 .withTriggeringSpell(amount.triggeringSpell())
                 .withAttackedTargetId(amount.attackedTargetId())
+                .withTreasureManaSpentToActivate(amount.treasureManaSpentToActivate())
                 .withStaticEvaluation(amount.staticEvaluation());
     }
 

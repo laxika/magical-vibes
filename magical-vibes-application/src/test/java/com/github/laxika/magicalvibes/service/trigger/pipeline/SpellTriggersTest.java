@@ -314,12 +314,12 @@ class SpellTriggersTest {
         StackEntry loyaltyEntry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, walker, player1Id,
                 "Chandra's ability", List.of(new DrawCardEffect(1)));
 
-        sut.trigger(gd, new SpellEvent.Activated(player1Id, loyaltyEntry, tap, null, player1Id, false, 0, false));
-        sut.trigger(gd, new SpellEvent.Activated(player2Id, loyaltyEntry, loyalty, null, player2Id, false, 0, false));
+        sut.trigger(gd, new SpellEvent.Activated(player1Id, loyaltyEntry, tap, null, player1Id, false, 0, 0));
+        sut.trigger(gd, new SpellEvent.Activated(player2Id, loyaltyEntry, loyalty, null, player2Id, false, 0, 0));
         assertThat(gd.stack).isEmpty();
 
-        sut.trigger(gd, new SpellEvent.Activated(player1Id, loyaltyEntry, loyalty, null, player1Id, false, 0, false));
-        sut.trigger(gd, new SpellEvent.Activated(player1Id, loyaltyEntry, loyalty, null, player1Id, false, 0, false));
+        sut.trigger(gd, new SpellEvent.Activated(player1Id, loyaltyEntry, loyalty, null, player1Id, false, 0, 0));
+        sut.trigger(gd, new SpellEvent.Activated(player1Id, loyaltyEntry, loyalty, null, player1Id, false, 0, 0));
 
         assertThat(gd.stack).singleElement().satisfies(entry -> {
             assertThat(entry.getCard()).isSameAs(maker);
@@ -358,7 +358,7 @@ class SpellTriggersTest {
         StackEntry abilityEntry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, source, player1Id,
                 "Prodigal Sorcerer's ability", List.of(new DrawCardEffect(1)));
 
-        sut.trigger(gd, new SpellEvent.Activated(player1Id, abilityEntry, ability, null, player1Id, false, 0, false,
+        sut.trigger(gd, new SpellEvent.Activated(player1Id, abilityEntry, ability, null, player1Id, false, 0, 0,
                 2));
 
         assertThat(gd.stack).hasSize(2).allSatisfy(entry -> {

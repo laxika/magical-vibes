@@ -106,14 +106,14 @@ public final class CombatHistoryFixtures {
      */
     public static SpellEvent.Activated activated(GameData gd, UUID playerId, ActivatedAbility ability,
                                                  boolean artifactSource) {
-        return record(gd, new SpellEvent.Activated(playerId, null, ability, null, playerId, false, 0, false, 0,
+        return record(gd, new SpellEvent.Activated(playerId, null, ability, null, playerId, false, 0, 0, 0,
                 artifactSource));
     }
 
     /** Records that {@code playerId}, who controls {@code permanent}, activated its {@code ability} this turn. */
     public static SpellEvent.Activated activated(GameData gd, UUID playerId, Permanent permanent,
                                                  ActivatedAbility ability) {
-        return record(gd, new SpellEvent.Activated(playerId, null, ability, permanent, playerId, false, 0, false));
+        return record(gd, new SpellEvent.Activated(playerId, null, ability, permanent, playerId, false, 0, 0));
     }
 
     /**
@@ -122,7 +122,7 @@ public final class CombatHistoryFixtures {
      */
     public static SpellEvent.Activated activatedByTapping(GameData gd, UUID playerId, Permanent permanent,
                                                           Permanent tapped) {
-        return record(gd, new SpellEvent.Activated(playerId, null, null, permanent, playerId, false, 0, false, 0, false,
+        return record(gd, new SpellEvent.Activated(playerId, null, null, permanent, playerId, false, 0, 0, 0, false,
                 Set.of(tapped.getId())));
     }
 

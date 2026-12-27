@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.MayChoicePlayer;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.TargetPlayerIsActivePlayer;
+import com.github.laxika.magicalvibes.model.condition.TargetPlayerTurn;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -36,7 +36,7 @@ public class TataruTaru extends Card {
         // Whenever an opponent draws a card, if it isn't that player's turn, create a tapped
         // Treasure token. This ability triggers only once each turn.
         addTrigger(Triggers.opponentDrawsCard(),
-                TriggerOptions.DEFAULT.withInterveningIf(new NotCondition(new TargetPlayerIsActivePlayer()))
+                TriggerOptions.DEFAULT.withInterveningIf(new NotCondition(new TargetPlayerTurn()))
                         .withLimit(TriggerLimit.ONCE_EACH_TURN),
                 CreateTokenEffect.ofTreasureToken(1, true));
     }

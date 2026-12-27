@@ -54,7 +54,7 @@ or wording you are changing and read that section.
   `onlyDuringYourTurn()`, "Max speed", an unlocked door); checked only as the event occurs, never on resolution
   (CR 603.2). The Pandorica's untap ability has `SourceKeepsPermanentPhasedOut`; the player an engine-made ability names
   (the ability Takklemaggot gains) is `new TargetPlayerIs(player)`. A fact fixed by the event (the attack as declared,
-  Treasure mana spent to activate, Vazi) is an `EventFactCondition`, judged once.
+  Treasure mana spent to activate, Vazi) is an event fact (`Conditions.isEventFact`), judged once.
 - **Limit** (`TriggerLimit`): `ONCE_EACH_TURN`; `DO_ONLY_ONCE_EACH_TURN` (CR 603.2h, marked only when the action is
   taken); `ONCE`; `ONCE_EACH_TURN_FOR_EACH_CREATURE` (Stensia, Stalwart Successor: by the creature the event names, the
   request's `withLimitCreature`); `FIRST_TIME_EACH_TURN` (Glyph Keeper, Axgard Artisan; counted even for events before
@@ -619,7 +619,7 @@ never builds an entry.
 
 `put(gameData, request)`, in order:
 
-1. Judge the intervening "if" and wrap each effect (CR 603.4), except an `EventFactCondition` and a mode chosen as it
+1. Judge the intervening "if" and wrap each effect (CR 603.4), except an event fact and a mode chosen as it
    triggers (the card writes the "if" into each mode: Jin Sakai); `TriggeringSpellMatches` uses the context's spell.
    Check and mark the limit (CR 603.2h; `limitCreatureId` per creature). Count additional triggers
    (`countAdditionalTriggeredAbilityTriggers`), one object each (CR 603.3), unless it triggers only once each turn.

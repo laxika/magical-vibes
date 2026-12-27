@@ -220,6 +220,16 @@ class ConditionEvaluationServiceAmountComparisonTest {
     }
 
     @Test
+    @DisplayName("As an activation triggers an ability the Treasure mana is the activation's, with no entry on the stack yet")
+    void treasureManaSpentOnTheTriggeringActivation() {
+        ConditionContext context = ConditionContext.forPermanent(source, controllerId);
+
+        assertThat(met(AmountComparison.atLeast(new TreasureManaSpentToActivate(), 1), context)).isFalse();
+        assertThat(met(AmountComparison.atLeast(new TreasureManaSpentToActivate(), 1),
+                context.withTreasureManaSpentToActivate(1))).isTrue();
+    }
+
+    @Test
     @DisplayName("For a static ability the amounts read its source and controller")
     void staticAbility() {
         ConditionContext context = ConditionContext.forStaticEffect(source, controllerId);

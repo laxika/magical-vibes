@@ -534,7 +534,7 @@ public class AmountEvaluationService {
             case TreasureManaSpentToCast ignored ->
                     manaSpentOnCast(gameData, ctx).treasure();
             case TreasureManaSpentToActivate ignored ->
-                    ctx.stackEntry() == null ? 0 : ctx.stackEntry().getActivationTreasureManaSpent();
+                    ctx.treasureManaSpentToActivate();
             case ColorsSpentToActivate ignored -> ctx.stackEntry() == null ? 0
                     : (int) ctx.stackEntry().getActivationManaSpent().entrySet().stream()
                             .filter(spent -> spent.getKey() != ManaColor.COLORLESS && spent.getValue() > 0)

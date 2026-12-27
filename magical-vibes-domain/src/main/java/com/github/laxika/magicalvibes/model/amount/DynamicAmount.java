@@ -287,8 +287,8 @@ public sealed interface DynamicAmount permits
 
     /**
      * Whether this amount, read for a trigger event as it happened, can't change afterwards: the event's value, its
-     * number of attackers. An intervening "if" that compares such amounts is an
-     * {@link com.github.laxika.magicalvibes.model.condition.EventFactCondition event fact}, judged once.
+     * number of attackers. An intervening "if" that compares such amounts is an event fact too
+     * ({@link com.github.laxika.magicalvibes.model.condition.Conditions#isEventFact}), judged once.
      */
     default boolean isEventFact() { return false; }
 

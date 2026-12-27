@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.TreasuresCreatedThisTurn;
-import com.github.laxika.magicalvibes.model.condition.TreasureManaSpentToActivate;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -47,7 +47,7 @@ public class VaziKeenNegotiator extends Card {
                         CounterType.PLUS_ONE_PLUS_ONE, 1, new PermanentIsCreaturePredicate()),
                 new DrawCardEffect());
         addTrigger(Triggers.opponentActivatesAbility(),
-                TriggerOptions.DEFAULT.withInterveningIf(new TreasureManaSpentToActivate()),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.treasureManaSpentToActivate()),
                 counterAndDraw());
     }
 }

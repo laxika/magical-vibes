@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.trigger.pipeline;
 
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.service.trigger.TriggerChoiceService;
 import com.github.laxika.magicalvibes.service.trigger.TriggerTargetLegality;
 import com.github.laxika.magicalvibes.model.Card;
@@ -19,7 +20,6 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.condition.EntryFactCondition;
-import com.github.laxika.magicalvibes.model.condition.EventFactCondition;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -611,7 +611,7 @@ public class TriggeredAbilityStackService extends StackDoor {
         }
         List<CardEffect> effects = new ArrayList<>(written.size());
         for (CardEffect effect : written) {
-            boolean judgedOnce = interveningIf == null || EventFactCondition.isEventFact(interveningIf)
+            boolean judgedOnce = interveningIf == null || Conditions.isEventFact(interveningIf)
                     // A fact fixed as the object entered ("if you cast it", "if it was kicked") is judged as an
                     // entering object triggers the ability; the stack entry can't always read how it was cast.
                     || EntryFactCondition.isEntryFact(interveningIf)

@@ -7,7 +7,6 @@ package com.github.laxika.magicalvibes.model.condition;
  * compile error rather than a silent runtime fallback.
  */
 public sealed interface Condition permits
-        TargetPlayerIsActive,
         TriggeringPermanentHasKeyword,
         TriggeringPermanentMatches,
         SourceExploitedTriggeringPermanent,
@@ -303,7 +302,6 @@ public sealed interface Condition permits
         TargetPlayerIsController,
         TargetPlayerIs,
         TargetPlayerIsChosenPlayer,
-        TargetPlayerIsActivePlayer,
         TargetSpellCanBeCountered,
         TargetSpellManaSpentLessThanManaValue,
         TargetSpellManaValueAtMostGreatestControlledPermanentManaValue,
@@ -315,11 +313,8 @@ public sealed interface Condition permits
         TopCardOfLibraryMatchesPredicate,
         TopCardOfLibraryType,
         TotalPermanentCountEven,
-        TreasureManaSpentToActivate,
-        TreasureManaSpentToCast,
         TwoOrMoreSpellsCastLastTurn,
         PreviousActivePlayerCastTwoOrMoreSpellsLastTurn,
-        SnowManaSpentToCast,
         SourceWasSecondSpellCastThisTurn,
         WonClash,
         AnyPlayerDealtCombatDamageAtLeastThisTurn,

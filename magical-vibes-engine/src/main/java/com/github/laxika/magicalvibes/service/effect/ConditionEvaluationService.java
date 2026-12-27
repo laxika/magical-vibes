@@ -139,7 +139,6 @@ import com.github.laxika.magicalvibes.model.condition.ControllerMaximumHandSizeO
 import com.github.laxika.magicalvibes.model.condition.ControllerOwnsCardInExile;
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerAttackedControllerDuringLastTurn;
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerIsAfraidOfController;
-import com.github.laxika.magicalvibes.model.condition.TargetPlayerIsActivePlayer;
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerIsController;
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerIs;
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerIsChosenPlayer;
@@ -255,7 +254,6 @@ import com.github.laxika.magicalvibes.model.condition.SourceDealtDamageToTargetP
 import com.github.laxika.magicalvibes.model.condition.SourceKeepsPermanentPhasedOut;
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerAttackedBySubtypeControllerControlledThisTurn;
 import com.github.laxika.magicalvibes.model.condition.SelfHasKeyword;
-import com.github.laxika.magicalvibes.model.condition.SnowManaSpentToCast;
 import com.github.laxika.magicalvibes.model.condition.SourceAddedManaThisTurn;
 import com.github.laxika.magicalvibes.model.condition.SourceExertedThisTurn;
 import com.github.laxika.magicalvibes.model.condition.SourceAttackedBattleThisTurn;
@@ -328,7 +326,6 @@ import com.github.laxika.magicalvibes.model.condition.TargetManaValueAtMostContr
 import com.github.laxika.magicalvibes.model.condition.TargetPermanentManaValueAtMostColorsSpent;
 import com.github.laxika.magicalvibes.model.condition.TargetPermanentManaValueEqualsControllerUnspentMana;
 import com.github.laxika.magicalvibes.model.condition.TargetPermanentMatches;
-import com.github.laxika.magicalvibes.model.condition.TargetPlayerIsActive;
 import com.github.laxika.magicalvibes.model.condition.TargetSpellCanBeCountered;
 import com.github.laxika.magicalvibes.model.condition.TargetSpellManaSpentLessThanManaValue;
 import com.github.laxika.magicalvibes.model.condition.TargetSpellManaValueAtMostGreatestControlledPermanentManaValue;
@@ -342,8 +339,6 @@ import com.github.laxika.magicalvibes.model.condition.TopCardOfLibraryColor;
 import com.github.laxika.magicalvibes.model.condition.TopCardOfLibraryMatchesPredicate;
 import com.github.laxika.magicalvibes.model.condition.TopCardOfLibraryType;
 import com.github.laxika.magicalvibes.model.condition.TotalPermanentCountEven;
-import com.github.laxika.magicalvibes.model.condition.TreasureManaSpentToActivate;
-import com.github.laxika.magicalvibes.model.condition.TreasureManaSpentToCast;
 import com.github.laxika.magicalvibes.model.condition.TriggeringPermanentHasKeyword;
 import com.github.laxika.magicalvibes.model.condition.TriggeringPermanentMatches;
 import com.github.laxika.magicalvibes.model.condition.TriggeringCardInExile;
@@ -849,8 +844,6 @@ public class ConditionEvaluationService {
                             || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN)
                             && gameData.stack.isEmpty();
             case StackIsEmpty ignored -> gameData.stack.isEmpty();
-            case TargetPlayerIsActivePlayer ignored ->
-                    ctx.targetId() != null && ctx.targetId().equals(gameData.activePlayerId);
             case TargetPlayerIsController ignored ->
                     ctx.targetId() != null && ctx.targetId().equals(ctx.controllerId());
             case TargetPlayerIs c -> c.playerId() != null && c.playerId().equals(ctx.targetId());
@@ -859,8 +852,6 @@ public class ConditionEvaluationService {
                 yield ctx.targetId() != null && source != null
                         && sourceChoices(source, ctx).players().contains(ctx.targetId());
             }
-            case TargetPlayerIsActive ignored ->
-                    ctx.targetId() != null && ctx.targetId().equals(gameData.activePlayerId);
             case CastFromZone c ->
                     !ctx.copiedSpell() && c.sourceZone() == ctx.sourceZone()
                             && (c.sourceZone() != Zone.HAND || isCastFromControllersHand(gameData, ctx))
@@ -1246,12 +1237,6 @@ public class ConditionEvaluationService {
             case TargetGraveyardCardMatches c -> targetGraveyardCardMatches(gameData, ctx, c);
             case TargetGraveyardCardManaValueEqualsStepAmount c ->
                     targetGraveyardCardManaValueEqualsStepAmount(gameData, ctx, c.kind());
-            case SnowManaSpentToCast ignored ->
-                    manaSpentOnCast(gameData, ctx).snow() > 0;
-            case TreasureManaSpentToCast ignored ->
-                    manaSpentOnCast(gameData, ctx).treasure() > 0;
-            case TreasureManaSpentToActivate ignored ->
-                    ctx.treasureManaSpentToActivate();
             case CastDuringMainPhase ignored ->
                     ctx.castDuringMainPhase() && isResolvingSpellsCasterItsController(ctx);
             case ControllerTurn ignored ->

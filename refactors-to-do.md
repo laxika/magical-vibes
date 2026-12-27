@@ -253,27 +253,6 @@ other changes (a counter threshold with a grant to its own source reads no keywo
 
 ---
 
-## 122. The conditions on snow and Treasure mana spent are amounts compared with 1
-**Found:** 2026-12-26, folding the threshold conditions over event values (entry 97, stage 5c)
-
-The conditions `SnowManaSpentToCast` (6 cards), `TreasureManaSpentToCast` (7) and `TreasureManaSpentToActivate` (4) each have an amount of the same name
-beside them, and `ConditionEvaluationService` answers them with that amount's own reading `> 0`. They stayed because they are no thresholds with a number.
-Now that an amount can say it is an entry or event fact (`DynamicAmount.isEntryFact` / `isEventFact`), they can be `AmountComparison.atLeast(amount, 1)`
-behind a factory in `Conditions` like `spentToCast(color)`: mark the two "to cast" amounts as entry facts and the "to activate" one as an event fact,
-give `AmountContext` the activation's Treasure mana as the ability triggers (`ConditionContext.treasureManaSpentToActivate`; the amount reads only the stack
-entry today, so it is 0 then), rewrite the 17 cards and delete the three records. Write a test for that trigger-time reading first (Vazi, Keen Negotiator).
-
----
-
-## 123. Three conditions say "that player is the active player"
-
-**Found:** 2026-12-26, while folding the conditions about other players.
-
-`TargetPlayerIsActive`, `TargetPlayerIsActivePlayer` and `TargetPlayerTurn` are evaluated by the same line in `ConditionEvaluationService` (`ctx.targetId()` equals `gameData.activePlayerId`). Four cards use them
-(Price of Glory, Tataru Taru, Wedding Ring, Zurzoth); `TargetPlayerTurn` is also read for the player a static cast lock is judged for. Keep one.
-
----
-
 ## 125. A few effects still keep how far they have come in loose `GameData.pending...` fields
 
 **Found:** 2026-12-26, last stage of refactors entry 81 (progress of a resolving effect leaves `GameData`)

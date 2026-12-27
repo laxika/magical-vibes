@@ -309,8 +309,8 @@ public class SpellEvents {
             gameData.trackingActivationLifePaid = false;
             gameData.activationLifePaid = 0;
         }
-        boolean treasureMana = gameData.abilityActivationUsedTreasureMana
-                .getOrDefault(activation.abilityEntry().getCard().getId(), false);
+        int treasureMana = gameData.abilityActivationTreasureManaSpent
+                .getOrDefault(activation.abilityEntry().getCard().getId(), 0);
         SpellEvent.Activated event = new SpellEvent.Activated(activation.activatingPlayerId(),
                 activation.abilityEntry(), activation.ability(), activation.activatedPermanent(),
                 activation.activatedPermanentControllerId(), activation.manaAbility(), lifePaid, treasureMana,

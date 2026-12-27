@@ -265,8 +265,6 @@ public class StackEntry {
     @Setter private int activationTreasureManaSpent;
     /** Loyalty counters removed from the source to pay this loyalty ability's cost, snapshotted at activation. */
     @Setter private int activationLoyaltyCountersRemoved;
-    /** Whether mana produced by a Treasure was spent to activate this ability. */
-    @Setter private boolean activationUsedTreasureMana;
     /**
      * Mana spent to cast this spell, retained until a permanent spell enters the battlefield. The cast trigger collection
      * records it again as the spell becomes cast (CR 601.2i), so a cast trigger's "the amount of mana spent to cast that
@@ -2207,7 +2205,6 @@ public class StackEntry {
         this.activationManaSpent = Map.of();
         this.activationTreasureManaSpent = 0;
         this.activationLoyaltyCountersRemoved = 0;
-        this.activationUsedTreasureMana = false;
         this.manaSpentToCast = 0;
         this.creatureManaSpentToCast = 0;
         this.colorsSpentToCast = Set.of();

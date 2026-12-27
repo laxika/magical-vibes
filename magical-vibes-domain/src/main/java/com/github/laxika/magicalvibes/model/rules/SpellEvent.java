@@ -211,7 +211,7 @@ public sealed interface SpellEvent extends RulesEvent {
      * @param activatedPermanentControllerId that permanent's controller as the activation began
      * @param manaAbility                    whether it is a mana ability (CR 605.1a)
      * @param lifePaid                       the life paid to activate it
-     * @param treasureManaSpent              whether mana from a Treasure was spent to activate it
+     * @param treasureManaSpent              how much mana from Treasures was spent to activate it
      * @param manaLinkedCopies               how much mana with "when that mana is spent to cast a spell or activate an
      *                                       ability, copy that spell or ability" was spent to activate it (Sunken Palace;
      *                                       none for a mana ability, which can't be copied)
@@ -223,7 +223,7 @@ public sealed interface SpellEvent extends RulesEvent {
      */
     record Activated(UUID activatingPlayerId, StackEntry abilityEntry, ActivatedAbility ability,
                      Permanent activatedPermanent, UUID activatedPermanentControllerId, boolean manaAbility,
-                     int lifePaid, boolean treasureManaSpent, int manaLinkedCopies, boolean artifactSource,
+                     int lifePaid, int treasureManaSpent, int manaLinkedCopies, boolean artifactSource,
                      Set<UUID> tappedToPay)
             implements SpellEvent {
 
@@ -234,7 +234,7 @@ public sealed interface SpellEvent extends RulesEvent {
         /** An activation no permanent was tapped to pay for. */
         public Activated(UUID activatingPlayerId, StackEntry abilityEntry, ActivatedAbility ability,
                          Permanent activatedPermanent, UUID activatedPermanentControllerId, boolean manaAbility,
-                         int lifePaid, boolean treasureManaSpent, int manaLinkedCopies, boolean artifactSource) {
+                         int lifePaid, int treasureManaSpent, int manaLinkedCopies, boolean artifactSource) {
             this(activatingPlayerId, abilityEntry, ability, activatedPermanent, activatedPermanentControllerId,
                     manaAbility, lifePaid, treasureManaSpent, manaLinkedCopies, artifactSource, Set.of());
         }
@@ -242,7 +242,7 @@ public sealed interface SpellEvent extends RulesEvent {
         /** An activation of an ability that isn't an artifact's. */
         public Activated(UUID activatingPlayerId, StackEntry abilityEntry, ActivatedAbility ability,
                          Permanent activatedPermanent, UUID activatedPermanentControllerId, boolean manaAbility,
-                         int lifePaid, boolean treasureManaSpent, int manaLinkedCopies) {
+                         int lifePaid, int treasureManaSpent, int manaLinkedCopies) {
             this(activatingPlayerId, abilityEntry, ability, activatedPermanent, activatedPermanentControllerId,
                     manaAbility, lifePaid, treasureManaSpent, manaLinkedCopies, false);
         }
@@ -250,7 +250,7 @@ public sealed interface SpellEvent extends RulesEvent {
         /** An activation that spent no mana that copies it, of an ability that isn't an artifact's. */
         public Activated(UUID activatingPlayerId, StackEntry abilityEntry, ActivatedAbility ability,
                          Permanent activatedPermanent, UUID activatedPermanentControllerId, boolean manaAbility,
-                         int lifePaid, boolean treasureManaSpent) {
+                         int lifePaid, int treasureManaSpent) {
             this(activatingPlayerId, abilityEntry, ability, activatedPermanent, activatedPermanentControllerId,
                     manaAbility, lifePaid, treasureManaSpent, 0);
         }

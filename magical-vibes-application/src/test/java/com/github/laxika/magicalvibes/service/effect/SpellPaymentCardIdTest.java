@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaSpentOnCast;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.amount.TreasureManaSpentToCast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import org.junit.jupiter.api.BeforeEach;
@@ -52,7 +53,7 @@ class SpellPaymentCardIdTest {
         assertThat(amountEvaluationService.evaluate(gd, new TreasureManaSpentToCast(),
                 AmountContext.forEnteringPermanent(controllerId, permanent, 0))).isEqualTo(2);
         assertThat(conditionEvaluationService.isMet(gd,
-                new com.github.laxika.magicalvibes.model.condition.TreasureManaSpentToCast(),
+                Conditions.treasureManaSpentToCast(),
                 ConditionContext.forPermanent(permanent, controllerId))).isTrue();
     }
 
@@ -81,7 +82,7 @@ class SpellPaymentCardIdTest {
         assertThat(amountEvaluationService.evaluate(gd, new TreasureManaSpentToCast(),
                 AmountContext.forCasting(controllerId, 0, spell))).isEqualTo(2);
         assertThat(conditionEvaluationService.isMet(gd,
-                new com.github.laxika.magicalvibes.model.condition.TreasureManaSpentToCast(),
+                Conditions.treasureManaSpentToCast(),
                 ConditionContext.forCard(spell, controllerId))).isTrue();
     }
 

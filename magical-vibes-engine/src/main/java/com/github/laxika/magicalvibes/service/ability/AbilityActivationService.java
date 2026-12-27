@@ -1551,7 +1551,6 @@ public class AbilityActivationService {
         if (paysZeroRatherThanManaCost(gameData, playerId, ability, abilityCost, effectiveXValue)) {
             abilityCost = null;
         }
-        gameData.abilityActivationTreasureManaSpent.remove(permanent.getCard().getId());
         ManaCost effectiveManaCost = abilityCost == null
                 ? null : effectiveAbilityManaCostForPayment(gameData, permanent, ability);
         if (ability.getSourceCounterScaledTargetsType() != null) {
@@ -1881,10 +1880,10 @@ public class AbilityActivationService {
             ManaCost taxCost = new ManaCost("{" + genericChange + "}");
             ManaSpendContext taxContext = activationContext(gameData, playerId, permanent, ability);
             ManaPayment unitsSpent = pool.recordSpending(() -> taxCost.pay(pool, taxContext, 0, 0));
-            gameData.abilityActivationUsedTreasureMana.put(permanent.getCard().getId(),
-                    unitsSpent.count(ManaSourceTrait.TREASURE) > 0);
+            gameData.abilityActivationTreasureManaSpent.put(permanent.getCard().getId(),
+                    unitsSpent.count(ManaSourceTrait.TREASURE));
         } else {
-            gameData.abilityActivationUsedTreasureMana.put(permanent.getCard().getId(), false);
+            gameData.abilityActivationTreasureManaSpent.put(permanent.getCard().getId(), 0);
         }
 
         castingCostService.getActivatedAbilityTaxByController(
@@ -2708,7 +2707,6 @@ public class AbilityActivationService {
         }
         gameData.abilityActivationManaSpent.put(permanent.getCard().getId(), spent);
         gameData.abilityActivationTreasureManaSpent.put(permanent.getCard().getId(), treasureManaSpent);
-        gameData.abilityActivationUsedTreasureMana.put(permanent.getCard().getId(), treasureManaSpent > 0);
     }
 
     private ManaPool copyManaPool(ManaPool manaPool) {

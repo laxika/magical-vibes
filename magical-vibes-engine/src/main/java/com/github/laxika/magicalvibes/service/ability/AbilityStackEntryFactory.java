@@ -442,7 +442,6 @@ public class AbilityStackEntryFactory {
         Map<ManaColor, Integer> manaSpent = gameData.abilityActivationManaSpent.get(cardId);
         entry.setActivationManaSpent(manaSpent == null ? Map.of() : Map.copyOf(manaSpent));
         entry.setActivationTreasureManaSpent(gameData.abilityActivationTreasureManaSpent.getOrDefault(cardId, 0));
-        entry.setActivationUsedTreasureMana(gameData.abilityActivationUsedTreasureMana.getOrDefault(cardId, false));
         if (ability.getLoyaltyCost() != null && !ability.isSparkAbility()) {
             entry.setActivationLoyaltyCountersRemoved(gameData.activationLoyaltyCountersRemoved);
         }

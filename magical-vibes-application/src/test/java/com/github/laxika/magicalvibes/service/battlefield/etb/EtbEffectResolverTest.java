@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.condition.Metalcraft;
 import com.github.laxika.magicalvibes.model.condition.Morbid;
 import com.github.laxika.magicalvibes.model.condition.Raid;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.SnowManaSpentToCast;
 import com.github.laxika.magicalvibes.model.condition.WasCast;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.EntryFacts;
@@ -181,10 +180,10 @@ class EtbEffectResolverTest {
     }
 
     @Test
-    @DisplayName("SnowManaSpentToCast: snapshots the cast-time result into the ETB trigger")
+    @DisplayName("Snow mana spent to cast: snapshots the cast-time result into the ETB trigger")
     void snowManaSpentToCastConditional() {
         DrawCardEffect wrapped = new DrawCardEffect(1);
-        ConditionalEffect snowMana = new ConditionalEffect(new SnowManaSpentToCast(), wrapped);
+        ConditionalEffect snowMana = new ConditionalEffect(Conditions.snowManaSpentToCast(), wrapped);
 
         gameData.setSpellCastSnowManaSpent(card.getId(), 1);
         assertThat(snowMana.asItTriggersOnEntering(facts(ctx(true, 0, false)))).isSameAs(wrapped);

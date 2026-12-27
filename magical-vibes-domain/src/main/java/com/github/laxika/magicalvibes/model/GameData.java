@@ -515,10 +515,8 @@ public class GameData {
      * spent to pay this activation cost" effect can read it when the ability resolves.
      */
     public final Map<UUID, Map<ManaColor, Integer>> abilityActivationManaSpent = new ConcurrentHashMap<>();
-    /** Amount of Treasure-produced mana spent to activate an ability, keyed by source card id. */
+    /** Amount of Treasure-produced mana spent on the last activated ability of each card, by the card's id. */
     public final Map<UUID, Integer> abilityActivationTreasureManaSpent = new ConcurrentHashMap<>();
-    /** Whether mana produced by a Treasure was spent on each most recently activated ability. */
-    public final Map<UUID, Boolean> abilityActivationUsedTreasureMana = new ConcurrentHashMap<>();
     @InCopies(value = InCopies.Treatment.LEFT_OUT,
             why = "Filled with the lists the copy itself makes, which stamp what enters.")
     public final Map<UUID, List<Permanent>> playerBattlefields = new ConcurrentHashMap<>();

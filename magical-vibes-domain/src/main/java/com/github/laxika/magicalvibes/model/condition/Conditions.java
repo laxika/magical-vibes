@@ -45,6 +45,7 @@ import com.github.laxika.magicalvibes.model.amount.PermanentsSacrificedThisTurn;
 import com.github.laxika.magicalvibes.model.amount.PlayersInGame;
 import com.github.laxika.magicalvibes.model.amount.PoisonCounters;
 import com.github.laxika.magicalvibes.model.amount.RepeatedAdditionalCostCount;
+import com.github.laxika.magicalvibes.model.amount.SnowManaSpentToCast;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
 import com.github.laxika.magicalvibes.model.amount.SpellsCastThisTurn;
 import com.github.laxika.magicalvibes.model.amount.StartingLifeTotal;
@@ -53,6 +54,8 @@ import com.github.laxika.magicalvibes.model.amount.TimesSourceAbilityResolvedThi
 import com.github.laxika.magicalvibes.model.amount.TokensCreatedThisTurn;
 import com.github.laxika.magicalvibes.model.amount.TotalPowerOfControlledCreatures;
 import com.github.laxika.magicalvibes.model.amount.TotalToughnessOfControlledCreatures;
+import com.github.laxika.magicalvibes.model.amount.TreasureManaSpentToActivate;
+import com.github.laxika.magicalvibes.model.amount.TreasureManaSpentToCast;
 import com.github.laxika.magicalvibes.model.amount.TurnsTakenByController;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
@@ -480,6 +483,21 @@ public final class Conditions {
         return AmountComparison.atLeast(new ManaOfColorSpentToCast(color), minimum);
     }
 
+    /** "If {S} was spent to cast this spell": mana from a snow source. */
+    public static Condition snowManaSpentToCast() {
+        return AmountComparison.atLeast(new SnowManaSpentToCast(), 1);
+    }
+
+    /** "If mana from a Treasure was spent to cast this spell". */
+    public static Condition treasureManaSpentToCast() {
+        return AmountComparison.atLeast(new TreasureManaSpentToCast(), 1);
+    }
+
+    /** "If mana from a Treasure was spent to activate this ability", or the one whose activation triggered this one. */
+    public static Condition treasureManaSpentToActivate() {
+        return AmountComparison.atLeast(new TreasureManaSpentToActivate(), 1);
+    }
+
     /** The additional cost {@code manaCost}, which can be paid more than once or beside others, was paid. */
     public static Condition additionalCostPaid(String manaCost) {
         return additionalCostPaid(manaCost, 1);
@@ -616,6 +634,22 @@ public final class Conditions {
     /** "You control a creature with the greatest power among creatures on the battlefield", tied or not. */
     public static Condition controlsGreatestPower() {
         return new ControlsPermanent(new PermanentHasGreatestPowerAmongAllCreaturesPredicate());
+    }
+
+    /**
+     * Whether {@code condition} is a fact about a trigger event as it happened: a comparison of amounts that are
+     * ({@link DynamicAmount#isEventFact}: the event's value, the attackers as declared, the Treasure mana spent on the
+     * activation), or an {@link AllOf} / {@link AllConditions} of nothing else. As an intervening "if" (CR 603.4) it is
+     * judged as the ability triggers; as the ability resolves the answer is the same, as the event already happened.
+     */
+    public static boolean isEventFact(Condition condition) {
+        return switch (condition) {
+            case AmountComparison compared -> compared.amount().isEventFact() && compared.other().isEventFact();
+            case AllOf all -> !all.conditions().isEmpty() && all.conditions().stream().allMatch(Conditions::isEventFact);
+            case AllConditions all -> !all.conditions().isEmpty()
+                    && all.conditions().stream().allMatch(Conditions::isEventFact);
+            case null, default -> false;
+        };
     }
 
     /** Whether {@code condition}, or one it is made of, compares an amount that {@code which} accepts. */
