@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.FetchQuest;
 import com.github.laxika.magicalvibes.cards.c.CoopedUp;
 import com.github.laxika.magicalvibes.cards.f.FranticFirebolt;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.cards.r.RestInPeace;
@@ -23,8 +24,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BrambleFamiliar.class, FetchQuest.class, Forest.class, GrizzlyBears.class, Pacifism.class,
-        Shock.class, CoopedUp.class, FranticFirebolt.class, RestInPeace.class})
+@CardUsed({BrambleFamiliar.class, FetchQuest.class, Forest.class, GloriousAnthem.class, GrizzlyBears.class,
+        Pacifism.class, Shock.class, CoopedUp.class, FranticFirebolt.class, RestInPeace.class})
 class BrambleFamiliarTest extends BaseCardTest {
 
     @Test
@@ -58,10 +59,11 @@ class BrambleFamiliarTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Fetch Quest mills seven cards and puts the chosen creature, enchantment, or land card onto the battlefield")
     void adventureMillsSevenAndPutsAChosenCreatureEnchantmentOrLandOntoTheBattlefield() {
         BrambleFamiliar card = new BrambleFamiliar();
         Card creature = new GrizzlyBears();
-        Card enchantment = new Pacifism();
+        Card enchantment = new GloriousAnthem();
         Card land = new Forest();
         harness.setHand(player1, List.of(card));
         harness.setLibrary(player1, List.of(creature, new Shock(), enchantment, land,
@@ -79,6 +81,28 @@ class BrambleFamiliarTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(creature);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(enchantment, land);
         assertThat(gd.findExiledCard(card.getId())).isNotNull();
+    }
+
+    @Test
+    @DisplayName("Fetch Quest doesn't offer a milled Aura that has nothing to enchant")
+    void adventureDoesNotOfferAnAuraWithNothingToEnchant() {
+        Card creature = new GrizzlyBears();
+        Card aura = new Pacifism();
+        Card land = new Forest();
+        harness.setHand(player1, List.of(new BrambleFamiliar()));
+        harness.setLibrary(player1, List.of(creature, aura, land));
+        harness.addMana(player1, ManaColor.GREEN, 7);
+
+        harness.castAdventure(player1, 0, List.of());
+        harness.passBothPriorities();
+
+        // The Aura would stay in the graveyard (CR 303.4g), and an impossible option can't be chosen (CR 608.2d).
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).cards())
+                .containsExactlyInAnyOrder(creature, land);
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
+
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(aura, land);
     }
 
     @Test

@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -110,6 +111,7 @@ class CollectedConjuringTest extends BaseCardTest {
 class Mh1CollectedConjuringTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Offers sorceries with mana value 3 or less one at a time and casts two of them for free")
     void offersUpToTwoSorceriesWithManaValueThreeOrLess() {
         CrashingFootfalls first = new CrashingFootfalls();
         CrashingFootfalls second = new CrashingFootfalls();
@@ -121,7 +123,7 @@ class Mh1CollectedConjuringTest extends BaseCardTest {
         PendingInteraction.CardPick choice =
                 gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(first.getId(), second.getId());
-        assertThat(choice.count().max()).isEqualTo(2);
+        assertThat(choice.count().max()).isEqualTo(1);
 
         harness.castInTurn(player1, List.of(first.getId(), second.getId()));
 
