@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.e.ElvishChampion;
 import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MarchOfTheMachines;
+import com.github.laxika.magicalvibes.cards.m.Maro;
 import com.github.laxika.magicalvibes.cards.m.MindStone;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -22,14 +23,19 @@ import com.github.laxika.magicalvibes.service.effect.LayerSystemService;
 import com.github.laxika.magicalvibes.service.effect.LayerSystemService.LayeredBoardState;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.TestCards;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.function.Supplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Behavior tests for the per-{@code GameData} layered board cache (see
@@ -212,21 +218,102 @@ class LayeredBoardCacheTest extends BaseCardTest {
         assertThat(gd.layeredBoardCache).isSameAs(realGameCache);
     }
 
-    /**
-     * Runs {@code query} in a fresh pass over the state with {@code player}'s hand at {@code handIndex} left out, then
-     * puts the hand and the cache back, the way a spell's cost is previewed as it leaves its hand.
-     */
+    /** Runs {@code query} as though the card at {@code handIndex} had left {@code player}'s hand, as a spell is priced. */
     private <T> T withoutHandCard(Player player, int handIndex, Supplier<T> query) {
-        List<Card> hand = gd.playerHands.get(player.getId());
-        List<Card> preview = new ArrayList<>(hand);
-        preview.remove(handIndex);
+        List<Card> left = new ArrayList<>(LayerSystemService.handOf(gd, player.getId()));
+        left.remove(handIndex);
+        return gqs.withHand(gd, player.getId(), left, query);
+    }
+
+    @Test
+    @DisplayName("An assumed hand is seen by every question asked under it, and only by those")
+    void anAssumedHandIsSeenOnlyInsideItsPass() {
+        Permanent maro = add(player1, new Maro());
+        harness.setHand(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
+        harness.setHand(player2, List.of(new GrizzlyBears()));
+        List<Card> live = gd.playerHands.get(player1.getId());
+
+        gqs.withQueryScope(gd, () -> {
+            assertThat(gqs.getEffectivePower(gd, maro)).isEqualTo(3);
+            Object cache = gd.layeredBoardCache;
+
+            int left = withoutHandCard(player1, 0, () -> {
+                assertThat(gqs.getEffectivePower(gd, maro)).isEqualTo(2);
+                assertThat(gqs.<Integer>withQueryScope(gd, () -> gqs.getEffectivePower(gd, maro))).isEqualTo(2);
+                assertThat(gqs.<Integer>withFreshQueryScope(gd, () -> gqs.getEffectivePower(gd, maro))).isEqualTo(2);
+                assertThat(LayerSystemService.handOf(gd, player2.getId())).hasSize(1);
+                withoutHandCard(player2, 0, () -> withoutHandCard(player1, 0, () -> {
+                    assertThat(gqs.getEffectivePower(gd, maro)).isEqualTo(1);
+                    assertThat(LayerSystemService.handOf(gd, player2.getId())).isEmpty();
+                    return null;
+                }));
+                return gqs.getEffectivePower(gd, maro);
+            });
+
+            assertThat(left).isEqualTo(2);
+            assertThat(gqs.getEffectivePower(gd, maro)).isEqualTo(3);
+            assertThat(gd.layeredBoardCache).isSameAs(cache);
+            return null;
+        });
+        assertThat(gd.playerHands.get(player1.getId())).isSameAs(live).hasSize(3);
+    }
+
+    @Test
+    @DisplayName("An assumed hand without a scope around it leaves the cached board alone, warm or cold")
+    void anAssumedHandNeverFillsTheCache() {
+        Permanent maro = add(player1, new Maro());
+        harness.setHand(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
+
+        gd.layeredBoardCache = null;
+        assertThat(withoutHandCard(player1, 0, () -> gqs.getEffectivePower(gd, maro)).intValue()).isEqualTo(1);
+        assertThat(gd.layeredBoardCache).isNull();
+
+        assertThat(gqs.getEffectivePower(gd, maro)).isEqualTo(2);
         Object cache = gd.layeredBoardCache;
-        gd.playerHands.put(player.getId(), preview);
+        assertThat(withoutHandCard(player1, 0, () -> gqs.getEffectivePower(gd, maro)).intValue()).isEqualTo(1);
+        assertThat(gd.layeredBoardCache).isSameAs(cache);
+    }
+
+    @Test
+    @DisplayName("An exception under an assumed hand ends the assumption")
+    void anExceptionEndsAnAssumedHand() {
+        Permanent maro = add(player1, new Maro());
+        harness.setHand(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
+
+        gqs.withQueryScope(gd, () -> {
+            LayerSystemService.Pass scope = LayerSystemService.activePass();
+            assertThatThrownBy(() -> withoutHandCard(player1, 0, () -> {
+                throw new IllegalStateException("in the middle");
+            })).hasMessage("in the middle");
+            assertThat(LayerSystemService.activePass()).isSameAs(scope);
+            assertThat(gqs.getEffectivePower(gd, maro)).isEqualTo(2);
+            return null;
+        });
+        assertThat(LayerSystemService.activePass()).isNull();
+        assertThat(LayerSystemService.handOf(gd, player1.getId())).isSameAs(gd.playerHands.get(player1.getId()));
+    }
+
+    @Test
+    @DisplayName("An assumed hand is neither another game's nor another thread's")
+    void anAssumedHandIsOfOneGameAndThread() throws Exception {
+        Permanent maro = add(player1, new Maro());
+        harness.setHand(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
+        GameData copy = gd.simulationCopy();
+        Permanent copiedMaro = copy.playerBattlefields.get(player1.getId()).getLast();
+        ExecutorService other = Executors.newSingleThreadExecutor();
         try {
-            return gqs.withFreshQueryScope(gd, query);
+            withoutHandCard(player1, 0, () -> {
+                assertThat(gqs.getEffectivePower(copy, copiedMaro)).isEqualTo(2);
+                gqs.withQueryScope(copy, () -> {
+                    assertThat(gqs.getEffectivePower(gd, maro)).isEqualTo(1);
+                    return null;
+                });
+                assertThat(CompletableFuture.supplyAsync(() -> gqs.getEffectivePower(gd, maro), other).join())
+                        .isEqualTo(2);
+                return null;
+            });
         } finally {
-            gd.playerHands.put(player.getId(), hand);
-            gd.layeredBoardCache = cache;
+            other.shutdownNow();
         }
     }
 

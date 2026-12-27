@@ -1057,7 +1057,14 @@ only `computeStaticBonus` and the `activeStateFor`-first queries (`hasLostPrinte
 `hasLostAllAbilities`, subtype/keyword reads) answer from the scope's board — a direct nested
 `beginPass` still fingerprints. A fresh pass nested in a scope (`withFreshQueryScope`, over a previewed state) that
 misses the cache reuses a board an earlier nested pass of the same scope computed for that fingerprint
-(`Pass.nestedBoard`): the cost previews of every hand card leaving its hand in one playability sweep share one board.
+(`Pass.nestedBoard`).
+
+**A question about a hand the game doesn't have** (a spell is priced after it left the hand it is cast from, CR 601.2a, 601.2f)
+changes no hand: `GameQueryService.withHand` opens a pass of its own that carries the assumed hand, and nested passes inherit
+it. Everything that judges an amount, condition, filter, static ability or cost change reads hands through
+`LayerSystemService.handOf`, never `GameData.playerHands` (`HandReadArchTest`); so does the fingerprint, so a board built for
+one hand size is never served for the other. Such a pass never fills `layeredBoardCache`; the prices of every hand card in
+one playability sweep share one nested board.
 
 ### Invalidation contract
 
@@ -1073,7 +1080,7 @@ activated abilities), the current `Card` identity (L1 copy swaps) plus, for unfr
 printed values and the identity of each of its abilities (insurance for `TestCards.mutableCard` and
 clone runtime copies; abilities are immutable and a change replaces one; a frozen card's mutators
 throw, so identity covers it), the floating effects, graveyard/exile contents (CDA
-scan inputs) and hand sizes, and `timestampCounter`. **The canonical input list lives in the
+scan inputs) and hand sizes (as the pass sees them, `handOf`), and `timestampCounter`. **The canonical input list lives in the
 `computeBoardFingerprint` javadoc — extend it whenever the pass starts reading a new input.**
 A stale fingerprint can only produce a false MISS (safe recompute); a false HIT requires a
 64-bit hash collision on the same `GameData`. The fingerprint is O(board) cheap field reads

@@ -78,12 +78,11 @@ public class ReduceCastCostForMatchingSpellsEffectHandler implements CostModific
         return -amountEvaluationService.evaluate(context.gameData(), reduce.amount(), amountContext);
     }
 
+    /** Where a spell priced without its zone named is cast from; one cast from a hand always has it named. */
     private boolean spellWasCastFromZone(GameData gameData, Card spell, Zone zone) {
         return switch (zone) {
             case EXILE -> gameData.findExiledCard(spell.getId()) != null;
             case GRAVEYARD -> gameData.isInGraveyardOrCastFromThere(spell.getId());
-            case HAND -> gameData.playerHands.values().stream()
-                    .anyMatch(hand -> hand.stream().anyMatch(card -> card.getId().equals(spell.getId())));
             default -> false;
         };
     }

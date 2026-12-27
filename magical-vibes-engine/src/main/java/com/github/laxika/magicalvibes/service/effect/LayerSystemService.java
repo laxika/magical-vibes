@@ -440,6 +440,7 @@ public class LayerSystemService {
         private final Pass parent;
         private Set<UUID> excludedProtectionSourceIds = Set.of();
         private PermanentSlot enteringSlot;
+        private final HandView handView;
         private LayeredBoardState board;
         private boolean boardReady;
         private final Map<Permanent, GameQueryService.StaticBonus> bonusMemo = new IdentityHashMap<>();
@@ -451,9 +452,11 @@ public class LayerSystemService {
         private ControllerIndex controllerIndex;
         private int controllerLookups;
 
-        private Pass(GameData gameData, Pass parent) {
+        /** {@code handView} is what this pass assumes about hands itself; it keeps what an enclosing pass assumes. */
+        private Pass(GameData gameData, Pass parent, HandView handView) {
             this.gameData = gameData;
             this.parent = parent;
+            this.handView = handView != null ? handView : handViewOf(parent, gameData);
             if (parent != null && parent.gameData == gameData) {
                 this.controllerIndex = parent.controllerIndex;
             }
@@ -600,6 +603,34 @@ public class LayerSystemService {
         }
     }
 
+    /** {@code playerId}'s hand as a pass sees it, over what {@code outer} says of the other hands; see {@link #handOf}. */
+    private record HandView(UUID playerId, List<Card> cards, HandView outer) {
+    }
+
+    /** What the nearest of {@code pass} and the passes around it that is for {@code gameData} assumes about hands. */
+    private static HandView handViewOf(Pass pass, GameData gameData) {
+        while (pass != null && pass.gameData != gameData) {
+            pass = pass.parent;
+        }
+        return pass == null ? null : pass.handView;
+    }
+
+    /**
+     * The cards in {@code playerId}'s hand, for whatever judges a value, condition or filter: the live hand, or the hand
+     * the question being answered on this thread assumes ({@link #beginPassWithHand}: a spell whose cost is determined
+     * has left the hand it is cast from). A reader that goes to {@link GameData#playerHands} instead counts a card that
+     * is no longer there ({@code HandReadArchTest}). Not to be changed.
+     */
+    public static List<Card> handOf(GameData gameData, UUID playerId) {
+        for (HandView view = handViewOf(ACTIVE_PASS.get(), gameData); view != null; view = view.outer) {
+            if (view.playerId.equals(playerId)) {
+                return view.cards;
+            }
+        }
+        List<Card> hand = gameData.playerHands.get(playerId);
+        return hand == null ? List.of() : hand;
+    }
+
     /** How many controller questions a pass answers by searching before it builds its {@link ControllerIndex}. */
     private static final int CONTROLLER_INDEX_THRESHOLD = 16;
 
@@ -711,16 +742,26 @@ public class LayerSystemService {
     }
 
     private Pass beginPass(GameData gameData, Set<UUID> excludedProtectionSourceIds) {
-        return beginPass(gameData, excludedProtectionSourceIds, null);
+        return beginPass(gameData, excludedProtectionSourceIds, null, null);
     }
 
     /** Evaluates continuous effects on an entering permanent without placing it on the battlefield. */
     public Pass beginPassWithEnteringPermanent(GameData gameData, UUID controllerId, Permanent permanent) {
-        return beginPass(gameData, Set.of(), new PermanentSlot(controllerId, permanent, Integer.MAX_VALUE));
+        return beginPass(gameData, Set.of(), new PermanentSlot(controllerId, permanent, Integer.MAX_VALUE), null);
     }
 
-    private Pass beginPass(GameData gameData, Set<UUID> excludedProtectionSourceIds, PermanentSlot enteringSlot) {
-        Pass pass = new Pass(gameData, ACTIVE_PASS.get());
+    /**
+     * Evaluates continuous effects as though {@code playerId}'s hand held {@code cards}, without touching the hand:
+     * everything asked in the pass, and in passes nested in it, reads that hand through {@link #handOf}.
+     */
+    public Pass beginPassWithHand(GameData gameData, UUID playerId, List<Card> cards) {
+        return beginPass(gameData, Set.of(), null,
+                new HandView(playerId, cards, handViewOf(ACTIVE_PASS.get(), gameData)));
+    }
+
+    private Pass beginPass(GameData gameData, Set<UUID> excludedProtectionSourceIds, PermanentSlot enteringSlot,
+                           HandView handView) {
+        Pass pass = new Pass(gameData, ACTIVE_PASS.get(), handView);
         pass.excludedProtectionSourceIds = excludedProtectionSourceIds;
         pass.enteringSlot = enteringSlot;
         ACTIVE_PASS.set(pass);
@@ -738,10 +779,10 @@ public class LayerSystemService {
                     pass.board = cached.board();
                 } else if (enclosing != null && (nested = enclosing.nestedBoard(fingerprint)) != null) {
                     pass.board = nested;
-                    gameData.layeredBoardCache = new BoardCache(fingerprint, nested);
+                    cacheBoard(pass, fingerprint);
                 } else {
                     computeBoardState(gameData, pass);
-                    gameData.layeredBoardCache = new BoardCache(fingerprint, pass.board);
+                    cacheBoard(pass, fingerprint);
                     if (enclosing != null) {
                         enclosing.rememberNestedBoard(fingerprint, pass.board);
                     }
@@ -755,6 +796,16 @@ public class LayerSystemService {
             }
         }
         return pass;
+    }
+
+    /**
+     * Keeps {@code pass}'s board for later queries, unless the pass assumes a hand the game doesn't have: that board
+     * would only push out the one the next query needs.
+     */
+    private static void cacheBoard(Pass pass, long fingerprint) {
+        if (pass.handView == null) {
+            pass.gameData.layeredBoardCache = new BoardCache(fingerprint, pass.board);
+        }
     }
 
     /** Whether {@code card}, in a graveyard, is a creature card, printed as one or by its own ability (Grist). */
@@ -901,7 +952,7 @@ public class LayerSystemService {
      * <li>recorded ownership of permanents that changed control, read by ownership filters;</li>
      * <li>graveyard and exile contents, with each exile's source, linked ability and face-down state (CDA inputs:
      *     the Cairn Wanderer family scans graveyards, {@code GainActivatedAbilitiesOfExiledCards} scans exile) and
-     *     hand sizes
+     *     hand sizes, as the pass sees them ({@link #handOf})
      *     (cheap insurance — no L4-L6 input reads hands today);</li>
      * <li>player life totals and turns taken, which dynamic base P/T setters may read while
      *     producing layer-7b entries;</li>
@@ -1002,8 +1053,7 @@ public class LayerSystemService {
                     h = mix(h, gameData.graveyardTimestamp(card.getId()));
                 }
             }
-            List<Card> hand = gameData.playerHands.get(playerId);
-            h = mix(h, hand == null ? -1 : hand.size());
+            h = mix(h, handOf(gameData, playerId).size());
             // Top-of-library identity: a managed static (Skill Borrower) grants the top card's
             // activated abilities, so a change of top card must invalidate the memoized board.
             // (Conditional wrappers reading the top card stay unmanaged and are unaffected.)

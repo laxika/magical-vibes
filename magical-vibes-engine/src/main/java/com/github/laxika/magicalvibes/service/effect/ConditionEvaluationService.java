@@ -2797,7 +2797,7 @@ public class ConditionEvaluationService {
         UUID controllerId = ctx.controllerId();
         if (controllerId == null) return false;
 
-        if (!containsMatchingNontokenCard(gameData.playerHands.get(controllerId), gameData, ctx, filter)
+        if (!containsMatchingNontokenCard(LayerSystemService.handOf(gameData, controllerId), gameData, ctx, filter)
                 || !containsMatchingNontokenCard(gameData.playerGraveyards.get(controllerId), gameData, ctx, filter)) {
             return false;
         }
@@ -3356,7 +3356,7 @@ public class ConditionEvaluationService {
                 gameData, permanent, new PermanentHasSubtypePredicate(subtype)))) {
             return true;
         }
-        return gameData.playerHands.getOrDefault(controllerId, List.of()).stream()
+        return LayerSystemService.handOf(gameData, controllerId).stream()
                 .anyMatch(card -> predicateEvaluationService.matchesCardPredicate(
                         card, new CardSubtypePredicate(subtype), card.getId(), gameData));
     }
@@ -3532,13 +3532,12 @@ public class ConditionEvaluationService {
 
     private int countCardsInHand(GameData gameData, UUID controllerId) {
         if (controllerId == null) return 0;
-        List<Card> hand = gameData.playerHands.get(controllerId);
-        return hand == null ? 0 : hand.size();
+        return LayerSystemService.handOf(gameData, controllerId).size();
     }
 
     private boolean cardsStillInZone(GameData gameData, ConditionContext ctx, CardsStillInZone condition) {
         return condition.entryVersions().entrySet().stream().anyMatch(card -> switch (condition.zone()) {
-            case HAND -> gameData.playerHands.getOrDefault(ctx.controllerId(), List.of()).stream()
+            case HAND -> LayerSystemService.handOf(gameData, ctx.controllerId()).stream()
                     .anyMatch(inHand -> inHand.getId().equals(card.getKey()))
                     && gameData.handEntryVersions.getOrDefault(card.getKey(), 0L).equals(card.getValue());
             case EXILE -> gameData.isInExileStay(card.getKey(), card.getValue());

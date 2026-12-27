@@ -96,6 +96,7 @@ import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
+import com.github.laxika.magicalvibes.service.effect.LayerSystemService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.service.spell.CastCostQuestions;
@@ -604,37 +605,23 @@ public class CastingCostService {
                                     boolean plottingFromHand, Zone sourceZone, boolean castFaceDown,
                                     boolean collectEvidenceCostPaid, boolean kicked, String paidManaCost,
                                     int changeOutsideModifiers) {
-        synchronized (gameData) {
-            List<Card> hand = gameData.playerHands.get(playerId);
-            int handIndex = plottingFromHand || (sourceZone != null && sourceZone != Zone.HAND)
-                    ? -1 : findPhysicalCardIndex(hand, card);
-            Object layeredBoardCache = gameData.layeredBoardCache;
-            List<Card> previewHand = null;
-            if (handIndex >= 0) {
-                previewHand = new ArrayList<>(hand);
-                previewHand.remove(handIndex);
-                gameData.playerHands.put(playerId, previewHand);
-            }
-            try {
-                if (previewHand != null) {
-                    // A proposed spell has left its hand before its total cost is determined.
-                    // Preview that state so hand-dependent layered values cannot over-reduce it.
-                    return gameQueryService.withFreshQueryScope(gameData,
-                            () -> getCastCostModifierFromCurrentState(
-                                    gameData, playerId, card, snapshot, flashbackCost, xValue,
-                                    plottingFromHand, sourceZone, castFaceDown, collectEvidenceCostPaid, kicked,
-                                    paidManaCost, changeOutsideModifiers));
-                }
-                return getCastCostModifierFromCurrentState(gameData, playerId, card, snapshot,
-                        flashbackCost, xValue, plottingFromHand, sourceZone, castFaceDown,
-                        collectEvidenceCostPaid, kicked, paidManaCost, changeOutsideModifiers);
-            } finally {
-                if (previewHand != null) {
-                    gameData.playerHands.put(playerId, hand);
-                    gameData.layeredBoardCache = layeredBoardCache;
+        if (!plottingFromHand && (sourceZone == null || sourceZone == Zone.HAND)) {
+            for (UUID handOwnerId : gameData.orderedPlayerIds) {
+                List<Card> hand = LayerSystemService.handOf(gameData, handOwnerId);
+                int handIndex = findPhysicalCardIndex(hand, card);
+                if (handIndex >= 0) {
+                    // The spell has left the hand it is cast from before its total cost is determined (CR 601.2a, 601.2f).
+                    List<Card> handLeft = new ArrayList<>(hand);
+                    handLeft.remove(handIndex);
+                    return gameQueryService.withHand(gameData, handOwnerId, handLeft,
+                            () -> castCostModifierOffHand(gameData, playerId, card, snapshot, flashbackCost, xValue,
+                                    false, Zone.HAND, castFaceDown, collectEvidenceCostPaid, kicked, paidManaCost,
+                                    changeOutsideModifiers));
                 }
             }
         }
+        return castCostModifierOffHand(gameData, playerId, card, snapshot, flashbackCost, xValue, plottingFromHand,
+                sourceZone, castFaceDown, collectEvidenceCostPaid, kicked, paidManaCost, changeOutsideModifiers);
     }
 
     private static int findPhysicalCardIndex(List<Card> cards, Card spell) {
@@ -652,7 +639,8 @@ public class CastingCostService {
         return -1;
     }
 
-    private int getCastCostModifierFromCurrentState(
+    /** The price of {@code card} in the state its cost is determined in: it is in no hand anymore. */
+    private int castCostModifierOffHand(
             GameData gameData, UUID playerId, Card card, CostModifierSnapshot snapshot,
             boolean flashbackCost, int xValue, boolean plottingFromHand, Zone sourceZone,
             boolean castFaceDown, boolean collectEvidenceCostPaid, boolean kicked, String paidManaCost,

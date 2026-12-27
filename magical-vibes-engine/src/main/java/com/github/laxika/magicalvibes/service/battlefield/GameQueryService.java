@@ -1020,7 +1020,7 @@ public class GameQueryService {
                     if (cardId.equals(permanent.getCard().getId())) return permanent.getCard();
                 }
             }
-            Card found = findCard(gameData.playerHands.get(playerId), cardId);
+            Card found = findCard(LayerSystemService.handOf(gameData, playerId), cardId);
             if (found != null) return found;
             found = findCard(gameData.playerDecks.get(playerId), cardId);
             if (found != null) return found;
@@ -3263,7 +3263,7 @@ public class GameQueryService {
         UUID zoneOwnerId = switch (zone) {
             case GRAVEYARD -> findGraveyardOwnerById(gameData, card.getId());
             case HAND -> gameData.orderedPlayerIds.stream()
-                    .filter(id -> gameData.playerHands.getOrDefault(id, List.of()).stream()
+                    .filter(id -> LayerSystemService.handOf(gameData, id).stream()
                             .anyMatch(handCard -> handCard.getId().equals(card.getId())))
                     .findFirst().orElse(null);
             case LIBRARY -> gameData.orderedPlayerIds.stream()
@@ -5096,7 +5096,7 @@ public class GameQueryService {
             return card.getOwnerId();
         }
         for (UUID playerId : gameData.orderedPlayerIds) {
-            if (containsCard(gameData.playerHands.get(playerId), card)
+            if (containsCard(LayerSystemService.handOf(gameData, playerId), card)
                     || containsCard(gameData.playerDecks.get(playerId), card)
                     || containsCard(gameData.playerGraveyards.get(playerId), card)
                     || containsCard(gameData.getPlayerExiledCards(playerId), card)) {
@@ -7413,6 +7413,20 @@ public class GameQueryService {
             return queries.get();
         }
         LayerSystemService.Pass pass = layerSystemService.beginPass(gameData);
+        try {
+            return queries.get();
+        } finally {
+            layerSystemService.endPass(pass);
+        }
+    }
+
+    /**
+     * Runs {@code queries} as though {@code playerId}'s hand held {@code cards}, in a layered pass of its own: values
+     * that depend on that hand are not the enclosing scope's, whose board and memos stay as they are. The game isn't
+     * changed. Everything judged inside reads hands through {@link LayerSystemService#handOf}.
+     */
+    public <T> T withHand(GameData gameData, UUID playerId, List<Card> cards, Supplier<T> queries) {
+        LayerSystemService.Pass pass = layerSystemService.beginPassWithHand(gameData, playerId, cards);
         try {
             return queries.get();
         } finally {

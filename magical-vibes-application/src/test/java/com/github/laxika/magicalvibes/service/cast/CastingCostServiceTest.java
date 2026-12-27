@@ -2315,8 +2315,8 @@ class CastingCostServiceTest {
             evaluateCardTypePredicates();
             lenient().when(gameQueryService.findGrantedDiscardAlternateCast(gd, player1Id, spell))
                     .thenReturn(Optional.of(discardInstant));
-            lenient().when(gameQueryService.withFreshQueryScope(eq(gd), any()))
-                    .thenAnswer(inv -> inv.<java.util.function.Supplier<?>>getArgument(1).get());
+            lenient().when(gameQueryService.withHand(eq(gd), any(), any(), any()))
+                    .thenAnswer(inv -> inv.<java.util.function.Supplier<?>>getArgument(3).get());
             gd.playerHands.get(player1Id).addAll(List.of(spell, land, instant));
         }
 

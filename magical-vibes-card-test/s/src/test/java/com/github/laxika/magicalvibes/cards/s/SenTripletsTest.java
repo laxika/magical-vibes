@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.SenTripletsUpkeepEffect;
+import com.github.laxika.magicalvibes.cards.a.AvatarOfWill;
 import com.github.laxika.magicalvibes.cards.d.DrannithMagistrate;
 import com.github.laxika.magicalvibes.cards.e.Evangelize;
 import com.github.laxika.magicalvibes.cards.e.ExperimentalFrenzy;
@@ -35,7 +36,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({SenTriplets.class, Shock.class, ProdigalPyromancer.class, Forest.class, GrizzlyBears.class,
         Evangelize.class, VolcanicOffering.class, JungleBasin.class, ExperimentalFrenzy.class,
-        DrannithMagistrate.class, HiddenNursery.class, Spelunking.class, Vesuva.class})
+        DrannithMagistrate.class, HiddenNursery.class, AvatarOfWill.class, Spelunking.class, Vesuva.class})
 class SenTripletsTest extends BaseCardTest {
 
     /** Resolve Sen Triplets' upkeep trigger with {@code target} chosen; play1 controls Sen. */
@@ -151,6 +152,39 @@ class SenTripletsTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.assertLife(player2, 18);
         harness.assertInGraveyard(player2, "Shock");
+    }
+
+    @Test
+    @DisplayName("The spell cast from the opponent's hand has left it when its cost asks how many cards they hold")
+    void costOfSpellFromOpponentsHandCountsThatHandWithoutIt() {
+        harness.setHand(player1, List.of(new Forest()));
+        harness.setHand(player2, List.of(new AvatarOfWill()));
+        lockOpponent(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.BLUE, 2);
+
+        assertThat(GameTestEngineContext.get().getBean(GameActionAvailabilityService.class)
+                .getPlayableIndicesFromHandOf(gd, player1.getId(), player2.getId())).containsExactly(0);
+        gs.playFromHandOf(gd, player1, player2.getId(), () -> harness.castCreature(player1, 0));
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        assertThat(gd.playerHands.get(player2.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A spell cast from the opponent's hand isn't cheaper for an empty hand while another card is left there")
+    void costOfSpellFromOpponentsHandCountsTheCardsLeft() {
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of(new AvatarOfWill(), new Forest()));
+        lockOpponent(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.BLUE, 2);
+
+        assertThat(GameTestEngineContext.get().getBean(GameActionAvailabilityService.class)
+                .getPlayableIndicesFromHandOf(gd, player1.getId(), player2.getId())).doesNotContain(0);
+        assertThatThrownBy(() -> gs.playFromHandOf(gd, player1, player2.getId(),
+                () -> harness.castCreature(player1, 0))).hasMessageContaining("Not enough mana");
     }
 
     @Test

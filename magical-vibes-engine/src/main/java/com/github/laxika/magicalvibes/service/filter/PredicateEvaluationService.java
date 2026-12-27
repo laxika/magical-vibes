@@ -1171,12 +1171,10 @@ public class PredicateEvaluationService {
                     gameQueryService.cardHasSupertype(card, p.supertype(), gameData, cardOwnerId);
             case CardManaValueGreaterThanControllerHandSizePredicate ignored ->
                     gameData != null && cardOwnerId != null
-                            && cardManaValue(gameData, card) > gameData.playerHands
-                            .getOrDefault(cardOwnerId, List.of()).size();
+                            && cardManaValue(gameData, card) > LayerSystemService.handOf(gameData, cardOwnerId).size();
             case CardManaValueEqualsControllerHandSizePredicate ignored ->
                     gameData != null && cardOwnerId != null
-                            && cardManaValue(gameData, card) == gameData.playerHands
-                            .getOrDefault(cardOwnerId, List.of()).size();
+                            && cardManaValue(gameData, card) == LayerSystemService.handOf(gameData, cardOwnerId).size();
             case CardManaValueAtMostPermanentCardsInControllerGraveyardPredicate ignored ->
                     gameData != null && cardOwnerId != null
                             && cardManaValue(gameData, card) <= gameData.playerGraveyards
@@ -1986,9 +1984,7 @@ public class PredicateEvaluationService {
                 if (gameData == null || sourceControllerId == null) {
                     yield false;
                 }
-                int handSize = gameData.playerHands
-                        .getOrDefault(sourceControllerId, List.of())
-                        .size();
+                int handSize = LayerSystemService.handOf(gameData, sourceControllerId).size();
                 yield gameQueryService.getEffectivePower(gameData, permanent) < handSize;
             }
             case PermanentPowerAtMostControlledCreatureCountPredicate ignored -> {
@@ -2041,17 +2037,14 @@ public class PredicateEvaluationService {
                 if (gameData == null || gameData.activePlayerId == null) {
                     yield false;
                 }
-                List<Card> activePlayerHand = gameData.playerHands.get(gameData.activePlayerId);
-                int handSize = activePlayerHand == null ? 0 : activePlayerHand.size();
+                int handSize = LayerSystemService.handOf(gameData, gameData.activePlayerId).size();
                 yield gameQueryService.getEffectivePower(gameData, permanent) > handSize;
             }
             case PermanentPowerGreaterThanSourceControllerHandSizePredicate ignored -> {
                 if (gameData == null || sourceControllerId == null) {
                     yield false;
                 }
-                int handSize = gameData.playerHands
-                        .getOrDefault(sourceControllerId, List.of())
-                        .size();
+                int handSize = LayerSystemService.handOf(gameData, sourceControllerId).size();
                 yield gameQueryService.getEffectivePower(gameData, permanent) > handSize;
             }
             case PermanentPowerGreaterThanBasePowerPredicate ignored -> {
@@ -2458,8 +2451,7 @@ public class PredicateEvaluationService {
                 if (gameData == null || sourceControllerId == null) {
                     yield false;
                 }
-                List<Card> sourceControllerHand = gameData.playerHands.get(sourceControllerId);
-                int handSize = sourceControllerHand == null ? 0 : sourceControllerHand.size();
+                int handSize = LayerSystemService.handOf(gameData, sourceControllerId).size();
                 yield gameQueryService.getPermanentManaValue(gameData, permanent) <= handSize;
             }
             case PermanentManaValueAtMostControllerGraveyardCountPredicate ignored -> {
@@ -5765,7 +5757,7 @@ public class PredicateEvaluationService {
      */
     private Integer basePowerOfCardInAnyZone(GameData gameData, UUID cardId) {
         for (UUID playerId : gameData.orderedPlayerIds) {
-            Integer fromHand = basePowerOfCardInList(gameData.playerHands.get(playerId), cardId);
+            Integer fromHand = basePowerOfCardInList(LayerSystemService.handOf(gameData, playerId), cardId);
             if (fromHand != null) {
                 return fromHand;
             }
@@ -5783,7 +5775,7 @@ public class PredicateEvaluationService {
 
     private Integer baseManaValueOfCardInAnyZone(GameData gameData, UUID cardId) {
         for (UUID playerId : gameData.orderedPlayerIds) {
-            Integer fromHand = baseManaValueOfCardInList(gameData, gameData.playerHands.get(playerId), cardId);
+            Integer fromHand = baseManaValueOfCardInList(gameData, LayerSystemService.handOf(gameData, playerId), cardId);
             if (fromHand != null) {
                 return fromHand;
             }

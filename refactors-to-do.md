@@ -87,14 +87,6 @@ handleLibraryCardChosen. Run the affected card tests by FQCN. Don't commit.
 
 ---
 
-## 112. Pricing a hand card swaps the player's hand while it is priced
-**Found:** 2026-12-24, making cast availability side-effect free.
-`CastingCostService.getCastCostModifier` puts a hand without the card into `gameData.playerHands` (and drops `layeredBoardCache`) while it
-prices the card, because the spell has left the hand by then, and restores both under the game's lock. The last write an availability question
-makes. Likely fix: let hand-size readers take "cards that count as gone" through the query scope instead of the live list.
-
----
-
 ## 128. The two evaluators of conditions and predicates are single classes of 3,700 and 6,200 lines
 
 **Found:** 2026-12-27, splitting their switches by family (refactors entry 119)

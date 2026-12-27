@@ -125,9 +125,9 @@ class GameActionAvailabilityServiceTest {
         lenient().when(gameQueryService.withQueryScope(any(GameData.class), any()))
                 .thenAnswer(invocation -> ((java.util.function.Supplier<?>)
                         invocation.getArgument(1)).get());
-        lenient().when(gameQueryService.withFreshQueryScope(any(GameData.class), any()))
+        lenient().when(gameQueryService.withHand(any(GameData.class), any(), any(), any()))
                 .thenAnswer(invocation -> ((java.util.function.Supplier<?>)
-                        invocation.getArgument(1)).get());
+                        invocation.getArgument(3)).get());
         lenient().when(gameQueryService.computeStaticBonus(any(), any())).thenReturn(NO_BONUS);
         lenient().when(validTargetService.hasRequiredGraveyardCardTargets(any(), any(), any(), any())).thenReturn(true);
         lenient().when(gameQueryService.asTextChanged(any(), any(), org.mockito.ArgumentMatchers.<List<com.github.laxika.magicalvibes.model.effect.CardEffect>>any()))

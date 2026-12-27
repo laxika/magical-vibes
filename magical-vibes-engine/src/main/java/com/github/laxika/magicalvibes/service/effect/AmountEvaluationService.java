@@ -1882,8 +1882,9 @@ public class AmountEvaluationService {
         StackEntry entry = ctx.stackEntry();
         if (entry == null || entry.getRevealedPowerCostCard() == null) return Math.max(0, ctx.xValue());
         Card revealed = entry.getRevealedPowerCostCard();
-        boolean remainsInHand = gameData.playerHands.values().stream()
-                .anyMatch(hand -> hand.stream().anyMatch(card -> card.getId().equals(revealed.getId())));
+        boolean remainsInHand = gameData.orderedPlayerIds.stream()
+                .anyMatch(playerId -> LayerSystemService.handOf(gameData, playerId).stream()
+                        .anyMatch(card -> card.getId().equals(revealed.getId())));
         if (remainsInHand) {
             Integer power = gameQueryService.getEffectiveCardPower(gameData, revealed);
             return power == null ? 0 : Math.max(0, power);
@@ -2446,8 +2447,8 @@ public class AmountEvaluationService {
                         card = exiledCard == null ? null : exiledCard.card();
                     }
                     if (card == null && !graveyardOnly) {
-                        card = gameData.playerHands.values().stream()
-                                .flatMap(List::stream)
+                        card = gameData.orderedPlayerIds.stream()
+                                .flatMap(playerId -> LayerSystemService.handOf(gameData, playerId).stream())
                                 .filter(handCard -> handCard.getId().equals(id))
                                 .findFirst()
                                 .orElse(null);
@@ -3749,10 +3750,7 @@ public class AmountEvaluationService {
         int total = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (!isPlayerInScope(gameData, playerId, count.scope(), ctx)) continue;
-            List<Card> hand = gameData.playerHands.get(playerId);
-            if (hand != null) {
-                total += hand.size();
-            }
+            total += LayerSystemService.handOf(gameData, playerId).size();
         }
         return total;
     }
@@ -3762,7 +3760,7 @@ public class AmountEvaluationService {
         int total = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (isPlayerInScope(gameData, playerId, count.scope(), ctx)
-                    && gameData.playerHands.getOrDefault(playerId, List.of()).size() <= count.threshold()) {
+                    && LayerSystemService.handOf(gameData, playerId).size() <= count.threshold()) {
                 total++;
             }
         }
@@ -3774,9 +3772,7 @@ public class AmountEvaluationService {
         int total = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (!isPlayerInScope(gameData, playerId, count.scope(), ctx)) continue;
-            List<Card> hand = gameData.playerHands.get(playerId);
-            if (hand == null) continue;
-            for (Card card : hand) {
+            for (Card card : LayerSystemService.handOf(gameData, playerId)) {
                 if (predicateEvaluationService.matchesCardPredicate(card, count.predicate(), sourceCardId, gameData, playerId)) {
                     total++;
                 }
@@ -4098,9 +4094,10 @@ public class AmountEvaluationService {
             greatest = Math.max(greatest, gameData.manaValueOf(card));
         }
         if (anyZone) {
-            for (Map<UUID, List<Card>> zone : List.of(gameData.playerHands, gameData.playerDecks,
-                    gameData.playerGraveyards)) {
-                for (List<Card> cards : zone.values()) {
+            for (UUID playerId : gameData.orderedPlayerIds) {
+                for (List<Card> cards : List.of(LayerSystemService.handOf(gameData, playerId),
+                        gameData.playerDecks.getOrDefault(playerId, List.of()),
+                        gameData.playerGraveyards.getOrDefault(playerId, List.of()))) {
                     for (Card card : cards) {
                         if (commanderIds.contains(card.getId())) {
                             greatest = Math.max(greatest, gameData.manaValueOf(card));
@@ -4670,7 +4667,7 @@ public class AmountEvaluationService {
         int greatest = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (playerId.equals(ctx.controllerId())) continue;
-            greatest = Math.max(greatest, gameData.playerHands.getOrDefault(playerId, List.of()).size());
+            greatest = Math.max(greatest, LayerSystemService.handOf(gameData, playerId).size());
         }
         return greatest;
     }
@@ -5060,7 +5057,7 @@ public class AmountEvaluationService {
         int total = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (isPlayerInScope(gameData, playerId, count.scope(), ctx)
-                    && gameData.playerHands.getOrDefault(playerId, List.of()).size() >= count.threshold()) {
+                    && LayerSystemService.handOf(gameData, playerId).size() >= count.threshold()) {
                 total++;
             }
         }

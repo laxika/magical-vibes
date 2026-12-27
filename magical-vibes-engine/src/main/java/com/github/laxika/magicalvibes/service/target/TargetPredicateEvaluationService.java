@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
+import com.github.laxika.magicalvibes.service.effect.LayerSystemService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -103,7 +104,7 @@ public class TargetPredicateEvaluationService {
         requireGameData(context);
         return leaf(predicate, TargetPredicate.Kind.HAND_CARD, TargetPredicate.HandCards.class)
                 .map(hand -> controllerId != null
-                        && context.gameData().playerHands.getOrDefault(controllerId, java.util.List.of())
+                        && LayerSystemService.handOf(context.gameData(), controllerId)
                         .stream().anyMatch(candidate -> candidate.getId().equals(card.getId()))
                         && predicateEvaluationService.matchesCardPredicate(
                         card, hand.inner(), context.sourceCardId(), context.gameData(), controllerId))
