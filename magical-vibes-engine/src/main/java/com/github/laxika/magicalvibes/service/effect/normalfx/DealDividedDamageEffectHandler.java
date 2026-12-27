@@ -16,11 +16,7 @@ import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.GameOutcomeService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.effect.AmountContext;
-import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -48,10 +44,6 @@ public class DealDividedDamageEffectHandler implements NormalEffectHandlerBean {
     private final GameOutcomeService gameOutcomeService;
 
     @Autowired
-    private AmountEvaluationService amountEvaluationService;
-    @Autowired
-    private InteractionHandlerRegistry interactionHandlerRegistry;
-    @Autowired
     private PredicateEvaluationService predicateEvaluationService;
     @Autowired
     private TapUntapSupport tapUntapSupport;
@@ -67,18 +59,8 @@ public class DealDividedDamageEffectHandler implements NormalEffectHandlerBean {
 
         switch (e.mode()) {
             case CHOSEN -> {
-                if (e.etbAssignments()) {
-                    if (!entry.getDamageAssignments().isEmpty()) {
-                        dealToAssignments(gameData, entry, e, entry.getDamageAssignments());
-                        return;
-                    }
-                    // An ability with no target restriction announced its division as it was put on the stack (CR
-                    // 603.3d); with none announced it has no target and deals no damage.
-                    if (e.targetRestriction() != null) {
-                        resolveResolutionTimeAssignments(gameData, entry, e);
-                    }
-                    return;
-                }
+                // Announced as the spell or ability was put on the stack (CR 601.2d, 603.3d); with none announced it has
+                // no target and deals no damage.
                 Map<UUID, Integer> assignments = entry.getDamageAssignments();
                 if (assignments == null || assignments.isEmpty()) return;
                 dealToAssignments(gameData, entry, e, assignments);
@@ -121,64 +103,6 @@ public class DealDividedDamageEffectHandler implements NormalEffectHandlerBean {
                 dealToAssignments(gameData, entry, e, assignments);
             }
         }
-    }
-
-    private void resolveResolutionTimeAssignments(GameData gameData, StackEntry entry,
-                                                  DealDividedDamageEffect effect) {
-        List<UUID> targets = entry.targetsForEffect(effect);
-        Permanent source = entry.getSourcePermanentId() == null
-                ? null : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
-        int total = amountEvaluationService.evaluate(gameData, effect.totalDamage(),
-                AmountContext.forStackEntry(entry, source));
-        Map<UUID, Integer> assignments = new LinkedHashMap<>();
-        for (Map.Entry<UUID, Integer> assignment : gameData.pendingETBDamageAssignments.entrySet()) {
-            if (targets.contains(assignment.getKey()) && assignment.getValue() > 0) {
-                assignments.put(assignment.getKey(), assignment.getValue());
-            }
-        }
-
-        UUID pendingTargetId = gameData.pendingDividedDamageTargetId;
-        if (pendingTargetId != null) {
-            Integer chosen = gameData.chosenXValue;
-            gameData.chosenXValue = null;
-            gameData.pendingDividedDamageTargetId = null;
-            if (chosen == null || !targets.contains(pendingTargetId)) {
-                gameData.pendingETBDamageAssignments = assignments;
-                return;
-            }
-            assignments.put(pendingTargetId, chosen);
-            gameData.pendingETBDamageAssignments = assignments;
-        }
-
-        int assignedTotal = assignments.values().stream().mapToInt(Integer::intValue).sum();
-        if (targets.isEmpty() || total <= 0) {
-            gameData.pendingETBDamageAssignments = Map.of();
-            return;
-        }
-
-        if (assignments.keySet().containsAll(targets)) {
-            gameData.pendingETBDamageAssignments = Map.of();
-            if (assignedTotal == total) {
-                dealToAssignments(gameData, entry, effect, assignments);
-            }
-            return;
-        }
-
-        int remainingTargets = (int) targets.stream().filter(id -> !assignments.containsKey(id)).count();
-        int remainingDamage = total - assignedTotal;
-        if (remainingDamage < remainingTargets) {
-            gameData.pendingETBDamageAssignments = Map.of();
-            return;
-        }
-
-        UUID nextTarget = targets.stream().filter(id -> !assignments.containsKey(id)).findFirst().orElseThrow();
-        int min = remainingTargets == 1 ? remainingDamage : 1;
-        int max = remainingDamage - remainingTargets + 1;
-        gameData.pendingDividedDamageTargetId = nextTarget;
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.XValueChoice(
-                entry.getControllerId(), min, max,
-                entry.getCard().getName() + "'s ability — Choose damage for the target creature.",
-                entry.getCard().getName()));
     }
 
     private void dealToAssignments(GameData gameData, StackEntry entry, DealDividedDamageEffect e,

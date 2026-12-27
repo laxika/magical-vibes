@@ -964,10 +964,14 @@ public class GameData {
     }
 
     /**
-     * The target or permanent awaiting its answer in a resolution-time division staged in
-     * {@link #pendingETBDamageAssignments}.
+     * Keeps {@code number}, chosen by {@code playerId}, for the parked effect, which asked its players or for a division
+     * and is resolved again with it. {@code false}, and nothing kept, when the parked effect asked that player neither.
      */
-    public UUID pendingDividedDamageTargetId;
+    public boolean answerNumberAsked(UUID playerId, int number) {
+        return pendingEffectResolutionEntry != null
+                && pendingEffectResolutionEntry.answerNumber(pendingEffectResolutionIndex, playerId, number);
+    }
+
     /**
      * The card whose cast in progress is made through its own "as though it had flash if you pay {N} more"
      * ({@link FlashSurchargeCast}), so its total cost includes that {N} (CR 601.2f); null otherwise.
@@ -2729,14 +2733,6 @@ public class GameData {
     /** Controller of the triggered ability currently resolving, or {@code null} otherwise. */
     public UUID currentlyResolvingTriggeredAbilityControllerId;
 
-    /**
-     * Scratch of the resolution-time divisions a handler asks for one target at a time (the counters of
-     * {@code DistributeCountersAmongControlledCreaturesEffect}, a restricted {@code DealDividedDamageEffect} resolving with targets but no division,
-     * a {@code DealDamageEffect} divided as a player chooses among a set). A triggered ability's
-     * division is never staged here: it is announced as the ability is put on the stack (CR 603.3d) and kept on its
-     * entry.
-     */
-    public Map<UUID, Integer> pendingETBDamageAssignments = Map.of();
 
     /** What is kept for the current turn besides its history, replaced whole as each turn begins. */
     public TurnRecords turnRecords = new TurnRecords();

@@ -1919,7 +1919,8 @@ public class StackEntry {
      * @throws IllegalStateException when the choices of another effect or kind are still open: they would be lost
      */
     public void endProgress(int effectIndex) {
-        if (progress != null && playersAsked(effectIndex) == null && unlessAnswer(effectIndex) == null) {
+        if (progress != null && playersAsked(effectIndex) == null && unlessAnswer(effectIndex) == null
+                && divisionAsked(effectIndex) == null) {
             throw new IllegalStateException("The entry still waits for " + progress + ", not for effect " + effectIndex);
         }
         progress = null;
@@ -1931,6 +1932,24 @@ public class StackEntry {
      */
     public UnlessAnswer unlessAnswer(int effectIndex) {
         return progress instanceof UnlessAnswer answer && answer.effectIndex() == effectIndex ? answer : null;
+    }
+
+    /** The division the effect at {@code effectIndex} asks a player for, or {@code null} before it asked anything. */
+    public DivisionAsked divisionAsked(int effectIndex) {
+        return progress instanceof DivisionAsked asked && asked.effectIndex() == effectIndex ? asked : null;
+    }
+
+    /**
+     * The shares answered so far of the division the effect at {@code effectIndex} asks for, by recipient, none before
+     * it asked anything. The effect, resolving again, takes them: it keeps them again to ask about the next one.
+     */
+    public Map<UUID, Integer> takeDivision(int effectIndex) {
+        DivisionAsked asked = divisionAsked(effectIndex);
+        if (asked == null) {
+            return Map.of();
+        }
+        endProgress(effectIndex);
+        return asked.shares();
     }
 
     /** The players the effect at {@code effectIndex} is asking one after another, or {@code null} if it asks none. */
@@ -1949,6 +1968,20 @@ public class StackEntry {
         }
         progress = asked.answered(answer);
         return true;
+    }
+
+    /**
+     * Keeps {@code number} for the effect at {@code effectIndex}, which is resolved again with it: the answer of the
+     * player it is asking next, or the share of the object it is asking {@code playerId} about. {@code false}, and
+     * nothing kept, when that effect is asking that player for neither.
+     */
+    public boolean answerNumber(int effectIndex, UUID playerId, int number) {
+        DivisionAsked division = divisionAsked(effectIndex);
+        if (division != null && division.recipientId() != null && division.dividerId().equals(playerId)) {
+            progress = division.answered(number);
+            return true;
+        }
+        return answerPlayersAsked(effectIndex, new PlayersAsked.Number(playerId, number));
     }
 
     /**

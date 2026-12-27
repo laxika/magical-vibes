@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.rules.DamageRecord;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.DivisionAsked;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -554,12 +555,13 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
      * and can be chosen ({@link GameQueryService#cantBeChosen}). The chooser, read as it is or as it last was ("its
      * controller", CR 608.2h), divides the amount among any number of them as the effect resolves (CR 608.2d): asked
      * about each candidate in turn, 0 to what is left, the last candidate, or the only one, getting the rest unasked.
-     * The answers are staged in {@code GameData.pendingETBDamageAssignments}, the step running again after each answer
-     * before it changes anything. Then the dealer deals each its share in one damage event, through its own entry so
+     * The entry keeps the answers ({@link DivisionAsked}), the step running again after each one before it changes
+     * anything. Then the dealer deals each its share in one damage event, through its own entry so
      * the damage has its characteristics (CR 120.3, {@link DamageSupport#entryDealtByPermanent}).
      */
     private void damageDivided(GameData gameData, StackEntry entry, DealDamageEffect e) {
-        Map<UUID, Integer> divided = takeDivisionSoFar(gameData);
+        int index = entry.getResolvingEffectIndex();
+        Map<UUID, Integer> divided = entry.takeDivision(index);
         Permanent dealer;
         StackEntry dealing;
         if (e.dealers() != null) {
@@ -596,8 +598,7 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
             int share = i == recipients.size() - 1 || left == 0 ? left
                     : Math.min(left, divided.getOrDefault(recipientId, -1));
             if (share < 0) {
-                gameData.pendingETBDamageAssignments = divided;
-                gameData.pendingDividedDamageTargetId = recipientId;
+                entry.setProgress(new DivisionAsked(index, chooserId, recipientId, divided));
                 playerInputService.beginResolutionDivisionChoice(gameData, chooserId, recipientId, left,
                         divisionPrompt(gameData, entry, dealer, recipients.get(i), left),
                         GameText.of(FaceDownVisibility.ref(gameData, entry)));
@@ -619,22 +620,6 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
             entry.addToStep(StepKind.DEAL_DAMAGE, dealing.getResolutionResults().outcome(StepKind.DEAL_DAMAGE));
         }
         gameOutcomeService.checkWinCondition(gameData);
-    }
-
-    /**
-     * The shares of a division answered so far, the answer just given included, cleared from {@code GameData}: a
-     * division asked again stages them again.
-     */
-    private static Map<UUID, Integer> takeDivisionSoFar(GameData gameData) {
-        Map<UUID, Integer> divided = new LinkedHashMap<>(gameData.pendingETBDamageAssignments);
-        UUID answered = gameData.pendingDividedDamageTargetId;
-        if (answered != null && gameData.chosenXValue != null) {
-            divided.put(answered, gameData.chosenXValue);
-        }
-        gameData.chosenXValue = null;
-        gameData.pendingDividedDamageTargetId = null;
-        gameData.pendingETBDamageAssignments = Map.of();
-        return divided;
     }
 
     /** "[Dealer] — Choose how much of the N damage left to divide [recipient] is dealt." */

@@ -308,8 +308,6 @@ class DealDamageEffectTest extends BaseCardTest {
             assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(second);
             // The step's 3 damage, read after the division.
             assertThat(gd.getLife(player1.getId())).isEqualTo(23);
-            assertThat(gd.pendingETBDamageAssignments).isEmpty();
-            assertThat(gd.pendingDividedDamageTargetId).isNull();
         }
 
         @Test

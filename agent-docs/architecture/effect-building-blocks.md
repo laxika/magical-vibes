@@ -364,7 +364,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `dividedAsChosenBy(PlayerSubject chooser)` ("that creature deals damage equal to its power divided as its controller chooses
   among any number of those Wolves", `toEach(thisWay(TAP), SourcePower).dealtBy(target())`, Master of the Wild Hunt): the
   chooser divides as it resolves (CR 608.2d), asked about each permanent in turn through `XValueChoice.forResolutionDivision`
-  (the answers staged in `GameData.pendingETBDamageAssignments`, the step run again before it changes anything), the last
+  (the answers kept as the entry's `DivisionAsked`, the step run again before it changes anything), the last
   getting the rest, one damage event; one dealer only. Run X: the
   rider `excessToControllerInstead()` / `excessToControllerInsteadIfDealerHasTrample()` (one target creature; excess worked out before the
   damage, dealt to the controller in the same event, the event value; CR 120.4a); `excessDealtToCreatures()` makes the event value the

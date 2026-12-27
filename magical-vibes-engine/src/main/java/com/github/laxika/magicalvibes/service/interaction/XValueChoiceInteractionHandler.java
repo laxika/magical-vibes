@@ -97,8 +97,8 @@ public class XValueChoiceInteractionHandler implements InteractionHandler<Pendin
             return;
         }
 
-        // The effect that asked is resolved again and finds the number among its players' answers, or as the one chosen.
-        if (!gameData.answerPlayersAsked(new PlayersAsked.Number(player.getId(), chosenValue))) {
+        // The effect that asked is resolved again and finds the number among its players' answers, as the share it asked for, or as the one chosen.
+        if (!gameData.answerNumberAsked(player.getId(), chosenValue)) {
             gameData.chosenXValue = chosenValue;
         }
         gameData.interaction.clearAwaitingInput();

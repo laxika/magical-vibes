@@ -41,14 +41,12 @@ import java.util.List;
  *                          as it is put on the stack (CR 603.3d): with a null target restriction
  *                          its controller announces the targets and division before priority, via
  *                          {@code StackedDividedDamageTriggerService}; with a restriction the
- *                          targets are the card's declared target group, divided as the enter
- *                          ability's targets are chosen ({@code TriggerChoiceService}), and an
- *                          ability that reached the stack with targets but no division prompts for
- *                          amounts at resolution.
+ *                          targets are the card's declared target group, divided as the
+ *                          ability's targets are chosen ({@code TriggerChoiceService}).
  * @param tapDamagedCreatures if {@code true}, each creature dealt damage this way is tapped.
  * @param damagedPlayersCantCastNoncreatureSpells if {@code true}, each player dealt damage this way
  *                          can't cast noncreature spells for the rest of the turn.
- * @param xValueDivisionPrompt if {@code true}, the resolution-time division is prompted target by
+ * @param xValueDivisionPrompt if {@code true}, a triggered ability's division is prompted target by
  *                          target with an X-value choice (Polukranos) instead of the list choice.
  * @param allowsZeroTargetsWithPositiveTotal if {@code true}, zero targets may be chosen even when the
  *                          total is positive: "any number of targets" and "up to N targets" (CR 107.1c,

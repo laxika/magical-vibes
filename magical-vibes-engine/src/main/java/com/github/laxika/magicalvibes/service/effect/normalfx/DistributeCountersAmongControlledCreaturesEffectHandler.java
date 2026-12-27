@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.DivisionAsked;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -17,7 +18,6 @@ import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -65,19 +65,9 @@ public class DistributeCountersAmongControlledCreaturesEffectHandler implements 
         int total = amountEvaluationService.evaluate(gameData, e.total(),
                 AmountContext.forStackEntry(entry, null));
 
-        Map<UUID, Integer> assignments = new LinkedHashMap<>(gameData.pendingETBDamageAssignments);
-        UUID pendingCreatureId = gameData.pendingDividedDamageTargetId;
-        if (pendingCreatureId != null) {
-            Integer chosen = gameData.chosenXValue;
-            gameData.chosenXValue = null;
-            gameData.pendingDividedDamageTargetId = null;
-            if (chosen != null) {
-                assignments.put(pendingCreatureId, chosen);
-            }
-        }
-
+        int index = entry.getResolvingEffectIndex();
+        Map<UUID, Integer> assignments = entry.takeDivision(index);
         if (total <= 0 || creatures.isEmpty()) {
-            clearState(gameData);
             return;
         }
 
@@ -90,8 +80,7 @@ public class DistributeCountersAmongControlledCreaturesEffectHandler implements 
                         .filter(creature -> !assignments.containsKey(creature.getId()))
                         .count();
                 int minimum = remainingCreatures == 1 ? remaining : 0;
-                gameData.pendingETBDamageAssignments = assignments;
-                gameData.pendingDividedDamageTargetId = nextCreature.getId();
+                entry.setProgress(new DivisionAsked(index, entry.getControllerId(), nextCreature.getId(), assignments));
                 GameText.ObjectRef source = FaceDownVisibility.ref(gameData, entry);
                 interactionHandlerRegistry.begin(gameData, new PendingInteraction.XValueChoice(
                         entry.getControllerId(), minimum, remaining,
@@ -107,7 +96,6 @@ public class DistributeCountersAmongControlledCreaturesEffectHandler implements 
                 .map(creature -> new ChoiceContext.PlannedCounters(creature.getId(), e.counterType(),
                         assignments.get(creature.getId()), entry.getControllerId()))
                 .toList());
-        clearState(gameData);
     }
 
     private List<Permanent> eligibleCreatures(GameData gameData, UUID controllerId,
@@ -147,10 +135,5 @@ public class DistributeCountersAmongControlledCreaturesEffectHandler implements 
                 .filter(amount -> amount != null && amount > 0)
                 .mapToInt(Integer::intValue)
                 .sum();
-    }
-
-    private void clearState(GameData gameData) {
-        gameData.pendingETBDamageAssignments = Map.of();
-        gameData.pendingDividedDamageTargetId = null;
     }
 }
