@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.g.GoblinPiker;
 import com.github.laxika.magicalvibes.cards.p.ProdigalPyromancer;
+import com.github.laxika.magicalvibes.cards.r.Regrowth;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -147,6 +148,36 @@ class DeflectingPalmTest extends BaseCardTest {
 
         harness.assertLife(player1, 18);
         harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @CardUsed(Regrowth.class)
+    @DisplayName("A Palm cast again is another source, whose damage isn't prevented by the Palm that named it before")
+    void palmCastAgainIsAnotherSource() {
+        Permanent named = addCreatureReady(player2, new GoblinPiker());
+        Permanent attacker = addCreatureReady(player2, new GoblinPiker());
+        DeflectingPalm palm = new DeflectingPalm();
+        harness.setHand(player1, List.of(palm));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castInstant(player1, 0);
+        castPalm(player2);
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player2, palm.getId());
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, named.getId());
+        harness.setHand(player1, List.of(new Regrowth()));
+        harness.castAndResolveSorcery(player1, 0, palm.getId());
+        harness.castInstant(player1, 0);
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, attacker.getId());
+
+        attacker.setAttacking(true);
+        resolveCombat(player2);
+
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 18);
     }
 
     private void castPalm(Player player) {

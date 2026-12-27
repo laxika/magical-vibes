@@ -105,8 +105,11 @@ public class DamageMatcher {
 
     /** Whether the spell dealing {@code damage} is another cast of the card of the one {@code match} names (CR 400.7). */
     private boolean isCastAgain(GameData gameData, DamageMatch match, Damage damage) {
-        return match.sourceStay() >= 0 && gameQueryService.isDealtBySpell(damage.entry())
-                && match.sourceStay() != gameData.graveyardEntryVersion(match.sourceId());
+        if (match.sourceStay() < 0 || !gameQueryService.isDealtBySpell(damage.entry())) {
+            return false;
+        }
+        long stay = damage.entry().getResolvedSpellStay();
+        return match.sourceStay() != (stay >= 0 ? stay : gameData.graveyardEntryVersion(match.sourceId()));
     }
 
     private boolean isDealtBySpell(GameData gameData, Holder holder, CardPredicate spell, Damage damage) {

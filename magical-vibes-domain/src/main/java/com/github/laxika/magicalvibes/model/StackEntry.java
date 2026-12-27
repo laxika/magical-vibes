@@ -585,6 +585,12 @@ public class StackEntry {
     @Setter private UUID damageSourceControllerId;
     /** Carries Demonfire's replacement through redirected damage during this resolution. */
     @Setter private boolean exilesCreaturesDamaged;
+    /**
+     * For what a resolved spell does later as the same object ("if damage is prevented this way, this deals that much
+     * damage"), which of its card's stays in a graveyard ({@code GameData.graveyardEntryVersion}) the spell knew of, so
+     * that it isn't taken for the card cast again (CR 400.7); -1 for everything else.
+     */
+    @Setter private long resolvedSpellStay = -1;
     @Setter private int stateTriggerEffectIndex = -1;
     @Setter private UUID attackedTargetId;
     /** Exile incarnation watched by a delayed return; entering exile again advances this version. */
@@ -2302,6 +2308,7 @@ public class StackEntry {
         this.damageSourceCard = null;
         this.damageSourceControllerId = null;
         this.exilesCreaturesDamaged = false;
+        this.resolvedSpellStay = -1;
         this.stateTriggerEffectIndex = -1;
         this.attackedTargetId = null;
         this.defendingPlayerId = null;

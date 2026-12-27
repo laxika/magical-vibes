@@ -24,9 +24,12 @@ import java.util.UUID;
  *                           way"), or {@code null} for any
  * @param targetId           once in force, the target chosen for the effects, or {@code null}
  * @param card               once in force, the card the effects are of, or {@code null}
+ * @param spellStay          once a spell put it in force, which of {@code card}'s stays in a graveyard the spell knew of;
+ *                           or -1
  */
 public record PreventionRider(List<CardEffect> effects, Each each, Timing timing, boolean evenIfNotPrevented, boolean optional,
-                              PermanentPredicate sources, UUID targetId, Card card) {
+                              PermanentPredicate sources, UUID targetId, Card card,
+                              long spellStay) {
 
     /** What the effects happen once for. */
     public enum Each {
@@ -54,22 +57,22 @@ public record PreventionRider(List<CardEffect> effects, Each each, Timing timing
 
     /** {@code effects}, once for all the damage prevented at once. */
     public static PreventionRider of(CardEffect... effects) {
-        return new PreventionRider(List.of(effects), Each.EVENT, Timing.IMMEDIATELY, false, false, null, null, null);
+        return new PreventionRider(List.of(effects), Each.EVENT, Timing.IMMEDIATELY, false, false, null, null, null, -1);
     }
 
     /** {@code effects} for each permanent ({@code triggering()}) or player the damage would have been dealt to. */
     public static PreventionRider forEachRecipient(CardEffect... effects) {
-        return new PreventionRider(List.of(effects), Each.RECIPIENT, Timing.IMMEDIATELY, false, false, null, null, null);
+        return new PreventionRider(List.of(effects), Each.RECIPIENT, Timing.IMMEDIATELY, false, false, null, null, null, -1);
     }
 
     /** {@code effects} for each source whose damage was prevented, named by {@code triggering()} if a permanent. */
     public static PreventionRider forEachSource(CardEffect... effects) {
-        return new PreventionRider(List.of(effects), Each.SOURCE, Timing.IMMEDIATELY, false, false, null, null, null);
+        return new PreventionRider(List.of(effects), Each.SOURCE, Timing.IMMEDIATELY, false, false, null, null, null, -1);
     }
 
     /** This for "that damage", whether or not it could be prevented. */
     public PreventionRider countingUnpreventable() {
-        return new PreventionRider(effects, each, timing, true, optional, sources, targetId, card);
+        return new PreventionRider(effects, each, timing, true, optional, sources, targetId, card, spellStay);
     }
 
     /** "You may" have this happen: its controller chooses once the damage is prevented. */
@@ -83,27 +86,32 @@ public record PreventionRider(List<CardEffect> effects, Each each, Timing timing
     }
 
     private PreventionRider withOptional(boolean may) {
-        return new PreventionRider(effects, each, timing, evenIfNotPrevented, may, sources, targetId, card);
+        return new PreventionRider(effects, each, timing, evenIfNotPrevented, may, sources, targetId, card, spellStay);
     }
 
     /** This at the beginning of the next end step instead. */
     public PreventionRider atNextEndStep() {
-        return new PreventionRider(effects, each, Timing.NEXT_END_STEP, evenIfNotPrevented, optional, sources, targetId, card);
+        return new PreventionRider(effects, each, Timing.NEXT_END_STEP, evenIfNotPrevented, optional, sources, targetId, card, spellStay);
     }
 
     /** This only for damage from sources matching {@code filter}. */
     public PreventionRider ifFrom(PermanentPredicate filter) {
-        return new PreventionRider(effects, each, timing, evenIfNotPrevented, optional, filter, targetId, card);
+        return new PreventionRider(effects, each, timing, evenIfNotPrevented, optional, filter, targetId, card, spellStay);
     }
 
     /** This doing {@code newEffects} instead. */
     public PreventionRider doing(List<CardEffect> newEffects) {
-        return new PreventionRider(newEffects, each, timing, evenIfNotPrevented, optional, sources, targetId, card);
+        return new PreventionRider(newEffects, each, timing, evenIfNotPrevented, optional, sources, targetId, card, spellStay);
     }
 
     /** This as it is in force: {@code newCard}'s, with the target chosen for its effects. */
     public PreventionRider inForceAs(Card newCard, UUID newTargetId) {
-        return new PreventionRider(effects, each, timing, evenIfNotPrevented, optional, sources, newTargetId, newCard);
+        return new PreventionRider(effects, each, timing, evenIfNotPrevented, optional, sources, newTargetId, newCard, -1);
+    }
+
+    /** This put in force by a spell that knew of its card's stays in a graveyard up to {@code stay}. */
+    public PreventionRider ofSpell(long stay) {
+        return new PreventionRider(effects, each, timing, evenIfNotPrevented, optional, sources, targetId, card, stay);
     }
 
     /** The target the effects declare, or {@link TargetSpec#NONE}. */

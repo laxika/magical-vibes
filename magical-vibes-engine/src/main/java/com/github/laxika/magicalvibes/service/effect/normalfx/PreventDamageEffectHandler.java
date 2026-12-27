@@ -79,8 +79,10 @@ public class PreventDamageEffectHandler implements NormalEffectHandlerBean {
         }
         if (prevention.rider() != null) {
             List<UUID> targets = entry.targetsForEffect(effect);
-            prevention = prevention.andThen(prevention.rider().inForceAs(entry.getCard(),
-                    targets.isEmpty() ? entry.getTargetId() : targets.getFirst()));
+            PreventionRider rider = prevention.rider().inForceAs(entry.getCard(),
+                    targets.isEmpty() ? entry.getTargetId() : targets.getFirst());
+            prevention = prevention.andThen(gameQueryService.isDealtBySpell(entry)
+                    ? rider.ofSpell(gameData.graveyardEntryVersion(entry.getCard().getId())) : rider);
         }
         if (prevention.duration() == Duration.WHILE_SOURCE_REMAINS
                 && gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId()) == null) {

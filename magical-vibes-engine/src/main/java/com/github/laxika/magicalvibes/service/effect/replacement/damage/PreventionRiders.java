@@ -106,6 +106,7 @@ public class PreventionRiders {
         StackEntry entry = StackEntry.carrier(type, rider.card(), pending.controllerId(), rider.card().getName(),
                 rider.effects(), rider.targetId(), pending.sourcePermanentId());
         entry.setEventValue(pending.prevented());
+        entry.setResolvedSpellStay(rider.spellStay());
         entry.setTriggeringPermanentId(pending.triggeringPermanentId());
         entry.setTriggeringPlayerId(pending.triggeringPlayerId());
         // A player the effect's damage or life loss takes to 0 life loses with everyone else the damage event does.
