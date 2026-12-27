@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.a.AmoeboidChangeling;
 import com.github.laxika.magicalvibes.cards.b.Browse;
 import com.github.laxika.magicalvibes.cards.b.BloodMoon;
+import com.github.laxika.magicalvibes.cards.c.CartoucheOfKnowledge;
 import com.github.laxika.magicalvibes.cards.c.CaduceusStaffOfHermes;
 import com.github.laxika.magicalvibes.cards.c.Clone;
 import com.github.laxika.magicalvibes.cards.c.ColossusHammer;
@@ -1172,6 +1173,23 @@ class SevenLayerTest extends BaseCardTest {
 
             assertThat(hasKeyword(secondBears, Keyword.FLYING)).isTrue();
             assertThat(power(secondBears)).isEqualTo(12);
+        }
+
+        @Test
+        @DisplayName("A later keyword grant doesn't depend on the grant of an ability to a re-equipped Equipment (CR 613.8a)")
+        @CardUsed({GrizzlyBears.class, ColossusHammer.class, RuneOfFlight.class, CartoucheOfKnowledge.class})
+        void laterKeywordGrantIsIndependentOfDeferredGrantedAbility() {
+            Permanent bears = addReady(player1, new GrizzlyBears());
+            Permanent hammer = attach(player1, new ColossusHammer(), bears);
+            attach(player1, new RuneOfFlight(), hammer);
+            hammer.setTimestamp(gd.nextTimestamp());
+
+            // The pass compares its dependency relation with the one of the exhaustive trials, and throws if the
+            // granted "equipped creature has flying" counts as something the Cartouche's own grant does.
+            attach(player1, new CartoucheOfKnowledge(), bears);
+
+            assertThat(hasKeyword(bears, Keyword.FLYING)).isTrue();
+            assertThat(power(bears)).isEqualTo(13);
         }
 
         @Test

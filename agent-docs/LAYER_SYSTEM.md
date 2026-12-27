@@ -717,7 +717,8 @@ Reasoning behind the non-obvious mappings:
   grant's timestamps (CR 613.7a): inside the grant's application when the grant is later, otherwise deferred
   (`applyDeferredGrants`) until right after the holder's own layer-6 effects, so a holder stamped anew after the grant
   keeps the relative order (a Rune of Flight on a re-equipped Colossus Hammer: the Hammer's "loses flying" first, then
-  the granted flying). `applyL6Instance` skips that part when a layer-6 "loses all abilities" with a later timestamp
+  the granted flying). A dependency trial leaves a deferred part out: it is an effect of its own with its own
+  timestamp, not something the grant, or the next effect tried after it, does. `applyL6Instance` skips that part when a layer-6 "loses all abilities" with a later timestamp
   than the grant hits the new holder (`lostToLaterAbilityLoss`): the ability's effect depends on the removal
   (CR 613.8a), so neither its keywords nor its 7c boost apply.
 - **Devotion modifiers use a special board-wide query value**: `IncreaseDevotionEffect` is

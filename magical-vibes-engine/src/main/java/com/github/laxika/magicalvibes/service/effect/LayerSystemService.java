@@ -3314,10 +3314,16 @@ public class LayerSystemService {
     private void applyLayer6(GameData gameData, List<PermanentSlot> slots,
                              Map<UUID, PermanentSlot> slotsById, LayeredBoardState board) {
         List<EffectInstance> instances = collectInstances(gameData, slots, slotsById, Layer.L6_ABILITIES);
-        // Per board: a dependency trial's board keeps its own, which never reach the real one.
-        Map<LayeredBoardState, List<EffectInstance>> deferredGrants = new IdentityHashMap<>();
+        List<EffectInstance> deferredGrants = new ArrayList<>();
         applyInstances(gameData, withoutStaticGrantsLostToLaterAbilityLoss(gameData, instances, slots, slotsById, board),
                 slots, slotsById, board, (pass, instance, passSlots, passSlotsById, passBoard) -> {
+                    if (passBoard != board) {
+                        // A dependency trial asks what one instance does. A deferred part is an effect of its own
+                        // with its own timestamp, so it is no part of the grant's trial or of a later instance's.
+                        applyL6Instance(pass, instance, passSlots, passSlotsById, passBoard, instances,
+                                new ArrayList<>());
+                        return;
+                    }
                     applyDeferredGrants(pass, instance.timestamp(), passSlots, passSlotsById, passBoard, instances,
                             deferredGrants);
                     applyL6Instance(pass, instance, passSlots, passSlotsById, passBoard, instances, deferredGrants);
@@ -3327,27 +3333,23 @@ public class LayerSystemService {
     }
 
     /**
-     * Applies, in timestamp order, the granted static abilities' layer-6 parts {@code board} deferred to a timestamp
-     * earlier than {@code before}: each comes right after its holder's own layer-6 effects, before the next later
+     * Applies, in timestamp order, the granted static abilities' layer-6 parts deferred to a timestamp earlier than
+     * {@code before}: each comes right after its holder's own layer-6 effects, before the next later
      * effect (CR 613.7a, see {@link #applyL6Instance}).
      */
     private void applyDeferredGrants(GameData gameData, long before, List<PermanentSlot> slots,
                                      Map<UUID, PermanentSlot> slotsById, LayeredBoardState board,
                                      List<EffectInstance> layerInstances,
-                                     Map<LayeredBoardState, List<EffectInstance>> deferredGrants) {
-        List<EffectInstance> deferred = deferredGrants.get(board);
-        if (deferred == null) {
-            return;
-        }
+                                     List<EffectInstance> deferredGrants) {
         while (true) {
-            EffectInstance next = deferred.stream()
+            EffectInstance next = deferredGrants.stream()
                     .filter(grant -> grant.timestamp() < before)
                     .min(java.util.Comparator.comparingLong(EffectInstance::timestamp))
                     .orElse(null);
             if (next == null) {
                 return;
             }
-            deferred.remove(next);
+            deferredGrants.remove(next);
             applyL6Instance(gameData, next, slots, slotsById, board, layerInstances, deferredGrants);
         }
     }
@@ -3506,7 +3508,7 @@ public class LayerSystemService {
     private void applyL6Instance(GameData gameData, EffectInstance instance, List<PermanentSlot> slots,
                                  Map<UUID, PermanentSlot> slotsById, LayeredBoardState board,
                                  List<EffectInstance> layerInstances,
-                                 Map<LayeredBoardState, List<EffectInstance>> deferredGrants) {
+                                 List<EffectInstance> deferredGrants) {
         Map<UUID, CharacteristicState> states = board.states();
         if (instance.floating() != null) {
             if (instance.effect() instanceof GrantStaticEffectToSourceEffect grant) {
@@ -3755,7 +3757,7 @@ public class LayerSystemService {
                         EffectInstance grantedInstance = new EffectInstance(target, effect, effect, null,
                                 classification.characteristicDefining(), grantedTimestamp, target.position());
                         if (holderTimestamp > instance.timestamp()) {
-                            deferredGrants.computeIfAbsent(board, ignored -> new ArrayList<>()).add(grantedInstance);
+                            deferredGrants.add(grantedInstance);
                         } else {
                             applyL6Instance(gameData, grantedInstance, slots, slotsById, board, layerInstances,
                                     deferredGrants);
