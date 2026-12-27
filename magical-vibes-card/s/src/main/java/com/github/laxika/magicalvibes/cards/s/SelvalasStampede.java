@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.amount.VotesFor;
 import com.github.laxika.magicalvibes.model.condition.VoteResult;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.effect.PutUpToCardsFromHandOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealCardsFromTopUntilEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleLibraryEffect;
@@ -29,7 +28,7 @@ public class SelvalasStampede extends Card {
                 new RevealCardsFromTopUntilEffect(Subjects.you(), creature, new VotesFor(WILD)),
                 new PutCardsOntoBattlefieldEffect(Subjects.revealedThisWay(creature)),
                 new ShuffleLibraryEffect(false))));
-        addSpellEffect(new ConditionalEffect(VoteResult.anyVotes(FREE), new PutUpToCardsFromHandOntoBattlefieldEffect(
-                new CardIsPermanentPredicate(), "permanent", new VotesFor(FREE))));
+        addSpellEffect(new ConditionalEffect(VoteResult.anyVotes(FREE), PutCardsOntoBattlefieldEffect.upToFromYourHand(
+                new VotesFor(FREE), new CardIsPermanentPredicate(), "a permanent card")));
     }
 }

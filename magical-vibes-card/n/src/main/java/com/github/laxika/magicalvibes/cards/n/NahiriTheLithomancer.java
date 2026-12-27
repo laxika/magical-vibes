@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardFromHandOrGraveyardOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
@@ -39,8 +39,8 @@ public class NahiriTheLithomancer extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -2,
-                List.of(new PutCardFromHandOrGraveyardOntoBattlefieldEffect(
-                        new CardSubtypePredicate(CardSubtype.EQUIPMENT), "Equipment")),
+                List.of(PutCardsOntoBattlefieldEffect.fromYourHandOrGraveyard(
+                        new CardSubtypePredicate(CardSubtype.EQUIPMENT), "an Equipment card")),
                 "−2: You may put an Equipment card from your hand or graveyard onto the battlefield."
         ));
 

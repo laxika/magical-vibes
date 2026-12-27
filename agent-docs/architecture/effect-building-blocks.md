@@ -389,8 +389,9 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   one sacrifice event per player (`DepartureService` keeps `simultaneousSacrificeDepth` up while it departs), so "whenever you sacrifice
   one or more permanents" fires once. `RegenerateEffect.each(subject)` (P7): a plain shield on each permanent of a set (CR 701.19a).
 - Putting from a hand: "you may put a [filter] card from your hand onto the battlefield" is `PutCardsOntoBattlefieldEffect.fromYourHand(
-  filter, "a creature card"[, put -> ...])`, "each player may ..." `.fromHandsOf(players, ...)`: a `ChooseCardEffect` step (declining it is
-  the "may") and a put over `cardsThisWay(CHOOSE)`; the choice moves nothing. Players choose in turn order and the cards enter at once
+  filter, "a creature card"[, put -> ...])` (`.upToFromYourHand(max, ...)`, `.anyNumberFromYourHand(...)`; "from your hand or graveyard"
+  `.fromYourHandOrGraveyard(...)`), "each player may ..." `.fromHandsOf(players, ...)`: a `ChooseCardEffect` step (declining it is
+  the "may") and a put over `cardsThisWay(CHOOSE)`; the choice moves nothing, and offers its own chooser no card that couldn't enter (CR 608.2d; one player choosing what another puts there may choose any). Players choose in turn order and the cards enter at once
   (CR 101.4), each put by its chooser. Every rider is a later step over `returnedThisResolution()` or a `ConditionalEffect(
   HappenedThisWay.returned(), ...)`, which does nothing for a card that never entered. `.pickingInHand()` picks in the hand itself, one
   card after another; without it a hand choice is a card list.

@@ -204,14 +204,12 @@ class HypergenesisTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("An Aura with nothing legal to enchant remains in hand")
+    @DisplayName("An Aura with nothing legal to enchant isn't offered and remains in hand")
     void auraWithoutLegalAttachmentRemainsInHand() {
         TemporalIsolation aura = new TemporalIsolation();
         suspendCard(List.of(aura));
         harness.setHand(player2, List.of());
         resolveSuspendedHypergenesis();
-
-        harness.handleHandCardChosen(player1, aura);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(aura);
         harness.assertNotOnBattlefield(player1, "Temporal Isolation");

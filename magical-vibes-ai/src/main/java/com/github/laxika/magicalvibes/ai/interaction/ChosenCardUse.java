@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.CastCardsWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardsEffect;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 
 import java.util.List;
 import java.util.UUID;
@@ -35,6 +36,16 @@ public final class ChosenCardUse {
     /** Whether the player answering {@code choice} gets the most from choosing their best card. */
     public static boolean wantsBestCard(GameData gameData, PendingInteraction.HandChoice choice) {
         return isCardChoiceStep(choice) && !givesUpChosen(gameData.pendingEffectResolutionEntry, choice.playerId());
+    }
+
+    /**
+     * The cards {@code choice}'s player chooses from the list a {@link ChooseCardEffect} shows them, the same ones in a
+     * simulated game as in the real one.
+     */
+    public static List<UUID> chosenFromList(GameData gameData, PendingInteraction.MultiGraveyardChoice choice,
+                                            GameQueryService gameQueryService) {
+        return new MultiGraveyardChoiceAiStrategy().cardsToChoose(choice,
+                new AiInteractionContext(gameData, gameData.id, choice.playerId(), gameQueryService, null));
     }
 
     /**

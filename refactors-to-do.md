@@ -166,23 +166,6 @@ A cast that is refused is counted among the skipped ones too; count the two apar
 
 ---
 
-## 127. Cards from a hand or a hand and a graveyard are still chosen and put onto the battlefield by one effect
-
-**Found:** 2026-12-27, moving the hand picks to a choice step and a put step (refactors entry 82, stage 1)
-
-A card put from a hand is chosen by `ChooseCardEffect` (`pickingInHand()`) and put by `PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(CHOOSE))`. Three effects still do both, each with
-its own prompt and its own copy of what comes with entering:
-
-- `PutUpToCardsFromHandOntoBattlefieldEffect` (7 cards, e.g. Ugin, the Spirit Dragon, Last March of the Ents)
-- `PutUpToCardsFromHandOrGraveyardOntoBattlefieldEffect` (3 cards, e.g. Worldsoul's Rage)
-- `PutCardFromHandOrGraveyardOntoBattlefieldEffect` (6 cards, e.g. Swift Warkite, Nahiri, the Lithomancer)
-
-**Likely fix.** The first is `PutCardsOntoBattlefieldEffect.fromYourHand` with a number (`anyNumberFromYourHand` exists). The other two need one choice over the cards of two zones, which the card list
-(`MultiGraveyardChoice`) can already show. Their riders (haste and "return it at the next end step", an Equipment attached as it enters) exist as options of the put or as steps after it. Then the three
-effects and their handlers go.
-
----
-
 ## 128. The two evaluators of conditions and predicates are single classes of 3,700 and 6,200 lines
 
 **Found:** 2026-12-27, splitting their switches by family (refactors entry 119)

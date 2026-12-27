@@ -149,14 +149,13 @@ class ShowAndTellTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Aura cannot attach to creature entering in the same batch")
+    @DisplayName("An Aura that could only enchant a creature entering with it isn't offered")
     void auraCannotAttachToCreatureEnteringInTheSameBatch() {
         Card aura = new BlanchwoodArmor();
         Card creature = new CoralMerfolk();
         harness.setHand(player1, List.of(new ShowAndTell(), aura));
         harness.setHand(player2, List.of(creature));
         castShowAndTell();
-        harness.handleHandCardChosen(player1, aura);
         harness.handleHandCardChosen(player2, creature);
 
         harness.assertOnBattlefield(player2, "Coral Merfolk");

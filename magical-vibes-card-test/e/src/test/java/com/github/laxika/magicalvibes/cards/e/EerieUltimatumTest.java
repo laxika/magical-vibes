@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HolyDay;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
@@ -16,7 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({EerieUltimatum.class, Forest.class, GrizzlyBears.class, HolyDay.class, Pacifism.class})
+@CardUsed({EerieUltimatum.class, Forest.class, GrizzlyBears.class, HolyDay.class, Pacifism.class, GrafdiggersCage.class})
 class EerieUltimatumTest extends BaseCardTest {
 
     @Test
@@ -141,5 +142,17 @@ class EerieUltimatumTest extends BaseCardTest {
                 .filteredOn(p -> p.getCard().getName().equals("Pacifism"))
                 .singleElement().satisfies(p -> assertThat(p.getAttachedTo()).isEqualTo(bears.getId()));
         harness.assertNotInGraveyard(player1, "Pacifism");
+    }
+
+    @Test
+    @DisplayName("A creature card that can't enter from a graveyard and an Aura with nothing to enchant aren't offered")
+    void cardsThatCannotEnterAreNotOffered() {
+        harness.addToBattlefield(player2, new GrafdiggersCage());
+        Card forest = new Forest();
+        harness.setGraveyard(player1, List.of(new GrizzlyBears(), new Pacifism(), forest));
+        castEerieUltimatum();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).cards())
+                .containsExactly(forest);
     }
 }

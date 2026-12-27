@@ -145,6 +145,21 @@ class MultiGraveyardChoiceAiStrategyTest {
     }
 
     @Test
+    @DisplayName("Among its own hand and graveyard together the AI takes the highest mana value, a graveyard card before an equal one in hand")
+    void ownHandAndGraveyardChoiceTakesMostValuable() throws Exception {
+        Card landInHand = cardWithManaValue(0);
+        Card expensive = cardWithManaValue(5);
+        Card landInGraveyard = cardWithManaValue(0);
+        gameData.playerHands.put(aiPlayerId, new ArrayList<>(List.of(landInHand, expensive)));
+        gameData.playerGraveyards.put(aiPlayerId, new ArrayList<>(List.of(landInGraveyard)));
+        resolvingCardChoiceOf(aiPlayerId);
+
+        strategy.answer(choice(List.of(landInHand, expensive, landInGraveyard)), context());
+
+        assertChosen(expensive.getId(), landInGraveyard.getId());
+    }
+
+    @Test
     @DisplayName("Choosing among its own hand on another player's effect, the AI keeps its most valuable cards")
     void ownHandChoiceKeepsMostValuable() throws Exception {
         Card cheap = cardWithManaValue(1);

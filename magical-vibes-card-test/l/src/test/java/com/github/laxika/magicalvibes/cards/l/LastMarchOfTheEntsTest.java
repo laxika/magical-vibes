@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.cards.c.Clone;
 import com.github.laxika.magicalvibes.cards.c.Counterspell;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -17,7 +18,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({LastMarchOfTheEnts.class, Counterspell.class, Forest.class, GrizzlyBears.class, SerraAngel.class})
+@CardUsed({LastMarchOfTheEnts.class, Counterspell.class, Forest.class, GrizzlyBears.class, SerraAngel.class, Clone.class})
 class LastMarchOfTheEntsTest extends BaseCardTest {
 
     @Test
@@ -36,14 +37,10 @@ class LastMarchOfTheEntsTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, List.of());
 
-        PendingInteraction.CardPick choice =
-                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.count().max()).isEqualTo(2);
-        assertThat(choice.validCardIds()).containsExactlyInAnyOrder(bears.getId(), handAngel.getId())
+        assertThat(harness.offeredHandCardIds()).containsExactlyInAnyOrder(bears.getId(), handAngel.getId())
                 .doesNotContain(forest.getId());
 
-        harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), handAngel.getId()));
+        harness.handleHandCardsChosen(player1, bears, handAngel);
 
         assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getName)
                 .containsOnly("Forest").hasSize(5);
@@ -87,7 +84,7 @@ class LastMarchOfTheEntsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 8);
 
         harness.castAndResolveSorcery(player1, 0, List.of());
-        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
+        harness.handleHandCardsChosen(player1, bears);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCard);
@@ -105,7 +102,7 @@ class LastMarchOfTheEntsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 8);
 
         harness.castAndResolveSorcery(player1, 0, List.of());
-        harness.handleMultipleCardsChosen(player1, List.of(drawnAngel.getId()));
+        harness.handleHandCardsChosen(player1, drawnAngel);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawnForest);
         assertThat(gd.playerBattlefields.get(player1.getId())).extracting(Permanent::getCard)
@@ -121,7 +118,7 @@ class LastMarchOfTheEntsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 8);
 
         harness.castAndResolveSorcery(player1, 0, List.of());
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleHandCardsChosen(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(bears);
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
@@ -154,8 +151,30 @@ class LastMarchOfTheEntsTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, List.of());
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).validCardIds())
+        assertThat(harness.offeredHandCardIds())
                 .containsExactly(bears.getId());
         assertHiddenFrom(player2, bears);
+    }
+
+    @Test
+    @DisplayName("Clone put with another creature can only copy a creature already on the battlefield")
+    void clonePutWithACreatureCannotCopyIt() {
+        Permanent angel = harness.addToBattlefieldAndReturn(player2, new SerraAngel());
+        Card bears = new GrizzlyBears();
+        Card clone = new Clone();
+        harness.setHand(player1, List.of(new LastMarchOfTheEnts(), bears, clone));
+        harness.addMana(player1, ManaColor.GREEN, 8);
+
+        harness.castAndResolveSorcery(player1, 0, List.of());
+        harness.handleHandCardsChosen(player1, bears, clone);
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .containsExactly(angel.getId());
+        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
+        harness.handlePermanentChosen(player1, angel.getId());
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).extracting(permanent -> permanent.getCard().getName())
+                .containsExactlyInAnyOrder("Grizzly Bears", "Serra Angel");
     }
 }

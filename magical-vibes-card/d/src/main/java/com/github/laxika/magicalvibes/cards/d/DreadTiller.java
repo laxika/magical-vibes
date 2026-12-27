@@ -5,8 +5,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.PutUpToCardsFromHandOrGraveyardOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasCountersPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -25,8 +25,8 @@ public class DreadTiller extends Card {
         // Whenever a creature with a -1/-1 counter on it dies, you may put a land card from your
         // hand or graveyard onto the battlefield tapped.
         // The trigger also covers this creature's own death (it looks back, CR 603.10a).
-        CardEffect landOnBattlefield = new PutUpToCardsFromHandOrGraveyardOntoBattlefieldEffect(
-                        new CardTypePredicate(CardType.LAND), "land", 1);
+        CardEffect landOnBattlefield = PutCardsOntoBattlefieldEffect.fromYourHandOrGraveyard(
+                        new CardTypePredicate(CardType.LAND), "a land card", PutCardsOntoBattlefieldEffect::enteringTapped);
         addTrigger(Triggers.creatureDies(
                         new PermanentHasCountersPredicate(CounterType.MINUS_ONE_MINUS_ONE),
                         ObjectRelation.ANY),

@@ -3372,6 +3372,20 @@ public class GameTestHarness {
         handleCardChosen(player, gameData.playerHands.get(player.getId()).indexOf(card));
     }
 
+    /**
+     * Picks {@code cards} one after another in {@code player}'s own hand, then stops picking where more may be picked;
+     * with no card, picks none.
+     */
+    public void handleHandCardsChosen(Player player, Card... cards) {
+        for (Card card : cards) {
+            handleHandCardChosen(player, card);
+        }
+        if (gameData.interaction.activeInteraction() instanceof PendingInteraction.HandCardPick pick
+                && player.getId().equals(pick.playerId())) {
+            handleCardChosen(player, -1);
+        }
+    }
+
     /** The ids of the cards the open pick in a player's own hand offers. */
     public List<UUID> offeredHandCardIds() {
         PendingInteraction.HandCardPick pick =

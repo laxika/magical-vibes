@@ -97,12 +97,9 @@ class TheWorldSpellTest extends BaseCardTest {
         triggerNextChapter();
         harness.passBothPriorities();
 
-        PendingInteraction.CardPick choice =
-                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
-        assertThat(choice.count().max()).isEqualTo(2);
-        assertThat(choice.validCardIds()).containsExactly(firstCreature.getId(), secondCreature.getId());
+        assertThat(harness.offeredHandCardIds()).containsExactly(firstCreature.getId(), secondCreature.getId());
 
-        harness.handleMultipleCardsChosen(player1, List.of(firstCreature.getId(), secondCreature.getId()));
+        harness.handleHandCardsChosen(player1, firstCreature, secondCreature);
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .filteredOn(permanent -> permanent.getCard() instanceof GrizzlyBears)
@@ -147,8 +144,8 @@ class TheWorldSpellTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.CardPick.class);
-        harness.handleMultipleCardsChosen(player1, List.of(selected.getId()));
+                .isInstanceOf(PendingInteraction.HandCardPick.class);
+        harness.handleHandCardsChosen(player1, selected);
         harness.assertOnBattlefield(player1, "Forest");
         harness.assertInGraveyard(player1, "The World Spell");
         harness.assertNotOnBattlefield(player1, "The World Spell");
@@ -183,7 +180,7 @@ class TheWorldSpellTest extends BaseCardTest {
 
         triggerNextChapter();
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleHandCardsChosen(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(retained);
         harness.assertNotOnBattlefield(player1, "Forest");

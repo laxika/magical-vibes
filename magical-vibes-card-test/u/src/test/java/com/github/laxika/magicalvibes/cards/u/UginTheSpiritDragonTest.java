@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.u;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
+import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
@@ -18,12 +19,11 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({UginTheSpiritDragon.class, GrizzlyBears.class, Ornithopter.class,
-        SerraAngel.class, Shock.class, Forest.class})
+        SerraAngel.class, Shock.class, Forest.class, Pacifism.class})
 class UginTheSpiritDragonTest extends BaseCardTest {
 
     @Test
@@ -76,20 +76,17 @@ class UginTheSpiritDragonTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
 
-        PendingInteraction.CardPick choice =
-                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.count().max()).isEqualTo(7);
-        assertThat(choice.validCardIds()).doesNotContain(shock.getId());
+        assertThat(harness.offeredHandCardIds()).doesNotContain(shock.getId());
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore + 7);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(16);
 
-        List<UUID> chosenIds = gd.playerHands.get(player1.getId()).stream()
+        List<Card> chosen = gd.playerHands.get(player1.getId()).stream()
                 .filter(card -> card instanceof GrizzlyBears)
                 .limit(7)
-                .map(Card::getId)
                 .toList();
-        harness.handleMultipleCardsChosen(player1, chosenIds);
+        // The seventh pick is the last: nothing more is asked.
+        chosen.forEach(card -> harness.handleHandCardChosen(player1, card));
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .filteredOn(permanent -> permanent.getCard() instanceof GrizzlyBears)
@@ -167,7 +164,7 @@ class UginTheSpiritDragonTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Card drawnLand = gd.playerHands.get(player1.getId()).getFirst();
-        harness.handleMultipleCardsChosen(player1, List.of(drawnLand.getId()));
+        harness.handleHandCardsChosen(player1, drawnLand);
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .extracting(Permanent::getCard).containsExactly(drawnLand);
@@ -183,7 +180,7 @@ class UginTheSpiritDragonTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleHandCardsChosen(player1);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(7);
@@ -204,5 +201,45 @@ class UginTheSpiritDragonTest extends BaseCardTest {
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return permanent;
+    }
+
+    @Test
+    @DisplayName("An Aura put with a creature asks what it enchants before either enters, and can't enchant that creature")
+    void auraPutWithACreatureChoosesAmongPermanentsAlreadyThere() {
+        addReadyUgin(player1, 10);
+        Permanent angel = harness.addToBattlefieldAndReturn(player2, new SerraAngel());
+        Permanent ownBears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Card pacifism = new Pacifism();
+        Card bears = new GrizzlyBears();
+        harness.setHand(player1, List.of(bears, pacifism));
+        harness.setLibrary(player1, forests(7));
+
+        harness.activateAbility(player1, 0, 2, null, null);
+        harness.passBothPriorities();
+        harness.handleHandCardsChosen(player1, bears, pacifism);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .containsExactlyInAnyOrder(angel.getId(), ownBears.getId());
+        assertThat(gd.playerHands.get(player1.getId())).contains(bears, pacifism);
+        harness.handlePermanentChosen(player1, angel.getId());
+
+        assertThat(findPermanent(player1, "Pacifism").getAttachedTo()).isEqualTo(angel.getId());
+        assertThat(gd.playerBattlefields.get(player1.getId())).extracting(Permanent::getCard).contains(bears);
+    }
+
+    @Test
+    @DisplayName("An Aura with nothing to enchant isn't offered, even beside a creature that could be put with it")
+    void auraWithNothingToEnchantIsNotOffered() {
+        addReadyUgin(player1, 10);
+        Card pacifism = new Pacifism();
+        Card bears = new GrizzlyBears();
+        harness.setHand(player1, List.of(bears, pacifism));
+        harness.setLibrary(player1, forests(7));
+
+        harness.activateAbility(player1, 0, 2, null, null);
+        harness.passBothPriorities();
+
+        assertThat(harness.offeredHandCardIds()).contains(bears.getId())
+                .doesNotContain(pacifism.getId());
     }
 }

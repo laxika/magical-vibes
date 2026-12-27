@@ -92,7 +92,7 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
             // A player chooses among, and is shown, only their own hand (CR 402.3).
             candidates = candidates.stream().filter(located -> chooserId.equals(located.ownerId())).toList();
         }
-        candidates = withoutBarredFromEntering(gameData, entry, chooserId, candidates);
+        candidates = withoutBarredFromEntering(gameData, entry, choose, chooserId, candidates);
         GraveyardTargetOperationState state = gameData.graveyardTargetOperation;
         List<Choice> choices = choices(gameData, entry, choose, candidates, chooserId);
         List<UUID> picked = new ArrayList<>();
@@ -135,9 +135,12 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
             int wanted = each != null ? 1 : amountEvaluationService.evaluate(gameData, choose.count(),
                     AmountContext.forStackEntry(entry, entry.getSourcePermanentSnapshot()));
             int pickedBefore = 0;
+            int limit = 0;
             if (choose.pickedInHand() && each == null) {
                 pickedBefore = (int) candidates.stream().filter(located -> picked.contains(located.card().getId())
                         && (owner == null || owner.equals(located.ownerId()))).count();
+                // How many may be picked matters to the chooser only where they could pick more.
+                limit = wanted > 1 && wanted < pickedBefore + offered.size() ? wanted : 0;
                 wanted = Math.min(1, wanted - pickedBefore);
             }
             Integer maxTotal = choose.totalAtMost() == null ? null : Math.max(0, amountEvaluationService.evaluate(
@@ -177,8 +180,8 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
                     : choose.label() + " (" + gameData.playerIdToName.get(owner) + "'s)";
             String prompt = !choose.upTo() ? "Choose " + what + "."
                     : most == 1 ? "You may choose " + what + "." : "Choose up to " + most + ": " + what + ".";
-            if (choose.pickedInHand() && beginHandCardPick(gameData, choose, asked, offered, pickedBefore == 0 ? prompt
-                    : prompt.substring(0, prompt.length() - 1) + " (" + pickedBefore + " chosen so far).")) {
+            if (choose.pickedInHand() && beginHandCardPick(gameData, choose, asked, offered,
+                    withPickCount(prompt, limit, pickedBefore))) {
                 return;
             }
             List<Card> offeredCards = offered.stream().map(LocatedCard::card).toList();
@@ -206,47 +209,78 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
     }
 
     /**
-     * {@code candidates} without the cards of a hand or of exile that a later step of {@code entry} would put onto the
-     * battlefield and that can't enter from there (Worms of the Earth; face down, as the face-down object), an exiled
-     * instant or sorcery card (CR 400.4a) and an exiled Aura with nothing to enchant (CR 303.4g) among them: choosing
-     * one would be choosing something impossible (CR 608.2d).
+     * {@code candidates} without the cards that can't enter from where they are (Worms of the Earth; face down, as the
+     * face-down object), an instant or sorcery card (CR 400.4a) and an Aura with nothing to enchant (CR 303.4g) among
+     * them, when a later step of {@code entry} would put what is chosen onto the battlefield: choosing one would be
+     * choosing something impossible (CR 608.2d). A card one player chooses and another puts there ("an opponent chooses
+     * a creature card from among them. Put that card onto the battlefield") is chosen by an instruction of its own,
+     * which is possible for any card.
      */
-    private List<LocatedCard> withoutBarredFromEntering(GameData gameData, StackEntry entry, UUID chooserId,
-                                                        List<LocatedCard> candidates) {
-        List<CardEffect> effects = entry.getEffectsToResolve();
-        int next = Math.min(entry.getResolvingEffectIndex() + 1, effects.size());
-        PutCardsOntoBattlefieldEffect put = effects.subList(next, effects.size()).stream()
-                .filter(PutCardsOntoBattlefieldEffect.class::isInstance).map(PutCardsOntoBattlefieldEffect.class::cast)
-                .filter(later -> later.cards().equals(Subjects.cardsThisWay(StepKind.CHOOSE)))
-                .findFirst().orElse(null);
+    private List<LocatedCard> withoutBarredFromEntering(GameData gameData, StackEntry entry, ChooseCardEffect choose,
+                                                        UUID chooserId, List<LocatedCard> candidates) {
+        PutCardsOntoBattlefieldEffect put = putOfChosen(entry);
         if (put == null) {
             return candidates;
         }
         boolean faceDown = put.entering() != null && put.entering().faceDown() != null;
-        return candidates.stream().filter(located -> switch (located.zone()) {
-            case HAND, EXILE -> !(faceDown
+        return candidates.stream().filter(located -> {
+            UUID askedId = choose.eachOwner() ? located.ownerId() : chooserId;
+            UUID controllerId = put.controller() == null || put.controller() instanceof PlayerSubject.OwnersOfCards
+                    ? located.ownerId()
+                    : put.controller() instanceof PlayerSubject.ItsChooser ? askedId
+                    : subjectResolutionService.player(gameData, entry, put, put.controller());
+            if (askedId == null || !askedId.equals(controllerId) && !askedId.equals(entry.getControllerId())) {
+                return true;
+            }
+            return !(faceDown
                     ? gameQueryService.isManifestBlockedFromZone(gameData, located.card(), located.zone())
                     : gameQueryService.isCardBlockedFromEnteringFromZone(gameData, located.card(), located.zone())
-                    || located.zone() == Zone.EXILE && staysInExile(gameData, entry, put, chooserId, located));
-            default -> true;
+                    || staysWhereItIs(gameData, put, controllerId, located.card()));
         }).toList();
     }
 
-    /** Whether the exiled card remains in exile when {@code put} would put it onto the battlefield face up. */
-    private boolean staysInExile(GameData gameData, StackEntry entry, PutCardsOntoBattlefieldEffect put,
-                                 UUID chooserId, LocatedCard located) {
-        if (gameQueryService.cantEnterFaceUp(located.card())) {
+    /**
+     * The later step of {@code entry} that puts the cards this choice chooses onto the battlefield, or {@code null}: a
+     * step after another choice (the next mode of the same spell) reads what that one chose.
+     */
+    private static PutCardsOntoBattlefieldEffect putOfChosen(StackEntry entry) {
+        List<CardEffect> effects = entry.getEffectsToResolve();
+        for (int next = entry.getResolvingEffectIndex() + 1; next < effects.size(); next++) {
+            CardEffect later = effects.get(next);
+            if (later instanceof PutCardsOntoBattlefieldEffect put
+                    && put.cards().equals(Subjects.cardsThisWay(StepKind.CHOOSE))) {
+                return put;
+            }
+            if (later instanceof ChooseCardEffect) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Whether {@code card} remains where it is when {@code put} would put it onto the battlefield face up under
+     * {@code controllerId}'s control.
+     */
+    private boolean staysWhereItIs(GameData gameData, PutCardsOntoBattlefieldEffect put, UUID controllerId, Card card) {
+        if (gameQueryService.cantEnterFaceUp(card)) {
             return true;
         }
-        if (put.entering() != null && put.entering().host() != null) {
-            return false;
+        return (put.entering() == null || put.entering().host() == null) && controllerId != null
+                && auraAttachmentService.hasNothingToEnchant(gameData, card, controllerId);
+    }
+
+    /** {@code prompt} with the most cards that may be picked (0 for no limit worth saying) and how many were already. */
+    private static String withPickCount(String prompt, int limit, int pickedBefore) {
+        List<String> counts = new ArrayList<>();
+        if (limit > 0) {
+            counts.add("up to " + limit);
         }
-        UUID controllerId = put.controller() == null || put.controller() instanceof PlayerSubject.OwnersOfCards
-                ? located.ownerId()
-                : put.controller() instanceof PlayerSubject.ItsChooser ? chooserId
-                : subjectResolutionService.player(gameData, entry, put, put.controller());
-        return controllerId != null
-                && auraAttachmentService.hasNothingToEnchant(gameData, located.card(), controllerId);
+        if (pickedBefore > 0) {
+            counts.add(pickedBefore + " chosen so far");
+        }
+        return counts.isEmpty() ? prompt
+                : prompt.substring(0, prompt.length() - 1) + " (" + String.join(", ", counts) + ").";
     }
 
     /**
@@ -426,21 +460,19 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
             }
             return;
         }
-        if (hidden) {
-            logHiddenChoice(gameData, choose, chosen);
-            return;
-        }
         // A card an earlier step put into a hand ("one of the conjured cards", "one of those drafted cards") is as hidden
-        // as the hand it is in (CR 400.2): its choice names no card. A card of a hand that step revealed is named.
+        // as the hand it is in (CR 400.2): its choice names no card. A card of a hand that step revealed is named, and so
+        // is a graveyard card chosen among cards of a hand and a graveyard.
         boolean revealed = choose.cards() instanceof CardSubject.CardsThisWay thisWay
                 && thisWay.kind() == StepKind.REVEAL;
-        List<LocatedCard> inHand = revealed ? List.<LocatedCard>of()
-                : chosen.stream().filter(card -> card.zone() == Zone.HAND).toList();
-        if (!inHand.isEmpty()) {
-            logHiddenChoice(gameData, choose, inHand);
-        }
+        List<LocatedCard> unseen = chosen.stream().filter(card -> switch (card.zone()) {
+            case HAND -> !revealed;
+            case LIBRARY, OUTSIDE_GAME -> hidden;
+            default -> false;
+        }).toList();
+        logHiddenChoice(gameData, choose, unseen);
         for (LocatedCard card : chosen) {
-            if (card.zone() == Zone.HAND && !revealed) {
+            if (unseen.contains(card)) {
                 continue;
             }
             if (choose.chooser() == null) {

@@ -7,11 +7,11 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardFromHandOrGraveyardOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -47,11 +47,12 @@ public class NissaOfShadowedBoughs extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -5,
-                List.of(new PutCardFromHandOrGraveyardOntoBattlefieldEffect(
+                List.of(PutCardsOntoBattlefieldEffect.fromYourHandOrGraveyard(
                         new CardAllOfPredicate(List.of(
                                 new CardTypePredicate(CardType.CREATURE),
                                 new CardManaValueAtMostControlledLandsPredicate())),
-                        "creature", CounterType.PLUS_ONE_PLUS_ONE, 2)),
+                        "a creature card with mana value less than or equal to the number of lands you control",
+                        put -> put.withCounters(CounterType.PLUS_ONE_PLUS_ONE, 2))),
                 "−5: You may put a creature card with mana value less than or equal to the number of lands you control onto the battlefield from your hand or graveyard with two +1/+1 counters on it."
         ));
     }

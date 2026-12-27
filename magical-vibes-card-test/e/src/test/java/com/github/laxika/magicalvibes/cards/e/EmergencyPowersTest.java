@@ -60,11 +60,8 @@ class EmergencyPowersTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.CardPick choice =
-                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
-        assertThat(choice.count().max()).isEqualTo(1);
-        assertThat(choice.validCardIds()).contains(beast.getId()).doesNotContain(otherSpell.getId());
-        harness.handleMultipleCardsChosen(player1, List.of(beast.getId()));
+        assertThat(harness.offeredHandCardIds()).contains(beast.getId()).doesNotContain(otherSpell.getId());
+        harness.handleHandCardsChosen(player1, beast);
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(beast.getId()));
@@ -140,10 +137,8 @@ class EmergencyPowersTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.CardPick choice =
-                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
-        assertThat(choice.validCardIds()).contains(seven.getId(), land.getId()).doesNotContain(eight.getId());
-        harness.handleMultipleCardsChosen(player1, List.of(land.getId()));
+        assertThat(harness.offeredHandCardIds()).contains(seven.getId(), land.getId()).doesNotContain(eight.getId());
+        harness.handleHandCardsChosen(player1, land);
 
         harness.assertOnBattlefield(player1, "Forest");
         assertThat(gd.playerHands.get(player1.getId())).contains(seven, eight).doesNotContain(land);

@@ -1,27 +1,28 @@
 package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.k.KolaghanAspirant;
+import com.github.laxika.magicalvibes.cards.p.PhantasmalImage;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.model.action.DelayedPermanentAction;
-import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
+import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import com.github.laxika.magicalvibes.testutil.DelayedPermanentMoves;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({SwiftWarkite.class, KolaghanAspirant.class, SummitProwler.class,
-        ScreamreachBrawler.class, StormcragElemental.class, SibsigIcebreakers.class, GrafdiggersCage.class})
+        ScreamreachBrawler.class, StormcragElemental.class, SibsigIcebreakers.class, GrafdiggersCage.class,
+        PhantasmalImage.class, GrizzlyBears.class})
 class SwiftWarkiteTest extends BaseCardTest {
 
     @Test
@@ -33,8 +34,8 @@ class SwiftWarkiteTest extends BaseCardTest {
         harness.setHand(player1, List.of(warkite, bear, hillGiant));
         castWarkite();
 
-        PendingInteraction.CardPick choice =
-                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice.validCardIds()).containsExactly(bear.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(bear.getId()));
@@ -42,9 +43,6 @@ class SwiftWarkiteTest extends BaseCardTest {
         Permanent entered = findPermanent(player1, "Kolaghan Aspirant");
         assertThat(gqs.hasKeyword(gd, entered, Keyword.HASTE)).isTrue();
         assertThat(als.canAttack(gd, entered, gd.findControllerOf(entered))).isTrue();
-        assertThat(DelayedPermanentMoves.waiting(gd))
-                .contains(new DelayedPermanentAction(
-                        entered.getId(), DelayedPermanentActionKind.RETURN_TO_HAND_AT_END_STEP));
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -65,8 +63,8 @@ class SwiftWarkiteTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(bear));
         castWarkite();
 
-        PendingInteraction.CardPick choice =
-                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice.validCardIds()).containsExactly(bear.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(bear.getId()));
@@ -90,7 +88,7 @@ class SwiftWarkiteTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(bear);
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(permanent -> permanent.getCard().getId().equals(bear.getId()));
-        assertThat(DelayedPermanentMoves.waiting(gd)).isEmpty();
+        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
     }
 
     @Test
@@ -103,8 +101,8 @@ class SwiftWarkiteTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(opposingCreature));
         castWarkite();
 
-        PendingInteraction.CardPick choice =
-                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice.validCardIds()).containsExactly(brawler.getId());
         harness.handleMultipleCardsChosen(player1, List.of(brawler.getId()));
 
@@ -187,7 +185,29 @@ class SwiftWarkiteTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new KolaghanAspirant()));
         castWarkite();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)
                 .validCardIds()).containsExactly(inHand.getId());
+    }
+
+    @Test
+    @DisplayName("A creature that asks as it enters still gains haste and returns to hand at the next end step")
+    void copyingCreatureStillGainsHasteAndReturns() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Card image = new PhantasmalImage();
+        harness.setHand(player1, List.of(new SwiftWarkite()));
+        harness.setGraveyard(player1, List.of(image));
+        castWarkite();
+        harness.handleMultipleCardsChosen(player1, List.of(image.getId()));
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, bears.getId());
+
+        Permanent copy = findPermanent(player1, "Grizzly Bears");
+        assertThat(gqs.hasKeyword(gd, copy, Keyword.HASTE)).isTrue();
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.passUntil(TurnStep.END_STEP);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).contains(image);
     }
 }

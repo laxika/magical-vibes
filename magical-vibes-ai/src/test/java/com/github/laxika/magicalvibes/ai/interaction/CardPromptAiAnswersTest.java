@@ -26,7 +26,6 @@ import com.github.laxika.magicalvibes.model.effect.ExileInstantOrSorcerySpellCos
 import com.github.laxika.magicalvibes.model.effect.ExileNonlandCardFromTargetHandOrGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.IntuitionEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardExiledWithSourceIntoGraveyardCost;
-import com.github.laxika.magicalvibes.model.effect.PutCardFromHandOrGraveyardOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsFromGraveyardOnBottomOfLibraryCost;
 import com.github.laxika.magicalvibes.model.effect.PutOpponentOwnedExiledCardIntoGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.PutOpponentOwnedExiledCardIntoGraveyardEffect;
@@ -199,9 +198,6 @@ class CardPromptAiAnswersTest {
         return Stream.of(
                 expensive("a card of an opponent's hand or graveyard to exile", SelectionCount.exactly(1),
                         forEffect(new ExileNonlandCardFromTargetHandOrGraveyardEffect(true)), 1),
-                expensive("a card in hand or graveyard to put onto the battlefield", SelectionCount.upTo(1),
-                        forEffect(new PutCardFromHandOrGraveyardOntoBattlefieldEffect(
-                                new CardTruePredicate(), "creature")), 1),
                 expensive("cards in hand to put on the library", SelectionCount.exactly(2),
                         new CardChoiceContext.PutOnLibrary(HandToLibraryPlacement.TOP), 2),
                 expensive("cards in hand to swap for the top of the library", SelectionCount.upTo(3),

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
@@ -12,7 +13,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.BecomeSaddledUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutUpToCardsFromHandOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SaddleCost;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -35,9 +35,9 @@ public class TheGitrogRavenousRide extends Card {
                                 new PermanentThatSaddledSourceThisTurnPredicate())), Subjects.you()),
                                 new ConditionalEffect(HappenedThisWay.sacrificed(), SequenceEffect.of(
                                 new DrawCardEffect(AmountThisWay.sacrificedPower()),
-                                new PutUpToCardsFromHandOntoBattlefieldEffect(
-                                        new CardTypePredicate(CardType.LAND), "land",
-                                        AmountThisWay.sacrificedPower(), true)))),
+                                PutCardsOntoBattlefieldEffect.upToFromYourHand(
+                                        AmountThisWay.sacrificedPower(), new CardTypePredicate(CardType.LAND),
+                                        "a land card", PutCardsOntoBattlefieldEffect::enteringTapped)))),
                         "Sacrifice a creature that saddled it this turn?"));
 
         addActivatedAbility(new ActivatedAbility(

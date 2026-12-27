@@ -60,8 +60,8 @@ class BonnyPallClearcutterTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(drawnLand, landInHand);
-        PendingInteraction.CardPick choice =
-                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(landInHand.getId(), drawnLand.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(landInHand.getId()));
@@ -86,8 +86,8 @@ class BonnyPallClearcutterTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawnLand);
-        PendingInteraction.CardPick choice =
-                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(landInGraveyard.getId(), drawnLand.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -113,8 +113,8 @@ class BonnyPallClearcutterTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawnCard);
-        PendingInteraction.CardPick choice =
-                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice.validCardIds()).containsExactly(land.getId());
         harness.handleMultipleCardsChosen(player1, List.of(land.getId()));
 

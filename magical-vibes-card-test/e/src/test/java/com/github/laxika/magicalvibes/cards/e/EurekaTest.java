@@ -154,7 +154,6 @@ class EurekaTest extends BaseCardTest {
         harness.setHand(player2, List.of(boars));
 
         castEureka();
-        harness.handleCardChosen(player1, -1);
         harness.handleHandCardChosen(player2, boars);
         harness.handleHandCardChosen(player1, aura);
 
@@ -165,14 +164,13 @@ class EurekaTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("An Aura with no legal creature to enchant remains in hand")
+    @DisplayName("An Aura with no legal creature to enchant isn't offered and remains in hand")
     void auraWithoutALegalCreatureToEnchantRemainsInHand() {
         SpiritLink aura = new SpiritLink();
         harness.setHand(player1, List.of(new Eureka(), aura));
         harness.setHand(player2, List.of());
 
         castEureka();
-        harness.handleHandCardChosen(player1, aura);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(aura);
         harness.assertNotOnBattlefield(player1, "Spirit Link");

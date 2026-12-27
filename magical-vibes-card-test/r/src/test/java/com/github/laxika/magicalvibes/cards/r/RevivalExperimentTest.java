@@ -112,7 +112,7 @@ class RevivalExperimentTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Does not lose life for a creature that cannot enter the battlefield")
+    @DisplayName("A creature that can't enter the battlefield isn't offered and costs no life")
     void countsOnlyCardsActuallyReturned() {
         harness.addToBattlefield(player2, new GrafdiggersCage());
         Card creature = new Ornithopter();
@@ -121,8 +121,6 @@ class RevivalExperimentTest extends BaseCardTest {
         RevivalExperiment spell = new RevivalExperiment();
         castRevivalExperiment(spell);
 
-        choose(creature);
-        harness.handleMultipleCardsChosen(player1, List.of());
         choose(land);
 
         harness.assertInGraveyard(player1, "Ornithopter");

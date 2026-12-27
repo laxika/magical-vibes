@@ -44,7 +44,7 @@ class MetamorphoseTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class).playerId())
                 .isEqualTo(player2.getId());
         assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class).validIndices())
-                .containsExactly(0, 1, 2);
+                .containsExactly(0, 2);
 
         harness.handleCardChosen(player2, 0);
 
@@ -166,6 +166,7 @@ class MetamorphoseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An Aura with nothing to enchant isn't offered and stays in hand")
     void auraStaysInHandWhenThereIsNothingLegalToEnchant() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new ZombieCutthroat());
         harness.setHand(player1, List.of(new Metamorphose()));
@@ -173,7 +174,6 @@ class MetamorphoseTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
 
         harness.castAndResolveInstant(player1, 0, target.getId());
-        harness.handleCardChosen(player2, 0);
 
         harness.assertInHand(player2, "Frozen Solid");
         harness.assertNotOnBattlefield(player2, "Frozen Solid");

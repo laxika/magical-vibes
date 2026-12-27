@@ -113,6 +113,7 @@ class MindIntoMatterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An Aura with nothing to enchant isn't offered and stays in hand")
     void auraWithoutLegalEnchanteeStaysInHand() {
         harness.setHand(player1, List.of(new MindIntoMatter(), new Pacifism()));
         harness.setLibrary(player1, List.of(new Island(), new Island(), new Island()));
@@ -123,7 +124,10 @@ class MindIntoMatterTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 2);
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, 0);
+
+        assertThat(harness.offeredHandCardIds()).hasSize(2)
+                .doesNotContain(gd.playerHands.get(player1.getId()).getFirst().getId());
+        harness.handleHandCardsChosen(player1);
 
         harness.assertInHand(player1, "Pacifism");
         harness.assertNotOnBattlefield(player1, "Pacifism");

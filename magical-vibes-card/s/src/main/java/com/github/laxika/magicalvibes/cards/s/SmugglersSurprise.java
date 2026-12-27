@@ -5,12 +5,13 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
-import com.github.laxika.magicalvibes.model.effect.PutUpToCardsFromHandOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.SpreeAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -39,8 +40,8 @@ public class SmugglersSurprise extends Card {
                                 new PutCardsIntoHandEffect(Subjects.cardsThisWay(StepKind.CHOOSE)))),
                 new ChooseOneEffect.ChooseOneOption(
                         "You may put up to two creature cards from your hand onto the battlefield",
-                        new PutUpToCardsFromHandOntoBattlefieldEffect(
-                                new CardTypePredicate(CardType.CREATURE), "creature", 2)),
+                        PutCardsOntoBattlefieldEffect.upToFromYourHand(
+                                new Fixed(2), new CardTypePredicate(CardType.CREATURE), "a creature card")),
                 new ChooseOneEffect.ChooseOneOption(
                         "Creatures you control with power 4 or greater gain hexproof and indestructible until end of turn",
                         new GrantKeywordEffect(

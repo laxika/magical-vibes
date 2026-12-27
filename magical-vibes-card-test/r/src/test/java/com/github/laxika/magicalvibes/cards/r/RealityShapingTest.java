@@ -169,7 +169,7 @@ class RealityShapingTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Aura stays in hand when there is nothing legal to enchant")
+    @DisplayName("An Aura with nothing legal to enchant isn't offered and stays in hand")
     void auraStaysInHandWhenThereIsNothingLegalToEnchant() {
         Pacifism aura = new Pacifism();
         harness.setHand(player1, List.of(aura));
@@ -177,8 +177,6 @@ class RealityShapingTest extends BaseCardTest {
         gd.planechase.deck.addFirst(new RealityShaping());
         harness.inMutationScope(() -> planar.reveal(gd, true));
         harness.passBothPriorities();
-
-        harness.handleHandCardChosen(player1, aura);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(aura);
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();

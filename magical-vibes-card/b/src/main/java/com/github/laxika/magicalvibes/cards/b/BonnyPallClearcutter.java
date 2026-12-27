@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardFromHandOrGraveyardOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -39,7 +39,7 @@ public class BonnyPallClearcutter extends Card {
         addTrigger(Triggers.youAttack(),
                 SequenceEffect.of(
                         new DrawCardEffect(),
-                        new PutCardFromHandOrGraveyardOntoBattlefieldEffect(
-                                new CardTypePredicate(CardType.LAND), "land")));
+                        PutCardsOntoBattlefieldEffect.fromYourHandOrGraveyard(
+                                new CardTypePredicate(CardType.LAND), "a land card")));
     }
 }

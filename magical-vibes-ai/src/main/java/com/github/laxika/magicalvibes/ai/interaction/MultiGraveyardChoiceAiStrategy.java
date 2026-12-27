@@ -54,22 +54,26 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
             return;
         }
 
-        List<UUID> validIds = interaction.validCardIds();
-        if (validIds.isEmpty()) {
+        if (interaction.validCardIds().isEmpty()) {
             return;
         }
 
+        List<UUID> chosen = cardsToChoose(interaction, ctx);
+
+        log.info("AI: Choosing {} cards from graveyard choice in game {}", chosen.size(), ctx.gameId());
+        ctx.gameActions().answerInteraction(new InteractionAnswer.CardsChosen(chosen));
+    }
+
+    /** The offered cards the AI chooses, in the order it wants them. */
+    List<UUID> cardsToChoose(PendingInteraction.MultiGraveyardChoice interaction, AiInteractionContext ctx) {
+        List<UUID> validIds = interaction.validCardIds();
         if (ctx.gameData().graveyardTargetOperation.singleGraveyard) {
             validIds = confineToSingleGraveyard(validIds, ctx);
         }
         if (allowsAtMostOnePerGraveyard(ctx.gameData())) {
             validIds = firstCardOfEachGraveyard(validIds, ctx);
         }
-
-        List<UUID> chosen = chooseCards(validIds, interaction, ctx);
-
-        log.info("AI: Choosing {} cards from graveyard choice in game {}", chosen.size(), ctx.gameId());
-        ctx.gameActions().answerInteraction(new InteractionAnswer.CardsChosen(chosen));
+        return chooseCards(validIds, interaction, ctx);
     }
 
     private List<UUID> chooseCards(
@@ -125,7 +129,8 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
 
     /**
      * As its own effect says "choose a card", the AI takes the most valuable (highest mana value) of another
-     * player's revealed hand or of its own graveyard; any other cards keep the order they are offered in. Choosing
+     * player's revealed hand, of its own graveyard or of its own graveyard and hand together (a graveyard card before an
+     * equal one of its hand); any other cards keep the order they are offered in. Choosing
      * among its own hand, as each player does for "each player chooses up to seven cards in their hand" or "each
      * player discards any number of cards", it takes its most valuable cards first, or its least valuable where the
      * next step discards what was chosen, whoever's effect it is, or where another player's effect lets that player
@@ -157,16 +162,13 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
             return validIds;
         }
         Set<UUID> wanted = new HashSet<>();
-        gameData.playerHands.forEach((playerId, hand) -> {
-            if (!playerId.equals(ctx.aiPlayerId())) {
-                hand.forEach(card -> wanted.add(card.getId()));
-            }
-        });
+        gameData.playerHands.values().forEach(hand -> hand.forEach(card -> wanted.add(card.getId())));
         gameData.playerGraveyards.getOrDefault(ctx.aiPlayerId(), List.of()).forEach(card -> wanted.add(card.getId()));
         if (!wanted.containsAll(validIds)) {
             return validIds;
         }
-        return validIds.stream().sorted(byManaValue(interaction, gameData).reversed()).toList();
+        return validIds.stream().sorted(byManaValue(interaction, gameData).reversed().thenComparing(ownHand::contains))
+                .toList();
     }
 
     /**

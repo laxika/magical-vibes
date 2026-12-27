@@ -4,6 +4,8 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.s.StompingGround;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -16,7 +18,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({WorldsoulsRage.class, Forest.class, Mountain.class, Island.class, GrizzlyBears.class})
+@CardUsed({WorldsoulsRage.class, Forest.class, Mountain.class, Island.class, GrizzlyBears.class, StompingGround.class})
 class WorldsoulsRageTest extends BaseCardTest {
 
     @Test
@@ -35,10 +37,10 @@ class WorldsoulsRageTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(17);
-        PendingInteraction.CardPick choice =
-                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.count().max()).isEqualTo(3);
+        assertThat(choice.maxCount()).isEqualTo(3);
         assertThat(choice.validCardIds()).contains(forest.getId(), mountain.getId(), island.getId())
                 .doesNotContain(bears.getId());
 
@@ -194,10 +196,10 @@ class WorldsoulsRageTest extends BaseCardTest {
         harness.castSorcery(player1, 0, 1, player2.getId());
         harness.passBothPriorities();
 
-        PendingInteraction.CardPick choice =
-                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.count().max()).isEqualTo(1);
+        assertThat(choice.maxCount()).isEqualTo(1);
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(forest.getId(), island.getId());
         harness.handleMultipleCardsChosen(player1, List.of(forest.getId()));
 
@@ -214,5 +216,27 @@ class WorldsoulsRageTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, xValue);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.GREEN, 1);
+    }
+
+    @Test
+    @DisplayName("Lands from both zones enter tapped, a dual land asking for life as it enters")
+    void landsOfBothZonesEnterTappedWithTheirChoices() {
+        Card stompingGround = new StompingGround();
+        Card forest = new Forest();
+        harness.setGraveyard(player1, List.of(stompingGround));
+        harness.setHand(player1, List.of(new WorldsoulsRage(), forest));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castSorcery(player1, 0, 2, player2.getId());
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(forest.getId(), stompingGround.getId()));
+
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.getLife(player1.getId())).isEqualTo(18);
+        assertThat(gd.playerBattlefields.get(player1.getId())).extracting(Permanent::getCard)
+                .containsExactlyInAnyOrder(forest, stompingGround);
+        assertThat(gd.playerBattlefields.get(player1.getId())).allMatch(Permanent::isTapped);
     }
 }

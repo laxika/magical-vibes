@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.PutUpToCardsFromHandOrGraveyardOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 @CardRegistration(set = "MKM", collectorNumber = "244")
@@ -15,7 +15,8 @@ public class WorldsoulsRage extends Card {
 
     public WorldsoulsRage() {
         addSpellEffect(DealDamageEffect.toAnyTarget(new XValue()));
-        addSpellEffect(new PutUpToCardsFromHandOrGraveyardOntoBattlefieldEffect(
-                new CardTypePredicate(CardType.LAND), "land", new XValue()));
+        addSpellEffect(PutCardsOntoBattlefieldEffect.upToFromYourHandOrGraveyard(
+                new XValue(), new CardTypePredicate(CardType.LAND), "land cards",
+                PutCardsOntoBattlefieldEffect::enteringTapped));
     }
 }

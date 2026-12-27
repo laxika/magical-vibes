@@ -143,6 +143,7 @@ class DivineGambitTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An Aura with nothing to enchant isn't offered and remains in hand")
     void auraWithNothingToEnchantRemainsInHand() {
         UUID targetId = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears()).getId();
         harness.setHand(player1, List.of(new DivineGambit()));
@@ -150,8 +151,8 @@ class DivineGambitTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
 
         harness.castAndResolveSorcery(player1, 0, targetId);
-        harness.handleCardChosen(player2, 0);
 
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
         harness.assertInHand(player2, "Bind the Monster");
         harness.assertNotOnBattlefield(player2, "Bind the Monster");

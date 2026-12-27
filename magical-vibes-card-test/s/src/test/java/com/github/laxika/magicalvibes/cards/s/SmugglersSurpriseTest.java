@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -19,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({SmugglersSurprise.class, Forest.class, GrizzlyBears.class, SerraAngel.class})
+@CardUsed({SmugglersSurprise.class, Forest.class, GrizzlyBears.class, SerraAngel.class, GrafdiggersCage.class})
 class SmugglersSurpriseTest extends BaseCardTest {
 
     @Test
@@ -48,8 +49,8 @@ class SmugglersSurpriseTest extends BaseCardTest {
         cast(spell, 1, 6);
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.CardPick.class);
-        harness.handleMultipleCardsChosen(player1, List.of(angel.getId(), bears.getId()));
+                .isInstanceOf(PendingInteraction.HandCardPick.class);
+        harness.handleHandCardsChosen(player1, angel, bears);
 
         harness.assertOnBattlefield(player1, "Serra Angel");
         harness.assertOnBattlefield(player1, "Grizzly Bears");
@@ -90,8 +91,8 @@ class SmugglersSurpriseTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(forest, milledInstant);
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.CardPick.class);
-        harness.handleMultipleCardsChosen(player1, List.of(angel.getId(), bears.getId()));
+                .isInstanceOf(PendingInteraction.HandCardPick.class);
+        harness.handleHandCardsChosen(player1, angel, bears);
 
         Permanent deployedAngel = findPermanent(player1, "Serra Angel");
         Permanent deployedBears = findPermanent(player1, "Grizzly Bears");
@@ -128,7 +129,7 @@ class SmugglersSurpriseTest extends BaseCardTest {
         harness.setHand(player1, List.of(spell, angel, forest));
         cast(spell, 1, 6);
 
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleHandCardsChosen(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(angel, forest);
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
@@ -161,9 +162,9 @@ class SmugglersSurpriseTest extends BaseCardTest {
         harness.setHand(player1, List.of(spell, angel, forest));
         cast(spell, 1, 6);
 
-        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(forest.getId())))
+        assertThatThrownBy(() -> harness.handleHandCardsChosen(player1, forest))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handleMultipleCardsChosen(player1, List.of(angel.getId()));
+        harness.handleHandCardsChosen(player1, angel);
 
         harness.assertOnBattlefield(player1, "Serra Angel");
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(forest);
@@ -218,5 +219,23 @@ class SmugglersSurpriseTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, totalMana);
         harness.castModalInstantWithModes(player1, 0, 1, 3, modes, List.of());
         harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("A milled creature that couldn't enter from the graveyard can still be put into hand by the first mode")
+    void firstModesChoiceIsNotJudgedByTheSecondModesPut() {
+        harness.addToBattlefield(player2, new GrafdiggersCage());
+        SmugglersSurprise spell = new SmugglersSurprise();
+        Card bears = new GrizzlyBears();
+        harness.setHand(player1, List.of(spell));
+        harness.setLibrary(player1, List.of(bears, new Forest(), new Forest(), new Forest()));
+        castModes(spell, 8, 0, 1);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).validCardIds())
+                .contains(bears.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
+        harness.handleHandCardsChosen(player1, bears);
+
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
     }
 }

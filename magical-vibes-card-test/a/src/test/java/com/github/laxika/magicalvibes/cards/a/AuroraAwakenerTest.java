@@ -214,7 +214,7 @@ class AuroraAwakenerTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Grafdigger's Cage prevents chosen creatures entering and they go to the bottom")
+    @DisplayName("Creatures Grafdigger's Cage keeps out aren't offered and go to the bottom")
     void respectsLibraryEntryRestriction() {
         harness.addToBattlefield(player2, new GrafdiggersCage());
         Card bears = new GrizzlyBears();
@@ -222,7 +222,8 @@ class AuroraAwakenerTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(bears, forest));
 
         castAuroraAwakener();
-        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(permanent -> permanent.getCard().getId().equals(bears.getId()));

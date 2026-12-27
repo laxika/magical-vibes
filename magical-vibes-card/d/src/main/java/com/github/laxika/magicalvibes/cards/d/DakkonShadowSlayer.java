@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardFromHandOrGraveyardOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SurveilEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -43,8 +43,8 @@ public class DakkonShadowSlayer extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -6,
-                List.of(new PutCardFromHandOrGraveyardOntoBattlefieldEffect(
-                        new CardTypePredicate(CardType.ARTIFACT), "artifact")),
+                List.of(PutCardsOntoBattlefieldEffect.fromYourHandOrGraveyard(
+                        new CardTypePredicate(CardType.ARTIFACT), "an artifact card")),
                 "−6: You may put an artifact card from your hand or graveyard onto the battlefield."
         ));
     }

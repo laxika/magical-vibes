@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileNonlandCardFromTargetHandOrGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.IntuitionEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardFromHandOrGraveyardOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ScrollRackEffect;
 import com.github.laxika.magicalvibes.model.effect.TurtlesForeverEffect;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
@@ -101,8 +100,7 @@ class CardPickAiStrategy implements AiInteractionStrategy<PendingInteraction.Car
         return switch (interaction.context()) {
             case CardChoiceContext.PutOnLibrary ignored -> true;
             case CardChoiceContext.ForEffect step -> step.effect() instanceof ScrollRackEffect
-                    || step.effect() instanceof ExileNonlandCardFromTargetHandOrGraveyardEffect
-                    || step.effect() instanceof PutCardFromHandOrGraveyardOntoBattlefieldEffect;
+                    || step.effect() instanceof ExileNonlandCardFromTargetHandOrGraveyardEffect;
             default -> false;
         };
     }

@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.PutUpToCardsFromHandOrGraveyardOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -40,8 +40,9 @@ public class RiveteersConfluence extends Card {
                         DealDamageEffect.toEachCreatureAndPlaneswalker(1, opposingCreatureOrPlaneswalker)),
                 new ChooseOneEffect.ChooseOneOption(
                         "You may put a land card from your hand or graveyard onto the battlefield tapped",
-                        new PutUpToCardsFromHandOrGraveyardOntoBattlefieldEffect(
-                                new CardTypePredicate(CardType.LAND), "land", 1))
+                        PutCardsOntoBattlefieldEffect.fromYourHandOrGraveyard(
+                                new CardTypePredicate(CardType.LAND), "a land card",
+                                PutCardsOntoBattlefieldEffect::enteringTapped))
         ), 3));
     }
 }

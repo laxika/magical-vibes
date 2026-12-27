@@ -55,8 +55,8 @@ class NahiriTheLithomancerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
 
-        PendingInteraction.CardPick choice =
-                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(fromHand.getId(), fromGraveyard.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(fromGraveyard.getId()));
@@ -139,7 +139,7 @@ class NahiriTheLithomancerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)
                 .validCardIds()).containsExactly(equipment.getId());
         harness.handleMultipleCardsChosen(player1, List.of(equipment.getId()));
 

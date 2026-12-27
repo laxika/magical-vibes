@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -49,13 +50,9 @@ class SelvalasStampedeTest extends BaseCardTest {
         vote(SelvalasStampede.FREE,
                 SelvalasStampede.FREE);
 
-        PendingInteraction.CardPick choice =
-                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.count().max()).isEqualTo(2);
-        assertThat(choice.validCardIds()).containsExactlyInAnyOrder(bears.getId(), forest.getId());
+        assertThat(harness.offeredHandCardIds()).containsExactlyInAnyOrder(bears.getId(), forest.getId());
 
-        harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), forest.getId()));
+        harness.handleHandCardsChosen(player1, bears, forest);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).extracting(Permanent::getCard)
                 .containsExactly(bears, forest);
@@ -75,11 +72,7 @@ class SelvalasStampedeTest extends BaseCardTest {
         vote(SelvalasStampede.WILD,
                 SelvalasStampede.FREE);
 
-        PendingInteraction.CardPick choice =
-                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.count().max()).isEqualTo(1);
-        harness.handleMultipleCardsChosen(player1, List.of(forest.getId()));
+        harness.handleHandCardsChosen(player1, forest);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).extracting(Permanent::getCard)
                 .containsExactly(creature, forest);
@@ -129,10 +122,9 @@ class SelvalasStampedeTest extends BaseCardTest {
         vote(SelvalasStampede.FREE,
                 SelvalasStampede.FREE);
 
-        assertThat(gd.interaction.activeInteraction(
-                PendingInteraction.CardPick.class).validCardIds())
+        assertThat(harness.offeredHandCardIds())
                 .containsExactly(bears.getId());
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleHandCardsChosen(player1);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(bears, uncastSpell);
@@ -149,7 +141,7 @@ class SelvalasStampedeTest extends BaseCardTest {
         harness.passBothPriorities();
         vote(SelvalasStampede.WILD,
                 SelvalasStampede.FREE);
-        harness.handleMultipleCardsChosen(player1, List.of(forest.getId()));
+        harness.handleHandCardsChosen(player1, forest);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).extracting(Permanent::getCard)
                 .containsExactly(forest);
@@ -189,7 +181,7 @@ class SelvalasStampedeTest extends BaseCardTest {
         harness.passBothPriorities();
         vote(SelvalasStampede.FREE,
                 SelvalasStampede.FREE);
-        harness.handleMultipleCardsChosen(player1, List.of(solemn.getId()));
+        harness.handleHandCardsChosen(player1, solemn);
 
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
@@ -203,7 +195,8 @@ class SelvalasStampedeTest extends BaseCardTest {
     }
 
     @Test
-    void auraChosenForFreeVoteStaysInHandWhenThereIsNothingItCanEnchant() {
+    @DisplayName("An Aura with nothing to enchant can't be chosen for a free vote")
+    void auraWithNothingToEnchantIsNotOfferedForAFreeVote() {
         ShinyImpetus aura = new ShinyImpetus();
         harness.setHand(player1, List.of(new SelvalasStampede(), aura));
         harness.setLibrary(player1, List.of(new Forest()));
@@ -212,7 +205,8 @@ class SelvalasStampedeTest extends BaseCardTest {
         harness.passBothPriorities();
         vote(SelvalasStampede.FREE,
                 SelvalasStampede.FREE);
-        harness.handleMultipleCardsChosen(player1, List.of(aura.getId()));
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(aura);
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();

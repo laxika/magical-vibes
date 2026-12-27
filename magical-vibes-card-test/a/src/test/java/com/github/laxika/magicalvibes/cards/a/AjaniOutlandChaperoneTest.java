@@ -425,7 +425,7 @@ class AjaniOutlandChaperoneTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("-8 leaves an Aura in the library when the only creature it could enchant enters with it")
+    @DisplayName("-8 doesn't offer an Aura when the only creature it could enchant would enter with it")
     void ultimateAuraCannotEnchantCreatureEnteringWithIt() {
         Permanent ajani = addReadyAjani(player1);
         ajani.setCounterCount(CounterType.LOYALTY, 9);
@@ -435,7 +435,9 @@ class AjaniOutlandChaperoneTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), aura.getId()));
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).validCardIds())
+                .containsExactly(bears.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         harness.assertNotOnBattlefield(player1, "Spiral into Solitude");

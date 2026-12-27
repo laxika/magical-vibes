@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerShufflesZonesIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutUpToCardsFromHandOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
@@ -26,13 +26,12 @@ public class EmergencyPowers extends Card {
         addSpellEffect(new ConditionalEffect(
                 new CastDuringMainPhase(),
                 new MayEffect(
-                        new PutUpToCardsFromHandOntoBattlefieldEffect(
+                        PutCardsOntoBattlefieldEffect.fromYourHand(
                                 new CardAllOfPredicate(List.of(
                                         new CardIsPermanentPredicate(),
                                         new CardMaxManaValuePredicate(7)
                                 )),
-                                "permanent card with mana value 7 or less",
-                                1
+                                "a permanent card with mana value 7 or less"
                         ),
                         "Put a permanent card with mana value 7 or less from your hand onto the battlefield?"
                 )

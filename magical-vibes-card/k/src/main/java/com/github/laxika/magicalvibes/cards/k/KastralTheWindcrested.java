@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardFromHandOrGraveyardOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
@@ -29,8 +29,9 @@ public class KastralTheWindcrested extends Card {
                 new ChooseOneEffect.ChooseOneOption(
                         "Put a Bird creature card onto the battlefield with a finality counter on it",
                         new MayEffect(
-                                new PutCardFromHandOrGraveyardOntoBattlefieldEffect(
-                                        birdCreature, "Bird creature", CounterType.FINALITY),
+                                PutCardsOntoBattlefieldEffect.fromYourHandOrGraveyard(
+                                        birdCreature, "a Bird creature card",
+                                        put -> put.withCounters(CounterType.FINALITY, 1)),
                                 "Put a Bird creature card from your hand or graveyard onto the battlefield with a finality counter on it?")),
                 new ChooseOneEffect.ChooseOneOption(
                         "Put a +1/+1 counter on each Bird you control",

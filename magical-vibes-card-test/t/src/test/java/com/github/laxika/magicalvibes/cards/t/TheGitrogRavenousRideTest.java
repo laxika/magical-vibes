@@ -37,7 +37,7 @@ class TheGitrogRavenousRideTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        harness.handleMultipleCardsChosen(player1, List.of(forestOne.getId(), forestTwo.getId()));
+        harness.handleHandCardsChosen(player1, forestOne, forestTwo);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(saddler);
         assertThat(gd.playerBattlefields.get(player1.getId()).stream()
@@ -85,7 +85,7 @@ class TheGitrogRavenousRideTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactlyInAnyOrder(first, second, third);
-        harness.handleMultipleCardsChosen(player1, List.of(first.getId()));
+        harness.handleHandCardsChosen(player1, first);
         assertThat(gd.playerHands.get(player1.getId())).containsExactlyInAnyOrder(second, third);
         assertThat(findPermanent(player1, "Forest").isTapped()).isTrue();
         harness.assertInGraveyard(player1, "Bristlepack Sentry");

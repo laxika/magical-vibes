@@ -257,9 +257,7 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
      */
     public static SequenceEffect fromYourHand(CardPredicate filter, String what,
                                               UnaryOperator<PutCardsOntoBattlefieldEffect> how) {
-        return SequenceEffect.of(ChooseCardEffect.upTo(Subjects.cardsInYourHand(filter), 1, fromHand(what))
-                        .pickingInHand(),
-                how.apply(new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE))));
+        return upToFromYourHand(new Fixed(1), filter, what, how);
     }
 
     /**
@@ -274,9 +272,50 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
     /** {@link #anyNumberFromYourHand}, the cards entering as {@code how} says. */
     public static SequenceEffect anyNumberFromYourHand(CardPredicate filter, String what,
                                                        UnaryOperator<PutCardsOntoBattlefieldEffect> how) {
-        return SequenceEffect.of(
-                ChooseCardEffect.upTo(Subjects.cardsInYourHand(filter), Integer.MAX_VALUE, fromHand(what))
-                        .pickingInHand(),
+        return upToFromYourHand(new Fixed(Integer.MAX_VALUE), filter, what, how);
+    }
+
+    /**
+     * "Put up to {@code max} permanent cards from your hand onto the battlefield", "you may put a permanent card from
+     * your hand onto the battlefield for each free vote": {@link #anyNumberFromYourHand}, but no more than that many.
+     */
+    public static SequenceEffect upToFromYourHand(DynamicAmount max, CardPredicate filter, String what) {
+        return upToFromYourHand(max, filter, what, UnaryOperator.identity());
+    }
+
+    /** {@link #upToFromYourHand}, the cards entering as {@code how} says. */
+    public static SequenceEffect upToFromYourHand(DynamicAmount max, CardPredicate filter, String what,
+                                                  UnaryOperator<PutCardsOntoBattlefieldEffect> how) {
+        return chosen(ChooseCardEffect.upTo(Subjects.cardsInYourHand(filter), max, fromHand(what)).pickingInHand(), how);
+    }
+
+    /**
+     * "You may put [what] from your hand or graveyard onto the battlefield" ("a land card"): {@link #fromYourHand} with
+     * the matching cards of both zones offered together, in a list, the card entering as {@code how} says.
+     */
+    public static SequenceEffect fromYourHandOrGraveyard(CardPredicate filter, String what,
+                                                         UnaryOperator<PutCardsOntoBattlefieldEffect> how) {
+        return upToFromYourHandOrGraveyard(new Fixed(1), filter, what, how);
+    }
+
+    /** {@link #fromYourHandOrGraveyard}, the card entering as it is. */
+    public static SequenceEffect fromYourHandOrGraveyard(CardPredicate filter, String what) {
+        return fromYourHandOrGraveyard(filter, what, UnaryOperator.identity());
+    }
+
+    /**
+     * "Put up to {@code max} [what] from your hand and/or graveyard onto the battlefield" ("land cards"): as many of the
+     * matching cards of both zones as you choose, all entering together.
+     */
+    public static SequenceEffect upToFromYourHandOrGraveyard(DynamicAmount max, CardPredicate filter, String what,
+                                                             UnaryOperator<PutCardsOntoBattlefieldEffect> how) {
+        return chosen(ChooseCardEffect.upTo(
+                Subjects.allOf(Subjects.cardsInYourHand(filter), Subjects.cardsInYourGraveyard(filter)), max,
+                what + " from your hand or graveyard to put onto the battlefield"), how);
+    }
+
+    private static SequenceEffect chosen(ChooseCardEffect choice, UnaryOperator<PutCardsOntoBattlefieldEffect> how) {
+        return SequenceEffect.of(choice,
                 how.apply(new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE))));
     }
 
@@ -340,7 +379,7 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
 
     /** The cards of your graveyard {@code choice} chooses, put onto the battlefield together. */
     public static SequenceEffect chosenFromYourGraveyard(ChooseCardEffect choice) {
-        return SequenceEffect.of(choice, new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE)));
+        return chosen(choice, UnaryOperator.identity());
     }
 
     /**

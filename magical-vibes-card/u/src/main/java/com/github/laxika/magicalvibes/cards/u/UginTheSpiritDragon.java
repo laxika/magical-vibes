@@ -3,11 +3,12 @@ package com.github.laxika.magicalvibes.cards.u;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.PutUpToCardsFromHandOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsColorlessPredicate;
@@ -43,8 +44,8 @@ public class UginTheSpiritDragon extends Card {
                 List.of(
                         new GainLifeEffect(7),
                         new DrawCardEffect(7),
-                        new PutUpToCardsFromHandOntoBattlefieldEffect(
-                                new CardIsPermanentPredicate(), "permanent", 7)
+                        PutCardsOntoBattlefieldEffect.upToFromYourHand(
+                                new Fixed(7), new CardIsPermanentPredicate(), "a permanent card")
                 ),
                 "\u221210: You gain 7 life, draw seven cards, then put up to seven permanent cards from your hand "
                         + "onto the battlefield."

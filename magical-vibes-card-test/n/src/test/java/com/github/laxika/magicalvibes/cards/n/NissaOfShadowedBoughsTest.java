@@ -92,8 +92,8 @@ class NissaOfShadowedBoughsTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null, null);
         harness.passBothPriorities();
 
-        PendingInteraction.CardPick choice =
-                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice.validCardIds()).containsExactly(creature.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
@@ -182,7 +182,7 @@ class NissaOfShadowedBoughsTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(
-                PendingInteraction.CardPick.class)).isNull();
+                PendingInteraction.MultiGraveyardChoice.class)).isNull();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(creature, land);
         harness.assertNotOnBattlefield(player1, "Malakir Blood-Priest");
     }

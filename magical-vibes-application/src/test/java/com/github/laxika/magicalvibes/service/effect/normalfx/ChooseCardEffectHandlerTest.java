@@ -373,6 +373,24 @@ class ChooseCardEffectHandlerTest {
         }
 
         @Test
+        @DisplayName("Of cards chosen in a hand and a graveyard, the log names the graveyard card and only counts the one in hand")
+        void aChoiceOverTwoZonesNamesOnlyTheGraveyardCard() {
+            ChooseCardEffect choose = ChooseCardEffect.upTo(
+                    Subjects.allOf(Subjects.cardsInYourHand(null), Subjects.cardsInYourGraveyard(null)), 2, "cards");
+            Card buried = card("Buried");
+            candidates(choose, List.of(inHand(land), new LocatedCard(buried, Zone.GRAVEYARD, otherId)), 2);
+
+            handler.resolve(gd, entry, choose);
+            handler.completeCards(gd, entry, null, choose, List.of(land, buried));
+            handler.resolve(gd, entry, choose);
+
+            ArgumentCaptor<GameLogEntry> lines = ArgumentCaptor.forClass(GameLogEntry.class);
+            verify(gameLogService, times(2)).append(eq(gd), lines.capture());
+            assertThat(lines.getAllValues()).extracting(GameLogEntry::plainText)
+                    .containsExactly("Cards in Player2's hand are chosen.", "Player2 chooses Buried.");
+        }
+
+        @Test
         @DisplayName("A hand's cards are shown in a list where the choice isn't made in the hand")
         void aPlainChoiceListsTheHandsCards() {
             ChooseCardEffect choose = ChooseCardEffect.upTo(Subjects.cardsInYourHand(null), 1, "a card");
@@ -407,11 +425,43 @@ class ChooseCardEffectHandlerTest {
         }
 
         @Test
+        @DisplayName("The most cards that may be picked is said while the chooser could pick more")
+        void thePromptSaysHowManyMayBePicked() {
+            ChooseCardEffect choose = ChooseCardEffect.upTo(Subjects.cardsInYourHand(null), 2, "a card")
+                    .pickingInHand();
+            candidates(choose, List.of(inHand(land), inHand(spell), inHand(creature)), 2);
+
+            handler.resolve(gd, entry, choose);
+            assertThat(lastPick(1).prompt().renderPublic()).isEqualTo("You may choose a card (up to 2).");
+            handler.completeCards(gd, entry, null, choose, List.of(spell));
+            handler.resolve(gd, entry, choose);
+
+            assertThat(lastPick(2).prompt().renderPublic())
+                    .isEqualTo("You may choose a card (up to 2, 1 chosen so far).");
+        }
+
+        @Test
+        @DisplayName("A choice isn't held to what the next choice's cards are put onto the battlefield for")
+        void aPutAfterAnotherChoiceDoesNotLimitThisOne() {
+            ChooseCardEffect choose = ChooseCardEffect.upTo(Subjects.cardsInYourHand(null), 1, "a card").pickingInHand();
+            entry.insertEffectsToResolve(0, List.of(choose, ChooseCardEffect.upTo(Subjects.cardsInYourHand(null), 2, "cards"),
+                    new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE))));
+            entry.setResolvingEffectIndex(0);
+            candidates(choose, List.of(inHand(land), inHand(creature)), 1);
+
+            handler.resolve(gd, entry, choose);
+
+            assertThat(lastPick(1).validIndices()).containsExactly(0, 2);
+            verify(gameQueryService, never()).isCardBlockedFromEnteringFromZone(any(), any(), any());
+        }
+
+        @Test
         @DisplayName("A card that can't enter the battlefield from a hand isn't offered where the choice is put there")
         void cardsBarredFromEnteringAreNotOffered() {
             ChooseCardEffect choose = ChooseCardEffect.upTo(Subjects.cardsInYourHand(null), 1, "a card").pickingInHand();
             entry.insertEffectsToResolve(0, List.of(choose,
                     new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE))));
+            entry.setResolvingEffectIndex(0);
             candidates(choose, List.of(inHand(land), inHand(creature)), 1);
             when(gameQueryService.isCardBlockedFromEnteringFromZone(eq(gd), any(Card.class), eq(Zone.HAND)))
                     .thenAnswer(call -> call.getArgument(1) == land);
@@ -427,6 +477,7 @@ class ChooseCardEffectHandlerTest {
             ChooseCardEffect choose = ChooseCardEffect.upTo(Subjects.cardsInYourHand(null), 1, "a card").pickingInHand();
             entry.insertEffectsToResolve(0, List.of(choose,
                     new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE)).cloaked()));
+            entry.setResolvingEffectIndex(0);
             candidates(choose, List.of(inHand(land), inHand(creature)), 1);
             when(gameQueryService.isManifestBlockedFromZone(eq(gd), any(Card.class), eq(Zone.HAND)))
                     .thenAnswer(call -> call.getArgument(1) == creature);
@@ -445,6 +496,7 @@ class ChooseCardEffectHandlerTest {
             PutCardsOntoBattlefieldEffect put = new PutCardsOntoBattlefieldEffect(
                     Subjects.cardsThisWay(StepKind.CHOOSE)).underControlOf(Subjects.triggeringPlayer());
             entry.insertEffectsToResolve(0, List.of(choose, put));
+            entry.setResolvingEffectIndex(0);
             candidates(choose, List.of(new LocatedCard(aura, Zone.EXILE, otherId),
                     new LocatedCard(spell, Zone.EXILE, otherId), new LocatedCard(creature, Zone.EXILE, otherId)), 1);
             when(subjectResolutionService.player(gd, entry, choose, choose.chooser())).thenReturn(activeId);
@@ -494,6 +546,47 @@ class ChooseCardEffectHandlerTest {
             when(subjectResolutionService.players(eq(gd), eq(entry), any(CardEffect.class), eq(choose.chooser())))
                     .thenReturn(List.of(activeId, otherId));
             when(amountEvaluationService.evaluate(eq(gd), eq(choose.count()), any())).thenReturn(count);
+        }
+
+        @Test
+        @DisplayName("A player's Aura with nothing to enchant under that player's control isn't offered to them (CR 303.4g)")
+        void aPlayersAuraWithNothingToEnchantIsNotOffered() {
+            ChooseCardEffect choose = ChooseCardEffect.upTo(Subjects.cardsInHands(Subjects.eachPlayer(), null), 1, "a card")
+                    .eachChooses(Subjects.eachPlayer());
+            entry.insertEffectsToResolve(0, List.of(choose, new PutCardsOntoBattlefieldEffect(
+                    Subjects.cardsThisWay(StepKind.CHOOSE)).underControlOf(Subjects.itsChooser())));
+            entry.setResolvingEffectIndex(0);
+            Card aura = card("Aura");
+            Card creature = card("Creature");
+            candidates(choose, List.of(new LocatedCard(aura, Zone.HAND, otherId),
+                    new LocatedCard(creature, Zone.HAND, otherId)), 1);
+            when(auraAttachmentService.hasNothingToEnchant(eq(gd), any(Card.class), eq(otherId)))
+                    .thenAnswer(call -> call.getArgument(1) == aura);
+
+            handler.resolve(gd, entry, choose);
+
+            verify(playerInputService).beginMultiGraveyardChoice(gd, otherId, List.of(creature), 1, 0,
+                    "You may choose a card.");
+        }
+
+        @Test
+        @DisplayName("A card one player chooses for another to put onto the battlefield is offered though it can't enter")
+        void aCardChosenForAnotherPlayersPutIsOfferedThoughItCannotEnter() {
+            ChooseCardEffect choose = ChooseCardEffect.upTo(Subjects.cardsInGraveyards(Subjects.eachOpponent(), null), 1,
+                    "a card").eachChooses(Subjects.eachOpponent());
+            entry.insertEffectsToResolve(0, List.of(choose, new PutCardsOntoBattlefieldEffect(
+                    Subjects.cardsThisWay(StepKind.CHOOSE)).underControlOf(Subjects.you())));
+            entry.setResolvingEffectIndex(0);
+            Card barred = card("Barred");
+            candidates(choose, List.of(new LocatedCard(barred, Zone.GRAVEYARD, activeId)), 1);
+            when(subjectResolutionService.player(eq(gd), eq(entry), any(CardEffect.class), eq(Subjects.you())))
+                    .thenReturn(entry.getControllerId());
+
+            handler.resolve(gd, entry, choose);
+
+            verify(playerInputService).beginMultiGraveyardChoice(gd, activeId, List.of(barred), 1, 0,
+                    "You may choose a card.");
+            verify(gameQueryService, never()).isCardBlockedFromEnteringFromZone(any(), any(), any());
         }
 
         @Test

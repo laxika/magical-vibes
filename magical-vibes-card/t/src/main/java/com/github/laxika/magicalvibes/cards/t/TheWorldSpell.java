@@ -3,8 +3,9 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.PutUpToCardsFromHandOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReadAheadEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
@@ -29,6 +30,6 @@ public class TheWorldSpell extends Card {
         addTrigger(Triggers.chapter(2),
                 LookAtTopCardsEffect.mayRevealOneToHandRestOnBottomRandom(7, nonSagaPermanent));
         addTrigger(Triggers.chapter(3),
-                new PutUpToCardsFromHandOntoBattlefieldEffect(nonSagaPermanent, "non-Saga permanent", 2));
+                PutCardsOntoBattlefieldEffect.upToFromYourHand(new Fixed(2), nonSagaPermanent, "a non-Saga permanent card"));
     }
 }
