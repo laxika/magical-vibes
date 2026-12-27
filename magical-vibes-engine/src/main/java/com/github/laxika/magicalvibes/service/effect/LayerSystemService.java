@@ -62,6 +62,7 @@ import com.github.laxika.magicalvibes.model.effect.ErrataCreatureTypeForMatchEff
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseAllCreatureTypesEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseAllLandTypesEffect;
+import com.github.laxika.magicalvibes.model.effect.IncreaseDevotionEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesStaticAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.PrimevalCounterEffect;
@@ -1473,7 +1474,7 @@ public class LayerSystemService {
             }
         }
         int graveyardPosition = slots.size();
-        if (!gameQueryService.graveyardCardsHaveLostAllAbilities(gameData)) {
+        if (anyGraveyardStaticSource(gameData) && !gameQueryService.graveyardCardsHaveLostAllAbilities(gameData)) {
             for (UUID controllerId : gameData.orderedPlayerIds) {
             List<Card> graveyard = gameData.playerGraveyards.get(controllerId);
             if (graveyard == null) {
@@ -1582,6 +1583,9 @@ public class LayerSystemService {
                                 suspected.timestamp(), slot.position()));
                     }
                 }
+                if (permanent.getCounters().isEmpty()) {
+                    continue;
+                }
                 if (permanent.getCounterCount(CounterType.PRIMEVAL) > 0) {
                     PrimevalCounterEffect primeval = new PrimevalCounterEffect();
                     FloatingContinuousEffect counterEffect = new FloatingContinuousEffect(
@@ -1591,7 +1595,7 @@ public class LayerSystemService {
                     instances.add(new EffectInstance(null, primeval, primeval, counterEffect, false,
                             counterEffect.timestamp(), slot.position()));
                 }
-                for (CounterType counterType : CounterType.values()) {
+                for (CounterType counterType : permanent.getCounters().keySet()) {
                     Keyword keyword = counterType.grantedKeyword();
                     if (keyword == null || permanent.getCounterCount(counterType) <= 0) {
                         continue;
@@ -1605,7 +1609,7 @@ public class LayerSystemService {
                     instances.add(new EffectInstance(null, grant, grant, counterEffect, false,
                             counterEffect.timestamp(), slot.position()));
                 }
-                for (CounterType counterType : CounterType.values()) {
+                for (CounterType counterType : permanent.getCounters().keySet()) {
                     CardColor hexproofColor = counterType.hexproofFromColor();
                     if (hexproofColor == null || permanent.getCounterCount(counterType) <= 0) {
                         continue;
@@ -1626,6 +1630,21 @@ public class LayerSystemService {
                 .thenComparingInt(EffectInstance::position)
                 .thenComparingInt(i -> abilityRemovalRank(i.effect())));
         return instances;
+    }
+
+    private static boolean anyGraveyardStaticSource(GameData gameData) {
+        for (UUID playerId : gameData.orderedPlayerIds) {
+            List<Card> graveyard = gameData.playerGraveyards.get(playerId);
+            if (graveyard == null) continue;
+            for (Card card : graveyard) {
+                for (CardEffect effect : card.getStaticEffects()) {
+                    if (effect instanceof GraveyardStaticEffect) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     /** Conditional wrappers are excluded from the board computation by default (assembly-evaluated
@@ -2152,6 +2171,10 @@ public class LayerSystemService {
     private void applyDevotionModifiers(GameData gameData, List<PermanentSlot> slots,
                                         Map<UUID, PermanentSlot> slotsById,
                                         LayeredBoardState board) {
+        if (slots.stream().noneMatch(slot -> slot.permanent().getCard().getStaticEffects().stream()
+                .anyMatch(IncreaseDevotionEffect.class::isInstance))) {
+            return;
+        }
         for (EffectInstance instance : collectInstances(gameData, slots, slotsById, Layer.L6_ABILITIES)) {
             PermanentSlot source = instance.source();
             if (source == null || instance.floating() != null || source.controllerId() == null) {
