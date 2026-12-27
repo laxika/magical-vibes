@@ -460,36 +460,16 @@ public class AmountEvaluationService {
      * Evaluates the current value of the given amount.
      */
     public int evaluate(GameData gameData, DynamicAmount amount, AmountContext ctx) {
-        // The switch over every amount is too long for HotSpot to compile (it interprets a method of more than 8,000
-        // bytecodes forever), so what the static abilities of a board compare all the time doesn't enter it.
-        if (amount instanceof Fixed fixed) {
-            return fixed.value();
-        }
-        if (amount instanceof CardsInGraveyard count) {
-            return countGraveyardCards(gameData, count, ctx);
-        }
-        if (amount instanceof CardsInHand count) {
-            return countHandCards(gameData, count, ctx);
-        }
-        if (amount instanceof PermanentCount count) {
-            return countPermanents(gameData, count, ctx);
-        }
-        return evaluateByType(gameData, amount, ctx);
-    }
-
-    /**
-     * Whether {@code amount} compares this way with {@code other}. A count of permanents stops at the one that decides
-     * it: a filter can ask for the static bonuses of every permanent it looks at, and these for the same condition.
-     */
-    boolean holds(GameData gameData, DynamicAmount amount, Comparison comparison, int other, AmountContext ctx) {
-        int value = amount instanceof PermanentCount count && !count.declaredAttackersOnly()
-                ? countPermanents(gameData, count, ctx, comparison.decidedAt(other))
-                : evaluate(gameData, amount, ctx);
-        return comparison.holds(value, other);
-    }
-
-    private int evaluateByType(GameData gameData, DynamicAmount amount, AmountContext ctx) {
         return switch (amount) {
+            // A switch tries its cases in order: first what the static abilities of a board ask all the time.
+            case Fixed f ->
+                    f.value();
+            case CardsInGraveyard c ->
+                    countGraveyardCards(gameData, c, ctx);
+            case CardsInHand c ->
+                    countHandCards(gameData, c, ctx);
+            case PermanentCount c ->
+                    countPermanents(gameData, c, ctx);
             case ArtifactsPutIntoGraveyardFromBattlefieldThisTurn ignored ->
                     (int) DepartureHistory.deaths(gameData.turnHistory())
                             .filter(death -> DepartureHistory.lastKnownCard(death).hasType(CardType.ARTIFACT)).count();
@@ -497,8 +477,6 @@ public class AmountEvaluationService {
                     (int) DepartureHistory.deaths(gameData.turnHistory()).count();
             case DistinctManaValuesAmongOtherSpellsAndLandsPlayedThisTurn ignored ->
                     countDistinctManaValuesAmongOtherSpellsAndLandsPlayed(gameData, ctx);
-            case Fixed f ->
-                    f.value();
             case StartingLifeTotal ignored ->
                     gameData.startingLife();
             case DeterminedOnce d ->
@@ -515,30 +493,14 @@ public class AmountEvaluationService {
             case WebSlingingReturnedCreatureManaValue ignored ->
                     ctx.sourcePermanent() == null || ctx.sourcePermanent().getWebSlingingReturnedCreatureManaValue() == null
                             ? 0 : ctx.sourcePermanent().getWebSlingingReturnedCreatureManaValue();
-            // A cast trigger's "the amount of mana spent to cast that spell" is what the triggering spell recorded as it
-            // became cast, the same as the ability triggers and once the spell has left the stack (CR 608.2h),
-            // independently of the mana spent on the permanent that owns the ability. Another
-            // triggered ability about a card (a self-cast trigger) still reads its X.
-            case ManaSpentToCast ignored ->
-                    ctx.triggeringSpell() != null
-                            ? ctx.triggeringSpell().manaSpentToCastThisSpell()
-                            : ctx.stackEntry() != null && ctx.stackEntry().getTriggeringCardId() != null
-                            ? ctx.xValue()
-                            : ctx.sourcePermanent() != null
-                            ? ctx.sourcePermanent().getManaSpentToCast()
-                            : ctx.stackEntry() != null && ctx.stackEntry().getEntryType() != StackEntryType.TRIGGERED_ABILITY
-                            ? ctx.stackEntry().getManaSpentToCast()
-                            : ctx.xValue();
+            case ManaSpentToCast ignored -> manaSpentToCast(ctx);
             case SnowManaSpentToCast ignored ->
                     manaSpentOnCast(gameData, ctx).snow();
             case TreasureManaSpentToCast ignored ->
                     manaSpentOnCast(gameData, ctx).treasure();
             case TreasureManaSpentToActivate ignored ->
                     ctx.treasureManaSpentToActivate();
-            case ColorsSpentToActivate ignored -> ctx.stackEntry() == null ? 0
-                    : (int) ctx.stackEntry().getActivationManaSpent().entrySet().stream()
-                            .filter(spent -> spent.getKey() != ManaColor.COLORLESS && spent.getValue() > 0)
-                            .count();
+            case ColorsSpentToActivate ignored -> colorsSpentToActivate(ctx);
             case ArtifactManaSpentToCast ignored ->
                     manaSpentOnCast(gameData, ctx).artifact();
             case CaveManaSpentToCast ignored ->
@@ -572,15 +534,11 @@ public class AmountEvaluationService {
             case DuringControllerTurn d ->
                     ctx.controllerId() != null && ctx.controllerId().equals(gameData.activePlayerId)
                             ? evaluate(gameData, d.amount(), ctx) : 0;
-            case OfTargetGroup ofGroup ->
-                    evaluate(gameData, ofGroup.amount(), ctx.withTargetPermanentId(ctx.stackEntry() == null ? null
-                            : ctx.stackEntry().targetsForGroup(ofGroup.group()).stream().findFirst().orElse(null)));
+            case OfTargetGroup ofGroup -> amountOfTargetGroup(gameData, ctx, ofGroup);
             case CompletedDungeonsCount ignored ->
                     gameData.completedDungeonsByPlayer.getOrDefault(ctx.controllerId(), Set.of()).size();
             case CommanderCastsFromCommandZoneThisGame c ->
                     countCommanderCastsFromCommandZoneThisGame(gameData, c, ctx);
-            case PermanentCount c ->
-                    countPermanents(gameData, c, ctx);
             // "You created" is the spell or ability's controller (CR 109.5), even when another player acts on the
             // amount ("target opponent creates X Treasure tokens").
             case TreasuresCreatedThisTurn ignored -> gameData.getTreasureTokensCreatedThisTurn(
@@ -660,10 +618,7 @@ public class AmountEvaluationService {
             case NthChosenPower nth -> ctx.stackEntry() == null ? 0 : nthChosenPower(gameData, ctx, nth.position());
             case VotesFor votes -> ctx.stackEntry() == null ? 0
                     : ctx.stackEntry().getResolutionResults().outcome(StepKind.VOTE).votesFor(votes.option());
-            case VotesReceived received -> ctx.stackEntry() == null ? 0
-                    : ctx.stackEntry().getResolutionResults().outcome(StepKind.VOTE).votesReceived(
-                            received.of() == VotesReceived.Of.PLAYER ? ctx.controllerId()
-                                    : ctx.sourcePermanent() == null ? null : ctx.sourcePermanent().getId());
+            case VotesReceived received -> votesReceived(ctx, received);
             case CardsDrawnThisTurn c ->
                     countCardsDrawnThisTurn(gameData, c, ctx);
             case OpponentsWithAtLeastCardsDrawnThisTurn c ->
@@ -681,23 +636,11 @@ public class AmountEvaluationService {
             case DistinctManaValuesAmongControlledPermanents ignored ->
                     countDistinctManaValuesAmongControlledPermanents(gameData, ctx);
             case DistinctManaValuesAmongStudyCounterCardsInExile ignored ->
-                    (int) gameData.exiledCards.stream()
-                            .filter(entry -> ctx.controllerId() != null
-                                    && ctx.controllerId().equals(entry.ownerId()))
-                            .map(entry -> entry.card())
-                            .filter(card -> gameData.exiledCardHasCounter(card.getId(), CounterType.STUDY))
-                            .filter(card -> !card.hasType(CardType.LAND))
-                            .map(gameData::manaValueOf)
-                            .distinct()
-                            .count();
+                    distinctManaValuesAmongStudyCounterCardsInExile(gameData, ctx);
             case DistinctKeywordAbilitiesAmongControlledCreatures a ->
                     countDistinctKeywordAbilitiesAmongControlledCreatures(gameData, a, ctx);
             case DistinctPowersAmongControlledCreatures ignored ->
-                    (int) gameData.playerBattlefields.getOrDefault(ctx.controllerId(), List.of()).stream()
-                            .filter(permanent -> gameQueryService.isCreature(gameData, permanent))
-                            .map(permanent -> gameQueryService.getEffectivePower(gameData, permanent))
-                            .distinct()
-                            .count();
+                    distinctPowersAmongControlledCreatures(gameData, ctx);
             case DyingPermanentManaValue ignored ->
                     ctx.stackEntry() == null || ctx.stackEntry().getDyingPermanentManaValue() == null
                             ? 0 : ctx.stackEntry().getDyingPermanentManaValue();
@@ -719,12 +662,8 @@ public class AmountEvaluationService {
                     greatestManaValueAmongCardsExiledWithSource(gameData, ctx);
             case ForetoldCardsInExile c ->
                     countForetoldCardsInExile(gameData, c, ctx);
-            case CardsInGraveyard c ->
-                    countGraveyardCards(gameData, c, ctx);
             case GraveyardsAtLeast c ->
                     countGraveyardsAtLeast(gameData, c);
-            case CardsInHand c ->
-                    countHandCards(gameData, c, ctx);
             case MatchingCardsInHand c ->
                     countMatchingHandCards(gameData, c, ctx);
             case CardsInLibrary c ->
@@ -743,11 +682,7 @@ public class AmountEvaluationService {
                     manaSpentOnCast(gameData, ctx).ofColor(c.color());
             // A cast trigger's "for each color of mana spent to cast that spell" (Magmablood Archaic) reads the colors
             // the triggering spell recorded as it was cast: from the spell on the stack, else as it last existed there.
-            case ColorsSpentToCast ignored ->
-                    ctx.stackEntry() != null && ctx.stackEntry().getEntryType() == StackEntryType.TRIGGERED_ABILITY
-                            && ctx.stackEntry().getTriggeringCardId() != null
-                            ? triggeringSpellColorsSpent(gameData, ctx.stackEntry())
-                            : manaSpentOnCast(gameData, ctx).colorCount();
+            case ColorsSpentToCast ignored -> colorsSpentToCast(gameData, ctx);
             case ColorsAmongControlledPermanents count ->
                     countColorsAmongControlledPermanents(gameData, count, ctx);
             case ColorsAmongControlledPermanentsAndSpellsCastThisTurn ignored ->
@@ -778,22 +713,9 @@ public class AmountEvaluationService {
             case TriggeringPermanentManaValue ignored -> triggeringPermanentManaValue(gameData, ctx.stackEntry());
             // "The number of times you chose a mode for that spell": the triggering spell on the stack, else as it last
             // existed there (CR 608.2h).
-            case TriggeringSpellModeCount ignored -> {
-                StackEntry spell = ctx.stackEntry() == null || ctx.stackEntry().getTriggeringCardId() == null ? null
-                        : triggeringSpell(gameData, ctx.stackEntry());
-                yield spell == null || spell.getModalModeCount() == null ? 0 : spell.getModalModeCount();
-            }
-            case AurasAttachedToTriggeringPermanent auras -> {
-                var attachments = ctx.stackEntry() == null ? null : ctx.stackEntry().getTriggeringAttachments();
-                yield attachments == null ? 0 : auras.controlledByYou()
-                        ? attachments.auraCountControlledBy(ctx.controllerId()) : attachments.auraCardIds().size();
-            }
-            case LifeLostWhenTriggeringPermanentEntered ignored -> {
-                Permanent entered = ctx.stackEntry() == null ? null : ctx.stackEntry().getTriggeringPermanentSnapshot();
-                yield entered != null && ctx.controllerId() != null
-                        && ctx.controllerId().equals(entered.getLifeLostWhenEnteredControllerId())
-                        ? entered.getLifeLostWhenEntered() : 0;
-            }
+            case TriggeringSpellModeCount ignored -> triggeringSpellModeCount(gameData, ctx);
+            case AurasAttachedToTriggeringPermanent auras -> aurasAttachedToTriggeringPermanent(ctx, auras);
+            case LifeLostWhenTriggeringPermanentEntered ignored -> lifeLostWhenTriggeringPermanentEntered(ctx);
             case TimesSourceRegeneratedThisTurn ignored ->
                     ctx.sourcePermanent() == null ? 0 : PermanentStatusHistory.timesRegenerated(
                             gameData.turnHistory(), ctx.sourcePermanent().getId());
@@ -803,36 +725,17 @@ public class AmountEvaluationService {
             case TokensCreatedThisTurn ignored ->
                     EntryHistory.countTokensCreatedBy(gameData.turnHistory(), ctx.controllerId());
             case TimesSourceMutated ignored -> {
-                Permanent source = ctx.sourcePermanent();
-                if (source == null && ctx.stackEntry() != null) {
-                    source = ctx.stackEntry().getSourcePermanentSnapshot();
-                }
+                Permanent source = sourceOrLastKnown(ctx);
                 yield source == null ? 0 : source.getTimesMutated();
             }
-            case TimesSourceAbilityResolvedThisTurn ignored -> {
-                UUID sourceId = ctx.stackEntry() != null
-                        ? ctx.stackEntry().getSourcePermanentId()
-                        : ctx.sourcePermanent() == null ? null : ctx.sourcePermanent().getId();
-                if (sourceId == null && ctx.stackEntry() != null
-                        && ctx.stackEntry().getSourcePermanentSnapshot() != null) {
-                    sourceId = ctx.stackEntry().getSourcePermanentSnapshot().getId();
-                }
-                yield AbilityResolutionHistory.countedResolutions(gameData.turnHistory(), sourceId);
-            }
+            case TimesSourceAbilityResolvedThisTurn ignored -> timesSourceAbilityResolvedThisTurn(gameData, ctx);
             case CreaturesDevoured ignored ->
                     ctx.sourcePermanent() == null ? 0 : ctx.sourcePermanent().getDevouredCreatures().size();
             case DevouredCreaturesOfSubtype d ->
                     countDevouredCreaturesOfSubtype(ctx, d.subtype());
             case CountersOnLinkedPermanent c ->
                     countCountersOnLinkedPermanent(gameData, c);
-            case CountersOnGrantingPermanent c -> {
-                Permanent granting = c.grantingPermanentId() == null ? null
-                        : gameQueryService.findPermanentById(gameData, c.grantingPermanentId());
-                yield granting != null ? granting.getCounterCount(c.counterType())
-                        : ctx.stackEntry() == null ? 0 : ctx.stackEntry().getLastKnownPermanentCounters()
-                        .getOrDefault(c.grantingPermanentId(), java.util.Map.of())
-                        .getOrDefault(c.counterType(), 0);
-            }
+            case CountersOnGrantingPermanent c -> countersOnGrantingPermanent(gameData, ctx, c);
             case ControllerLifeTotal ignored ->
                     // Null controller happens transiently while the source is still entering the
                     // battlefield (e.g. a CDA evaluated from an entry-time query); playerLifeTotals
@@ -840,19 +743,7 @@ public class AmountEvaluationService {
                     ctx.controllerId() == null ? 0 : gameData.getLife(ctx.controllerId());
             case TurnsTakenByController ignored ->
                     ctx.controllerId() == null ? 0 : gameData.turnsTakenByPlayer.getOrDefault(ctx.controllerId(), 0);
-            case TurnsBegunSinceForetell ignored -> {
-                StackEntry entry = ctx.stackEntry();
-                if (entry == null || !entry.isCastForForetell()
-                        || entry.getForetellControllerTurnsAtExile() < 0
-                        || ctx.controllerId() == null) {
-                    yield 0;
-                }
-                int turnsTaken = gameData.turnsTakenByPlayer.getOrDefault(ctx.controllerId(), 0);
-                var turnsTakenAtExile = entry.getForetellTurnsTakenAtExile();
-                yield Math.max(0, turnsTaken - (turnsTakenAtExile.isEmpty()
-                        ? entry.getForetellControllerTurnsAtExile()
-                        : turnsTakenAtExile.getOrDefault(ctx.controllerId(), 0)));
-            }
+            case TurnsBegunSinceForetell ignored -> turnsBegunSinceForetell(gameData, ctx);
             case ControllerSpeed ignored ->
                     ctx.controllerId() == null ? 0 : gameData.playerSpeeds.getOrDefault(ctx.controllerId(), 0);
             case HighestLifeTotalAmongPlayers ignored ->
@@ -876,9 +767,7 @@ public class AmountEvaluationService {
             case OpponentsAttackedThisTurn ignored ->
                     opponentsAttackedThisTurn(gameData, ctx);
             case CreaturesControllerControlledThatDealtCombatDamageToPlayerThisTurn ignored ->
-                    ctx.controllerId() == null ? 0 : DamageHistory.sources(gameData.turnHistory(), DamageHistory.combat()
-                            .and(DamageHistory.toAnyPlayer()).and(DamageHistory.byController(ctx.controllerId()))
-                            .and(DamageHistory.byCreature())).size();
+                    creaturesThatDealtCombatDamageToPlayerThisTurn(gameData, ctx);
             case OpponentsDealtCombatDamageThisTurn ignored ->
                     opponentsDealtCombatDamageThisTurn(gameData, ctx);
             case PlayersDealtCombatDamageThisTurn ignored ->
@@ -1019,22 +908,8 @@ public class AmountEvaluationService {
             case CardsDiscardedOrCycledThisTurn ignored ->
                     ctx.controllerId() == null ? 0
                             : LibraryHistory.countDiscarded(gameData.turnHistory(), ctx.controllerId());
-            case CardsPutIntoGraveyardThisTurn c -> {
-                int total = 0;
-                for (UUID playerId : playersInScope(gameData, c.scope(), ctx)) {
-                    total += ZoneMoveHistory.countArrivals(gameData.turnHistory(), playerId, Zone.GRAVEYARD,
-                            move -> matchesInGraveyard(gameData, move, c.filter()));
-                }
-                yield total;
-            }
-            case CardsLeftGraveyardThisTurn c -> {
-                long total = 0;
-                for (UUID playerId : playersInScope(gameData, c.scope(), ctx)) {
-                    total += ZoneMoveHistory.departures(gameData.turnHistory(), playerId, Zone.GRAVEYARD)
-                            .filter(move -> !move.isToken() && matchesInGraveyard(gameData, move, c.filter())).count();
-                }
-                yield (int) total;
-            }
+            case CardsPutIntoGraveyardThisTurn c -> cardsPutIntoGraveyardThisTurn(gameData, ctx, c);
+            case CardsLeftGraveyardThisTurn c -> cardsLeftGraveyardThisTurn(gameData, ctx, c);
             case LandsPlayedThisTurn ignored ->
                     ctx.controllerId() == null ? 0 : gameData.landsPlayedThisTurn(ctx.controllerId());
             case CardsPutIntoGraveyardFromLibraryByTargetPlayerThisTurn ignored ->
@@ -1065,18 +940,8 @@ public class AmountEvaluationService {
                             : DamageHistory.sum(gameData.turnHistory(),
                                     DamageHistory.toPermanent(ctx.sourcePermanent().getId()));
             case DamageDealtToSourceByControllerThisTurn ignored ->
-                    ctx.sourcePermanent() == null || ctx.controllerId() == null ? 0
-                            : DamageHistory.sum(gameData.turnHistory(),
-                                    DamageHistory.toPermanent(ctx.sourcePermanent().getId())
-                                            .and(DamageHistory.byController(ctx.controllerId())));
-            case DamageDealtToTargetPermanentThisTurn c -> {
-                if (ctx.targetPermanentId() == null) {
-                    yield 0;
-                }
-                var toTarget = DamageHistory.toPermanent(ctx.targetPermanentId());
-                yield c.excessOnly() ? DamageHistory.excess(gameData.turnHistory(), toTarget)
-                        : DamageHistory.sum(gameData.turnHistory(), toTarget);
-            }
+                    damageDealtToSourceByControllerThisTurn(gameData, ctx);
+            case DamageDealtToTargetPermanentThisTurn c -> damageDealtToTargetPermanentThisTurn(gameData, ctx, c);
             case GreatestDamageDealtBySourceThisTurn ignored ->
                     greatestDamageDealtBySourceThisTurn(gameData, ctx.controllerId());
             case DamageDealtToSourcePermanentBySourceNameThisTurn sourceDamage ->
@@ -1097,12 +962,7 @@ public class AmountEvaluationService {
                     totalPTOfCardsExiledWithSource(gameData, ctx, false);
             case TotalToughnessOfControlledCreatures ignored ->
                     totalToughnessOfControlledCreatures(gameData, ctx);
-            case UnspentMana a ->
-                    ctx.controllerId() == null || gameData.playerManaPools.get(ctx.controllerId()) == null
-                            ? 0
-                            : a.color() == null ? gameData.playerManaPools.get(ctx.controllerId()).getTotalAllMana()
-                            : gameData.playerManaPools.get(ctx.controllerId())
-                                    .getColoredManaTotals().getOrDefault(a.color(), 0);
+            case UnspentMana a -> unspentMana(gameData, ctx, a);
             case LastDiscardedCardManaValue ignored ->
                     ctx.stackEntry() != null && ctx.stackEntry().getDiscardedCardSnapshot() != null
                             ? gameData.manaValueOf(ctx.stackEntry().getDiscardedCardSnapshot())
@@ -1117,59 +977,15 @@ public class AmountEvaluationService {
                     imprintedCreaturePT(gameData, ctx, false);
             case LandsMatchingImprintedName ignored ->
                     countLandsMatchingImprintedName(gameData, ctx);
-            case SourceCardPower cardPower -> {
-                if (!cardPower.exiledCostCard()) yield sourceCardPower(gameData, ctx);
-                StackEntry entry = ctx.stackEntry();
-                if (entry == null || entry.getExiledCostCardSnapshot() == null) yield 0;
-                var exiled = gameData.findExiledCard(entry.getExiledCostCardId());
-                Integer power = gameQueryService.getEffectiveCardPower(gameData,
-                        exiled == null ? entry.getExiledCostCardSnapshot() : exiled.card());
-                yield power == null ? 0 : Math.max(0, power);
-            }
+            case SourceCardPower cardPower -> sourceCardPower(gameData, ctx, cardPower);
             case SourceCardManaValue ignored ->
                     ctx.sourceCard() == null ? 0 : gameData.manaValueOf(ctx.sourceCard());
-            case SourceIntensity ignored -> {
-                Permanent source = ctx.sourcePermanent();
-                if (source == null && ctx.stackEntry() != null) {
-                    source = ctx.stackEntry().getSourcePermanentSnapshot();
-                }
-                if (source != null) {
-                    yield gameData.getCardIntensity(source.getCard());
-                }
-                yield gameData.getCardIntensity(ctx.sourceCard() != null
-                        ? ctx.sourceCard()
-                        : ctx.stackEntry() == null ? null : ctx.stackEntry().getCard());
-            }
-            case SourcePermanentManaValue ignored -> {
-                Permanent source = ctx.sourcePermanent();
-                if (source == null && ctx.stackEntry() != null) {
-                    source = ctx.stackEntry().getSourcePermanentSnapshot();
-                }
-                yield source == null ? 0 : gameQueryService.getPermanentManaValue(gameData, source);
-            }
+            case SourceIntensity ignored -> sourceIntensity(gameData, ctx);
+            case SourcePermanentManaValue ignored -> sourcePermanentManaValue(gameData, ctx);
             case SourceManaValueMinusOne ignored ->
                     ctx.sourcePermanent() == null ? -1
                             : gameQueryService.getPermanentManaValue(gameData, ctx.sourcePermanent()) - 1;
-            case SourcePower power -> {
-                Permanent source = ctx.sourcePermanent();
-                if (source == null && ctx.stackEntry() != null) {
-                    source = ctx.stackEntry().getSourcePermanentSnapshot();
-                }
-                if (source == null) yield 0;
-                if (power.baseOnly()) {
-                    var bonus = gameQueryService.computeStaticBonus(gameData, source);
-                    int base = bonus.basePTOverridden() ? bonus.basePowerOverride() : source.getBasePower();
-                    yield power.allowNegative() ? base : Math.max(0, base);
-                }
-                // A noncreature permanent has no power (CR 208.3), even with a printed power.
-                boolean departed = gameQueryService.findPermanentById(gameData, source.getId()) == null;
-                if (!departed && !isCreature(gameData, source)) {
-                    yield 0;
-                }
-                int value = departed && source.getLastKnownPower() != null
-                        ? source.getLastKnownPower() : powerOf(gameData, source);
-                yield power.allowNegative() ? value : Math.max(0, value);
-            }
+            case SourcePower power -> sourcePower(gameData, ctx, power);
             case SourceToughness toughness -> sourceToughness(gameData, ctx, toughness.allowNegative());
             case TargetToughness toughness ->
                     targetEffectiveToughness(gameData, ctx, toughness.allowNegative());
@@ -1225,6 +1041,300 @@ public class AmountEvaluationService {
             case ChosenNumberOnSource ignored ->
                     chosenNumberOnSource(ctx);
         };
+    }
+
+    /**
+     * Whether {@code amount} compares this way with {@code other}. A count of permanents stops at the one that decides
+     * it: a filter can ask for the static bonuses of every permanent it looks at, and these for the same condition.
+     */
+    boolean holds(GameData gameData, DynamicAmount amount, Comparison comparison, int other, AmountContext ctx) {
+        int value = amount instanceof PermanentCount count && !count.declaredAttackersOnly()
+                ? countPermanents(gameData, count, ctx, comparison.decidedAt(other))
+                : evaluate(gameData, amount, ctx);
+        return comparison.holds(value, other);
+    }
+
+    /** {@link SourcePower}: the source's power as it is, or as it last existed on the battlefield. */
+    private int sourcePower(GameData gameData, AmountContext ctx, SourcePower power) {
+        Permanent source = sourceOrLastKnown(ctx);
+        if (source == null) return 0;
+        if (power.baseOnly()) {
+            var bonus = gameQueryService.computeStaticBonus(gameData, source);
+            int base = bonus.basePTOverridden() ? bonus.basePowerOverride() : source.getBasePower();
+            return power.allowNegative() ? base : Math.max(0, base);
+        }
+        // A noncreature permanent has no power (CR 208.3), even with a printed power.
+        boolean departed = gameQueryService.findPermanentById(gameData, source.getId()) == null;
+        if (!departed && !isCreature(gameData, source)) {
+            return 0;
+        }
+        int value = departed && source.getLastKnownPower() != null
+                ? source.getLastKnownPower() : powerOf(gameData, source);
+        return power.allowNegative() ? value : Math.max(0, value);
+    }
+
+    /**
+     * {@link TurnsBegunSinceForetell}: the controller's turns taken now, less those taken as the card was foretold; 0
+     * for a spell that wasn't cast for its foretell cost.
+     */
+    private int turnsBegunSinceForetell(GameData gameData, AmountContext ctx) {
+        StackEntry entry = ctx.stackEntry();
+        if (entry == null || !entry.isCastForForetell()
+                || entry.getForetellControllerTurnsAtExile() < 0
+                || ctx.controllerId() == null) {
+            return 0;
+        }
+        int turnsTaken = gameData.turnsTakenByPlayer.getOrDefault(ctx.controllerId(), 0);
+        var turnsTakenAtExile = entry.getForetellTurnsTakenAtExile();
+        return Math.max(0, turnsTaken - (turnsTakenAtExile.isEmpty()
+                ? entry.getForetellControllerTurnsAtExile()
+                : turnsTakenAtExile.getOrDefault(ctx.controllerId(), 0)));
+    }
+
+    /**
+     * {@link CountersOnGrantingPermanent}: the counters on the permanent that granted the ability, or those it had as
+     * it left.
+     */
+    private int countersOnGrantingPermanent(GameData gameData, AmountContext ctx, CountersOnGrantingPermanent amount) {
+        Permanent granting = amount.grantingPermanentId() == null ? null
+                : gameQueryService.findPermanentById(gameData, amount.grantingPermanentId());
+        return granting != null ? granting.getCounterCount(amount.counterType())
+                : ctx.stackEntry() == null ? 0 : ctx.stackEntry().getLastKnownPermanentCounters()
+                .getOrDefault(amount.grantingPermanentId(), java.util.Map.of())
+                .getOrDefault(amount.counterType(), 0);
+    }
+
+    /** {@link SourceCardPower}: the power of the source card, or of the card exiled to pay the cost. */
+    private int sourceCardPower(GameData gameData, AmountContext ctx, SourceCardPower cardPower) {
+        if (!cardPower.exiledCostCard()) {
+            return ctx.sourceCard() == null ? 0 : cardPowerFor(gameData, ctx.sourceCard(), ctx.controllerId());
+        }
+        StackEntry entry = ctx.stackEntry();
+        if (entry == null || entry.getExiledCostCardSnapshot() == null) return 0;
+        var exiled = gameData.findExiledCard(entry.getExiledCostCardId());
+        Integer power = gameQueryService.getEffectiveCardPower(gameData,
+                exiled == null ? entry.getExiledCostCardSnapshot() : exiled.card());
+        return power == null ? 0 : Math.max(0, power);
+    }
+
+    /** {@link UnspentMana}: all the mana in the controller's pool, or that of one color. */
+    private static int unspentMana(GameData gameData, AmountContext ctx, UnspentMana amount) {
+        return ctx.controllerId() == null || gameData.playerManaPools.get(ctx.controllerId()) == null
+                ? 0
+                : amount.color() == null ? gameData.playerManaPools.get(ctx.controllerId()).getTotalAllMana()
+                : gameData.playerManaPools.get(ctx.controllerId())
+                        .getColoredManaTotals().getOrDefault(amount.color(), 0);
+    }
+
+    /**
+     * {@link ManaSpentToCast}: a cast trigger's "the amount of mana spent to cast that spell" is what the triggering
+     * spell recorded as it became cast, the same as the ability triggers and once the spell has left the stack (CR
+     * 608.2h), independently of the mana spent on the permanent that owns the ability. Another triggered ability about
+     * a card (a self-cast trigger) reads its X.
+     */
+    private static int manaSpentToCast(AmountContext ctx) {
+        return ctx.triggeringSpell() != null
+                ? ctx.triggeringSpell().manaSpentToCastThisSpell()
+                : ctx.stackEntry() != null && ctx.stackEntry().getTriggeringCardId() != null
+                ? ctx.xValue()
+                : ctx.sourcePermanent() != null
+                ? ctx.sourcePermanent().getManaSpentToCast()
+                : ctx.stackEntry() != null && ctx.stackEntry().getEntryType() != StackEntryType.TRIGGERED_ABILITY
+                ? ctx.stackEntry().getManaSpentToCast()
+                : ctx.xValue();
+    }
+
+    /**
+     * {@link CardsLeftGraveyardThisTurn}: the matching cards, tokens not among them, that left the graveyards in scope
+     * this turn.
+     */
+    private int cardsLeftGraveyardThisTurn(GameData gameData, AmountContext ctx, CardsLeftGraveyardThisTurn amount) {
+        long total = 0;
+        for (UUID playerId : playersInScope(gameData, amount.scope(), ctx)) {
+            total += ZoneMoveHistory.departures(gameData.turnHistory(), playerId, Zone.GRAVEYARD)
+                    .filter(move -> !move.isToken() && matchesInGraveyard(gameData, move, amount.filter())).count();
+        }
+        return (int) total;
+    }
+
+    /**
+     * {@link TimesSourceAbilityResolvedThisTurn}: the counted resolutions of the source's ability this turn, also once
+     * it left.
+     */
+    private static int timesSourceAbilityResolvedThisTurn(GameData gameData, AmountContext ctx) {
+        UUID sourceId = ctx.stackEntry() != null
+                ? ctx.stackEntry().getSourcePermanentId()
+                : ctx.sourcePermanent() == null ? null : ctx.sourcePermanent().getId();
+        if (sourceId == null && ctx.stackEntry() != null
+                && ctx.stackEntry().getSourcePermanentSnapshot() != null) {
+            sourceId = ctx.stackEntry().getSourcePermanentSnapshot().getId();
+        }
+        return AbilityResolutionHistory.countedResolutions(gameData.turnHistory(), sourceId);
+    }
+
+    /**
+     * {@link SourceIntensity}: the intensity of the source permanent's card, or of the source card where there is no
+     * permanent.
+     */
+    private int sourceIntensity(GameData gameData, AmountContext ctx) {
+        Permanent source = sourceOrLastKnown(ctx);
+        if (source != null) {
+            return gameData.getCardIntensity(source.getCard());
+        }
+        return gameData.getCardIntensity(ctx.sourceCard() != null
+                ? ctx.sourceCard()
+                : ctx.stackEntry() == null ? null : ctx.stackEntry().getCard());
+    }
+
+    /**
+     * {@link DistinctManaValuesAmongStudyCounterCardsInExile}: how many mana values the controller's nonland cards in
+     * exile with a study counter have.
+     */
+    private static int distinctManaValuesAmongStudyCounterCardsInExile(GameData gameData, AmountContext ctx) {
+        return (int) gameData.exiledCards.stream()
+                .filter(entry -> ctx.controllerId() != null
+                        && ctx.controllerId().equals(entry.ownerId()))
+                .map(entry -> entry.card())
+                .filter(card -> gameData.exiledCardHasCounter(card.getId(), CounterType.STUDY))
+                .filter(card -> !card.hasType(CardType.LAND))
+                .map(gameData::manaValueOf)
+                .distinct()
+                .count();
+    }
+
+    /** {@link CardsPutIntoGraveyardThisTurn}: the matching cards put into the graveyards in scope this turn. */
+    private int cardsPutIntoGraveyardThisTurn(GameData gameData, AmountContext ctx,
+                                              CardsPutIntoGraveyardThisTurn amount) {
+        int total = 0;
+        for (UUID playerId : playersInScope(gameData, amount.scope(), ctx)) {
+            total += ZoneMoveHistory.countArrivals(gameData.turnHistory(), playerId, Zone.GRAVEYARD,
+                    move -> matchesInGraveyard(gameData, move, amount.filter()));
+        }
+        return total;
+    }
+
+    /** {@link VotesReceived}: the votes the controller or the source permanent got in the vote just taken. */
+    private static int votesReceived(AmountContext ctx, VotesReceived received) {
+        return ctx.stackEntry() == null ? 0
+                : ctx.stackEntry().getResolutionResults().outcome(StepKind.VOTE).votesReceived(
+                        received.of() == VotesReceived.Of.PLAYER ? ctx.controllerId()
+                                : ctx.sourcePermanent() == null ? null : ctx.sourcePermanent().getId());
+    }
+
+    /** {@link DistinctPowersAmongControlledCreatures}: how many different powers the controller's creatures have. */
+    private int distinctPowersAmongControlledCreatures(GameData gameData, AmountContext ctx) {
+        return (int) gameData.playerBattlefields.getOrDefault(ctx.controllerId(), List.of()).stream()
+                .filter(permanent -> gameQueryService.isCreature(gameData, permanent))
+                .map(permanent -> gameQueryService.getEffectivePower(gameData, permanent))
+                .distinct()
+                .count();
+    }
+
+    /**
+     * {@link AurasAttachedToTriggeringPermanent}: the Auras that were on the triggering permanent, or the controller's
+     * among them.
+     */
+    private static int aurasAttachedToTriggeringPermanent(AmountContext ctx, AurasAttachedToTriggeringPermanent auras) {
+        var attachments = ctx.stackEntry() == null ? null : ctx.stackEntry().getTriggeringAttachments();
+        return attachments == null ? 0 : auras.controlledByYou()
+                ? attachments.auraCountControlledBy(ctx.controllerId()) : attachments.auraCardIds().size();
+    }
+
+    /** {@link TriggeringSpellModeCount}: how many modes the triggering spell has chosen; 0 for one that isn't modal. */
+    private static int triggeringSpellModeCount(GameData gameData, AmountContext ctx) {
+        StackEntry spell = ctx.stackEntry() == null || ctx.stackEntry().getTriggeringCardId() == null ? null
+                : triggeringSpell(gameData, ctx.stackEntry());
+        return spell == null || spell.getModalModeCount() == null ? 0 : spell.getModalModeCount();
+    }
+
+    /**
+     * {@link LifeLostWhenTriggeringPermanentEntered}: the life the controller lost as that permanent entered; 0 when
+     * another player lost it.
+     */
+    private static int lifeLostWhenTriggeringPermanentEntered(AmountContext ctx) {
+        Permanent entered = ctx.stackEntry() == null ? null : ctx.stackEntry().getTriggeringPermanentSnapshot();
+        return entered != null && ctx.controllerId() != null
+                && ctx.controllerId().equals(entered.getLifeLostWhenEnteredControllerId())
+                ? entered.getLifeLostWhenEntered() : 0;
+    }
+
+    /** {@link OfTargetGroup}: the amount judged against the first target of a group. */
+    private int amountOfTargetGroup(GameData gameData, AmountContext ctx, OfTargetGroup ofGroup) {
+        return evaluate(gameData, ofGroup.amount(), ctx.withTargetPermanentId(ctx.stackEntry() == null ? null
+                : ctx.stackEntry().targetsForGroup(ofGroup.group()).stream().findFirst().orElse(null)));
+    }
+
+    /**
+     * {@link CreaturesControllerControlledThatDealtCombatDamageToPlayerThisTurn}: the creatures counted, each once, by
+     * who controlled them as they dealt the damage.
+     */
+    private static int creaturesThatDealtCombatDamageToPlayerThisTurn(GameData gameData, AmountContext ctx) {
+        return ctx.controllerId() == null ? 0 : DamageHistory.sources(gameData.turnHistory(), DamageHistory.combat()
+                .and(DamageHistory.toAnyPlayer()).and(DamageHistory.byController(ctx.controllerId()))
+                .and(DamageHistory.byCreature())).size();
+    }
+
+    /**
+     * {@link DamageDealtToTargetPermanentThisTurn}: the damage dealt to the target this turn, or only the excess
+     * damage.
+     */
+    private static int damageDealtToTargetPermanentThisTurn(GameData gameData, AmountContext ctx,
+                                                            DamageDealtToTargetPermanentThisTurn amount) {
+        if (ctx.targetPermanentId() == null) {
+            return 0;
+        }
+        var toTarget = DamageHistory.toPermanent(ctx.targetPermanentId());
+        return amount.excessOnly() ? DamageHistory.excess(gameData.turnHistory(), toTarget)
+                : DamageHistory.sum(gameData.turnHistory(), toTarget);
+    }
+
+    /**
+     * {@link ColorsSpentToCast}: the colors of mana spent on the spell that triggered the ability, else on the
+     * source's own cast.
+     */
+    private static int colorsSpentToCast(GameData gameData, AmountContext ctx) {
+        return ctx.stackEntry() != null && ctx.stackEntry().getEntryType() == StackEntryType.TRIGGERED_ABILITY
+                && ctx.stackEntry().getTriggeringCardId() != null
+                ? triggeringSpellColorsSpent(gameData, ctx.stackEntry())
+                : manaSpentOnCast(gameData, ctx).colorCount();
+    }
+
+    /**
+     * {@link DamageDealtToSourceByControllerThisTurn}: the damage the controller's sources dealt to the source this
+     * turn.
+     */
+    private static int damageDealtToSourceByControllerThisTurn(GameData gameData, AmountContext ctx) {
+        return ctx.sourcePermanent() == null || ctx.controllerId() == null ? 0
+                : DamageHistory.sum(gameData.turnHistory(),
+                        DamageHistory.toPermanent(ctx.sourcePermanent().getId())
+                                .and(DamageHistory.byController(ctx.controllerId())));
+    }
+
+    /**
+     * {@link SourcePermanentManaValue}: the mana value of the source as it is, or as it last existed on the
+     * battlefield.
+     */
+    private int sourcePermanentManaValue(GameData gameData, AmountContext ctx) {
+        Permanent source = sourceOrLastKnown(ctx);
+        return source == null ? 0 : gameQueryService.getPermanentManaValue(gameData, source);
+    }
+
+    /**
+     * {@link ColorsSpentToActivate}: the colors, colorless not among them, of the mana spent to activate the ability.
+     */
+    private static int colorsSpentToActivate(AmountContext ctx) {
+        return ctx.stackEntry() == null ? 0
+                : (int) ctx.stackEntry().getActivationManaSpent().entrySet().stream()
+                        .filter(spent -> spent.getKey() != ManaColor.COLORLESS && spent.getValue() > 0)
+                        .count();
+    }
+
+    /** The source permanent, or as it last existed on the battlefield; null for a source that never was a permanent. */
+    private static Permanent sourceOrLastKnown(AmountContext ctx) {
+        if (ctx.sourcePermanent() != null || ctx.stackEntry() == null) {
+            return ctx.sourcePermanent();
+        }
+        return ctx.stackEntry().getSourcePermanentSnapshot();
     }
 
     private static boolean isInALibrary(GameData gameData, UUID cardId) {
@@ -3237,14 +3347,6 @@ public class AmountEvaluationService {
                 .count();
     }
 
-    private int sourceCardPower(GameData gameData, AmountContext ctx) {
-        Card sourceCard = ctx.sourceCard();
-        if (sourceCard == null) {
-            return 0;
-        }
-        return cardPowerFor(gameData, sourceCard, ctx.controllerId());
-    }
-
     private boolean matchesGraveyardCountFilter(GameData gameData, Card card, CardPredicate filter,
                                                 UUID ownerId, String spellName) {
         if (spellName == null) {
@@ -3436,10 +3538,7 @@ public class AmountEvaluationService {
     }
 
     private int distinctCountersOnSource(AmountContext ctx) {
-        Permanent source = ctx.sourcePermanent();
-        if (source == null && ctx.stackEntry() != null) {
-            source = ctx.stackEntry().getSourcePermanentSnapshot();
-        }
+        Permanent source = sourceOrLastKnown(ctx);
         return source == null
                 ? 0
                 : (int) source.getCounters().values().stream().filter(count -> count > 0).count();
@@ -4684,10 +4783,7 @@ public class AmountEvaluationService {
      * effective characteristics.
      */
     private int sourceCharacteristicCount(GameData gameData, SourceCharacteristicCount count, AmountContext ctx) {
-        Permanent source = ctx.sourcePermanent();
-        if (source == null && ctx.stackEntry() != null) {
-            source = ctx.stackEntry().getSourcePermanentSnapshot();
-        }
+        Permanent source = sourceOrLastKnown(ctx);
         if (source == null) {
             return 0;
         }

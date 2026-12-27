@@ -170,6 +170,11 @@ Power, toughness, damage and life are `int`. Where a value can grow without boun
 Owner: `SaturatingMath` (domain `model/`).
 A saturated value is no longer exact under later arithmetic; that deviation is accepted.
 
+### No method is too long to be compiled
+HotSpot never compiles a method of more than 8,000 bytes of bytecode, it stays interpreted for good. In a switch over a sealed type a case of more than a few lines calls a method of its own, named for the type.
+Owner: `CompilableMethodsArchTest` (which names the few longer methods, with a reason).
+Why: one more case took the amounts and the card predicates over the limit unnoticed, and every AI search paid for it.
+
 ### Jackson 3
 Import `tools.jackson.databind.ObjectMapper`, not `com.fasterxml`.
 

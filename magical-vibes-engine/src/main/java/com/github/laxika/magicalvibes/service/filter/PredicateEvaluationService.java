@@ -986,38 +986,12 @@ public class PredicateEvaluationService {
                 // cardHasSubtype counts changeling, and a Conspiracy-style type override over it (CR 613.3).
                 yield chosen.stream().anyMatch(type -> gameQueryService.cardHasSubtype(card, type, gameData, cardOwnerId));
             }
-            case CardHasSourceChosenSubtypePredicate p -> {
-                if (gameData == null || sourceCardId == null) {
-                    yield false;
-                }
-                Permanent source = sourcePermanentId == null
-                        ? findPermanentByOriginalCardId(gameData, sourceCardId)
-                        : gameQueryService.findPermanentById(gameData, sourcePermanentId);
-                if (source == null) {
-                    source = sourcePermanentSnapshot;
-                }
-                CardSubtype chosenSubtype = source == null ? null : source.choicesFor(gainLink).subtype();
-                if (chosenSubtype == null || p.creatureOnly()
-                        && !gameQueryService.cardHasType(card, CardType.CREATURE, gameData, cardOwnerId)) {
-                    yield false;
-                }
-                yield gameQueryService.cardHasSubtype(card, chosenSubtype, gameData, cardOwnerId);
-            }
-            case CardSharesCreatureTypeWithSourcePredicate ignored -> {
-                if (gameData == null || !card.hasType(CardType.KINDRED)
-                        && !gameQueryService.cardHasType(card, CardType.CREATURE, gameData, cardOwnerId)) {
-                    yield false;
-                }
-                Permanent source = sourcePermanentSnapshot;
-                if (source == null) {
-                    source = sourcePermanentId != null
-                            ? gameQueryService.findPermanentById(gameData, sourcePermanentId)
-                            : sourceCardId == null ? null : findPermanentByOriginalCardId(gameData, sourceCardId);
-                }
-                yield source != null && gameQueryService.isCreature(gameData, source)
-                        && gameQueryService.shareCreatureType(gameData, source, card,
-                        cardOwnerId != null ? cardOwnerId : card.getOwnerId());
-            }
+            case CardHasSourceChosenSubtypePredicate p ->
+                    hasSourceChosenSubtype(gameData, card, cardOwnerId, sourceCardId, sourcePermanentId,
+                            sourcePermanentSnapshot, gainLink, p);
+            case CardSharesCreatureTypeWithSourcePredicate ignored ->
+                    sharesCreatureTypeWithSource(gameData, card, cardOwnerId, sourceCardId, sourcePermanentId,
+                            sourcePermanentSnapshot);
             case CardSharesColorWithControlledPermanentPredicate ignored -> {
                 if (gameData == null || cardOwnerId == null) {
                     yield false;
@@ -1070,9 +1044,7 @@ public class PredicateEvaluationService {
                 if (gameData == null || sourceCardId == null) {
                     yield false;
                 }
-                Permanent source = sourcePermanentId == null
-                        ? findPermanentByOriginalCardId(gameData, sourceCardId)
-                        : gameQueryService.findPermanentById(gameData, sourcePermanentId);
+                Permanent source = findSource(gameData, sourceCardId, sourcePermanentId);
                 yield source != null && gameData.getCardsExiledWith(source.getId(), source.getCard()).stream()
                         .anyMatch(exiled -> CardNames.share(card, exiled));
             }
@@ -1087,63 +1059,7 @@ public class PredicateEvaluationService {
                 yield !chosenColors.isEmpty() && gameQueryService.getEffectiveCardColors(gameData, card).stream()
                         .anyMatch(chosenColors::contains);
             }
-            case CardKeywordPredicate p -> {
-                if (p.restriction() != null) {
-                    yield card.getStaticEffects().stream()
-                            .filter(TargetingRestrictionEffect.class::isInstance)
-                            .map(TargetingRestrictionEffect.class::cast)
-                            .anyMatch(restriction -> restriction.hexproofLike()
-                                    && restriction.kind() == p.restriction().kind()
-                                    && restriction.opponentOnly() == p.restriction().opponentOnly()
-                                    && restriction.mode() == p.restriction().mode()
-                                    && restriction.colors().containsAll(p.restriction().colors())
-                                    && restriction.sourceCardTypes().containsAll(p.restriction().sourceCardTypes()));
-                }
-                boolean removed = gameData != null
-                        && gameData.perpetualCardRemovedKeywords
-                        .getOrDefault(card.getId(), java.util.Set.of())
-                        .contains(p.keyword());
-                boolean granted = gameData != null
-                        && (gameData.perpetualCardKeywords
-                        .getOrDefault(card.getId(), java.util.Set.of())
-                        .contains(p.keyword()));
-                if (p.keyword() == Keyword.CONVOKE && gameData != null
-                        && gameData.spellWasCastWithConvokeGrant(card.getId())) {
-                    granted = true;
-                }
-                if (p.keyword() == Keyword.CONVOKE && gameData != null && cardOwnerId != null
-                        && gameQueryService.hasSpellCastingAbilityGrant(gameData, cardOwnerId, card, Keyword.CONVOKE)) {
-                    granted = true;
-                }
-                if (p.keyword() == Keyword.MADNESS && gameData != null && cardOwnerId != null
-                        && gameQueryService.findGrantedMadnessCost(gameData, cardOwnerId, card).isPresent()) {
-                    granted = true;
-                }
-                if (p.keyword() == Keyword.FLASH && gameData != null && cardOwnerId != null
-                        && card.getFlashCastCondition() != null && card.getCardText() != null
-                        && card.getCardText().contains("has flash")) {
-                    // "This spell has flash as long as ..." is a static ability that grants the keyword;
-                    // "you may cast this spell as though it had flash" does not.
-                    granted |= conditionEvaluationService.isMet(gameData, card.getFlashCastCondition(),
-                            ConditionContext.forCasting(cardOwnerId));
-                }
-                if (p.keyword() == Keyword.FLASH && gameData != null && cardOwnerId != null) {
-                    granted |= gameData.playerBattlefields.entrySet().stream()
-                            .flatMap(battlefield -> battlefield.getValue().stream()
-                                    .filter(permanent -> !permanent.isFaceDown()
-                                            && !gameQueryService.hasLostPrintedAbilities(gameData, permanent))
-                                    .flatMap(permanent -> permanent.getCard().getStaticEffects().stream()
-                                            .filter(GrantFlashToCardTypeEffect.class::isInstance)
-                                            .map(GrantFlashToCardTypeEffect.class::cast)
-                                            .filter(grant -> grant.grantsKeyword()
-                                                    && (grant.appliesToAllPlayers() || battlefield.getKey().equals(cardOwnerId)))
-                                            .filter(grant -> grant.filter() == null
-                                                    || matchesCardPredicate(card, grant.filter(), permanent.getCard().getId(),
-                                                    gameData, cardOwnerId))))
-                            .findAny().isPresent();
-                }
-                yield !removed && (card.getKeywords().contains(p.keyword()) || granted);
-            }
+            case CardKeywordPredicate p -> hasKeyword(gameData, card, cardOwnerId, p);
             case CardHasAwakenPredicate ignored ->
                     card.getCardText() != null && AWAKEN_ABILITY_PATTERN.matcher(card.getCardText()).find();
             case CardHasCascadePredicate ignored ->
@@ -1164,25 +1080,8 @@ public class PredicateEvaluationService {
                 ManaCost manaCost = cardManaCost(gameData, card);
                 yield manaCost != null && manaCost.hasAnyHybridMana();
             }
-            case CardDoesNotShareColorWithSourceControlledCreaturePredicate ignored -> {
-                if (gameData == null || sourceCardId == null) {
-                    yield false;
-                }
-                Permanent source = findPermanentByOriginalCardId(gameData, sourceCardId);
-                if (source == null) {
-                    yield false;
-                }
-                UUID sourceControllerId = gameData.findControllerOf(source);
-                if (sourceControllerId == null) {
-                    yield false;
-                }
-                Set<CardColor> cardColors = gameQueryService.getEffectiveCardColors(gameData, card);
-                List<Permanent> battlefield = gameData.playerBattlefields.get(sourceControllerId);
-                yield battlefield != null && battlefield.stream()
-                        .filter(permanent -> gameQueryService.isCreature(gameData, permanent))
-                        .map(permanent -> gameQueryService.getEffectiveColors(gameData, permanent))
-                        .noneMatch(creatureColors -> creatureColors.stream().anyMatch(cardColors::contains));
-            }
+            case CardDoesNotShareColorWithSourceControlledCreaturePredicate ignored ->
+                    sharesNoColorWithSourceControllersCreatures(gameData, card, sourceCardId);
             case CardHasExactlyTwoColorsPredicate ignored ->
                     cardColors(gameData, card).size() == 2;
             case CardIdSetPredicate p -> p.cardIds().contains(card.getId())
@@ -1290,29 +1189,13 @@ public class PredicateEvaluationService {
                             .filter(permanent -> permanent.isTapped()
                                     && gameQueryService.isCreature(gameData, permanent))
                             .count();
-            case CardManaValueAtMostControlledCountPredicate p -> {
-                if (gameData == null || cardOwnerId == null) {
-                    yield false;
-                }
-                List<Permanent> battlefield = gameData.playerBattlefields.get(cardOwnerId);
-                int matchingCount = 0;
-                if (battlefield != null) {
-                    FilterContext context = new FilterContext(gameData, null, cardOwnerId, null, null);
-                    for (Permanent permanent : battlefield) {
-                        if (matchesPermanentPredicate(permanent, p.countFilter(), context)) {
-                            matchingCount++;
-                        }
-                    }
-                }
-                yield cardManaValue(gameData, card) <= matchingCount;
-            }
+            case CardManaValueAtMostControlledCountPredicate p ->
+                    manaValueIsAtMostControlledCount(gameData, card, cardOwnerId, p);
             case CardManaValueAtMostSourcePowerPredicate ignored -> {
                 if (gameData == null || sourceCardId == null) {
                     yield false;
                 }
-                Permanent sourcePermanent = sourcePermanentId == null
-                        ? findPermanentByOriginalCardId(gameData, sourceCardId)
-                        : gameQueryService.findPermanentById(gameData, sourcePermanentId);
+                Permanent sourcePermanent = findSource(gameData, sourceCardId, sourcePermanentId);
                 Integer sourcePower = sourcePower(gameData, sourcePermanent, sourcePermanentSnapshot,
                         sourcePowerAtTrigger, sourceCardId);
                 yield sourcePower != null && cardManaValue(gameData, card) <= sourcePower;
@@ -1321,9 +1204,7 @@ public class PredicateEvaluationService {
                 if (gameData == null || sourceCardId == null) {
                     yield false;
                 }
-                Permanent sourcePermanent = sourcePermanentId == null
-                        ? findPermanentByOriginalCardId(gameData, sourceCardId)
-                        : gameQueryService.findPermanentById(gameData, sourcePermanentId);
+                Permanent sourcePermanent = findSource(gameData, sourceCardId, sourcePermanentId);
                 if (sourcePermanent == null) {
                     sourcePermanent = sourcePermanentSnapshot;
                 }
@@ -1334,9 +1215,7 @@ public class PredicateEvaluationService {
                 if (gameData == null || sourceCardId == null) {
                     yield false;
                 }
-                Permanent sourcePermanent = sourcePermanentId == null
-                        ? findPermanentByOriginalCardId(gameData, sourceCardId)
-                        : gameQueryService.findPermanentById(gameData, sourcePermanentId);
+                Permanent sourcePermanent = findSource(gameData, sourceCardId, sourcePermanentId);
                 if (sourcePermanent == null) {
                     // "The number of ingenuity counters on Jhoira" once it left: as it last existed (CR 608.2h).
                     sourcePermanent = sourcePermanentSnapshot;
@@ -1362,9 +1241,7 @@ public class PredicateEvaluationService {
                 if (gameData == null || sourceCardId == null) {
                     yield false;
                 }
-                Permanent sourcePermanent = sourcePermanentId == null
-                        ? findPermanentByOriginalCardId(gameData, sourceCardId)
-                        : gameQueryService.findPermanentById(gameData, sourcePermanentId);
+                Permanent sourcePermanent = findSource(gameData, sourceCardId, sourcePermanentId);
                 Integer sourcePower = sourcePower(gameData, sourcePermanent, sourcePermanentSnapshot,
                         sourcePowerAtTrigger, sourceCardId);
                 yield sourcePower != null && cardManaValue(gameData, card) < sourcePower;
@@ -1373,9 +1250,7 @@ public class PredicateEvaluationService {
                 if (gameData == null || sourceCardId == null) {
                     yield false;
                 }
-                Permanent sourcePermanent = sourcePermanentId == null
-                        ? findPermanentByOriginalCardId(gameData, sourceCardId)
-                        : gameQueryService.findPermanentById(gameData, sourcePermanentId);
+                Permanent sourcePermanent = findSource(gameData, sourceCardId, sourcePermanentId);
                 if (sourcePermanent == null) {
                     sourcePermanent = sourcePermanentSnapshot;
                 }
@@ -1450,9 +1325,7 @@ public class PredicateEvaluationService {
                 if (gameData == null || sourceCardId == null) {
                     yield false;
                 }
-                Permanent sourcePermanent = sourcePermanentId == null
-                        ? findPermanentByOriginalCardId(gameData, sourceCardId)
-                        : gameQueryService.findPermanentById(gameData, sourcePermanentId);
+                Permanent sourcePermanent = findSource(gameData, sourceCardId, sourcePermanentId);
                 Integer sourcePower = sourcePower(gameData, sourcePermanent, sourcePermanentSnapshot,
                         sourcePowerAtTrigger, sourceCardId);
                 Integer power = gameQueryService.getEffectiveCardPower(gameData, card);
@@ -1462,9 +1335,7 @@ public class PredicateEvaluationService {
                 if (gameData == null || sourceCardId == null) {
                     yield false;
                 }
-                Permanent sourcePermanent = sourcePermanentId == null
-                        ? findPermanentByOriginalCardId(gameData, sourceCardId)
-                        : gameQueryService.findPermanentById(gameData, sourcePermanentId);
+                Permanent sourcePermanent = findSource(gameData, sourceCardId, sourcePermanentId);
                 Integer sourcePower = sourcePower(gameData, sourcePermanent, sourcePermanentSnapshot,
                         sourcePowerAtTrigger, sourceCardId);
                 Integer power = gameQueryService.getEffectiveCardPower(gameData, card);
@@ -1494,45 +1365,9 @@ public class PredicateEvaluationService {
                 Integer toughness = gameQueryService.getEffectiveCardToughness(gameData, card);
                 yield power != null && toughness != null && toughness > power;
             }
-            case CardSharesCardTypeWithImprintedCardPredicate imprintedTypePredicate -> {
-                if (gameData == null || sourceCardId == null) {
-                    yield !imprintedTypePredicate.requireImprintedCard();
-                }
-                if (imprintedTypePredicate.requireImprintedCard()) {
-                    Permanent source = sourcePermanentId == null
-                            ? findPermanentByOriginalCardId(gameData, sourceCardId)
-                            : gameQueryService.findPermanentById(gameData, sourcePermanentId);
-                    UUID linkedSourceId = sourcePermanentId != null ? sourcePermanentId
-                            : source == null ? null : source.getId();
-                    if (linkedSourceId != null) {
-                        // Every card still exiled with the permanent by its abilities' copy effect (CR 707.7; one that
-                        // left the battlefield: every card exiled with it), and the recorded imprint while it is still
-                        // exiled (the pointer is cleared as a permanent enters, so it never names an older object's).
-                        List<Card> exiledWith = source != null
-                                ? gameData.getCardsExiledWith(linkedSourceId, source.getCard())
-                                : gameData.getCardsExiledByPermanent(linkedSourceId);
-                        Card recorded = imprintedOn(gameData, sourceCardId);
-                        if (recorded != null && gameData.findExiledCard(recorded.getId()) != null
-                                && exiledWith.stream().noneMatch(exiled -> exiled.getId().equals(recorded.getId()))) {
-                            exiledWith.add(recorded);
-                        }
-                        yield exiledWith.stream()
-                                .anyMatch(exiled -> java.util.Arrays.stream(CardType.values())
-                                        .anyMatch(type -> gameQueryService.cardHasType(card, type, gameData, cardOwnerId)
-                                                && gameQueryService.cardHasType(exiled, type, gameData,
-                                                exiled.getOwnerId())));
-                    }
-                }
-                Card imprintedCard = imprintedOn(gameData, sourceCardId);
-                if (imprintedCard == null || imprintedTypePredicate.requireImprintedCard()
-                        && gameData.findExiledCard(imprintedCard.getId()) == null) {
-                    yield !imprintedTypePredicate.requireImprintedCard();
-                }
-                yield java.util.Arrays.stream(CardType.values())
-                    .anyMatch(type -> gameQueryService.cardHasType(card, type, gameData, cardOwnerId)
-                            && gameQueryService.cardHasType(imprintedCard, type, gameData,
-                            imprintedCard.getOwnerId()));
-            }
+            case CardSharesCardTypeWithImprintedCardPredicate imprintedTypePredicate ->
+                    sharesCardTypeWithImprintedCard(gameData, card, cardOwnerId, sourceCardId, sourcePermanentId,
+                            imprintedTypePredicate);
             case CardSharesCreatureTypeWithControlledCreatureOrGraveyardPredicate ignored -> {
                 if (gameData == null || cardOwnerId == null) {
                     yield false;
@@ -1549,24 +1384,8 @@ public class PredicateEvaluationService {
                                         ? graveyardCard.getOwnerId() : cardOwnerId));
                 yield sharesWithControlledCreature || sharesWithGraveyardCreature;
             }
-            case CardSharesCreatureTypeWithLibraryCreaturePredicate p -> {
-                if (gameData == null || cardOwnerId == null
-                        || !gameQueryService.cardHasType(card, CardType.CREATURE, gameData, cardOwnerId)) {
-                    yield false;
-                }
-                UUID cardOwner = card.getOwnerId() != null ? card.getOwnerId() : cardOwnerId;
-                if (p.mostPrevalentOnly()) {
-                    yield !java.util.Collections.disjoint(gameQueryService.getCardCreatureTypes(card, gameData, cardOwner),
-                            gameQueryService.mostPrevalentCreatureTypesInLibrary(gameData, cardOwnerId));
-                }
-                yield gameData.playerDecks.getOrDefault(cardOwnerId, List.of()).stream()
-                        .filter(libraryCard -> gameQueryService.cardHasType(
-                                libraryCard, CardType.CREATURE, gameData,
-                                libraryCard.getOwnerId() != null ? libraryCard.getOwnerId() : cardOwnerId))
-                        .anyMatch(libraryCard -> sharesCreatureType(
-                                gameData, card, cardOwner, libraryCard,
-                                libraryCard.getOwnerId() != null ? libraryCard.getOwnerId() : cardOwnerId));
-            }
+            case CardSharesCreatureTypeWithLibraryCreaturePredicate p ->
+                    sharesCreatureTypeWithLibraryCreature(gameData, card, cardOwnerId, p);
             case CardSharesCreatureTypeWithCommanderPredicate ignored -> {
                 if (gameData == null || cardOwnerId == null
                         || !gameQueryService.cardHasType(card, CardType.CREATURE, gameData, cardOwnerId)) {
@@ -1592,23 +1411,9 @@ public class PredicateEvaluationService {
                                     commander.getOwnerId() != null ? commander.getOwnerId() : cardOwnerId);
                         });
             }
-            case CardToughnessLessThanSourceToughnessPredicate ignored -> {
-                if (gameData == null || sourceCardId == null || card.getToughness() == null) {
-                    yield false;
-                }
-                Permanent source = sourcePermanentId == null
-                        ? findPermanentByOriginalCardId(gameData, sourceCardId)
-                        : gameQueryService.findPermanentById(gameData, sourcePermanentId);
-                if (source != null) {
-                    yield card.getToughness() < gameQueryService.getEffectiveToughness(gameData, source);
-                }
-                // The source left the battlefield: use its last known toughness (CR 113.7a).
-                Integer lastKnownToughness = sourcePermanentSnapshot == null ? null
-                        : sourcePermanentSnapshot.getLastKnownToughness() != null
-                        ? sourcePermanentSnapshot.getLastKnownToughness()
-                        : gameQueryService.ownToughness(gameData, sourcePermanentSnapshot);
-                yield lastKnownToughness != null && card.getToughness() < lastKnownToughness;
-            }
+            case CardToughnessLessThanSourceToughnessPredicate ignored ->
+                    toughnessIsLessThanSources(gameData, card, sourceCardId, sourcePermanentId,
+                            sourcePermanentSnapshot);
             case CardHasAllCardNamesPredicate ignored -> card.hasAllCardNames();
             case CardNamedPredicate p ->
                     card.hasName(p.cardName());
@@ -1735,6 +1540,245 @@ public class PredicateEvaluationService {
             case CardTruePredicate ignored ->
                     true;
         };
+    }
+
+    /**
+     * {@link CardKeywordPredicate}: whether the card has the keyword, printed or granted to it where it is, or the
+     * restricted hexproof the predicate describes.
+     */
+    private boolean hasKeyword(GameData gameData, Card card, UUID cardOwnerId, CardKeywordPredicate predicate) {
+        if (predicate.restriction() != null) {
+            return card.getStaticEffects().stream()
+                    .filter(TargetingRestrictionEffect.class::isInstance)
+                    .map(TargetingRestrictionEffect.class::cast)
+                    .anyMatch(restriction -> restriction.hexproofLike()
+                            && restriction.kind() == predicate.restriction().kind()
+                            && restriction.opponentOnly() == predicate.restriction().opponentOnly()
+                            && restriction.mode() == predicate.restriction().mode()
+                            && restriction.colors().containsAll(predicate.restriction().colors())
+                            && restriction.sourceCardTypes().containsAll(predicate.restriction().sourceCardTypes()));
+        }
+        boolean removed = gameData != null
+                && gameData.perpetualCardRemovedKeywords
+                .getOrDefault(card.getId(), java.util.Set.of())
+                .contains(predicate.keyword());
+        boolean granted = gameData != null
+                && (gameData.perpetualCardKeywords
+                .getOrDefault(card.getId(), java.util.Set.of())
+                .contains(predicate.keyword()));
+        if (predicate.keyword() == Keyword.CONVOKE && gameData != null
+                && gameData.spellWasCastWithConvokeGrant(card.getId())) {
+            granted = true;
+        }
+        if (predicate.keyword() == Keyword.CONVOKE && gameData != null && cardOwnerId != null
+                && gameQueryService.hasSpellCastingAbilityGrant(gameData, cardOwnerId, card, Keyword.CONVOKE)) {
+            granted = true;
+        }
+        if (predicate.keyword() == Keyword.MADNESS && gameData != null && cardOwnerId != null
+                && gameQueryService.findGrantedMadnessCost(gameData, cardOwnerId, card).isPresent()) {
+            granted = true;
+        }
+        if (predicate.keyword() == Keyword.FLASH && gameData != null && cardOwnerId != null
+                && card.getFlashCastCondition() != null && card.getCardText() != null
+                && card.getCardText().contains("has flash")) {
+            // "This spell has flash as long as ..." is a static ability that grants the keyword;
+            // "you may cast this spell as though it had flash" does not.
+            granted |= conditionEvaluationService.isMet(gameData, card.getFlashCastCondition(),
+                    ConditionContext.forCasting(cardOwnerId));
+        }
+        if (predicate.keyword() == Keyword.FLASH && gameData != null && cardOwnerId != null) {
+            granted |= gameData.playerBattlefields.entrySet().stream()
+                    .flatMap(battlefield -> battlefield.getValue().stream()
+                            .filter(permanent -> !permanent.isFaceDown()
+                                    && !gameQueryService.hasLostPrintedAbilities(gameData, permanent))
+                            .flatMap(permanent -> permanent.getCard().getStaticEffects().stream()
+                                    .filter(GrantFlashToCardTypeEffect.class::isInstance)
+                                    .map(GrantFlashToCardTypeEffect.class::cast)
+                                    .filter(grant -> grant.grantsKeyword()
+                                            && (grant.appliesToAllPlayers() || battlefield.getKey().equals(cardOwnerId)))
+                                    .filter(grant -> grant.filter() == null
+                                            || matchesCardPredicate(card, grant.filter(), permanent.getCard().getId(),
+                                            gameData, cardOwnerId))))
+                    .findAny().isPresent();
+        }
+        return !removed && (card.getKeywords().contains(predicate.keyword()) || granted);
+    }
+
+    /**
+     * {@link CardSharesCreatureTypeWithSourcePredicate}: only a creature or kindred card has creature types, and only
+     * a source that is a creature is compared with.
+     */
+    private boolean sharesCreatureTypeWithSource(GameData gameData, Card card, UUID cardOwnerId, UUID sourceCardId,
+                                                 UUID sourcePermanentId, Permanent sourcePermanentSnapshot) {
+        if (gameData == null || !card.hasType(CardType.KINDRED)
+                && !gameQueryService.cardHasType(card, CardType.CREATURE, gameData, cardOwnerId)) {
+            return false;
+        }
+        Permanent source = sourcePermanentSnapshot;
+        if (source == null) {
+            source = sourcePermanentId != null
+                    ? gameQueryService.findPermanentById(gameData, sourcePermanentId)
+                    : sourceCardId == null ? null : findPermanentByOriginalCardId(gameData, sourceCardId);
+        }
+        return source != null && gameQueryService.isCreature(gameData, source)
+                && gameQueryService.shareCreatureType(gameData, source, card,
+                cardOwnerId != null ? cardOwnerId : card.getOwnerId());
+    }
+
+    /**
+     * {@link CardHasSourceChosenSubtypePredicate}: the type chosen for the ability asking, also once its source left.
+     */
+    private boolean hasSourceChosenSubtype(GameData gameData, Card card, UUID cardOwnerId, UUID sourceCardId,
+                                           UUID sourcePermanentId, Permanent sourcePermanentSnapshot, String gainLink,
+                                           CardHasSourceChosenSubtypePredicate predicate) {
+        if (gameData == null || sourceCardId == null) {
+            return false;
+        }
+        Permanent source = findSource(gameData, sourceCardId, sourcePermanentId);
+        if (source == null) {
+            source = sourcePermanentSnapshot;
+        }
+        CardSubtype chosenSubtype = source == null ? null : source.choicesFor(gainLink).subtype();
+        if (chosenSubtype == null || predicate.creatureOnly()
+                && !gameQueryService.cardHasType(card, CardType.CREATURE, gameData, cardOwnerId)) {
+            return false;
+        }
+        return gameQueryService.cardHasSubtype(card, chosenSubtype, gameData, cardOwnerId);
+    }
+
+    /**
+     * {@link CardDoesNotShareColorWithSourceControlledCreaturePredicate}: compared with every creature the source's
+     * controller controls.
+     */
+    private boolean sharesNoColorWithSourceControllersCreatures(GameData gameData, Card card, UUID sourceCardId) {
+        if (gameData == null || sourceCardId == null) {
+            return false;
+        }
+        Permanent source = findPermanentByOriginalCardId(gameData, sourceCardId);
+        if (source == null) {
+            return false;
+        }
+        UUID sourceControllerId = gameData.findControllerOf(source);
+        if (sourceControllerId == null) {
+            return false;
+        }
+        Set<CardColor> cardColors = gameQueryService.getEffectiveCardColors(gameData, card);
+        List<Permanent> battlefield = gameData.playerBattlefields.get(sourceControllerId);
+        return battlefield != null && battlefield.stream()
+                .filter(permanent -> gameQueryService.isCreature(gameData, permanent))
+                .map(permanent -> gameQueryService.getEffectiveColors(gameData, permanent))
+                .noneMatch(creatureColors -> creatureColors.stream().anyMatch(cardColors::contains));
+    }
+
+    /**
+     * {@link CardManaValueAtMostControlledCountPredicate}: the card's mana value against the count of its owner's
+     * matching permanents.
+     */
+    private boolean manaValueIsAtMostControlledCount(GameData gameData, Card card, UUID cardOwnerId,
+                                                     CardManaValueAtMostControlledCountPredicate predicate) {
+        if (gameData == null || cardOwnerId == null) {
+            return false;
+        }
+        List<Permanent> battlefield = gameData.playerBattlefields.get(cardOwnerId);
+        int matchingCount = 0;
+        if (battlefield != null) {
+            FilterContext context = new FilterContext(gameData, null, cardOwnerId, null, null);
+            for (Permanent permanent : battlefield) {
+                if (matchesPermanentPredicate(permanent, predicate.countFilter(), context)) {
+                    matchingCount++;
+                }
+            }
+        }
+        return cardManaValue(gameData, card) <= matchingCount;
+    }
+
+    /**
+     * {@link CardSharesCardTypeWithImprintedCardPredicate}: compared with the card imprinted on the source, or with
+     * every card still exiled with it when an imprint is required.
+     */
+    private boolean sharesCardTypeWithImprintedCard(GameData gameData, Card card, UUID cardOwnerId, UUID sourceCardId,
+                                                    UUID sourcePermanentId,
+                                                    CardSharesCardTypeWithImprintedCardPredicate imprintedTypePredicate) {
+        if (gameData == null || sourceCardId == null) {
+            return !imprintedTypePredicate.requireImprintedCard();
+        }
+        if (imprintedTypePredicate.requireImprintedCard()) {
+            Permanent source = findSource(gameData, sourceCardId, sourcePermanentId);
+            UUID linkedSourceId = sourcePermanentId != null ? sourcePermanentId
+                    : source == null ? null : source.getId();
+            if (linkedSourceId != null) {
+                // Every card still exiled with the permanent by its abilities' copy effect (CR 707.7; one that
+                // left the battlefield: every card exiled with it), and the recorded imprint while it is still
+                // exiled (the pointer is cleared as a permanent enters, so it never names an older object's).
+                List<Card> exiledWith = source != null
+                        ? gameData.getCardsExiledWith(linkedSourceId, source.getCard())
+                        : gameData.getCardsExiledByPermanent(linkedSourceId);
+                Card recorded = imprintedOn(gameData, sourceCardId);
+                if (recorded != null && gameData.findExiledCard(recorded.getId()) != null
+                        && exiledWith.stream().noneMatch(exiled -> exiled.getId().equals(recorded.getId()))) {
+                    exiledWith.add(recorded);
+                }
+                return exiledWith.stream()
+                        .anyMatch(exiled -> java.util.Arrays.stream(CardType.values())
+                                .anyMatch(type -> gameQueryService.cardHasType(card, type, gameData, cardOwnerId)
+                                        && gameQueryService.cardHasType(exiled, type, gameData,
+                                        exiled.getOwnerId())));
+            }
+        }
+        Card imprintedCard = imprintedOn(gameData, sourceCardId);
+        if (imprintedCard == null || imprintedTypePredicate.requireImprintedCard()
+                && gameData.findExiledCard(imprintedCard.getId()) == null) {
+            return !imprintedTypePredicate.requireImprintedCard();
+        }
+        return java.util.Arrays.stream(CardType.values())
+            .anyMatch(type -> gameQueryService.cardHasType(card, type, gameData, cardOwnerId)
+                    && gameQueryService.cardHasType(imprintedCard, type, gameData,
+                    imprintedCard.getOwnerId()));
+    }
+
+    /**
+     * {@link CardSharesCreatureTypeWithLibraryCreaturePredicate}: compared with the creature cards in the library, or
+     * only with the creature type most of them have.
+     */
+    private boolean sharesCreatureTypeWithLibraryCreature(GameData gameData, Card card, UUID cardOwnerId,
+                                                          CardSharesCreatureTypeWithLibraryCreaturePredicate predicate) {
+        if (gameData == null || cardOwnerId == null
+                || !gameQueryService.cardHasType(card, CardType.CREATURE, gameData, cardOwnerId)) {
+            return false;
+        }
+        UUID cardOwner = card.getOwnerId() != null ? card.getOwnerId() : cardOwnerId;
+        if (predicate.mostPrevalentOnly()) {
+            return !java.util.Collections.disjoint(gameQueryService.getCardCreatureTypes(card, gameData, cardOwner),
+                    gameQueryService.mostPrevalentCreatureTypesInLibrary(gameData, cardOwnerId));
+        }
+        return gameData.playerDecks.getOrDefault(cardOwnerId, List.of()).stream()
+                .filter(libraryCard -> gameQueryService.cardHasType(
+                        libraryCard, CardType.CREATURE, gameData,
+                        libraryCard.getOwnerId() != null ? libraryCard.getOwnerId() : cardOwnerId))
+                .anyMatch(libraryCard -> sharesCreatureType(
+                        gameData, card, cardOwner, libraryCard,
+                        libraryCard.getOwnerId() != null ? libraryCard.getOwnerId() : cardOwnerId));
+    }
+
+    /**
+     * {@link CardToughnessLessThanSourceToughnessPredicate}: against the source's toughness as it is, or as it last
+     * existed on the battlefield.
+     */
+    private boolean toughnessIsLessThanSources(GameData gameData, Card card, UUID sourceCardId, UUID sourcePermanentId,
+                                               Permanent sourcePermanentSnapshot) {
+        if (gameData == null || sourceCardId == null || card.getToughness() == null) {
+            return false;
+        }
+        Permanent source = findSource(gameData, sourceCardId, sourcePermanentId);
+        if (source != null) {
+            return card.getToughness() < gameQueryService.getEffectiveToughness(gameData, source);
+        }
+        // The source left the battlefield: use its last known toughness (CR 113.7a).
+        Integer lastKnownToughness = sourcePermanentSnapshot == null ? null
+                : sourcePermanentSnapshot.getLastKnownToughness() != null
+                ? sourcePermanentSnapshot.getLastKnownToughness()
+                : gameQueryService.ownToughness(gameData, sourcePermanentSnapshot);
+        return lastKnownToughness != null && card.getToughness() < lastKnownToughness;
     }
 
     private boolean sharesCreatureType(GameData gameData, Card first, UUID firstOwnerId,
@@ -5562,6 +5606,13 @@ public class PredicateEvaluationService {
         Card recorded = gameData.imprintedCards.get(sourceCardId);
         Permanent source = recorded != null ? null : findPermanentByOriginalCardId(gameData, sourceCardId);
         return source == null ? recorded : gameData.getImprintedCard(source.getCard());
+    }
+
+    /** The source permanent by its own id where that is known, else by its card's; null once it left. */
+    private Permanent findSource(GameData gameData, UUID sourceCardId, UUID sourcePermanentId) {
+        return sourcePermanentId == null
+                ? findPermanentByOriginalCardId(gameData, sourceCardId)
+                : gameQueryService.findPermanentById(gameData, sourcePermanentId);
     }
 
     /** The permanent {@code cardId} is the physical card of, or the card a copy or a back face shows. */
