@@ -90,21 +90,21 @@ class KynaiosAndTiroOfMeletisTest extends BaseCardTest {
     }
 
     private void chooseLand(com.github.laxika.magicalvibes.model.Player player, Card land) {
-        PendingInteraction.MultiGraveyardChoice choice =
+        PendingInteraction.HandCardPick choice =
                 gd.interaction.activeInteraction(
-                        PendingInteraction.MultiGraveyardChoice.class);
+                        PendingInteraction.HandCardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player.getId());
-        harness.handleMultipleCardsChosen(player, List.of(land.getId()));
+        harness.handleHandCardChosen(player, land);
     }
 
     private void chooseNoLand(com.github.laxika.magicalvibes.model.Player player) {
-        PendingInteraction.MultiGraveyardChoice choice =
+        PendingInteraction.HandCardPick choice =
                 gd.interaction.activeInteraction(
-                        PendingInteraction.MultiGraveyardChoice.class);
+                        PendingInteraction.HandCardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player.getId());
-        harness.handleMultipleCardsChosen(player, List.of());
+        harness.handleCardChosen(player, -1);
     }
 
     private void resolveEndStepTrigger() {

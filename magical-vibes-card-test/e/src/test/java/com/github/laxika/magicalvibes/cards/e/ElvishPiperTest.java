@@ -68,7 +68,7 @@ class ElvishPiperTest extends BaseCardTest {
         harness.passBothPriorities();
 
         GameData gd = harness.getGameData();
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         assertThat(((PendingInteraction.HandChoice) gd.interaction.activeInteraction()).playerId()).isEqualTo(player1.getId());
         assertThat(((PendingInteraction.HandChoice) gd.interaction.activeInteraction()).validIndices()).containsExactly(1);
     }
@@ -163,12 +163,12 @@ class ElvishPiperTest extends BaseCardTest {
         harness.passBothPriorities();
 
         GameData gd = harness.getGameData();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class)).isNull();
-        assertThat(gameLogContains("puts no card onto the battlefield")).isTrue();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class)).isNull();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
     @Test
-    @DisplayName("The log tells the other players nothing about the hand, the same line whether nothing matched or the choice was declined")
+    @DisplayName("The log tells the other players nothing about the hand, the same silence whether nothing matched or the choice was declined")
     void logRevealsNothingOfTheHand() {
         addReadyPiper();
         harness.setHand(player1, List.of(new Forest(), new Forest()));
@@ -192,8 +192,8 @@ class ElvishPiperTest extends BaseCardTest {
         List<String> declined = gd.gameLog.stream().map(entry -> entry.plainText())
                 .filter(line -> line.contains("onto the battlefield") || line.contains("in hand")).toList();
 
-        assertThat(nothingMatched).containsExactly(player1.getUsername() + " puts no card onto the battlefield.");
-        assertThat(declined).isEqualTo(nothingMatched);
+        assertThat(nothingMatched).isEmpty();
+        assertThat(declined).isEmpty();
         harness.assertInHand(player1, "Grizzly Bears");
     }
 
@@ -210,7 +210,7 @@ class ElvishPiperTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class)).isNull();
         harness.assertInHand(player2, "Giant Badger");
         harness.assertNotOnBattlefield(player1, "Giant Badger");
     }
@@ -291,8 +291,8 @@ class ElvishPiperTest extends BaseCardTest {
         harness.passBothPriorities();
 
         GameData gd = harness.getGameData();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class)).isNull();
-        assertThat(gameLogContains("puts no card onto the battlefield")).isTrue();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class)).isNull();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
     @Test

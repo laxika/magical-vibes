@@ -73,7 +73,7 @@ class MasterTransmuterTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         List<Integer> validIndices = ((PendingInteraction.HandChoice) gd.interaction.activeInteraction()).validIndices();
         // The returned Court Homunculus is a valid choice; the Frontline Sage (a nonartifact creature) is not.
         assertThat(validIndices).hasSize(1);

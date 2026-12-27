@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.cards.c.Clone;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HormagauntHorde;
@@ -17,11 +20,12 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({TheFirstTyrannicWar.class, Forest.class, GrizzlyBears.class, PrimordialHydra.class,
+@CardUsed({Clone.class, TheFirstTyrannicWar.class, Forest.class, GrizzlyBears.class, PrimordialHydra.class,
         HormagauntHorde.class, TyranidPrime.class})
 class TheFirstTyrannicWarTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Chapter I puts an X creature onto the battlefield with land count counters")
     void chapterIPutsAnXCreatureOntoTheBattlefieldWithLandCountCounters() {
         addForests(3);
         harness.setHand(player1, List.of(new TheFirstTyrannicWar(), new PrimordialHydra()));
@@ -31,7 +35,7 @@ class TheFirstTyrannicWarTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         harness.handleCardChosen(player1, 0);
 
         Permanent hydra = findPermanent(player1, "Primordial Hydra");
@@ -116,6 +120,7 @@ class TheFirstTyrannicWarTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter I counts only your lands at resolution and does not set X")
     void chapterICountsOnlyYourLandsAtResolutionAndDoesNotSetX() {
         addForests(4);
         harness.addToBattlefield(player2, new Forest());
@@ -127,8 +132,8 @@ class TheFirstTyrannicWarTest extends BaseCardTest {
         harness.passBothPriorities();
         int handSize = gd.playerHands.get(player1.getId()).size();
 
-        PendingInteraction.HandCardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class);
+        PendingInteraction.HandCardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class);
         assertThat(choice.validIndices()).containsExactly(0);
         harness.handleCardChosen(player1, 0);
         harness.passBothPriorities();
@@ -234,5 +239,37 @@ class TheFirstTyrannicWarTest extends BaseCardTest {
         harness.forceStep(TurnStep.DRAW);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("A creature entering as a copy gets the counters when the copied mana cost contains {X}")
+    void chapterIReadsTheCopiedManaCost() {
+        addForests(3);
+        putCloneCopying(new HormagauntHorde());
+
+        assertThat(findPermanent(player1, "Hormagaunt Horde").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("A creature entering as a copy gets no counters when the copied mana cost has no {X}")
+    void chapterIGivesACopyOfANonXCreatureNoCounters() {
+        addForests(3);
+        putCloneCopying(new GrizzlyBears());
+
+        assertThat(findPermanent(player1, "Grizzly Bears").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    private void putCloneCopying(Card copied) {
+        Permanent original = harness.addToBattlefieldAndReturn(player2, copied);
+        original.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        harness.setHand(player1, List.of(new TheFirstTyrannicWar(), new Clone()));
+        addSagaMana();
+        harness.castEnchantment(player1, 0);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, original.getId());
     }
 }

@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaSpendRestriction;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 
 import java.util.List;
@@ -26,7 +26,7 @@ public class RedshiftRocketeerChief extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{10}{R}{G}",
-                List.of(PutCardToBattlefieldEffect.anyNumber(new CardIsPermanentPredicate(), "permanent")),
+                List.of(PutCardsOntoBattlefieldEffect.anyNumberFromYourHand(new CardIsPermanentPredicate(), "a permanent card")),
                 "Exhaust — {10}{R}{G}: Put any number of permanent cards from your hand onto the battlefield."
                         + " (Activate each exhaust ability only once.)"
         ).withMaxActivationsPerGame(1).withExhaust());

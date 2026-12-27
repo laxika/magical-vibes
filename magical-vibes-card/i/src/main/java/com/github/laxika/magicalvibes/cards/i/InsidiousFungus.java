@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -41,8 +41,8 @@ public class InsidiousFungus extends Card {
                                         SequenceEffect.of(
                                                 new DrawCardEffect(),
                                                 new MayEffect(
-                                                        new PutCardToBattlefieldEffect(
-                                                                new CardTypePredicate(CardType.LAND), "land", true),
+                                                        PutCardsOntoBattlefieldEffect.fromYourHandTapped(
+                                                                new CardTypePredicate(CardType.LAND), "a land card"),
                                                         "Put a land card from your hand onto the battlefield tapped?")))
                         ))),
                 "{2}, Sacrifice this creature: Choose one — Destroy target artifact; destroy target enchantment; or draw a card. Then you may put a land card from your hand onto the battlefield tapped."

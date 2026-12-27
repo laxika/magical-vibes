@@ -6,9 +6,10 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -28,12 +29,12 @@ public class ComposerOfSpring extends Card {
 
     public ComposerOfSpring() {
         Condition sixEnchantments = Conditions.controlsAtLeast(6, new PermanentIsEnchantmentPredicate());
-        PutCardToBattlefieldEffect land = new PutCardToBattlefieldEffect(
-                new CardTypePredicate(CardType.LAND), "land", true);
-        PutCardToBattlefieldEffect creatureOrLand = new PutCardToBattlefieldEffect(
+        CardEffect land = PutCardsOntoBattlefieldEffect.fromYourHandTapped(
+                new CardTypePredicate(CardType.LAND), "a land card");
+        CardEffect creatureOrLand = PutCardsOntoBattlefieldEffect.fromYourHandTapped(
                 new CardAnyOfPredicate(List.of(
                         new CardTypePredicate(CardType.CREATURE),
-                        new CardTypePredicate(CardType.LAND))), "creature or land", true);
+                        new CardTypePredicate(CardType.LAND))), "a creature or land card");
 
         addTrigger(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.YOU_CONTROL), SequenceEffect.of(
                 new ConditionalEffect(sixEnchantments,

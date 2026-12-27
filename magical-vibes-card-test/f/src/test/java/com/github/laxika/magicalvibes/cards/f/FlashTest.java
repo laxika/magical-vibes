@@ -114,7 +114,7 @@ class FlashTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Flash(), new GrinningTotem(), new EkunduGriffin()));
         castFlash();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         assertThat(((PendingInteraction.HandChoice) gd.interaction.activeInteraction()).validIndices())
                 .containsExactly(1);
         harness.handleCardChosen(player1, 1);

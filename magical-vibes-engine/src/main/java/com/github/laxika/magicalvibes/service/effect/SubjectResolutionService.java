@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasChosenParityPredi
 import com.github.laxika.magicalvibes.model.filter.PermanentHasChosenSpellColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasCardTypeChosenThisResolutionPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasGreatestManaValueAmongCardsPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardCouldEnchantPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIdSetPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsAmongCardsPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardMinManaValuePredicate;
@@ -84,6 +85,7 @@ import com.github.laxika.magicalvibes.model.filter.PlayerPredicate;
 import com.github.laxika.magicalvibes.model.rules.CombatHistory;
 import com.github.laxika.magicalvibes.service.OutsideGameCards;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
+import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentCopierService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
@@ -157,6 +159,11 @@ public class SubjectResolutionService {
     @Autowired
     @Lazy
     private AmountEvaluationService amountEvaluationService;
+
+    /** Which Auras could enchant a permanent ({@link #bindCouldEnchant}); lazy, as it reads permanents' controllers. */
+    @Autowired
+    @Lazy
+    private AuraAttachmentService auraAttachmentService;
 
     /** The permanents {@code subject} names that are on the battlefield, for a resolving effect. */
     public List<Permanent> permanents(GameData gameData, StackEntry entry, CardEffect effect,
@@ -472,9 +479,14 @@ public class SubjectResolutionService {
                             .<CardPredicate>map(com.github.laxika.magicalvibes.model.filter.CardColorPredicate::new)
                             .toList());
             // A changeling card is every creature type (CR 702.73a), which CardSubtypePredicate counts.
-            case CardSharesCreatureTypeWithPermanentsPredicate shares -> new CardAnyOfPredicate(
-                    creatureTypes(gameData, entry, effect, shares.permanents()).stream()
-                            .<CardPredicate>map(CardSubtypePredicate::new).toList());
+            case CardSharesCreatureTypeWithPermanentsPredicate shares -> {
+                List<CardPredicate> withEach = permanentIds(gameData, entry, effect, shares.permanents()).stream()
+                        .map(id -> creatureTypes(gameData, entry, id))
+                        .<CardPredicate>map(types -> new CardAnyOfPredicate(types.stream()
+                                .<CardPredicate>map(CardSubtypePredicate::new).toList())).toList();
+                yield shares.each() && !withEach.isEmpty() ? new CardAllOfPredicate(withEach)
+                        : new CardAnyOfPredicate(withEach);
+            }
             case CardSharesNameWithCardsPredicate shares -> {
                 Set<String> cardNames = new LinkedHashSet<>();
                 for (LocatedCard located : boundCards(gameData, entry, effect, shares.cards())) {
@@ -788,22 +800,28 @@ public class SubjectResolutionService {
     public Set<CardSubtype> creatureTypes(GameData gameData, StackEntry entry, CardEffect effect,
                                           PermanentSubject subject) {
         Set<CardSubtype> types = EnumSet.noneOf(CardSubtype.class);
-        for (UUID id : permanentIds(gameData, entry, effect, subject)) {
-            Permanent live = gameQueryService.findPermanentById(gameData, id);
-            Permanent permanent = live != null ? live : lastKnownSnapshot(gameData, entry, id);
-            if (permanent != null) {
-                if (live == null && permanent.isFaceDown() && permanent.getLastKnownSubtypes() == null) {
-                    // A face-down snapshot that recorded no subtypes would read its hidden card's (CR 708.2a).
-                    continue;
-                }
-                types.addAll(gameQueryService.effectiveCreatureSubtypes(gameData, permanent));
-                continue;
+        permanentIds(gameData, entry, effect, subject)
+                .forEach(id -> types.addAll(creatureTypes(gameData, entry, id)));
+        return types;
+    }
+
+    /** {@link #creatureTypes(GameData, StackEntry, CardEffect, PermanentSubject)} of the permanent {@code id}. */
+    private Set<CardSubtype> creatureTypes(GameData gameData, StackEntry entry, UUID id) {
+        Permanent live = gameQueryService.findPermanentById(gameData, id);
+        Permanent permanent = live != null ? live : lastKnownSnapshot(gameData, entry, id);
+        Set<CardSubtype> types = EnumSet.noneOf(CardSubtype.class);
+        if (permanent != null) {
+            if (live == null && permanent.isFaceDown() && permanent.getLastKnownSubtypes() == null) {
+                // A face-down snapshot that recorded no subtypes would read its hidden card's (CR 708.2a).
+                return types;
             }
-            entry.getResolutionResults().departureOf(id)
-                    .ifPresent(departure -> departure.lastKnownSubtypes().stream()
-                            .filter(gameQueryService::isCreatureSubtype)
-                            .forEach(types::add));
+            types.addAll(gameQueryService.effectiveCreatureSubtypes(gameData, permanent));
+            return types;
         }
+        entry.getResolutionResults().departureOf(id)
+                .ifPresent(departure -> departure.lastKnownSubtypes().stream()
+                        .filter(gameQueryService::isCreatureSubtype)
+                        .forEach(types::add));
         return types;
     }
 
@@ -1229,13 +1247,67 @@ public class SubjectResolutionService {
         CardPredicate bound = bindCardSubjects(gameData, entry, effect, filter);
         List<LocatedCard> named = new ArrayList<>();
         for (UUID ownerId : players(gameData, entry, effect, owners)) {
-            for (Card card : List.copyOf(zones.getOrDefault(ownerId, List.of()))) {
-                if (!card.isToken() && cardMatches(gameData, entry, card, ownerId, bound)) {
+            List<Card> cards = List.copyOf(zones.getOrDefault(ownerId, List.of()));
+            CardPredicate matching = bindCouldEnchant(gameData, entry, effect, ownerId, cards, bound, false);
+            for (Card card : cards) {
+                if (!card.isToken() && cardMatches(gameData, entry, card, ownerId, matching)) {
                     named.add(new LocatedCard(card, zone, ownerId));
                 }
             }
         }
         return named;
+    }
+
+    /**
+     * {@code filter} with each {@link CardCouldEnchantPredicate} bound to those of {@code cards} that are Auras that
+     * could enchant one of the permanents its subject names, put onto the battlefield by {@code playerId}, judged by the
+     * Aura's enchant ability and what would make the attachment illegal (protection, "can't be enchanted"; CR 303.4a,
+     * 702.16c). {@code asLastKnown} judges a permanent that is gone as it last existed on the battlefield (CR 608.2h):
+     * a search still finds such an Aura, while one to put from a hand has nothing to enter attached to. A filter without
+     * the predicate is
+     * returned as it is.
+     */
+    public CardPredicate bindCouldEnchant(GameData gameData, StackEntry entry, CardEffect effect, UUID playerId,
+                                          List<Card> cards, CardPredicate filter, boolean asLastKnown) {
+        return switch (filter) {
+            case null -> null;
+            case CardCouldEnchantPredicate couldEnchant -> {
+                List<Permanent> hosts = permanentIds(gameData, entry, effect, couldEnchant.permanents()).stream()
+                        .map(id -> asLastKnown ? asItIsOrLastWas(gameData, entry, id)
+                                : gameQueryService.findPermanentById(gameData, id))
+                        .filter(Objects::nonNull)
+                        .toList();
+                yield new CardIdSetPredicate(cards.stream()
+                        .filter(card -> card.isAura() && !card.isEnchantPlayer() && hosts.stream().anyMatch(host ->
+                                !gameQueryService.cantBeEnchantedByOtherAuras(gameData, host)
+                                        && auraAttachmentService.canEnchant(gameData, card, playerId, host)))
+                        .map(Card::getId).collect(java.util.stream.Collectors.toSet()));
+            }
+            case CardAllOfPredicate all -> new CardAllOfPredicate(all.predicates().stream()
+                    .map(part -> bindCouldEnchant(gameData, entry, effect, playerId, cards, part, asLastKnown)).toList());
+            case CardAnyOfPredicate any -> new CardAnyOfPredicate(any.predicates().stream()
+                    .map(part -> bindCouldEnchant(gameData, entry, effect, playerId, cards, part, asLastKnown)).toList());
+            case CardNotPredicate not -> new CardNotPredicate(
+                    bindCouldEnchant(gameData, entry, effect, playerId, cards, not.predicate(), asLastKnown));
+            default -> filter;
+        };
+    }
+
+    /** The permanent {@code permanentId} as it is on the battlefield, else as it last existed there, or {@code null}. */
+    private Permanent asItIsOrLastWas(GameData gameData, StackEntry entry, UUID permanentId) {
+        Permanent live = gameQueryService.findPermanentById(gameData, permanentId);
+        if (live != null) {
+            return live;
+        }
+        for (Permanent snapshot : java.util.Arrays.asList(entry.getSourcePermanentSnapshot(),
+                entry.getTriggeringPermanentSnapshot())) {
+            if (snapshot != null && permanentId.equals(snapshot.getId())) {
+                return snapshot;
+            }
+        }
+        return gameData.turnRecords.departedPermanentSnapshots.values().stream()
+                .filter(departed -> permanentId.equals(departed.getId()))
+                .findFirst().orElse(null);
     }
 
     /**

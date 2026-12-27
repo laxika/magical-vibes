@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
@@ -22,7 +22,7 @@ public class JointExploration extends Card {
         addSpellEffect(new ConditionalEffect(
                 new Kicked(),
                 new MayEffect(
-                        new PutCardToBattlefieldEffect(new CardTypePredicate(CardType.LAND), "land"),
+                        PutCardsOntoBattlefieldEffect.fromYourHand(new CardTypePredicate(CardType.LAND), "a land card"),
                         "Put a land card from your hand onto the battlefield?"
                 )
         ));

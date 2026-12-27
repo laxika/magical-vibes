@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -29,7 +29,7 @@ public class StoneforgeMystic extends Card {
                 true,
                 "{1}{W}",
                 List.of(new MayEffect(
-                        new PutCardToBattlefieldEffect(new CardSubtypePredicate(CardSubtype.EQUIPMENT), "Equipment"),
+                        PutCardsOntoBattlefieldEffect.fromYourHand(new CardSubtypePredicate(CardSubtype.EQUIPMENT), "an Equipment card"),
                         "Put an Equipment card from your hand onto the battlefield?"
                 )),
                 "{1}{W}, {T}: You may put an Equipment card from your hand onto the battlefield."

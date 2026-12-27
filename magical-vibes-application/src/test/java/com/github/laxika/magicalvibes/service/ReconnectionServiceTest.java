@@ -110,7 +110,7 @@ class ReconnectionServiceTest {
                 Arguments.of(
                         "card index",
                         (Function<UUID, PendingInteraction>) id ->
-                                new PendingInteraction.HandCardChoice(id, List.of(0), "Choose."),
+                                PendingInteraction.HandCardPick.fromOwnHand(id, List.of(0), "Choose.", null),
                         InteractionPromptMessage.class,
                         InteractionShape.CARD_INDEX_PICK),
                 Arguments.of(
@@ -347,7 +347,8 @@ class ReconnectionServiceTest {
     @Test
     @org.junit.jupiter.api.DisplayName("A prompt that asks nothing of a cast is replayed without a cast")
     void otherPromptReplaysWithoutACast() {
-        gameData.interaction.beginInteraction(new PendingInteraction.HandCardChoice(player1Id, List.of(0), "Choose."));
+        gameData.interaction.beginInteraction(PendingInteraction.HandCardPick.fromOwnHand(player1Id, List.of(0),
+                "Choose.", null));
 
         reconnectionService.resendAwaitingInput(gameData, player1Id);
 

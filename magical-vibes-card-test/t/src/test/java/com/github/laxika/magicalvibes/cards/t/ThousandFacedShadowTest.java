@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.b.BearerOfMemory;
+import com.github.laxika.magicalvibes.cards.k.KinscaerSentry;
 import com.github.laxika.magicalvibes.cards.m.MarchOfSwirlingMist;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -16,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ThousandFacedShadow.class, BearerOfMemory.class, TezzeretBetrayerOfFlesh.class,
+@CardUsed({ThousandFacedShadow.class, KinscaerSentry.class, BearerOfMemory.class, TezzeretBetrayerOfFlesh.class,
         MarchOfSwirlingMist.class})
 class ThousandFacedShadowTest extends BaseCardTest {
 
@@ -47,6 +48,27 @@ class ThousandFacedShadowTest extends BaseCardTest {
         Permanent token = bears.stream().filter(permanent -> permanent.getCard().isToken()).findFirst().orElseThrow();
         assertThat(token.isTapped()).isTrue();
         harness.assertLife(player2, 13);
+    }
+
+    @Test
+    @DisplayName("Put onto the battlefield attacking from the hand, it copies another attacker")
+    void putFromHandAttackingCopiesAnotherAttacker() {
+        addCreatureReady(player1, new KinscaerSentry());
+        Permanent otherAttacker = addCreatureReady(player1, new BearerOfMemory());
+        ThousandFacedShadow shadow = new ThousandFacedShadow();
+        harness.setHand(player1, List.of(shadow));
+        declareAttackers(List.of(0, 1));
+        harness.passBothPriorities();
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            harness.handleHandCardChosen(player1, shadow);
+            harness.handlePermanentChosen(player1, otherAttacker.getId());
+            harness.passBothPriorities();
+
+            assertThat(findPermanents(player1, "Bearer of Memory"))
+                    .filteredOn(permanent -> permanent.getCard().isToken())
+                    .singleElement()
+                    .satisfies(token -> assertThat(token.isAttacking()).isTrue());
+        });
     }
 
     @Test

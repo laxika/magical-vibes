@@ -37,15 +37,15 @@ class AnaxAndCymedeKynaiosAndTiroTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, source.getId());
 
-        PendingInteraction.MultiGraveyardChoice firstChoice =
+        PendingInteraction.HandCardPick firstChoice =
                 gd.interaction.activeInteraction(
-                        PendingInteraction.MultiGraveyardChoice.class);
+                        PendingInteraction.HandCardPick.class);
         assertThat(firstChoice.playerId()).isEqualTo(player1.getId());
-        harness.handleMultipleCardsChosen(player1, List.of(playerLand.getId()));
+        harness.handleHandCardChosen(player1, playerLand);
         assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(
                 permanent -> permanent.getCard().getId().equals(playerLand.getId()));
 
-        harness.handleMultipleCardsChosen(player2, List.of());
+        harness.handleCardChosen(player2, -1);
 
         harness.assertOnBattlefield(player1, "Forest");
         harness.assertInHand(player1, "Grizzly Bears");
@@ -67,7 +67,7 @@ class AnaxAndCymedeKynaiosAndTiroTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.castAndResolveInstant(player1, 0, source.getId());
-        harness.handleMultipleCardsChosen(player2, List.of(opponentLand.getId()));
+        harness.handleHandCardChosen(player2, opponentLand);
 
         harness.assertOnBattlefield(player2, "Forest");
         harness.assertNotInHand(player2, "Grizzly Bears");
@@ -88,8 +88,8 @@ class AnaxAndCymedeKynaiosAndTiroTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.castAndResolveInstant(player1, 0, source.getId());
-        harness.handleMultipleCardsChosen(player1, List.of());
-        harness.handleMultipleCardsChosen(player2, List.of(opponentLand.getId()));
+        harness.handleCardChosen(player1, -1);
+        harness.handleHandCardChosen(player2, opponentLand);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactlyInAnyOrder(playerLand, firstDraw);
         harness.assertNotOnBattlefield(player1, "Forest");
@@ -110,7 +110,7 @@ class AnaxAndCymedeKynaiosAndTiroTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.castAndResolveInstant(player1, 0, source.getId());
-        harness.handleMultipleCardsChosen(player1, List.of(drawnLand.getId()));
+        harness.handleHandCardChosen(player1, drawnLand);
 
         harness.assertOnBattlefield(player1, "Forest");
         harness.assertNotInHand(player1, "Forest");
@@ -178,7 +178,7 @@ class AnaxAndCymedeKynaiosAndTiroTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, source.getId());
         harness.assertInGraveyard(player1, "Anax and Cymede & Kynaios and Tiro");
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(playerLand.getId()));
+        harness.handleHandCardChosen(player1, playerLand);
 
         harness.assertOnBattlefield(player1, "Forest");
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(playerDraw);

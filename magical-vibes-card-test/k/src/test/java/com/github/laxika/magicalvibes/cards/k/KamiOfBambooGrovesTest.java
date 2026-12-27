@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -123,6 +124,7 @@ class KamiOfBambooGrovesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Enters and puts only one land from a mixed hand onto the battlefield")
     void entersAndPutsOnlyOneLandFromAMixedHandOntoTheBattlefield() {
         KamiOfBambooGroves otherKami = new KamiOfBambooGroves();
         Forest firstForest = new Forest();
@@ -134,8 +136,8 @@ class KamiOfBambooGrovesTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.HandCardChoice choice =
-                (PendingInteraction.HandCardChoice) gd.interaction.activeInteraction();
+        PendingInteraction.HandCardPick choice =
+                (PendingInteraction.HandCardPick) gd.interaction.activeInteraction();
         assertThat(choice.validIndices()).containsExactly(1, 2);
         harness.handleCardChosen(player1, 2);
 

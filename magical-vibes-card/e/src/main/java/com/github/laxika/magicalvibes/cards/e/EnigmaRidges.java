@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerSearchesLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
@@ -37,7 +37,7 @@ public class EnigmaRidges extends Card {
         addTrigger(Triggers.chaosEnsues(), SequenceEffect.of(
                 new DrawCardEffect(1),
                 new MayEffect(
-                        new PutCardToBattlefieldEffect(new CardTypePredicate(CardType.LAND), "land"),
+                        PutCardsOntoBattlefieldEffect.fromYourHand(new CardTypePredicate(CardType.LAND), "a land card"),
                         "Put a land card from your hand onto the battlefield?")));
     }
 }

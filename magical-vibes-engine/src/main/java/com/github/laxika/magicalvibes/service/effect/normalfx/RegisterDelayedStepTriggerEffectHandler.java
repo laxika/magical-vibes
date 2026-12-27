@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -122,12 +123,16 @@ public class RegisterDelayedStepTriggerEffectHandler implements NormalEffectHand
                 effects = List.of(new SequenceEffect(effects));
             }
         }
+        ResolutionResults results = ResolutionResults.EMPTY.withOutcome(register.about(), bound);
+        if (register.about() == StepKind.RETURN) {
+            results = withSourceInItsExile(gameData, entry, register, results);
+        }
         boolean cards = register.about() == StepKind.EXILE || register.about() == StepKind.SEEK
                 || register.about() == StepKind.CONJURE || intoHand;
         DelayedReferents referents = (cards
                 ? DelayedReferents.cards(bound.movedCards().stream().map(MovedCard::cardId).distinct().toList())
                 : DelayedReferents.permanents(bound.objectIds()))
-                .withStepResults(ResolutionResults.EMPTY.withOutcome(register.about(), bound));
+                .withStepResults(results);
         // "Exile it": an ability about one permanent records it as that permanent.
         UUID permanentId = !cards && bound.objectIds().size() == 1 ? bound.objectIds().getFirst() : null;
         if (register.afterThisTurn()) {
@@ -148,6 +153,23 @@ public class RegisterDelayedStepTriggerEffectHandler implements NormalEffectHand
                 entry.getControllerId(), entry.getCard(),
                 new TriggeredAbility(register.step(), options, effects.toArray(CardEffect[]::new)),
                 entry.getSourcePermanentId(), permanentId, playerId, referents));
+    }
+
+    /**
+     * {@code results} with the ability's own card as its exile step, where its cost exiled it: "return this card to the
+     * battlefield" doesn't return it once it has left that exile (CR 603.7c, 400.7).
+     */
+    private ResolutionResults withSourceInItsExile(GameData gameData, StackEntry entry,
+                                                   RegisterDelayedStepTriggerEffect register,
+                                                   ResolutionResults results) {
+        List<MovedCard> exiled = subjectResolutionService
+                .locatedCards(gameData, entry, register, Subjects.sourceCard()).stream()
+                .filter(located -> located.zone() == Zone.EXILE)
+                .map(located -> gameData.boundToStay(
+                        new MovedCard(located.card().getId(), located.card().getId(), Zone.EXILE, null)))
+                .toList();
+        return exiled.isEmpty() ? results : results.withOutcome(StepKind.EXILE, StepOutcome.ofObjects(
+                exiled.stream().map(MovedCard::cardId).toList(), List.of(), exiled));
     }
 
     /**

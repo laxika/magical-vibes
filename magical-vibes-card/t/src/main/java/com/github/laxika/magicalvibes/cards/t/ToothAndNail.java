@@ -4,13 +4,17 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.EscalateCost;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldTogetherEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.RepeatEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
@@ -33,11 +37,13 @@ public class ToothAndNail extends Card {
                         new SearchLibraryEffect(new Fixed(2), creature, LibrarySearchDestination.HAND)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Put up to two creature cards from your hand onto the battlefield",
-                        List.of(new PutCardsOntoBattlefieldTogetherEffect(List.of(
-                                new MayEffect(new PutCardToBattlefieldEffect(creature, "creature"),
-                                        "Put a creature card from your hand onto the battlefield?"),
-                                new MayEffect(new PutCardToBattlefieldEffect(creature, "creature"),
-                                        "Put a second creature card from your hand onto the battlefield?"))))
+                        List.of(RepeatEffect.addingUp(new Fixed(1), StepKind.CHOOSE, SequenceEffect.of(
+                                        new MayEffect(ChooseCardEffect.upTo(Subjects.cardsInYourHand(creature), 1,
+                                                "a creature card from your hand to put onto the battlefield").pickingInHand(), "Put a creature card from your hand onto the battlefield?"),
+                                        new MayEffect(ChooseCardEffect.upTo(Subjects.except(Subjects.cardsInYourHand(creature),
+                                                                Subjects.cardsThisWay(StepKind.CHOOSE)), 1,
+                                                "a second creature card from your hand to put onto the battlefield").pickingInHand(), "Put a second creature card from your hand onto the battlefield?"))),
+                                new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE)))
                 )
         )));
     }

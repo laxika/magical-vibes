@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.ai.simulation;
 import com.github.laxika.magicalvibes.ai.cost.AiCostPlanner;
 import com.github.laxika.magicalvibes.ai.cost.CastCostChoice;
 import com.github.laxika.magicalvibes.ai.cost.CostValuation;
+import com.github.laxika.magicalvibes.ai.interaction.ChosenCardUse;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.ai.interaction.ReplacementOrderChoice;
@@ -1186,7 +1187,8 @@ public class GameSimulator {
             }
             // Kinds with a real heuristic (which card is worth least, keyword priorities,
             // punisher declines, damage-assignment math, ordering picks) keep their policy.
-            case PendingInteraction.HandCardChoice cc -> resolveHandCardChoice(gd, player, cc);
+            case PendingInteraction.HandCardPick cc when ChosenCardUse.isCardChoiceStep(cc) ->
+                    resolveHandCardChoice(gd, player, cc);
             case PendingInteraction.DiscardChoice cc -> resolveHandCardChoice(gd, player, cc);
             case PendingInteraction.ColorChoice ccCtx -> {
                 if (ccCtx.context() instanceof ChoiceContext.KeywordGrantChoice kgc) {
@@ -1360,13 +1362,14 @@ public class GameSimulator {
 
     private void resolveHandCardChoice(GameData gd, Player player, PendingInteraction.HandChoice cc) {
         if (cc.validIndices() != null && !cc.validIndices().isEmpty()) {
-            // Pick lowest value card
-            List<Card> hand = gd.playerHands.get(player.getId());
+            // The lowest value card, but the highest where the chosen card is put to use
+            List<Card> hand = gd.playerHands.get(cc.playerId());
             int bestIdx = cc.validIndices().iterator().next();
             if (hand != null) {
-                bestIdx = cc.validIndices().stream()
-                        .min(Comparator.comparingDouble(idx ->
-                                spellEvaluator.estimateSpellValue(gd, hand.get(idx), player.getId())))
+                Comparator<Integer> bySpellValue = Comparator.comparingDouble(idx ->
+                        spellEvaluator.estimateSpellValue(gd, hand.get(idx), cc.playerId()));
+                bestIdx = (ChosenCardUse.wantsBestCard(gd, cc)
+                        ? cc.validIndices().stream().max(bySpellValue) : cc.validIndices().stream().min(bySpellValue))
                         .orElse(bestIdx);
             }
             gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.CardIndexChosen(bestIdx));

@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -62,6 +63,7 @@ class OriginOfIronManTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter III only puts an eligible artifact from hand onto the battlefield")
     void chapterIIIOnlyPutsAnEligibleArtifactFromHandOntoTheBattlefield() {
         WurmcoilEngine tooExpensiveArtifact = new WurmcoilEngine();
         GrizzlyBears nonArtifact = new GrizzlyBears();
@@ -73,8 +75,8 @@ class OriginOfIronManTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.HandCardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class);
+        PendingInteraction.HandCardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class);
         assertThat(choice.validIndices()).containsExactly(2);
         harness.handleCardChosen(player1, 2);
 

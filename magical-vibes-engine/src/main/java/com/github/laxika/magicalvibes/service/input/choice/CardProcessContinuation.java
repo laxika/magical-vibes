@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.PermanentAuctionService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.BrilliantUltimatumSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.EachPlayerMayPutCardFromHandToBattlefieldSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.WerewhatSupport;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -24,13 +23,12 @@ import java.util.Set;
 public class CardProcessContinuation implements CardChoiceContinuation<CardChoiceContext> {
 
     private final BrilliantUltimatumSupport pileSupport;
-    private final EachPlayerMayPutCardFromHandToBattlefieldSupport eachPlayerMayPutSupport;
     private final PermanentAuctionService permanentAuctionService;
     private final WerewhatSupport backFaceSupport;
 
     @Override
     public Set<Class<? extends CardChoiceContext>> contextTypes() {
-        return Set.of(CardChoiceContext.SeparateIntoPiles.class, CardChoiceContext.EachPlayerMayPut.class,
+        return Set.of(CardChoiceContext.SeparateIntoPiles.class,
                 CardChoiceContext.AuctionPick.class, CardChoiceContext.ExileAsBackFace.class);
     }
 
@@ -41,8 +39,6 @@ public class CardProcessContinuation implements CardChoiceContinuation<CardChoic
                 pileSupport.completePileSeparationStep1(gameData, cards.stream().map(Card::getId).toList());
                 yield Epilogue.NEXT_PROMPT;
             }
-            case CardChoiceContext.EachPlayerMayPut process ->
-                    eachPlayerMayPutSupport.continueWith(gameData, player, process, cards);
             case CardChoiceContext.AuctionPick pick -> {
                 permanentAuctionService.applyPick(gameData, pick, cards.getFirst());
                 yield Epilogue.NONE;

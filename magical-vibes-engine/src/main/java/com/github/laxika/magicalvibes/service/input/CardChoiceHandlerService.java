@@ -2,77 +2,51 @@ package com.github.laxika.magicalvibes.service.input;
 
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.DiscardFollowUp;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.PendingConnive;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PlayersAsked;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StagedDiscard;
 import com.github.laxika.magicalvibes.model.StagedHandExile;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
-import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.action.DelayedPermanentAction;
-import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
 import com.github.laxika.magicalvibes.model.action.PendingExileReturn;
-import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardsFromTargetHandEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardToTopOfLibraryInsteadEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.EnterBattlefieldOnDiscardEffect;
-import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
-import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.text.GameText;
-import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
-import com.github.laxika.magicalvibes.model.trigger.Triggers;
-import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.MulliganService;
-import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
-import com.github.laxika.magicalvibes.service.battlefield.DelayedPermanentActions;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.combat.block.CombatBlockService;
-import com.github.laxika.magicalvibes.service.duration.DurationClock;
-import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.DelayedExiledCardReturns;
-import com.github.laxika.magicalvibes.service.effect.EffectHandlerRegistry;
 import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PlayerInteractionSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.TapUntapSupport;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
-import com.github.laxika.magicalvibes.service.target.TargetPredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -89,39 +63,20 @@ public class CardChoiceHandlerService {
 
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
-    private com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport destructionSupport;
-
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
-    private com.github.laxika.magicalvibes.service.effect.normalfx.StepDepartureSupport stepDepartureSupport;
-
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.spell.SpellCastingService spellCastingService;
 
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService resolutionCostPaymentService;
-    private final DurationClock durationClock;
-
-    private final DrawService drawService;
-
-    private final AmountEvaluationService amountEvaluationService;
-
     private final GameQueryService gameQueryService;
-
-    private final AuraAttachmentService auraAttachmentService;
 
     private final GraveyardService graveyardService;
 
     private final BattlefieldEntryService battlefieldEntryService;
 
-    private final CombatBlockService combatBlockService;
-
     private final GameLogService gameLogService;
 
     private final PlayerInputService playerInputService;
-
 
     private final TurnProgressionService turnProgressionService;
 
@@ -130,12 +85,6 @@ public class CardChoiceHandlerService {
     private final InputCompletionService inputCompletionService;
 
     private final PlayerInteractionSupport playerInteractionSupport;
-
-    private final TapUntapSupport tapUntapSupport;
-
-    private final PermanentCounterSupport permanentCounterSupport;
-
-
 
     private final EquipSupport equipSupport;
 
@@ -149,410 +98,49 @@ public class CardChoiceHandlerService {
 
     private final com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry interactionHandlerRegistry;
 
-    private final EffectHandlerRegistry effectHandlerRegistry;
-
     private final PredicateEvaluationService predicateEvaluationService;
 
-    private final TargetPredicateEvaluationService targetPredicateEvaluationService;
-
-    private final com.github.laxika.magicalvibes.service.target.TargetLegalityService targetLegalityService;
-
-
-
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
-    private com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
-
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
-    private com.github.laxika.magicalvibes.service.battlefield.SagaChapterService sagaChapterService;
-
-    /** Answers CARD_CHOICE and TARGETED_CARD_CHOICE (put a card/Aura from hand onto the battlefield). */
-    public void handleHandCardChosen(GameData gameData, Player player, int cardIndex) {
-        handleHandCardChosen(gameData, player, gameData.interaction.activeInteraction(), cardIndex, null);
-    }
-
     /**
-     * Goes on with a hand card choice whose card is an Aura, once its controller chose what it enchants as it enters
-     * (CR 303.4f): the Aura enters attached to it, with everything else the choice does to the card put onto the
-     * battlefield.
+     * Answers TARGETED_CARD_CHOICE: the chosen Aura or Equipment card enters attached to what the exchanged permanent is
+     * attached to, which then returns to its owner's hand; nothing is exchanged once that permanent is gone or attached
+     * to something else (CR 701.12a).
      */
-    public void completeHandCardAuraHost(GameData gameData, Player player, UUID hostId,
-                                         PermanentChoiceContext.HandCardAuraHost context) {
-        List<Card> hand = gameData.playerHands.get(player.getId());
-        for (int i = 0; i < hand.size(); i++) {
-            if (hand.get(i).getId().equals(context.cardId())) {
-                handleHandCardChosen(gameData, player, context.choice(), i, hostId);
-                return;
-            }
-        }
-        throw new IllegalStateException("The chosen Aura is no longer in hand");
-    }
-
-    private void handleHandCardChosen(GameData gameData, Player player, PendingInteraction active, int cardIndex,
-                                      UUID auraHostId) {
-        UUID choicePlayerId;
-        List<Integer> validIndices;
-        UUID targetId;
-        boolean isTargeted;
-        boolean enterTapped = false;
-        boolean grantHaste = false;
-        boolean sacrificeAtEndStep = false;
-        boolean returnToHandAtEndStep = false;
-        boolean enterAttacking = false;
-        boolean drawAndRepeat = false;
-        boolean putAnyNumber = false;
-        boolean faceDown = false;
-        int faceDownPower = 0;
-        int faceDownToughness = 0;
-        Set<CardType> faceDownCardTypes = Set.of();
-        boolean cloaked = false;
-        UUID returnExiledSourceCardId = null;
-        UUID returnSourcePermanentId = null;
-        UUID untapSourcePermanentId = null;
-        Set<CardSubtype> untapSourceIfEnteredCardHasAnySubtype = Set.of();
-        boolean markEntryAsPutByTriggeringPermanent = false;
-        boolean mandatory = false;
-        UUID blockingAttackerId = null;
-        CardPredicate drawAndRepeatPredicate = null;
-        CardPredicate enterTappedAndAttackingIf = null;
-        String drawAndRepeatLabel = null;
-        UUID attachEquipmentCardId = null;
-        UUID exileSourceIfDeclinedId = null;
-        UUID returnSourceToHandId = null;
-        Integer sacrificeUnlessPayGenericReduction = null;
-        CounterType artifactCounterType = null;
-        int artifactCounterCount = 0;
-        CounterType entryCounterType = null;
-        int entryCounterCount = 0;
-        CardPredicate entryCounterCondition = null;
-        CardEffect thenEffect = null;
-        CardPredicate thenCondition = null;
-        if (active instanceof PendingInteraction.HandCardChoice hc) {
-            choicePlayerId = hc.playerId();
-            validIndices = hc.validIndices();
-            targetId = null;
-            isTargeted = false;
-            enterTapped = hc.enterTapped();
-            grantHaste = hc.grantHaste();
-            sacrificeAtEndStep = hc.sacrificeAtEndStep();
-            returnToHandAtEndStep = hc.returnToHandAtEndStep();
-            attachEquipmentCardId = hc.attachEquipmentCardId();
-            enterAttacking = hc.enterAttacking();
-            sacrificeUnlessPayGenericReduction = hc.sacrificeUnlessPayGenericReduction();
-            drawAndRepeat = hc.drawAndRepeat();
-            putAnyNumber = hc.putAnyNumber();
-            returnExiledSourceCardId = hc.returnExiledSourceCardId();
-            untapSourcePermanentId = hc.untapSourcePermanentId();
-            untapSourceIfEnteredCardHasAnySubtype = hc.untapSourceIfEnteredCardHasAnySubtype();
-            markEntryAsPutByTriggeringPermanent = hc.markEntryAsPutByTriggeringPermanent();
-            mandatory = hc.mandatory();
-            drawAndRepeatPredicate = hc.drawAndRepeatPredicate();
-            drawAndRepeatLabel = hc.drawAndRepeatLabel();
-            enterTappedAndAttackingIf = hc.enterTappedAndAttackingIf();
-            faceDown = hc.faceDown();
-            faceDownPower = hc.faceDownPower();
-            faceDownToughness = hc.faceDownToughness();
-            faceDownCardTypes = hc.faceDownCardTypes();
-            cloaked = hc.cloaked();
-            returnSourcePermanentId = hc.returnSourcePermanentId();
-            blockingAttackerId = hc.blockingAttackerId();
-            artifactCounterType = hc.artifactCounterType();
-            artifactCounterCount = hc.artifactCounterCount();
-            entryCounterType = hc.entryCounterType();
-            entryCounterCount = hc.entryCounterCount();
-            entryCounterCondition = hc.entryCounterCondition();
-            thenEffect = hc.thenEffect();
-            thenCondition = hc.thenCondition();
-        } else if (active instanceof PendingInteraction.TargetedHandCardChoice thc) {
-            choicePlayerId = thc.playerId();
-            validIndices = thc.validIndices();
-            targetId = thc.targetId();
-            isTargeted = true;
-            exileSourceIfDeclinedId = thc.exileSourceIfDeclinedId();
-            returnSourceToHandId = thc.returnSourceToHandId();
-        } else {
+    public void handleAttachmentSwapChosen(GameData gameData, Player player, int cardIndex) {
+        PendingInteraction.TargetedHandCardChoice choice =
+                gameData.interaction.activeInteraction(PendingInteraction.TargetedHandCardChoice.class);
+        if (choice == null || !player.getId().equals(choice.playerId())) {
             throw new IllegalStateException("Not your turn to choose");
         }
-        if (!player.getId().equals(choicePlayerId)) {
-            throw new IllegalStateException("Not your turn to choose");
-        }
-
-        UUID playerId = player.getId();
-
-        // Validate before touching interaction state: a rejected answer must leave the prompt
-        // standing so the player can answer again. Clearing first and then throwing destroys the
-        // only thing that would resume the entry parked in pendingEffectResolutionEntry, wedging
-        // the game (and with it deferPlayerLossCheck) on a stale client answer. The copy below
-        // stays as defence.
-        if (cardIndex == -1 && active instanceof PendingInteraction.TargetedHandCardChoice choice
-                && !choice.declinable()) {
-            return;
-        }
-        if (cardIndex == -1 && (cloaked || mandatory
-                || (faceDown && !putAnyNumber && !drawAndRepeat && !isTargeted))) {
-            throw new IllegalStateException("This card choice cannot be declined");
-        }
-        if (cardIndex != -1 && !validIndices.contains(cardIndex)) {
+        if (cardIndex != -1 && !choice.validIndices().contains(cardIndex)) {
             throw new IllegalStateException("Invalid card index: " + cardIndex);
         }
-
         gameData.interaction.clearAwaitingInput();
-
-        // "Put any number of … cards from your hand onto the battlefield" is one event (CR 603.6a):
-        // every pick waits in hand until the player stops, then all of them enter together.
-        if (putAnyNumber && !drawAndRepeat && !isTargeted && !cloaked && enterTappedAndAttackingIf == null
-                && !returnToHandAtEndStep && untapSourceIfEnteredCardHasAnySubtype.isEmpty()) {
-            handleAnyNumberHandPutChoice(gameData, player, cardIndex, drawAndRepeatPredicate, drawAndRepeatLabel,
-                    enterTapped, faceDown, faceDownPower, faceDownToughness, faceDownCardTypes);
-            return;
-        }
-
+        Permanent source = gameQueryService.findPermanentById(gameData, choice.sourcePermanentId());
         if (cardIndex == -1) {
             gameLogService.append(gameData, GameLog.putsNoCardOntoBattlefield(player.getUsername()));
-            log.info("Game {} - {} declines to put a card onto the battlefield", gameData.id, player.getUsername());
-
-            // "If you don't, exile this creature." (Evershrike) — declining exiles the source permanent.
-            if (exileSourceIfDeclinedId != null) {
-                Permanent source = gameQueryService.findPermanentById(gameData, exileSourceIfDeclinedId);
-                if (source != null) {
-                    permanentRemovalService.removePermanentToExile(gameData, source);
-                    gameLogService.append(gameData, GameLog.isExiled(source.getCard()));
-                    log.info("Game {} - {} is exiled (no Aura put onto it)", gameData.id, source.getCard().getName());
-                }
-            }
-        } else {
-            if (!validIndices.contains(cardIndex)) {
-                throw new IllegalStateException("Invalid card index: " + cardIndex);
-            }
-
-            List<Card> hand = gameData.playerHands.get(playerId);
-            Card selectedCard = hand.get(cardIndex);
-            if (!isTargeted && gameQueryService.isCardBlockedFromEnteringFromZone(
-                    gameData, selectedCard, Zone.HAND)) {
-                gameLogService.append(gameData, GameLog.cardThen(
-                        selectedCard, " can't enter the battlefield; it stays in hand."));
-                inputCompletionService.finish(gameData);
-                return;
-            }
-            // An Aura with no legal object to enchant stays in its current zone (CR 303.4g).
-            boolean entersAsAura = !isTargeted && !faceDown && !cloaked
-                    && selectedCard.isAura() && !selectedCard.isEnchantZone();
-            if (entersAsAura && auraHostId == null
-                    && auraAttachmentService.hasNothingToEnchant(gameData, selectedCard, playerId)) {
-                gameLogService.append(gameData, GameLog.cardThen(
-                        selectedCard, " has nothing to enchant and stays in hand."));
-                inputCompletionService.finish(gameData);
-                return;
-            }
-            // The card waits in hand and enters with the other held cards once every step has chosen.
-            if (!isTargeted && gameData.holdingHandBattlefieldPuts) {
-                if (gameData.heldHandBattlefieldPutsLeaveHand) {
-                    hand.remove(cardIndex);
-                }
-                gameData.heldHandBattlefieldPuts.add(new com.github.laxika.magicalvibes.model.BattlefieldEntryCard(
-                        playerId, playerId, selectedCard, Zone.HAND, null).withTapped(enterTapped));
-                gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " chooses ", selectedCard, "."));
-                inputCompletionService.finish(gameData);
-                return;
-            }
-            UUID attachToId = auraHostId;
-            // CR 303.4f: the player putting an Aura onto the battlefield chooses what it enchants.
-            if (entersAsAura && auraHostId == null) {
-                attachToId = onlyAuraHostOrAsk(gameData, playerId, selectedCard,
-                        (PendingInteraction.HandCardChoice) active);
-                if (attachToId == null) {
-                    return;
-                }
-            }
-            Card card = hand.remove(cardIndex);
-
-            if (isTargeted) {
-                Permanent sourceToReturn = returnSourceToHandId == null
-                        ? null
-                        : gameQueryService.findPermanentById(gameData, returnSourceToHandId);
-                boolean exchangeSourceStillPresent = returnSourceToHandId == null
-                        || (sourceToReturn != null
-                        && java.util.Objects.equals(targetId, sourceToReturn.getAttachedTo()));
-                if (!exchangeSourceStillPresent) {
-                    hand.add(cardIndex, card);
-                } else {
-                    Permanent entered;
-                    if (returnSourceToHandId != null && targetId == null) {
-                        entered = new Permanent(card);
-                        battlefieldEntryService.enterBattlefield(gameData, playerId, entered);
-                    } else {
-                        entered = resolveTargetedCardChoice(gameData, player, playerId, card, targetId);
-                    }
-                    if (entered != null && returnSourceToHandId != null) {
-                        Permanent source = gameQueryService.findPermanentById(gameData, returnSourceToHandId);
-                        if (source != null) {
-                            Card returnedCard = source.getCard();
-                            if (permanentRemovalService.removePermanentToHand(gameData, source)) {
-                                gameLogService.append(gameData,
-                                        GameLog.cardThen(returnedCard, " is returned to its owner's hand."));
-                            }
-                        }
-                    }
-                    // Both halves of an exchange have moved before an "as this Equipment becomes attached" ability asks
-                    // its question or a "becomes attached" ability triggers (CR 701.12e).
-                    if (entered != null) {
-                        equipSupport.notifyEquipmentAttached(gameData, entered, null);
-                    }
-                }
+        } else if (source != null && java.util.Objects.equals(choice.hostId(), source.getAttachedTo())) {
+            Card card = gameData.playerHands.get(player.getId()).remove(cardIndex);
+            Permanent entered;
+            if (choice.hostId() == null) {
+                entered = new Permanent(card);
+                battlefieldEntryService.enterBattlefield(gameData, player.getId(), entered);
             } else {
-                UUID sourceCardId = gameData.pendingEffectResolutionEntry == null
-                        || gameData.pendingEffectResolutionEntry.getCard() == null
-                        ? null : gameData.pendingEffectResolutionEntry.getCard().getId();
-                boolean applyEntryCounters = entryCounterType != null
-                        && (entryCounterCondition == null || predicateEvaluationService.matchesCardPredicate(
-                        card, entryCounterCondition, sourceCardId, gameData, playerId));
-                boolean enterTappedAndAttacking = enterTappedAndAttackingIf != null
-                        && predicateEvaluationService.matchesCardPredicate(card, enterTappedAndAttackingIf,
-                        sourceCardId, gameData, playerId);
-                boolean selectedEnterTapped = enterTapped || enterTappedAndAttacking;
-                boolean selectedEnterAttacking = enterAttacking || enterTappedAndAttacking;
-                Permanent enteredPermanent = resolveUntargetedCardChoice(gameData, player, playerId, card, selectedEnterTapped, grantHaste,
-                        sacrificeAtEndStep, returnToHandAtEndStep, attachEquipmentCardId, selectedEnterAttacking, sacrificeUnlessPayGenericReduction,
-                        faceDown, faceDownPower, faceDownToughness, faceDownCardTypes,
-                        cloaked, returnExiledSourceCardId, blockingAttackerId,
-                        applyEntryCounters ? entryCounterType : null,
-                        applyEntryCounters ? entryCounterCount : 0,
-                        markEntryAsPutByTriggeringPermanent, untapSourcePermanentId, attachToId);
-                if (artifactCounterType != null && gameQueryService.isArtifact(gameData, enteredPermanent)) {
-                    permanentCounterSupport.placeCounterOnPermanent(gameData,
-                            gameData.pendingEffectResolutionEntry, enteredPermanent,
-                            artifactCounterType, artifactCounterCount);
-                }
-                if (returnSourcePermanentId != null) {
-                    StackEntry pendingEntry = gameData.pendingEffectResolutionEntry;
-                    if (pendingEntry != null) {
-                        pendingEntry.insertEffectsToResolve(gameData.pendingEffectResolutionIndex,
-                                List.of(ReturnToHandEffect.self()));
+                entered = putAttached(gameData, player, card, choice.hostId());
+            }
+            if (entered != null) {
+                Permanent exchanged = gameQueryService.findPermanentById(gameData, choice.sourcePermanentId());
+                if (exchanged != null) {
+                    Card returnedCard = exchanged.getCard();
+                    if (permanentRemovalService.removePermanentToHand(gameData, exchanged)) {
+                        gameLogService.append(gameData,
+                                GameLog.cardThen(returnedCard, " is returned to its owner's hand."));
                     }
                 }
-                if (untapSourcePermanentId != null && untapSourceIfEnteredCardHasAnySubtype.stream()
-                        .anyMatch(subtype -> gameQueryService.effectiveCreatureSubtypes(gameData, enteredPermanent)
-                                .contains(subtype))) {
-                    Permanent source = gameQueryService.findPermanentById(gameData, untapSourcePermanentId);
-                    if (source != null && tapUntapSupport.untapPermanent(gameData, source)) {
-                        gameLogService.append(gameData, GameLog.cardThen(source.getCard(), " untaps."));
-                    }
-                }
-                if (thenEffect != null) {
-                    StackEntry pendingEntry = gameData.pendingEffectResolutionEntry;
-                    if (pendingEntry != null) {
-                        // A subtype condition reads the permanent as it entered, so a type-changing
-                        // effect (Blood Moon turning a Cave into a Mountain) is honored.
-                        boolean thenConditionMet;
-                        if (thenCondition == null) {
-                            thenConditionMet = true;
-                        } else if (thenCondition instanceof com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate subtypeCondition
-                                && enteredPermanent != null
-                                && gameQueryService.findPermanentById(gameData, enteredPermanent.getId()) != null) {
-                            thenConditionMet = gameQueryService.hasEffectiveSubtype(
-                                    gameData, enteredPermanent, subtypeCondition.subtype());
-                        } else {
-                            thenConditionMet = predicateEvaluationService.matchesCardPredicate(
-                                    card, thenCondition, sourceCardId, gameData, playerId);
-                        }
-                        if (thenConditionMet) {
-                            // "If it's an Equipment, attach it": the put permanent is the step's pick.
-                            pendingEntry.recordPicks(List.of(enteredPermanent.getId()));
-                            if (thenEffect.usesChosenPermanentReference()) {
-                                pendingEntry.setChosenPermanentId(enteredPermanent.getId());
-                            }
-                            else {
-                            pendingEntry.setTargetId(enteredPermanent.getId());
-                            }
-                            pendingEntry.insertEffectsToResolve(gameData.pendingEffectResolutionIndex,
-                                    List.of(thenEffect));
-                        }
-                    }
-                }
-                // Cultivator Colossus / Wrenn and Seven: re-offer until decline / no matches.
-                if ((drawAndRepeat || putAnyNumber) && drawAndRepeatPredicate != null && drawAndRepeatLabel != null
-                        && !gameData.interaction.isAwaitingInput()) {
-                    if (drawAndRepeat) {
-                        drawService.resolveDrawCard(gameData, playerId);
-                    }
-                    PutCardToBattlefieldEffect repeatEffect = new PutCardToBattlefieldEffect(drawAndRepeatPredicate,
-                            drawAndRepeatLabel, enterTapped, false, false, false, false, false, drawAndRepeat,
-                            putAnyNumber, faceDown, faceDownPower, faceDownToughness, faceDownCardTypes, cloaked);
-                    if (enterTappedAndAttackingIf != null) {
-                        repeatEffect = repeatEffect.withEnterTappedAndAttackingIf(enterTappedAndAttackingIf);
-                    }
-                    if (returnToHandAtEndStep) {
-                        repeatEffect = repeatEffect.returningToHandAtEndStep();
-                    }
-                    if (!untapSourceIfEnteredCardHasAnySubtype.isEmpty()) {
-                        repeatEffect = repeatEffect.untapSourceIfEnteredCardHasAnySubtype(
-                                untapSourceIfEnteredCardHasAnySubtype);
-                    }
-                    if (gameData.interaction.isAwaitingInput()) {
-                        StackEntry pendingEntry = gameData.pendingEffectResolutionEntry;
-                        if (pendingEntry != null) {
-                            pendingEntry.insertEffectsToResolve(gameData.pendingEffectResolutionIndex,
-                                    List.of(repeatEffect));
-                        }
-                    } else {
-                        playerInteractionSupport.applyPutCardToBattlefield(gameData, playerId, repeatEffect, 0,
-                                null, null, untapSourcePermanentId);
-                    }
-                }
+                // Both halves of an exchange have moved before an "as this Equipment becomes attached" ability asks
+                // its question or a "becomes attached" ability triggers (CR 701.12e).
+                equipSupport.notifyEquipmentAttached(gameData, entered, null);
             }
         }
-
-        // A pay-or-sacrifice may ability may now be awaiting the player's decision (e.g. Flash).
-        if (gameData.interaction.isAwaitingInput()) {
-            return;
-        }
-
-        inputCompletionService.finish(gameData);
-    }
-
-    private void handleAnyNumberHandPutChoice(GameData gameData, Player player, int cardIndex,
-                                              CardPredicate predicate, String label, boolean enterTapped,
-                                              boolean faceDown, int faceDownPower, int faceDownToughness,
-                                              Set<CardType> faceDownCardTypes) {
-        UUID playerId = player.getId();
-        List<Card> hand = gameData.playerHands.get(playerId);
-        if (cardIndex != -1) {
-            Card chosen = hand.get(cardIndex);
-            gameData.pendingAnyNumberHandPutCardIds.add(chosen.getId());
-            if (faceDown) {
-                gameLogService.append(gameData, GameLog.text(player.getUsername() + " chooses a card from their hand."));
-            } else {
-                gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " chooses ", chosen, "."));
-            }
-            PutCardToBattlefieldEffect repeatEffect = new PutCardToBattlefieldEffect(predicate, label, enterTapped,
-                    false, false, false, false, false, false, true, faceDown, faceDownPower, faceDownToughness,
-                    faceDownCardTypes, false);
-            Set<UUID> chosenIds = Set.copyOf(gameData.pendingAnyNumberHandPutCardIds);
-            playerInteractionSupport.applyPutCardToBattlefield(gameData, playerId, repeatEffect, 0, null, null,
-                    card -> !chosenIds.contains(card.getId()));
-            if (gameData.interaction.isAwaitingInput()) {
-                return;
-            }
-        } else {
-            gameLogService.append(gameData, GameLog.text(player.getUsername() + " stops choosing cards."));
-        }
-
-        List<com.github.laxika.magicalvibes.model.BattlefieldEntryCard> entering = new ArrayList<>();
-        for (UUID cardId : gameData.pendingAnyNumberHandPutCardIds) {
-            hand.stream().filter(card -> card.getId().equals(cardId)).findFirst().ifPresent(card -> {
-                var entry = new com.github.laxika.magicalvibes.model.BattlefieldEntryCard(
-                        playerId, playerId, card, Zone.HAND, null).withTapped(enterTapped);
-                if (faceDown) {
-                    Permanent permanent = new Permanent(card, Zone.HAND);
-                    permanent.setFaceDown(faceDownPower, faceDownToughness, faceDownCardTypes);
-                    entry = entry.withPreparedPermanent(permanent, List.of());
-                }
-                entering.add(entry);
-            });
-        }
-        gameData.pendingAnyNumberHandPutCardIds.clear();
-        battlefieldEntryBatchSupport.begin(gameData, entering);
         if (gameData.interaction.isAwaitingInput()) {
             return;
         }
@@ -1538,7 +1126,8 @@ public class CardChoiceHandlerService {
      * Puts {@code card} onto the battlefield attached to the permanent {@code targetId} and returns the permanent it
      * became, or returns the card to hand and answers {@code null} when that permanent is gone.
      */
-    private Permanent resolveTargetedCardChoice(GameData gameData, Player player, UUID playerId, Card card, UUID targetId) {
+    private Permanent putAttached(GameData gameData, Player player, Card card, UUID targetId) {
+        UUID playerId = player.getId();
         Permanent target = gameQueryService.findPermanentById(gameData, targetId);
         if (target != null) {
             Permanent attached = new Permanent(card);
@@ -1561,237 +1150,6 @@ public class CardChoiceHandlerService {
             log.info("Game {} - Aura target gone, {} returned to hand", gameData.id, card.getName());
             return null;
         }
-    }
-
-    /**
-     * The one object the entering {@code aura} could enchant, or {@code null} once its controller is asked which of
-     * several it enchants; {@link #completeHandCardAuraHost} then goes on with {@code choice}.
-     */
-    private UUID onlyAuraHostOrAsk(GameData gameData, UUID playerId, Card aura,
-                                   PendingInteraction.HandCardChoice choice) {
-        var enchantable = auraAttachmentService.enchantableObjects(gameData, aura, playerId);
-        var context = new PermanentChoiceContext.HandCardAuraHost(choice, aura.getId());
-        List<Card> graveyardCards = enchantable.graveyardCards();
-        if (!graveyardCards.isEmpty()) {
-            if (graveyardCards.size() == 1) {
-                return graveyardCards.getFirst().getId();
-            }
-            battlefieldEntryBatchSupport.beginGraveyardCardHostChoice(gameData, playerId, aura, graveyardCards, context);
-            return null;
-        }
-        List<UUID> hosts = new ArrayList<>(enchantable.permanentIds());
-        hosts.addAll(enchantable.playerIds());
-        if (hosts.size() == 1) {
-            return hosts.getFirst();
-        }
-        playerInputService.beginRulePermanentChoice(gameData, playerId, hosts, context,
-                "Choose what " + aura.getName() + " will enchant.");
-        return null;
-    }
-
-    private Permanent resolveUntargetedCardChoice(GameData gameData, Player player, UUID playerId, Card card,
-                                             boolean enterTapped, boolean grantHaste, boolean sacrificeAtEndStep,
-                                             boolean returnToHandAtEndStep,
-                                             UUID attachEquipmentCardId, boolean enterAttacking,
-                                             Integer sacrificeUnlessPayGenericReduction, boolean faceDown,
-                                             int faceDownPower, int faceDownToughness,
-                                             Set<CardType> faceDownCardTypes,
-                                             boolean cloaked,
-                                             UUID returnExiledSourceCardId, UUID blockingAttackerId,
-                                             CounterType entryCounterType, int entryCounterCount,
-                                             boolean markEntryAsPutByTriggeringPermanent,
-                                             UUID triggeringSourcePermanentId, UUID attachToId) {
-        Permanent permanent = new Permanent(card);
-        permanent.setAttachedTo(attachToId);
-        if (cloaked) {
-            permanent.setFaceDownAsCloaked();
-        } else if (faceDown) {
-            permanent.setFaceDown(faceDownPower, faceDownToughness, faceDownCardTypes);
-        }
-        if (!cloaked && !faceDown && card.hasType(CardType.PLANESWALKER) && card.getLoyalty() != null) {
-            permanent.setSummoningSick(false);
-        }
-        if (enterTapped) {
-            permanent.tap();
-        }
-        if (grantHaste) {
-            gameData.addEffectOnPermanent(card.getName(), permanent.getId(), playerId,
-                    new GrantKeywordEffect(Keyword.HASTE, Subjects.target()), permanent.getId(), Duration.PERMANENT);
-        }
-        if (enterAttacking) {
-            // Its controller chooses what it attacks as it enters (CR 508.4).
-            permanent.enterAttacking(true);
-        }
-        if (markEntryAsPutByTriggeringPermanent) {
-            permanent.setPutOntoBattlefieldWithAbilitySourcePermanentId(triggeringSourcePermanentId);
-        }
-        battlefieldEntryService.putPermanentOntoBattlefield(gameData, playerId, permanent);
-        // Saga ETB: place the first lore counter and trigger chapter I (CR 715.3a).
-        if (!permanent.isFaceDown() && card.isSaga()) {
-            sagaChapterService.initializeSaga(gameData, permanent, card, playerId);
-        }
-        if (entryCounterType != null && entryCounterCount > 0) {
-            permanentCounterSupport.placeCounterOnPermanent(gameData,
-                    gameData.pendingEffectResolutionEntry, permanent, entryCounterType, entryCounterCount);
-        }
-        if (blockingAttackerId != null) {
-            combatBlockService.markTokenAsBlocking(gameData, permanent,
-                    gameQueryService.findPermanentById(gameData, blockingAttackerId));
-        }
-        String stateSuffix = enterTapped && enterAttacking ? " tapped and attacking"
-                : enterTapped ? " tapped"
-                : enterAttacking ? " attacking"
-                : "";
-        if (faceDown) {
-            gameLogService.append(gameData, GameLog.text(
-                    player.getUsername() + " puts a card onto the battlefield face down" + stateSuffix + "."));
-        } else {
-            gameLogService.append(gameData, GameLog.textCardText(
-                    player.getUsername() + " puts ", card, " onto the battlefield" + stateSuffix + "."));
-        }
-        log.info("Game {} - {} puts {} onto the battlefield{}", gameData.id, player.getUsername(), card.getName(),
-                stateSuffix);
-
-        if (cloaked) {
-            battlefieldEntryService.processFaceDownCreatureETBTriggers(gameData, playerId, card);
-        } else if (!faceDown) {
-            battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, playerId, card, null, false);
-        }
-
-        // Deathrender: "…and attach this Equipment to it" — attach the source Equipment to the entered creature.
-        if (!cloaked && !faceDown && card.hasType(CardType.PLANESWALKER) && card.getLoyalty() != null) {
-            permanent.setSummoningSick(false);
-        }
-
-        if (attachEquipmentCardId != null) {
-            attachSourceEquipmentToPermanent(gameData, attachEquipmentCardId, permanent);
-        }
-
-        if (sacrificeAtEndStep) {
-            if (returnExiledSourceCardId == null) {
-                Card sourceCard = gameData.pendingEffectResolutionEntry == null
-                        ? card : gameData.pendingEffectResolutionEntry.getCard();
-                gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
-                        Triggers.endStep(ActivePlayer.ANY), playerId, sourceCard, null, permanent.getId(),
-                        SacrificeSelfEffect.ofTriggeringPermanent()));
-            } else {
-                DelayedPermanentActions.scheduleForResolution(gameData, playerId, permanent,
-                        new DelayedPermanentAction(permanent.getId(),
-                                DelayedPermanentActionKind.SACRIFICE_AT_END_STEP, false, true, false),
-                        ActivePlayer.ANY);
-            }
-        }
-        if (returnToHandAtEndStep) {
-            // The delayed return belongs to the ability or spell that put the card onto the
-            // battlefield (Ilharg's attack trigger), not to the returned permanent.
-            StackEntry creatingEntry = gameData.pendingEffectResolutionEntry;
-            DelayedPermanentActions.scheduleForResolution(gameData, playerId, permanent,
-                    new DelayedPermanentAction(permanent.getId(),
-                            DelayedPermanentActionKind.RETURN_TO_HAND_AT_END_STEP),
-                    ActivePlayer.ANY);
-        }
-
-        // Flash: "sacrifice it unless you pay its mana cost reduced by {N}."
-        String ownManaCost = sacrificeUnlessPayGenericReduction == null ? null
-                : gameData.manaCostStringOf(card);
-        if (sacrificeUnlessPayGenericReduction != null && (ownManaCost == null || ownManaCost.isEmpty())) {
-            // CR 118.6: a card with no mana cost has an unpayable cost, so it is sacrificed without a payment prompt.
-            // It has just entered, so this completion can't be redone; the sacrifice is the next step of the parked
-            // resolution instead, which asks its CR 616.1 questions before it leaves.
-            if (!stepDepartureSupport.departAfterChoice(gameData,
-                    com.github.laxika.magicalvibes.service.effect.normalfx.StepDepartureSupport.sacrifices(
-                            List.of(permanent.getId())), List.of())) {
-                destructionSupport.sacrificeAndLog(gameData, permanent, playerId);
-            }
-        } else if (sacrificeUnlessPayGenericReduction != null) {
-            // "Sacrifice it unless you pay its mana cost reduced by {2}" is the next step of the parked resolution
-            // (CR 118.12a): "it" is the creature put onto the battlefield, recorded as the creature the resolution
-            // chose to put (its CHOOSE step).
-            StackEntry parked = gameData.pendingEffectResolutionEntry;
-            if (parked == null) {
-                throw new IllegalStateException("No resolution waits for the creature " + card.getName() + " put");
-            }
-            String reducedCost = reduceGenericCost(ownManaCost, sacrificeUnlessPayGenericReduction);
-            parked.recordStep(StepKind.CHOOSE, StepOutcome.ofObjects(List.of(permanent.getId()), List.of(playerId)));
-            parked.insertEffectsToResolve(gameData.pendingEffectResolutionIndex, List.of(
-                    UnlessPaysEffect.unlessYouPay(reducedCost,
-                            new SacrificeSelfEffect(Subjects.thisWay(StepKind.CHOOSE)))));
-        }
-        return permanent;
-    }
-
-    /**
-     * Returns a mana cost string with its generic portion reduced by {@code reduction} (floored at 0);
-     * colored, hybrid, and other symbols are preserved. Yields {@code "{0}"} when nothing else remains.
-     * Reduction left over once the plain generic part is used up applies to monocolored hybrid symbols
-     * such as {@code {2/W}}, which are paid with generic mana for the reduced amount (Reaper King
-     * ruling, 2008-05-01: a generic reduction applies to a monocolored hybrid symbol only when it is
-     * paid with generic mana).
-     */
-    private static String reduceGenericCost(String manaCost, int reduction) {
-        String cost = manaCost == null ? "" : manaCost;
-        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("\\{([^}]+)}").matcher(cost);
-        int generic = 0;
-        List<Integer> monocoloredHybrids = new ArrayList<>();
-        List<String> monocoloredHybridSymbols = new ArrayList<>();
-        StringBuilder others = new StringBuilder();
-        while (matcher.find()) {
-            String symbol = matcher.group(1);
-            try {
-                generic += Integer.parseInt(symbol);
-            } catch (NumberFormatException notGeneric) {
-                if (symbol.matches("\\d+/[WUBRG]")) {
-                    monocoloredHybrids.add(Integer.parseInt(symbol.substring(0, symbol.indexOf('/'))));
-                    monocoloredHybridSymbols.add(symbol);
-                } else {
-                    others.append('{').append(symbol).append('}');
-                }
-            }
-        }
-        int remaining = reduction;
-        int genericReduction = Math.min(generic, remaining);
-        generic -= genericReduction;
-        remaining -= genericReduction;
-        for (int i = 0; i < monocoloredHybrids.size(); i++) {
-            int hybridGeneric = monocoloredHybrids.get(i);
-            if (remaining > 0 && hybridGeneric > 0) {
-                int taken = Math.min(remaining, hybridGeneric);
-                remaining -= taken;
-                generic += hybridGeneric - taken;
-            } else {
-                others.append('{').append(monocoloredHybridSymbols.get(i)).append('}');
-            }
-        }
-        StringBuilder result = new StringBuilder();
-        if (generic > 0 || others.length() == 0) {
-            result.append('{').append(generic).append('}');
-        }
-        result.append(others);
-        return result.toString();
-    }
-
-    private void attachSourceEquipmentToPermanent(GameData gameData, UUID equipmentCardId, Permanent target) {
-        Permanent equipment = gameQueryService.findPermanentById(gameData, equipmentCardId);
-        if (equipment == null) {
-            return;
-        }
-        if (!equipSupport.canAttachEquipment(gameData, equipment, target)) {
-            return;
-        }
-        UUID oldAttachedTo = equipment.getAttachedTo();
-        durationClock.sourceUnattached(gameData, equipment.getId());
-        equipment.setAttachedTo(target.getId());
-        // CR 613.7e: an Equipment receives a new timestamp each time it becomes attached.
-        equipment.setTimestamp(gameData.nextTimestamp());
-        equipSupport.applySacrificeOnUnattachIfNeeded(gameData, equipment, oldAttachedTo, target.getId());
-        equipment.setAttachedTo(target.getId());
-        // CR 613.7e: an Equipment receives a new timestamp each time it becomes attached.
-        equipment.setTimestamp(gameData.nextTimestamp());
-        equipSupport.notifyEquipmentAttached(gameData, equipment, oldAttachedTo);
-
-        gameLogService.append(gameData, GameLog.cardTextCard(
-                equipment.getCard(), " is now attached to ", target.getCard(), "."));
-        log.info("Game {} - {} attached to {}", gameData.id, equipment.getCard().getName(), target.getCard().getName());
     }
 
     private void checkPendingConniveOnDiscard(GameData gameData, UUID playerId, Card discardedCard) {

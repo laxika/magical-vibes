@@ -52,24 +52,24 @@ class HypergenesisTest extends BaseCardTest {
 
         resolveSuspendedHypergenesis();
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.CardPick.class);
+                .isInstanceOf(PendingInteraction.HandCardPick.class);
 
-        harness.handleMultipleCardsChosen(player1, List.of());
-        harness.handleMultipleCardsChosen(player2, List.of(secondLand.getId()));
+        harness.handleCardChosen(player1, -1);
+        harness.handleHandCardChosen(player2, secondLand);
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .extracting(permanent -> permanent.getCard().getName())
                 .containsExactly("Terramorphic Expanse");
 
-        harness.handleMultipleCardsChosen(player1, List.of(scout.getId()));
+        harness.handleHandCardChosen(player1, scout);
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .extracting(permanent -> permanent.getCard().getName())
                 .containsExactly("Amrou Scout");
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.CardPick.class);
+                .isInstanceOf(PendingInteraction.HandCardPick.class);
 
-        harness.handleMultipleCardsChosen(player2, List.of(gd.playerHands.get(player2.getId()).getFirst().getId()));
-        harness.handleMultipleCardsChosen(player1, List.of(firstRuins.getId()));
+        harness.handleCardChosen(player2, 0);
+        harness.handleHandCardChosen(player1, firstRuins);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -95,14 +95,14 @@ class HypergenesisTest extends BaseCardTest {
 
         resolveSuspendedHypergenesis();
 
-        PendingInteraction.CardPick choice =
-                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+        PendingInteraction.HandCardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class);
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.validCardIds()).containsExactly(
+        assertThat(harness.offeredHandCardIds()).containsExactly(
                 artifact.getId(), creature.getId(), enchantment.getId(), land.getId());
 
         for (Card permanent : permanents) {
-            harness.handleMultipleCardsChosen(player1, List.of(permanent.getId()));
+            harness.handleHandCardChosen(player1, permanent);
         }
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -153,8 +153,8 @@ class HypergenesisTest extends BaseCardTest {
         harness.setHand(player2, List.of(star));
 
         resolveSuspendedHypergenesis();
-        harness.handleMultipleCardsChosen(player1, List.of());
-        harness.handleMultipleCardsChosen(player2, List.of());
+        harness.handleCardChosen(player1, -1);
+        harness.handleCardChosen(player2, -1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertInHand(player1, "Amrou Scout");
@@ -165,8 +165,8 @@ class HypergenesisTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Each choice permits only one eligible card")
-    void rejectsMultipleCardsAndInstants() {
+    @DisplayName("An instant is no eligible card")
+    void rejectsInstants() {
         AmrouScout scout = new AmrouScout();
         ChromaticStar star = new ChromaticStar();
         Cancel cancel = new Cancel();
@@ -174,14 +174,11 @@ class HypergenesisTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         resolveSuspendedHypergenesis();
 
-        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(
-                player1, List.of(scout.getId(), star.getId())))
-                .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(cancel.getId())))
+        assertThatThrownBy(() -> harness.handleHandCardChosen(player1, cancel))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(scout, star, cancel);
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleCardChosen(player1, -1);
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -195,8 +192,8 @@ class HypergenesisTest extends BaseCardTest {
         harness.addToBattlefield(player2, new AmrouScout());
         resolveSuspendedHypergenesis();
 
-        harness.handleMultipleCardsChosen(player1, List.of(scout.getId()));
-        harness.handleMultipleCardsChosen(player1, List.of(aura.getId()));
+        harness.handleHandCardChosen(player1, scout);
+        harness.handleHandCardChosen(player1, aura);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, findPermanent(player1, "Amrou Scout").getId());
@@ -214,7 +211,7 @@ class HypergenesisTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         resolveSuspendedHypergenesis();
 
-        harness.handleMultipleCardsChosen(player1, List.of(aura.getId()));
+        harness.handleHandCardChosen(player1, aura);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(aura);
         harness.assertNotOnBattlefield(player1, "Temporal Isolation");
@@ -232,10 +229,10 @@ class HypergenesisTest extends BaseCardTest {
                 new Cancel(), new AcademyRuins()));
         resolveSuspendedHypergenesis();
 
-        harness.handleMultipleCardsChosen(player1, List.of(sage.getId()));
+        harness.handleHandCardChosen(player1, sage);
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.CardPick.class);
-        harness.handleMultipleCardsChosen(player1, List.of(star.getId()));
+                .isInstanceOf(PendingInteraction.HandCardPick.class);
+        harness.handleHandCardChosen(player1, star);
         harness.assertOnBattlefield(player1, "Chromatic Star");
         harness.assertInGraveyard(player1, "Hypergenesis");
         harness.passBothPriorities();
@@ -256,14 +253,14 @@ class HypergenesisTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         resolveSuspendedHypergenesis();
 
-        harness.handleMultipleCardsChosen(player1, List.of(plume.getId()));
+        harness.handleHandCardChosen(player1, plume);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
         harness.handleListChoice(player1, "GREEN");
         assertThat(findPermanent(player1, "Paradise Plume").getChosenColor()).isEqualTo(CardColor.GREEN);
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.CardPick.class);
-        harness.handleMultipleCardsChosen(player1, List.of(star.getId()));
+                .isInstanceOf(PendingInteraction.HandCardPick.class);
+        harness.handleHandCardChosen(player1, star);
         harness.assertOnBattlefield(player1, "Chromatic Star");
         assertThat(gd.interaction.activeInteraction()).isNull();
     }

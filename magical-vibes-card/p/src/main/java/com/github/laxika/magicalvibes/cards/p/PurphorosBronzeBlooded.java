@@ -12,13 +12,18 @@ import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCardTypeFromAttachedPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
+import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
 
@@ -36,15 +41,17 @@ public class PurphorosBronzeBlooded extends Card {
                 false,
                 "{2}{R}",
                 List.of(new MayEffect(
-                        new PutCardToBattlefieldEffect(
-                                new CardAnyOfPredicate(List.of(
-                                        new CardAllOfPredicate(List.of(
-                                                new CardColorPredicate(CardColor.RED),
-                                                new CardTypePredicate(CardType.CREATURE))),
-                                        new CardAllOfPredicate(List.of(
-                                                new CardTypePredicate(CardType.ARTIFACT),
-                                                new CardTypePredicate(CardType.CREATURE))))),
-                                "red creature or artifact creature", false, false, false, true),
+                        SequenceEffect.of(
+                                PutCardsOntoBattlefieldEffect.fromYourHand(new CardAnyOfPredicate(List.of(
+                                                new CardAllOfPredicate(List.of(
+                                                        new CardColorPredicate(CardColor.RED),
+                                                        new CardTypePredicate(CardType.CREATURE))),
+                                                new CardAllOfPredicate(List.of(
+                                                        new CardTypePredicate(CardType.ARTIFACT),
+                                                        new CardTypePredicate(CardType.CREATURE))))),
+                                        "a red creature card or an artifact creature card"),
+                                RegisterDelayedStepTriggerEffect.aboutPutOntoBattlefield(Triggers.endStep(ActivePlayer.ANY),
+                                        SacrificeSelfEffect.ofTriggeringPermanent())),
                         "Put a red creature card or an artifact creature card from your hand onto the battlefield?"
                 )),
                 "{2}{R}: You may put a red creature card or an artifact creature card from your hand onto the battlefield. "

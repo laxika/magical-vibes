@@ -34,10 +34,10 @@ class CharmedGriffinTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         resolveAllTriggers();
 
-        PendingInteraction.CardPick choice =
-                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
+        PendingInteraction.HandCardPick choice =
+                (PendingInteraction.HandCardPick) gd.interaction.activeInteraction();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.validCardIds()).containsExactly(opponentArtifact.getId(), opponentEnchantment.getId());
+        assertThat(harness.offeredHandCardIds()).containsExactly(opponentArtifact.getId(), opponentEnchantment.getId());
         assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getName)
                 .containsExactly("Embargo");
     }
@@ -51,7 +51,7 @@ class CharmedGriffinTest extends BaseCardTest {
 
         harness.castFromHand(player1, griffin, "{3}{W}");
         resolveAllTriggers();
-        harness.handleMultipleCardsChosen(player2, List.of(opponentArtifact.getId()));
+        harness.handleHandCardChosen(player2, opponentArtifact);
 
         harness.assertOnBattlefield(player2, "Worry Beads");
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
@@ -67,7 +67,7 @@ class CharmedGriffinTest extends BaseCardTest {
 
         harness.castFromHand(player1, griffin, "{3}{W}");
         resolveAllTriggers();
-        harness.handleMultipleCardsChosen(player2, List.of());
+        harness.handleCardChosen(player2, -1);
 
         harness.assertNotOnBattlefield(player2, "Worry Beads");
         harness.assertInHand(player2, "Worry Beads");
@@ -83,7 +83,7 @@ class CharmedGriffinTest extends BaseCardTest {
 
         harness.castFromHand(player1, new CharmedGriffin(), "{3}{W}");
         resolveAllTriggers();
-        harness.handleMultipleCardsChosen(player2, List.of(enchantment.getId()));
+        harness.handleHandCardChosen(player2, enchantment);
 
         harness.assertOnBattlefield(player2, "Embargo");
         harness.assertNotOnBattlefield(player2, "Worry Beads");
@@ -93,8 +93,8 @@ class CharmedGriffinTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Opponent cannot put more than one eligible card onto the battlefield")
-    void opponentCannotChooseTwoCards() {
+    @DisplayName("Opponent puts only one of the eligible cards onto the battlefield")
+    void opponentPutsOnlyOne() {
         Embargo enchantment = new Embargo();
         WorryBeads artifact = new WorryBeads();
         harness.setHand(player2, List.of(enchantment, artifact));
@@ -102,14 +102,7 @@ class CharmedGriffinTest extends BaseCardTest {
         harness.castFromHand(player1, new CharmedGriffin(), "{3}{W}");
         resolveAllTriggers();
 
-        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player2,
-                List.of(enchantment.getId(), artifact.getId())))
-                .isInstanceOf(IllegalStateException.class);
-        harness.assertNotOnBattlefield(player2, "Embargo");
-        harness.assertNotOnBattlefield(player2, "Worry Beads");
-        assertThat(gd.playerHands.get(player2.getId())).hasSize(2);
-
-        harness.handleMultipleCardsChosen(player2, List.of(artifact.getId()));
+        harness.handleHandCardChosen(player2, artifact);
         harness.assertOnBattlefield(player2, "Worry Beads");
         harness.assertInHand(player2, "Embargo");
         assertThat(gd.interaction.activeInteraction()).isNull();

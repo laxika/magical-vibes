@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
@@ -36,8 +36,8 @@ public class TezzeretCruelMachinist extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -7,
-                List.of(PutCardToBattlefieldEffect.anyNumberFaceDown(5, 5,
-                        Set.of(CardType.ARTIFACT, CardType.CREATURE))),
+                List.of(PutCardsOntoBattlefieldEffect.anyNumberFromYourHand(null, "a card",
+                        put -> put.faceDown(5, 5, Set.of(CardType.ARTIFACT, CardType.CREATURE), Set.of()))),
                 "\u22127: Put any number of cards from your hand onto the battlefield face down. They're 5/5 artifact creatures."
         ));
     }

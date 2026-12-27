@@ -76,11 +76,14 @@ import java.util.Objects;
  * @param secret      "secretly choose a card in your graveyard": no line names the chosen cards, even of a public zone;
  *                    the log says only that the chooser secretly chose ({@link #secretly}). Only of one player's
  *                    choice that reveals nothing
+ * @param pickedInHand whether the cards are picked in the chooser's hand, one after another up to the count or until the
+ *                    chooser stops, rather than all at once in a list ({@link #pickingInHand()}): only how the choice
+ *                    is asked, all of them are still one choice. Only of cards in each chooser's own hand
  */
 public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAsked, DynamicAmount count,
                                boolean upTo, List<Each> each, PlayerSubject chooser, boolean offeredOnce,
                                boolean fromEach, Choosers choosers, DynamicAmount maxTotalPower, boolean revealed,
-                               int minCardTypes, boolean differentNames, boolean secret)
+                               int minCardTypes, boolean differentNames, boolean secret, boolean pickedInHand)
         implements CardEffect {
 
     /**
@@ -178,15 +181,11 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
         if (secret && (chooser == null || choosers != null || revealed)) {
             throw new IllegalArgumentException("A secret choice is one player's, revealing nothing");
         }
-    }
-
-    /** A choice whose chosen cards the log names where they are public. */
-    public ChooseCardEffect(CardSubject cards, String label, boolean alwaysAsked, DynamicAmount count,
-                            boolean upTo, List<Each> each, PlayerSubject chooser, boolean offeredOnce,
-                            boolean fromEach, Choosers choosers, DynamicAmount maxTotalPower, boolean revealed,
-                            int minCardTypes, boolean differentNames) {
-        this(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach, choosers, maxTotalPower,
-                revealed, minCardTypes, differentNames, false);
+        if (pickedInHand && (fromEach || chooser == null || maxTotalPower != null || minCardTypes > 0 || differentNames
+                || !cards.inHiddenZone())) {
+            throw new IllegalArgumentException("Cards are picked in a hand only by its owner, whatever they are "
+                    + "together: " + cards);
+        }
     }
 
     /**
@@ -196,9 +195,8 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
      */
     public ChooseCardEffect secretly() {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
-                choosers, maxTotalPower, revealed, minCardTypes, differentNames, true);
+                choosers, maxTotalPower, revealed, minCardTypes, differentNames, true, pickedInHand);
     }
-
 
     /**
      * "Reveal exactly two cards you own with different names": this choice, the chosen cards' names all different (an
@@ -207,39 +205,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
      */
     public ChooseCardEffect withDifferentNames() {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
-                choosers, maxTotalPower, revealed, minCardTypes, true, secret);
-    }
-
-    /** A choice the chosen cards' names don't restrict. */
-    public ChooseCardEffect(CardSubject cards, String label, boolean alwaysAsked, DynamicAmount count,
-                            boolean upTo, List<Each> each, PlayerSubject chooser, boolean offeredOnce,
-                            boolean fromEach, Choosers choosers, DynamicAmount maxTotalPower, boolean revealed,
-                            int minCardTypes) {
-        this(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach, choosers, maxTotalPower,
-                revealed, minCardTypes, false);
-    }
-
-    /** A choice with no card types among them minimum. */
-    public ChooseCardEffect(CardSubject cards, String label, boolean alwaysAsked, DynamicAmount count,
-                            boolean upTo, List<Each> each, PlayerSubject chooser, boolean offeredOnce,
-                            boolean fromEach, Choosers choosers, DynamicAmount maxTotalPower, boolean revealed) {
-        this(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach, choosers, maxTotalPower,
-                revealed, 0);
-    }
-
-    /** A choice that reveals nothing. */
-    public ChooseCardEffect(CardSubject cards, String label, boolean alwaysAsked, DynamicAmount count,
-                            boolean upTo, List<Each> each, PlayerSubject chooser, boolean offeredOnce,
-                            boolean fromEach, Choosers choosers, DynamicAmount maxTotalPower) {
-        this(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach, choosers, maxTotalPower,
-                false);
-    }
-
-    /** A choice with no total power cap. */
-    public ChooseCardEffect(CardSubject cards, String label, boolean alwaysAsked, DynamicAmount count,
-                            boolean upTo, List<Each> each, PlayerSubject chooser, boolean offeredOnce,
-                            boolean fromEach, Choosers choosers) {
-        this(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach, choosers, null);
+                choosers, maxTotalPower, revealed, minCardTypes, true, secret, pickedInHand);
     }
 
     /**
@@ -250,7 +216,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
     public ChooseCardEffect withTotalPowerAtMost(DynamicAmount max) {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
                 choosers, Objects.requireNonNull(max, "max"), revealed, minCardTypes, differentNames,
-                secret);
+                secret, pickedInHand);
     }
 
     /**
@@ -260,20 +226,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
      */
     public ChooseCardEffect withCardTypesAmongThemAtLeast(int min) {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
-                choosers, maxTotalPower, revealed, min, differentNames, secret);
-    }
-
-    /** One player's choice, or one from each owner's cards ({@link #fromEachOwner}). */
-    public ChooseCardEffect(CardSubject cards, String label, boolean alwaysAsked, DynamicAmount count,
-                            boolean upTo, List<Each> each, PlayerSubject chooser, boolean offeredOnce,
-                            boolean fromEach) {
-        this(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach, null);
-    }
-
-    /** A choice among all the cards {@code cards} names, whoever owns them. */
-    public ChooseCardEffect(CardSubject cards, String label, boolean alwaysAsked, DynamicAmount count,
-                            boolean upTo, List<Each> each, PlayerSubject chooser, boolean offeredOnce) {
-        this(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, false);
+                choosers, maxTotalPower, revealed, min, differentNames, secret, pickedInHand);
     }
 
     /**
@@ -281,7 +234,8 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
      * for each owner's cards on their own.
      */
     public ChooseCardEffect fromEachOwner() {
-        return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, true);
+        return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, true, choosers,
+                maxTotalPower, revealed, minCardTypes, differentNames, secret, pickedInHand);
     }
 
     /**
@@ -291,8 +245,9 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
      */
     public ChooseCardEffect eachChooses(PlayerSubject players) {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each,
-                Objects.requireNonNull(players, "players"), offeredOnce, false,
-                new Choosers(false, ChoosePermanentsEffect.FirstChooser.ACTIVE_PLAYER));
+                Objects.requireNonNull(players, "players"), offeredOnce, fromEach,
+                new Choosers(false, ChoosePermanentsEffect.FirstChooser.ACTIVE_PLAYER), maxTotalPower, revealed,
+                minCardTypes, differentNames, secret, pickedInHand);
     }
 
     /**
@@ -303,8 +258,9 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
      */
     public ChooseCardEffect eachChoosesADifferentOne(PlayerSubject players) {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each,
-                Objects.requireNonNull(players, "players"), offeredOnce, false,
-                new Choosers(true, ChoosePermanentsEffect.FirstChooser.ACTIVE_PLAYER));
+                Objects.requireNonNull(players, "players"), offeredOnce, fromEach,
+                new Choosers(true, ChoosePermanentsEffect.FirstChooser.ACTIVE_PLAYER), maxTotalPower, revealed,
+                minCardTypes, differentNames, secret, pickedInHand);
     }
 
     /** The same choice by each player, the first being {@code first} ("starting with the next opponent in turn order"). */
@@ -313,7 +269,8 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
             throw new IllegalStateException("Only a choice each player makes has an order of choosers: " + this);
         }
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
-                new Choosers(choosers.amongAll(), first));
+                new Choosers(choosers.amongAll(), first), maxTotalPower, revealed, minCardTypes, differentNames,
+                secret, pickedInHand);
     }
 
     /** Whether each player {@code chooser} names chooses among their own cards ({@link #eachChooses}). */
@@ -321,33 +278,29 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
         return choosers != null && !choosers.amongAll();
     }
 
-    /** A choice offering a card again for another quality where none has to be chosen. */
-    public ChooseCardEffect(CardSubject cards, String label, boolean alwaysAsked, DynamicAmount count,
-                            boolean upTo, List<Each> each, PlayerSubject chooser) {
-        this(cards, label, alwaysAsked, count, upTo, each, chooser, false);
-    }
-
     /** This choice, not offering a card again once it is chosen for one of the qualities. */
     public ChooseCardEffect offeringEachOnce() {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, true, fromEach, choosers,
-                maxTotalPower, revealed, minCardTypes);
+                maxTotalPower, revealed, minCardTypes, differentNames, secret, pickedInHand);
     }
 
     /** The controller's choice. */
     public ChooseCardEffect(CardSubject cards, String label, boolean alwaysAsked, DynamicAmount count,
                             boolean upTo, List<Each> each) {
-        this(cards, label, alwaysAsked, count, upTo, each, Subjects.you());
+        this(cards, label, alwaysAsked, count, upTo, each, Subjects.you(), false, false, null, null, false, 0, false,
+                false, false);
     }
 
     /** "Choose a creature card at random from target opponent's graveyard", "a random instant card". */
     public static ChooseCardEffect atRandom(CardSubject cards, String label) {
-        return new ChooseCardEffect(cards, label, false, new Fixed(1), false, List.of(), null);
+        return new ChooseCardEffect(cards, label, false, new Fixed(1), false, List.of(), null, false, false, null, null,
+                false, 0, false, false, false);
     }
 
     /** "Its controller may put ... from their hand": this choice made by the player {@code player} names. */
     public ChooseCardEffect by(PlayerSubject player) {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, player, offeredOnce, fromEach,
-                choosers, maxTotalPower, revealed, minCardTypes, differentNames, secret);
+                choosers, maxTotalPower, revealed, minCardTypes, differentNames, secret, pickedInHand);
     }
 
     /**
@@ -356,7 +309,17 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
      */
     public ChooseCardEffect revealing() {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
-                choosers, maxTotalPower, true, minCardTypes, differentNames, secret);
+                choosers, maxTotalPower, true, minCardTypes, differentNames, secret, pickedInHand);
+    }
+
+    /**
+     * "Put a creature card from your hand onto the battlefield", "put any number of land cards ...": this choice made by
+     * picking the cards in the hand, several of them one after another until the chooser stops, no list of cards being
+     * shown. Nobody else learns which were picked before a later step moves them all at once.
+     */
+    public ChooseCardEffect pickingInHand() {
+        return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
+                choosers, maxTotalPower, revealed, minCardTypes, differentNames, secret, true);
     }
 
     /** The player whose cards are chosen among, where that is a target. */

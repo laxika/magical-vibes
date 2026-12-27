@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
+import com.github.laxika.magicalvibes.ai.interaction.ChosenCardUse;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -180,13 +181,14 @@ public class MediumAiDecisionEngine extends ScoredAiDecisionEngine {
         List<Card> hand = gameData.playerHands.get(choicePlayerId);
         if (hand == null || validIndices == null || validIndices.isEmpty()) return;
 
-        // Discard the card with the lowest spell value instead of highest mana cost
-        int bestIndex = validIndices.stream()
-                .min(Comparator.comparingDouble(i ->
-                        spellEvaluator.estimateSpellValue(gameData, hand.get(i), choicePlayerId)))
+        // The card with the highest spell value where the chosen card is put to use, the lowest where it is given up
+        Comparator<Integer> bySpellValue = Comparator.comparingDouble(i ->
+                spellEvaluator.estimateSpellValue(gameData, hand.get(i), choicePlayerId));
+        int bestIndex = (ChosenCardUse.wantsBestCard(gameData, cardChoice)
+                ? validIndices.stream().max(bySpellValue) : validIndices.stream().min(bySpellValue))
                 .orElse(validIndices.iterator().next());
 
-        log.info("AI (Medium): Discarding card at index {} in game {}", bestIndex, gameId);
+        log.info("AI (Medium): Choosing card at index {} in game {}", bestIndex, gameId);
         send(() -> gameActions.answerInteraction(new InteractionAnswer.CardIndexChosen(bestIndex)));
     }
 

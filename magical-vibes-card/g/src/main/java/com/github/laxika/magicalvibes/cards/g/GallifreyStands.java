@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardsFromControllerGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.WinGameEffect;
@@ -40,7 +40,7 @@ public class GallifreyStands extends Card {
                 new CardSubtypePredicate(DOCTOR)));
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), SequenceEffect.of(
                 new MayEffect(
-                        new PutCardToBattlefieldEffect(doctorCreature, "Doctor creature"),
+                        PutCardsOntoBattlefieldEffect.fromYourHand(doctorCreature, "a Doctor creature card"),
                         "Put a Doctor creature card from your hand onto the battlefield?"),
                 new ConditionalEffect(
                         Conditions.controlsAtLeast(13, new PermanentHasSubtypePredicate(DOCTOR)),

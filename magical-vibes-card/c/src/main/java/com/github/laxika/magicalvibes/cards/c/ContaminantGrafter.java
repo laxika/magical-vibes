@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.ProliferateEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -27,8 +27,8 @@ public class ContaminantGrafter extends Card {
                 SequenceEffect.of(
                         new DrawCardEffect(1),
                         new MayEffect(
-                                new PutCardToBattlefieldEffect(
-                                        new CardTypePredicate(CardType.LAND), "land"),
+                                PutCardsOntoBattlefieldEffect.fromYourHand(
+                                        new CardTypePredicate(CardType.LAND), "a land card"),
                                 "Put a land card from your hand onto the battlefield?")));
     }
 }

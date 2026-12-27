@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
@@ -29,7 +29,7 @@ public class MasterTransmuter extends Card {
                         ReturnPermanentToHandCost.youControl(
                                 new PermanentIsArtifactPredicate(), "artifact you control"),
                         new MayEffect(
-                                new PutCardToBattlefieldEffect(new CardTypePredicate(CardType.ARTIFACT), "artifact"),
+                                PutCardsOntoBattlefieldEffect.fromYourHand(new CardTypePredicate(CardType.ARTIFACT), "an artifact card"),
                                 "Put an artifact card from your hand onto the battlefield?"
                         )
                 ),

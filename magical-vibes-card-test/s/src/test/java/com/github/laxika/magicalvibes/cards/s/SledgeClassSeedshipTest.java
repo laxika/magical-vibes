@@ -63,7 +63,7 @@ class SledgeClassSeedshipTest extends BaseCardTest {
 
         declareAttack();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         harness.handleCardChosen(player1, 0);
 
         assertThat(findPermanent(player1, "Intrepid Tenderfoot")).isNotNull();
@@ -197,7 +197,7 @@ class SledgeClassSeedshipTest extends BaseCardTest {
 
         declareAttack();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
     }
 
     @Test
@@ -210,7 +210,7 @@ class SledgeClassSeedshipTest extends BaseCardTest {
 
         declareAttack();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class)).isNull();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
     }
 }

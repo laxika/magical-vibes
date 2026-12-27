@@ -145,7 +145,7 @@ public class RepeatEffectHandler implements NormalEffectHandlerBean {
     /**
      * One run for each player the loop names, found once as it begins, each player once however often the subject
      * names them ("each player who controlled one of those permanents"), in turn order from the active player
-     * (CR 101.4); a last step adds the runs' results up. A player who has left the game by their run has none.
+     * (CR 101.4) or from the first player the loop names; a last step adds the runs' results up. A player who has left the game by their run has none.
      */
     private void forEachPlayer(GameData gameData, StackEntry entry, RepeatEffect repeat,
                                RepeatEffect.ForEachPlayer forEach) {
@@ -157,7 +157,8 @@ public class RepeatEffectHandler implements NormalEffectHandlerBean {
         }
         entry.beginPlayerRuns();
         List<CardEffect> steps = new ArrayList<>();
-        for (UUID playerId : inTurnOrder(gameData, players)) {
+        for (UUID playerId : forEach.first().order(inTurnOrder(gameData, players), gameData.orderedPlayerIds,
+                entry.getControllerId())) {
             steps.add(new RepeatEffect(new RepeatEffect.ForPlayer(playerId), repeat.effect()));
         }
         steps.add(new RepeatEffect(new RepeatEffect.ForEachPlayerEnds(), null));

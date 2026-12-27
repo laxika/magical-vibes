@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsMulticoloredPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -21,11 +21,11 @@ public class DragonArch extends Card {
                 true,
                 "{2}",
                 List.of(new MayEffect(
-                        new PutCardToBattlefieldEffect(
+                        PutCardsOntoBattlefieldEffect.fromYourHand(
                                 new CardAllOfPredicate(List.of(
                                         new CardTypePredicate(CardType.CREATURE),
                                         new CardIsMulticoloredPredicate())),
-                                "multicolored creature"),
+                                "a multicolored creature card"),
                         "Put a multicolored creature card from your hand onto the battlefield?"
                 )),
                 "{2}, {T}: You may put a multicolored creature card from your hand onto the battlefield."

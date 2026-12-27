@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOpponentGainsControlOfS
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -34,13 +33,13 @@ public class PendantOfProsperity extends Card {
                 List.of(
                         new DrawCardEffect(1),
                         new MayEffect(
-                                new PutCardToBattlefieldEffect(land, "land"),
+                                PutCardsOntoBattlefieldEffect.fromYourHand(land, "a land card"),
                                 "Put a land card from your hand onto the battlefield?"),
                         new DrawCardEffect(1, Subjects.ownerOf(Subjects.source())),
                         new MayEffect(
                                 SequenceEffect.of(
                                         ChooseCardEffect.upTo(Subjects.cardsInHands(owner, land), 1,
-                                                        "a land card from your hand to put onto the battlefield")
+                                                        "a land card from your hand to put onto the battlefield").pickingInHand()
                                                 .by(owner),
                                         new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE))),
                                 "Put a land card from your hand onto the battlefield?",

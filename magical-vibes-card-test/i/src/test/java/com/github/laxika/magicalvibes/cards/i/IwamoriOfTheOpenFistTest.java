@@ -40,7 +40,7 @@ class IwamoriOfTheOpenFistTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .anyMatch(permanent -> permanent.getCard() == legendaryCreature);
         assertThat(gd.playerHands.get(player2.getId())).hasSize(2);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class)).isNull();
     }
 
     @Test
@@ -64,7 +64,7 @@ class IwamoriOfTheOpenFistTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(legendaryCreature);
         harness.assertNotOnBattlefield(player2, "Isao, Enlightened Bushi");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class)).isNull();
     }
 
     @Test
@@ -72,7 +72,7 @@ class IwamoriOfTheOpenFistTest extends BaseCardTest {
     void doesNotOfferNonlegendaryCreature() {
         resolveIwamoriWithOpponentHand(List.of(new CrackTheEarth(), new GnarledMass()));
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class)).isNull();
     }
 
     @Test

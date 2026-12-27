@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.DoesntUntapEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -37,7 +37,7 @@ public class OriginOfIronMan extends Card {
                 new CardTypePredicate(CardType.ARTIFACT),
                 new CardMaxManaValuePredicate(5)));
         addTrigger(Triggers.chapter(3), new MayEffect(
-                new PutCardToBattlefieldEffect(artifactWithManaValueAtMostFive, "artifact"),
+                PutCardsOntoBattlefieldEffect.fromYourHand(artifactWithManaValueAtMostFive, "an artifact card"),
                 "Put an artifact card with mana value 5 or less from your hand onto the battlefield?"));
     }
 }

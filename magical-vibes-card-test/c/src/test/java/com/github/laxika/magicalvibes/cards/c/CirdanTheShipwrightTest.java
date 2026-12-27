@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.a.Abundance;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.t.TrapTheTrespassers;
@@ -18,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class CirdanTheShipwrightTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Votes give draws, and a player with none may put a permanent card from their hand onto the battlefield")
     void votesGiveDrawsAndNoVotePlayersMayPutPermanentsFromHandOntoBattlefield() {
         Forest firstDraw = new Forest();
         Forest secondDraw = new Forest();
@@ -31,11 +33,11 @@ class CirdanTheShipwrightTest extends BaseCardTest {
         voteFor(player1, player1);
         voteFor(player2, player1);
 
-        PendingInteraction.CardPick handChoice = handChoice();
+        PendingInteraction.HandCardPick handChoice = handChoice();
         assertThat(handChoice.playerId()).isEqualTo(player2.getId());
-        assertThat(handChoice.validCardIds()).containsExactly(freePermanent.getId());
+        assertThat(harness.offeredHandCardIds()).containsExactly(freePermanent.getId());
 
-        harness.handleMultipleCardsChosen(player2, List.of(freePermanent.getId()));
+        harness.handleHandCardChosen(player2, freePermanent);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(firstDraw, secondDraw);
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
@@ -45,6 +47,7 @@ class CirdanTheShipwrightTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The attack trigger holds the same secret vote")
     void attackTriggerAlsoUsesTheSecretVote() {
         Forest firstDraw = new Forest();
         Forest secondDraw = new Forest();
@@ -66,6 +69,7 @@ class CirdanTheShipwrightTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A player with no votes may put nothing onto the battlefield")
     void noVotePlayerMayDeclinePuttingAPermanentOntoTheBattlefield() {
         Forest permanent = new Forest();
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
@@ -76,7 +80,7 @@ class CirdanTheShipwrightTest extends BaseCardTest {
 
         voteFor(player1, player1);
         voteFor(player2, player1);
-        harness.handleMultipleCardsChosen(player2, List.of());
+        harness.handleCardChosen(player2, -1);
 
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(permanent);
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
@@ -84,6 +88,7 @@ class CirdanTheShipwrightTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Only permanent cards are offered to a player with no votes")
     void onlyPermanentCardsAreOfferedToTheNoVotePlayer() {
         Forest permanent = new Forest();
         TrapTheTrespassers instant = new TrapTheTrespassers();
@@ -96,12 +101,13 @@ class CirdanTheShipwrightTest extends BaseCardTest {
         voteFor(player1, player1);
         voteFor(player2, player1);
 
-        assertThat(handChoice().validCardIds()).containsExactly(permanent.getId());
-        harness.handleMultipleCardsChosen(player2, List.of(permanent.getId()));
+        assertThat(harness.offeredHandCardIds()).containsExactly(permanent.getId());
+        harness.handleHandCardChosen(player2, permanent);
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(instant);
     }
 
     @Test
+    @DisplayName("Draws start with the active player, whoever controls Círdan")
     void drawsStartWithTheActivePlayerEvenWhenCirdanHasAnotherController() {
         harness.forceActivePlayer(player2);
         harness.setLibrary(player1, List.of(new Forest()));
@@ -122,6 +128,7 @@ class CirdanTheShipwrightTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("What replaces a draw is decided before a player with no votes chooses a permanent card")
     void drawReplacementDecisionsFinishBeforeTheNoVotePlayerChoosesAPermanent() {
         harness.addToBattlefield(player1, new Abundance());
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
@@ -138,12 +145,12 @@ class CirdanTheShipwrightTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
         assertThat(handChoice().playerId()).isEqualTo(player2.getId());
-        harness.handleMultipleCardsChosen(player2, List.of());
+        harness.handleCardChosen(player2, -1);
     }
 
-    private PendingInteraction.CardPick handChoice() {
-        PendingInteraction.CardPick choice =
-                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+    private PendingInteraction.HandCardPick handChoice() {
+        PendingInteraction.HandCardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class);
         assertThat(choice).isNotNull();
         return choice;
     }

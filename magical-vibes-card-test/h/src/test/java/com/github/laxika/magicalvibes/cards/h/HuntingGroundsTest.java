@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -17,6 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class HuntingGroundsTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Threshold lets controller put creature from hand onto battlefield when opponent casts spell")
     void thresholdLetsControllerPutCreatureFromHandOntoBattlefieldWhenOpponentCastsSpell() {
         harness.setGraveyard(player1, graveyardWithCards(7));
         harness.addToBattlefield(player1, new HuntingGrounds());
@@ -29,8 +31,8 @@ class HuntingGroundsTest extends BaseCardTest {
         assertThat(mayChoice).isNotNull();
         assertThat(mayChoice.playerId()).isEqualTo(player1.getId());
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.HandCardChoice handChoice =
-                gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class);
+        PendingInteraction.HandCardPick handChoice =
+                gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class);
         assertThat(handChoice).isNotNull();
         assertThat(handChoice.validIndices()).containsExactly(0);
         harness.handleCardChosen(player1, 0);
@@ -86,6 +88,7 @@ class HuntingGroundsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("May choice offers only creature cards from hand")
     void mayChoiceOffersOnlyCreatureCardsFromHand() {
         harness.setGraveyard(player1, graveyardWithCards(7));
         harness.addToBattlefield(player1, new HuntingGrounds());
@@ -96,8 +99,8 @@ class HuntingGroundsTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.HandCardChoice handChoice =
-                gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class);
+        PendingInteraction.HandCardPick handChoice =
+                gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class);
         assertThat(handChoice).isNotNull();
         assertThat(handChoice.validIndices()).containsExactly(1);
         harness.handleCardChosen(player1, 1);
@@ -144,6 +147,7 @@ class HuntingGroundsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Triggered ability still resolves after threshold is lost")
     void triggeredAbilityStillResolvesAfterThresholdIsLost() {
         addHuntingGroundsForJudReview(7);
         harness.setHand(player1, List.of(new GiantWarthog()));
@@ -152,7 +156,7 @@ class HuntingGroundsTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         harness.handleCardChosen(player1, 0);
 
         harness.assertOnBattlefield(player1, "Giant Warthog");

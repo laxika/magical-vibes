@@ -50,9 +50,6 @@ public class InputCompletionService {
     @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
     @Autowired @Lazy
-    private com.github.laxika.magicalvibes.service.effect.normalfx.EachPlayerMayPutCardFromHandToBattlefieldSupport
-            eachPlayerMayPutSupport;
-    @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.effect.normalfx.ExileTopCardMayPutPermanentSupport
             exileTopCardMayPutSupport;
 
@@ -260,12 +257,6 @@ public class InputCompletionService {
             landManaDrainHandler.continueDrain(gameData, pendingDrain.entry(), pendingDrain.playerId(),
                     pendingDrain.remainingLandIds(),
                     pendingDrain.delayedColorless());
-            if (gameData.interaction.isAwaitingInput()) return;
-        }
-        var putContinuation = gameData.pendingEachPlayerPutContinuation;
-        if (putContinuation != null) {
-            gameData.pendingEachPlayerPutContinuation = null;
-            eachPlayerMayPutSupport.beginNextChoice(gameData, putContinuation);
             if (gameData.interaction.isAwaitingInput()) return;
         }
         var exileTopRepeat = gameData.pendingExileTopCardRepeat;

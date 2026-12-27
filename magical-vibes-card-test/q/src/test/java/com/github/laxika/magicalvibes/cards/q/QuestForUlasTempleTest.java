@@ -85,9 +85,9 @@ class QuestForUlasTempleTest extends BaseCardTest {
                 .isEqualTo(player1.getId());
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
-        PendingInteraction.HandCardChoice choice =
-                (PendingInteraction.HandCardChoice) gd.interaction.activeInteraction();
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
+        PendingInteraction.HandCardPick choice =
+                (PendingInteraction.HandCardPick) gd.interaction.activeInteraction();
         assertThat(choice.validIndices()).containsExactly(0);
         harness.handleCardChosen(player1, 0);
 
@@ -189,7 +189,7 @@ class QuestForUlasTempleTest extends BaseCardTest {
 
         runEndStep(player1);
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class).validIndices())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class).validIndices())
                 .containsExactly(0, 1);
         harness.handleCardChosen(player1, 0);
 

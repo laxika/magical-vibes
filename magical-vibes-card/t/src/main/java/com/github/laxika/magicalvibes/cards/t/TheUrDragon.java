@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.effect.CostModificationScope;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceCastCostForMatchingSpellsEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -42,7 +42,7 @@ public class TheUrDragon extends Card {
                 SequenceEffect.of(
                         new DrawCardEffect(new EventValue()),
                         new MayEffect(
-                                new PutCardToBattlefieldEffect(new CardIsPermanentPredicate(), "permanent"),
+                                PutCardsOntoBattlefieldEffect.fromYourHand(new CardIsPermanentPredicate(), "a permanent card"),
                                 "Put a permanent card from your hand onto the battlefield?")));
     }
 }

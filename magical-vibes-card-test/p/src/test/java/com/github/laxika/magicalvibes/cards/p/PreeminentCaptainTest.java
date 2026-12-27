@@ -29,7 +29,7 @@ class PreeminentCaptainTest extends BaseCardTest {
         harness.setHand(player1, List.of(new BallyrushBanneret()));
         attackWithCaptain();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> harness.handleCardChosen(player1, 0));
 
         Permanent soldier = findPermanent(player1, "Ballyrush Banneret");
@@ -47,7 +47,7 @@ class PreeminentCaptainTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ElvishWarrior(), new BallyrushBanneret(), new ChangelingSentinel()));
         attackWithCaptain();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         assertThat(((PendingInteraction.HandChoice) gd.interaction.activeInteraction()).validIndices())
                 .containsExactly(1, 2);
     }

@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveXCountersFromSourceCost;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -30,9 +30,9 @@ public class MercadianLift extends Card {
                 null,
                 List.of(
                         new RemoveXCountersFromSourceCost(CounterType.WINCH),
-                        new PutCardToBattlefieldEffect(new CardAllOfPredicate(List.of(
+                        PutCardsOntoBattlefieldEffect.fromYourHand(new CardAllOfPredicate(List.of(
                                 new CardTypePredicate(CardType.CREATURE),
-                                new CardManaValueEqualsXPredicate())), "creature")
+                                new CardManaValueEqualsXPredicate())), "a creature card")
                 ),
                 "{T}, Remove X winch counters from this artifact: You may put a creature card with mana value X "
                         + "from your hand onto the battlefield."

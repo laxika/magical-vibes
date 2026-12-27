@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -40,7 +40,7 @@ public class ZimoneAndDina extends Card {
         CardEffect process = SequenceEffect.of(
                 new DrawCardEffect(),
                 new MayEffect(
-                        new PutCardToBattlefieldEffect(landCard, "land", true),
+                        PutCardsOntoBattlefieldEffect.fromYourHandTapped(landCard, "a land card"),
                         "Put a land card from your hand onto the battlefield tapped?"
                 ));
         addActivatedAbility(new ActivatedAbility(

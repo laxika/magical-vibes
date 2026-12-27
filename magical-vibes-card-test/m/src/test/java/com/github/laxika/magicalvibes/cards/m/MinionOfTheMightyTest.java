@@ -31,7 +31,7 @@ class MinionOfTheMightyTest extends BaseCardTest {
         declareAttackers(List.of(0, 1, 2, 3));
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> harness.handleCardChosen(player1, 0));
 
         Permanent dragon = findPermanent(player1, "Dragon Whelp");
@@ -126,7 +126,7 @@ class MinionOfTheMightyTest extends BaseCardTest {
         gd.playerGraveyards.get(player1.getId()).add(bear.getCard());
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         harness.handleCardChosen(player1, 0);
         harness.assertOnBattlefield(player1, "Dragon Whelp");
     }

@@ -38,8 +38,8 @@ class AnticausalVestigeTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.HandCardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class);
+        PendingInteraction.HandCardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class);
         assertThat(choice.validIndices()).containsExactlyInAnyOrder(1, 3);
     }
 
@@ -219,8 +219,8 @@ class AnticausalVestigeTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.HandCardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class);
+        PendingInteraction.HandCardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class);
         assertThat(choice.validIndices()).containsExactly(1);
         harness.handleCardChosen(player1, 1);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(creature);
@@ -251,8 +251,8 @@ class AnticausalVestigeTest extends BaseCardTest {
         }
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.HandCardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class);
+        PendingInteraction.HandCardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class);
         assertThat(choice.validIndices()).containsExactly(1);
         harness.handleCardChosen(player1, 1);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(creature);

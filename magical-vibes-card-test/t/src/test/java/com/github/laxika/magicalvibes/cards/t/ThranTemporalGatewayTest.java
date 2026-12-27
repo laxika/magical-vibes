@@ -78,7 +78,7 @@ class ThranTemporalGatewayTest extends BaseCardTest {
         harness.passBothPriorities();
 
         GameData gd = harness.getGameData();
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         assertThat(((PendingInteraction.HandChoice) gd.interaction.activeInteraction()).playerId()).isEqualTo(player1.getId());
         assertThat(((PendingInteraction.HandChoice) gd.interaction.activeInteraction()).validIndices()).containsExactly(0);
     }
@@ -134,8 +134,8 @@ class ThranTemporalGatewayTest extends BaseCardTest {
         harness.passBothPriorities();
 
         GameData gd = harness.getGameData();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class)).isNull();
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains("puts no card onto the battlefield"));
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class)).isNull();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
     @Test
@@ -186,8 +186,8 @@ class ThranTemporalGatewayTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
 
-        PendingInteraction.HandCardChoice choice = harness.getGameData().interaction
-                .activeInteraction(PendingInteraction.HandCardChoice.class);
+        PendingInteraction.HandCardPick choice = harness.getGameData().interaction
+                .activeInteraction(PendingInteraction.HandCardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIndices()).containsExactly(0, 1, 2);
     }

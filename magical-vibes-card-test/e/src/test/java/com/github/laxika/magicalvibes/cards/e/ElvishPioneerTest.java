@@ -51,7 +51,7 @@ class ElvishPioneerTest extends BaseCardTest {
         harness.castCreature(player1, 0);
 
         resolveAllTriggers();
-        harness.handleMayAbilityChosen(player1, true); // accept → HandCardChoice inline
+        harness.handleMayAbilityChosen(player1, true); // accept → hand card pick
         harness.handleCardChosen(player1, 0);
 
         Permanent land = findPermanent(player1, "Forest");
@@ -67,9 +67,9 @@ class ElvishPioneerTest extends BaseCardTest {
         harness.castCreature(player1, 0);
 
         resolveAllTriggers();
-        harness.handleMayAbilityChosen(player1, true); // accept → HandCardChoice inline
+        harness.handleMayAbilityChosen(player1, true); // accept → hand card pick
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         // After casting Elvish Pioneer, hand is [GrizzlyBears, Forest, ElfhamePalace]; only Forest (index 1) is a basic land.
         assertThat(((PendingInteraction.HandChoice) gd.interaction.activeInteraction()).validIndices()).containsExactly(1);
     }

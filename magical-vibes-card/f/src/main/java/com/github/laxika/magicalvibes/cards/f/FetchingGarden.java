@@ -41,6 +41,6 @@ public class FetchingGarden extends Card {
 
     public FetchingGarden() {
         addStaticEffect(new ConditionalReplacementEffect(
-                new EnteredFromZone(Zone.HAND), new EntersTappedEffect()));
+                EnteredFromZone.playedFrom(Zone.HAND), new EntersTappedEffect()));
     }
 }

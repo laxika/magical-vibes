@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardManaValueAtMostSourceCountersPredicate;
@@ -22,9 +22,9 @@ public class JhoiraAgelessInnovator extends Card {
                 null,
                 List.of(
                         PutCountersEffect.onSelf(CounterType.INGENUITY, 2),
-                        new PutCardToBattlefieldEffect(new CardAllOfPredicate(List.of(
+                        PutCardsOntoBattlefieldEffect.fromYourHand(new CardAllOfPredicate(List.of(
                                 new CardTypePredicate(CardType.ARTIFACT),
-                                new CardManaValueAtMostSourceCountersPredicate(CounterType.INGENUITY))), "artifact")
+                                new CardManaValueAtMostSourceCountersPredicate(CounterType.INGENUITY))), "an artifact card")
                 ),
                 "{T}: Put two ingenuity counters on Jhoira, then you may put an artifact card with mana value X "
                         + "or less from your hand onto the battlefield, where X is the number of ingenuity counters "

@@ -1,8 +1,11 @@
 package com.github.laxika.magicalvibes.cards.h;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.OpponentMayPlayCreatureEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
+import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -13,6 +16,8 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class HuntedWumpus extends Card {
 
     public HuntedWumpus() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new OpponentMayPlayCreatureEffect());
+        addTrigger(Triggers.enters(ObjectRelation.THIS), PutCardsOntoBattlefieldEffect.fromHandsOf(
+                Subjects.except(Subjects.eachPlayer(), Subjects.you()),
+                new CardTypePredicate(CardType.CREATURE), "a creature card"));
     }
 }

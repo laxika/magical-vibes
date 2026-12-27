@@ -53,7 +53,7 @@ class DeathrenderTest extends BaseCardTest {
         harness.passBothPriorities(); // Doom Blade resolves, bears dies, trigger goes on stack
         harness.passBothPriorities(); // trigger resolves, begins the hand-card choice
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
 
         harness.handleCardChosen(player1, 0); // put Air Elemental
 
@@ -80,7 +80,7 @@ class DeathrenderTest extends BaseCardTest {
         harness.passBothPriorities(); // Doom Blade resolves, bears dies, trigger goes on stack
         harness.passBothPriorities(); // trigger resolves, begins the hand-card choice
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
 
         harness.handleCardChosen(player1, -1); // decline
 
@@ -104,7 +104,7 @@ class DeathrenderTest extends BaseCardTest {
         harness.passBothPriorities(); // Doom Blade resolves, bears dies, trigger goes on stack
         harness.passBothPriorities(); // trigger resolves with no creature in hand â€” no choice
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class)).isNull();
         Permanent deathrenderPerm = findPermanent(player1, "Deathrender");
         assertThat(deathrenderPerm.getAttachedTo()).isNull();
     }
@@ -204,7 +204,7 @@ class DeathrenderTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         harness.handleCardChosen(player1, 0);
 
         harness.assertOnBattlefield(player1, "Cloudcrown Oak");

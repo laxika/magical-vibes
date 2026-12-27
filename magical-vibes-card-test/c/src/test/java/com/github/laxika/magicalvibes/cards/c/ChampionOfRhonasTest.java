@@ -39,7 +39,7 @@ class ChampionOfRhonasTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         harness.handleCardChosen(player1, 0);
 
         assertThat(gd.nextUntapStepsSkipped(champion.getId())).isGreaterThan(0);
@@ -76,7 +76,7 @@ class ChampionOfRhonasTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.nextUntapStepsSkipped(champion.getId())).isZero();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class)).isNull();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
     }
 
@@ -90,7 +90,7 @@ class ChampionOfRhonasTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         assertThat(((PendingInteraction.HandChoice) gd.interaction.activeInteraction()).validIndices())
                 .containsExactly(2);
     }
@@ -107,7 +107,7 @@ class ChampionOfRhonasTest extends BaseCardTest {
 
             assertThat(gd.nextUntapStepsSkipped(champion.getId())).isPositive();
             assertThat(gd.stack).hasSize(1);
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class)).isNull();
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class)).isNull();
             harness.assertNotOnBattlefield(player1, "Colossapede");
         });
     }
@@ -146,7 +146,7 @@ class ChampionOfRhonasTest extends BaseCardTest {
             harness.passBothPriorities();
         });
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class)).isNull();
         assertThat(champion.isTapped()).isTrue();
         harness.performUntapStep(player1);
         assertThat(champion.isTapped()).isTrue();

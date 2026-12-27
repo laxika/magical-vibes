@@ -75,7 +75,6 @@ class UrbanRetreatTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
 
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, gd.playerHands.get(player1.getId()).indexOf(retreatCard));
 
         Permanent enteredRetreat = findPermanent(player1, "Urban Retreat");
         assertThat(enteredRetreat.isTapped()).isTrue();
@@ -83,7 +82,8 @@ class UrbanRetreatTest extends BaseCardTest {
     }
 
     @Test
-    void puttingTheSourceOntoTheBattlefieldCannotBeDeclined() {
+    @DisplayName("The hand ability puts the card onto the battlefield without asking")
+    void puttingTheSourceOntoTheBattlefieldAsksNothing() {
         addCreatureReady(player1, new GrizzlyBears()).tap();
         addCreatureReady(player1, new GrizzlyBears()).tap();
         UrbanRetreat card = new UrbanRetreat();
@@ -95,11 +95,7 @@ class UrbanRetreatTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, gd.playerBattlefields.get(player1.getId()).getFirst().getId());
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> harness.handleCardChosen(player1, -1))
-                .isInstanceOf(IllegalStateException.class);
-
-        assertThat(gd.interaction.isAwaitingInput()).isTrue();
-        harness.handleCardChosen(player1, gd.playerHands.get(player1.getId()).indexOf(card));
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.assertOnBattlefield(player1, "Urban Retreat");
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(card);
     }
@@ -177,6 +173,7 @@ class UrbanRetreatTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Hand ability works after playing a land and cannot be activated with a nonempty stack")
     void handAbilityWorksAfterPlayingALandAndCannotBeActivatedWithANonemptyStack() {
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         creature.tap();
@@ -197,7 +194,6 @@ class UrbanRetreatTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, gd.playerHands.get(player1.getId()).indexOf(second));
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .filteredOn(p -> p.getCard() == second).singleElement()

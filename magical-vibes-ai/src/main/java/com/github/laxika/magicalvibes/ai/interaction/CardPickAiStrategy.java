@@ -101,7 +101,6 @@ class CardPickAiStrategy implements AiInteractionStrategy<PendingInteraction.Car
         return switch (interaction.context()) {
             case CardChoiceContext.PutOnLibrary ignored -> true;
             case CardChoiceContext.AuctionPick ignored -> true;
-            case CardChoiceContext.EachPlayerMayPut ignored -> interaction.count().max() == 1;
             case CardChoiceContext.ForEffect step -> step.effect() instanceof ScrollRackEffect
                     || step.effect() instanceof ExileNonlandCardFromTargetHandOrGraveyardEffect
                     || step.effect() instanceof PutCardFromHandOrGraveyardOntoBattlefieldEffect;

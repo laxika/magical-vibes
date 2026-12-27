@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.AllowExtraLoyaltyActivationEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReadAheadEffect;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -42,7 +42,7 @@ public class UrzaAssemblesTheTitans extends Card {
                 ));
 
         addTrigger(Triggers.chapter(2), new MayEffect(
-                new PutCardToBattlefieldEffect(planeswalkerWithManaValueAtMostSix, "planeswalker"),
+                PutCardsOntoBattlefieldEffect.fromYourHand(planeswalkerWithManaValueAtMostSix, "a planeswalker card"),
                 "Put a planeswalker card with mana value 6 or less from your hand onto the battlefield?"
         ));
 

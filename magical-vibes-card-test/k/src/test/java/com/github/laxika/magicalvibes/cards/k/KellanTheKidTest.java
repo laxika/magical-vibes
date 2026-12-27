@@ -50,7 +50,7 @@ class KellanTheKidTest extends BaseCardTest {
         harness.castAndResolveFlashback(player1, 0, player2.getId());
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class)).isNotNull();
         harness.handleCardChosen(player1, 1);
 
         assertThat(findPermanent(player1, "Mountain")).isNotNull();

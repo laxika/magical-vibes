@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -41,6 +42,7 @@ class MinnWilyIllusionistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Dying illusion may put permanent from hand with mana value up to its power")
     void dyingIllusionMayPutPermanentFromHandWithManaValueUpToItsPower() {
         harness.addToBattlefieldAndReturn(player1, new MinnWilyIllusionist());
         addCardsToDeck(2);
@@ -57,8 +59,8 @@ class MinnWilyIllusionistTest extends BaseCardTest {
 
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
-        assertThat(((PendingInteraction.HandCardChoice) gd.interaction.activeInteraction()).validIndices())
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
+        assertThat(((PendingInteraction.HandCardPick) gd.interaction.activeInteraction()).validIndices())
                 .containsExactly(0);
 
         harness.handleCardChosen(player1, 0);
@@ -84,6 +86,7 @@ class MinnWilyIllusionistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("May decline putting an eligible permanent onto battlefield")
     void mayDeclinePuttingAnEligiblePermanentOntoBattlefield() {
         harness.addToBattlefield(player1, new MinnWilyIllusionist());
         Permanent illusion = createIllusion();
@@ -91,7 +94,7 @@ class MinnWilyIllusionistTest extends BaseCardTest {
 
         killWithShock(illusion);
         resolveAllTriggers();
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         harness.handleCardChosen(player1, -1);
 
         harness.assertInHand(player1, "Forest");
@@ -99,6 +102,7 @@ class MinnWilyIllusionistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Uses boosted power before death and allows equal mana value")
     void usesBoostedPowerBeforeDeathAndAllowsEqualManaValue() {
         harness.addToBattlefield(player1, new MinnWilyIllusionist());
         harness.addToBattlefield(player1, new BlindPhantasm());
@@ -108,8 +112,8 @@ class MinnWilyIllusionistTest extends BaseCardTest {
         killWithShock(illusion);
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
-        assertThat(((PendingInteraction.HandCardChoice) gd.interaction.activeInteraction()).validIndices())
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
+        assertThat(((PendingInteraction.HandCardPick) gd.interaction.activeInteraction()).validIndices())
                 .containsExactly(0);
         harness.handleCardChosen(player1, 0);
         harness.assertOnBattlefield(player1, "Grizzly Bears");
@@ -135,6 +139,7 @@ class MinnWilyIllusionistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Minn triggers on its own death when it is an illusion")
     void minnTriggersOnItsOwnDeathWhenItIsAnIllusion() {
         harness.addToBattlefield(player1, new MaskwoodNexus());
         Permanent minn = harness.addToBattlefieldAndReturn(player1, new MinnWilyIllusionist());
@@ -144,7 +149,7 @@ class MinnWilyIllusionistTest extends BaseCardTest {
         killWithShock(minn);
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         harness.handleCardChosen(player1, 0);
         harness.assertOnBattlefield(player1, "Forest");
     }

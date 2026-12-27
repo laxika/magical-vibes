@@ -33,8 +33,8 @@ class DragonArchTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
 
-        PendingInteraction.HandCardChoice choice =
-                harness.getGameData().interaction.activeInteraction(PendingInteraction.HandCardChoice.class);
+        PendingInteraction.HandCardPick choice =
+                harness.getGameData().interaction.activeInteraction(PendingInteraction.HandCardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIndices()).containsExactly(2);
     }
@@ -114,7 +114,7 @@ class DragonArchTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class)).isNull();
         harness.assertNotOnBattlefield(player1, "Gaea's Skyfolk");
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(creature);
         assertThat(arch.isTapped()).isTrue();
@@ -135,7 +135,7 @@ class DragonArchTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class)).isNull();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(creature);
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(opponentCreature);
         harness.assertNotOnBattlefield(player1, "Angelfire Crusader");
@@ -162,7 +162,7 @@ class DragonArchTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .filteredOn(permanent -> permanent.getCard().getId().equals(second.getId()))
                 .hasSize(1);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class)).isNull();
     }
 
     private Permanent addReadyDragonArch() {

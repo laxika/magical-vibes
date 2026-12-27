@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftCardFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerMayPutCardFromHandToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 
 import java.util.Collections;
@@ -279,31 +278,6 @@ public sealed interface CardChoiceContext {
 
     /** The chosen cards of the deciding player's hand go on their library where {@code placement} says. */
     record PutOnLibrary(HandToLibraryPlacement placement) implements CardChoiceContext {
-    }
-
-    /**
-     * Players in turn may each put cards from their hands onto the battlefield, as {@code effect} says: together once
-     * every player has chosen, or each as it is chosen when {@code effect} repeats or starts with its controller.
-     *
-     * @param remainingPlayerIds players still to be asked after the deciding player, in order
-     * @param chosenCardIds      cards chosen so far that wait to be put together
-     * @param cardName           name of the source card, for the log
-     * @param cardPutThisRound   whether a card was put during the current round of a repeating effect
-     * @param startingPlayerId   the player each round starts with, or {@code null} for the active player
-     */
-    record EachPlayerMayPut(List<UUID> remainingPlayerIds, List<UUID> chosenCardIds,
-                            EachPlayerMayPutCardFromHandToBattlefieldEffect effect, String cardName,
-                            boolean cardPutThisRound, UUID startingPlayerId) implements CardChoiceContext {
-
-        public EachPlayerMayPut {
-            remainingPlayerIds = List.copyOf(remainingPlayerIds);
-            chosenCardIds = List.copyOf(chosenCardIds);
-        }
-
-        /** Whether each card is put onto the battlefield as it is chosen. */
-        public boolean putsAtOnce() {
-            return effect.repeatUntilNoOne() || startingPlayerId != null;
-        }
     }
 
     /**

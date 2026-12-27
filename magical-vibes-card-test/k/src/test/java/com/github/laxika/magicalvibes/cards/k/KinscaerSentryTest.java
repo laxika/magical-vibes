@@ -34,7 +34,7 @@ class KinscaerSentryTest extends BaseCardTest {
         declareAttackers(List.of(0, 1));
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         assertThat(((PendingInteraction.HandChoice) gd.interaction.activeInteraction()).validIndices())
                 .containsExactly(0);
 
@@ -65,6 +65,7 @@ class KinscaerSentryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("May decline to put an eligible creature onto the battlefield")
     void mayDeclineToPutAnEligibleCreatureOntoTheBattlefield() {
         addCreatureReady(player1, new KinscaerSentry());
         addCreatureReady(player1, new IronShieldElf());
@@ -73,7 +74,7 @@ class KinscaerSentryTest extends BaseCardTest {
 
         declareAttackers(List.of(0, 1));
         harness.passBothPriorities();
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         harness.handleCardChosen(player1, -1);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(card);
@@ -97,6 +98,7 @@ class KinscaerSentryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Resolves after sentry leaves the battlefield using the remaining attackers")
     void resolvesAfterSentryLeavesTheBattlefieldUsingTheRemainingAttackers() {
         Permanent sentry = addCreatureReady(player1, new KinscaerSentry());
         addCreatureReady(player1, new IronShieldElf());
@@ -107,7 +109,7 @@ class KinscaerSentryTest extends BaseCardTest {
         declareAttackers(List.of(0, 1, 2));
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, sentry));
         harness.passBothPriorities();
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             harness.handleCardChosen(player1, 0);
 
@@ -120,6 +122,7 @@ class KinscaerSentryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Excludes noncreatures and puts only one creature onto the battlefield")
     void excludesNoncreaturesAndPutsOnlyOneCreatureOntoTheBattlefield() {
         addCreatureReady(player1, new KinscaerSentry());
         addCreatureReady(player1, new IronShieldElf());
@@ -131,7 +134,7 @@ class KinscaerSentryTest extends BaseCardTest {
 
         declareAttackers(List.of(0, 1, 2));
         harness.passBothPriorities();
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         assertThat(((PendingInteraction.HandChoice) gd.interaction.activeInteraction()).validIndices())
                 .containsExactly(1, 2);
         harness.handleCardChosen(player1, 1);
@@ -142,6 +145,7 @@ class KinscaerSentryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Later sentry trigger counts creatures put onto the battlefield attacking")
     void laterSentryTriggerCountsCreaturesPutOntoTheBattlefieldAttacking() {
         addCreatureReady(player1, new KinscaerSentry());
         addCreatureReady(player1, new KinscaerSentry());
@@ -152,13 +156,13 @@ class KinscaerSentryTest extends BaseCardTest {
 
         declareAttackers(List.of(0, 1, 2));
         harness.passBothPriorities();
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         assertThat(((PendingInteraction.HandChoice) gd.interaction.activeInteraction()).validIndices())
                 .containsExactly(0);
         harness.handleCardChosen(player1, 0);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         assertThat(((PendingInteraction.HandChoice) gd.interaction.activeInteraction()).validIndices())
                 .containsExactly(0);
         harness.handleCardChosen(player1, 0);

@@ -112,7 +112,7 @@ class HandCardPromptAiAnswersTest {
         return List.of(new Forest(), new LightningBolt(), new GrizzlyBears(), new SerraAngel());
     }
 
-    private static AiDecisionEngine engine(Difficulty difficulty, GameTestHarness harness, Player ai,
+    static AiDecisionEngine engine(Difficulty difficulty, GameTestHarness harness, Player ai,
                                            GameService gameService) {
         UUID gameId = harness.getGameData().id;
         return switch (difficulty) {

@@ -53,7 +53,7 @@ class PendantOfProsperityTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player1.getId());
         harness.handleMayAbilityChosen(player1, true);
-        chooseOfferedCards(player1, 0);
+        harness.handleCardChosen(player1, 0);
 
         harness.assertOnBattlefield(player1, "Forest");
         harness.assertOnBattlefield(player2, "Forest");
@@ -121,7 +121,7 @@ class PendantOfProsperityTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player2, true);
         harness.handleCardChosen(player2, 0);
         harness.handleMayAbilityChosen(player1, true);
-        chooseOfferedCards(player1, 0);
+        harness.handleCardChosen(player1, 0);
 
         harness.assertOnBattlefield(player1, "Forest");
         harness.assertOnBattlefield(player2, "Forest");
@@ -177,7 +177,7 @@ class PendantOfProsperityTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(secondLand);
         harness.handleMayAbilityChosen(player1, true);
-        chooseOfferedCards(player1, 0);
+        harness.handleCardChosen(player1, 0);
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .filteredOn(p -> p.getCard() instanceof Forest).hasSize(2);
@@ -203,14 +203,14 @@ class PendantOfProsperityTest extends BaseCardTest {
         harness.clearMessages();
         harness.handleMayAbilityChosen(player1, true);
 
-        var choice = gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        var choice = gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class);
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.cards()).extracting(Card::getName).containsExactly("Forest");
+        assertThat(List.of(gd.playerHands.get(choice.handOwnerId()).get(choice.validIndices().getFirst()))).extracting(Card::getName).containsExactly("Forest");
         assertThat(harness.getConn1().getMessagesContaining("Forest")).isNotEmpty();
         assertThat(harness.getConn2().getMessagesContaining("Forest")).isEmpty();
         assertThat(gameLogContains("Forest")).isFalse();
 
-        chooseOfferedCards(player1);
+        harness.handleCardChosen(player1, -1);
 
         assertThat(gameLogContains("Forest")).isFalse();
         assertThat(harness.getConn2().getMessagesContaining("Forest")).isEmpty();

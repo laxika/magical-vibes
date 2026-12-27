@@ -782,7 +782,7 @@ class LichsDuelMasteryRiderTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castSorcery(player1, 0, 0);
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player2, List.of(lich.getId()));
+        harness.handleHandCardChosen(player2, lich);
 
         assertMasteryAskedLibraryOrExile();
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(lich);

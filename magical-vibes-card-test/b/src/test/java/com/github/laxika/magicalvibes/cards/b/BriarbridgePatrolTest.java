@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -44,6 +45,7 @@ class BriarbridgePatrolTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Three clues sacrificed put creature from hand onto battlefield at end step")
     void threeCluesSacrificedPutCreatureFromHandOntoBattlefieldAtEndStep() {
         addCreatureReady(player1, new BriarbridgePatrol());
         addClues(player1, 3);
@@ -56,7 +58,7 @@ class BriarbridgePatrolTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         harness.handleCardChosen(player1, 0);
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
@@ -159,6 +161,7 @@ class BriarbridgePatrolTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("May decline putting creature onto battlefield")
     void mayDeclinePuttingCreatureOntoBattlefield() {
         addCreatureReady(player1, new BriarbridgePatrol());
         addClues(player1, 3);
@@ -169,7 +172,7 @@ class BriarbridgePatrolTest extends BaseCardTest {
         harness.passBothPriorities();
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         harness.handleCardChosen(player1, -1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
@@ -177,6 +180,7 @@ class BriarbridgePatrolTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Counts clues sacrificed before patrol entered battlefield")
     void countsCluesSacrificedBeforePatrolEnteredBattlefield() {
         addClues(player1, 3);
         sacrificeClues(3);
@@ -187,7 +191,7 @@ class BriarbridgePatrolTest extends BaseCardTest {
         harness.passBothPriorities();
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         assertThatThrownBy(() -> harness.handleCardChosen(player1, 1))
                 .isInstanceOf(IllegalStateException.class);
         harness.handleCardChosen(player1, 0);

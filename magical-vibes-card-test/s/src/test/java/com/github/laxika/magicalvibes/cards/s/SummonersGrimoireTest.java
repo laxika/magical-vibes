@@ -52,7 +52,7 @@ class SummonersGrimoireTest extends BaseCardTest {
 
         int opponentLifeBefore = gd.playerLifeTotals.get(player2.getId());
         attackWith(attacker);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
 
         harness.handleCardChosen(player1, 0);
 
@@ -72,7 +72,7 @@ class SummonersGrimoireTest extends BaseCardTest {
 
         int opponentLifeBefore = gd.playerLifeTotals.get(player2.getId());
         attackWith(attacker);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
 
         harness.handleCardChosen(player1, 0);
 
@@ -112,7 +112,7 @@ class SummonersGrimoireTest extends BaseCardTest {
 
         attackWith(attacker);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class)).isNull();
         harness.assertInHand(player1, "Summoner's Grimoire");
         assertThat(findPermanents(player1, "Summoner's Grimoire")).hasSize(1);
     }

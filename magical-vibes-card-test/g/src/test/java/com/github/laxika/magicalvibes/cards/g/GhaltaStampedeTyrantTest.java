@@ -34,9 +34,8 @@ class GhaltaStampedeTyrantTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         resolveAllTriggers();
 
-        var choice = (PendingInteraction.HandCardChoice) gd.interaction.activeInteraction();
+        var choice = (PendingInteraction.HandCardPick) gd.interaction.activeInteraction();
         assertThat(choice.validIndices()).containsExactlyInAnyOrder(0, 1);
-        assertThat(choice.putAnyNumber()).isTrue();
 
         harness.handleCardChosen(player1, 0);
         harness.handleCardChosen(player1, 1);

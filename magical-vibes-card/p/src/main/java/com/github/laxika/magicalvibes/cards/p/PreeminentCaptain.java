@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -20,10 +20,10 @@ public class PreeminentCaptain extends Card {
         // First strike is auto-loaded from Scryfall.
         // Whenever this creature attacks, you may put a Soldier creature card from your hand
         // onto the battlefield tapped and attacking. (Declinable via the card choice.)
-        addTrigger(Triggers.attacks(), PutCardToBattlefieldEffect.tappedAndAttacking(
+        addTrigger(Triggers.attacks(), PutCardsOntoBattlefieldEffect.fromYourHand(
                 new CardAllOfPredicate(List.of(
                         new CardTypePredicate(CardType.CREATURE),
                         new CardSubtypePredicate(CardSubtype.SOLDIER))),
-                "Soldier creature"));
+                "a Soldier creature card", PutCardsOntoBattlefieldEffect::enteringTappedAndAttacking));
     }
 }

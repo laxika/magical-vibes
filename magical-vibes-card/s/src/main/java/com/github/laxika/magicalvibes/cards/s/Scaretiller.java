@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneAtTriggerTimeEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
@@ -36,7 +36,7 @@ public class Scaretiller extends Card {
                         new ChooseOneEffect.ChooseOneOption(
                                 "You may put a land card from your hand onto the battlefield tapped",
                                 new MayEffect(
-                                        new PutCardToBattlefieldEffect(land, "land", true),
+                                        PutCardsOntoBattlefieldEffect.fromYourHandTapped(land, "a land card"),
                                         "Put a land card from your hand onto the battlefield tapped?")),
                         new ChooseOneEffect.ChooseOneOption(
                                 "Return target land card from your graveyard to the battlefield tapped",

@@ -3359,6 +3359,19 @@ public class GameTestHarness {
         answerDeclaredPrompts();
     }
 
+    /** Answers {@code player}'s open pick in their own hand with {@code card}. */
+    public void handleHandCardChosen(Player player, Card card) {
+        handleCardChosen(player, gameData.playerHands.get(player.getId()).indexOf(card));
+    }
+
+    /** The ids of the cards the open pick in a player's own hand offers. */
+    public List<UUID> offeredHandCardIds() {
+        PendingInteraction.HandCardPick pick =
+                gameData.interaction.activeInteraction(PendingInteraction.HandCardPick.class);
+        List<Card> hand = gameData.playerHands.get(pick.handOwnerId());
+        return pick.validIndices().stream().map(index -> hand.get(index).getId()).toList();
+    }
+
     public void handleGraveyardCardChosen(Player player, int cardIndex) {
         gameService.handleInteractionAnswer(gameData, player, new InteractionAnswer.GraveyardCardChosen(cardIndex));
         answerDeclaredPrompts();

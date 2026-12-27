@@ -45,7 +45,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.RevealCardsDiscardChoice,
         PendingInteraction.AlternatingHandExileChoice,
         PendingInteraction.GraveyardChoice, PendingInteraction.GraveyardExileCostChoice,
-        PendingInteraction.HandCardChoice,
         PendingInteraction.TargetedHandCardChoice,
         PendingInteraction.RippleFreeCastGroup,
         PendingInteraction.DiscardChoice, PendingInteraction.ExileFromHandChoice,
@@ -1706,234 +1705,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         }
     }
 
-    /**
-     * Put a card from hand onto the battlefield; normally declinable (CARD_CHOICE), but cloaked
-     * card choices are mandatory.
-     * {@code enterTapped} makes the chosen card enter the battlefield tapped (e.g. Embrace the Paradox).
-     * {@code attachEquipmentCardId}, when non-null, is the card id of the source Equipment to attach to the
-     * chosen card once it enters (e.g. Deathrender).
-     */
-    record HandCardChoice(UUID playerId, java.util.List<Integer> validIndices, String prompt, boolean enterTapped,
-                          boolean grantHaste, boolean sacrificeAtEndStep, UUID attachEquipmentCardId,
-                          boolean enterAttacking, Integer sacrificeUnlessPayGenericReduction,
-                          boolean drawAndRepeat, com.github.laxika.magicalvibes.model.filter.CardPredicate drawAndRepeatPredicate,
-                          String drawAndRepeatLabel, boolean putAnyNumber,
-                          boolean faceDown, int faceDownPower, int faceDownToughness,
-                          java.util.Set<CardType> faceDownCardTypes, UUID returnExiledSourceCardId,
-                          UUID returnSourcePermanentId, CounterType artifactCounterType,
-                          int artifactCounterCount, boolean returnToHandAtEndStep,
-                          boolean cloaked, CardEffect thenEffect, CardPredicate thenCondition,
-                          CardPredicate enterTappedAndAttackingIf,
-                          UUID blockingAttackerId, UUID untapSourcePermanentId,
-                          java.util.Set<CardSubtype> untapSourceIfEnteredCardHasAnySubtype,
-                          CounterType entryCounterType, int entryCounterCount,
-                          CardPredicate entryCounterCondition,
-                          boolean markEntryAsPutByTriggeringPermanent,
-                          boolean mandatory)
-            implements PendingInteraction, HandChoice {
-
-    /**
-     * A declinable choice ("you may put a card from your hand onto the battlefield"). The canonical form's
-     * {@code mandatory} flag marks a choice the player cannot decline, such as putting the activated card itself
-     * onto the battlefield.
-     */
-    public HandCardChoice(UUID playerId, java.util.List<Integer> validIndices, String prompt, boolean enterTapped,
-                          boolean grantHaste, boolean sacrificeAtEndStep, UUID attachEquipmentCardId,
-                          boolean enterAttacking, Integer sacrificeUnlessPayGenericReduction,
-                          boolean drawAndRepeat, com.github.laxika.magicalvibes.model.filter.CardPredicate drawAndRepeatPredicate,
-                          String drawAndRepeatLabel, boolean putAnyNumber,
-                          boolean faceDown, int faceDownPower, int faceDownToughness,
-                          java.util.Set<CardType> faceDownCardTypes, UUID returnExiledSourceCardId,
-                          UUID returnSourcePermanentId, CounterType artifactCounterType,
-                          int artifactCounterCount, boolean returnToHandAtEndStep,
-                          boolean cloaked, CardEffect thenEffect, CardPredicate thenCondition,
-                          CardPredicate enterTappedAndAttackingIf,
-                          UUID blockingAttackerId, UUID untapSourcePermanentId,
-                          java.util.Set<CardSubtype> untapSourceIfEnteredCardHasAnySubtype,
-                          CounterType entryCounterType, int entryCounterCount,
-                          CardPredicate entryCounterCondition,
-                          boolean markEntryAsPutByTriggeringPermanent) {
-        this(playerId, validIndices, prompt, enterTapped, grantHaste, sacrificeAtEndStep, attachEquipmentCardId,
-                enterAttacking, sacrificeUnlessPayGenericReduction, drawAndRepeat, drawAndRepeatPredicate,
-                drawAndRepeatLabel, putAnyNumber, faceDown, faceDownPower, faceDownToughness, faceDownCardTypes,
-                returnExiledSourceCardId, returnSourcePermanentId, artifactCounterType, artifactCounterCount,
-                returnToHandAtEndStep, cloaked, thenEffect, thenCondition, enterTappedAndAttackingIf,
-                blockingAttackerId, untapSourcePermanentId, untapSourceIfEnteredCardHasAnySubtype,
-                entryCounterType, entryCounterCount, entryCounterCondition,
-                markEntryAsPutByTriggeringPermanent, false);
-    }
-
-    public HandCardChoice(UUID playerId, java.util.List<Integer> validIndices, String prompt, boolean enterTapped,
-                          boolean grantHaste, boolean sacrificeAtEndStep, UUID attachEquipmentCardId,
-                          boolean enterAttacking, Integer sacrificeUnlessPayGenericReduction,
-                          boolean drawAndRepeat, com.github.laxika.magicalvibes.model.filter.CardPredicate drawAndRepeatPredicate,
-                          String drawAndRepeatLabel, boolean putAnyNumber,
-                          boolean faceDown, int faceDownPower, int faceDownToughness,
-                          java.util.Set<CardType> faceDownCardTypes, UUID returnExiledSourceCardId,
-                          UUID returnSourcePermanentId, CounterType artifactCounterType,
-                          int artifactCounterCount, boolean returnToHandAtEndStep,
-                          boolean cloaked, CardEffect thenEffect, CardPredicate thenCondition,
-                          CardPredicate enterTappedAndAttackingIf,
-                          UUID blockingAttackerId, UUID untapSourcePermanentId,
-                          java.util.Set<CardSubtype> untapSourceIfEnteredCardHasAnySubtype,
-                          CounterType entryCounterType, int entryCounterCount,
-                          CardPredicate entryCounterCondition) {
-        this(playerId, validIndices, prompt, enterTapped, grantHaste, sacrificeAtEndStep, attachEquipmentCardId,
-                enterAttacking, sacrificeUnlessPayGenericReduction, drawAndRepeat, drawAndRepeatPredicate,
-                drawAndRepeatLabel, putAnyNumber, faceDown, faceDownPower, faceDownToughness, faceDownCardTypes,
-                returnExiledSourceCardId, returnSourcePermanentId, artifactCounterType, artifactCounterCount,
-                returnToHandAtEndStep, cloaked, thenEffect, thenCondition, enterTappedAndAttackingIf,
-                blockingAttackerId, untapSourcePermanentId, untapSourceIfEnteredCardHasAnySubtype,
-                entryCounterType, entryCounterCount, entryCounterCondition, false);
-    }
-
-    public HandCardChoice(UUID playerId, java.util.List<Integer> validIndices, String prompt, boolean enterTapped,
-                          boolean grantHaste, boolean sacrificeAtEndStep, UUID attachEquipmentCardId,
-                          boolean enterAttacking, Integer sacrificeUnlessPayGenericReduction,
-                          boolean drawAndRepeat, com.github.laxika.magicalvibes.model.filter.CardPredicate drawAndRepeatPredicate,
-                          String drawAndRepeatLabel, boolean putAnyNumber,
-                          boolean faceDown, int faceDownPower, int faceDownToughness,
-                          java.util.Set<CardType> faceDownCardTypes, UUID returnExiledSourceCardId,
-                          UUID returnSourcePermanentId, CounterType artifactCounterType,
-                          int artifactCounterCount, boolean returnToHandAtEndStep,
-                          boolean cloaked, CardEffect thenEffect, CardPredicate thenCondition,
-                          CardPredicate enterTappedAndAttackingIf,
-                          UUID blockingAttackerId) {
-        this(playerId, validIndices, prompt, enterTapped, grantHaste, sacrificeAtEndStep, attachEquipmentCardId, enterAttacking, sacrificeUnlessPayGenericReduction, drawAndRepeat, drawAndRepeatPredicate, drawAndRepeatLabel, putAnyNumber, faceDown, faceDownPower, faceDownToughness, faceDownCardTypes, returnExiledSourceCardId, returnSourcePermanentId, artifactCounterType, artifactCounterCount, returnToHandAtEndStep, cloaked, thenEffect, thenCondition, enterTappedAndAttackingIf, blockingAttackerId, null, java.util.Set.of(), null, 0, null);
-    }
-
-        public HandCardChoice(UUID playerId, java.util.List<Integer> validIndices, String prompt, boolean enterTapped,
-                              boolean grantHaste, boolean sacrificeAtEndStep, UUID attachEquipmentCardId,
-                              boolean enterAttacking, Integer sacrificeUnlessPayGenericReduction,
-                              boolean drawAndRepeat, com.github.laxika.magicalvibes.model.filter.CardPredicate drawAndRepeatPredicate,
-                              String drawAndRepeatLabel, boolean putAnyNumber,
-                              boolean faceDown, int faceDownPower, int faceDownToughness,
-                              java.util.Set<CardType> faceDownCardTypes, UUID returnExiledSourceCardId,
-                              UUID returnSourcePermanentId, CounterType artifactCounterType,
-                              int artifactCounterCount) {
-            this(playerId, validIndices, prompt, enterTapped, grantHaste, sacrificeAtEndStep,
-                    attachEquipmentCardId, enterAttacking, sacrificeUnlessPayGenericReduction,
-                    drawAndRepeat, drawAndRepeatPredicate, drawAndRepeatLabel, putAnyNumber,
-                    faceDown, faceDownPower, faceDownToughness, faceDownCardTypes, returnExiledSourceCardId,
-                    returnSourcePermanentId, artifactCounterType, artifactCounterCount,
-                    false, false, null, null, null, null);
-        }
-
-        public HandCardChoice(UUID playerId, java.util.List<Integer> validIndices, String prompt, boolean enterTapped,
-                              boolean grantHaste, boolean sacrificeAtEndStep, UUID attachEquipmentCardId,
-                              boolean enterAttacking, Integer sacrificeUnlessPayGenericReduction,
-                              boolean drawAndRepeat, com.github.laxika.magicalvibes.model.filter.CardPredicate drawAndRepeatPredicate,
-                              String drawAndRepeatLabel, boolean putAnyNumber,
-                              boolean faceDown, int faceDownPower, int faceDownToughness,
-                              java.util.Set<CardType> faceDownCardTypes, UUID returnExiledSourceCardId,
-                              UUID returnSourcePermanentId, CounterType artifactCounterType,
-                              int artifactCounterCount, boolean returnToHandAtEndStep) {
-            this(playerId, validIndices, prompt, enterTapped, grantHaste, sacrificeAtEndStep,
-                    attachEquipmentCardId, enterAttacking, sacrificeUnlessPayGenericReduction,
-                    drawAndRepeat, drawAndRepeatPredicate, drawAndRepeatLabel, putAnyNumber,
-                    faceDown, faceDownPower, faceDownToughness, faceDownCardTypes, returnExiledSourceCardId,
-                    returnSourcePermanentId, artifactCounterType, artifactCounterCount,
-                    returnToHandAtEndStep, false, null, null, null, null);
-        }
-
-        public HandCardChoice(UUID playerId, java.util.List<Integer> validIndices, String prompt, boolean enterTapped,
-                              boolean grantHaste, boolean sacrificeAtEndStep, UUID attachEquipmentCardId,
-                              boolean enterAttacking, Integer sacrificeUnlessPayGenericReduction,
-                              boolean drawAndRepeat, com.github.laxika.magicalvibes.model.filter.CardPredicate drawAndRepeatPredicate,
-                              String drawAndRepeatLabel, boolean putAnyNumber,
-                              boolean faceDown, int faceDownPower, int faceDownToughness,
-                              java.util.Set<CardType> faceDownCardTypes) {
-            this(playerId, validIndices, prompt, enterTapped, grantHaste, sacrificeAtEndStep,
-                    attachEquipmentCardId, enterAttacking, sacrificeUnlessPayGenericReduction,
-                    drawAndRepeat, drawAndRepeatPredicate, drawAndRepeatLabel, putAnyNumber,
-                    faceDown, faceDownPower, faceDownToughness, faceDownCardTypes, null, null, null, 0);
-        }
-
-        public HandCardChoice(UUID playerId, java.util.List<Integer> validIndices, String prompt, boolean enterTapped,
-                              boolean grantHaste, boolean sacrificeAtEndStep, UUID attachEquipmentCardId,
-                              boolean enterAttacking, Integer sacrificeUnlessPayGenericReduction,
-                              boolean drawAndRepeat, com.github.laxika.magicalvibes.model.filter.CardPredicate drawAndRepeatPredicate,
-                              String drawAndRepeatLabel, boolean putAnyNumber) {
-            this(playerId, validIndices, prompt, enterTapped, grantHaste, sacrificeAtEndStep, attachEquipmentCardId,
-                    enterAttacking, sacrificeUnlessPayGenericReduction, drawAndRepeat, drawAndRepeatPredicate,
-                    drawAndRepeatLabel, putAnyNumber, false, 0, 0, java.util.Set.of(), null, null, null, 0);
-        }
-
-        public HandCardChoice(UUID playerId, java.util.List<Integer> validIndices, String prompt, boolean enterTapped,
-                              boolean grantHaste, boolean sacrificeAtEndStep, UUID attachEquipmentCardId,
-                              boolean enterAttacking, Integer sacrificeUnlessPayGenericReduction,
-                              boolean drawAndRepeat, com.github.laxika.magicalvibes.model.filter.CardPredicate drawAndRepeatPredicate,
-                              String drawAndRepeatLabel, boolean putAnyNumber, UUID returnSourcePermanentId) {
-            this(playerId, validIndices, prompt, enterTapped, grantHaste, sacrificeAtEndStep,
-                    attachEquipmentCardId, enterAttacking, sacrificeUnlessPayGenericReduction,
-                    drawAndRepeat, drawAndRepeatPredicate, drawAndRepeatLabel, putAnyNumber,
-                    false, 0, 0, java.util.Set.of(), null, returnSourcePermanentId, null, 0);
-        }
-
-        public HandCardChoice(UUID playerId, java.util.List<Integer> validIndices, String prompt) {
-            this(playerId, validIndices, prompt, false, false, false, null, false, null, false, null, null, false);
-        }
-
-        public HandCardChoice(UUID playerId, java.util.List<Integer> validIndices, String prompt, boolean enterTapped) {
-            this(playerId, validIndices, prompt, enterTapped, false, false, null, false, null, false, null, null, false);
-        }
-
-        public HandCardChoice(UUID playerId, java.util.List<Integer> validIndices, String prompt, boolean enterTapped,
-                              boolean grantHaste, boolean sacrificeAtEndStep) {
-            this(playerId, validIndices, prompt, enterTapped, grantHaste, sacrificeAtEndStep, null, false, null, false, null, null, false);
-        }
-
-        public HandCardChoice(UUID playerId, java.util.List<Integer> validIndices, String prompt, boolean enterTapped,
-                              boolean grantHaste, boolean sacrificeAtEndStep, UUID attachEquipmentCardId) {
-            this(playerId, validIndices, prompt, enterTapped, grantHaste, sacrificeAtEndStep, attachEquipmentCardId, false, null,
-                    false, null, null, false);
-        }
-
-        public HandCardChoice(UUID playerId, java.util.List<Integer> validIndices, String prompt, boolean enterTapped,
-                              boolean grantHaste, boolean sacrificeAtEndStep, UUID attachEquipmentCardId,
-                              boolean enterAttacking) {
-            this(playerId, validIndices, prompt, enterTapped, grantHaste, sacrificeAtEndStep, attachEquipmentCardId,
-                    enterAttacking, null, false, null, null, false);
-        }
-
-        /** Cultivator Colossus-style: put tapped, draw, and re-offer until declined. */
-        public HandCardChoice(UUID playerId, java.util.List<Integer> validIndices, String prompt, boolean enterTapped,
-                              boolean grantHaste, boolean sacrificeAtEndStep, UUID attachEquipmentCardId,
-                              boolean enterAttacking, boolean drawAndRepeat,
-                              com.github.laxika.magicalvibes.model.filter.CardPredicate drawAndRepeatPredicate,
-                              String drawAndRepeatLabel) {
-            this(playerId, validIndices, prompt, enterTapped, grantHaste, sacrificeAtEndStep, attachEquipmentCardId,
-                    enterAttacking, null, drawAndRepeat, drawAndRepeatPredicate, drawAndRepeatLabel, false);
-        }
-
-        /** Wrenn and Seven / Cultivator-style repeat with optional draw. */
-        public HandCardChoice(UUID playerId, java.util.List<Integer> validIndices, String prompt, boolean enterTapped,
-                              boolean grantHaste, boolean sacrificeAtEndStep, UUID attachEquipmentCardId,
-                              boolean enterAttacking, boolean drawAndRepeat,
-                              com.github.laxika.magicalvibes.model.filter.CardPredicate drawAndRepeatPredicate,
-                              String drawAndRepeatLabel, boolean putAnyNumber) {
-            this(playerId, validIndices, prompt, enterTapped, grantHaste, sacrificeAtEndStep, attachEquipmentCardId,
-                    enterAttacking, null, drawAndRepeat, drawAndRepeatPredicate, drawAndRepeatLabel, putAnyNumber);
-        }
-
-        /** "You may put a creature onto the battlefield; then sacrifice it unless you pay its cost reduced by N" (Flash). */
-        public HandCardChoice(UUID playerId, java.util.List<Integer> validIndices, String prompt,
-                              Integer sacrificeUnlessPayGenericReduction) {
-            this(playerId, validIndices, prompt, false, false, false, null, false, sacrificeUnlessPayGenericReduction,
-                    false, null, null, false);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.CardIndexPick(validIndices, !cloaked && !mandatory);
-        }
-    }
-
     /** Carry-over state for Ripple's multiple optional free casts. */
     record RippleFreeCastGroup(UUID ownerId, UUID casterId, String cardName,
                                java.util.List<Card> heldCards) implements PendingInteraction {
@@ -1944,42 +1715,21 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     }
 
     /**
-     * Put an Aura card from hand onto the battlefield attached to {@code targetId},
-     * declinable (TARGETED_CARD_CHOICE). The prompt names the permanent as {@link GameText}, rendered for the player
-     * it is sent to (CR 708.5, 708.6).
+     * Aura swap and Equipment swap: a card of the player's hand that may be exchanged with the permanent
+     * {@code sourcePermanentId} (CR 701.12), entering attached to {@code hostId}, what that permanent is attached to
+     * ({@code null} for an Equipment attached to nothing).
      */
-    record TargetedHandCardChoice(UUID playerId, java.util.List<Integer> validIndices,
-                                  UUID targetId, GameText prompt, UUID exileSourceIfDeclinedId,
-                                  UUID returnSourceToHandId, boolean declinable)
-            implements PendingInteraction, HandChoice {
+    record TargetedHandCardChoice(UUID playerId, java.util.List<Integer> validIndices, UUID hostId, GameText prompt,
+                                  UUID sourcePermanentId) implements PendingInteraction, HandChoice {
 
-        public TargetedHandCardChoice(UUID playerId, java.util.List<Integer> validIndices,
-                                      UUID targetId, String prompt, UUID exileSourceIfDeclinedId,
-                                      UUID returnSourceToHandId, boolean declinable) {
-            this(playerId, validIndices, targetId, plainText(prompt), exileSourceIfDeclinedId, returnSourceToHandId,
-                    declinable);
-        }
-
-        public TargetedHandCardChoice(UUID playerId, java.util.List<Integer> validIndices,
-                                      UUID targetId, String prompt, UUID exileSourceIfDeclinedId,
-                                      UUID returnSourceToHandId) {
-            this(playerId, validIndices, targetId, prompt, exileSourceIfDeclinedId, returnSourceToHandId, true);
-        }
-
-        /** Non-exiling variant (the common case): declining simply puts nothing onto the battlefield. */
-        public TargetedHandCardChoice(UUID playerId, java.util.List<Integer> validIndices,
-                                      UUID targetId, String prompt) {
-            this(playerId, validIndices, targetId, prompt, null, null);
-        }
-
-                @Override
+        @Override
         public UUID decidingPlayerId() {
             return playerId;
         }
 
         @Override
         public InteractionOptions legalOptions() {
-            return new InteractionOptions.CardIndexPick(validIndices, declinable);
+            return new InteractionOptions.CardIndexPick(validIndices, true);
         }
     }
 

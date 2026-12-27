@@ -63,8 +63,8 @@ class DrEggmanTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.HandCardChoice cardChoice =
-                gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class);
+        PendingInteraction.HandCardPick cardChoice =
+                gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class);
         assertThat(cardChoice.playerId()).isEqualTo(player1.getId());
         harness.handleCardChosen(player1, cardChoice.validIndices().getFirst());
 
@@ -174,6 +174,7 @@ class DrEggmanTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Vehicle is eligible but unrelated creature is not")
     void vehicleIsEligibleButUnrelatedCreatureIsNot() {
         var vehicle = new SmugglersCopter();
         var unrelated = new DrEggman();
@@ -187,7 +188,7 @@ class DrEggmanTest extends BaseCardTest {
         harness.handleListChoice(player2, putOption(
                 gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)));
         harness.handleMayAbilityChosen(player1, true);
-        var choice = gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class);
+        var choice = gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class);
         assertThat(choice.validIndices()).containsExactly(1);
         harness.handleCardChosen(player1, 1);
 

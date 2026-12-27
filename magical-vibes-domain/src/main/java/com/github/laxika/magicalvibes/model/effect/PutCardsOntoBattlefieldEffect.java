@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -10,6 +12,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
+import java.util.function.UnaryOperator;
 
 /**
  * "Put those cards onto the battlefield", "return that card to the battlefield": each card {@code cards} names, in
@@ -26,7 +30,9 @@ import java.util.Set;
  *
  * @param cards      the cards put onto the battlefield
  * @param tapped     whether they enter tapped
- * @param controller under whose control they enter; {@code null} for each its owner's
+ * @param controller under whose control they enter; {@code null} for each its owner's. {@code Subjects.itsChooser()}: each
+ *                   under that of the player who chose it ("each player may put a creature card from their hand onto
+ *                   the battlefield"), who puts it there
  * @param entering   what they are as they enter beyond the cards; {@code null} for nothing
  * @param youPutThem whether you put them there although another player is named to control them ("put it onto the
  *                   battlefield tapped under target player's control"); otherwise the player named puts them. Cards
@@ -62,11 +68,16 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
      * @param attackRestriction what it attacks when the effect says ("attacking that player or a planeswalker they
      *                 control", CR 508.4); {@code null} for its controller's choice; only while {@code attacking}
      * @param attackSide that restriction as the effect applied it (its player worked out once), or {@code null}
+     * @param blocking  the attacking creature it enters blocking; {@code null} for none
+     * @param countersIf the card, as it enters, that enters with {@code counters} of {@code counter} ("if its mana cost
+     *                 contains {X}, it enters with a number of +1/+1 counters on it"): of a permanent entering as a copy,
+     *                 the copied card; {@code null} for any
      */
     public record EnteringAs(FaceDown faceDown, CounterType counter, DynamicAmount counters, List<CardEffect> grants,
                              AttachedTo host, boolean exiledIfItLeaves, List<EntryCounter> entryCounters,
                              CardType tappedIf, boolean attacking, AttackTargetRestriction attackRestriction,
-                             AttackTargetRestriction.Side attackSide) {
+                             AttackTargetRestriction.Side attackSide, Blocking blocking,
+                             CardPredicate countersIf) {
 
         /** Nothing beyond its card: an entry batch member that stays under the control it was put under. */
         public static final EnteringAs NOTHING_ELSE = new EnteringAs(null, null, new Fixed(0), List.of(), null);
@@ -89,7 +100,7 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
                           AttachedTo host, boolean exiledIfItLeaves, List<EntryCounter> entryCounters,
                           CardType tappedIf, boolean attacking) {
             this(faceDown, counter, counters, grants, host, exiledIfItLeaves, entryCounters, tappedIf, attacking, null,
-                    null);
+                    null, null, null);
         }
 
         /** What it is as it enters, not attacking. */
@@ -114,13 +125,24 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
         /** This, with its counter count worked out as {@code count}. */
         public EnteringAs withCounterCount(int count) {
             return new EnteringAs(faceDown, counter, new Fixed(count), grants, host, exiledIfItLeaves, entryCounters,
-                    tappedIf, attacking, attackRestriction, attackSide);
+                    tappedIf, attacking, attackRestriction, attackSide, blocking, countersIf);
         }
 
         /** This, with its attack restriction applied as {@code side}. */
         public EnteringAs withAttackSide(AttackTargetRestriction.Side side) {
             return new EnteringAs(faceDown, counter, counters, grants, host, exiledIfItLeaves, entryCounters,
-                    tappedIf, attacking, attackRestriction, side);
+                    tappedIf, attacking, attackRestriction, side, blocking, countersIf);
+        }
+
+        /** This, blocking {@code blocked}, or not blocking when {@code null}. */
+        public EnteringAs withBlocking(Blocking blocked) {
+            return new EnteringAs(faceDown, counter, counters, grants, host, exiledIfItLeaves, entryCounters,
+                    tappedIf, attacking, attackRestriction, attackSide, blocked, countersIf);
+        }
+
+        private EnteringAs withCountersIf(CardPredicate condition) {
+            return new EnteringAs(faceDown, counter, counters, grants, host, exiledIfItLeaves, entryCounters,
+                    tappedIf, attacking, attackRestriction, attackSide, blocking, condition);
         }
 
         /**
@@ -145,6 +167,20 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
 
         public EntryCounter {
             Objects.requireNonNull(counter, "counter");
+        }
+    }
+
+    /**
+     * The attacking creature a creature enters blocking (CR 509.4): {@code attacker}, and {@code attackerId} once the
+     * effect has worked it out, {@code null} before.
+     */
+    public record Blocking(PermanentSubject attacker, UUID attackerId) {
+
+        public Blocking {
+            Objects.requireNonNull(attacker, "attacker");
+            if (attacker.declaresTarget()) {
+                throw new IllegalArgumentException("What it enters blocking is no target: " + attacker);
+            }
         }
     }
 
@@ -198,6 +234,78 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
         if (controller != null && controller.declaresTarget()) {
             throw new IllegalArgumentException("Whose control they enter under is no target: " + controller);
         }
+    }
+
+    /**
+     * "You may put [what] from your hand onto the battlefield" ("a creature card"): up to one card of your hand
+     * matching {@code filter} ({@code null} for any), chosen and put there. "If you do" is a later step about
+     * {@code HappenedThisWay.returned()}, "that creature" {@code Subjects.returnedThisResolution()}.
+     */
+    public static SequenceEffect fromYourHand(CardPredicate filter, String what) {
+        return fromYourHand(filter, what, UnaryOperator.identity());
+    }
+
+    /** {@link #fromYourHand}, the card entering tapped. */
+    public static SequenceEffect fromYourHandTapped(CardPredicate filter, String what) {
+        return fromYourHand(filter, what, PutCardsOntoBattlefieldEffect::enteringTapped);
+    }
+
+    /**
+     * {@link #fromYourHand}, the card entering as {@code how} says ("tapped and attacking":
+     * {@code PutCardsOntoBattlefieldEffect::enteringTappedAndAttacking}).
+     */
+    public static SequenceEffect fromYourHand(CardPredicate filter, String what,
+                                              UnaryOperator<PutCardsOntoBattlefieldEffect> how) {
+        return SequenceEffect.of(ChooseCardEffect.upTo(Subjects.cardsInYourHand(filter), 1, fromHand(what))
+                        .pickingInHand(),
+                how.apply(new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE))));
+    }
+
+    /**
+     * "Put any number of land cards from your hand onto the battlefield": the cards of your hand matching
+     * {@code filter} ({@code null} for any) you pick, one after another ({@code what} names one: "a land card"), all
+     * entering together.
+     */
+    public static SequenceEffect anyNumberFromYourHand(CardPredicate filter, String what) {
+        return anyNumberFromYourHand(filter, what, UnaryOperator.identity());
+    }
+
+    /** {@link #anyNumberFromYourHand}, the cards entering as {@code how} says. */
+    public static SequenceEffect anyNumberFromYourHand(CardPredicate filter, String what,
+                                                       UnaryOperator<PutCardsOntoBattlefieldEffect> how) {
+        return SequenceEffect.of(
+                ChooseCardEffect.upTo(Subjects.cardsInYourHand(filter), Integer.MAX_VALUE, fromHand(what))
+                        .pickingInHand(),
+                how.apply(new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE))));
+    }
+
+    /**
+     * "Each player may put [what] from their hand onto the battlefield": each player {@code players} names chooses up
+     * to one card of their hand matching {@code filter}, in turn order, nobody naming the card, then all of them enter
+     * at the same time (CR 101.4), each put there by the player who chose it. "That player may put ..." is one player's.
+     */
+    public static SequenceEffect fromHandsOf(PlayerSubject players, CardPredicate filter, String what) {
+        return SequenceEffect.of(
+                ChooseCardEffect.upTo(Subjects.cardsInHands(players, filter), 1, fromHand(what)).eachChooses(players)
+                        .pickingInHand(),
+                new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE))
+                        .underControlOf(Subjects.itsChooser()));
+    }
+
+    /**
+     * {@link #fromHandsOf} for "each player may put any number of [cards] from their hand onto the battlefield",
+     * {@code what} naming one of them.
+     */
+    public static SequenceEffect anyNumberFromHandsOf(PlayerSubject players, CardPredicate filter, String what) {
+        return SequenceEffect.of(
+                ChooseCardEffect.upTo(Subjects.cardsInHands(players, filter), Integer.MAX_VALUE, fromHand(what))
+                        .eachChooses(players),
+                new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE))
+                        .underControlOf(Subjects.itsChooser()));
+    }
+
+    private static String fromHand(String what) {
+        return what + " from your hand to put onto the battlefield";
     }
 
     public PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped) {
@@ -255,7 +363,8 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
         EnteringAs as = enteringAs();
         return withEntering(
                 new EnteringAs(faceDown, as.counter(), as.counters(), as.grants(), as.host(), as.exiledIfItLeaves(),
-                        as.entryCounters(), as.tappedIf(), as.attacking(), as.attackRestriction(), as.attackSide()));
+                        as.entryCounters(), as.tappedIf(), as.attacking(),
+                        as.attackRestriction(), as.attackSide(), as.blocking(), as.countersIf()));
     }
 
     /** These cards each entering with {@code count} counters of that kind. */
@@ -271,7 +380,8 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
         EnteringAs as = enteringAs();
         return withEntering(
                 new EnteringAs(as.faceDown(), counter, count, as.grants(), as.host(), as.exiledIfItLeaves(),
-                        as.entryCounters(), as.tappedIf(), as.attacking(), as.attackRestriction(), as.attackSide()));
+                        as.entryCounters(), as.tappedIf(), as.attacking(),
+                        as.attackRestriction(), as.attackSide(), as.blocking(), as.countersIf()));
     }
 
     /** These cards each entering with these effects without a duration on it, each over {@code Subjects.target()}. */
@@ -279,7 +389,8 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
         EnteringAs as = enteringAs();
         return withEntering(
                 new EnteringAs(as.faceDown(), as.counter(), as.counters(), List.of(grants), as.host(),
-                        as.exiledIfItLeaves(), as.entryCounters(), as.tappedIf(), as.attacking(), as.attackRestriction(), as.attackSide()));
+                        as.exiledIfItLeaves(), as.entryCounters(), as.tappedIf(), as.attacking(),
+                        as.attackRestriction(), as.attackSide(), as.blocking(), as.countersIf()));
     }
 
     /** These Aura cards each entering attached to one of the permanents {@code hosts} names. */
@@ -296,7 +407,8 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
         EnteringAs as = enteringAs();
         return withEntering(
                 new EnteringAs(as.faceDown(), as.counter(), as.counters(), as.grants(), host, as.exiledIfItLeaves(),
-                        as.entryCounters(), as.tappedIf(), as.attacking(), as.attackRestriction(), as.attackSide()));
+                        as.entryCounters(), as.tappedIf(), as.attacking(),
+                        as.attackRestriction(), as.attackSide(), as.blocking(), as.countersIf()));
     }
 
     /**
@@ -307,7 +419,8 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
         EnteringAs as = enteringAs();
         return withEntering(
                 new EnteringAs(as.faceDown(), as.counter(), as.counters(), as.grants(), as.host(), true,
-                        as.entryCounters(), as.tappedIf(), as.attacking(), as.attackRestriction(), as.attackSide()));
+                        as.entryCounters(), as.tappedIf(), as.attacking(),
+                        as.attackRestriction(), as.attackSide(), as.blocking(), as.countersIf()));
     }
 
     /**
@@ -321,7 +434,8 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
         entryCounters.add(new EntryCounter(counter, count, ifEntersAs));
         return withEntering(
                 new EnteringAs(as.faceDown(), as.counter(), as.counters(), as.grants(), as.host(),
-                        as.exiledIfItLeaves(), entryCounters, as.tappedIf(), as.attacking(), as.attackRestriction(), as.attackSide()));
+                        as.exiledIfItLeaves(), entryCounters, as.tappedIf(), as.attacking(),
+                        as.attackRestriction(), as.attackSide(), as.blocking(), as.countersIf()));
     }
 
     /**
@@ -333,7 +447,7 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
         return withEntering(
                 new EnteringAs(as.faceDown(), as.counter(), as.counters(), as.grants(), as.host(),
                         as.exiledIfItLeaves(), as.entryCounters(), type, as.attacking(), as.attackRestriction(),
-                        as.attackSide()));
+                        as.attackSide(), as.blocking(), as.countersIf()));
     }
 
     /**
@@ -355,7 +469,7 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
         return withEntering(
                 new EnteringAs(as.faceDown(), as.counter(), as.counters(), as.grants(), as.host(),
                         as.exiledIfItLeaves(), as.entryCounters(), as.tappedIf(), true, as.attackRestriction(),
-                        as.attackSide()));
+                        as.attackSide(), as.blocking(), as.countersIf()));
     }
 
     /**
@@ -368,7 +482,26 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
         return withEntering(
                 new EnteringAs(as.faceDown(), as.counter(), as.counters(), as.grants(), as.host(),
                         as.exiledIfItLeaves(), as.entryCounters(), as.tappedIf(), true,
-                        Objects.requireNonNull(restriction, "restriction"), null));
+                        Objects.requireNonNull(restriction, "restriction"), null, as.blocking(), as.countersIf()));
+    }
+
+    /**
+     * These cards each entering with that many counters of that kind only if the card it enters as matches
+     * {@code condition} ("if its mana cost contains {X}, it enters with a number of +1/+1 counters on it").
+     */
+    public PutCardsOntoBattlefieldEffect withCountersIf(CardPredicate condition, CounterType counter,
+                                                        DynamicAmount count) {
+        PutCardsOntoBattlefieldEffect put = withCounters(counter, count);
+        return put.withEntering(put.entering().withCountersIf(Objects.requireNonNull(condition, "condition")));
+    }
+
+    /**
+     * These cards entering blocking the attacking creature {@code attacker} names ("onto the battlefield blocking that
+     * creature"): each was never declared as a blocker, and isn't blocking when that creature no longer attacks its
+     * controller (CR 509.4, 509.4a).
+     */
+    public PutCardsOntoBattlefieldEffect enteringBlocking(PermanentSubject attacker) {
+        return withEntering(enteringAs().withBlocking(new Blocking(attacker, null)));
     }
 
     private EnteringAs enteringAs() {

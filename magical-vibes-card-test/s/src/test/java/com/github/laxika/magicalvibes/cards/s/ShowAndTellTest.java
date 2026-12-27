@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.cards.b.BlanchwoodArmor;
 import com.github.laxika.magicalvibes.cards.c.CoralMerfolk;
 import com.github.laxika.magicalvibes.cards.d.Disenchant;
@@ -24,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ShowAndTellTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Each player chooses before cards enter together")
     void eachPlayerChoosesBeforeCardsEnterTogether() {
         CoralMerfolk creature = new CoralMerfolk();
         Forest land = new Forest();
@@ -31,17 +33,17 @@ class ShowAndTellTest extends BaseCardTest {
         harness.setHand(player2, List.of(land));
         castShowAndTell();
 
-        PendingInteraction.CardPick firstChoice =
-                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+        PendingInteraction.HandCardPick firstChoice =
+                gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class);
         assertThat(firstChoice.playerId()).isEqualTo(player1.getId());
 
-        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
+        harness.handleHandCardChosen(player1, creature);
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
-        PendingInteraction.CardPick secondChoice =
-                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+        PendingInteraction.HandCardPick secondChoice =
+                gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class);
         assertThat(secondChoice.playerId()).isEqualTo(player2.getId());
 
-        harness.handleMultipleCardsChosen(player2, List.of(land.getId()));
+        harness.handleHandCardChosen(player2, land);
 
         assertThat(countPermanents(player1, "Coral Merfolk")).isEqualTo(1);
         assertThat(countPermanents(player2, "Forest")).isEqualTo(1);
@@ -50,6 +52,7 @@ class ShowAndTellTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining leaves the chosen card in hand and still places other choice")
     void decliningLeavesTheChosenCardInHandAndStillPlacesOtherChoice() {
         CoralMerfolk creature = new CoralMerfolk();
         Forest land = new Forest();
@@ -57,8 +60,8 @@ class ShowAndTellTest extends BaseCardTest {
         harness.setHand(player2, List.of(land));
         castShowAndTell();
 
-        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
-        harness.handleMultipleCardsChosen(player2, List.of());
+        harness.handleHandCardChosen(player1, creature);
+        harness.handleCardChosen(player2, -1);
 
         assertThat(countPermanents(player1, "Coral Merfolk")).isEqualTo(1);
         assertThat(gd.playerHands.get(player2.getId())).extracting(Card::getName).containsExactly("Forest");
@@ -77,6 +80,7 @@ class ShowAndTellTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Offers artifact creature enchantment and land cards")
     void offersArtifactCreatureEnchantmentAndLandCards() {
         WornPowerstone artifact = new WornPowerstone();
         CoralMerfolk creature = new CoralMerfolk();
@@ -87,12 +91,12 @@ class ShowAndTellTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         castShowAndTell();
 
-        PendingInteraction.CardPick choice =
-                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
-        assertThat(choice.validCardIds()).containsExactly(
+        PendingInteraction.HandCardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class);
+        assertThat(harness.offeredHandCardIds()).containsExactly(
                 artifact.getId(), creature.getId(), enchantment.getId(), land.getId());
 
-        harness.handleMultipleCardsChosen(player1, List.of(enchantment.getId()));
+        harness.handleHandCardChosen(player1, enchantment);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertOnBattlefield(player1, "Glorious Anthem");
@@ -101,6 +105,7 @@ class ShowAndTellTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Puts an aura onto the battlefield attached to a chosen creature")
     void putsAnAuraOntoTheBattlefieldAttachedToAChosenCreature() {
         CoralMerfolk creature = new CoralMerfolk();
         BlanchwoodArmor aura = new BlanchwoodArmor();
@@ -109,7 +114,7 @@ class ShowAndTellTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         castShowAndTell();
 
-        harness.handleMultipleCardsChosen(player1, List.of(aura.getId()));
+        harness.handleHandCardChosen(player1, aura);
 
         assertThat(findPermanent(player1, "Blanchwood Armor").getAttachedTo()).isEqualTo(findPermanent(player1, "Coral Merfolk").getId());
     }
@@ -122,6 +127,7 @@ class ShowAndTellTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chooses aura attachment before either players card enters")
     void choosesAuraAttachmentBeforeEitherPlayersCardEnters() {
         var first = harness.addToBattlefieldAndReturn(player1, new CoralMerfolk());
         var second = harness.addToBattlefieldAndReturn(player2, new CoralMerfolk());
@@ -130,8 +136,8 @@ class ShowAndTellTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ShowAndTell(), aura));
         harness.setHand(player2, List.of(land));
         castShowAndTell();
-        harness.handleMultipleCardsChosen(player1, List.of(aura.getId()));
-        harness.handleMultipleCardsChosen(player2, List.of(land.getId()));
+        harness.handleHandCardChosen(player1, aura);
+        harness.handleHandCardChosen(player2, land);
 
         var choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.validIds()).containsExactlyInAnyOrder(first.getId(), second.getId());
@@ -143,14 +149,15 @@ class ShowAndTellTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Aura cannot attach to creature entering in the same batch")
     void auraCannotAttachToCreatureEnteringInTheSameBatch() {
         Card aura = new BlanchwoodArmor();
         Card creature = new CoralMerfolk();
         harness.setHand(player1, List.of(new ShowAndTell(), aura));
         harness.setHand(player2, List.of(creature));
         castShowAndTell();
-        harness.handleMultipleCardsChosen(player1, List.of(aura.getId()));
-        harness.handleMultipleCardsChosen(player2, List.of(creature.getId()));
+        harness.handleHandCardChosen(player1, aura);
+        harness.handleHandCardChosen(player2, creature);
 
         harness.assertOnBattlefield(player2, "Coral Merfolk");
         harness.assertNotOnBattlefield(player1, "Blanchwood Armor");
@@ -158,6 +165,7 @@ class ShowAndTellTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Both players may decline without moving their cards")
     void bothPlayersMayDeclineWithoutMovingTheirCards() {
         Card creature = new CoralMerfolk();
         Card land = new Forest();
@@ -165,8 +173,8 @@ class ShowAndTellTest extends BaseCardTest {
         harness.setHand(player2, List.of(land));
         castShowAndTell();
 
-        harness.handleMultipleCardsChosen(player1, List.of());
-        harness.handleMultipleCardsChosen(player2, List.of());
+        harness.handleCardChosen(player1, -1);
+        harness.handleCardChosen(player2, -1);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(creature);
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(land);
@@ -177,13 +185,14 @@ class ShowAndTellTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Artifact keeps its enters tapped ability without paying its mana cost")
     void artifactKeepsItsEntersTappedAbilityWithoutPayingItsManaCost() {
         Card artifact = new WornPowerstone();
         harness.setHand(player1, List.of(new ShowAndTell()));
         harness.setHand(player2, List.of(artifact));
         castShowAndTell();
 
-        harness.handleMultipleCardsChosen(player2, List.of(artifact.getId()));
+        harness.handleHandCardChosen(player2, artifact);
 
         harness.assertOnBattlefield(player2, "Worn Powerstone");
         assertThat(findPermanent(player2, "Worn Powerstone").isTapped()).isTrue();
@@ -192,6 +201,7 @@ class ShowAndTellTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Processor offers its as enters life payment")
     void processorOffersItsAsEntersLifePayment() {
         Card processor = new PhyrexianProcessor();
         Card land = new Forest();
@@ -199,8 +209,8 @@ class ShowAndTellTest extends BaseCardTest {
         harness.setHand(player2, List.of(land));
         harness.setLife(player1, 20);
         castShowAndTell();
-        harness.handleMultipleCardsChosen(player1, List.of(processor.getId()));
-        harness.handleMultipleCardsChosen(player2, List.of(land.getId()));
+        harness.handleHandCardChosen(player1, processor);
+        harness.handleHandCardChosen(player2, land);
 
         var payment = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(payment).isNotNull();
@@ -224,12 +234,42 @@ class ShowAndTellTest extends BaseCardTest {
         castShowAndTell();
 
         assertHiddenFrom(player2, creature, artifact);
-        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
+        harness.handleHandCardChosen(player1, creature);
         assertHiddenFrom(player2, creature, artifact);
         assertHiddenFrom(player1, land);
 
-        harness.handleMultipleCardsChosen(player2, List.of(land.getId()));
+        harness.handleHandCardChosen(player2, land);
         harness.assertOnBattlefield(player1, "Coral Merfolk");
         harness.assertOnBattlefield(player2, "Forest");
+    }
+
+    @Test
+    @DisplayName("Three players choose in turn order, no choice is named, and the cards enter at once")
+    void threePlayersChooseInTurnOrderAndTheCardsEnterAtOnce() {
+        Player player3 = harness.addOpponent("Charlie");
+        CoralMerfolk creature = new CoralMerfolk();
+        Forest land = new Forest();
+        WornPowerstone artifact = new WornPowerstone();
+        harness.setHand(player1, List.of(new ShowAndTell(), creature));
+        harness.setHand(player2, List.of(land));
+        harness.setHand(player3, List.of(artifact));
+        castShowAndTell();
+
+        for (var turn : List.of(java.util.Map.entry(player1, creature), java.util.Map.entry(player2, land),
+                java.util.Map.entry(player3, artifact))) {
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class).playerId())
+                    .isEqualTo(turn.getKey().getId());
+            for (Player player : List.of(player1, player2, player3)) {
+                assertThat(gd.playerBattlefields.get(player.getId())).isEmpty();
+            }
+            assertThat(gameLogContains("Coral Merfolk")).isFalse();
+            assertThat(gameLogContains("Forest")).isFalse();
+            harness.handleHandCardChosen(turn.getKey(), turn.getValue());
+        }
+
+        harness.assertOnBattlefield(player1, "Coral Merfolk");
+        harness.assertOnBattlefield(player2, "Forest");
+        harness.assertOnBattlefield(player3, "Worn Powerstone");
+        assertThat(gd.interaction.activeInteraction()).isNull();
     }
 }

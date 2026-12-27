@@ -110,13 +110,11 @@ public class InteractionPromptProjectionRegistry {
         register(PendingInteraction.GraveyardChoice.class, this::projectGraveyardChoice);
         register(PendingInteraction.GraveyardExileCostChoice.class,
                 this::projectGraveyardExileCostChoice);
-        register(PendingInteraction.HandCardChoice.class,
-                (gameData, interaction) -> projectHandChoice(interaction, interaction.prompt(), true));
         registerForRecipient(PendingInteraction.HandCardPick.class, this::projectHandCardPick);
         registerForRecipient(PendingInteraction.CardPick.class, this::projectCardPick);
         registerForRecipient(PendingInteraction.TargetedHandCardChoice.class,
                 (gameData, interaction, recipientId) -> projectHandChoice(interaction,
-                        renderFor(interaction.prompt(), recipientId), interaction.declinable()));
+                        renderFor(interaction.prompt(), recipientId), true));
         registerForRecipient(PendingInteraction.DiscardChoice.class,
                 (gameData, interaction, recipientId) -> projectHandChoice(interaction,
                         renderFor(interaction.prompt(), recipientId), interaction.declinable()));

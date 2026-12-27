@@ -23,7 +23,8 @@ import java.util.Objects;
  *
  * @param about            the step it is about: the most recent one of that kind ({@link StepKind#EXILE},
  *                         {@link StepKind#SEEK}, {@link StepKind#CONJURE}: those cards; {@link StepKind#RETURN}: the
- *                         permanents it put onto the battlefield, or the cards it put into a hand), or, for
+ *                         permanents it put onto the battlefield, or the cards it put into a hand; its effects may
+ *                         also name the ability's own card its cost exiled, {@code cardsThisWay(EXILE)}), or, for
  *                         {@link StepKind#CREATE_TOKEN}, every permanent this resolution created; {@code null} for
  *                         none, an ability that is always created and names no object it is about. With a
  *                         {@code card}, only {@link StepKind#RETURN}: the permanents it put onto the battlefield, which

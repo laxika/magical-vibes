@@ -70,13 +70,12 @@ public class EquipmentSwapEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        playerInputService.beginTargetedCardChoice(
+        playerInputService.beginAttachmentSwapChoice(
                 gameData,
                 controllerId,
                 validIndices,
                 "You may exchange this Equipment with an Equipment card from your hand.",
                 host == null ? null : host.getId(),
-                null,
                 source.getId());
     }
 }

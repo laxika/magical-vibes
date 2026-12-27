@@ -35,23 +35,23 @@ class EurekaTest extends BaseCardTest {
 
         castEureka();
 
-        PendingInteraction.CardPick firstChoice =
-                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+        PendingInteraction.HandCardPick firstChoice =
+                gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class);
         assertThat(firstChoice.playerId()).isEqualTo(player1.getId());
-        assertThat(firstChoice.validCardIds()).containsExactly(boars.getId(), firstGuildhouse.getId());
+        assertThat(harness.offeredHandCardIds()).containsExactly(boars.getId(), firstGuildhouse.getId());
 
-        harness.handleMultipleCardsChosen(player1, List.of(boars.getId()));
+        harness.handleHandCardChosen(player1, boars);
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .extracting(permanent -> permanent.getCard().getId())
                 .containsExactly(boars.getId());
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class)
                 .playerId()).isEqualTo(player2.getId());
-        harness.handleMultipleCardsChosen(player2, List.of(secondGuildhouse.getId()));
+        harness.handleHandCardChosen(player2, secondGuildhouse);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class)
                 .playerId()).isEqualTo(player1.getId());
-        harness.handleMultipleCardsChosen(player1, List.of(firstGuildhouse.getId()));
+        harness.handleHandCardChosen(player1, firstGuildhouse);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -75,17 +75,17 @@ class EurekaTest extends BaseCardTest {
 
         castEureka();
 
-        harness.handleMultipleCardsChosen(player1, List.of());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)
+        harness.handleCardChosen(player1, -1);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class)
                 .playerId()).isEqualTo(player2.getId());
 
-        harness.handleMultipleCardsChosen(player2, List.of(guildhouse.getId()));
-        PendingInteraction.CardPick repeatedChoice =
-                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+        harness.handleHandCardChosen(player2, guildhouse);
+        PendingInteraction.HandCardPick repeatedChoice =
+                gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class);
         assertThat(repeatedChoice.playerId()).isEqualTo(player1.getId());
-        assertThat(repeatedChoice.validCardIds()).containsExactly(boars.getId());
+        assertThat(harness.offeredHandCardIds()).containsExactly(boars.getId());
 
-        harness.handleMultipleCardsChosen(player1, List.of(boars.getId()));
+        harness.handleHandCardChosen(player1, boars);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertOnBattlefield(player1, "Durkwood Boars");
@@ -108,6 +108,7 @@ class EurekaTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The process stops once every player declines in a round")
     void stopsWhenBothPlayersDeclineWithPermanentsStillInHand() {
         DurkwoodBoars boars = new DurkwoodBoars();
         AdventurersGuildhouse guildhouse = new AdventurersGuildhouse();
@@ -115,8 +116,8 @@ class EurekaTest extends BaseCardTest {
         harness.setHand(player2, List.of(guildhouse));
 
         castEureka();
-        harness.handleMultipleCardsChosen(player1, List.of());
-        harness.handleMultipleCardsChosen(player2, List.of());
+        harness.handleCardChosen(player1, -1);
+        harness.handleCardChosen(player2, -1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(boars);
@@ -127,7 +128,8 @@ class EurekaTest extends BaseCardTest {
     }
 
     @Test
-    void rejectsPuttingTwoCardsOntoTheBattlefieldInOneChoice() {
+    @DisplayName("Each choice puts one card: the next player chooses before the same one is asked again")
+    void oneCardForEachChoice() {
         DurkwoodBoars boars = new DurkwoodBoars();
         AdventurersGuildhouse guildhouse = new AdventurersGuildhouse();
         harness.setHand(player1, List.of(new Eureka(), boars, guildhouse));
@@ -135,17 +137,16 @@ class EurekaTest extends BaseCardTest {
 
         castEureka();
 
-        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1,
-                List.of(boars.getId(), guildhouse.getId())))
-                .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerHands.get(player1.getId())).containsExactly(boars, guildhouse);
-        harness.assertNotOnBattlefield(player1, "Durkwood Boars");
+        harness.handleHandCardChosen(player1, boars);
+        harness.assertOnBattlefield(player1, "Durkwood Boars");
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(guildhouse);
         harness.assertNotOnBattlefield(player1, "Adventurers' Guildhouse");
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleCardChosen(player1, -1);
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
     @Test
+    @DisplayName("An Aura may enchant a creature put onto the battlefield in an earlier round")
     void auraCanEnchantACreaturePutOntoTheBattlefieldInAnEarlierRound() {
         DurkwoodBoars boars = new DurkwoodBoars();
         SpiritLink aura = new SpiritLink();
@@ -153,9 +154,9 @@ class EurekaTest extends BaseCardTest {
         harness.setHand(player2, List.of(boars));
 
         castEureka();
-        harness.handleMultipleCardsChosen(player1, List.of());
-        harness.handleMultipleCardsChosen(player2, List.of(boars.getId()));
-        harness.handleMultipleCardsChosen(player1, List.of(aura.getId()));
+        harness.handleCardChosen(player1, -1);
+        harness.handleHandCardChosen(player2, boars);
+        harness.handleHandCardChosen(player1, aura);
 
         assertThat(findPermanent(player1, "Spirit Link").getAttachedTo())
                 .isEqualTo(findPermanent(player2, "Durkwood Boars").getId());
@@ -164,13 +165,14 @@ class EurekaTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An Aura with no legal creature to enchant remains in hand")
     void auraWithoutALegalCreatureToEnchantRemainsInHand() {
         SpiritLink aura = new SpiritLink();
         harness.setHand(player1, List.of(new Eureka(), aura));
         harness.setHand(player2, List.of());
 
         castEureka();
-        harness.handleMultipleCardsChosen(player1, List.of(aura.getId()));
+        harness.handleHandCardChosen(player1, aura);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(aura);
         harness.assertNotOnBattlefield(player1, "Spirit Link");
@@ -179,6 +181,7 @@ class EurekaTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Entering creatures trigger their own abilities after eureka finishes")
     @CardUsed({Eureka.class, WallOfBlossoms.class, AdventurersGuildhouse.class, DurkwoodBoars.class})
     void enteringCreaturesTriggerTheirOwnAbilitiesAfterEurekaFinishes() {
         WallOfBlossoms wall = new WallOfBlossoms();
@@ -189,9 +192,9 @@ class EurekaTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(drawnCard));
 
         castEureka();
-        harness.handleMultipleCardsChosen(player1, List.of(wall.getId()));
+        harness.handleHandCardChosen(player1, wall);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(guildhouse);
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleCardChosen(player1, -1);
 
         harness.assertOnBattlefield(player1, "Wall of Blossoms");
         harness.assertInGraveyard(player1, "Eureka");
@@ -216,9 +219,8 @@ class EurekaTest extends BaseCardTest {
 
         castEureka();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)
-                .validCardIds()).containsExactly(boars.getId());
-        harness.handleMultipleCardsChosen(player1, List.of(boars.getId()));
+        assertThat(harness.offeredHandCardIds()).containsExactly(boars.getId());
+        harness.handleHandCardChosen(player1, boars);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(guildhouse);

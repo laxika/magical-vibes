@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.cards.s.ShowAndTell;
 import com.github.laxika.magicalvibes.cards.d.DryadArbor;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.Island;
@@ -20,7 +21,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({LandEquilibrium.class, Forest.class, Island.class, YavimayaDryad.class})
+@CardUsed({ShowAndTell.class, LandEquilibrium.class, Forest.class, Island.class, YavimayaDryad.class})
 class LandEquilibriumTest extends BaseCardTest {
 
     @Test
@@ -283,4 +284,23 @@ class LandEquilibriumTest extends BaseCardTest {
     }
 
     private static final String MAGEMARK_RETURN = "Return it to its owner's hand (Necromancer's Magemark)";
+
+    @Test
+    @DisplayName("An opponent who puts a land from their hand onto the battlefield for a spell of yours sacrifices one")
+    void landPutForAnotherPlayersSpellIsPutByItsChooser() {
+        harness.addToBattlefield(player1, new LandEquilibrium());
+        Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
+        Island island = new Island();
+        harness.setHand(player2, List.of(island));
+        harness.setHand(player1, List.of(new ShowAndTell()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+        harness.castAndResolveSorcery(player1, 0, 0);
+
+        harness.handleHandCardChosen(player2, island);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
+                .isEqualTo(player2.getId());
+        harness.handlePermanentChosen(player2, land.getId());
+        assertThat(gd.playerBattlefields.get(player2.getId())).extracting(Permanent::getCard).containsExactly(island);
+    }
 }

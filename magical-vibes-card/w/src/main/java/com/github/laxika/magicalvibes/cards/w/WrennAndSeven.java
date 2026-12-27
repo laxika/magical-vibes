@@ -15,7 +15,7 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateEmblemEffect;
 import com.github.laxika.magicalvibes.model.effect.NoMaximumHandSizeEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
@@ -44,7 +44,8 @@ public class WrennAndSeven extends Card {
         // 0: Put any number of land cards from your hand onto the battlefield tapped.
         addActivatedAbility(new ActivatedAbility(
                 0,
-                List.of(PutCardToBattlefieldEffect.tappedAnyNumber(new CardTypePredicate(CardType.LAND), "land")),
+                List.of(PutCardsOntoBattlefieldEffect.anyNumberFromYourHand(new CardTypePredicate(CardType.LAND), "a land card",
+                        PutCardsOntoBattlefieldEffect::enteringTapped)),
                 "0: Put any number of land cards from your hand onto the battlefield tapped."
         ));
 

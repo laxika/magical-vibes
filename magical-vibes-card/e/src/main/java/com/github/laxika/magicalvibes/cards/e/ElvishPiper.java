@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
@@ -25,7 +25,7 @@ public class ElvishPiper extends Card {
                 true,
                 "{G}",
                 List.of(new MayEffect(
-                        new PutCardToBattlefieldEffect(new CardTypePredicate(CardType.CREATURE), "creature"),
+                        PutCardsOntoBattlefieldEffect.fromYourHand(new CardTypePredicate(CardType.CREATURE), "a creature card"),
                         "Put a creature card from your hand onto the battlefield?"
                 )),
                 "{G}, {T}: You may put a creature card from your hand onto the battlefield."

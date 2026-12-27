@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.service.ActingSeat;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
+import com.github.laxika.magicalvibes.ai.interaction.ChosenCardUse;
 import com.github.laxika.magicalvibes.ai.interaction.AiInteractionContext;
 import com.github.laxika.magicalvibes.ai.interaction.AiInteractionStrategies;
 import com.github.laxika.magicalvibes.ai.interaction.AiInteractionStrategy;
@@ -60,9 +61,10 @@ class AiChoiceHandler {
             return;
         }
 
-        // Discard: pick highest mana cost card
-        int bestIndex = validIndices.stream()
-                .max(Comparator.comparingInt(i -> gameData.manaValueOf(hand.get(i))))
+        // The highest mana value, but the lowest where a card choice step gives the chosen card up
+        Comparator<Integer> byManaValue = Comparator.comparingInt(i -> gameData.manaValueOf(hand.get(i)));
+        int bestIndex = (ChosenCardUse.isCardChoiceStep(cardChoice) && !ChosenCardUse.wantsBestCard(gameData, cardChoice)
+                ? validIndices.stream().min(byManaValue) : validIndices.stream().max(byManaValue))
                 .orElse(validIndices.iterator().next());
 
         log.info("AI: Choosing card at index {} in game {}", bestIndex, gameId);

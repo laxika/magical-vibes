@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.e.ElvishWarrior;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
@@ -23,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class TemptingWurmTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Each opponent may put any number of permanent cards onto the battlefield")
     void eachOpponentMayPutAnyNumberOfPermanentCardsOntoTheBattlefield() {
         TemptingWurm wurm = new TemptingWurm();
         Forest ownLand = new Forest();
@@ -35,8 +37,8 @@ class TemptingWurmTest extends BaseCardTest {
 
         castWurm();
 
-        PendingInteraction.CardPick choice =
-                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         assertThat(choice.validCardIds()).containsExactly(
                 opponentLand.getId(), opponentCreature.getId(), opponentArtifact.getId());
@@ -54,6 +56,7 @@ class TemptingWurmTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Enchantment cards are eligible")
     void enchantmentCardsAreEligible() {
         TemptingWurm wurm = new TemptingWurm();
         GloriousAnthem opponentEnchantment = new GloriousAnthem();
@@ -62,8 +65,8 @@ class TemptingWurmTest extends BaseCardTest {
 
         castWurm();
 
-        PendingInteraction.CardPick choice =
-                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice.validCardIds()).containsExactly(opponentEnchantment.getId());
         harness.handleMultipleCardsChosen(player2, List.of(opponentEnchantment.getId()));
 

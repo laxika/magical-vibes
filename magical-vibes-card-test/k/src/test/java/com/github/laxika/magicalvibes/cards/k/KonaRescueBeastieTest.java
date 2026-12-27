@@ -36,8 +36,8 @@ class KonaRescueBeastieTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
 
-        PendingInteraction.HandCardChoice choice =
-                (PendingInteraction.HandCardChoice) gd.interaction.activeInteraction();
+        PendingInteraction.HandCardPick choice =
+                (PendingInteraction.HandCardPick) gd.interaction.activeInteraction();
         assertThat(choice.validIndices()).containsExactly(0, 1);
 
         harness.handleCardChosen(player1, 0);
@@ -118,6 +118,7 @@ class KonaRescueBeastieTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot put instant onto battlefield")
     void cannotPutInstantOntoBattlefield() {
         Permanent kona = harness.addToBattlefieldAndReturn(player1, new KonaRescueBeastie());
         Card instant = new Murder();
@@ -132,7 +133,7 @@ class KonaRescueBeastieTest extends BaseCardTest {
         }
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(instant);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class)).isNull();
         assertThat(gd.stack).isEmpty();
     }
 

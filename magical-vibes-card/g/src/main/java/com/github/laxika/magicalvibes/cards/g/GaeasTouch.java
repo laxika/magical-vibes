@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
@@ -25,11 +25,11 @@ public class GaeasTouch extends Card {
                 false,
                 "{0}",
                 List.of(new MayEffect(
-                        new PutCardToBattlefieldEffect(
+                        PutCardsOntoBattlefieldEffect.fromYourHand(
                                 new CardAllOfPredicate(List.of(
                                         CardPredicateUtils.basicLand(),
                                         new CardSubtypePredicate(CardSubtype.FOREST))),
-                                "basic Forest"),
+                                "a basic Forest card"),
                         "Put a basic Forest card from your hand onto the battlefield?")),
                 "{0}: You may put a basic Forest card from your hand onto the battlefield. "
                         + "Activate only as a sorcery and only once each turn.",

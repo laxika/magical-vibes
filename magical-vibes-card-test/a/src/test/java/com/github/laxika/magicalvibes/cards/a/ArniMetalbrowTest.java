@@ -40,7 +40,7 @@ class ArniMetalbrowTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class).validIndices())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class).validIndices())
                 .containsExactly(1);
         harness.handleCardChosen(player1, 1);
 

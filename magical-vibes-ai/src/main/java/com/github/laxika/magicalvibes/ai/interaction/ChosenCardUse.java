@@ -1,0 +1,67 @@
+package com.github.laxika.magicalvibes.ai.interaction;
+
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
+import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.CardSubject;
+import com.github.laxika.magicalvibes.model.effect.CastCardsWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardCardsEffect;
+
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * What becomes of the cards a player chooses among their own hand for a {@link ChooseCardEffect}, read from the steps
+ * that follow it: whether the player wants their best card chosen ("you may put a creature card from your hand onto the
+ * battlefield") or the one they miss least.
+ */
+public final class ChosenCardUse {
+
+    private ChosenCardUse() {
+    }
+
+    /** Whether {@code choice} is a {@link ChooseCardEffect}'s of a card in the player's own hand. */
+    public static boolean isCardChoiceStep(PendingInteraction.HandChoice choice) {
+        return choice instanceof PendingInteraction.HandCardPick pick && pick.isFromOwnHand()
+                && pick.context() instanceof CardChoiceContext.ForEffect(ChooseCardEffect ignored);
+    }
+
+    /** Whether the player answering {@code choice} gets the most from choosing their best card. */
+    public static boolean wantsBestCard(GameData gameData, PendingInteraction.HandChoice choice) {
+        return isCardChoiceStep(choice) && !givesUpChosen(gameData.pendingEffectResolutionEntry, choice.playerId());
+    }
+
+    /**
+     * Whether what {@code chooserId} chooses is lost to them: the next step of {@code resolving} discards it, or another
+     * player's effect lets that player cast it.
+     */
+    static boolean givesUpChosen(StackEntry resolving, UUID chooserId) {
+        return resolving != null
+                && (nextStepDiscardsChosen(resolving) || othersMayCastChosen(resolving, chooserId));
+    }
+
+    /** Whether the step after the resolving card choice discards the chosen cards ("each player discards ..."). */
+    private static boolean nextStepDiscardsChosen(StackEntry resolving) {
+        List<CardEffect> effects = resolving.getEffectsToResolve();
+        int next = resolving.getResolvingEffectIndex() + 1;
+        return next > 0 && next < effects.size()
+                && effects.get(next) instanceof DiscardCardsEffect discard
+                && discard.cards() instanceof CardSubject.CardsThisWay thisWay
+                && thisWay.kind() == StepKind.CHOOSE;
+    }
+
+    /** Whether a later step of another player's resolving effect lets that player cast from among the chosen cards. */
+    private static boolean othersMayCastChosen(StackEntry resolving, UUID chooserId) {
+        List<CardEffect> effects = resolving.getEffectsToResolve();
+        int next = resolving.getResolvingEffectIndex() + 1;
+        return !chooserId.equals(resolving.getControllerId()) && next > 0 && next < effects.size()
+                && effects.subList(next, effects.size()).stream()
+                .anyMatch(effect -> effect instanceof CastCardsWithoutPayingManaCostEffect cast
+                        && cast.cards() instanceof CardSubject.CardsThisWay thisWay
+                        && thisWay.kind() == StepKind.CHOOSE);
+    }
+}

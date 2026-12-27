@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -148,6 +149,7 @@ class RootElementalTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Only creature cards are offered")
     void onlyCreatureCardsAreOffered() {
         harness.setHand(player1, List.of(new RootElemental(), new DecreeOfPain(), new ElvishAberration()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
@@ -164,7 +166,7 @@ class RootElementalTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         assertThat(((PendingInteraction.HandChoice) gd.interaction.activeInteraction()).validIndices())
                 .containsExactly(1);
     }

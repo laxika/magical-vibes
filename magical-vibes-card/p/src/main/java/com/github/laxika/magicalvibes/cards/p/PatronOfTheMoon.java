@@ -8,9 +8,14 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldTogetherEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.RepeatEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
@@ -30,12 +35,13 @@ public class PatronOfTheMoon extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{1}",
-                List.of(new PutCardsOntoBattlefieldTogetherEffect(List.of(
-                        new MayEffect(new PutCardToBattlefieldEffect(land, "land", true),
-                                "Put a land card from your hand onto the battlefield tapped?"),
-                        new MayEffect(new PutCardToBattlefieldEffect(land, "land", true),
-                                "Put a second land card from your hand onto the battlefield tapped?")
-                ), true)),
+                List.of(RepeatEffect.addingUp(new Fixed(1), StepKind.CHOOSE, SequenceEffect.of(
+                                new MayEffect(ChooseCardEffect.upTo(Subjects.cardsInYourHand(land), 1,
+                                        "a land card from your hand to put onto the battlefield").pickingInHand(), "Put a land card from your hand onto the battlefield tapped?"),
+                                new MayEffect(ChooseCardEffect.upTo(Subjects.except(Subjects.cardsInYourHand(land),
+                                                        Subjects.cardsThisWay(StepKind.CHOOSE)), 1,
+                                        "a second land card from your hand to put onto the battlefield").pickingInHand(), "Put a second land card from your hand onto the battlefield tapped?"))),
+                        new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE)).enteringTapped()),
                 "{1}: Put up to two land cards from your hand onto the battlefield tapped."
         ));
     }

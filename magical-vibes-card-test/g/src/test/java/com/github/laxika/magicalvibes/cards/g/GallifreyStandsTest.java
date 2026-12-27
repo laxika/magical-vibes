@@ -25,6 +25,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -57,6 +58,7 @@ class GallifreyStandsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("May put a doctor creature from hand onto the battlefield")
     void mayPutADoctorCreatureFromHandOntoTheBattlefield() {
         Card doctor = doctor("Hand Doctor");
         harness.setHand(player1, List.of(doctor));
@@ -67,7 +69,7 @@ class GallifreyStandsTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
 
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         harness.handleCardChosen(player1, 0);
         resolveAllTriggers();
 

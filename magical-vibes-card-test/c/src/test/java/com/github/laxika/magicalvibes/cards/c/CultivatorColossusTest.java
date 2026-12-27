@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.t.ThrivingGrove;
 import com.github.laxika.magicalvibes.cards.t.TravelPreparations;
 import com.github.laxika.magicalvibes.cards.g.GolgariBrownscale;
 import com.github.laxika.magicalvibes.cards.p.Plains;
@@ -17,7 +18,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({CultivatorColossus.class, Forest.class, Plains.class, TravelPreparations.class, GolgariBrownscale.class})
+@CardUsed({CultivatorColossus.class, ThrivingGrove.class, Forest.class, Plains.class, TravelPreparations.class, GolgariBrownscale.class})
 class CultivatorColossusTest extends BaseCardTest {
 
     @Test
@@ -46,12 +47,12 @@ class CultivatorColossusTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
 
         harness.handleCardChosen(player1, 0);
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(p -> p.getCard().getName().equals("Forest") && p.isTapped());
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
 
         harness.handleCardChosen(player1, -1);
 
@@ -105,6 +106,26 @@ class CultivatorColossusTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A land that asks something as it enters is drawn for and the process repeats after it")
+    void repeatsAfterALandThatAsksAsItEnters() {
+        Plains drawn = new Plains();
+        harness.setLibrary(player1, List.of(drawn, new Forest()));
+        harness.setHand(player1, List.of(new CultivatorColossus(), new ThrivingGrove()));
+        harness.addMana(player1, ManaColor.GREEN, 7);
+
+        harness.castCreature(player1, 0);
+        resolveAllTriggers();
+        harness.handleCardChosen(player1, 0);
+        harness.handleListChoice(player1, "BLUE");
+
+        assertThat(findPermanent(player1, "Thriving Grove").isTapped()).isTrue();
+        assertThat(gd.playerHands.get(player1.getId())).contains(drawn);
+        harness.handleCardChosen(player1, gd.playerHands.get(player1.getId()).indexOf(drawn));
+        harness.assertOnBattlefield(player1, "Plains");
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+    }
+
+    @Test
     @DisplayName("P/T grows as lands are put onto the battlefield")
     void ptGrowsAsLandsEnter() {
         harness.addToBattlefield(player1, new Forest());
@@ -136,7 +157,7 @@ class CultivatorColossusTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleCardChosen(player1, 0);
         harness.assertInHand(player1, "Plains");
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         harness.handleCardChosen(player1, 0);
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -165,7 +186,7 @@ class CultivatorColossusTest extends BaseCardTest {
         harness.handleGraveyardCardChosen(player1, 0);
         harness.assertInHand(player1, "Golgari Brownscale");
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         harness.handleCardChosen(player1, -1);
         assertThat(gd.interaction.activeInteraction()).isNull();
     }

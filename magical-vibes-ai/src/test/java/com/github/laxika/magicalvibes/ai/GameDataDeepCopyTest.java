@@ -2171,28 +2171,22 @@ class GameDataDeepCopyTest {
     }
 
     @Test
-    @DisplayName("Deep copy preserves held simultaneous discard, exile and hand-put choices independently")
+    @DisplayName("Deep copy preserves held simultaneous discard and exile choices independently")
     void deepCopyPreservesHeldSimultaneousChoices() {
         UUID playerId = UUID.randomUUID();
         Card card = new GrizzlyBears();
         gd.pendingDiscards.add(new PendingDiscard(playerId, List.of(card), true, List.of(card.getId()), Map.of(),
                 null, null));
         gd.stagedHandExiles.add(new StagedHandExile(playerId, card, null));
-        gd.holdingHandBattlefieldPuts = true;
-        gd.heldHandBattlefieldPuts.add(new BattlefieldEntryCard(playerId, playerId, card, Zone.HAND, null));
 
         GameData copy = gd.simulationCopy();
 
         assertThat(copy.pendingDiscards).containsExactlyElementsOf(gd.pendingDiscards);
         assertThat(copy.stagedHandExiles).containsExactlyElementsOf(gd.stagedHandExiles);
-        assertThat(copy.holdingHandBattlefieldPuts).isTrue();
-        assertThat(copy.heldHandBattlefieldPuts).containsExactlyElementsOf(gd.heldHandBattlefieldPuts);
         copy.pendingDiscards.clear();
         copy.stagedHandExiles.clear();
-        copy.heldHandBattlefieldPuts.clear();
         assertThat(gd.pendingDiscards).hasSize(1);
         assertThat(gd.stagedHandExiles).hasSize(1);
-        assertThat(gd.heldHandBattlefieldPuts).hasSize(1);
     }
 
     @Test

@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.AttackTargetRestriction;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
@@ -46,9 +47,10 @@ public class PutCardsOntoBattlefieldEffectHandler implements NormalEffectHandler
         var put = (PutCardsOntoBattlefieldEffect) effect;
         List<BattlefieldEntryCard> entering = new ArrayList<>();
         entry.recordStep(StepKind.RETURN, StepOutcome.NONE);
-        UUID named = put.controller() == null ? null
+        boolean byTheirChoosers = put.controller() instanceof PlayerSubject.ItsChooser;
+        UUID one = put.controller() == null || byTheirChoosers ? null
                 : subjectResolutionService.player(gameData, entry, put, put.controller());
-        if (put.controller() != null && named == null) {
+        if (put.controller() != null && !byTheirChoosers && one == null) {
             return;
         }
         var enteringAs = put.entering() == null ? null : put.entering().withCounterCount(
@@ -60,6 +62,12 @@ public class PutCardsOntoBattlefieldEffectHandler implements NormalEffectHandler
             enteringAs = enteringAs.withAttackSide(new AttackTargetRestriction.Side(
                     subjectResolutionService.player(gameData, entry, put, restriction.player()),
                     restriction.planeswalkersTheyControl()));
+        }
+        if (enteringAs != null && enteringAs.blocking() != null) {
+            var attackers = subjectResolutionService.permanents(gameData, entry, put, enteringAs.blocking().attacker());
+            enteringAs = enteringAs.withBlocking(attackers.isEmpty() ? null
+                    : new PutCardsOntoBattlefieldEffect.Blocking(enteringAs.blocking().attacker(),
+                            attackers.getFirst().getId()));
         }
         var host = enteringAs == null ? null : enteringAs.host();
         List<UUID> hosts = host == null ? null : host.permanents() != null
@@ -76,6 +84,8 @@ public class PutCardsOntoBattlefieldEffectHandler implements NormalEffectHandler
                 // A token that has left the battlefield can't come back onto it (CR 111.8).
                 continue;
             }
+            UUID named = !byTheirChoosers ? one : subjectResolutionService.playersFor(
+                    gameData, entry, put, put.controller(), located.card().getId()).stream().findFirst().orElse(null);
             Permanent permanent = new Permanent(located.card(), located.zone());
             var faceDown = enteringAs == null ? null : enteringAs.faceDown();
             if (faceDown != null && faceDown.cloaked()) {

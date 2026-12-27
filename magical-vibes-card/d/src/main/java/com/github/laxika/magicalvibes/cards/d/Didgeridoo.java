@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
@@ -22,11 +22,11 @@ public class Didgeridoo extends Card {
                 false,
                 "{3}",
                 List.of(new MayEffect(
-                        new PutCardToBattlefieldEffect(
+                        PutCardsOntoBattlefieldEffect.fromYourHand(
                                 new CardAllOfPredicate(List.of(
                                         new CardIsPermanentPredicate(),
                                         new CardSubtypePredicate(CardSubtype.MINOTAUR))),
-                                "Minotaur permanent"),
+                                "a Minotaur permanent card"),
                         "Put a Minotaur permanent card from your hand onto the battlefield?"
                 )),
                 "{3}: You may put a Minotaur permanent card from your hand onto the battlefield."

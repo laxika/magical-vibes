@@ -15,7 +15,7 @@ import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -48,7 +48,7 @@ public class SledgeClassSeedship extends Card {
         addStaticEffect(becomesCreature);
         addStaticEffect(new ConditionalEffect(stationed, new GrantTriggeredAbilityEffect(
                 new TriggeredAbility(Triggers.attacks(),
-                        new PutCardToBattlefieldEffect(new CardTypePredicate(CardType.CREATURE), "creature")),
+                        PutCardsOntoBattlefieldEffect.fromYourHand(new CardTypePredicate(CardType.CREATURE), "a creature card")),
                 Subjects.source())
                 .partOfSameAbilityAs(becomesCreature)));
     }

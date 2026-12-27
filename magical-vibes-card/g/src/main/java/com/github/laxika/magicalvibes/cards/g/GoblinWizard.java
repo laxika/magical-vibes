@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
@@ -29,11 +29,11 @@ public class GoblinWizard extends Card {
                 true,
                 null,
                 List.of(new MayEffect(
-                        new PutCardToBattlefieldEffect(
+                        PutCardsOntoBattlefieldEffect.fromYourHand(
                                 new CardAllOfPredicate(List.of(
                                         new CardIsPermanentPredicate(),
                                         new CardSubtypePredicate(CardSubtype.GOBLIN))),
-                                "Goblin permanent"),
+                                "a Goblin permanent card"),
                         "Put a Goblin permanent card from your hand onto the battlefield?"
                 )),
                 "{T}: You may put a Goblin permanent card from your hand onto the battlefield."

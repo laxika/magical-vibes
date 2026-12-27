@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 
@@ -25,7 +25,7 @@ public class ZimoneQuandrixProdigy extends Card {
                 true,
                 "{1}",
                 List.of(new MayEffect(
-                        new PutCardToBattlefieldEffect(new CardTypePredicate(CardType.LAND), "land", true),
+                        PutCardsOntoBattlefieldEffect.fromYourHandTapped(new CardTypePredicate(CardType.LAND), "a land card"),
                         "Put a land card from your hand onto the battlefield tapped?")),
                 "{1}, {T}: You may put a land card from your hand onto the battlefield tapped."
         ));

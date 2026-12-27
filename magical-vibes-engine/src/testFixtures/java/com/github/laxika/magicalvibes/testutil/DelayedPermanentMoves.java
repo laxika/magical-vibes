@@ -48,9 +48,8 @@ public final class DelayedPermanentMoves {
                     && destroy.cannotBeRegenerated();
             boolean currentControllerSacrifices = effects.getFirst() instanceof SacrificeSelfEffect sacrifice
                     && sacrifice.sacrificer() instanceof PlayerSubject.ControllerOf;
-            boolean returnsSource = effects.getFirst() instanceof SacrificeSelfEffect && effects.size() > 1;
             for (UUID permanentId : delayed.referents().permanentIds()) {
-                moves.add(new DelayedPermanentAction(permanentId, kind, cannotBeRegenerated, returnsSource,
+                moves.add(new DelayedPermanentAction(permanentId, kind, cannotBeRegenerated,
                         currentControllerSacrifices));
             }
         }

@@ -883,21 +883,6 @@ public class GameData {
      */
     public final List<PendingEntryCopyChoice> pendingEntryCopyChoices = new ArrayList<>();
     /**
-     * Hand cards already chosen for an "any number of cards from your hand" put (Ghalta, Stampede
-     * Tyrant). They stay in hand, out of the remaining choices, until the player stops choosing, then
-     * all enter in one batch.
-     */
-    public final List<UUID> pendingAnyNumberHandPutCardIds = new ArrayList<>();
-    /**
-     * While a {@code PutCardsOntoBattlefieldTogetherEffect} resolves its steps, hand cards chosen to be
-     * put onto the battlefield are held in {@link #heldHandBattlefieldPuts} (still in hand) instead of
-     * entering, so they all enter together once every step has chosen.
-     */
-    public boolean holdingHandBattlefieldPuts;
-    /** Whether held hand puts have already left the hand, to be returned to it just before they enter. */
-    public boolean heldHandBattlefieldPutsLeaveHand;
-    public final List<BattlefieldEntryCard> heldHandBattlefieldPuts = new ArrayList<>();
-    /**
      * The spell or ability whose effects are resolving now, innermost first while one resolution runs inside another;
      * {@code null} between resolutions. A delayed triggered ability made while it resolves, by code that isn't
      * handed its stack entry, takes it as its source and controller (CR 603.7d).
@@ -1416,8 +1401,6 @@ public class GameData {
     public final Map<UUID, Integer> pendingEachPlayerDrawUpToChoices = Collections.synchronizedMap(new LinkedHashMap<>());
     /** Each player's draw count before the simultaneous optional draw of the current "each player may draw up to N" effect began, retained across replacement choices; null until every player has chosen. */
     public Map<UUID, Integer> pendingEachPlayerDrawUpToInitialCounts;
-    /** Hypergenesis-style put-from-hand process paused behind the prompt opened by the card just put. */
-    public CardChoiceContext.EachPlayerMayPut pendingEachPlayerPutContinuation;
     /** Primal Surge-style repeat step paused behind the prompt opened by the permanent just put onto the battlefield. */
     public PendingExileTopCardRepeat pendingExileTopCardRepeat;
     /**

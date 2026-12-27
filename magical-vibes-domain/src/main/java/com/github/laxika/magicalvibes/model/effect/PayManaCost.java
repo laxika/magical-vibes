@@ -51,9 +51,9 @@ public record PayManaCost(
                 || announcedX || useTriggeringSpellManaCost || lifeAmount != 0 || useObjectManaCost)) {
             throw new IllegalArgumentException("A cost paid once for each of an amount has nothing else to read");
         }
-        if (useObjectManaCost && (manaCost != null || genericReduction != null || genericIncrease != null
+        if (useObjectManaCost && (manaCost != null || genericIncrease != null
                 || useSourceManaCost || announcedX || useTriggeringSpellManaCost || lifeAmount != 0)) {
-            throw new IllegalArgumentException("The mana cost of the object asked about has nothing else to read");
+            throw new IllegalArgumentException("The mana cost of the object asked about is only reduced");
         }
     }
 
@@ -131,7 +131,12 @@ public record PayManaCost(
      * "for each [object] … unless" reads it.
      */
     public static PayManaCost ofObjectAskedAbout() {
-        return new PayManaCost(null, null, null, false, 0, false, false, false, null, true);
+        return ofObjectAskedAbout(null);
+    }
+
+    /** "Unless you pay its mana cost reduced by {2}" (Flash): {@link #ofObjectAskedAbout()}, its generic mana reduced. */
+    public static PayManaCost ofObjectAskedAbout(DynamicAmount genericReduction) {
+        return new PayManaCost(null, genericReduction, null, false, 0, false, false, false, null, true);
     }
 
     /**

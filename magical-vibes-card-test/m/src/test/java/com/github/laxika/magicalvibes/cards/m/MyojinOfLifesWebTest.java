@@ -85,12 +85,11 @@ class MyojinOfLifesWebTest extends BaseCardTest {
         assertThat(myojin.getCounterCount(CounterType.DIVINITY)).isZero();
         assertThat(gqs.hasKeyword(gd, myojin, Keyword.INDESTRUCTIBLE)).isFalse();
 
-        var choice = (PendingInteraction.HandCardChoice) gd.interaction.activeInteraction();
+        var choice = (PendingInteraction.HandCardPick) gd.interaction.activeInteraction();
         assertThat(choice.validIndices()).containsExactlyInAnyOrder(0, 1);
-        assertThat(choice.putAnyNumber()).isTrue();
 
         harness.handleCardChosen(player1, 0);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         harness.handleCardChosen(player1, 1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();

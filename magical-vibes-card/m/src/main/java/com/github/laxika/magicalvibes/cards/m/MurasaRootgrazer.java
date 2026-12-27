@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
@@ -24,7 +24,7 @@ public class MurasaRootgrazer extends Card {
                 true,
                 null,
                 List.of(new MayEffect(
-                        new PutCardToBattlefieldEffect(CardPredicateUtils.basicLand(), "basic land"),
+                        PutCardsOntoBattlefieldEffect.fromYourHand(CardPredicateUtils.basicLand(), "a basic land card"),
                         "Put a basic land card from your hand onto the battlefield?"
                 )),
                 "{T}: You may put a basic land card from your hand onto the battlefield."

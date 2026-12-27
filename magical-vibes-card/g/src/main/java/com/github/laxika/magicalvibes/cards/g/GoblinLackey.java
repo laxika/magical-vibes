@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
@@ -24,11 +24,11 @@ public class GoblinLackey extends Card {
 
     public GoblinLackey() {
         addTrigger(Triggers.dealsDamageToPlayer(), new MayEffect(
-                new PutCardToBattlefieldEffect(
+                PutCardsOntoBattlefieldEffect.fromYourHand(
                         new CardAllOfPredicate(List.of(
                                 new CardIsPermanentPredicate(),
                                 new CardSubtypePredicate(CardSubtype.GOBLIN))),
-                        "Goblin permanent"),
+                        "a Goblin permanent card"),
                 "Put a Goblin permanent card from your hand onto the battlefield?"));
     }
 }

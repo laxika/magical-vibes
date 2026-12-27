@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -23,8 +23,8 @@ public class HuntingGrounds extends Card {
                 new GrantTriggeredAbilityEffect(
                         new TriggeredAbility(Triggers.opponentCastsSpell().anySpell(),
                                 new MayEffect(
-                                        new PutCardToBattlefieldEffect(
-                                                new CardTypePredicate(CardType.CREATURE), "creature"),
+                                        PutCardsOntoBattlefieldEffect.fromYourHand(
+                                                new CardTypePredicate(CardType.CREATURE), "a creature card"),
                                         "Put a creature card from your hand onto the battlefield?")),
                         Subjects.source())));
     }

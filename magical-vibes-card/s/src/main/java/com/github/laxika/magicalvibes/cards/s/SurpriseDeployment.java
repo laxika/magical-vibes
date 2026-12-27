@@ -6,11 +6,17 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.SpellCastTimingRestriction;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
+import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
 
@@ -24,8 +30,10 @@ public class SurpriseDeployment extends Card {
                 new CardTypePredicate(CardType.CREATURE),
                 new CardNotPredicate(new CardColorPredicate(CardColor.WHITE))));
         addSpellEffect(new MayEffect(
-                new PutCardToBattlefieldEffect(nonwhiteCreature, "nonwhite creature")
-                        .returningToHandAtEndStep(),
+                SequenceEffect.of(
+                        PutCardsOntoBattlefieldEffect.fromYourHand(nonwhiteCreature, "a nonwhite creature card"),
+                        RegisterDelayedStepTriggerEffect.aboutPutOntoBattlefield(Triggers.endStep(ActivePlayer.ANY),
+                                new ReturnToHandEffect(Subjects.returnedThisResolution()))),
                 "Put a nonwhite creature card from your hand onto the battlefield?"));
     }
 }

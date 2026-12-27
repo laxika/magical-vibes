@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.effect.DoomsdayEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftCardFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerMayPutCardFromHandToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ExchangeCardFromOutsideGameWithHandEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileInstantOrSorcerySpellCost;
@@ -32,7 +31,6 @@ import com.github.laxika.magicalvibes.model.effect.PutCardsFromGraveyardOnBottom
 import com.github.laxika.magicalvibes.model.effect.PutOpponentOwnedExiledCardIntoGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.PutOpponentOwnedExiledCardIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutTwoOpponentOwnedExiledCardsIntoGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.PutUpToCardsFromHandOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveTimeCounterFromPermanentOrSuspendedCardCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnAurasFromGraveyardAttachedToCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTwoCardsSharingColorCost;
@@ -110,10 +108,6 @@ class CardPromptAiAnswersTest {
                 prompt("a card the others are cast without",
                         new CardChoiceContext.SetAsideThenCastOthers(OPPONENT, IDS, 2)),
                 prompt("a card the step that asked goes on with", forEffect(new BeholdEffect(CardSubtype.DRAGON))),
-                prompt("cards in hand to put onto the battlefield together", 2, upTo(2, forEffect(
-                        new PutUpToCardsFromHandOntoBattlefieldEffect(new CardTruePredicate(), "permanent", 2)))),
-                prompt("cards in hand each player may put onto the battlefield together", 3,
-                        upTo(3, eachPlayerMayPut())),
                 prompt("Auras to return attached to creatures", 3,
                         upTo(3, forEffect(new ReturnAurasFromGraveyardAttachedToCreaturesEffect()))),
                 prompt("cards drawn this turn to put back or pay life for", 2,
@@ -208,8 +202,6 @@ class CardPromptAiAnswersTest {
                 expensive("a card in hand or graveyard to put onto the battlefield", SelectionCount.upTo(1),
                         forEffect(new PutCardFromHandOrGraveyardOntoBattlefieldEffect(
                                 new CardTruePredicate(), "creature")), 1),
-                expensive("a card in hand each player may put onto the battlefield", SelectionCount.upTo(1),
-                        eachPlayerMayPut(), 1),
                 expensive("an auctioned card", SelectionCount.exactly(1),
                         new CardChoiceContext.AuctionPick(AI, List.of(), List.of(AI)), 1),
                 expensive("cards in hand to put on the library", SelectionCount.exactly(2),
@@ -220,11 +212,6 @@ class CardPromptAiAnswersTest {
 
     private static CardChoiceContext forEffect(CardEffect effect) {
         return new CardChoiceContext.ForEffect(effect);
-    }
-
-    private static CardChoiceContext eachPlayerMayPut() {
-        return new CardChoiceContext.EachPlayerMayPut(List.of(), List.of(),
-                EachPlayerMayPutCardFromHandToBattlefieldEffect.showAndTell(), "Source", false, null);
     }
 
     private static Arguments expensive(String description, SelectionCount count, CardChoiceContext context,

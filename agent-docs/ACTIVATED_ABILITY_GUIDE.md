@@ -809,7 +809,7 @@ entry (harness: `activateGraveyardAbility(player, gyIndex, abilityIndex, xValue)
 graveyard ability whose cost contains `{X}` through the X-value prompt). Cards: `Evershrike`
 (`{X}{W/B}{W/B}: Return this card from your graveyard to the battlefield. You may put an Aura card with
 mana value X or less from your hand onto the battlefield attached to it. If you don't, exile this
-creature.` — self-return `ReturnCardFromGraveyardEffect` + `PutAuraFromHandOntoSelfWithinXManaValueOrExileEffect`).
+creature.` — self-return `PutCardsOntoBattlefieldEffect(sourceCard())` + `PutCardsOntoBattlefieldEffect.fromYourHand(AllOf(CardCouldEnchantPredicate(returnedThisResolution()), CardManaValueAtMostAmountPredicate(XValue())), label, put -> put.attachedTo(returnedThisResolution()))` + `ConditionalEffect(NotCondition(HappenedThisWay.returned()), exile)`).
 
 ---
 
@@ -1346,7 +1346,7 @@ triggered ability the spell has: `addTrigger(Triggers.youCastSpell()….grantedT
 | `Triggers.transformsToFrontFace(ObjectRelation.THIS)` | This permanent transforms back to front face |
 | `Triggers.playerLosesGame()` | A player loses the game (fired in `GameOutcomeService`; 2-player engine ends before it resolves) |
 | `TriggerCondition(Triggers.creatureDies(YOU_CONTROL), GRAVEYARD)` | Like Triggers.creatureDies(YOU_CONTROL) but fires from the controller's graveyard. Filter the dying creature with `Triggers.creatureDies(filter, YOU_CONTROL)`. A `MayEffect` inner is queued as a may-ability; anything else (e.g. `UnlessPaysEffect`) goes on the stack. A source card that dies in the same event does not trigger: it wasn't in the graveyard before it. Written `addTrigger(new TriggerCondition(Triggers.creatureDies(YOU_CONTROL), AbilityZones.GRAVEYARD), TriggerOptions.DEFAULT, effect)`. Used by Furious Forebear |
-Cryptic Gateway uses `TapMultiplePermanentsCost(2, PermanentIsCreaturePredicate, false, true)` so the exact two tapped creatures are retained for `PutCreatureFromHandSharingChosenCostPermanentsEffect`.
+Cryptic Gateway uses `TapMultiplePermanentsCost(2, PermanentIsCreaturePredicate, false, true)` so the exact two tapped creatures are read by `CardSharesCreatureTypeWithPermanentsPredicate.withEach(paidAsCost())` in its `PutCardsOntoBattlefieldEffect.fromYourHand`.
 | `Triggers.creatureDies(ObjectRelation.YOU_OWN)` | Fires from the controller's graveyard when a creature enters that graveyard from the battlefield. Give the trigger a filter for a nontoken or other dying-card restriction; the source is skipped when it dies in the same event. |
 | `Triggers.creatureDies(ObjectRelation.OPPONENT_OWNS)` | Fires from a card's graveyard when a creature enters any opponent's graveyard from the battlefield. The source is skipped when it dies in the same event; used by Bridge from Below. |
 `SacrificePermanentCost.anyNumber(filter)` (with `.trackingPower()` / `.excludingSource()`) is the activated-ability form for "sacrifice this permanent and any number of matching permanents." It permits zero choices, snapshots effective power before paying when requested, and carries the selected card IDs through the stack entry for later effects. Use `.excludingSource()` when the source is also paid with `SacrificeSelfCost`.

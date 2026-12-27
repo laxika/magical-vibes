@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -38,6 +39,7 @@ class KrosanWayfarerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Accepting may puts land from hand onto battlefield untapped")
     void acceptingMayPutsLandFromHandOntoBattlefieldUntapped() {
         addCreatureReady(player1, new KrosanWayfarer());
         NantukoMonastery land = new NantukoMonastery();
@@ -49,9 +51,9 @@ class KrosanWayfarerTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
-        PendingInteraction.HandCardChoice choice =
-                (PendingInteraction.HandCardChoice) gd.interaction.activeInteraction();
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
+        PendingInteraction.HandCardPick choice =
+                (PendingInteraction.HandCardPick) gd.interaction.activeInteraction();
         assertThat(choice.validIndices()).containsExactly(0);
         harness.handleCardChosen(player1, 0);
 
@@ -75,6 +77,7 @@ class KrosanWayfarerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Accepting may with no land leaves hand unchanged")
     void acceptingMayWithNoLandLeavesHandUnchanged() {
         addCreatureReady(player1, new KrosanWayfarer());
         KrosanWayfarer nonlandCard = new KrosanWayfarer();
@@ -84,7 +87,7 @@ class KrosanWayfarerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class)).isNull();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(nonlandCard);
         harness.assertInGraveyard(player1, "Krosan Wayfarer");
     }

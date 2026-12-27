@@ -43,7 +43,7 @@ class HolyAvengerTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.TargetedHandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         harness.handleCardChosen(player1, 0);
 
         Permanent aura = findPermanent(player1, "Holy Strength");
@@ -130,7 +130,7 @@ class HolyAvengerTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.interaction.activeInteraction())
-                .isNotInstanceOf(PendingInteraction.TargetedHandCardChoice.class);
+                .isNotInstanceOf(PendingInteraction.HandCardPick.class);
         harness.assertInHand(player1, "Holy Strength");
         assertThat(countPermanents(player1, "Holy Strength")).isZero();
     }

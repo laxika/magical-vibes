@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 
 import java.util.List;
@@ -27,7 +27,7 @@ public class TerrainGenerator extends Card {
                 true,
                 "{2}",
                 List.of(new MayEffect(
-                        new PutCardToBattlefieldEffect(CardPredicateUtils.basicLand(), "basic land", true),
+                        PutCardsOntoBattlefieldEffect.fromYourHandTapped(CardPredicateUtils.basicLand(), "a basic land card"),
                         "Put a basic land card from your hand onto the battlefield tapped?"
                 )),
                 "{2}, {T}: You may put a basic land card from your hand onto the battlefield tapped."

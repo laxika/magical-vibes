@@ -2,7 +2,10 @@ package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerMayPutCardFromHandToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.RepeatEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 
 @CardRegistration(set = "LEG", collectorNumber = "185")
@@ -11,7 +14,8 @@ import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 public class Eureka extends Card {
 
     public Eureka() {
-        addSpellEffect(new EachPlayerMayPutCardFromHandToBattlefieldEffect(
-                new CardIsPermanentPredicate(), "permanent", false, true, true));
+        addSpellEffect(RepeatEffect.untilNoOne(StepKind.RETURN,
+                RepeatEffect.forEachPlayerStartingWithYou(PutCardsOntoBattlefieldEffect.fromHandsOf(
+                        Subjects.triggeringPlayer(), new CardIsPermanentPredicate(), "a permanent card"))));
     }
 }

@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -36,13 +36,13 @@ public class MindwrackLiege extends Card {
                 false,
                 "{U/R}{U/R}{U/R}{U/R}",
                 List.of(new MayEffect(
-                        new PutCardToBattlefieldEffect(
+                        PutCardsOntoBattlefieldEffect.fromYourHand(
                                 new CardAllOfPredicate(List.of(
                                         new CardTypePredicate(CardType.CREATURE),
                                         new CardAnyOfPredicate(List.of(
                                                 new CardColorPredicate(CardColor.BLUE),
                                                 new CardColorPredicate(CardColor.RED))))),
-                                "blue or red creature"),
+                                "a blue or red creature card"),
                         "Put a blue or red creature card from your hand onto the battlefield?"
                 )),
                 "{U/R}{U/R}{U/R}{U/R}: You may put a blue or red creature card from your hand onto the battlefield."

@@ -471,6 +471,8 @@ public class Permanent {
     @Setter private UUID castFromGraveyardOwnerId;
     /** Zone this permanent entered the battlefield from, when known. */
     @Setter private Zone enteredFromZone;
+    /** Whether it entered as a player played it as a land, rather than being put onto the battlefield (CR 305.4). */
+    @Setter private boolean playedAsLand;
     /** Source permanent whose ability put this permanent onto the battlefield, when applicable. */
     @Setter private UUID putOntoBattlefieldWithAbilitySourcePermanentId;
     /** Whether this permanent entered the battlefield by resolving as a spell its controller cast

@@ -6,11 +6,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.CardSubject;
-import com.github.laxika.magicalvibes.model.effect.CastCardsWithoutPayingManaCostEffect;
-import com.github.laxika.magicalvibes.model.effect.DiscardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.IndependentlyTargetedGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -145,7 +141,7 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
         if (ownHand.containsAll(validIds)) {
             Comparator<UUID> byManaValue = byManaValue(interaction, gameData);
             return validIds.stream()
-                    .sorted(nextStepDiscardsChosen(resolving) || othersMayCastChosen(resolving, ctx.aiPlayerId())
+                    .sorted(ChosenCardUse.givesUpChosen(resolving, ctx.aiPlayerId())
                             ? byManaValue : byManaValue.reversed())
                     .toList();
         }
@@ -171,27 +167,6 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
         Map<UUID, Integer> manaValues = new HashMap<>();
         interaction.cards().forEach(card -> manaValues.put(card.getId(), gameData.manaValueOf(card)));
         return Comparator.comparingInt((UUID id) -> manaValues.getOrDefault(id, 0));
-    }
-
-    /** Whether the step after the resolving card choice discards the chosen cards ("each player discards ..."). */
-    private static boolean nextStepDiscardsChosen(StackEntry resolving) {
-        List<CardEffect> effects = resolving.getEffectsToResolve();
-        int next = resolving.getResolvingEffectIndex() + 1;
-        return next > 0 && next < effects.size()
-                && effects.get(next) instanceof DiscardCardsEffect discard
-                && discard.cards() instanceof CardSubject.CardsThisWay thisWay
-                && thisWay.kind() == StepKind.CHOOSE;
-    }
-
-    /** Whether a later step of another player's resolving effect lets that player cast from among the chosen cards. */
-    private static boolean othersMayCastChosen(StackEntry resolving, UUID aiPlayerId) {
-        List<CardEffect> effects = resolving.getEffectsToResolve();
-        int next = resolving.getResolvingEffectIndex() + 1;
-        return !aiPlayerId.equals(resolving.getControllerId()) && next > 0 && next < effects.size()
-                && effects.subList(next, effects.size()).stream()
-                .anyMatch(effect -> effect instanceof CastCardsWithoutPayingManaCostEffect cast
-                        && cast.cards() instanceof CardSubject.CardsThisWay thisWay
-                        && thisWay.kind() == StepKind.CHOOSE);
     }
 
     /**

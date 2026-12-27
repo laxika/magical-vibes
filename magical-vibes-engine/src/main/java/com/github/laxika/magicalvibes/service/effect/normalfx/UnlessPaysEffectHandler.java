@@ -890,6 +890,10 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
             case PayManaCost mana when mana.useObjectManaCost() -> {
                 Permanent object = objectId == null ? null : gameQueryService.findPermanentById(gameData, objectId);
                 String manaCost = object == null ? null : permanentManaCost(gameData, object);
+                if (manaCost != null && mana.genericReduction() != null) {
+                    manaCost = reduceGenericCost(manaCost, amountEvaluationService.evaluate(gameData,
+                            mana.genericReduction(), amountContext(gameData, entry)));
+                }
                 yield manaCost == null ? Ransom.unpayableMana() : Ransom.ofManaAndLife(manaCost, false, 0);
             }
             case PayManaCost mana when mana.useTriggeringSpellManaCost() -> {
@@ -1168,6 +1172,55 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
         String manaCost = manaCostString(gameData, permanent.getCard(), permanent.getOriginalCard() != null
                 ? permanent.getOriginalCard().getId() : permanent.getCard().getId());
         return manaCost == null ? null : manaCost.replace("{X}", "{0}");
+    }
+
+    /**
+     * {@code manaCost} with its generic mana reduced by {@code reduction}, to 0 at the least; colored, hybrid and other
+     * symbols stay, {@code "{0}"} when nothing does. What is left over once the plain generic part is used up applies to
+     * monocolored hybrid symbols such as {@code {2/W}}, paid with generic mana for the reduced amount (Reaper King
+     * ruling, 2008-05-01: a generic reduction applies to a monocolored hybrid symbol only when it is paid with generic
+     * mana).
+     */
+    private static String reduceGenericCost(String manaCost, int reduction) {
+        String cost = manaCost == null ? "" : manaCost;
+        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("\\{([^}]+)}").matcher(cost);
+        int generic = 0;
+        List<Integer> monocoloredHybrids = new ArrayList<>();
+        List<String> monocoloredHybridSymbols = new ArrayList<>();
+        StringBuilder others = new StringBuilder();
+        while (matcher.find()) {
+            String symbol = matcher.group(1);
+            try {
+                generic += Integer.parseInt(symbol);
+            } catch (NumberFormatException notGeneric) {
+                if (symbol.matches("\\d+/[WUBRG]")) {
+                    monocoloredHybrids.add(Integer.parseInt(symbol.substring(0, symbol.indexOf('/'))));
+                    monocoloredHybridSymbols.add(symbol);
+                } else {
+                    others.append('{').append(symbol).append('}');
+                }
+            }
+        }
+        int remaining = reduction;
+        int genericReduction = Math.min(generic, remaining);
+        generic -= genericReduction;
+        remaining -= genericReduction;
+        for (int i = 0; i < monocoloredHybrids.size(); i++) {
+            int hybridGeneric = monocoloredHybrids.get(i);
+            if (remaining > 0 && hybridGeneric > 0) {
+                int taken = Math.min(remaining, hybridGeneric);
+                remaining -= taken;
+                generic += hybridGeneric - taken;
+            } else {
+                others.append('{').append(monocoloredHybridSymbols.get(i)).append('}');
+            }
+        }
+        StringBuilder result = new StringBuilder();
+        if (generic > 0 || others.length() == 0) {
+            result.append('{').append(generic).append('}');
+        }
+        result.append(others);
+        return result.toString();
     }
 
     /** "two", "three" … for the small counts a ransom names, else the digits. */

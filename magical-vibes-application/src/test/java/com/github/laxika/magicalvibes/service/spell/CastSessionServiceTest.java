@@ -4289,7 +4289,7 @@ class CastSessionServiceTest extends BaseCardTest {
         void otherPromptNamesNoCast() {
             harness.setHand(player1, List.of(new Shock()));
             harness.inMutationScope(() -> gd.interaction.beginInteraction(
-                    new PendingInteraction.HandCardChoice(player1.getId(), List.of(0), "Choose.")));
+                    PendingInteraction.HandCardPick.fromOwnHand(player1.getId(), List.of(0), "Choose.", null)));
 
             assertThat(castShownTo(player1)).isNull();
         }

@@ -3,23 +3,16 @@ package com.github.laxika.magicalvibes.service.battlefield;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.DelayedReferents;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.ResolutionResults;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentAction;
-import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.AllowPlayCardsFromExileEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -104,9 +97,6 @@ public final class DelayedPermanentActions {
                 return;
             }
             DelayedReferents referents = DelayedReferents.permanents(List.of(action.permanentId())).madeBy(resolution);
-            if (action.returnsSourceIfSacrificed()) {
-                referents = referents.withStepResults(sourceInItsExile(gameData, sourceCard));
-            }
             gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(controllerId, sourceCard, ability,
                     sourcePermanentId, action.permanentId(), null, referents));
         }
@@ -119,9 +109,6 @@ public final class DelayedPermanentActions {
     private static final SacrificeSelfEffect SACRIFICE = new SacrificeSelfEffect(Subjects.triggeringAll());
     private static final SacrificeSelfEffect SACRIFICED_BY_CONTROLLER = new SacrificeSelfEffect(
             Subjects.triggeringAll(), Subjects.controllerOf(Subjects.triggeringAll()));
-    private static final ConditionalEffect RETURN_SOURCE_IF_SACRIFICED = new ConditionalEffect(
-            HappenedThisWay.sacrificed(),
-            new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.EXILE)).underControlOf(Subjects.you()));
     private static final DestroyTargetPermanentEffect DESTROY =
             new DestroyTargetPermanentEffect(Subjects.triggeringAll());
     private static final DestroyTargetPermanentEffect DESTROY_NO_REGENERATION =
@@ -138,30 +125,11 @@ public final class DelayedPermanentActions {
             // Warp: "exile the permanent this spell becomes at the beginning of the next end step. Its owner may cast
             // this card after the current turn has ended for as long as it remains exiled" (CR 702.185a).
             case EXILE_WARPED -> new CardEffect[]{EXILE, WARP_PERMISSION};
-            case SACRIFICE -> {
-                SacrificeSelfEffect sacrifice = action.currentControllerSacrifices()
-                        ? SACRIFICED_BY_CONTROLLER : SACRIFICE;
-                yield action.returnsSourceIfSacrificed()
-                        ? new CardEffect[]{sacrifice, RETURN_SOURCE_IF_SACRIFICED} : new CardEffect[]{sacrifice};
-            }
+            case SACRIFICE -> new CardEffect[]{
+                    action.currentControllerSacrifices() ? SACRIFICED_BY_CONTROLLER : SACRIFICE};
             case DESTROY -> new CardEffect[]{action.cannotBeRegenerated() ? DESTROY_NO_REGENERATION : DESTROY};
             case RETURN_TO_HAND -> new CardEffect[]{RETURN_TO_HAND};
         };
-    }
-
-    /**
-     * The source card in the exile it is in as the ability is made, as the exile step its effects read: "return this
-     * card to the battlefield" doesn't return it once it has left that exile (CR 603.7c, 400.7). Nothing when it isn't
-     * in exile.
-     */
-    private static ResolutionResults sourceInItsExile(GameData gameData, Card sourceCard) {
-        if (gameData.findExiledCard(sourceCard.getId()) == null) {
-            return ResolutionResults.EMPTY;
-        }
-        MovedCard exiled = gameData.boundToStay(
-                new MovedCard(sourceCard.getId(), sourceCard.getId(), Zone.EXILE, null));
-        return ResolutionResults.EMPTY.withOutcome(StepKind.EXILE,
-                StepOutcome.ofObjects(List.of(sourceCard.getId()), List.of(), List.of(exiled)));
     }
 
     private static boolean sharesResolution(TemporaryGlobalTriggeredAbility existing, UUID controllerId,

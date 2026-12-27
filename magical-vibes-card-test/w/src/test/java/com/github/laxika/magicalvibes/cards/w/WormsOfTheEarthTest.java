@@ -62,7 +62,7 @@ class WormsOfTheEarthTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Lands cannot enter the battlefield from hand")
+    @DisplayName("Land cards can't enter from a hand and aren't offered there")
     void preventsLandsEnteringFromHand() {
         harness.addToBattlefield(player1, new WormsOfTheEarth());
         harness.addToBattlefield(player1, new GaeasTouch());
@@ -77,7 +77,7 @@ class WormsOfTheEarthTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, 0);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(forest);
         assertThat(gd.playerBattlefields.get(player1.getId()))

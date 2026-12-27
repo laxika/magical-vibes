@@ -120,8 +120,6 @@ class PlayerInputServiceTest {
         registry.register(new ColorChoiceInteractionHandler(
                 mock(ChoiceHandlerService.class)));
         CardChoiceHandlerService cardChoiceHandlerService = mock(CardChoiceHandlerService.class);
-        registry.register(new HandCardChoiceInteractionHandlers.HandCardChoiceInteractionHandler(
-                cardChoiceHandlerService));
         registry.register(new HandCardChoiceInteractionHandlers.TargetedHandCardChoiceInteractionHandler(
                 cardChoiceHandlerService));
         registry.register(new HandCardChoiceInteractionHandlers.DiscardChoiceInteractionHandler(
@@ -211,7 +209,7 @@ class PlayerInputServiceTest {
             gd.controlPlayer("Test", null, controllerId, PLAYER1_ID,
                     com.github.laxika.magicalvibes.model.effect.Duration.PERMANENT, false);
 
-            svc.beginCardChoice(gd, PLAYER1_ID, List.of(0, 1), "Pick a card");
+            svc.beginAttachmentSwapChoice(gd, PLAYER1_ID, List.of(0, 1), "Pick a card", null, UUID.randomUUID());
 
             assertThat(gd.interaction.activeInteraction().decidingPlayerId()).isEqualTo(PLAYER1_ID);
             assertThat(projectedPrompt()).isNotNull();
@@ -220,7 +218,7 @@ class PlayerInputServiceTest {
         @Test
         @DisplayName("Stores the choosing player as decision owner")
         void storesChoosingPlayerAsDecisionOwner() {
-            svc.beginCardChoice(gd, PLAYER1_ID, List.of(0), "Pick a card");
+            svc.beginAttachmentSwapChoice(gd, PLAYER1_ID, List.of(0), "Pick a card", null, UUID.randomUUID());
 
             assertThat(gd.interaction.activeInteraction().decidingPlayerId()).isEqualTo(PLAYER1_ID);
         }
@@ -231,68 +229,33 @@ class PlayerInputServiceTest {
             gd.controlPlayer("Test", null, UUID.randomUUID(), PLAYER2_ID,
                     com.github.laxika.magicalvibes.model.effect.Duration.PERMANENT, false);
 
-            svc.beginCardChoice(gd, PLAYER1_ID, List.of(0), "Pick a card");
+            svc.beginAttachmentSwapChoice(gd, PLAYER1_ID, List.of(0), "Pick a card", null, UUID.randomUUID());
 
             assertThat(gd.interaction.activeInteraction().decidingPlayerId()).isEqualTo(PLAYER1_ID);
         }
     }
 
-    // ========================================================================
-    // beginCardChoice
-    // ========================================================================
-
     @Nested
-    @DisplayName("beginCardChoice")
-    class BeginCardChoice {
+    @DisplayName("beginAttachmentSwapChoice")
+    class BeginAttachmentSwapChoice {
 
         @Test
-        @DisplayName("Sets interaction state to CARD_CHOICE")
-        void setsInteractionState() {
-            svc.beginCardChoice(gd, PLAYER1_ID, List.of(0, 1, 2), "Choose a card");
+        @DisplayName("Asks the owner of the hand for one of the cards, which they may decline")
+        void asksForACardThatMayBeDeclined() {
+            UUID hostId = UUID.randomUUID();
+            UUID sourceId = UUID.randomUUID();
 
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
-        }
+            svc.beginAttachmentSwapChoice(gd, PLAYER2_ID, List.of(0, 2, 4), "Choose one", hostId, sourceId);
 
-        @Test
-        @DisplayName("Sends correct message with valid indices and prompt")
-        void sendsCorrectMessage() {
-            List<Integer> indices = List.of(0, 2, 4);
-
-            svc.beginCardChoice(gd, PLAYER1_ID, indices, "Choose one");
-
+            PendingInteraction.TargetedHandCardChoice choice =
+                    gd.interaction.activeInteraction(PendingInteraction.TargetedHandCardChoice.class);
+            assertThat(choice.decidingPlayerId()).isEqualTo(PLAYER2_ID);
+            assertThat(choice.hostId()).isEqualTo(hostId);
+            assertThat(choice.sourcePermanentId()).isEqualTo(sourceId);
             InteractionPromptMessage msg = projectedPrompt();
             assertThat(msg.cardIndices()).containsExactly(0, 2, 4);
             assertThat(msg.prompt()).isEqualTo("Choose one");
             assertThat(msg.declinable()).isTrue();
-        }
-    }
-
-    // ========================================================================
-    // beginTargetedCardChoice
-    // ========================================================================
-
-    @Nested
-    @DisplayName("beginTargetedCardChoice")
-    class BeginTargetedCardChoice {
-
-        @Test
-        @DisplayName("Sets interaction state to TARGETED_CARD_CHOICE")
-        void setsInteractionState() {
-            UUID targetId = UUID.randomUUID();
-
-            svc.beginTargetedCardChoice(gd, PLAYER1_ID, List.of(0), "Choose", targetId);
-
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.TargetedHandCardChoice.class);
-        }
-
-        @Test
-        @DisplayName("Stores the correct decision owner")
-        void storesDecisionOwner() {
-            UUID targetId = UUID.randomUUID();
-
-            svc.beginTargetedCardChoice(gd, PLAYER2_ID, List.of(1, 3), "Choose card", targetId);
-
-            assertThat(gd.interaction.activeInteraction().decidingPlayerId()).isEqualTo(PLAYER2_ID);
         }
     }
 
@@ -614,21 +577,6 @@ class PlayerInputServiceTest {
 
             assertThat(gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class).remainingCount())
                     .isEqualTo(1);
-            assertThat(projectedFor(PLAYER1_ID)).isEqualTo("Grizzly Bears — choose a permanent.");
-            assertThat(projectedFor(PLAYER2_ID)).isEqualTo("a face-down permanent — choose a permanent.");
-        }
-
-        @Test
-        @DisplayName("A hand-card choice for a permanent renders its prompt per recipient and keeps the permanent")
-        void targetedCardChoiceRendersForEachRecipient() {
-            UUID targetId = UUID.randomUUID();
-
-            svc.beginTargetedCardChoice(gd, PLAYER1_ID, List.of(0), namingHiddenBears(), targetId, false);
-
-            PendingInteraction.TargetedHandCardChoice choice =
-                    gd.interaction.activeInteraction(PendingInteraction.TargetedHandCardChoice.class);
-            assertThat(choice.targetId()).isEqualTo(targetId);
-            assertThat(choice.declinable()).isFalse();
             assertThat(projectedFor(PLAYER1_ID)).isEqualTo("Grizzly Bears — choose a permanent.");
             assertThat(projectedFor(PLAYER2_ID)).isEqualTo("a face-down permanent — choose a permanent.");
         }

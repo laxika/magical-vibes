@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.ai.interaction.ChosenCardUse;
 import com.github.laxika.magicalvibes.model.UnlessAnswer;
 import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -2539,14 +2540,17 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         List<Card> hand = gameData.playerHands.get(choicePlayerId);
         if (hand == null || validIndices == null || validIndices.isEmpty()) return;
 
-        // Use context-aware evaluation that considers board state, removal needs,
+        // A card put onto the battlefield, or otherwise used, is the best one; one given up is judged by a
+        // context-aware evaluation that considers board state, removal needs,
         // mana development, castability, and redundancy
-        int bestIndex = validIndices.stream()
-                .min(Comparator.comparingDouble(i ->
-                        spellEvaluator.evaluateCardForDiscard(gameData, hand.get(i), hand, choicePlayerId)))
+        int bestIndex = (ChosenCardUse.wantsBestCard(gameData, cardChoice)
+                ? validIndices.stream().max(Comparator.comparingDouble(i ->
+                        spellEvaluator.estimateSpellValue(gameData, hand.get(i), choicePlayerId)))
+                : validIndices.stream().min(Comparator.comparingDouble(i ->
+                        spellEvaluator.evaluateCardForDiscard(gameData, hand.get(i), hand, choicePlayerId))))
                 .orElse(validIndices.iterator().next());
 
-        log.info("AI (Hard): Discarding card at index {} ({}) in game {}",
+        log.info("AI (Hard): Choosing card at index {} ({}) in game {}",
                 bestIndex, hand.get(bestIndex).getName(), gameId);
         send(() -> gameActions.answerInteraction(new InteractionAnswer.CardIndexChosen(bestIndex)));
     }

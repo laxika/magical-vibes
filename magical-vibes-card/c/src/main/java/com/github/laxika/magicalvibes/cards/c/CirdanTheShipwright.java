@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.VotesReceived;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerMayPutCardFromHandToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.VoteEffect;
@@ -31,7 +31,7 @@ public class CirdanTheShipwright extends Card {
         return SequenceEffect.of(
                 VoteEffect.forPlayers(Subjects.eachPlayer()).castSecretly(),
                 DrawCardEffect.eachEvaluatedFor(VotesReceived.byPlayer(), Subjects.eachPlayer()),
-                EachPlayerMayPutCardFromHandToBattlefieldEffect.by(Subjects.playersWithNoVotes(),
-                        new CardIsPermanentPredicate(), "permanent"));
+                PutCardsOntoBattlefieldEffect.fromHandsOf(Subjects.playersWithNoVotes(),
+                        new CardIsPermanentPredicate(), "a permanent card"));
     }
 }

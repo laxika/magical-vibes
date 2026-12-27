@@ -6,16 +6,22 @@ import com.github.laxika.magicalvibes.model.Zone;
 import java.util.Collections;
 import java.util.concurrent.ThreadLocalRandom;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
 import com.github.laxika.magicalvibes.model.MovedCard;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
 import com.github.laxika.magicalvibes.service.CardRevealService;
@@ -28,6 +34,8 @@ import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService.LocatedCard;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
+import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
+import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -36,15 +44,17 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /**
  * Asks which of the named cards are chosen and resolves again with each answer, before anything changed: the answer
- * is recorded by {@code GraveyardChoiceHandlerService.handleMultipleCardsChosen}. Records {@link StepKind#CHOOSE}
- * after the last answer.
+ * is recorded by {@code GraveyardChoiceHandlerService.handleMultipleCardsChosen}, or by {@link #completeCards} for a
+ * card picked in the chooser's own hand. Records {@link StepKind#CHOOSE} after the last answer.
  */
 @Component
 @RequiredArgsConstructor
-public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
+public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
 
     private final SubjectResolutionService subjectResolutionService;
     private final PredicateEvaluationService predicateEvaluationService;
@@ -54,6 +64,7 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
     private final GameLogService gameLogService;
     private final CardRevealService cardRevealService;
     private final GameQueryService gameQueryService;
+    private final InteractionHandlerRegistry interactionHandlerRegistry;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -78,6 +89,7 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
             // A player chooses among, and is shown, only their own hand (CR 402.3).
             candidates = candidates.stream().filter(located -> chooserId.equals(located.ownerId())).toList();
         }
+        candidates = withoutBarredFromEntering(gameData, entry, candidates);
         GraveyardTargetOperationState state = gameData.graveyardTargetOperation;
         List<Choice> choices = choices(gameData, entry, choose, candidates, chooserId);
         List<UUID> picked = new ArrayList<>();
@@ -95,7 +107,9 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
                     logChoice(gameData, choices.get(state.chooseCardIndex).chooserId(), candidates,
                             state.chooseCardAnswer);
                 }
-                choice = state.chooseCardIndex + 1;
+                // Cards picked in a hand are asked for one after another until the chooser stops.
+                choice = choose.pickedInHand() && choose.each().isEmpty() && !state.chooseCardAnswer.isEmpty()
+                        ? state.chooseCardIndex : state.chooseCardIndex + 1;
             }
             state.chooseCardAnswer = null;
             state.chooseCardPicked = List.of();
@@ -110,13 +124,19 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
                     // One card may stand for each of its qualities (choosing it again where none has to be chosen is
                     // choosing none), unless the cards leave those chosen among; where each player chooses a different
                     // one, a card an earlier chooser chose is no option.
-                    .filter(located -> !choose.offeredOnce() && !amongAll
+                    .filter(located -> !choose.offeredOnce() && !amongAll && !(choose.pickedInHand() && each == null)
                             || !picked.contains(located.card().getId()))
                     .filter(located -> each == null || matches(gameData, entry, located, each))
                     .filter(located -> owner == null || owner.equals(located.ownerId()))
                     .toList();
             int wanted = each != null ? 1 : amountEvaluationService.evaluate(gameData, choose.count(),
                     AmountContext.forStackEntry(entry, entry.getSourcePermanentSnapshot()));
+            int pickedBefore = 0;
+            if (choose.pickedInHand() && each == null) {
+                pickedBefore = (int) candidates.stream().filter(located -> picked.contains(located.card().getId())
+                        && (owner == null || owner.equals(located.ownerId()))).count();
+                wanted = Math.min(1, wanted - pickedBefore);
+            }
             int available = choose.differentNames() ? namesAmong(offered) : offered.size();
             if (choose.differentNames() && !choose.upTo() && available < wanted) {
                 // "Exactly two cards with different names" with fewer names among them: that many can't be chosen.
@@ -138,7 +158,6 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
             }
             // The step records as it resolves again with the answer: until then the candidates are read as they are
             // now, and may be what the CHOOSE step before this one chose.
-            state.chooseCardResume = true;
             state.chooseCardPicked = List.copyOf(picked);
             state.chooseCardIndex = choice;
             gameData.rerunCurrentEffectAfterInteraction = true;
@@ -146,7 +165,12 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
                     : choose.label() + " (" + gameData.playerIdToName.get(owner) + "'s)";
             String prompt = !choose.upTo() ? "Choose " + what + "."
                     : most == 1 ? "You may choose " + what + "." : "Choose up to " + most + ": " + what + ".";
+            if (choose.pickedInHand() && beginHandCardPick(gameData, choose, asked, offered, pickedBefore == 0 ? prompt
+                    : prompt.substring(0, prompt.length() - 1) + " (" + pickedBefore + " chosen so far).")) {
+                return;
+            }
             List<Card> offeredCards = offered.stream().map(LocatedCard::card).toList();
+            state.chooseCardResume = true;
             if (choose.maxTotalPower() != null) {
                 // "With total power X or less": X is worked out as the step resolves, and the answer is held to it.
                 int maxTotalPower = Math.max(0, amountEvaluationService.evaluate(gameData, choose.maxTotalPower(),
@@ -162,6 +186,53 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
         }
         record(gameData, entry, choose, candidates.stream()
                 .filter(located -> picked.contains(located.card().getId())).toList(), chooserId, hidden);
+    }
+
+    /**
+     * {@code candidates} without the cards of a hand that a later step of {@code entry} would put onto the battlefield
+     * and that can't enter from there (Worms of the Earth; face down, as the face-down object): choosing one would be
+     * choosing something impossible (CR 608.2d).
+     */
+    private List<LocatedCard> withoutBarredFromEntering(GameData gameData, StackEntry entry,
+                                                        List<LocatedCard> candidates) {
+        List<CardEffect> effects = entry.getEffectsToResolve();
+        int next = Math.min(entry.getResolvingEffectIndex() + 1, effects.size());
+        PutCardsOntoBattlefieldEffect put = effects.subList(next, effects.size()).stream()
+                .filter(PutCardsOntoBattlefieldEffect.class::isInstance).map(PutCardsOntoBattlefieldEffect.class::cast)
+                .filter(later -> later.cards().equals(Subjects.cardsThisWay(StepKind.CHOOSE)))
+                .findFirst().orElse(null);
+        if (put == null) {
+            return candidates;
+        }
+        boolean faceDown = put.entering() != null && put.entering().faceDown() != null;
+        return candidates.stream().filter(located -> located.zone() != Zone.HAND || !(faceDown
+                ? gameQueryService.isManifestBlockedFromZone(gameData, located.card(), Zone.HAND)
+                : gameQueryService.isCardBlockedFromEnteringFromZone(gameData, located.card(), Zone.HAND))).toList();
+    }
+
+    /**
+     * Asks {@code asked} for one of {@code offered} by picking it in their own hand, when every one of them is there;
+     * {@code false}, asking nothing, for any other cards.
+     */
+    private boolean beginHandCardPick(GameData gameData, ChooseCardEffect choose, UUID asked,
+                                      List<LocatedCard> offered, String prompt) {
+        if (!offered.stream().allMatch(located -> located.zone() == Zone.HAND && asked.equals(located.ownerId()))) {
+            return false;
+        }
+        Set<UUID> offeredIds = offered.stream().map(located -> located.card().getId()).collect(Collectors.toSet());
+        List<Card> hand = gameData.playerHands.get(asked);
+        List<Integer> indices = IntStream.range(0, hand.size())
+                .filter(index -> offeredIds.contains(hand.get(index).getId())).boxed().toList();
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.HandCardPick(asked, asked, indices,
+                choose.upTo(), GameText.plain(prompt), new CardChoiceContext.ForEffect(choose)));
+        return true;
+    }
+
+    @Override
+    public Epilogue completeCards(GameData gameData, StackEntry entry, Player player, CardEffect effect,
+                                  List<Card> cards) {
+        gameData.graveyardTargetOperation.chooseCardAnswer = cards.stream().map(Card::getId).toList();
+        return Epilogue.FINISH;
     }
 
     /**

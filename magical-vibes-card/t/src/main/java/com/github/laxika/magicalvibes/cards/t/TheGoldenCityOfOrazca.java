@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -25,7 +25,7 @@ public class TheGoldenCityOfOrazca extends Card {
                         CreateTokenEffect.ofTreasureToken(1),
                         new ConditionalEffect(new ControllerHasCityBlessing(), new DrawCardEffect(1))));
         addTrigger(Triggers.chaosEnsues(), new MayEffect(
-                new PutCardToBattlefieldEffect(new CardIsPermanentPredicate(), "permanent", true),
+                PutCardsOntoBattlefieldEffect.fromYourHandTapped(new CardIsPermanentPredicate(), "a permanent card"),
                 "Put a permanent card from your hand onto the battlefield tapped?"));
     }
 }

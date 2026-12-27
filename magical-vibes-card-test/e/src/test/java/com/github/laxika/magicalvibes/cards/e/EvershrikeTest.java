@@ -37,7 +37,7 @@ class EvershrikeTest extends BaseCardTest {
         harness.activateGraveyardAbility(player1, 0, 0, 1); // X = 1
         harness.passBothPriorities(); // return to battlefield, then prompt Aura choice
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.TargetedHandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         harness.handleCardChosen(player1, 0);
 
         Permanent evershrike1 = evershrikeOnBattlefield();
@@ -80,7 +80,7 @@ class EvershrikeTest extends BaseCardTest {
 
         harness.activateGraveyardAbility(player1, 0, 0, 1);
         harness.passBothPriorities();
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.TargetedHandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
 
         harness.handleCardChosen(player1, -1); // decline
 
@@ -100,7 +100,7 @@ class EvershrikeTest extends BaseCardTest {
         harness.activateGraveyardAbility(player1, 0, 0, 1); // X = 1
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.TargetedHandCardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class)).isNull();
         assertThat(evershrikeOnBattlefield()).isNull();
         assertThat(gd.exiledCards).anyMatch(e -> e.card().getName().equals("Evershrike"));
         harness.assertInHand(player1, "Pacifism");
@@ -118,7 +118,7 @@ class EvershrikeTest extends BaseCardTest {
         harness.activateGraveyardAbility(player1, 0, 0, 2); // X = 2
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.TargetedHandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         harness.handleCardChosen(player1, 0);
 
         Permanent evershrike1 = evershrikeOnBattlefield();
@@ -140,8 +140,8 @@ class EvershrikeTest extends BaseCardTest {
         harness.activateGraveyardAbility(player1, 0, 0, 2);
         harness.passBothPriorities();
 
-        PendingInteraction.TargetedHandCardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.TargetedHandCardChoice.class);
+        PendingInteraction.HandCardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class);
         if (choice != null) {
             assertThat(choice.validIndices()).doesNotContain(0);
             harness.handleCardChosen(player1, -1);

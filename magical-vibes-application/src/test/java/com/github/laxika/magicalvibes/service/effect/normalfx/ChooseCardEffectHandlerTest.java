@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StepKind;
@@ -15,6 +16,7 @@ import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -27,6 +29,7 @@ import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService.LocatedCard;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
+import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -46,7 +49,9 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -60,6 +65,7 @@ class ChooseCardEffectHandlerTest {
     @Mock private GameLogService gameLogService;
     @Mock private CardRevealService cardRevealService;
     @Mock private GameQueryService gameQueryService;
+    @Mock private InteractionHandlerRegistry interactionHandlerRegistry;
 
     private ChooseCardEffectHandler handler;
     private GameData gd;
@@ -71,7 +77,7 @@ class ChooseCardEffectHandlerTest {
     void setUp() {
         handler = new ChooseCardEffectHandler(subjectResolutionService, predicateEvaluationService,
                 conditionEvaluationService, amountEvaluationService, playerInputService, gameLogService,
-                cardRevealService, gameQueryService);
+                cardRevealService, gameQueryService, interactionHandlerRegistry);
         PrintedCharacteristics.stubCardTypes(gameQueryService);
         activeId = UUID.randomUUID();
         otherId = UUID.randomUUID();
@@ -290,6 +296,161 @@ class ChooseCardEffectHandlerTest {
     }
 
     @Nested
+    @DisplayName("A card picked in the chooser's own hand")
+    class PickedInHand {
+
+        private final Card land = card("Land");
+        private final Card spell = card("Spell");
+        private final Card creature = card("Creature");
+
+        private void candidates(ChooseCardEffect choose, List<LocatedCard> cards, int count) {
+            gd.playerHands.put(otherId, new java.util.ArrayList<>(List.of(land, spell, creature)));
+            when(subjectResolutionService.locatedCards(eq(gd), eq(entry), any(CardEffect.class), eq(choose.cards())))
+                    .thenReturn(cards);
+            when(subjectResolutionService.player(gd, entry, choose, choose.chooser())).thenReturn(otherId);
+            when(amountEvaluationService.evaluate(eq(gd), eq(choose.count()), any())).thenReturn(count);
+        }
+
+        private LocatedCard inHand(Card card) {
+            return new LocatedCard(card, Zone.HAND, otherId);
+        }
+
+        private PendingInteraction.HandCardPick lastPick(int times) {
+            ArgumentCaptor<PendingInteraction> asked = ArgumentCaptor.forClass(PendingInteraction.class);
+            verify(interactionHandlerRegistry, times(times)).begin(eq(gd), asked.capture());
+            return (PendingInteraction.HandCardPick) asked.getValue();
+        }
+
+        @Test
+        @DisplayName("One card of the chooser's hand is picked there, which declining leaves alone")
+        void oneCardIsPickedInTheHand() {
+            ChooseCardEffect choose = ChooseCardEffect.upTo(Subjects.cardsInYourHand(null), 1, "a card").pickingInHand();
+            candidates(choose, List.of(inHand(land), inHand(creature)), 1);
+
+            handler.resolve(gd, entry, choose);
+
+            PendingInteraction.HandCardPick pick = lastPick(1);
+            assertThat(pick.playerId()).isEqualTo(otherId);
+            assertThat(pick.isFromOwnHand()).isTrue();
+            assertThat(pick.validIndices()).containsExactly(0, 2);
+            assertThat(pick.canDecline()).isTrue();
+            assertThat(gd.rerunCurrentEffectAfterInteraction).isTrue();
+            verifyNoInteractions(playerInputService);
+
+            handler.completeCards(gd, entry, null, choose, List.of(creature));
+            handler.resolve(gd, entry, choose);
+
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                    .containsExactly(creature.getId());
+        }
+
+        @Test
+        @DisplayName("A pick that isn't optional can't be declined")
+        void aRequiredPickCannotBeDeclined() {
+            ChooseCardEffect choose = ChooseCardEffect.oneOf(Subjects.cardsInYourHand(null), "a card").pickingInHand();
+            candidates(choose, List.of(inHand(land), inHand(creature)), 1);
+
+            handler.resolve(gd, entry, choose);
+
+            assertThat(lastPick(1).canDecline()).isFalse();
+        }
+
+        @Test
+        @DisplayName("Cards of another zone among those offered are shown in a list")
+        void cardsOfTwoZonesAreListed() {
+            ChooseCardEffect choose = ChooseCardEffect.upTo(Subjects.cardsInYourHand(null), 1, "a card").pickingInHand();
+            Card buried = card("Buried");
+            candidates(choose, List.of(inHand(land), new LocatedCard(buried, Zone.GRAVEYARD, otherId)), 1);
+
+            handler.resolve(gd, entry, choose);
+
+            verify(playerInputService).beginMultiGraveyardChoice(gd, otherId, List.of(land, buried), 1, 0,
+                    "You may choose a card.");
+            verifyNoInteractions(interactionHandlerRegistry);
+        }
+
+        @Test
+        @DisplayName("A hand's cards are shown in a list where the choice isn't made in the hand")
+        void aPlainChoiceListsTheHandsCards() {
+            ChooseCardEffect choose = ChooseCardEffect.upTo(Subjects.cardsInYourHand(null), 1, "a card");
+            candidates(choose, List.of(inHand(land), inHand(creature)), 1);
+
+            handler.resolve(gd, entry, choose);
+
+            verify(playerInputService).beginMultiGraveyardChoice(gd, otherId, List.of(land, creature), 1, 0,
+                    "You may choose a card.");
+            verifyNoInteractions(interactionHandlerRegistry);
+        }
+
+        @Test
+        @DisplayName("Any number of cards are picked one at a time until the chooser stops, as one choice")
+        void pickedOneAtATimeUntilTheChooserStops() {
+            ChooseCardEffect choose = ChooseCardEffect.upTo(Subjects.cardsInYourHand(null), 3, "a card")
+                    .pickingInHand();
+            candidates(choose, List.of(inHand(land), inHand(spell), inHand(creature)), 3);
+
+            handler.resolve(gd, entry, choose);
+            assertThat(lastPick(1).validIndices()).containsExactly(0, 1, 2);
+            handler.completeCards(gd, entry, null, choose, List.of(spell));
+            handler.resolve(gd, entry, choose);
+            assertThat(lastPick(2).validIndices()).containsExactly(0, 2);
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds()).isEmpty();
+            handler.completeCards(gd, entry, null, choose, List.of());
+            handler.resolve(gd, entry, choose);
+
+            verify(interactionHandlerRegistry, times(2)).begin(any(), any());
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                    .containsExactly(spell.getId());
+        }
+
+        @Test
+        @DisplayName("A card that can't enter the battlefield from a hand isn't offered where the choice is put there")
+        void cardsBarredFromEnteringAreNotOffered() {
+            ChooseCardEffect choose = ChooseCardEffect.upTo(Subjects.cardsInYourHand(null), 1, "a card").pickingInHand();
+            entry.insertEffectsToResolve(0, List.of(choose,
+                    new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE))));
+            candidates(choose, List.of(inHand(land), inHand(creature)), 1);
+            when(gameQueryService.isCardBlockedFromEnteringFromZone(eq(gd), any(Card.class), eq(Zone.HAND)))
+                    .thenAnswer(call -> call.getArgument(1) == land);
+
+            handler.resolve(gd, entry, choose);
+
+            assertThat(lastPick(1).validIndices()).containsExactly(2);
+        }
+
+        @Test
+        @DisplayName("Whether a card put face down can enter is judged by the face-down object")
+        void cardsPutFaceDownAreJudgedFaceDown() {
+            ChooseCardEffect choose = ChooseCardEffect.upTo(Subjects.cardsInYourHand(null), 1, "a card").pickingInHand();
+            entry.insertEffectsToResolve(0, List.of(choose,
+                    new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE)).cloaked()));
+            candidates(choose, List.of(inHand(land), inHand(creature)), 1);
+            when(gameQueryService.isManifestBlockedFromZone(eq(gd), any(Card.class), eq(Zone.HAND)))
+                    .thenAnswer(call -> call.getArgument(1) == creature);
+
+            handler.resolve(gd, entry, choose);
+
+            assertThat(lastPick(1).validIndices()).containsExactly(0);
+        }
+
+        @Test
+        @DisplayName("Picking one at a time ends with the last card that may be picked")
+        void pickingEndsWithTheMostCards() {
+            ChooseCardEffect choose = ChooseCardEffect.upTo(Subjects.cardsInYourHand(null), 1, "a card")
+                    .pickingInHand();
+            candidates(choose, List.of(inHand(land), inHand(spell)), 1);
+
+            handler.resolve(gd, entry, choose);
+            handler.completeCards(gd, entry, null, choose, List.of(land));
+            handler.resolve(gd, entry, choose);
+
+            verify(interactionHandlerRegistry).begin(any(), any());
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                    .containsExactly(land.getId());
+        }
+    }
+
+    @Nested
     @DisplayName("Each player choosing among their own cards")
     class EachChooses {
 
@@ -474,7 +635,8 @@ class ChooseCardEffectHandlerTest {
     void eachPlayersChoiceNeedsChoosers() {
         assertThatThrownBy(() -> new ChooseCardEffect(Subjects.cardsInHands(Subjects.eachPlayer(), null), "cards",
                 false, new Fixed(1), false, List.of(), null, false, false,
-                new ChooseCardEffect.Choosers(false, ChoosePermanentsEffect.FirstChooser.ACTIVE_PLAYER)))
+                new ChooseCardEffect.Choosers(false, ChoosePermanentsEffect.FirstChooser.ACTIVE_PLAYER), null,
+                false, 0, false, false, false))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

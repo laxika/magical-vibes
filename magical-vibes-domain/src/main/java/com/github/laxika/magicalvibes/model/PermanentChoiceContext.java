@@ -113,13 +113,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     record BackdraftSorceryChoice() implements PermanentChoiceContext {}
 
     /**
-     * What the Aura card {@code cardId}, put onto the battlefield from hand by {@code choice}, enchants as it enters
-     * (CR 303.4f). The Aura is still in hand; the answer goes on with {@code choice}, so what it does to the card put
-     * onto the battlefield (haste, a delayed sacrifice) applies to the Aura too.
-     */
-    record HandCardAuraHost(PendingInteraction.HandCardChoice choice, UUID cardId) implements PermanentChoiceContext {}
-
-    /**
      * The permanents of one entry event making their choices, the first of {@code remaining} asked now.
      *
      * @param tokenEntry the token creation the members belong to, which goes on once every choice is made, or

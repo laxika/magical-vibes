@@ -28,8 +28,8 @@ class KodamaOfTheEastTreeTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.HandCardChoice choice = gd.interaction.activeInteraction(
-                PendingInteraction.HandCardChoice.class);
+        PendingInteraction.HandCardPick choice = gd.interaction.activeInteraction(
+                PendingInteraction.HandCardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIndices()).containsExactly(0);
     }
@@ -60,8 +60,8 @@ class KodamaOfTheEastTreeTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.HandCardChoice choice = gd.interaction.activeInteraction(
-                PendingInteraction.HandCardChoice.class);
+        PendingInteraction.HandCardPick choice = gd.interaction.activeInteraction(
+                PendingInteraction.HandCardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIndices()).containsExactly(0);
     }

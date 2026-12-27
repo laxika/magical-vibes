@@ -51,7 +51,6 @@ public class FlowStepChoiceContinuation implements PermanentChoiceContinuation<P
     @Override
     public Set<Class<? extends PermanentChoiceContext>> contextTypes() {
         return Set.of(PermanentChoiceContext.AuraEntryBatchChoice.class,
-                PermanentChoiceContext.HandCardAuraHost.class,
                 PermanentChoiceContext.InventoryManagementAttachment.class,
                 PermanentChoiceContext.PermanentAuctionAuraHost.class,
                 PermanentChoiceContext.AttachReturnedAuraToCreature.class,
@@ -74,10 +73,6 @@ public class FlowStepChoiceContinuation implements PermanentChoiceContinuation<P
             case PermanentChoiceContext.AuraEntryBatchChoice ctx -> {
                 battlefieldEntryBatchSupport.completeChoice(gameData, chosenId, ctx);
                 yield Epilogue.FINISH;
-            }
-            case PermanentChoiceContext.HandCardAuraHost ctx -> {
-                cardChoiceHandlerService.getObject().completeHandCardAuraHost(gameData, player, chosenId, ctx);
-                yield Epilogue.NONE;
             }
             case PermanentChoiceContext.InventoryManagementAttachment ctx -> {
                 inventoryManagementEffectHandler.completeCreatureChoice(gameData, chosenId, ctx);

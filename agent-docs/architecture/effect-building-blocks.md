@@ -386,6 +386,12 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   sacrificed by that controller, all as one event (CR 701.21a, 101.4) and one SACRIFICE step. A departure batch of several permanents is
   one sacrifice event per player (`DepartureService` keeps `simultaneousSacrificeDepth` up while it departs), so "whenever you sacrifice
   one or more permanents" fires once. `RegenerateEffect.each(subject)` (P7): a plain shield on each permanent of a set (CR 701.19a).
+- Putting from a hand: "you may put a [filter] card from your hand onto the battlefield" is `PutCardsOntoBattlefieldEffect.fromYourHand(
+  filter, "a creature card"[, put -> ...])`, "each player may ..." `.fromHandsOf(players, ...)`: a `ChooseCardEffect` step (declining it is
+  the "may") and a put over `cardsThisWay(CHOOSE)`; the choice moves nothing. Players choose in turn order and the cards enter at once
+  (CR 101.4), each put by its chooser. Every rider is a later step over `returnedThisResolution()` or a `ConditionalEffect(
+  HappenedThisWay.returned(), ...)`, which does nothing for a card that never entered. `.pickingInHand()` picks in the hand itself, one
+  card after another; without it a hand choice is a card list.
 - Hand reveals of a player's choice (entry 16 P8): "reveal any number of [filter] cards in your hand" is `ChooseCardEffect.upTo(
   cardsInYourHand(filter), Integer.MAX_VALUE, ...)` + `RevealCardsFromHandEffect.cards(you(), cardsThisWay(CHOOSE))`, its count
   `new AmountThisWay(StepKind.REVEAL)`; "target player reveals X cards from their hand. You choose one of them. That player discards that

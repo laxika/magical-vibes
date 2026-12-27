@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealCardsFromTopUntilEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
@@ -37,7 +36,7 @@ public class TheAetherFlues extends Card {
         addTrigger(Triggers.planeswalkToThis(), sacrificeThenReveal);
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), sacrificeThenReveal);
         addTrigger(Triggers.chaosEnsues(), new MayEffect(
-                new PutCardToBattlefieldEffect(creatureCard, "creature"),
+                PutCardsOntoBattlefieldEffect.fromYourHand(creatureCard, "a creature card"),
                 "Put a creature card from your hand onto the battlefield?"));
     }
 }

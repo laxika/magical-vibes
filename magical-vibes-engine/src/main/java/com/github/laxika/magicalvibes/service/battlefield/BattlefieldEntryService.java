@@ -96,6 +96,7 @@ public class BattlefieldEntryService {
     public void putLandOntoBattlefield(GameData gameData, UUID controllerId, Permanent permanent,
                                        Zone landPlayZone) {
         permanent.setEnteredFromZone(landPlayZone);
+        permanent.setPlayedAsLand(true);
         placementService.place(gameData, new BattlefieldEntryRequest(controllerId, permanent,
                 placementService.snapshotEnterTappedTypes(gameData), List.of(), 0, false, List.of(),
                 0, null, null, landPlayZone, null));

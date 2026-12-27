@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -20,10 +19,7 @@ public class KynaiosAndTiroOfMeletis extends Card {
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 SequenceEffect.of(
                         new DrawCardEffect(1),
-                        ChooseCardEffect.upTo(Subjects.cardsInHands(Subjects.eachPlayer(),
-                                new CardTypePredicate(CardType.LAND)), 1, "a land card to put onto the battlefield")
-                                .eachChooses(Subjects.eachPlayer()),
-                        new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE)),
+                        PutCardsOntoBattlefieldEffect.fromHandsOf(Subjects.eachPlayer(), new CardTypePredicate(CardType.LAND), "a land card"),
                         new DrawCardEffect(1, Subjects.except(Subjects.eachOpponent(),
                                 Subjects.playersThisWay(StepKind.RETURN)))));
     }

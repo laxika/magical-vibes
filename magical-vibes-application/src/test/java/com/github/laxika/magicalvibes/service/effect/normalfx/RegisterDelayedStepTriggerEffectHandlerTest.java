@@ -115,4 +115,39 @@ class RegisterDelayedStepTriggerEffectHandlerTest {
                     .isInstanceOf(IllegalArgumentException.class);
         }
     }
+
+    @Nested
+    @DisplayName("An ability about what a put step put, of a source its cost exiled")
+    class AboutPutStepWithSourceInExile {
+
+        private StepOutcome exiledSource(Zone sourceZone) {
+            Permanent creature = new Permanent(new Card());
+            gd.playerBattlefields.get(player1Id).add(creature);
+            var effect = RegisterDelayedStepTriggerEffect.aboutPutOntoBattlefield(Triggers.endStep(ActivePlayer.ANY),
+                    new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.EXILE)));
+            StackEntry entry = TestStackDoor.triggered(aura, player1Id, "Aura", new ArrayList<>(List.of(effect)), 0,
+                    (UUID) null);
+            entry.recordStep(StepKind.RETURN, StepOutcome.ofObjects(List.of(creature.getId()), List.of()));
+            when(subjectResolutionService.locatedCards(gd, entry, effect, Subjects.sourceCard()))
+                    .thenReturn(List.of(new SubjectResolutionService.LocatedCard(aura, sourceZone, player1Id)));
+            handler.resolve(gd, entry, effect);
+            return gd.temporaryGlobalTriggeredAbilities.getFirst().referents().stepResults().outcome(StepKind.EXILE);
+        }
+
+        @Test
+        @DisplayName("Carries the source in its exile stay")
+        void carriesTheSourceInItsExile() {
+            assertThat(exiledSource(Zone.EXILE).movedCards()).singleElement()
+                    .satisfies(moved -> {
+                        assertThat(moved.cardId()).isEqualTo(aura.getId());
+                        assertThat(moved.zone()).isEqualTo(Zone.EXILE);
+                    });
+        }
+
+        @Test
+        @DisplayName("Carries no source that is somewhere else")
+        void carriesNoSourceElsewhere() {
+            assertThat(exiledSource(Zone.GRAVEYARD).movedCards()).isEmpty();
+        }
+    }
 }

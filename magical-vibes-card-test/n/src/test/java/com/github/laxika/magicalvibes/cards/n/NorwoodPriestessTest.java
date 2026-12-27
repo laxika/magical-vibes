@@ -48,7 +48,7 @@ class NorwoodPriestessTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         assertThat(((PendingInteraction.HandChoice) gd.interaction.activeInteraction()).validIndices())
                 .containsExactly(1);
     }
@@ -64,7 +64,7 @@ class NorwoodPriestessTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class)).isNull();
         harness.assertNotOnBattlefield(player1, "Goblin Piker");
         harness.assertInHand(player1, "Goblin Piker");
     }
@@ -201,7 +201,7 @@ class NorwoodPriestessTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class).validIndices())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class).validIndices())
                 .containsExactly(1);
         harness.handleCardChosen(player1, 1);
         harness.assertInHand(player1, "Natural Spring");

@@ -94,7 +94,6 @@ class PendingInteractionContractTest {
             PendingInteraction.LandManaDrainContinuation.class,
             com.github.laxika.magicalvibes.model.PendingLibraryRevealRemainder.class);
     private static final Set<Class<?>> AI_DIRECT_PATHS = Set.of(
-            PendingInteraction.HandCardChoice.class,
             PendingInteraction.TargetedHandCardChoice.class,
             PendingInteraction.DiscardChoice.class,
             PendingInteraction.ExileFromHandChoice.class,
@@ -235,7 +234,8 @@ class PendingInteractionContractTest {
         @Test
         @DisplayName("hand-card choices are declinable index picks, discards are not")
         void handChoiceDeclinability() {
-            PendingInteraction handChoice = new PendingInteraction.HandCardChoice(playerId, List.of(0, 2), "p");
+            PendingInteraction handChoice = new PendingInteraction.TargetedHandCardChoice(playerId, List.of(0, 2), null,
+                    GameText.plain("p"), UUID.randomUUID());
             assertThat(handChoice.legalOptions())
                     .isEqualTo(new InteractionOptions.CardIndexPick(List.of(0, 2), true));
 

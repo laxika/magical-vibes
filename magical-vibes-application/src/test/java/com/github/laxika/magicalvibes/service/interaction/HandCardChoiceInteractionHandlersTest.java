@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.interaction;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.DiscardFollowUp;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -38,8 +39,6 @@ class HandCardChoiceInteractionHandlersTest {
     void setUp() {
         projectionSupport = new InteractionProjectionTestSupport();
         registry = projectionSupport.registry();
-        projectionSupport.register(new HandCardChoiceInteractionHandlers.HandCardChoiceInteractionHandler(
-                cardChoiceHandlerService));
         projectionSupport.register(new HandCardChoiceInteractionHandlers.TargetedHandCardChoiceInteractionHandler(
                 cardChoiceHandlerService));
         projectionSupport.register(new HandCardChoiceInteractionHandlers.DiscardChoiceInteractionHandler(
@@ -63,30 +62,18 @@ class HandCardChoiceInteractionHandlersTest {
     }
 
     @Nested
-    @DisplayName("Plain and targeted hand card choices")
-    class PlainAndTargeted {
-
-        @Test
-        @DisplayName("begin sets CARD_CHOICE and sends a declinable prompt")
-        void beginPlain() {
-            projectionSupport.begin(gd, new PendingInteraction.HandCardChoice(
-                    PLAYER1_ID, List.of(0, 2), "Choose a creature card from your hand to put onto the battlefield."));
-
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
-            InteractionPromptMessage msg = sentMessage();
-            assertThat(msg.cardIndices()).containsExactly(0, 2);
-            assertThat(msg.prompt()).isEqualTo("Choose a creature card from your hand to put onto the battlefield.");
-            assertThat(msg.declinable()).isTrue();
-        }
+    @DisplayName("Exchanging an attached permanent with a hand card")
+    class AttachmentSwap {
 
         @Test
         @DisplayName("begin sets TARGETED_CARD_CHOICE and sends a declinable prompt")
         void beginTargeted() {
             projectionSupport.begin(gd, new PendingInteraction.TargetedHandCardChoice(
-                    PLAYER1_ID, List.of(1), UUID.randomUUID(), "Choose an Aura."));
+                    PLAYER1_ID, List.of(1), UUID.randomUUID(), GameText.plain("Choose an Aura."), UUID.randomUUID()));
 
             assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.TargetedHandCardChoice.class);
             InteractionPromptMessage msg = sentMessage();
+            assertThat(msg.cardIndices()).containsExactly(1);
             assertThat(msg.declinable()).isTrue();
         }
 
@@ -95,14 +82,14 @@ class HandCardChoiceInteractionHandlersTest {
         void dispatchDelegates() {
             projectionSupport.begin(
                     gd,
-                    new PendingInteraction.HandCardChoice(
-                            PLAYER1_ID, List.of(0), "Choose."));
+                    new PendingInteraction.TargetedHandCardChoice(
+                            PLAYER1_ID, List.of(0), null, GameText.plain("Choose."), UUID.randomUUID()));
             Player player = new Player(PLAYER1_ID, "Player1");
 
             boolean handled = registry.dispatchAnswer(gd, player, new InteractionAnswer.CardIndexChosen(0));
 
             assertThat(handled).isTrue();
-            verify(cardChoiceHandlerService).handleHandCardChosen(gd, player, 0);
+            verify(cardChoiceHandlerService).handleAttachmentSwapChosen(gd, player, 0);
         }
     }
 

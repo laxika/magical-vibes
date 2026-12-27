@@ -859,6 +859,7 @@ public class ConditionEvaluationService {
             case EnteredFromZone c -> {
                 Permanent source = sourcePermanent(gameData, ctx);
                 yield source != null && c.sourceZone() == source.getEnteredFromZone()
+                        && (!c.played() || source.isPlayedAsLand())
                         && (!c.fromControllersZone() || (c.sourceZone() == Zone.LIBRARY
                         ? isOwnedBy(gameData, source.getCard(), ctx.controllerId())
                         : java.util.Objects.equals(ctx.controllerId(),

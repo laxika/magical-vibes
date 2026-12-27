@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -18,7 +18,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 public class JourneyToTheOracle extends Card {
 
     public JourneyToTheOracle() {
-        addSpellEffect(PutCardToBattlefieldEffect.anyNumber(new CardTypePredicate(CardType.LAND), "land"));
+        addSpellEffect(PutCardsOntoBattlefieldEffect.anyNumberFromYourHand(new CardTypePredicate(CardType.LAND), "a land card"));
         addSpellEffect(new ConditionalEffect(
                 Conditions.controlsAtLeast(8, new PermanentIsLandPredicate()),
                 new MayEffect(

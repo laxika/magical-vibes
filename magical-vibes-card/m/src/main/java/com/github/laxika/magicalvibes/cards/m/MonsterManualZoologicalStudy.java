@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
@@ -24,7 +24,7 @@ public class MonsterManualZoologicalStudy extends Card {
                 true,
                 "{1}{G}",
                 List.of(new MayEffect(
-                        new PutCardToBattlefieldEffect(new CardTypePredicate(CardType.CREATURE), "creature"),
+                        PutCardsOntoBattlefieldEffect.fromYourHand(new CardTypePredicate(CardType.CREATURE), "a creature card"),
                         "Put a creature card from your hand onto the battlefield?"
                 )),
                 "{1}{G}, {T}: You may put a creature card from your hand onto the battlefield."

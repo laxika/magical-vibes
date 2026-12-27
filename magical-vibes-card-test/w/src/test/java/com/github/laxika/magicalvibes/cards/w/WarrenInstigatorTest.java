@@ -23,7 +23,7 @@ class WarrenInstigatorTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GoblinBushwhacker()));
         attackAndResolveOneTrigger();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
 
         harness.handleCardChosen(player1, 0);
 
@@ -36,7 +36,7 @@ class WarrenInstigatorTest extends BaseCardTest {
         harness.setHand(player1, List.of(new CliffThreader(), new GoblinBushwhacker()));
         attackAndResolveOneTrigger();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         assertThat(((PendingInteraction.HandChoice) gd.interaction.activeInteraction()).validIndices())
                 .containsExactly(1);
     }
@@ -59,11 +59,12 @@ class WarrenInstigatorTest extends BaseCardTest {
         harness.setHand(player1, List.of(new CliffThreader()));
         attackAndResolveOneTrigger();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class)).isNull();
         harness.assertInHand(player1, "Cliff Threader");
     }
 
     @Test
+    @DisplayName("Double strike can put one goblin in each damage step")
     void doubleStrikeCanPutOneGoblinInEachDamageStep() {
         harness.setHand(player1, List.of(new GoblinBushwhacker(), new GoblinBushwhacker()));
         attackAndResolveOneTrigger();
@@ -72,7 +73,7 @@ class WarrenInstigatorTest extends BaseCardTest {
         assertThat(countPermanents(player1, "Goblin Bushwhacker")).isEqualTo(1);
         harness.passBothPriorities();
         resolveAllTriggers();
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         harness.handleCardChosen(player1, 0);
 
         assertThat(countPermanents(player1, "Goblin Bushwhacker")).isEqualTo(2);
@@ -85,6 +86,7 @@ class WarrenInstigatorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Noncombat damage to opponent offers goblin")
     void noncombatDamageToOpponentOffersGoblin() {
         var instigator = harness.addToBattlefieldAndReturn(player1, new WarrenInstigator());
         harness.setHand(player1, List.of(new SoulsFire(), new GoblinBushwhacker()));
@@ -94,7 +96,7 @@ class WarrenInstigatorTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertLife(player2, 19);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         harness.handleCardChosen(player1, 0);
         harness.assertOnBattlefield(player1, "Goblin Bushwhacker");
     }

@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -21,8 +21,9 @@ public class MinionOfTheMighty extends Card {
     public MinionOfTheMighty() {
         addTrigger(Triggers.attacks(),
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.attackersTotalPowerAtLeast(6)),
-                PutCardToBattlefieldEffect.tappedAndAttacking(new CardAllOfPredicate(List.of(
+                PutCardsOntoBattlefieldEffect.fromYourHand(new CardAllOfPredicate(List.of(
                         new CardTypePredicate(CardType.CREATURE),
-                        new CardSubtypePredicate(CardSubtype.DRAGON))), "Dragon creature"));
+                        new CardSubtypePredicate(CardSubtype.DRAGON))), "a Dragon creature card",
+                        PutCardsOntoBattlefieldEffect::enteringTappedAndAttacking));
     }
 }

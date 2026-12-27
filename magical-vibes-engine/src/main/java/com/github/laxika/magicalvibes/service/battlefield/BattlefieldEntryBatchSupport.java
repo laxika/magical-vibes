@@ -24,6 +24,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileIfLeavesBattlefieldEffect;
+import com.github.laxika.magicalvibes.service.combat.block.CombatBlockService;
 import com.github.laxika.magicalvibes.service.OutsideGameCards;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
@@ -106,6 +107,9 @@ public class BattlefieldEntryBatchSupport {
     @Autowired
     @Lazy
     private LandEquilibriumSupport landEquilibriumSupport;
+    @Autowired
+    @Lazy
+    private CombatBlockService combatBlockService;
 
     public void begin(GameData gameData, List<BattlefieldEntryCard> cards) {
         begin(gameData, cards, List.of());
@@ -525,6 +529,10 @@ public class BattlefieldEntryBatchSupport {
                     permanent.setEnteredFromGraveyardOwnerId(candidate.zoneOwnerId());
                 }
                 applyEnteringAs(gameData, candidate, permanent);
+                StackEntry putBy = resolving(gameData);
+                if (candidate.recordsStep() == StepKind.RETURN && putBy != null) {
+                    permanent.setPutOntoBattlefieldWithAbilitySourcePermanentId(putBy.getSourcePermanentId());
+                }
                 BattlefieldEntryRequest request = gameData.pendingBattlefieldEntryRequests.get(candidate.card().getId());
                 UUID putterId = candidate.putOntoBattlefieldBy();
                 boolean putByAnother = putterId != null && !putterId.equals(candidate.controllerId());
@@ -551,6 +559,10 @@ public class BattlefieldEntryBatchSupport {
                 }
                 if (onBattlefield) {
                     entered.add(permanent);
+                    if (candidate.entering() != null && candidate.entering().blocking() != null) {
+                        combatBlockService.markTokenAsBlocking(gameData, permanent, gameQueryService.findPermanentById(
+                                gameData, candidate.entering().blocking().attackerId()));
+                    }
                     if (candidate.recordsStep() != null) {
                         recordEntry(gameData, candidate, permanent);
                     }
@@ -669,7 +681,9 @@ public class BattlefieldEntryBatchSupport {
         var as = candidate.entering();
         if (as == null) return;
         UUID controllerId = candidate.controllerId();
-        if (as.counter() != null && as.counterCount() > 0) {
+        if (as.counter() != null && as.counterCount() > 0 && (as.countersIf() == null
+                || predicateEvaluationService.matchesCardPredicate(permanent.getCard(), as.countersIf(), null,
+                gameData, controllerId))) {
             instructEntryCounters(permanent, as.counter(), as.counterCount());
         }
         for (CardEffect grant : as.grants()) {
@@ -714,8 +728,7 @@ public class BattlefieldEntryBatchSupport {
      * "returned this resolution", a conjured one "created this resolution".
      */
     private void recordEntry(GameData gameData, BattlefieldEntryCard candidate, Permanent permanent) {
-        StackEntry step = gameData.resolvingEntry != null
-                ? gameData.resolvingEntry : gameData.pendingEffectResolutionEntry;
+        StackEntry step = resolving(gameData);
         if (step == null) {
             return;
         }
@@ -726,6 +739,11 @@ public class BattlefieldEntryBatchSupport {
         } else {
             step.rememberReturnedPermanent(permanent.getId());
         }
+    }
+
+    /** The spell or ability resolving now, or the one that waits for the batch's choices. */
+    private static StackEntry resolving(GameData gameData) {
+        return gameData.resolvingEntry != null ? gameData.resolvingEntry : gameData.pendingEffectResolutionEntry;
     }
 
     /** A permanent put onto the battlefield under another player's control than its owner's stays that player's. */

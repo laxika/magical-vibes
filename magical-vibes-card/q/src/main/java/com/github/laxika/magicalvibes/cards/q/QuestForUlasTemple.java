@@ -14,7 +14,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
@@ -49,9 +49,9 @@ public class QuestForUlasTemple extends Card {
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
                 TriggerOptions.DEFAULT.withInterveningIf(Conditions.countersOnSourceAtLeast(3, CounterType.QUEST)),
                 new MayEffect(
-                        new PutCardToBattlefieldEffect(
+                        PutCardsOntoBattlefieldEffect.fromYourHand(
                                 seaCreature,
-                                "Kraken, Leviathan, Octopus, or Serpent creature"),
+                                "a Kraken, Leviathan, Octopus, or Serpent creature card"),
                         "Put a Kraken, Leviathan, Octopus, or Serpent creature card from your hand "
                                 + "onto the battlefield?"));
     }

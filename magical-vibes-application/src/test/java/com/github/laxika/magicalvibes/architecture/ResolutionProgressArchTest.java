@@ -123,11 +123,11 @@ class ResolutionProgressArchTest {
                     "pendingAncestorTransfers", "pendingGemstoneCavernsChoice")),
             entry("still the progress of one kind of effect: to be moved onto its entry, never copied", List.of(
                     "pendingAttackingCopyOpponents", "pendingAttackingCopyChoices",
-                    "pendingAnyNumberHandPutCardIds", "pendingReverseMiracleSearch",
+                    "pendingReverseMiracleSearch",
                     "pendingDividedDamageTargetId", "pendingConnive",
                     "pendingAuctionNext", "pendingGraveyardReturnQueue", "pendingGraveyardReturnBatch",
                     "pendingEachPlayerDrawUpToQueue", "pendingEachPlayerDrawUpToChoices",
-                    "pendingEachPlayerDrawUpToInitialCounts", "pendingEachPlayerPutContinuation",
+                    "pendingEachPlayerDrawUpToInitialCounts",
                     "pendingExileTopCardRepeat", "pendingFreeCastQueue", "pendingFreeCastAsCopyIds",
                     "pendingFreeCastLifeLosses", "pendingFreeCastLandPlayIds", "pendingFreeCastAdventureIds",
                     "pendingFreeCastFrontFaceIds", "pendingFreeCastEitherFaceIds",

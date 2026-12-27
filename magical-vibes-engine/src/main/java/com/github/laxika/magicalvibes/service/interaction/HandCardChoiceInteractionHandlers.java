@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.service.input.CardChoiceHandlerService;
 import org.springframework.stereotype.Component;
 
 /**
- * The six hand-card choice handlers share one answer base while preserving each kind's decline
+ * The hand-card choice handlers share one answer base while preserving each kind's decline
  * policy.
  * Prompt projection is centralized from the pending record. Answers all arrive as
  * {@link InteractionAnswer.CardIndexChosen} and delegate to the per-kind answer methods on
@@ -32,29 +32,7 @@ public final class HandCardChoiceInteractionHandlers {
         }
     }
 
-    /** CARD_CHOICE — put a card from hand onto the battlefield (declinable). */
-    @Component
-    public static class HandCardChoiceInteractionHandler extends Base<PendingInteraction.HandCardChoice> {
-
-        private final CardChoiceHandlerService cardChoiceHandlerService;
-
-        public HandCardChoiceInteractionHandler(CardChoiceHandlerService cardChoiceHandlerService) {
-            this.cardChoiceHandlerService = cardChoiceHandlerService;
-        }
-
-        @Override
-        public Class<PendingInteraction.HandCardChoice> handledType() {
-            return PendingInteraction.HandCardChoice.class;
-        }
-
-        @Override
-        public void handleAnswer(GameData gameData, Player player, PendingInteraction.HandCardChoice interaction,
-                                 InteractionAnswer answer) {
-            cardChoiceHandlerService.handleHandCardChosen(gameData, player, cardIndex(answer));
-        }
-    }
-
-    /** TARGETED_CARD_CHOICE — put an Aura from hand onto the battlefield attached to a target (declinable). */
+    /** TARGETED_CARD_CHOICE — exchange an Aura or Equipment with one of the hand (declinable). */
     @Component
     public static class TargetedHandCardChoiceInteractionHandler extends Base<PendingInteraction.TargetedHandCardChoice> {
 
@@ -73,7 +51,7 @@ public final class HandCardChoiceInteractionHandlers {
         @Override
         public void handleAnswer(GameData gameData, Player player, PendingInteraction.TargetedHandCardChoice interaction,
                                  InteractionAnswer answer) {
-            cardChoiceHandlerService.handleHandCardChosen(gameData, player, cardIndex(answer));
+            cardChoiceHandlerService.handleAttachmentSwapChosen(gameData, player, cardIndex(answer));
         }
     }
 

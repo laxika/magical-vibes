@@ -75,7 +75,6 @@ class TalonGatesOfMadaraTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).contains(card);
 
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(card);
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -129,10 +128,6 @@ class TalonGatesOfMadaraTest extends BaseCardTest {
         harness.activateHandAbility(player1, 1, null);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
         harness.passBothPriorities();
-        PendingInteraction.HandCardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class);
-        assertThat(choice.validIndices()).containsExactly(1);
-        harness.handleCardChosen(player1, 1);
         harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
@@ -143,17 +138,15 @@ class TalonGatesOfMadaraTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Resolving the hand ability cannot be declined")
-    void handAbilityCannotBeDeclined() {
+    @DisplayName("Resolving the hand ability puts the card onto the battlefield without asking")
+    void handAbilityAsksNothing() {
         TalonGatesOfMadara card = new TalonGatesOfMadara();
         harness.setHand(player1, List.of(card));
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.activateHandAbility(player1, 0, null);
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> harness.handleCardChosen(player1, -1))
-                .isInstanceOf(IllegalStateException.class);
-        harness.handleCardChosen(player1, 0);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
 
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(card);
         assertThat(gd.playerBattlefields.get(player1.getId()))

@@ -81,7 +81,7 @@ class CandelaAegisOfAdagiaTest extends BaseCardTest {
         resolveCombat();
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         assertThat(((PendingInteraction.HandChoice) gd.interaction.activeInteraction()).validIndices())
                 .containsExactly(0);
         harness.handleCardChosen(player1, 0);
@@ -179,6 +179,7 @@ class CandelaAegisOfAdagiaTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Combat damage excludes expensive creatures and noncreature cards")
     void combatDamageExcludesExpensiveCreaturesAndNoncreatureCards() {
         Permanent candela = addCreatureReady(player1, new CandelaAegisOfAdagia());
         candela.setCounterCount(CounterType.CHARGE, 8);
@@ -189,7 +190,7 @@ class CandelaAegisOfAdagiaTest extends BaseCardTest {
         resolveCombat();
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         assertThat(((PendingInteraction.HandChoice) gd.interaction.activeInteraction()).validIndices())
                 .containsExactly(2);
         harness.handleCardChosen(player1, 2);

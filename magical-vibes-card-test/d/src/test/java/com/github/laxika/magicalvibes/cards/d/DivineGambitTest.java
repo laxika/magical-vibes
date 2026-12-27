@@ -34,9 +34,9 @@ class DivineGambitTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, targetId);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class).playerId())
                 .isEqualTo(player2.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class).validIndices())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class).validIndices())
                 .containsExactly(0);
         harness.assertNotOnBattlefield(player2, "Spellbook");
 

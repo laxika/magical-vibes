@@ -70,8 +70,8 @@ class RedshiftRocketeerChiefTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
 
-        PendingInteraction.HandCardChoice choice =
-                (PendingInteraction.HandCardChoice) gd.interaction.activeInteraction();
+        PendingInteraction.HandCardPick choice =
+                (PendingInteraction.HandCardPick) gd.interaction.activeInteraction();
         assertThat(choice.validIndices()).containsExactly(0, 1);
         harness.handleCardChosen(player1, 0);
         harness.handleCardChosen(player1, 1);

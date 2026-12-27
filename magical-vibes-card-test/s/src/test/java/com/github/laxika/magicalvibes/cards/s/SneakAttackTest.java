@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.c.ContainmentPriest;
 import com.github.laxika.magicalvibes.cards.d.Disenchant;
 import com.github.laxika.magicalvibes.cards.g.Guma;
 import com.github.laxika.magicalvibes.cards.m.MeddlingMage;
@@ -18,7 +20,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({SneakAttack.class, Guma.class, Mountain.class, Disenchant.class})
+@CardUsed({ContainmentPriest.class, GrizzlyBears.class, SneakAttack.class, Guma.class, Mountain.class, Disenchant.class})
 class SneakAttackTest extends BaseCardTest {
 
     @Test
@@ -180,5 +182,26 @@ class SneakAttackTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Meddling Mage");
+    }
+
+    @Test
+    @DisplayName("A creature exiled instead of entering gains nothing and leaves no sacrifice waiting")
+    void creatureExiledInsteadOfEntering() {
+        harness.addToBattlefield(player2, new ContainmentPriest());
+        harness.addToBattlefield(player1, new SneakAttack());
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setHand(player1, List.of(bears));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleHandCardChosen(player1, bears);
+
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(bears);
+        harness.assertNotOnBattlefield(player1, "Grizzly Bears");
+
+        harness.passUntil(TurnStep.END_STEP);
+        assertThat(gd.stack).isEmpty();
+        harness.assertOnBattlefield(player1, "Sneak Attack");
     }
 }

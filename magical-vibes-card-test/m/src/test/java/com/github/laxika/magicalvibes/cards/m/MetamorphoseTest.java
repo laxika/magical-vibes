@@ -41,9 +41,9 @@ class MetamorphoseTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player2.getId()))
                 .extracting(Card::getId)
                 .containsExactly(target.getCard().getId(), libraryCard.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class).playerId())
                 .isEqualTo(player2.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class).validIndices())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class).validIndices())
                 .containsExactly(0, 1, 2);
 
         harness.handleCardChosen(player2, 0);
@@ -97,7 +97,7 @@ class MetamorphoseTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, target.getId());
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class).validIndices())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class).validIndices())
                 .containsExactly(0);
     }
 
@@ -207,6 +207,7 @@ class MetamorphoseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Returns borrowed permanent to owners library but offers its controller the choice")
     void returnsBorrowedPermanentToOwnersLibraryButOffersItsControllerTheChoice() {
         Card borrowedCard = new ZombieCutthroat();
         borrowedCard.setOwnerId(player1.getId());
@@ -221,7 +222,7 @@ class MetamorphoseTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId()))
                 .extracting(Card::getId).containsExactly(borrowedCard.getId(), libraryCard.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class).playerId())
                 .isEqualTo(player2.getId());
         harness.handleCardChosen(player2, 0);
         harness.assertOnBattlefield(player2, "Stabilizer");

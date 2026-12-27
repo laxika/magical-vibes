@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayersCantGainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
@@ -34,7 +34,7 @@ public class AtarkasCommand extends Card {
                 new ChooseOneEffect.ChooseOneOption(
                         "You may put a land card from your hand onto the battlefield",
                         new MayEffect(
-                                new PutCardToBattlefieldEffect(new CardTypePredicate(CardType.LAND), "land"),
+                                PutCardsOntoBattlefieldEffect.fromYourHand(new CardTypePredicate(CardType.LAND), "a land card"),
                                 "Put a land card from your hand onto the battlefield?")),
                 new ChooseOneEffect.ChooseOneOption(
                         "Creatures you control get +1/+1 and gain reach until end of turn",

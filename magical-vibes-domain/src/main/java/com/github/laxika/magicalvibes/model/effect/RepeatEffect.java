@@ -94,10 +94,14 @@ public record RepeatEffect(Loop loop, CardEffect effect) implements CardEffect {
      * only what the steps before the loop and the run's own earlier steps did ({@code StackEntry.beginPlayerRun});
      * after the last run, each step kind any run recorded is every run's outcome added up, so a step after the loop
      * acts on all the runs' results at once ("then all return together").
+     *
+     * @param first whose run is first, the others following in turn order ("starting with you, each player may put
+     *              ..."); the active player's unless the effect says otherwise
      */
-    public record ForEachPlayer(PlayerSubject players) implements Loop {
+    public record ForEachPlayer(PlayerSubject players, ChoosePermanentsEffect.FirstChooser first) implements Loop {
 
         public ForEachPlayer {
+            Objects.requireNonNull(first, "first");
             Objects.requireNonNull(players, "players");
             if (players.declaresTarget()) {
                 throw new IllegalArgumentException("A run for each player names no target: " + players);
@@ -207,7 +211,17 @@ public record RepeatEffect(Loop loop, CardEffect effect) implements CardEffect {
      * {@code Subjects.triggeringPlayer()} in their run ({@link ForEachPlayer}).
      */
     public static RepeatEffect forEachPlayer(PlayerSubject players, CardEffect effect) {
-        return new RepeatEffect(new ForEachPlayer(players), Objects.requireNonNull(effect, "effect"));
+        return new RepeatEffect(new ForEachPlayer(players, ChoosePermanentsEffect.FirstChooser.ACTIVE_PLAYER),
+                Objects.requireNonNull(effect, "effect"));
+    }
+
+    /**
+     * "Starting with you, each player [does A and B]": {@link #forEachPlayer} for every player, the controller's run
+     * first and the others following in turn order.
+     */
+    public static RepeatEffect forEachPlayerStartingWithYou(CardEffect effect) {
+        return new RepeatEffect(new ForEachPlayer(Subjects.eachPlayer(), ChoosePermanentsEffect.FirstChooser.YOU),
+                Objects.requireNonNull(effect, "effect"));
     }
 
     /**

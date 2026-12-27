@@ -55,7 +55,7 @@ class AetherplasmTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
         harness.handleCardChosen(player2, -1);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(aetherplasm);
@@ -119,9 +119,9 @@ class AetherplasmTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
-        PendingInteraction.HandCardChoice choice =
-                (PendingInteraction.HandCardChoice) gd.interaction.activeInteraction();
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
+        PendingInteraction.HandCardPick choice =
+                (PendingInteraction.HandCardPick) gd.interaction.activeInteraction();
         assertThat(choice.validIndices()).doesNotContain(0).contains(1);
         harness.handleCardChosen(player2, 1);
 
@@ -179,7 +179,7 @@ class AetherplasmTest extends BaseCardTest {
             harness.handleMayAbilityChosen(player2, true);
         }
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class)).isNull();
         assertThat(gd.playerHands.get(player2.getId()))
                 .containsExactlyInAnyOrder(aetherplasm.getCard(), replacementCard);
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
@@ -234,7 +234,7 @@ class AetherplasmTest extends BaseCardTest {
             harness.handleMayAbilityChosen(player2, true);
         }
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class)).isNull();
         assertThat(gd.playerHands.get(player2.getId()))
                 .containsExactlyInAnyOrder(aetherplasm.getCard(), unusedCard);
         Permanent replacement = findPermanent(player2, "Ghost Warden");

@@ -1,8 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.effect.GrantKeywordToChosenCreatureUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingDiscard;
 import com.github.laxika.magicalvibes.model.PlayersAsked;
@@ -17,11 +15,8 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardsFromTargetHandEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterBattlefieldOnDiscardEffect;
-import com.github.laxika.magicalvibes.model.effect.OpponentMayPlayCreatureEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
@@ -47,7 +42,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.function.Predicate;
 import com.github.laxika.magicalvibes.model.Permanent;
 
 /**
@@ -71,225 +65,6 @@ public class PlayerInteractionSupport {
     private final CardRevealService cardRevealService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
 
-    public void applyOpponentMayPlayCreature(GameData gameData, UUID controllerId) {
-
-        UUID opponentId = gameQueryService.getOpponentId(gameData, controllerId);
-        resolvePlayerMayPlayCreature(gameData, opponentId);
-    
-    }
-
-    public void applyOpponentMayPlayCreature(GameData gameData, UUID controllerId,
-                                             OpponentMayPlayCreatureEffect effect) {
-
-        UUID opponentId = gameQueryService.getOpponentId(gameData, controllerId);
-        if (effect.predicate() == null) {
-            resolvePlayerMayPlayCreature(gameData, opponentId);
-        } else {
-            resolvePlayerMayPlayCreature(gameData, opponentId, effect.predicate(), effect.label());
-        }
-    }
-    public void applyPutCardToBattlefield(GameData gameData, UUID playerId, PutCardToBattlefieldEffect effect) {
-        applyPutCardToBattlefield(gameData, playerId, effect, 0, null);
-    }
-
-    public void applyPutCardToBattlefield(GameData gameData, UUID playerId, PutCardToBattlefieldEffect effect, int xValue,
-                                          UUID sourceEquipmentCardId) {
-        applyPutCardToBattlefield(gameData, playerId, effect, xValue, sourceEquipmentCardId, null);
-    }
-
-    public void applyPutCardToBattlefield(GameData gameData, UUID playerId, PutCardToBattlefieldEffect effect,
-                                          int xValue, Integer maxManaValue, UUID sourceEquipmentCardId,
-                                          UUID sourceCardId, UUID blockingAttackerId) {
-        applyPutCardToBattlefield(gameData, playerId, effect, xValue, maxManaValue, sourceEquipmentCardId,
-                sourceCardId, null, null, blockingAttackerId, ignored -> true, null);
-    }
-
-    public void applyPutCardToBattlefield(GameData gameData, UUID playerId, PutCardToBattlefieldEffect effect, int xValue,
-                                          UUID sourceEquipmentCardId, UUID sourceCardId) {
-        applyPutCardToBattlefield(gameData, playerId, effect, xValue, sourceEquipmentCardId, sourceCardId,
-                null, null, null, ignored -> true);
-    }
-
-    public void applyPutCardToBattlefield(GameData gameData, UUID playerId, PutCardToBattlefieldEffect effect, int xValue,
-                                          UUID sourceEquipmentCardId, UUID sourceCardId,
-                                          Predicate<Card> additionalFilter) {
-        applyPutCardToBattlefield(gameData, playerId, effect, xValue, sourceEquipmentCardId, sourceCardId,
-                null, null, null, additionalFilter);
-    }
-
-    public void applyPutCardToBattlefield(GameData gameData, UUID playerId, PutCardToBattlefieldEffect effect,
-                                          int xValue, UUID sourceEquipmentCardId, UUID sourceCardId,
-                                          CardEffect thenEffect, CardPredicate thenCondition) {
-        applyPutCardToBattlefield(gameData, playerId, effect, xValue, sourceEquipmentCardId, sourceCardId,
-                thenEffect, thenCondition, null, ignored -> true);
-    }
-
-    public void applyPutCardToBattlefield(GameData gameData, UUID playerId, PutCardToBattlefieldEffect effect, int xValue,
-                                          UUID sourceEquipmentCardId, UUID sourceCardId, UUID blockingAttackerId) {
-        applyPutCardToBattlefield(gameData, playerId, effect, xValue, sourceEquipmentCardId, sourceCardId,
-                null, null, blockingAttackerId, ignored -> true);
-    }
-
-    private void applyPutCardToBattlefield(GameData gameData, UUID playerId, PutCardToBattlefieldEffect effect,
-                                           int xValue, UUID sourceEquipmentCardId, UUID sourceCardId,
-                                           CardEffect thenEffect, CardPredicate thenCondition,
-                                           UUID blockingAttackerId, Predicate<Card> additionalFilter) {
-        applyPutCardToBattlefield(gameData, playerId, effect, xValue, null, sourceEquipmentCardId, sourceCardId,
-                thenEffect, thenCondition, blockingAttackerId, additionalFilter, null);
-    }
-
-    public void applyPutCardToBattlefield(GameData gameData, UUID playerId, PutCardToBattlefieldEffect effect,
-                                           int xValue, Integer maxManaValue, UUID sourceEquipmentCardId,
-                                           UUID sourceCardId, CardEffect thenEffect, CardPredicate thenCondition,
-                                           UUID blockingAttackerId, Predicate<Card> additionalFilter, UUID sourcePermanentId) {
-        applyPutCardToBattlefield(gameData, playerId, effect, xValue, maxManaValue, sourceEquipmentCardId,
-                sourceCardId, thenEffect, thenCondition, blockingAttackerId, additionalFilter, sourcePermanentId, null);
-    }
-
-    public void applyPutCardToBattlefield(GameData gameData, UUID playerId, PutCardToBattlefieldEffect effect,
-                                           int xValue, Integer maxManaValue, UUID sourceEquipmentCardId,
-                                           UUID sourceCardId, CardEffect thenEffect, CardPredicate thenCondition,
-                                           UUID blockingAttackerId, Predicate<Card> additionalFilter, UUID sourcePermanentId,
-                                           Permanent sourcePermanentSnapshot) {
-
-        List<Card> hand = gameData.playerHands.get(playerId);
-        List<Integer> validIndices = new ArrayList<>();
-        if (hand != null) {
-            for (int i = 0; i < hand.size(); i++) {
-                Card handCard = hand.get(i);
-                boolean matches = sourcePermanentSnapshot == null
-                        ? predicateEvaluationService.matchesCardPredicate(
-                                handCard, effect.predicate(), sourceCardId, gameData, playerId)
-                        : predicateEvaluationService.matchesCardPredicate(handCard, effect.predicate(), sourceCardId,
-                                gameData, playerId, sourcePermanentId, null, xValue, sourcePermanentSnapshot);
-                if (!matches) {
-                    continue;
-                }
-                if (!additionalFilter.test(handCard)) {
-                    continue;
-                }
-                if (gameData.heldHandBattlefieldPuts.stream()
-                        .anyMatch(held -> held.card().getId().equals(handCard.getId()))) {
-                    continue;
-                }
-                // Mind into Matter: "mana value X or less".
-                if (effect.maxManaValueBoundedByX() && gameData.manaValueOf(handCard) > xValue) {
-                    continue;
-                }
-                if (effect.maxManaValue() != null
-                        && (maxManaValue == null || gameData.manaValueOf(handCard) > maxManaValue)) {
-                    continue;
-                }
-                validIndices.add(i);
-            }
-        }
-
-        if (validIndices.isEmpty()) {
-            String playerName = gameData.playerIdToName.get(playerId);
-            gameLogService.append(gameData, GameLog.putsNoCardOntoBattlefield(playerName));
-            log.info("Game {} - {} has no {} cards in hand for hand-to-battlefield effect", gameData.id, playerName, effect.label());
-            return;
-        }
-
-        String tappedSuffix = effect.enterTapped() && effect.enterAttacking() ? " tapped and attacking"
-                : effect.enterTapped() ? " tapped"
-                : effect.enterAttacking() ? " attacking"
-                : "";
-        if (effect.enterBlocking()) {
-            tappedSuffix += " blocking that creature";
-        }
-        boolean repeats = effect.drawAndRepeat() || effect.putAnyNumber();
-        String prompt = effect.cloaked()
-                ? "Choose a card from your hand to cloak."
-                : effect.drawAndRepeat()
-                ? "You may put a " + effect.label() + " card from your hand onto the battlefield" + tappedSuffix
-                + ". If you do, draw a card and repeat this process."
-                : effect.putAnyNumber()
-                ? "Choose a " + effect.label() + " card from your hand to put onto the battlefield" + tappedSuffix
-                + " (or decline to finish)."
-                : "Choose a " + effect.label() + " card from your hand to put onto the battlefield" + tappedSuffix + ".";
-        UUID attachEquipmentCardId = effect.attachSourceEquipment() ? sourcePermanentId : null;
-        UUID returnExiledSourceCardId = effect.returnExiledSourceIfSacrificed()
-                && gameData.pendingEffectResolutionEntry != null
-                ? gameData.pendingEffectResolutionEntry.getCard().getId() : null;
-        boolean persistentHaste = effect.grantHaste();
-        if (effect.grantHaste() && effect.hasteUntilEndOfTurn() && thenEffect == null) {
-            persistentHaste = false;
-            thenEffect = new GrantKeywordToChosenCreatureUntilEndOfTurnEffect(Keyword.HASTE, null);
-            thenCondition = null;
-        }
-        playerInputService.beginCardChoice(gameData, playerId, validIndices, prompt, effect.enterTapped(),
-                persistentHaste, effect.sacrificeAtEndStep(), attachEquipmentCardId, effect.enterAttacking(),
-                effect.drawAndRepeat(), repeats ? effect.predicate() : null,
-                repeats ? effect.label() : null, effect.putAnyNumber(), effect.faceDown(),
-                effect.faceDownPower(), effect.faceDownToughness(), effect.faceDownCardTypes(),
-                returnExiledSourceCardId, effect.returnToHandAtEndStep(), effect.cloaked(),
-                thenEffect, thenCondition, effect.enterTappedAndAttackingIf(), blockingAttackerId,
-                sourcePermanentId, effect.untapSourceIfEnteredCardHasAnySubtype(),
-                // The entered permanent remembers the permanent whose ability put it there ("if it wasn't put onto
-                // the battlefield with this ability").
-                sourcePermanentId != null,
-                // "Put this card from your hand onto the battlefield" is an instruction, not a "you may" choice.
-                effect.predicate() instanceof CardIsSelfPredicate);
-
-    }
-    public void applyPutCardToBattlefield(GameData gameData, UUID playerId, PutCardToBattlefieldEffect effect,
-            int xValue, UUID sourceEquipmentCardId, UUID sourceCardId,
-            CardEffect thenEffect, CardPredicate thenCondition, UUID blockingAttackerId,
-            Predicate<Card> additionalFilter, UUID sourcePermanentId) {
-        applyPutCardToBattlefield(gameData, playerId, effect, xValue, null, sourceEquipmentCardId,
-                sourceCardId, thenEffect, thenCondition, blockingAttackerId, additionalFilter, sourcePermanentId);
-    }
-
-    public void resolvePlayerMayPlayCreature(GameData gameData, UUID playerId) {
-
-        List<Card> hand = gameData.playerHands.get(playerId);
-
-        List<Integer> creatureIndices = new ArrayList<>();
-        if (hand != null) {
-            for (int i = 0; i < hand.size(); i++) {
-                if (gameQueryService.cardHasType(hand.get(i), CardType.CREATURE, gameData)) {
-                    creatureIndices.add(i);
-                }
-            }
-        }
-
-        if (creatureIndices.isEmpty()) {
-            String playerName = gameData.playerIdToName.get(playerId);
-            gameLogService.append(gameData, GameLog.putsNoCardOntoBattlefield(playerName));
-            log.info("Game {} - {} has no creatures in hand for creature-choice effect", gameData.id, playerName);
-            return;
-        }
-
-        String prompt = "You may put a creature card from your hand onto the battlefield.";
-        playerInputService.beginCardChoice(gameData, playerId, creatureIndices, prompt);
-    
-    }
-
-    private void resolvePlayerMayPlayCreature(GameData gameData, UUID playerId,
-                                              CardPredicate predicate, String label) {
-
-        List<Card> hand = gameData.playerHands.get(playerId);
-        List<Integer> validIndices = new ArrayList<>();
-        if (hand != null) {
-            for (int i = 0; i < hand.size(); i++) {
-                Card handCard = hand.get(i);
-                if (predicateEvaluationService.matchesCardPredicate(handCard, predicate, handCard.getId(), gameData)) {
-                    validIndices.add(i);
-                }
-            }
-        }
-
-        if (validIndices.isEmpty()) {
-            String playerName = gameData.playerIdToName.get(playerId);
-            gameLogService.append(gameData, GameLog.putsNoCardOntoBattlefield(playerName));
-            log.info("Game {} - {} has no {} cards in hand for creature-choice effect", gameData.id, playerName, label);
-            return;
-        }
-
-        String prompt = "You may put a " + label + " card from your hand onto the battlefield.";
-        playerInputService.beginCardChoice(gameData, playerId, validIndices, prompt);
-    }
     public void applyDrawCards(GameData gameData, UUID playerId, int amount) {
         drawService.resolveDrawCards(gameData, playerId, amount);
     }

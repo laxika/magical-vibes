@@ -114,15 +114,14 @@ class WrennAndSevenTest extends BaseCardTest {
             harness.passBothPriorities();
 
             assertThat(wrenn.getCounterCount(CounterType.LOYALTY)).isEqualTo(5);
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
-            var choice = (PendingInteraction.HandCardChoice) gd.interaction.activeInteraction();
+            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
+            var choice = (PendingInteraction.HandCardPick) gd.interaction.activeInteraction();
             assertThat(choice.validIndices()).contains(0, 1);
-            assertThat(choice.putAnyNumber()).isTrue();
 
             harness.handleCardChosen(player1, 0); // Forest
             assertThat(gd.playerBattlefields.get(player1.getId()))
                     .noneMatch(p -> p.getCard().getName().equals("Forest"));
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardPick.class);
 
             harness.handleCardChosen(player1, -1);
 

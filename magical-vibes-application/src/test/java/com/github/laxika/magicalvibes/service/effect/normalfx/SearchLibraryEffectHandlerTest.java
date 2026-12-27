@@ -127,10 +127,11 @@ class SearchLibraryEffectHandlerTest {
         // A filter without subject predicates is bound to itself.
         org.mockito.Mockito.lenient().when(subjectResolutionService.bindCardSubjects(any(), any(), any(), any()))
                 .thenAnswer(invocation -> invocation.getArgument(3));
+        org.mockito.Mockito.lenient().when(subjectResolutionService.bindCouldEnchant(any(), any(), any(), any(), any(),
+                any(), org.mockito.ArgumentMatchers.anyBoolean())).thenAnswer(invocation -> invocation.getArgument(5));
         searchLibraryHandler = new SearchLibraryEffectHandler(gameQueryService, gameLogService,
                 support, amountEvaluationService,
-                subjectResolutionService,
-                org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.aura.AuraAttachmentService.class));
+                subjectResolutionService);
         distantMemoriesHandler = new DistantMemoriesEffectHandler(drawService, gameLogService, support);
     }
 

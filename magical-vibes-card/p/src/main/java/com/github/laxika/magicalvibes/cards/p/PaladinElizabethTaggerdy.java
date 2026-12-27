@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardManaValueAtMostSourcePowerPredicate;
@@ -34,7 +34,8 @@ public class PaladinElizabethTaggerdy extends Card {
                 SequenceEffect.of(
                         new DrawCardEffect(),
                         new MayEffect(
-                                PutCardToBattlefieldEffect.tappedAndAttacking(creatureWithinPower, "creature"),
+                                PutCardsOntoBattlefieldEffect.fromYourHand(creatureWithinPower, "a creature card",
+                                        PutCardsOntoBattlefieldEffect::enteringTappedAndAttacking),
                                 "Put a creature card with mana value up to this creature's power from your hand onto the battlefield tapped and attacking?")));
     }
 }

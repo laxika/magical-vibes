@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TargetPlayerChoosesOneEffect;
@@ -42,7 +42,7 @@ public class DrEggman extends Card {
                         new ChooseOneEffect.ChooseOneOption(PUT_OPTION,
                                 new ConditionalEffect(Conditions.cardsInHandAtLeast(1, constructRobotOrVehicle),
                                         new MayEffect(
-                                                new PutCardToBattlefieldEffect(constructRobotOrVehicle, PUT_LABEL),
+                                                PutCardsOntoBattlefieldEffect.fromYourHand(constructRobotOrVehicle, "a " + PUT_LABEL + " card"),
                                                 "Put a " + PUT_LABEL + " card onto the battlefield?")))))));
     }
 }

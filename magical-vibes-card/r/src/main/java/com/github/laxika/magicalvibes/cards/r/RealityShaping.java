@@ -2,7 +2,9 @@ package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerMayPutCardFromHandToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.RepeatEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -12,7 +14,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class RealityShaping extends Card {
 
     public RealityShaping() {
-        addTrigger(Triggers.encounterThis(), new EachPlayerMayPutCardFromHandToBattlefieldEffect(
-                new CardIsPermanentPredicate(), "permanent", false, false, true));
+        addTrigger(Triggers.encounterThis(), RepeatEffect.forEachPlayerStartingWithYou(PutCardsOntoBattlefieldEffect.fromHandsOf(
+                Subjects.triggeringPlayer(), new CardIsPermanentPredicate(), "a permanent card")));
     }
 }

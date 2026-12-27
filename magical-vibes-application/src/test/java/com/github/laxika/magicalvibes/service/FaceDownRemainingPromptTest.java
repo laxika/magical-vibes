@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongContro
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.PutAuraFromHandOntoSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTwoCardsSharingColorCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
@@ -167,28 +166,6 @@ class FaceDownRemainingPromptTest extends BaseCardTest {
                     .isEqualTo("Choose 2 cards to reveal from your hand for " + MASKED_PERMANENT + ".");
             assertThat(harness.getConn1().getMessagesContaining(
                     "Choose 2 cards to reveal from your hand for Exalted Angel.")).isNotEmpty();
-            assertHiddenFrom(player2, angel.getCard(), survivalist.getCard());
-        }
-    }
-
-    @Nested
-    @DisplayName("An Aura put from hand onto the face-down permanent")
-    class AuraFromHand {
-
-        @Test
-        @DisplayName("Names the face-down permanent the Aura goes onto to its controller only")
-        void namesThePermanentToItsController() {
-            harness.setHand(player1, List.of(new Pacifism()));
-
-            activateGranted(new PutAuraFromHandOntoSelfEffect());
-
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.TargetedHandCardChoice.class).playerId())
-                    .isEqualTo(player1.getId());
-            assertThat(harness.promptText(player1)).isEqualTo(
-                    "Choose an Aura card from your hand to put onto the battlefield attached to Exalted Angel.");
-            assertThat(harness.promptText(player2)).isEqualTo(
-                    "Choose an Aura card from your hand to put onto the battlefield attached to "
-                            + MASKED_PERMANENT + ".");
             assertHiddenFrom(player2, angel.getCard(), survivalist.getCard());
         }
     }

@@ -70,13 +70,12 @@ public class AuraSwapEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        playerInputService.beginTargetedCardChoice(
+        playerInputService.beginAttachmentSwapChoice(
                 gameData,
                 controllerId,
                 validIndices,
                 "You may exchange this Aura with an Aura card from your hand.",
                 host.getId(),
-                null,
                 source.getId());
     }
 }

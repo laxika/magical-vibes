@@ -33,8 +33,8 @@ class EurekaMomentTest extends BaseCardTest {
 
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.HandCardChoice handChoice =
-                gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class);
+        PendingInteraction.HandCardPick handChoice =
+                gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class);
         assertThat(handChoice.validIndices()).containsExactly(0);
 
         harness.handleCardChosen(player1, 0);

@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneAtTriggerTimeEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CrewCost;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
@@ -33,7 +33,7 @@ public class AvengersQuinjet extends Card {
                 new ChooseOneEffect.ChooseOneOption(
                         "You may put a Hero creature card from your hand onto the battlefield",
                         new MayEffect(
-                                new PutCardToBattlefieldEffect(heroCreature, "Hero creature"),
+                                PutCardsOntoBattlefieldEffect.fromYourHand(heroCreature, "a Hero creature card"),
                                 "Put a Hero creature card from your hand onto the battlefield?")),
                 new ChooseOneEffect.ChooseOneOption(
                         "Return target Hero creature card from your graveyard to your hand",
