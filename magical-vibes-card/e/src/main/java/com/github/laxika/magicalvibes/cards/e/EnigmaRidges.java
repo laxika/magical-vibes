@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerSearchesLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -27,13 +27,12 @@ public class EnigmaRidges extends Card {
 
     public EnigmaRidges() {
         PermanentPredicate land = new PermanentIsLandPredicate();
-        addTrigger(Triggers.planeswalkToThis(), EachPlayerSearchesLibraryEffect.mustSearch(
-                Subjects.except(Subjects.eachPlayer(),
-                        Subjects.matching(Subjects.eachPlayer(), new PlayerControlsMostLandsPredicate())),
-                CardPredicateUtils.basicLand(),
+        addTrigger(Triggers.planeswalkToThis(), new SearchLibraryEffect(
                 new Sum(new GreatestPermanentCountAmongOpponents(land),
                         new Scaled(new PermanentCount(land, CountScope.CONTROLLER), -1)),
-                LibrarySearchDestination.HAND));
+                CardPredicateUtils.basicLand(), LibrarySearchDestination.HAND)
+                .searchedBy(Subjects.except(Subjects.eachPlayer(),
+                        Subjects.matching(Subjects.eachPlayer(), new PlayerControlsMostLandsPredicate()))));
         addTrigger(Triggers.chaosEnsues(), SequenceEffect.of(
                 new DrawCardEffect(1),
                 new MayEffect(

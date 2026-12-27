@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerPaysAnyManaEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerSearchesLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
@@ -18,7 +18,7 @@ public class CollectiveVoyage extends Card {
     public CollectiveVoyage() {
         addSpellEffect(SequenceEffect.of(
                 EachPlayerPaysAnyManaEffect.joinForces(),
-                EachPlayerSearchesLibraryEffect.mustSearch(Subjects.eachPlayer(), CardPredicateUtils.basicLand(),
-                        AmountThisWay.manaPaid(), LibrarySearchDestination.BATTLEFIELD_TAPPED)));
+                new SearchLibraryEffect(AmountThisWay.manaPaid(), CardPredicateUtils.basicLand(),
+                        LibrarySearchDestination.BATTLEFIELD_TAPPED).searchedBy(Subjects.eachPlayer())));
     }
 }

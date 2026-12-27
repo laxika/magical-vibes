@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.replacement.DrawEvent;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.LibrarySelectionFollowUp;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -2486,10 +2487,10 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     /**
      * "[Player] may search their library": whether {@code playerId} searches at all, asked before anything is looked at
      * (CR 701.23a). A player who searches may still find nothing (CR 701.23b) and then has searched; one who doesn't
-     * hasn't, so doesn't shuffle (the Boldwyr Heavyweights ruling). On yes, {@code search} begins with
-     * {@code searchPrompt}; on no, its follow-up goes on without it.
+     * hasn't, so doesn't shuffle (the Boldwyr Heavyweights ruling). On yes, {@code search}, asked about with
+     * {@code searchPrompt}, is the parked resolution's next step; on no, the resolution goes on without it.
      */
-    record MaySearchLibraryChoice(UUID playerId, LibrarySearchParams search, String searchPrompt)
+    record MaySearchLibraryChoice(UUID playerId, SearchLibraryEffect search, String searchPrompt)
             implements PendingInteraction {
 
         @Override

@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.p.PortInspector;
 import com.github.laxika.magicalvibes.cards.r.RishadanPort;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -36,7 +35,6 @@ class HiredGiantTest extends BaseCardTest {
         assertThat(search.params().playerId()).isEqualTo(player2.getId());
         assertThat(search.params().cards()).hasSize(2);
         assertThat(search.params().cards()).allMatch(card -> card.hasType(CardType.LAND));
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.BATTLEFIELD);
     }
 
     @Test
@@ -73,7 +71,7 @@ class HiredGiantTest extends BaseCardTest {
         assertThat(activeSearch()).isNull();
         assertThat(maySearch()).isNull();
         assertThat(gd.gameLog.stream().map(entry -> entry.plainText()))
-                .noneMatch(log -> log.contains("Library is shuffled"));
+                .noneMatch(log -> log.contains("shuffles their library"));
     }
 
     @Test
@@ -85,7 +83,7 @@ class HiredGiantTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isNotNull();
         assertThat(gd.gameLog.stream().map(entry -> entry.plainText()))
-                .noneMatch(log -> log.contains("Library is shuffled"));
+                .noneMatch(log -> log.contains("shuffles their library"));
     }
 
     @Test
@@ -106,7 +104,7 @@ class HiredGiantTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player2.getId())).doesNotContain(land);
         assertThat(activeSearch()).isNull();
         assertThat(gd.gameLog.stream().map(entry -> entry.plainText()))
-                .anyMatch(log -> log.contains("library is shuffled"));
+                .anyMatch(log -> log.contains("shuffles their library"));
     }
 
     private void castHiredGiant() {
@@ -146,7 +144,6 @@ class HiredGiantTest extends BaseCardTest {
         resolveEtb();
 
         assertThat(maySearch().playerId()).isEqualTo(player2.getId());
-        assertThat(maySearch().search().cards()).isEmpty();
         harness.handleMayAbilityChosen(player2, false);
         assertThat(activeSearch()).isNull();
 

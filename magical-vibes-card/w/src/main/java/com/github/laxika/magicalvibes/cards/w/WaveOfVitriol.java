@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerSearchesLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -36,10 +36,9 @@ public class WaveOfVitriol extends Card {
                 Subjects.eachPlayer()));
         // For each land sacrificed this way, its controller may search their library for a basic land card and put it
         // onto the battlefield tapped. Then each player who searched their library this way shuffles.
-        addSpellEffect(EachPlayerSearchesLibraryEffect.maySearch(
-                Subjects.playersThisWay(StepKind.SACRIFICE),
-                CardPredicateUtils.basicLand(),
+        addSpellEffect(new SearchLibraryEffect(
                 new AmountThisWay(StepKind.SACRIFICE).matching(new PermanentIsLandPredicate()).controlledByYou(),
-                LibrarySearchDestination.BATTLEFIELD_TAPPED).oneSearchForEach());
+                CardPredicateUtils.basicLand(), LibrarySearchDestination.BATTLEFIELD_TAPPED)
+                .searchedBy(Subjects.playersThisWay(StepKind.SACRIFICE)).mayChooseToSearch().oneForEach());
     }
 }

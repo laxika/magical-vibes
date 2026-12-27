@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -44,8 +43,6 @@ class OldGrowthDryadsTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().playerId()).isEqualTo(player2.getId());
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
                 .allMatch(c -> c.hasType(CardType.LAND) && c.getSupertypes().contains(CardSupertype.BASIC));
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().destination())
-                .isEqualTo(LibrarySearchDestination.BATTLEFIELD_TAPPED);
     }
 
     @Test
@@ -135,7 +132,7 @@ class OldGrowthDryadsTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
         assertThat(gd.gameLog).noneMatch(entry -> entry.plainText().contains(player2.getUsername() + " searches")
-                || entry.plainText().contains("Library is shuffled"));
+                || entry.plainText().contains("shuffles their library"));
     }
 
     @Test
@@ -176,7 +173,7 @@ class OldGrowthDryadsTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player2.getId())).containsExactlyElementsOf(libraryBefore);
         assertThat(gd.gameLog.subList(logStart, gd.gameLog.size()))
                 .noneMatch(entry -> entry.plainText().contains(player2.getUsername() + " searches")
-                        || entry.plainText().contains("Library is shuffled"));
+                        || entry.plainText().contains("shuffles their library"));
     }
 
     @Test
@@ -220,7 +217,7 @@ class OldGrowthDryadsTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player2.getId())).containsExactlyInAnyOrder(forest, creature);
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(plains.getId()) && permanent.isTapped());
-        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffled"));
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("shuffles their library"));
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 

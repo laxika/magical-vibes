@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.planar.PlanarObject;
@@ -61,7 +60,6 @@ class EnigmaRidgesTest extends BaseCardTest {
         PendingInteraction.LibrarySearch search = activeSearch();
         assertThat(search.params().playerId()).isEqualTo(player1.getId());
         assertThat(search.params().remainingCount()).isEqualTo(2);
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.HAND);
         assertThat(search.params().reveals()).isTrue();
         assertThat(search.params().cards()).containsExactly(firstLand, secondLand);
 

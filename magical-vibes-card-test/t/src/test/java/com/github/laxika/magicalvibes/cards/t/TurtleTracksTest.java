@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.o.ObNixilisUnshackled;
 import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
@@ -34,7 +33,6 @@ class TurtleTracksTest extends BaseCardTest {
 
         PendingInteraction.LibrarySearch search = activeSearch();
         assertThat(search.params().playerId()).isEqualTo(player1.getId());
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.BATTLEFIELD);
 
         harness.handleCardChosen(player1, 0);
         assertThat(maySearch().playerId()).isEqualTo(player2.getId());
@@ -42,7 +40,6 @@ class TurtleTracksTest extends BaseCardTest {
 
         search = activeSearch();
         assertThat(search.params().playerId()).isEqualTo(player2.getId());
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.BATTLEFIELD);
         harness.handleCardChosen(player2, 0);
 
         assertThat(activeSearch()).isNull();

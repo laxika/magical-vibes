@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.PlayersInGame;
 import com.github.laxika.magicalvibes.model.amount.Sum;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerSearchesLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
@@ -18,8 +18,8 @@ public class AvatarOfGrowth extends Card {
 
     public AvatarOfGrowth() {
         addStaticEffect(new ReduceOwnCastCostEffect(new Sum(new PlayersInGame(), new Fixed(-1))));
-        addTrigger(Triggers.enters(ObjectRelation.THIS), EachPlayerSearchesLibraryEffect.mustSearch(
-                Subjects.eachPlayer(), CardPredicateUtils.basicLand(), new Fixed(2),
-                LibrarySearchDestination.BATTLEFIELD));
+        addTrigger(Triggers.enters(ObjectRelation.THIS), new SearchLibraryEffect(
+                new Fixed(2), CardPredicateUtils.basicLand(), LibrarySearchDestination.BATTLEFIELD)
+                .searchedBy(Subjects.eachPlayer()));
     }
 }

@@ -8,19 +8,24 @@ import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.SearchLimits;
 import com.github.laxika.magicalvibes.model.SearchPart;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaValueBound;
+import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
+import com.github.laxika.magicalvibes.model.effect.RepeatEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchParts;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasAllCardNamesPredicate;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -42,7 +47,7 @@ import org.springframework.stereotype.Component;
  * search begins, and the cards it can find: those of {@link LibrarySearchSupport.BegunSearch#searchableCards}, so a
  * search an opponent's Aven Mindcensor limits to cards none of which match ends like any other search finding nothing.
  * The first effect of a search begins it, a later one ({@code continuesPreviousSearch}, CR 701.23h) continues it without
- * recording a second search. A search for a card with a stated quality can fail to find, and reveals its pick for some
+ * recording a second search. Several searchers each search in a run of their own ({@link RepeatEffect.ForPlayer}). A search for a card with a stated quality can fail to find, and reveals its pick for some
  * destinations ({@link SearchLibraryEffect#reveals}); one for any card does neither.
  *
  * <p>The {@link SearchLibraryEffect#followingSteps} are added behind the search once, as it begins, and it only selects
@@ -58,6 +63,7 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
     private final LibrarySearchSupport librarySearchSupport;
     private final AmountEvaluationService amountEvaluationService;
     private final SubjectResolutionService subjectResolutionService;
+    private final InteractionHandlerRegistry interactionHandlerRegistry;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -67,9 +73,30 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var search = (SearchLibraryEffect) effect;
+        // A later part of a search looks on in the same library without what the parts before it found.
+        List<UUID> alreadyFound = search.continuesPreviousSearch()
+                ? entry.getResolutionResults().outcome(StepKind.SEARCH).objectIds() : List.of();
         entry.recordStep(StepKind.SEARCH, StepOutcome.NONE);
-        UUID searcherId = subjectResolutionService.player(gameData, entry, search, search.searchPlayer());
-        if (searcherId == null) return;
+        List<UUID> searcherIds = subjectResolutionService.players(gameData, entry, search, search.searchPlayer());
+        // A player who is asked is "that player" of a run too: their answer takes the resolution up again.
+        if (searcherIds.size() > 1 || !searcherIds.isEmpty() && !search.onlyFinds()
+                && search.instruction() == SearchLibraryEffect.Instruction.MAY_SEARCH
+                && !(search.searchPlayer() instanceof PlayerSubject.You)) {
+            searchOneAfterAnother(gameData, entry, search, searcherIds);
+            return;
+        }
+        if (searcherIds.isEmpty()) return;
+        UUID searcherId = searcherIds.getFirst();
+        if (search.parts() instanceof SearchParts.OneForEach) {
+            addStepsBehind(entry, Stream.concat(Stream.of(RepeatEffect.addingUp(
+                    new Fixed(count(gameData, entry, search, amountContext(gameData, entry, searcherId))),
+                    StepKind.SEARCH, search.oneOfThem())), search.followingSteps().stream()).toList());
+            return;
+        }
+        if (search.instruction() == SearchLibraryEffect.Instruction.MAY_SEARCH) {
+            askWhetherToSearch(gameData, entry, search, searcherId);
+            return;
+        }
         // Who searches is part of the step even when nothing is found: that player shuffles.
         entry.recordStep(StepKind.SEARCH, StepOutcome.ofAmount(0, List.of(searcherId)));
         LibrarySearchSupport.BegunSearch begun = search.continuesPreviousSearch()
@@ -80,22 +107,13 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
         }
         // The steps behind the search move the cards, and "then shuffle" is one of them, which happens whatever the
         // search finds and when it is prevented (Leonin Arbiter's ruling).
-        List<CardEffect> followingSteps = search.followingSteps();
-        if (!followingSteps.isEmpty()) {
-            entry.spliceSequenceSteps(entry.getResolvingEffectIndex(), followingSteps, false);
-        }
+        addStepsBehind(entry, search.followingSteps());
         if (begun == null && !search.alsoInGraveyard()) {
-            if (search.reveals()) {
-                entry.recordStep(StepKind.REVEAL, StepOutcome.NONE);
-            }
             return;
         }
 
-        AmountContext amountContext = AmountContext.forStackEntry(entry, resolveSource(gameData, entry));
-        int count = (entry.isCastWithFlashback() || entry.getSourceZone() == Zone.GRAVEYARD)
-                && search.castFromGraveyardCount() != 1
-                ? search.castFromGraveyardCount()
-                : Math.max(0, amountEvaluationService.evaluate(gameData, search.count(), amountContext));
+        AmountContext amountContext = amountContext(gameData, entry, searcherId);
+        int count = count(gameData, entry, search, amountContext);
         ManaValueBound bound = search.manaValueBound();
         Integer boundValue = bound == null ? null
                 : amountEvaluationService.evaluate(gameData, bound.amount(), amountContext) + bound.offset();
@@ -111,6 +129,8 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
             case SearchParts.SameNameAsEach each ->
                     subjectResolutionService.sameNameAsEach(gameData, entry, search, each, search.filter());
             case SearchParts.FirstTo ignored -> Collections.nCopies(2, search.filter());
+            case SearchParts.OneForEach ignored ->
+                    throw new IllegalStateException("Each of its searches is a search by itself");
             case null -> Collections.singletonList(search.filter());
         };
         List<Card> deck = gameData.playerDecks.getOrDefault(searcherId, List.of());
@@ -120,23 +140,23 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
             searched.retainAll(deck.subList(0, topLibraryCardLimit));
         }
         searched.addAll(graveyard);
+        searched.removeIf(card -> alreadyFound.contains(card.getId()));
         List<SearchPart> parts = new ArrayList<>();
         for (int i = 0; i < wanted.size(); i++) {
             parts.add(part(gameData, entry, search, searcherId, amountContext, boundValue, searched, wanted.get(i), count, i));
         }
-        // Only once the filters are bound: "a card with the same name as the revealed card" reads an earlier reveal.
-        if (search.reveals()) {
-            entry.recordStep(StepKind.REVEAL, StepOutcome.NONE);
-        }
+        SearchPart first = parts.isEmpty() ? null : parts.getFirst();
         parts.removeIf(part -> part.count() <= 0);
+        // Whoever chose to search is shown what the search can find, also when that is nothing.
+        boolean shownAnyway = search.instruction() == SearchLibraryEffect.Instruction.CHOSE_TO_SEARCH && first != null;
 
-        if (deck.isEmpty() && graveyard.isEmpty()) {
+        if (!shownAnyway && deck.isEmpty() && graveyard.isEmpty()) {
             gameLogService.append(gameData, GameLog.text(
                     playerName + " searches their library but it is empty."));
             return;
         }
         // "Up to X" with X=0 still searches and shuffles (Uncage the Menagerie ruling).
-        if (parts.isEmpty()) {
+        if (!shownAnyway && parts.isEmpty()) {
             gameLogService.append(gameData, GameLog.text(playerName + " searches their library."));
             return;
         }
@@ -164,8 +184,8 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
             return;
         }
         // A card that may be cast during the search is still offered when the search can find nothing.
-        if (librarySearchSupport.librarySearchCastableCards(gameData, searcherId).stream().anyMatch(library::contains)) {
-            SearchPart first = parts.getFirst();
+        if (shownAnyway || librarySearchSupport.librarySearchCastableCards(gameData, searcherId).stream()
+                .anyMatch(library::contains)) {
             librarySearchSupport.sendLibrarySearchToPlayer(gameData, begun, params.toBuilder().canFailToFind(true)
                             .limits(first.limits()).remainingCount(first.count()).prompt(first.prompt()).build(),
                     first.prompt() + ".", true, searches + ".");
@@ -178,6 +198,61 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
                 : describe(search, wanted.getFirst(), null).replaceFirst("\\bcard\\b", "cards");
         gameLogService.append(gameData, GameLog.text(searches + " but finds no " + noMatch + "."));
         log.info("Game {} - {} searches library, no {} found", gameData.id, playerName, noMatch);
+    }
+
+    /**
+     * "Each player searches their library": one search for each of {@code searcherIds} in turn order, each a run of its
+     * own that only finds (CR 701.23i), and behind them the steps that act on what all of them found together (CR 608.2e).
+     */
+    private static void searchOneAfterAnother(GameData gameData, StackEntry entry, SearchLibraryEffect search,
+                                              List<UUID> searcherIds) {
+        entry.beginPlayerRuns();
+        List<CardEffect> steps = new ArrayList<>();
+        SubjectResolutionService.apnapOrder(gameData).stream().filter(searcherIds::contains).forEach(playerId ->
+                steps.add(new RepeatEffect(new RepeatEffect.ForPlayer(playerId), search.inEachRun())));
+        steps.add(new RepeatEffect(new RepeatEffect.ForEachPlayerEnds(), null));
+        steps.addAll(search.followingSteps());
+        addStepsBehind(entry, steps);
+    }
+
+    /**
+     * "[That player] may search their library": asked of a player who can (CR 608.2d), before anything is shown, so the
+     * question says the same whatever the library holds. The answer puts the search next in the resolution, or nothing.
+     */
+    private void askWhetherToSearch(GameData gameData, StackEntry entry, SearchLibraryEffect search, UUID searcherId) {
+        if (!librarySearchSupport.maySearch(gameData, searcherId, searcherId)) {
+            return;
+        }
+        // An empty library is only worth a question where the others see something of the search.
+        if (gameData.playerDecks.getOrDefault(searcherId, List.of()).isEmpty() && !search.reveals()
+                && !librarySearchSupport.anyPermanentReactsToLibrarySearches(gameData)) {
+            return;
+        }
+        AmountContext amountContext = amountContext(gameData, entry, searcherId);
+        SearchPart part = part(gameData, entry, search, searcherId, amountContext, null, List.of(), search.filter(),
+                count(gameData, entry, search, amountContext), 0);
+        gameLogService.append(gameData, GameLog.text(
+                gameData.playerIdToName.get(searcherId) + " may search their library."));
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.MaySearchLibraryChoice(searcherId, search,
+                LibrarySearchParams.partPrompt(part.prompt(), part.count())));
+    }
+
+    private static void addStepsBehind(StackEntry entry, List<CardEffect> steps) {
+        if (!steps.isEmpty()) {
+            entry.spliceSequenceSteps(entry.getResolvingEffectIndex(), steps, false);
+        }
+    }
+
+    /** What the search counts, for the searcher as the player who controls it when several players may search. */
+    private AmountContext amountContext(GameData gameData, StackEntry entry, UUID searcherId) {
+        return AmountContext.forStackEntry(entry, resolveSource(gameData, entry)).withControllerId(searcherId);
+    }
+
+    private int count(GameData gameData, StackEntry entry, SearchLibraryEffect search, AmountContext amountContext) {
+        return (entry.isCastWithFlashback() || entry.getSourceZone() == Zone.GRAVEYARD)
+                && search.castFromGraveyardCount() != 1
+                ? search.castFromGraveyardCount()
+                : Math.max(0, amountEvaluationService.evaluate(gameData, search.count(), amountContext));
     }
 
     /**

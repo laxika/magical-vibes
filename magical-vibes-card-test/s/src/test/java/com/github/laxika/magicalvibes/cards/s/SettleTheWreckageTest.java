@@ -197,7 +197,7 @@ class SettleTheWreckageTest extends BaseCardTest {
         harness.handleCardChosen(player2, -1);
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(LibraryHistory.searched(gd.turnHistory(), player2.getId())).isTrue();
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(entry -> entry.contains("library is shuffled"));
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(entry -> entry.contains("shuffles their library"));
     }
 
     @Test
@@ -276,7 +276,7 @@ class SettleTheWreckageTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player2.getId())).containsExactlyElementsOf(originalLibrary);
         assertThat(exiledCardsOwnedBy(player2)).hasSize(1);
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .noneMatch(entry -> entry.contains("searches their library") || entry.contains("Library is shuffled"));
+                .noneMatch(entry -> entry.contains("searches their library") || entry.contains("shuffles their library"));
     }
 
     @Test

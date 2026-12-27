@@ -117,7 +117,7 @@ public record SearchTargetLibraryEffect(DynamicAmount count,
     }
 
     /**
-     * The steps that follow this search: the one that moves what it found (onto the battlefield "under your control", or
+     * The steps that follow this search: the reveal of what it found if it {@link #reveals}, the one that moves it (onto the battlefield "under your control", or
      * into its owner's hand, graveyard or exile), then the library's owner shuffles.
      */
     public List<CardEffect> followingSteps() {
@@ -129,8 +129,14 @@ public record SearchTargetLibraryEffect(DynamicAmount count,
                     new PutCardsOntoBattlefieldEffect(Subjects.foundThisWay()).underControlOf(Subjects.you());
             default -> null;
         };
-        return move == null ? List.of() : List.of(move, new ShuffleLibraryEffect(libraryOwner.declaresTarget()
-                ? Subjects.targetPlayerDeclaredElsewhere() : libraryOwner));
+        if (move == null) {
+            return List.of();
+        }
+        CardEffect shuffle = new ShuffleLibraryEffect(libraryOwner.declaresTarget()
+                ? Subjects.targetPlayerDeclaredElsewhere() : libraryOwner);
+        return reveals()
+                ? List.of(new RevealCardsEffect(Subjects.foundThisWay(), searchPlayer), move, shuffle)
+                : List.of(move, shuffle);
     }
 
     /** Whether the found cards are revealed: those with a stated quality put into a hand (CR 701.23e). */

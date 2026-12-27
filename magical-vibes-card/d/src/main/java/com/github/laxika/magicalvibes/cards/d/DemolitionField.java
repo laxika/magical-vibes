@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerSearchesLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -44,10 +44,10 @@ public class DemolitionField extends Card {
                         SequenceEffect.of(
                                 new DestroyTargetPermanentEffect(),
                                 // Destroyed or not, its controller searches first, then you (its ruling; CR 608.2c).
-                                EachPlayerSearchesLibraryEffect.maySearch(Subjects.controllerOf(Subjects.target()),
-                                        CardPredicateUtils.basicLand(), LibrarySearchDestination.BATTLEFIELD),
-                                EachPlayerSearchesLibraryEffect.maySearch(Subjects.you(),
-                                        CardPredicateUtils.basicLand(), LibrarySearchDestination.BATTLEFIELD))
+                                new SearchLibraryEffect(CardPredicateUtils.basicLand(), LibrarySearchDestination.BATTLEFIELD)
+                                        .searchedBy(Subjects.controllerOf(Subjects.target())).mayChooseToSearch(),
+                                new SearchLibraryEffect(CardPredicateUtils.basicLand(), LibrarySearchDestination.BATTLEFIELD)
+                                        .mayChooseToSearch())
                 ),
                 "{2}, {T}, Sacrifice Demolition Field: Destroy target nonbasic land an opponent controls. That land's controller may search their library for a basic land card, put it onto the battlefield, then shuffle. You may search your library for a basic land card, put it onto the battlefield, then shuffle.",
                 new PermanentPredicateTargetFilter(

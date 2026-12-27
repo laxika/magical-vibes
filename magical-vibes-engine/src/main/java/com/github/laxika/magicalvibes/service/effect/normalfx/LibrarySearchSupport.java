@@ -180,10 +180,10 @@ public class LibrarySearchSupport {
     /**
      * A later part of a search an earlier effect of the same spell or ability began: several "search ... for"
      * instructions before one "then shuffle" are one search (CR 701.23h), so it is checked like
-     * {@link #beginSearch(GameData, UUID, UUID, boolean)} but never recorded again, and it looks through the cards the
+     * {@link #beginSearch(GameData, UUID, UUID, boolean)} but recorded only once, and it looks through the cards the
      * search fixed as it began (Aven Mindcensor's top cards stay the same for the whole search, its ruling), less those
-     * already found. The first part always begins the search; only the parts after it continue it. With no begun part
-     * on the resolving entry (the first part was prevented) the cards are fixed now.
+     * already found. With no begun part on the resolving entry (the first part was prevented, or the player chose not to
+     * search for that one) the search begins now.
      */
     public BegunSearch continueSearch(GameData gameData, UUID searcherId, UUID libraryOwnerId,
                                       boolean shuffleWhenPrevented) {
@@ -202,7 +202,7 @@ public class LibrarySearchSupport {
         if (begunScope != null) {
             return new BegunSearch(searcherId, libraryOwnerId, begunScope.searchableCardIds());
         }
-        return fixSearchableCards(gameData, searcherId, libraryOwnerId);
+        return chooseToSearch(gameData, searcherId, libraryOwnerId);
     }
 
     /**
@@ -316,8 +316,8 @@ public class LibrarySearchSupport {
 
     /**
      * What a search that only selects did, once it is over: the found cards that are still where it found them are the
-     * entry's {@link StepKind#SEARCH} step, with who searched, and for a search that reveals what it finds its
-     * {@link StepKind#REVEAL} step too. A search that doesn't reveal them names none to the other players (CR 701.23e).
+     * entry's {@link StepKind#SEARCH} step, with who searched. It names none of them: a search that reveals what it finds
+     * has the reveal as a step behind it (CR 701.23e).
      */
     public void recordFound(GameData gameData, StackEntry entry, LibrarySearchParams params) {
         UUID ownerId = params.libraryOwnerId();
@@ -333,15 +333,6 @@ public class LibrarySearchSupport {
         StepOutcome outcome = found.isEmpty() ? StepOutcome.ofAmount(0, List.of(params.playerId()))
                 : StepOutcome.ofObjects(found.stream().map(Card::getId).toList(), List.of(params.playerId()), places);
         entry.recordStep(StepKind.SEARCH, outcome);
-        if (params.reveals() && !found.isEmpty()) {
-            entry.recordStep(StepKind.REVEAL, outcome);
-            GameLog.Builder revealed = GameLog.builder()
-                    .text(gameData.playerIdToName.get(params.playerId()) + " reveals ");
-            for (int i = 0; i < found.size(); i++) {
-                revealed.text(i == 0 ? "" : ", ").card(found.get(i));
-            }
-            gameLogService.append(gameData, revealed.text(".").build());
-        }
     }
 
     private static boolean withinManaValue(GameData gameData, SearchLimits limits, Card card, int manaValueLeft) {
@@ -431,32 +422,6 @@ public class LibrarySearchSupport {
     /** The spell or ability resolving now, or the one parked for an answer, whose effects the search is part of. */
     private static StackEntry resolvingEntry(GameData gameData) {
         return gameData.resolvingEntry != null ? gameData.resolvingEntry : gameData.pendingEffectResolutionEntry;
-    }
-
-    /**
-     * Starts the next targeted player's mandatory unrestricted search for a card to put on top of
-     * their library. Players whose searches cannot start are skipped, while the remaining players
-     * continue through the shared library-search interaction flow.
-     */
-    public boolean startNextTargetPlayerTopSearch(GameData gameData, LibrarySearchFollowUp followUp) {
-        List<UUID> remaining = new ArrayList<>(followUp.remainingTargetPlayerTopSearches());
-        while (!remaining.isEmpty()) {
-            UUID playerId = remaining.remove(0);
-            boolean started = performLibrarySearch(
-                    gameData,
-                    playerId,
-                    card -> true,
-                    "cards",
-                    plainText("Search your library for a card, then shuffle and put that card on top."),
-                    false,
-                    LibrarySearchDestination.TOP_OF_LIBRARY,
-                    followUp.withRemainingTargetPlayerTopSearches(remaining),
-                    null);
-            if (started) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /**

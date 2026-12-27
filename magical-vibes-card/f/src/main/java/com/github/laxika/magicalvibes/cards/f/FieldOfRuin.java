@@ -7,9 +7,8 @@ import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerSearchesLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -45,9 +44,8 @@ public class FieldOfRuin extends Card {
                         new SacrificeSelfCost(),
                         SequenceEffect.of(
                                 new DestroyTargetPermanentEffect(),
-                                EachPlayerSearchesLibraryEffect.mustSearch(Subjects.eachPlayer(),
-                                        CardPredicateUtils.basicLand(), new Fixed(1),
-                                        LibrarySearchDestination.BATTLEFIELD))
+                                new SearchLibraryEffect(CardPredicateUtils.basicLand(), LibrarySearchDestination.BATTLEFIELD)
+                                        .searchedBy(Subjects.eachPlayer()))
                 ),
                 "{2}, {T}, Sacrifice Field of Ruin: Destroy target nonbasic land an opponent controls. Each player searches their library for a basic land card, puts it onto the battlefield, then shuffles.",
                 new PermanentPredicateTargetFilter(

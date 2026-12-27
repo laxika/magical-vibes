@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerSearchesLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -14,7 +14,8 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class HiredGiant extends Card {
 
     public HiredGiant() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), EachPlayerSearchesLibraryEffect.maySearch(
-                Subjects.eachOpponent(), new CardTypePredicate(CardType.LAND), LibrarySearchDestination.BATTLEFIELD));
+        addTrigger(Triggers.enters(ObjectRelation.THIS), new SearchLibraryEffect(
+                new CardTypePredicate(CardType.LAND), LibrarySearchDestination.BATTLEFIELD)
+                .searchedBy(Subjects.eachOpponent()).mayChooseToSearch());
     }
 }

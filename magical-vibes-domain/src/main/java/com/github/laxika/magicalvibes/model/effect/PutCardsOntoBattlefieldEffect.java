@@ -32,7 +32,8 @@ import java.util.function.UnaryOperator;
  * @param tapped     whether they enter tapped
  * @param controller under whose control they enter; {@code null} for each its owner's. {@code Subjects.itsChooser()}: each
  *                   under that of the player who chose it ("each player may put a creature card from their hand onto
- *                   the battlefield"), who puts it there
+ *                   the battlefield"), who puts it there; {@code Subjects.ownersOf} of the cards: each under that of its owner,
+ *                   who puts it there ("each player searches their library ... and puts it onto the battlefield")
  * @param entering   what they are as they enter beyond the cards; {@code null} for nothing
  * @param youPutThem whether you put them there although another player is named to control them ("put it onto the
  *                   battlefield tapped under target player's control"); otherwise the player named puts them. Cards

@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.service.interaction.LibraryRevealChoiceInt
 import com.github.laxika.magicalvibes.service.interaction.LibrarySearchInteractionHandler;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.interaction.LibraryReorderInteractionHandler;
+import com.github.laxika.magicalvibes.service.interaction.MaySearchLibraryChoiceInteractionHandler;
 import com.github.laxika.magicalvibes.service.interaction.ScryInteractionHandler;
 
 import static org.mockito.Mockito.mock;
@@ -40,6 +41,8 @@ final class InteractionRegistryTestSupport {
                 mock(LibraryChoiceHandlerService.class)));
         registry.register(new LibrarySearchInteractionHandler(
                 mock(LibraryChoiceHandlerService.class)));
+        registry.register(new MaySearchLibraryChoiceInteractionHandler(
+                mock(InputCompletionService.class), gameLogService));
         return registry;
     }
 }

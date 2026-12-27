@@ -82,7 +82,12 @@ public record LibrarySearchParams(
 
     /** What the searcher is asked as this part of the search begins. */
     public String partPrompt() {
-        return prompt + (remainingCount > 1 ? " (" + remainingCount + " remaining)." : ".");
+        return partPrompt(prompt, remainingCount);
+    }
+
+    /** {@code prompt} for a part that finds up to {@code count} cards. */
+    public static String partPrompt(String prompt, int count) {
+        return prompt + (count != 1 ? " (" + count + " remaining)." : ".");
     }
 
     /** The player whose library is searched: the searcher, unless the search is of another player's. */

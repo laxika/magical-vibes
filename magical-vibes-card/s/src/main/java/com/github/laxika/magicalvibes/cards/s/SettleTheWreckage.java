@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerSearchesLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
@@ -24,8 +24,8 @@ public class SettleTheWreckage extends Card {
         addSpellEffect(new ExileTargetPermanentEffect(Subjects.controlledBy(Subjects.targetPlayerDeclaredElsewhere(),
                 new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(), new PermanentIsAttackingPredicate())))));
-        addSpellEffect(EachPlayerSearchesLibraryEffect.maySearch(Subjects.targetPlayer(),
-                CardPredicateUtils.basicLand(), new AmountThisWay(StepKind.EXILE),
-                LibrarySearchDestination.BATTLEFIELD_TAPPED));
+        addSpellEffect(new SearchLibraryEffect(new AmountThisWay(StepKind.EXILE),
+                CardPredicateUtils.basicLand(), LibrarySearchDestination.BATTLEFIELD_TAPPED)
+                .searchedBy(Subjects.targetPlayer()).mayChooseToSearch());
     }
 }

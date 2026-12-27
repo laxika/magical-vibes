@@ -66,7 +66,6 @@ class WaveOfVitriolTest extends BaseCardTest {
         assertThat(search.params().playerId()).isEqualTo(player1.getId());
         // "For each land sacrificed this way, its controller may search": one search for one card per land.
         assertThat(search.params().remainingCount()).isEqualTo(1);
-        assertThat(search.params().destination().name()).isEqualTo("BATTLEFIELD_TAPPED");
 
         harness.handleCardChosen(player1, 0);
         harness.handleMayAbilityChosen(player1, true);
@@ -153,7 +152,7 @@ class WaveOfVitriolTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.gameLog).extracting(GameLogEntry::plainText)
-                .noneMatch(text -> text.contains("library is shuffled"));
+                .noneMatch(text -> text.contains("shuffles their library"));
     }
 
     @Test
@@ -181,7 +180,7 @@ class WaveOfVitriolTest extends BaseCardTest {
                 .singleElement()
                 .satisfies(card -> assertThat(card.getName()).isEqualTo("Ghost Quarter"));
         assertThat(gd.gameLog).extracting(GameLogEntry::plainText)
-                .filteredOn(text -> text.toLowerCase().contains("library is shuffled"))
+                .filteredOn(text -> text.contains("shuffles their library"))
                 .hasSize(1);
     }
 }

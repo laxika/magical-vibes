@@ -141,7 +141,7 @@ package com.github.laxika.magicalvibes.model;
  *       those creatures, their controllers: "you may suspect one of them. If you do"
  *       ({@code HappenedThisWay.suspected()}).</li>
  *   <li>{@link #SEARCH}: the number of cards a library search found ({@code SearchLibraryEffect},
- *       {@code SearchTargetLibraryEffect}, {@code IntuitionEffect}, {@code EachPlayerSearchesLibraryEffect};
+ *       {@code SearchTargetLibraryEffect}, {@code IntuitionEffect};
  *       once, with the cards of all its {@code SearchParts}), those cards, the searching player, each one's
  *       {@link StepOutcome#movedCards()} entry naming the zone the search left it in (a hand, a graveyard, exile, or the
  *       library for a search that keeps it there, revealed or not, CR 701.20b, until a following step moves it, whose own

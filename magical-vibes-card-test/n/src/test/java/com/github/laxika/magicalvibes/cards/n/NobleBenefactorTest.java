@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({NobleBenefactor.class, AetherFlash.class, MindStone.class, BenalishInfantry.class})
 class NobleBenefactorTest extends BaseCardTest {
@@ -111,7 +112,7 @@ class NobleBenefactorTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player2.getId())).containsExactlyElementsOf(player2Library);
         assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isFalse();
         assertThat(LibraryHistory.searched(gd.turnHistory(), player2.getId())).isFalse();
-        assertThat(gameLogContains("Library is shuffled.")).isFalse();
+        assertThat(gameLogContains("shuffles their library")).isFalse();
     }
 
     @Test
@@ -204,5 +205,21 @@ class NobleBenefactorTest extends BaseCardTest {
 
         harness.assertInHand(player2, "Mind Stone");
         assertThat(gd.gameLog).noneMatch(entry -> entry.plainText().contains("Mind Stone"));
+    }
+
+    @Test
+    @DisplayName("A player who chose to search for a card has to find one")
+    void whoeverSearchesForACardFindsOne() {
+        List<Card> library = setupLibrary(player2);
+        harness.setLibrary(player1, List.of());
+        harness.setHand(player2, List.of());
+
+        killBenefactor();
+        harness.handleMayAbilityChosen(player2, true);
+
+        assertThat(activeSearch().params().canFailToFind()).isFalse();
+        assertThatThrownBy(() -> harness.handleCardChosen(player2, -1)).isInstanceOf(IllegalStateException.class);
+        harness.handleCardChosen(player2, 1);
+        assertThat(gd.playerHands.get(player2.getId())).containsExactly(library.get(1));
     }
 }

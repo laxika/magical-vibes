@@ -4,9 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerSearchesLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.ShuffleLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -36,7 +35,7 @@ public class TemptWithDiscovery extends Card {
 
     /** "[players] search their library for a land card and put it onto the battlefield", shuffling at the end. */
     private static CardEffect searchForLand(PlayerSubject players) {
-        return EachPlayerSearchesLibraryEffect.mustSearch(players, new CardTypePredicate(CardType.LAND), new Fixed(1),
-                LibrarySearchDestination.BATTLEFIELD).leavingLibrariesUnshuffled();
+        return new SearchLibraryEffect(new CardTypePredicate(CardType.LAND), LibrarySearchDestination.BATTLEFIELD)
+                .searchedBy(players).withoutShuffle().asContinuationOfPreviousSearch();
     }
 }

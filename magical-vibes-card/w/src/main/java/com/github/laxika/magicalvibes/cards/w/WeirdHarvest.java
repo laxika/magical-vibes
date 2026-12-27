@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerSearchesLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
@@ -14,7 +14,8 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 public class WeirdHarvest extends Card {
 
     public WeirdHarvest() {
-        addSpellEffect(EachPlayerSearchesLibraryEffect.maySearch(Subjects.eachPlayer(),
-                new CardTypePredicate(CardType.CREATURE), new XValue(), LibrarySearchDestination.HAND));
+        addSpellEffect(new SearchLibraryEffect(
+                new XValue(), new CardTypePredicate(CardType.CREATURE), LibrarySearchDestination.HAND)
+                .searchedBy(Subjects.eachPlayer()).mayChooseToSearch());
     }
 }

@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.amount.XValue;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerSearchesLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 
@@ -12,7 +12,8 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 public class NewFrontiers extends Card {
 
     public NewFrontiers() {
-        addSpellEffect(EachPlayerSearchesLibraryEffect.maySearch(Subjects.eachPlayer(), CardPredicateUtils.basicLand(),
-                new XValue(), LibrarySearchDestination.BATTLEFIELD_TAPPED));
+        addSpellEffect(new SearchLibraryEffect(
+                new XValue(), CardPredicateUtils.basicLand(), LibrarySearchDestination.BATTLEFIELD_TAPPED)
+                .searchedBy(Subjects.eachPlayer()).mayChooseToSearch());
     }
 }

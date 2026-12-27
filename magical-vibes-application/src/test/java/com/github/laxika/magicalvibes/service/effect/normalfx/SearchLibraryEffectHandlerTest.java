@@ -1,4 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
+import com.github.laxika.magicalvibes.model.effect.RepeatEffect;
+import com.github.laxika.magicalvibes.model.effect.RevealCardsEffect;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.ShuffleLibraryEffect;
@@ -96,9 +98,8 @@ class SearchLibraryEffectHandlerTest {
 
     @BeforeEach
     void setUp() {
-        support = new LibrarySearchSupport(gameLogService,
-                InteractionRegistryTestSupport.registryFor(sessionManager, cardViewFactory, gameLogService),
-                gameQueryService);
+        var registry = InteractionRegistryTestSupport.registryFor(sessionManager, cardViewFactory, gameLogService);
+        support = new LibrarySearchSupport(gameLogService, registry, gameQueryService);
         ReflectionTestUtils.setField(support, "predicateEvaluationService", predicateEvaluationService);
 
         player1Id = UUID.randomUUID();
@@ -124,8 +125,8 @@ class SearchLibraryEffectHandlerTest {
         lenient().when(amountEvaluationService.bindAmounts(any(), any(CardPredicate.class), any()))
                 .thenAnswer(invocation -> invocation.getArgument(1));
         // "You": the resolving entry's controller, as the resolver answers it.
-        org.mockito.Mockito.lenient().when(subjectResolutionService.player(any(), any(), any(), any()))
-                .thenAnswer(invocation -> ((StackEntry) invocation.getArgument(1)).getControllerId());
+        org.mockito.Mockito.lenient().when(subjectResolutionService.players(any(), any(), any(), any()))
+                .thenAnswer(invocation -> List.of(((StackEntry) invocation.getArgument(1)).getControllerId()));
         // A filter without subject predicates is bound to itself.
         org.mockito.Mockito.lenient().when(subjectResolutionService.bindCardSubjects(any(), any(), any(), any()))
                 .thenAnswer(invocation -> invocation.getArgument(3));
@@ -133,7 +134,7 @@ class SearchLibraryEffectHandlerTest {
                 any(), org.mockito.ArgumentMatchers.anyBoolean())).thenAnswer(invocation -> invocation.getArgument(5));
         searchLibraryHandler = new SearchLibraryEffectHandler(gameQueryService, gameLogService,
                 support, amountEvaluationService,
-                subjectResolutionService);
+                subjectResolutionService, registry);
         distantMemoriesHandler = new DistantMemoriesEffectHandler(drawService, gameLogService, support);
     }
 
@@ -370,6 +371,7 @@ class SearchLibraryEffectHandlerTest {
             assertThat(hand.onlyAfterFullPart()).isTrue();
         });
         assertThat(entry.getEffectsToResolve()).containsExactly(effect,
+                new RevealCardsEffect(Subjects.foundThisWay()),
                 new PutCardsIntoHandEffect(Subjects.except(Subjects.foundThisWay(),
                         Subjects.topOf(Subjects.foundThisWay(), 1))),
                 new PutCardsOntoBattlefieldEffect(Subjects.foundThisWay(), true),
@@ -560,6 +562,93 @@ class SearchLibraryEffectHandlerTest {
         searchLibraryHandler.resolve(gd, entry, effect);
 
         assertThat(revealedAtBinding).containsExactly(revealedId);
-        assertThat(entry.getResolutionResults().outcome(StepKind.REVEAL).objectIds()).isEmpty();
+        assertThat(entry.getEffectsToResolve()).element(1)
+                .isEqualTo(new RevealCardsEffect(Subjects.foundThisWay()));
+    }
+
+    @Test
+    @DisplayName("Several searchers each search in a run of their own in turn order, and the steps act once behind them all")
+    void severalSearchersSearchInRunsOfTheirOwn() {
+        gd.activePlayerId = player2Id;
+        doReturn(List.of(player1Id, player2Id)).when(subjectResolutionService).players(any(), any(), any(), any());
+        SearchLibraryEffect effect = new SearchLibraryEffect(null, LibrarySearchDestination.BATTLEFIELD)
+                .searchedBy(Subjects.eachPlayer());
+        StackEntry entry = searchingEntry(effect);
+
+        searchLibraryHandler.resolve(gd, entry, effect);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(entry.getEffectsToResolve()).containsExactly(effect,
+                new RepeatEffect(new RepeatEffect.ForPlayer(player2Id), effect.inEachRun()),
+                new RepeatEffect(new RepeatEffect.ForPlayer(player1Id), effect.inEachRun()),
+                new RepeatEffect(new RepeatEffect.ForEachPlayerEnds(), null),
+                new PutCardsOntoBattlefieldEffect(Subjects.foundThisWay())
+                        .underControlOf(Subjects.ownersOf(Subjects.foundThisWay())),
+                new ShuffleLibraryEffect(Subjects.playersThisWay(StepKind.SEARCH)));
+    }
+
+    @Test
+    @DisplayName("A player who may search is asked first, whatever the library holds, and nothing has been searched yet")
+    void maySearchIsAskedBeforeAnythingIsShown() {
+        gd.playerDecks.get(player1Id).add(createCard("Grizzly Bears", CardType.CREATURE));
+        SearchLibraryEffect effect = new SearchLibraryEffect(new CardNamedPredicate("Test Filter"),
+                LibrarySearchDestination.BATTLEFIELD).mayChooseToSearch();
+        StackEntry entry = searchingEntry(effect);
+
+        searchLibraryHandler.resolve(gd, entry, effect);
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOfSatisfying(
+                PendingInteraction.MaySearchLibraryChoice.class, asked -> {
+                    assertThat(asked.playerId()).isEqualTo(player1Id);
+                    assertThat(asked.search()).isEqualTo(effect);
+                });
+        assertThat(entry.getEffectsToResolve()).containsExactly(effect);
+        assertThat(entry.getResolutionResults().outcome(StepKind.SEARCH).playerIds()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Who chose to search is shown that nothing matches; who has to search isn't asked anything")
+    void chosenSearchIsShownEmpty() {
+        gd.playerDecks.get(player1Id).add(createCard("Grizzly Bears", CardType.CREATURE));
+        SearchLibraryEffect effect = new SearchLibraryEffect(new CardNamedPredicate("Test Filter"),
+                LibrarySearchDestination.BATTLEFIELD);
+        searchLibraryHandler.resolve(gd, searchingEntry(effect), effect);
+        assertThat(gd.interaction.activeInteraction()).isNull();
+
+        searchLibraryHandler.resolve(gd, searchingEntry(effect.chosen()), effect.chosen());
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOfSatisfying(PendingInteraction.LibrarySearch.class,
+                shown -> assertThat(shown.params().cards()).isEmpty());
+    }
+
+    @Test
+    @DisplayName("A player who can't search isn't asked, and nothing follows")
+    void whoCannotSearchIsNotAsked() {
+        addArbiterToBattlefield(player2Id);
+        gd.playerDecks.get(player1Id).add(createBasicLand("Plains"));
+        SearchLibraryEffect effect = new SearchLibraryEffect().mayChooseToSearch();
+        StackEntry entry = searchingEntry(effect);
+
+        searchLibraryHandler.resolve(gd, entry, effect);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(entry.getEffectsToResolve()).containsExactly(effect);
+    }
+
+    @Test
+    @DisplayName("One search for each of a number of objects is that many picks adding up to one step")
+    void oneForEachIsThatManyPicks() {
+        when(amountEvaluationService.evaluate(any(GameData.class), any(), any())).thenReturn(3);
+        SearchLibraryEffect effect = new SearchLibraryEffect(new Fixed(3), null, LibrarySearchDestination.BATTLEFIELD)
+                .oneForEach();
+        StackEntry entry = searchingEntry(effect);
+
+        searchLibraryHandler.resolve(gd, entry, effect);
+
+        assertThat(entry.getEffectsToResolve()).containsExactly(effect,
+                RepeatEffect.addingUp(new Fixed(3), StepKind.SEARCH, effect.oneOfThem()),
+                new PutCardsOntoBattlefieldEffect(Subjects.foundThisWay()),
+                new ShuffleLibraryEffect(Subjects.you()));
+        assertThat(effect.oneOfThem().followingSteps()).isEmpty();
     }
 }

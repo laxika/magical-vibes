@@ -128,7 +128,7 @@ class PlayerTextArchTest {
             entry("GraveyardExileCostChoice#prompt", FIXED),
             entry("ImprintFromHandChoice#prompt", FIXED),
             entry("LibraryReorder#prompt", FIXED),
-            entry("MaySearchLibraryChoice#searchPrompt", FIXED),
+            entry("MaySearchLibraryChoice#searchPrompt", FIXED + "; else " + SEARCHED_NAME),
             entry("RevealedHandChoice#prompt", FIXED),
             entry("SearchLibraryAndOrGraveyardChoice#cardLabel", FIXED),
             entry("PredicatePick#prompt", FIXED),

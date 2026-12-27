@@ -60,7 +60,7 @@ class FromTheAshesTest extends BaseCardTest {
                 .hasSize(1)
                 .allMatch(permanent -> !permanent.isTapped());
         assertThat(gd.gameLog).extracting(GameLogEntry::plainText)
-                .filteredOn(log -> log.endsWith("'s library is shuffled."))
+                .filteredOn(log -> log.endsWith(" shuffles their library."))
                 .hasSize(2);
         harness.assertOnBattlefield(player1, "Forest");
         harness.assertOnBattlefield(player1, "Baleful Strix");
@@ -154,7 +154,7 @@ class FromTheAshesTest extends BaseCardTest {
         assertThat(maySearch()).isNull();
         assertThat(activeSearch()).isNull();
         assertThat(gd.gameLog.subList(logStart, gd.gameLog.size())).extracting(GameLogEntry::plainText)
-                .noneMatch(log -> log.endsWith("'s library is shuffled."));
+                .noneMatch(log -> log.endsWith(" shuffles their library."));
     }
 
     @Test
@@ -168,7 +168,7 @@ class FromTheAshesTest extends BaseCardTest {
 
         assertThat(gd.gameLog.subList(logStart, gd.gameLog.size())).extracting(GameLogEntry::plainText)
                 .noneMatch(log -> log.contains("searches their library")
-                        || log.endsWith("'s library is shuffled."));
+                        || log.endsWith(" shuffles their library."));
         assertThat(gd.interaction.activeInteraction()).isNotNull();
     }
 
@@ -187,7 +187,7 @@ class FromTheAshesTest extends BaseCardTest {
         harness.assertOnBattlefield(player2, "Island");
         assertThat(gd.gameLog).extracting(GameLogEntry::plainText)
                 .noneMatch(log -> log.contains("searches their library")
-                        || log.endsWith("'s library is shuffled."));
+                        || log.endsWith(" shuffles their library."));
     }
 
     private PendingInteraction.LibrarySearch activeSearch() {

@@ -157,7 +157,6 @@ public class LibraryChoiceHandlerService
 
     private final com.github.laxika.magicalvibes.service.effect.normalfx.MemoriesReturningEffectHandler memoriesReturningEffectHandler;
 
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.BasicLandSearchQueueSupport basicLandSearchQueueSupport;
 
     private final com.github.laxika.magicalvibes.service.effect.normalfx.GuildFeudSupport guildFeudSupport;
 
@@ -312,14 +311,6 @@ public class LibraryChoiceHandlerService
 
         boolean oppositionAgentDecision = librarySearch.decisionPlayerId() != null
                 && !librarySearch.decisionPlayerId().equals(playerId);
-
-        if (followUp.basicLandSearchQueue() != null
-                && followUp.basicLandSearchQueue().enterAfterAllSearches()
-                && (librarySearch.decisionPlayerId() == null
-                || librarySearch.decisionPlayerId().equals(playerId))) {
-            handleDeferredBasicLandSearchChoice(gameData, activeSearch, followUp, cardIndex);
-            return;
-        }
 
         List<Card> deck = gameData.playerDecks.get(deckOwnerId);
         List<Card> sourceZone;
@@ -930,8 +921,6 @@ public class LibraryChoiceHandlerService
                         gameData.playerIdToName.get(deckOwnerId) + "'s library is shuffled."));
             }
             log.info("Game {} - {} declines to take a card from library", gameData.id, player.getUsername());
-            if (librarySearchSupport.startNextTargetPlayerTopSearch(gameData, followUp)) return;
-            if (basicLandSearchQueueSupport.advance(gameData, followUp)) return;
             finishSearchAndResume(gameData);
             return;
         }
@@ -1142,7 +1131,6 @@ public class LibraryChoiceHandlerService
                     + " puts a card on top of their library. Library is shuffled."));
             log.info("Game {} - {} searches library and puts {} on top",
                     gameData.id, player.getUsername(), chosenCard.getName());
-            if (librarySearchSupport.startNextTargetPlayerTopSearch(gameData, followUp)) return;
             finishSearchAndResume(gameData);
             return;
         } else if (toGraveyard && (remainingCount > 1 || !accumulatedCards.isEmpty())) {
@@ -1217,14 +1205,9 @@ public class LibraryChoiceHandlerService
                     graveyardService.addCardsFromLibraryToGraveyard(gameData, deckOwnerId, accumulatedCards);
                     accumulatedCards.clear();
                 }
-                // No more matching cards — shuffle and finish. A basic-land queue that shuffles after all
-                // its searches shuffles once for the whole queue instead.
-                boolean queueShufflesLater = !shuffleAfterSelection && followUp.basicLandSearchQueue() != null
-                        && followUp.basicLandSearchQueue().shuffleAfterQueue();
-                String shuffledText = queueShufflesLater ? "" : " Library is shuffled.";
-                if (!queueShufflesLater) {
-                    LibraryShuffleHelper.shuffleLibrary(gameData, deckOwnerId);
-                }
+                // No more matching cards — shuffle and finish.
+                String shuffledText = " Library is shuffled.";
+                LibraryShuffleHelper.shuffleLibrary(gameData, deckOwnerId);
                 String logMsg;
                 if (targetPlayerId != null) {
                     String targetName = gameData.playerIdToName.get(targetPlayerId);
@@ -1233,8 +1216,6 @@ public class LibraryChoiceHandlerService
                     logMsg = player.getUsername() + " finds no more matching cards." + shuffledText;
                 }
                 gameLogService.append(gameData, GameLog.text(logMsg));
-                // The multi-pick ran dry, but any queued follow-up work still has to happen.
-                if (basicLandSearchQueueSupport.advance(gameData, followUp)) return;
                 finishSearchAndResume(gameData);
                 return;
             }
@@ -1332,8 +1313,6 @@ public class LibraryChoiceHandlerService
 
         insertSelectedCardFollowUp(gameData, followUp, chosenCard, playerId);
 
-        if (librarySearchSupport.startNextTargetPlayerTopSearch(gameData, followUp)) return;
-        if (basicLandSearchQueueSupport.advance(gameData, followUp)) return;
         finishSearchAndResume(gameData);
     }
 
@@ -1391,54 +1370,10 @@ public class LibraryChoiceHandlerService
 
         LibrarySearchFollowUp followUp = librarySearch.followUp();
         UUID playerId = librarySearch.playerId();
-        if (librarySearchSupport.startNextTargetPlayerTopSearch(gameData, followUp)) return;
-        if (basicLandSearchQueueSupport.advance(gameData, followUp)) return;
         // Jace, Architect of Thought's −8 goes on to the next library. A card the Agent exiled is not one Jace's
         // ability exiled, so it isn't offered for free casting (Opposition Agent's ruling: the effect can't see it).
         if (librarySearch.destination() == LibrarySearchDestination.EXILE_FOR_FREE_CAST
                 && librarySearchSupport.advanceEachPlayerNonlandExile(gameData)) return;
-        finishSearchAndResume(gameData);
-    }
-
-    private void handleDeferredBasicLandSearchChoice(GameData gameData,
-            PendingInteraction.LibrarySearch activeSearch, LibrarySearchFollowUp currentFollowUp, int cardIndex) {
-        LibrarySearchParams params = activeSearch.params();
-        UUID ownerId = params.targetPlayerId() != null ? params.targetPlayerId() : params.playerId();
-        UUID controllerId = params.battlefieldControllerId() != null
-                ? params.battlefieldControllerId() : ownerId;
-        LibrarySearchFollowUp.BasicLandSearchQueue queue = currentFollowUp.basicLandSearchQueue();
-        if (cardIndex >= 0) {
-            Card chosen = params.cards().get(cardIndex);
-            if (!gameData.playerDecks.getOrDefault(ownerId, List.of()).contains(chosen)) {
-                throw new IllegalStateException("Chosen card not found in library");
-            }
-            boolean tapped = params.destination() == LibrarySearchDestination.BATTLEFIELD_TAPPED;
-            queue = queue.withSelectedLand(new LibrarySearchFollowUp.DeferredBasicLand(
-                    chosen, ownerId, controllerId, tapped));
-            recordFoundCard(gameData, chosen, params.playerId(), ownerId, params.destination());
-        }
-        LibrarySearchFollowUp followUp = currentFollowUp.withBasicLandSearchQueue(queue);
-        if (cardIndex >= 0 && params.remainingCount() > 1) {
-            Set<UUID> selectedIds = queue.selectedLands().stream()
-                    .map(selected -> selected.card().getId()).collect(java.util.stream.Collectors.toSet());
-            List<Card> remaining = params.cards().stream()
-                    .filter(card -> !selectedIds.contains(card.getId()))
-                    .filter(gameData.playerDecks.getOrDefault(ownerId, List.of())::contains)
-                    .toList();
-            if (!remaining.isEmpty()) {
-                int count = params.remainingCount() - 1;
-                librarySelectionService.begin(gameData, new PendingInteraction.LibrarySearch(
-                        params.toBuilder().cards(remaining).remainingCount(count).followUp(followUp).build(),
-                        "Choose up to " + count + " more "
-                                + com.github.laxika.magicalvibes.model.filter.CardPredicateUtils.describeFilter(queue.filter())
-                                + (count == 1 ? "." : "s."), true));
-                return;
-            }
-        }
-        if (params.shuffleAfterSelection()) {
-            LibraryShuffleHelper.shuffleLibrary(gameData, ownerId);
-        }
-        if (basicLandSearchQueueSupport.advance(gameData, followUp)) return;
         finishSearchAndResume(gameData);
     }
 
@@ -1593,7 +1528,6 @@ public class LibraryChoiceHandlerService
             if (librarySearch.shuffleAfterSelection()) {
                 LibraryShuffleHelper.shuffleLibrary(gameData, deckOwnerId);
             }
-            if (basicLandSearchQueueSupport.advance(gameData, librarySearch.followUp())) return;
             finishSearchAndResume(gameData);
             return;
         }

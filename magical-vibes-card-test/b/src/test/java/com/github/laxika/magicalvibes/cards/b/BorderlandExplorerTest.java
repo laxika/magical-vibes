@@ -146,7 +146,6 @@ class BorderlandExplorerTest extends BaseCardTest {
         PendingInteraction.MaySearchLibraryChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MaySearchLibraryChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.search().cards()).isEmpty();
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();

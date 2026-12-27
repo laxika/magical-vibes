@@ -45,7 +45,8 @@ import java.util.Set;
  * "that share a land type").
  *
  * <p>{@code searchPlayer} is the player who searches their own library: {@code you()} by default,
- * {@code activePlayer()} for Oath of Lieges, {@code controllerOf(target())} for "its controller may search"
+ * {@code eachPlayer()} for "each player searches" (the count is worked out for each of them, as the player who controls
+ * what it counts), {@code activePlayer()} for Oath of Lieges, {@code controllerOf(target())} for "its controller may search"
  * after a removal, {@code controllerOf(triggering())} for "that creature's controller", and
  * {@code targetPlayer()} (which declares the player target) for "target player searches".
  * {@code shuffleAfterSelection} is "then shuffle", after the found cards are moved. Set it to false when a later effect
@@ -74,6 +75,13 @@ import java.util.Set;
  * on the source permanent. The filter's {@code CardSharesNameWithPermanentsPredicate} and
  * {@code CardCouldEnchantPredicate} are bound to what their subjects name as the search begins.
  *
+ * <p>Several searchers search in turn order, each search its own (CR 701.23i), and nothing moves or is revealed before the
+ * last one is over; the steps then act on what all of them found together, each searcher putting their cards under their
+ * own control and shuffling once (CR 608.2e). {@code instruction} is whether they have to search: a player who may
+ * ({@link #mayChooseToSearch}) is asked before anything is shown, and one who doesn't search doesn't shuffle.
+ * {@code onlyFinds} marks the search of one of them, or one of {@link SearchParts.OneForEach}, whose steps are behind
+ * them all.
+ *
  * <p>{@code parts} makes one search look for several cards one after another ({@link SearchParts}), {@code null} for one
  * description: {@link #withOthersTo} ("put one onto the battlefield tapped and the other into your hand", Cultivate),
  * {@link #andFor} ("a Forest card and a Plains card", Krosan Verge) and {@link #sameNameAsEach} ("for each creature you
@@ -99,8 +107,20 @@ public record SearchLibraryEffect(
         boolean optionalCount,
         boolean continuesPreviousSearch,
         SearchParts parts,
-        boolean alsoInGraveyard
+        boolean alsoInGraveyard,
+        Instruction instruction,
+        boolean onlyFinds
 ) implements CardEffect {
+
+    /** Whether the searcher searches. */
+    public enum Instruction {
+        /** "Search your library". */
+        MUST_SEARCH,
+        /** "You may search your library": asked as the effect is applied, of a player who can search. */
+        MAY_SEARCH,
+        /** A player who may search chose to. */
+        CHOSE_TO_SEARCH
+    }
 
     /** Where a search can put what it finds: each has its steps in {@link #followingSteps}. */
     private static final Set<LibrarySearchDestination> DESTINATIONS = Set.of(
@@ -128,6 +148,7 @@ public record SearchLibraryEffect(
         }
         Objects.requireNonNull(searchPlayer, "searchPlayer");
         Objects.requireNonNull(together, "together");
+        Objects.requireNonNull(instruction, "instruction");
         if (parts instanceof SearchParts.FirstTo(int first, LibrarySearchDestination others)
                 && !SPLIT_DESTINATIONS.containsAll(List.of(destination, others))) {
             throw new IllegalArgumentException("A search does not split its cards between " + destination + " and " + others);
@@ -138,7 +159,7 @@ public record SearchLibraryEffect(
     private SearchLibraryEffect(DynamicAmount count, CardPredicate filter, LibrarySearchDestination destination,
                                 ManaValueBound manaValueBound, Together together, int castFromGraveyardCount) {
         this(count, filter, destination, manaValueBound, null, together, castFromGraveyardCount, Subjects.you(), true,
-                0, false, false, null, false);
+                0, false, false, null, false, Instruction.MUST_SEARCH, false);
     }
 
     /** Unrestricted single-card tutor to hand (e.g. Diabolic Tutor). */
@@ -184,7 +205,7 @@ public record SearchLibraryEffect(
     public SearchLibraryEffect(CardPredicate filter, LibrarySearchDestination destination,
                                ManaValueBound manaValueBound, boolean shuffleAfterSelection) {
         this(new Fixed(1), filter, destination, manaValueBound, null, Together.ANYTHING, 1, Subjects.you(),
-                shuffleAfterSelection, 0, false, false, null, false);
+                shuffleAfterSelection, 0, false, false, null, false, Instruction.MUST_SEARCH, false);
     }
 
     /**
@@ -200,13 +221,14 @@ public record SearchLibraryEffect(
     /** Up to {@code count} cards searched for by {@code searchPlayer} in their own library. */
     public SearchLibraryEffect(DynamicAmount count, CardPredicate filter, LibrarySearchDestination destination,
                                PlayerSubject searchPlayer) {
-        this(count, filter, destination, null, null, Together.ANYTHING, 1, searchPlayer, true, 0, false, false, null, false);
+        this(count, filter, destination, null, null, Together.ANYTHING, 1, searchPlayer, true, 0, false, false, null,
+                false, Instruction.MUST_SEARCH, false);
     }
 
     /** Unrestricted search for any number of cards up to the supplied count, without revealing them. */
     public static SearchLibraryEffect upToCountToHand(DynamicAmount count) {
         return new SearchLibraryEffect(count, null, LibrarySearchDestination.HAND, null, null, Together.ANYTHING, 1,
-                Subjects.you(), true, 0, true, false, null, false);
+                Subjects.you(), true, 0, true, false, null, false, Instruction.MUST_SEARCH, false);
     }
 
     /**
@@ -232,7 +254,8 @@ public record SearchLibraryEffect(
     /** Single-card unrestricted search limited to the top third of the library. */
     public static SearchLibraryEffect topThirdOfLibraryToHand() {
         return new SearchLibraryEffect(new Fixed(1), null, LibrarySearchDestination.HAND, null, null,
-                Together.ANYTHING, 1, Subjects.you(), true, 3, false, false, null, false);
+                Together.ANYTHING, 1, Subjects.you(), true, 3, false, false, null, false,
+                Instruction.MUST_SEARCH, false);
     }
 
     /**
@@ -308,12 +331,46 @@ public record SearchLibraryEffect(
     }
 
     /**
-     * The steps that follow this search: the one that moves what it found, then the searcher's shuffle, or for a card put
-     * on top of the library the shuffle first (CR 701.24b).
+     * "[That player] may search their library ...", asked before the search. A "you may" that stands before a whole
+     * sentence is a {@link MayEffect} around the search instead.
+     */
+    public SearchLibraryEffect mayChooseToSearch() {
+        return withInstruction(Instruction.MAY_SEARCH);
+    }
+
+    /** This search as its searcher, who may search, has chosen to make it. */
+    public SearchLibraryEffect chosen() {
+        return withInstruction(Instruction.CHOSE_TO_SEARCH);
+    }
+
+    /** "For each [of those], [search] for a [filter] card": {@code count} searches for one card ({@link SearchParts.OneForEach}). */
+    public SearchLibraryEffect oneForEach() {
+        return withParts(new SearchParts.OneForEach());
+    }
+
+    /** One pick of {@link #oneForEach}: all of them are one search (CR 701.23h). */
+    public SearchLibraryEffect oneOfThem() {
+        return withParts(null).withCount(new Fixed(1)).withContinuesPreviousSearch(true).withOnlyFinds(true);
+    }
+
+    /** The search one of several searchers makes in their run, as "that player". */
+    public SearchLibraryEffect inEachRun() {
+        return withSearchPlayer(Subjects.triggeringPlayer()).withOnlyFinds(true);
+    }
+
+    /**
+     * The steps that follow this search: the reveal of what it found if it {@link #reveals}, the one that moves it, then
+     * the searcher's shuffle, or for a card put on top of the library the shuffle first (CR 701.24b).
      */
     public List<CardEffect> followingSteps() {
+        if (onlyFinds) {
+            return List.of();
+        }
         CardSubject found = Subjects.foundThisWay();
         List<CardEffect> steps = new ArrayList<>();
+        if (reveals()) {
+            steps.add(new RevealCardsEffect(found));
+        }
         if (parts instanceof SearchParts.FirstTo(int first, LibrarySearchDestination others)) {
             // The others leave first: a card that can't go to the first place stays in the library, never with them.
             steps.add(movesTo(others, Subjects.except(found, Subjects.topOf(found, first))));
@@ -323,17 +380,18 @@ public record SearchLibraryEffect(
             steps.add(move);
         }
         if (shuffleAfterSelection) {
-            steps.add(destination == LibrarySearchDestination.TOP_OF_LIBRARY ? 0 : steps.size(),
+            steps.add(destination == LibrarySearchDestination.TOP_OF_LIBRARY ? steps.size() - 1 : steps.size(),
                     new ShuffleLibraryEffect(searcher()));
         }
         return steps;
     }
 
     /**
-     * Who puts the cards there and shuffles, whoever the search's subject would name by then (CR 608.2h).
+     * Who shuffles, whoever the search's subject would name by then (CR 608.2h).
      */
     private PlayerSubject searcher() {
-        return searchPlayer instanceof PlayerSubject.You ? Subjects.you() : Subjects.playersThisWay(StepKind.SEARCH);
+        return searchPlayer instanceof PlayerSubject.You && instruction != Instruction.MAY_SEARCH
+                ? Subjects.you() : Subjects.playersThisWay(StepKind.SEARCH);
     }
 
     /** The step that puts {@code cards} to {@code place}, {@code null} for a search that leaves them in the library. */
@@ -347,7 +405,8 @@ public record SearchLibraryEffect(
             case TOP_OF_LIBRARY -> PutCardsIntoLibraryEffect.onTop(cards);
             case BATTLEFIELD, BATTLEFIELD_TAPPED -> {
                 var put = new PutCardsOntoBattlefieldEffect(cards, place == LibrarySearchDestination.BATTLEFIELD_TAPPED);
-                yield searchPlayer instanceof PlayerSubject.You ? put : put.underControlOf(searcher());
+                // A card in a library is its searcher's own, and is put there by them.
+                yield searchPlayer instanceof PlayerSubject.You ? put : put.underControlOf(Subjects.ownersOf(cards));
             }
             default -> null;
         };

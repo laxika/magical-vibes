@@ -409,14 +409,13 @@ public sealed interface MultiPermanentChoiceContext {
                            java.util.List<UUID> accumulatedSacrificeIds,
                            boolean simultaneousFlow,
                            boolean recordSacrificedCount,
-                           boolean recordSacrificedPower,
-                           LibrarySearchFollowUp afterSacrifices)
+                           boolean recordSacrificedPower)
             implements MultiPermanentChoiceContext {
 
         public ForcedSacrifice(UUID sacrificingPlayerId,
                                java.util.List<PendingForcedSacrifice> remainingChoosers,
                                java.util.List<UUID> accumulatedSacrificeIds) {
-            this(sacrificingPlayerId, remainingChoosers, accumulatedSacrificeIds, false, false, false, null);
+            this(sacrificingPlayerId, remainingChoosers, accumulatedSacrificeIds, false, false, false);
         }
 
         public ForcedSacrifice(UUID sacrificingPlayerId,
@@ -425,7 +424,7 @@ public sealed interface MultiPermanentChoiceContext {
                                boolean simultaneousFlow,
                                boolean recordSacrificedCount) {
             this(sacrificingPlayerId, remainingChoosers, accumulatedSacrificeIds,
-                    simultaneousFlow, recordSacrificedCount, false, null);
+                    simultaneousFlow, recordSacrificedCount, false);
         }
 
         @Override

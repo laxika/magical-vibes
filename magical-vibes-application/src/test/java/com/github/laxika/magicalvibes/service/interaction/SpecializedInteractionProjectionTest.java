@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.interaction;
 
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
@@ -13,7 +14,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.SelectionCount;
 import com.github.laxika.magicalvibes.model.YesNoContext;
@@ -63,7 +63,7 @@ class SpecializedInteractionProjectionTest {
     @DisplayName("Whether to search a library is asked as an accept/decline prompt naming the search")
     void maySearchLibraryChoiceIsAnAcceptDecline() {
         InteractionPromptMessage message = prompt(new PendingInteraction.MaySearchLibraryChoice(controllerId,
-                LibrarySearchParams.builder(controllerId, List.of()).canFailToFind(true).build(),
+                new SearchLibraryEffect().mayChooseToSearch(),
                 "Search your library for up to 2 basic land cards."));
 
         assertThat(message.shape()).isEqualTo(InteractionShape.ACCEPT_DECLINE);

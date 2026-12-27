@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.a.ArchivistOfOghma;
 import com.github.laxika.magicalvibes.cards.c.CommandTower;
 import com.github.laxika.magicalvibes.cards.c.CosisTrickster;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -226,6 +227,25 @@ class TemptWithDiscoveryTest extends BaseCardTest {
         assertThat(gd.stack).allMatch(stackEntry -> stackEntry.getCard() instanceof CosisTrickster);
         assertThat(gd.stack).extracting(stackEntry -> stackEntry.getControllerId())
                 .containsExactlyInAnyOrder(player1.getId(), player2.getId());
+    }
+
+    @Test
+    @DisplayName("The controller's searches before the one shuffle are a single search of their library")
+    void controllerSearchesTheirLibraryOnce() {
+        harness.addToBattlefield(player2, new ArchivistOfOghma());
+        harness.setLibrary(player1, List.of(new Forest(), new Forest()));
+        harness.setLibrary(player2, List.of(new Forest(), new Forest()));
+
+        castTemptWithDiscovery();
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        harness.handleMayAbilityChosen(player2, true);
+        harness.handleCardChosen(player2, 0);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2);
+        assertThat(gd.stack).singleElement()
+                .matches(stackEntry -> stackEntry.getCard() instanceof ArchivistOfOghma);
     }
 
     private void castTemptWithDiscovery() {

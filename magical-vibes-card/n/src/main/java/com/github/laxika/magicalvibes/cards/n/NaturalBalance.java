@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerSearchesLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -31,8 +31,9 @@ public class NaturalBalance extends Card {
         addSpellEffect(ChoosePermanentsEffect.eachChooses(sixOrMore, 5, Subjects.allLands(), "five lands to keep"));
         addSpellEffect(new SacrificeSelfEffect(
                 Subjects.except(Subjects.controlledBy(sixOrMore, land), Subjects.thisWay(StepKind.CHOOSE)), sixOrMore));
-        addSpellEffect(EachPlayerSearchesLibraryEffect.maySearch(fourOrFewer, CardPredicateUtils.basicLand(),
+        addSpellEffect(new SearchLibraryEffect(
                 new Sum(new Fixed(5), new Scaled(new PermanentCount(land, CountScope.CONTROLLER), -1)),
-                LibrarySearchDestination.BATTLEFIELD));
+                CardPredicateUtils.basicLand(), LibrarySearchDestination.BATTLEFIELD)
+                .searchedBy(fourOrFewer).mayChooseToSearch());
     }
 }

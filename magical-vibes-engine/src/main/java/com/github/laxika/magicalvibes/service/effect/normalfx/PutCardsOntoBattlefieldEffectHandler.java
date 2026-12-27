@@ -48,9 +48,10 @@ public class PutCardsOntoBattlefieldEffectHandler implements NormalEffectHandler
         List<BattlefieldEntryCard> entering = new ArrayList<>();
         entry.recordStep(StepKind.RETURN, StepOutcome.NONE);
         boolean byTheirChoosers = put.controller() instanceof PlayerSubject.ItsChooser;
-        UUID one = put.controller() == null || byTheirChoosers ? null
+        boolean byTheirOwners = put.controller() instanceof PlayerSubject.OwnersOfCards;
+        UUID one = put.controller() == null || byTheirChoosers || byTheirOwners ? null
                 : subjectResolutionService.player(gameData, entry, put, put.controller());
-        if (put.controller() != null && !byTheirChoosers && one == null) {
+        if (put.controller() != null && !byTheirChoosers && !byTheirOwners && one == null) {
             return;
         }
         var enteringAs = put.entering() == null ? null : put.entering().withCounterCount(
@@ -84,7 +85,7 @@ public class PutCardsOntoBattlefieldEffectHandler implements NormalEffectHandler
                 // A token that has left the battlefield can't come back onto it (CR 111.8).
                 continue;
             }
-            UUID named = !byTheirChoosers ? one : subjectResolutionService.playersFor(
+            UUID named = byTheirOwners ? located.ownerId() : !byTheirChoosers ? one : subjectResolutionService.playersFor(
                     gameData, entry, put, put.controller(), located.card().getId()).stream().findFirst().orElse(null);
             Permanent permanent = new Permanent(located.card(), located.zone());
             var faceDown = enteringAs == null ? null : enteringAs.faceDown();

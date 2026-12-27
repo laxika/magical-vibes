@@ -161,6 +161,50 @@ class BoldwyrHeavyweightsTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
     }
 
+    @Test
+    @DisplayName("In a three-player game every opponent decides and searches, and what they find enters together")
+    void everyOpponentSearches() {
+        Player player3 = harness.addOpponent("Charlie");
+        castHeavyweights();
+        setupOpponentLibrary(player2);
+        setupOpponentLibrary(player3);
+        resolveEtb();
+
+        harness.handleMayAbilityChosen(player2, true);
+        harness.handleMayAbilityChosen(player3, true);
+        for (Player searcher : List.of(player2, player3)) {
+            PendingInteraction.LibrarySearch search =
+                    gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+            assertThat(search.params().playerId()).isEqualTo(searcher.getId());
+            harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+            harness.handleCardChosen(searcher, indexOfCreature(search));
+        }
+
+        harness.assertOnBattlefield(player2, "Grizzly Bears");
+        harness.assertOnBattlefield(player3, "Grizzly Bears");
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("In a three-player game an opponent who declines doesn't keep the next one from searching")
+    void decliningOpponentDoesNotStopTheNext() {
+        Player player3 = harness.addOpponent("Charlie");
+        castHeavyweights();
+        setupOpponentLibrary(player2);
+        setupOpponentLibrary(player3);
+        resolveEtb();
+
+        harness.handleMayAbilityChosen(player2, false);
+        harness.handleMayAbilityChosen(player3, true);
+        harness.handleCardChosen(player3, indexOfCreature(
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)));
+
+        harness.assertOnBattlefield(player3, "Grizzly Bears");
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player2.getId())).isFalse();
+        assertThat(gd.stack).isEmpty();
+    }
+
     private void castHeavyweights() {
         harness.setHand(player1, List.of(new BoldwyrHeavyweights()));
         harness.addMana(player1, ManaColor.RED, 4);

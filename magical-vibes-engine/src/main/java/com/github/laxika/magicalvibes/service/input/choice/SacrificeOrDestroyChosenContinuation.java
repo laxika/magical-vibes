@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.battlefield.PreEntryChoiceSupport;
 import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.BasicLandSearchQueueSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseCreatureForEachPlayerThenSacrificeNonsharingCreaturesEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseLandOfEachBasicTypeThenDestroyEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ControllerAndTargetPlayerChooseCreaturesThenSacrificeEffectHandler;
@@ -38,8 +37,7 @@ import java.util.UUID;
  * Permanents chosen to be sacrificed or destroyed, or kept while the rest are:
  * <ul>
  *   <li>a forced sacrifice ("target player sacrifices N", and "each player sacrifices N", whose chosen permanents are
- *       all sacrificed at once after the last chooser), its count or greatest power recorded and its basic land
- *       searches begun after;</li>
+ *       all sacrificed at once after the last chooser), its count or greatest power recorded;</li>
  *   <li>the sacrifices where several choosers or kinds are asked in turn, the picks kept in the context until the
  *       batch: the controller's and a target player's creature, Speedbrood Stalker's creature or planeswalker, a
  *       creature and a planeswalker, an artifact and a nonartifact creature, one of each type (Release), the
@@ -58,7 +56,7 @@ import java.util.UUID;
  * applied again once they are chosen. Speedbrood Stalker's choice sacrifices one permanent at a time, so only its first
  * sacrifice can still ask. A ransom of returned or tapped permanents kills nothing and isn't asked about.
  *
- * <p>The next chooser's or basic land search's prompt, or the entry going on, ends the answer itself
+ * <p>The next chooser's prompt, or the entry going on, ends the answer itself
  * ({@link Epilogue#NONE}); every other one ends with {@link Epilogue#FINISH}. An answer the game state makes illegal
  * (a creature and a planeswalker not both chosen, an attack cost paid with a permanent the attacker no longer
  * controls, a permanent to sacrifice that is gone or no longer eligible, a ransom the cost doesn't accept) is refused
@@ -74,7 +72,6 @@ public class SacrificeOrDestroyChosenContinuation
     private final PermanentRemovalService permanentRemovalService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final DestructionSupport destructionSupport;
-    private final BasicLandSearchQueueSupport basicLandSearchQueueSupport;
     private final BattlefieldEntryService battlefieldEntryService;
     private final PreEntryChoiceSupport preEntryChoiceSupport;
     private final ResolutionCostPaymentService resolutionCostPaymentService;
@@ -306,7 +303,7 @@ public class SacrificeOrDestroyChosenContinuation
             if (!context.remainingChoosers().isEmpty()) {
                 // More players still need to choose — prompt the next one
                 destructionSupport.beginNextForcedSacrificeFromQueue(gameData,
-                        context.remainingChoosers(), allIds, true, context.afterSacrifices(),
+                        context.remainingChoosers(), allIds, true,
                         context.recordSacrificedCount(), context.recordSacrificedPower());
                 return Epilogue.NONE;
             }
@@ -337,10 +334,6 @@ public class SacrificeOrDestroyChosenContinuation
 
         permanentRemovalService.removeOrphanedAuras(gameData);
 
-        if (context.afterSacrifices() != null
-                && basicLandSearchQueueSupport.advance(gameData, context.afterSacrifices())) {
-            return Epilogue.NONE;
-        }
         return Epilogue.FINISH;
     }
 

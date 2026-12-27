@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerSearchesLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -20,7 +20,7 @@ public class BorderlandExplorer extends Card {
                 ChooseCardEffect.upTo(Subjects.cardsInHands(Subjects.eachPlayer(), null), 1, "a card to discard")
                         .eachChooses(Subjects.eachPlayer()),
                 new DiscardCardsEffect(Subjects.cardsThisWay(StepKind.CHOOSE)),
-                EachPlayerSearchesLibraryEffect.maySearch(Subjects.playersThisWay(StepKind.DISCARD),
-                        CardPredicateUtils.basicLand(), LibrarySearchDestination.HAND));
+                new SearchLibraryEffect(CardPredicateUtils.basicLand(), LibrarySearchDestination.HAND)
+                        .searchedBy(Subjects.playersThisWay(StepKind.DISCARD)).mayChooseToSearch());
     }
 }

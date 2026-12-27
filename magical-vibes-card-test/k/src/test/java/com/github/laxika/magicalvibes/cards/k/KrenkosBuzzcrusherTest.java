@@ -206,7 +206,6 @@ class KrenkosBuzzcrusherTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.MaySearchLibraryChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.search().cards()).isEmpty();
         assertThat(harness.getConn1().getSentMessages()).noneMatch(message -> message.contains("Island"));
 
         harness.handleMayAbilityChosen(player2, false);

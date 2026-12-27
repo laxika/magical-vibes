@@ -260,7 +260,6 @@ class NaturalBalanceTest extends BaseCardTest {
 
         castNaturalBalance();
         // "May search their library": the choice is offered although nothing can be found.
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MaySearchLibraryChoice.class).search().cards()).isEmpty();
         harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards()).isEmpty();
         harness.handleCardChosen(player1, -1);

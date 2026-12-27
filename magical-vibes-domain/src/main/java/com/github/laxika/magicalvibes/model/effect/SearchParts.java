@@ -41,6 +41,13 @@ public sealed interface SearchParts {
     }
 
     /**
+     * "For each land destroyed this way, its controller [may] search their library for a basic land card": the search's
+     * count is a number of picks of one card, each asked for by itself, and with "may" chosen by itself.
+     */
+    record OneForEach() implements SearchParts {
+    }
+
+    /**
      * "For each of those permanents, [you may] search your library for a card with the same name as that permanent": one
      * card the search's filter matches for each permanent named, none for one without a name (CR 708.2a).
      *

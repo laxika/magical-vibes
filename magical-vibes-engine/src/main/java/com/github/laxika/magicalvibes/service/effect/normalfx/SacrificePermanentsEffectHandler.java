@@ -316,7 +316,7 @@ public class SacrificePermanentsEffectHandler implements NormalEffectHandlerBean
         } else {
             // Some players need to choose — begin the first prompt
             destructionSupport.beginNextForcedSacrificeFromQueue(
-                    gameData, choosers, autoSacrificeIds, e.simultaneousChoices(), null,
+                    gameData, choosers, autoSacrificeIds, e.simultaneousChoices(),
                     e.recordSacrificedCount(), e.recordSacrificedPower());
         }
         for (String playerName : playersWithNothingToSacrifice) {

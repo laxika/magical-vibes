@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai.interaction;
 
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingActivation;
 import com.github.laxika.magicalvibes.model.CostKey;
@@ -14,7 +15,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaSpendContext;
-import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.ScrycastCast;
 import com.github.laxika.magicalvibes.model.SelectionCount;
@@ -127,7 +127,7 @@ class SpecializedInteractionAiStrategiesTest {
     @DisplayName("Chooses to search its library when asked whether to search")
     void maySearchLibraryChoiceSearches() throws Exception {
         var interaction = new PendingInteraction.MaySearchLibraryChoice(aiPlayerId,
-                LibrarySearchParams.builder(aiPlayerId, List.of()).canFailToFind(true).build(),
+                new SearchLibraryEffect().mayChooseToSearch(),
                 "Search your library for up to 1 basic land card.");
 
         AiInteractionStrategies.forInteraction(interaction).answer(interaction, context);

@@ -120,7 +120,6 @@ class LibraryChoiceHandlerServiceTest {
                 mock(com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport.class),
                 mock(com.github.laxika.magicalvibes.service.DrawService.class),
                 memoriesReturningEffectHandler,
-                mock(com.github.laxika.magicalvibes.service.effect.normalfx.BasicLandSearchQueueSupport.class),
                 mock(com.github.laxika.magicalvibes.service.effect.normalfx.GuildFeudSupport.class),
                 mock(com.github.laxika.magicalvibes.service.effect.normalfx.ReturnCardExiledWithSourceToBattlefieldEffectHandler.class),
                 mock(com.github.laxika.magicalvibes.service.effect.normalfx.PutCardExiledWithSourceIntoHandEffectHandler.class),
@@ -651,7 +650,7 @@ class LibraryChoiceHandlerServiceTest {
 
     /**
      * Sets up a library search interaction for a player searching for a basic land
-     * to put onto the battlefield (the state left by Field of Ruin's resolution).
+     * to put onto the battlefield (a search that moves the card itself).
      */
     private void beginBasicLandBattlefieldSearch(UUID playerId, List<Card> searchCards) {
         beginBasicLandBattlefieldSearch(playerId, searchCards, LibrarySearchFollowUp.NONE);

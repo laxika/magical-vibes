@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.battlefield.PreEntryChoiceSupport;
 import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.BasicLandSearchQueueSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseCreatureForEachPlayerThenSacrificeNonsharingCreaturesEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseLandOfEachBasicTypeThenDestroyEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ControllerAndTargetPlayerChooseCreaturesThenSacrificeEffectHandler;
@@ -53,7 +52,6 @@ class SacrificeOrDestroyChosenContinuationTest {
     private GameQueryService gameQueryService;
     private PermanentRemovalService permanentRemovalService;
     private DestructionSupport destructionSupport;
-    private BasicLandSearchQueueSupport basicLandSearchQueueSupport;
     private BattlefieldEntryService battlefieldEntryService;
     private PreEntryChoiceSupport preEntryChoiceSupport;
     private ResolutionCostPaymentService resolutionCostPaymentService;
@@ -72,14 +70,13 @@ class SacrificeOrDestroyChosenContinuationTest {
         gameQueryService = mock(GameQueryService.class);
         permanentRemovalService = mock(PermanentRemovalService.class);
         destructionSupport = mock(DestructionSupport.class);
-        basicLandSearchQueueSupport = mock(BasicLandSearchQueueSupport.class);
         battlefieldEntryService = mock(BattlefieldEntryService.class);
         preEntryChoiceSupport = mock(PreEntryChoiceSupport.class);
         resolutionCostPaymentService = mock(ResolutionCostPaymentService.class);
         eachPlayerSacrificesOneOfEachTypeHandler = mock(EachPlayerSacrificesOneOfEachTypeEffectHandler.class);
         continuation = new SacrificeOrDestroyChosenContinuation(gameQueryService, mock(GameLogService.class),
                 permanentRemovalService, mock(PredicateEvaluationService.class), destructionSupport,
-                basicLandSearchQueueSupport, battlefieldEntryService, preEntryChoiceSupport,
+                battlefieldEntryService, preEntryChoiceSupport,
                 resolutionCostPaymentService,
                 mock(ControllerAndTargetPlayerChooseCreaturesThenSacrificeEffectHandler.class),
                 mock(TargetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosenPermanentEffectHandler.class),
@@ -252,7 +249,7 @@ class SacrificeOrDestroyChosenContinuationTest {
             Epilogue ending = continuation.apply(gameData, alice, context, List.of(chosen));
 
             verify(destructionSupport).beginNextForcedSacrificeFromQueue(gameData, List.of(next),
-                    List.of(earlier, chosen), true, null, false, false);
+                    List.of(earlier, chosen), true, false, false);
             verify(destructionSupport, never()).performSimultaneousSacrifice(any(), anyList());
             assertThat(ending).isEqualTo(Epilogue.NONE);
         }

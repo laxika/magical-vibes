@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerSearchesLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -35,10 +35,8 @@ public class KrenkosBuzzcrusher extends Card {
                                 new PermanentNotPredicate(new PermanentHasSupertypePredicate(CardSupertype.BASIC))))),
                         "up to one nonbasic land"),
                 new DestroyTargetPermanentEffect(Subjects.thisWay(StepKind.CHOOSE)),
-                EachPlayerSearchesLibraryEffect.maySearch(
-                        Subjects.playersThisWay(StepKind.DESTROY),
-                        CardPredicateUtils.basicLand(),
-                        new AmountThisWay(StepKind.DESTROY).controlledByYou(),
-                        LibrarySearchDestination.BATTLEFIELD_TAPPED).oneSearchForEach());
+                new SearchLibraryEffect(new AmountThisWay(StepKind.DESTROY).controlledByYou(),
+                        CardPredicateUtils.basicLand(), LibrarySearchDestination.BATTLEFIELD_TAPPED)
+                        .searchedBy(Subjects.playersThisWay(StepKind.DESTROY)).mayChooseToSearch().oneForEach());
     }
 }

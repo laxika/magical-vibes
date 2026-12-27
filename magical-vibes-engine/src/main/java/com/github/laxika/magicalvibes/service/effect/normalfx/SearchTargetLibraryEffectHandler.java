@@ -57,11 +57,8 @@ public class SearchTargetLibraryEffectHandler implements NormalEffectHandlerBean
         }
         UUID controllerId = entry.getControllerId();
         // "A card with the same name" as a target permanent or a card a step moved or revealed, read as the search
-        // begins and before this search is the resolution's last reveal.
+        // begins.
         CardPredicate filter = subjectResolutionService.bindCardSubjects(gameData, entry, e, e.filter());
-        if (e.reveals()) {
-            entry.recordStep(StepKind.REVEAL, StepOutcome.NONE);
-        }
         // The steps behind the search move the cards, and the shuffle is one of them, which happens whatever the search
         // finds and when it is prevented.
         List<CardEffect> followingSteps = e.followingSteps();

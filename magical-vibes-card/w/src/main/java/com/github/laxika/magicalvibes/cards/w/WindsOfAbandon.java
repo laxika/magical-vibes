@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.condition.Overloaded;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerSearchesLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -42,11 +41,9 @@ public class WindsOfAbandon extends Card {
                                 .searchedBy(Subjects.controllerOf(Subjects.target())))),
                 SequenceEffect.of(
                         ExileTargetPermanentEffect.all(opponentCreatures()),
-                        EachPlayerSearchesLibraryEffect.mustSearch(
-                                Subjects.playersThisWay(StepKind.EXILE),
-                                CardPredicateUtils.basicLand(),
-                                new AmountThisWay(StepKind.EXILE).controlledByYou(),
-                                LibrarySearchDestination.BATTLEFIELD_TAPPED).oneSearchForEach())));
+                        new SearchLibraryEffect(new AmountThisWay(StepKind.EXILE).controlledByYou(),
+                                CardPredicateUtils.basicLand(), LibrarySearchDestination.BATTLEFIELD_TAPPED)
+                                .searchedBy(Subjects.playersThisWay(StepKind.EXILE)).oneForEach())));
         target(TargetFilters.creatureAnOpponentControls());
     }
 

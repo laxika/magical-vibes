@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.cards.s.Simplify;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
-import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.effect.CantSearchLibrariesEffect;
@@ -58,20 +57,18 @@ class NewFrontiersTest extends BaseCardTest {
         PendingInteraction.LibrarySearch search = activeSearch();
         assertThat(search.params().playerId()).isEqualTo(player1.getId());
         assertThat(search.params().remainingCount()).isEqualTo(2);
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.BATTLEFIELD_TAPPED);
         assertThat(search.params().cards()).containsExactly(firstForest, secondForest);
 
         harness.handleCardChosen(player1, 0);
         harness.handleCardChosen(player1, 0);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
-        assertThat(gameLogContains("Library is shuffled.")).isFalse();
+        assertThat(gameLogContains("shuffles their library")).isFalse();
 
 harness.handleMayAbilityChosen(player2, true);
         search = activeSearch();
         assertThat(search.params().playerId()).isEqualTo(player2.getId());
         assertThat(search.params().remainingCount()).isEqualTo(2);
-        assertThat(search.params().destination()).isEqualTo(LibrarySearchDestination.BATTLEFIELD_TAPPED);
         assertThat(search.params().cards()).containsExactly(firstPlains, secondPlains);
 
         harness.handleCardChosen(player2, 0);
@@ -82,7 +79,7 @@ harness.handleMayAbilityChosen(player2, true);
                 .allMatch(permanent -> permanent.isTapped());
         assertThat(gd.playerBattlefields.get(player2.getId())).hasSize(2)
                 .allMatch(permanent -> permanent.isTapped());
-        assertThat(gameLogContains("shuffled.")).isTrue();
+        assertThat(gameLogContains("shuffles their library")).isTrue();
     }
 
     @Test
@@ -123,7 +120,7 @@ harness.handleMayAbilityChosen(player1, true);
         assertThat(activeSearch()).isNull();
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
-        assertThat(gameLogContains("shuffled.")).isFalse();
+        assertThat(gameLogContains("shuffles their library")).isFalse();
     }
 
     @Test
@@ -157,7 +154,7 @@ harness.handleMayAbilityChosen(player1, true);
         assertThat(maySearch()).isNotNull();
         assertThat(maySearch().playerId()).isEqualTo(player1.getId());
         harness.handleMayAbilityChosen(player1, false);
-        assertThat(gameLogContains("shuffled.")).isFalse();
+        assertThat(gameLogContains("shuffles their library")).isFalse();
         assertThat(maySearch().playerId()).isEqualTo(player2.getId());
         harness.handleMayAbilityChosen(player2, true);
         assertThat(activeSearch().params().playerId()).isEqualTo(player2.getId());

@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.amount.GreatestPermanentCountAmongOp
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.amount.Sum;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerSearchesLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
@@ -22,12 +22,11 @@ public class ScholarshipSponsor extends Card {
 
     public ScholarshipSponsor() {
         PermanentPredicate land = new PermanentIsLandPredicate();
-        addTrigger(Triggers.enters(ObjectRelation.THIS), EachPlayerSearchesLibraryEffect.mustSearch(
-                Subjects.except(Subjects.eachPlayer(),
-                        Subjects.matching(Subjects.eachPlayer(), new PlayerControlsMostLandsPredicate())),
-                CardPredicateUtils.basicLand(),
+        addTrigger(Triggers.enters(ObjectRelation.THIS), new SearchLibraryEffect(
                 new Sum(new GreatestPermanentCountAmongOpponents(land),
                         new Scaled(new PermanentCount(land, CountScope.CONTROLLER), -1)),
-                LibrarySearchDestination.BATTLEFIELD_TAPPED));
+                CardPredicateUtils.basicLand(), LibrarySearchDestination.BATTLEFIELD_TAPPED)
+                .searchedBy(Subjects.except(Subjects.eachPlayer(),
+                        Subjects.matching(Subjects.eachPlayer(), new PlayerControlsMostLandsPredicate()))));
     }
 }
