@@ -10,6 +10,10 @@ describe('formatEnumName', () => {
   it('keeps the apostrophe or hyphen of a subtype', () => {
     expect(['CTAN', 'URZAS', 'ASSEMBLY_WORKER'].map(formatEnumName)).toEqual(["C'tan", "Urza's", 'Assembly-Worker']);
   });
+
+  it('gives the creature type Locus the name of the land type', () => {
+    expect(formatEnumName('LOCUS_CREATURE')).toBe('Locus');
+  });
 });
 
 describe('formatKeywords', () => {

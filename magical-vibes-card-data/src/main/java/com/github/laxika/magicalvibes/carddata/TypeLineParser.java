@@ -35,6 +35,8 @@ public class TypeLineParser {
         for (CardSubtype subtype : CardSubtype.values()) {
             SUBTYPE_MAP.put(subtype.getDisplayName(), subtype);
         }
+        // Two subtypes print "Locus": the land type, unless the card isn't a land (see parse).
+        SUBTYPE_MAP.put(CardSubtype.LOCUS.getDisplayName(), CardSubtype.LOCUS);
     }
 
     public record ParsedTypeLine(
@@ -115,6 +117,10 @@ public class TypeLineParser {
                             nextIndex = end;
                             break;
                         }
+                    }
+                    if (match == CardSubtype.LOCUS && type != CardType.LAND
+                            && !additionalTypes.contains(CardType.LAND)) {
+                        match = CardSubtype.LOCUS_CREATURE;
                     }
                     if (match != null) {
                         subtypes.add(match);

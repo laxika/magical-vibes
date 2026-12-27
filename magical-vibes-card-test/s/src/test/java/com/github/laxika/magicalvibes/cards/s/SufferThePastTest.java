@@ -122,7 +122,7 @@ class SufferThePastTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, 2, player2.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Not enough cards in target player's graveyard");
+                .hasMessageContaining("Not enough matching cards in graveyard");
     }
 
     @Test
@@ -154,7 +154,7 @@ class SufferThePastTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, 1, player2.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Not enough cards in target player's graveyard");
+                .hasMessageContaining("Not enough matching cards in graveyard");
     }
 
     @Test
@@ -259,7 +259,7 @@ class SufferThePastTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castFlashback(player1, 0, 2, player2.getId()))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("Not enough cards in target player's graveyard");
+                    .hasMessageContaining("Not enough matching cards in graveyard");
         }
 
         @Test

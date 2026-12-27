@@ -61,8 +61,8 @@ class CardSubtypeTest {
         CardSubtype.rulesCreatureTypes().forEach(unlisted::remove);
 
         assertThat(unlisted).containsExactlyInAnyOrder(CardSubtype.ARMORED, CardSubtype.ATHLETE, CardSubtype.CEPHALID,
-                CardSubtype.COW, CardSubtype.GORILLA, CardSubtype.HALF, CardSubtype.HOUND, CardSubtype.NAGA,
-                CardSubtype.NAUTILID, CardSubtype.SPUZZEM, CardSubtype.VIASHINO);
+                CardSubtype.COW, CardSubtype.GORILLA, CardSubtype.HALF, CardSubtype.HOUND,
+                CardSubtype.LOCUS_CREATURE, CardSubtype.NAGA, CardSubtype.NAUTILID, CardSubtype.SPUZZEM, CardSubtype.VIASHINO);
         assertThat(unlisted).allMatch(CardSubtype::isCreatureType);
     }
 
@@ -81,8 +81,10 @@ class CardSubtypeTest {
     }
 
     @Test
-    @DisplayName("No two subtypes have the same name")
+    @DisplayName("No two subtypes have the same name, except the land type and the creature type Locus")
     void displayNamesAreUnique() {
-        assertThat(CardSubtype.values()).extracting(CardSubtype::getDisplayName).doesNotHaveDuplicates();
+        assertThat(EnumSet.complementOf(EnumSet.of(CardSubtype.LOCUS_CREATURE)))
+                .extracting(CardSubtype::getDisplayName).doesNotHaveDuplicates();
+        assertThat(CardSubtype.LOCUS_CREATURE.getDisplayName()).isEqualTo(CardSubtype.LOCUS.getDisplayName());
     }
 }

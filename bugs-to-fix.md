@@ -230,20 +230,6 @@ wasn't. **Fix.** A gift step (which opponent, or none) before the targets.
 
 ---
 
-## 700. Eight card tests of three cards fail, and did before the refactors of December 2026
-
-**Found:** 2026-12-25, entry 97's card runs; they fail the same way on de2853f33dc. The causes are not known yet.
-
-- `SwarmOfLocusTest` (6 tests; MB1 48): the attack boost counts no Swarm of Locus as a Locus, only lands such as Cloudpost.
-- `BootleggersStashTest.stashGrantsTreasureAbilityToItselfWhenItIsALand` (SNC 134): the Stash, a land through Ashaya, has its Treasure ability
-  activated, but nothing goes on the stack.
-- `RootpathPurifierTest`, "A Rootpath Purifier that lost its abilities doesn't make library land cards basic" (BRC 44): under Humility the land
-  cards in the library are still basic.
-
-**Fix.** Check each card's Oracle text and rulings first, as the test may be what is wrong, then fix the engine or the test.
-
----
-
 ## 702. The same object can't be the target of two instances of the word "target" unless the card says so in code
 
 **Found:** 2026-12-25, refactor 86 (triggered abilities' targets), at the review of its stage 3. Not caused by it.

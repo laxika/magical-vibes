@@ -256,6 +256,8 @@ public enum CardSubtype {
     SLUG("Slug"),
     GERM("Germ"),
     LOCUS("Locus"),
+    /** The creature type Locus only the playtest card Swarm of Locus has: not the land type {@link #LOCUS}, by its ruling. */
+    LOCUS_CREATURE("Locus"),
     SPHERE("Sphere"),
     MYR("Myr"),
     HOUND("Hound"),
@@ -596,7 +598,8 @@ public enum CardSubtype {
 
     /** Creature types only playtest cards or cards before their Oracle update have, absent from the list of CR 205.3m. */
     private static final Set<CardSubtype> UNLISTED_CREATURE_TYPES = EnumSet.of(
-            ARMORED, ATHLETE, CEPHALID, COW, GORILLA, HALF, HOUND, NAGA, NAUTILID, SPUZZEM, VIASHINO);
+            ARMORED, ATHLETE, CEPHALID, COW, GORILLA, HALF, HOUND, LOCUS_CREATURE, NAGA, NAUTILID, SPUZZEM,
+            VIASHINO);
 
     private static final List<CardSubtype> CREATURE_TYPES;
 

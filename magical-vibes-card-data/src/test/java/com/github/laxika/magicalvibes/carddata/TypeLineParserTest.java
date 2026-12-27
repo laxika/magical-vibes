@@ -68,4 +68,13 @@ class TypeLineParserTest {
         assertThat(TypeLineParser.parse("Enchantment \u2014 Class").subtypes()).containsExactly(CardSubtype.CLASS);
         assertThat(TypeLineParser.parse("Instant \u2014 Adventure").subtypes()).containsExactly(CardSubtype.ADVENTURE);
     }
+
+    @Test
+    @DisplayName("Locus is a land type on a land and a creature type on a creature that isn't a land")
+    void tellsLocusLandTypeFromLocusCreatureType() {
+        assertThat(TypeLineParser.parse("Land \u2014 Locus").subtypes()).containsExactly(CardSubtype.LOCUS);
+        assertThat(TypeLineParser.parse("Artifact Land \u2014 Locus").subtypes()).containsExactly(CardSubtype.LOCUS);
+        assertThat(TypeLineParser.parse("Creature \u2014 Insect Locus").subtypes())
+                .containsExactly(CardSubtype.INSECT, CardSubtype.LOCUS_CREATURE);
+    }
 }

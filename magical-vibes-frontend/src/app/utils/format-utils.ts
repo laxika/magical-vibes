@@ -1,9 +1,13 @@
-/** Enum values whose printed name isn't their words in title case: subtypes with an apostrophe or a hyphen. */
+/**
+ * Enum values whose printed name isn't their words in title case: subtypes with an apostrophe or a hyphen, and the
+ * creature type Locus, which shares its name with the land type.
+ */
 const IRREGULAR_ENUM_NAMES: Record<string, string> = {
   ASSEMBLY_WORKER: 'Assembly-Worker',
   CTAN: "C'tan",
   EL_AURIAN: 'El-Aurian',
   JEMHADAR: "Jem'Hadar",
+  LOCUS_CREATURE: 'Locus',
   NAKUHL: "Na'kuhl",
   POWER_PLANT: 'Power-Plant',
   SERRAS_REALM: "Serra's Realm",

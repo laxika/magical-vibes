@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.c.Cloudpost;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -105,5 +106,16 @@ class SwarmOfLocusTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, swarm)).isZero();
+    }
+
+    @Test
+    @DisplayName("An effect that counts the land type Locus doesn't count the creature type")
+    void landTypeCountsIgnoreSwarm() {
+        harness.addToBattlefield(player1, new Cloudpost());
+        harness.addToBattlefield(player1, new SwarmOfLocus());
+
+        harness.activateAbility(player1, 0, 0, null, null);
+
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
     }
 }
