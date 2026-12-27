@@ -6,11 +6,12 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.effect.CastCardsWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerPaysAnyManaEffect;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerPaysAnyManaEffect.Resource;
+import com.github.laxika.magicalvibes.model.effect.EachPlayerPaysAnyManaEffect;
 import com.github.laxika.magicalvibes.model.effect.EnergyCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileTopCardsAndMayCastSpellsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfOwnLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleLibraryEffect;
@@ -41,6 +42,8 @@ public class Vault112SadisticSimulation extends Card {
                 EachPlayerPaysAnyManaEffect.byYou(Resource.ENERGY),
                 new ConditionalEffect(new HappenedThisWay(StepKind.PAY_ENERGY), SequenceEffect.of(
                         new ShuffleLibraryEffect(Subjects.you()),
-                        ExileTopCardsAndMayCastSpellsEffect.controllerMayPlayUpTo(AmountThisWay.energyPaid(), 1)))));
+                        ExileTopCardOfOwnLibraryEffect.of(Subjects.you(), AmountThisWay.energyPaid()),
+                        CastCardsWithoutPayingManaCostEffect.upTo(1, Subjects.cardsThisWay(StepKind.EXILE))
+                                .playingLandsToo()))));
     }
 }

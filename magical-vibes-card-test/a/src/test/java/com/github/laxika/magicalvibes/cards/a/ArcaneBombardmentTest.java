@@ -45,14 +45,14 @@ class ArcaneBombardmentTest extends BaseCardTest {
                 (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(choice.validCardIds()).hasSize(1);
 
-        harness.handleMultipleCardsChosen(player1, choice.validCardIds());
+        harness.castInTurn(player1, choice.validCardIds());
 
         assertThat(gd.stack).anyMatch(entry -> entry.isCopy()
                 && entry.getCard().getName().equals("Divination"));
     }
 
     @Test
-    @DisplayName("Offers every copy in one choice, and the copies not chosen cease to exist")
+    @DisplayName("Offers every copy, and the copies not chosen cease to exist")
     void unchosenCopiesCeaseToExist() {
         UUID sourceId = addBombardment();
         Divination first = new Divination();
@@ -70,9 +70,9 @@ class ArcaneBombardmentTest extends BaseCardTest {
         PendingInteraction.CardPick choice =
                 (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(choice.validCardIds()).hasSize(2);
-        assertThat(choice.count().max()).isEqualTo(2);
+        assertThat(choice.count().max()).isEqualTo(1);
 
-        harness.handleMultipleCardsChosen(player1, List.of(choice.validCardIds().getFirst()));
+        harness.castInTurn(player1, List.of(choice.validCardIds().getFirst()));
 
         assertThat(gd.stack).filteredOn(entry -> entry.isCopy()).hasSize(1);
         assertThat(gd.exiledCards).noneMatch(exiled -> exiled.card().getId().equals(choice.validCardIds().get(1)));
@@ -153,7 +153,7 @@ class ArcaneBombardmentTest extends BaseCardTest {
         PendingInteraction.CardPick choice =
                 (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(choice.validCardIds()).hasSize(1);
-        harness.handleMultipleCardsChosen(player1, choice.validCardIds());
+        harness.castInTurn(player1, choice.validCardIds());
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
         harness.handleCardChosen(player1, 0);
@@ -269,7 +269,7 @@ class ArcaneBombardmentTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         UUID strangleCopy = copyNamed(choice, "Strangle");
         UUID divinationCopy = copyNamed(choice, "Divination");
-        harness.handleMultipleCardsChosen(player1, List.of(strangleCopy, divinationCopy));
+        harness.castInTurn(player1, List.of(strangleCopy, divinationCopy));
         harness.handlePermanentChosen(player1, target.getId());
 
         assertThat(gd.stack.stream().filter(StackEntry::isCopy).map(entry -> entry.getCard().getName()))
@@ -297,7 +297,7 @@ class ArcaneBombardmentTest extends BaseCardTest {
         harness.passBothPriorities();
         PendingInteraction.CardPick choice =
                 gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
-        harness.handleMultipleCardsChosen(player1, choice.validCardIds());
+        harness.castInTurn(player1, choice.validCardIds());
         harness.handlePermanentChosen(player1, creature.getId());
         harness.passBothPriorities();
 

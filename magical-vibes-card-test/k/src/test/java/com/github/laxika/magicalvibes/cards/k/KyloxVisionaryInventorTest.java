@@ -72,7 +72,7 @@ class KyloxVisionaryInventorTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.passBothPriorities();
         harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
-        harness.handleMultipleCardsChosen(player1, List.of(divination.getId()));
+        harness.castInTurn(player1, List.of(divination.getId()));
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard() == divination
                 && entry.getControllerId().equals(player1.getId()));
@@ -169,7 +169,7 @@ class KyloxVisionaryInventorTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.passBothPriorities();
         harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
-        harness.handleMultipleCardsChosen(player1, List.of(divination.getId(), shock.getId()));
+        harness.castInTurn(player1, List.of(divination.getId(), shock.getId()));
         harness.handlePermanentChosen(player1, player2.getId());
 
         assertThat(gd.stack).extracting(entry -> entry.getCard()).containsExactly(divination, shock);
@@ -212,7 +212,7 @@ class KyloxVisionaryInventorTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.passBothPriorities();
         harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
-        harness.handleMultipleCardsChosen(player1, List.of(demandAnswers.getId()));
+        harness.castInTurn(player1, List.of(demandAnswers.getId()));
 
         assertThat(gd.interaction.activeInteraction()).isNotNull();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(discardCard, otherDiscardCard);

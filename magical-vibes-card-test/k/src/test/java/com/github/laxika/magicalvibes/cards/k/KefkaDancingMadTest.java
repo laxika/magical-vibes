@@ -47,7 +47,7 @@ class KefkaDancingMadTest extends BaseCardTest {
         assertThat(gd.findExiledCard(spell.getId())).isNotNull();
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
-        harness.handleMultipleCardsChosen(player1, List.of(spell.getId()));
+        harness.castInTurn(player1, List.of(spell.getId()));
 
         assertThat(gd.findExiledCard(spell.getId())).isNull();
         harness.assertLife(player2, 19);
@@ -164,7 +164,7 @@ class KefkaDancingMadTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(valki));
 
         resolveControllerEndStep();
-        harness.handleMultipleCardsChosen(player1, List.of(valki.getId()));
+        harness.castInTurn(player1, List.of(valki.getId()));
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
                 .contains("Cast Tibalt, Cosmic Impostor");
         harness.handleListChoice(player1, "Cast Tibalt, Cosmic Impostor");

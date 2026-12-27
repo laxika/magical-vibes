@@ -64,7 +64,7 @@ class PrimevalSpawnTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removePermanentToGraveyard(gd, sourcePermanent));
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(freeCast.getId()));
+        harness.castInTurn(player1, List.of(freeCast.getId()));
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Primeval Spawn")).isEmpty();
@@ -88,13 +88,12 @@ class PrimevalSpawnTest extends BaseCardTest {
 
         PendingInteraction.CardPick choice =
                 gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
-        assertThat(choice.context().maxTotalManaValue()).isEqualTo(10);
-        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(
-                player1, List.of(avatar.getId(), firstBears.getId(), secondBears.getId())))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("total mana value");
+        assertThat(choice.validCardIds())
+                .containsExactlyInAnyOrder(avatar.getId(), firstBears.getId(), secondBears.getId());
 
-        harness.handleMultipleCardsChosen(player1, List.of(avatar.getId(), firstBears.getId()));
+        harness.castInTurn(player1, List.of(avatar.getId(), firstBears.getId()));
+        // Avatar of Might and one Grizzly Bears add up to ten: the other is no longer offered.
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Avatar of Might")).hasSize(1);
@@ -127,7 +126,7 @@ class PrimevalSpawnTest extends BaseCardTest {
                 .removePermanentToGraveyard(gd, source));
         harness.passBothPriorities();
 
-        harness.handleMultipleCardsChosen(player1, List.of(avatar.getId(), splitCard.getId()));
+        harness.castInTurn(player1, List.of(avatar.getId(), splitCard.getId()));
         // Tear has no enchantment to target, so Wear is the only half that can be cast: no question is asked.
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
                 .containsExactly(harness.getPermanentId(player2, "Sol Ring"));
@@ -140,7 +139,7 @@ class PrimevalSpawnTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("With Inkwell Leviathan still to cast, only Tear fits the remaining limit")
+    @DisplayName("After Inkwell Leviathan, only Tear fits the remaining limit")
     void splitHalfOverRemainingLimitIsNotOffered() {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new PrimevalSpawn());
         harness.addToBattlefield(player2, new SolRing());
@@ -152,7 +151,7 @@ class PrimevalSpawnTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removePermanentToGraveyard(gd, source));
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(splitCard.getId(), leviathan.getId()));
+        harness.castInTurn(player1, List.of(leviathan.getId(), splitCard.getId()));
 
         // Tear is the only half that fits the remaining limit, so it is cast without a question about the half.
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
@@ -177,7 +176,7 @@ class PrimevalSpawnTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removePermanentToGraveyard(gd, source));
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(avatar.getId(), halvar.getId()));
+        harness.castInTurn(player1, List.of(avatar.getId(), halvar.getId()));
 
         // Halvar's front face doesn't fit beside Avatar of Might, so its back face is cast unasked.
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
@@ -223,7 +222,7 @@ class PrimevalSpawnTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removePermanentToExile(gd, source));
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(ring.getId()));
+        harness.castInTurn(player1, List.of(ring.getId()));
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Sol Ring");
@@ -258,7 +257,7 @@ class PrimevalSpawnTest extends BaseCardTest {
                 .removePermanentToGraveyard(gd, source));
         harness.addToBattlefield(player2, new Humility());
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(splitCard.getId()));
+        harness.castInTurn(player1, List.of(splitCard.getId()));
 
         PendingInteraction.ColorChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
@@ -293,7 +292,7 @@ class PrimevalSpawnTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removePermanentToGraveyard(gd, source));
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(avatar.getId(), giant.getId()));
+        harness.castInTurn(player1, List.of(avatar.getId(), giant.getId()));
         harness.handlePermanentChosen(player1, bears.getId());
         resolveAllTriggers();
 
@@ -316,7 +315,7 @@ class PrimevalSpawnTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removePermanentToGraveyard(gd, source));
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(giant.getId()));
+        harness.castInTurn(player1, List.of(giant.getId()));
 
         PendingInteraction.ColorChoice faces = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(faces).isNotNull();

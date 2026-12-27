@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.HandToLibraryPlacement;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.SelectionCount;
 import com.github.laxika.magicalvibes.model.effect.AttachAurasToSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.BeholdEffect;
@@ -30,12 +31,14 @@ import com.github.laxika.magicalvibes.model.effect.PutCardsFromGraveyardOnBottom
 import com.github.laxika.magicalvibes.model.effect.PutOpponentOwnedExiledCardIntoGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.PutOpponentOwnedExiledCardIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutTwoOpponentOwnedExiledCardsIntoGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardsWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveTimeCounterFromPermanentOrSuspendedCardCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnAurasFromGraveyardAttachedToCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTwoCardsSharingColorCost;
 import com.github.laxika.magicalvibes.model.effect.RevealUpToFiveNonlandCardsFromHandThenCreateTreasureTokensEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealXCardsFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.ScrollRackEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.SylvanLibraryDrawEffect;
 import com.github.laxika.magicalvibes.model.effect.VerdantMasteryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
@@ -92,20 +95,13 @@ class CardPromptAiAnswersTest {
                         SOURCE, true, CardChoiceContext.ExileSpellbookCard.AsEnters.NONE)),
                 prompt("a commander whose mana value is used", new CardChoiceContext.DrawAndLoseLifeByManaValue()),
                 prompt("a suspended card to remove time counters from", new CardChoiceContext.RemoveTimeCounters(2)),
-                prompt("exiled cards to cast without paying", 2, upTo(2, new CardChoiceContext.CastWithoutPaying())),
-                prompt("exiled copies to cast without paying", 3,
-                        upTo(3, new CardChoiceContext.CastCopiesWithoutPaying(IDS, null))),
                 prompt("an exiled card to cast for its mana cost", 1, upTo(1, new CardChoiceContext.CastForManaCost())),
-                prompt("the order copies are cast in", 3, new PendingInteraction.CardPick(AI, CARDS,
-                        SelectionCount.exactly(3), TEXT, new CardChoiceContext.CastCopiesWithoutPaying(IDS, null))),
                 prompt("an exiled card that may be played later", new CardChoiceContext.MayPlayExiledCard(
                         Duration.UNTIL_END_OF_YOUR_NEXT_TURN, false, AnyManaSpending.NONE)),
                 prompt("an exiled land card to put onto the battlefield", 1,
                         upTo(1, new CardChoiceContext.PutOntoBattlefield())),
                 prompt("a card of a pool to cast without paying", 1,
                         upTo(1, new CardChoiceContext.CastOneWithoutPaying())),
-                prompt("a card the others are cast without",
-                        new CardChoiceContext.SetAsideThenCastOthers(OPPONENT, IDS, 2)),
                 prompt("a card the step that asked goes on with", forEffect(new BeholdEffect(CardSubtype.DRAGON))),
                 prompt("Auras to return attached to creatures", 3,
                         upTo(3, forEffect(new ReturnAurasFromGraveyardAttachedToCreaturesEffect()))),
@@ -124,8 +120,6 @@ class CardPromptAiAnswersTest {
                 prompt("cards with a chosen name to exile", 2, upTo(2, new CardChoiceContext.ExileFoundCards(
                         OPPONENT, "Plains", null, null, List.of(),
                         CardChoiceContext.ExileFoundCards.SearchedZones.NONE, true))),
-                prompt("exiled cards to separate into two piles", 1,
-                        upTo(3, new CardChoiceContext.SeparateIntoPiles())),
                 prompt("graveyard cards to put on the library as a cost", 2,
                         costs(SelectionCount.exactly(2), new PutCardsFromGraveyardOnBottomOfLibraryCost(2))),
                 prompt("graveyard cards of one graveyard to exile as a cost", 2, costs(SelectionCount.exactly(2),
@@ -309,24 +303,27 @@ class CardPromptAiAnswersTest {
     }
 
     @Test
-    @DisplayName("Of cards to cast within a total mana value, the AI skips each one the earlier ones leave no room for")
-    void castsWithinATotalManaValue() throws Exception {
+    @DisplayName("Of cards cast one at a time, the AI doesn't choose again one whose cast wasn't completed")
+    void choosesNoSpellTwice() throws Exception {
+        CastCardsWithoutPayingManaCostEffect cast =
+                CastCardsWithoutPayingManaCostEffect.anyNumber(Subjects.cardsThisWay(StepKind.EXILE));
+        List<UUID> tried = IDS.subList(0, IDS.size() - 1);
+
+        assertThat(answerTo(cast.afterChoosing(tried))).containsExactly(IDS.getLast());
+        assertThat(answerTo(cast.afterChoosing(IDS))).isEmpty();
+    }
+
+    private static List<UUID> answerTo(CastCardsWithoutPayingManaCostEffect round) throws Exception {
         AiGameActions gameActions = mock(AiGameActions.class);
-        GameData gameData = new GameData(UUID.randomUUID(), "test", AI, "AI");
-        List<Card> cards = Stream.of("{3}", "{4}", "{2}").map(cost -> {
-            Card card = new Card();
-            card.setManaCost(cost);
-            gameData.addToExile(AI, card);
-            return card;
-        }).toList();
-        PendingInteraction interaction = PendingInteraction.CardPick.upTo(3, AI, cards, TEXT,
-                new CardChoiceContext.CastWithoutPaying(5, null));
-
-        AiInteractionStrategies.forInteraction(interaction).answer(interaction,
-                new AiInteractionContext(gameData, gameData.id, AI, mock(GameQueryService.class), gameActions));
-
-        verify(gameActions).answerInteraction(new InteractionAnswer.CardsChosen(
-                List.of(cards.get(0).getId(), cards.get(2).getId())));
+        PendingInteraction interaction = PendingInteraction.CardPick.upTo(1, AI, CARDS, TEXT,
+                new CardChoiceContext.ForEffect(round));
+        AiInteractionStrategies.forInteraction(interaction).answer(interaction, new AiInteractionContext(
+                new GameData(UUID.randomUUID(), "test", AI, "AI"), UUID.randomUUID(), AI,
+                mock(GameQueryService.class), gameActions));
+        ArgumentCaptor<InteractionAnswer.CardsChosen> answer =
+                ArgumentCaptor.forClass(InteractionAnswer.CardsChosen.class);
+        verify(gameActions).answerInteraction(answer.capture());
+        return answer.getValue().cardIds();
     }
 
     @Test

@@ -22,14 +22,14 @@ class KotisTheFangkeeperTest extends BaseCardTest {
     @Test
     @DisplayName("Combat damage exiles that many cards and only grants free casts up to that mana value")
     void exilesDamageAmountAndLimitsFreeCasts() {
-        Permanent kotis = addAttackingKotis();
+        addAttackingKotis();
         Card eligible = new GrizzlyBears();
         Card tooExpensive = new Divination();
         harness.setLibrary(player2, List.of(eligible, tooExpensive));
 
         resolveCombatAndTrigger();
 
-        assertThat(gd.getCardsExiledByPermanent(kotis.getId()))
+        assertThat(gd.getPlayerExiledCards(player2.getId()))
                 .extracting(Card::getId)
                 .containsExactly(eligible.getId(), tooExpensive.getId());
         PendingInteraction.CardPick interaction =
@@ -48,7 +48,7 @@ class KotisTheFangkeeperTest extends BaseCardTest {
 
         resolveCombatAndTrigger();
 
-        harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
+        harness.castInTurn(player1, List.of(first.getId(), second.getId()));
         resolveAllTriggers();
 
         assertThat(gd.findExiledCard(first.getId())).isNull();
@@ -56,6 +56,21 @@ class KotisTheFangkeeperTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .extracting(permanent -> permanent.getCard().getId())
                 .contains(first.getId(), second.getId());
+    }
+
+    @Test
+    @DisplayName("Cards an earlier trigger exiled aren't offered again")
+    void offersOnlyTheCardsExiledThisWay() {
+        Permanent kotis = addAttackingKotis();
+        gd.addToExile(player2.getId(), new GrizzlyBears(), kotis.getId());
+        GrizzlyBears first = new GrizzlyBears();
+        GrizzlyBears second = new GrizzlyBears();
+        harness.setLibrary(player2, List.of(first, second));
+
+        resolveCombatAndTrigger();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).validCardIds())
+                .containsExactly(first.getId(), second.getId());
     }
 
     @Test
@@ -123,7 +138,7 @@ class KotisTheFangkeeperTest extends BaseCardTest {
         gd.playerBattlefields.get(player1.getId()).remove(kotis);
         gd.playerGraveyards.get(player1.getId()).add(kotis.getCard());
         resolveAllTriggers();
-        harness.handleMultipleCardsChosen(player1, List.of(spell.getId()));
+        harness.castInTurn(player1, List.of(spell.getId()));
         resolveAllTriggers();
 
         assertThat(gd.findExiledCard(spell.getId())).isNull();
@@ -176,7 +191,7 @@ class KotisTheFangkeeperTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(firstDraw, secondDraw));
 
         resolveCombatAndTrigger();
-        harness.handleMultipleCardsChosen(player1, List.of(spell.getId()));
+        harness.castInTurn(player1, List.of(spell.getId()));
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(firstDraw, secondDraw);

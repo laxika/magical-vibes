@@ -31,7 +31,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.CastOfferRounds;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.ReflexiveAbilitySupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.LibraryChoiceHandlerService;
@@ -73,7 +72,6 @@ public class CastSessionService {
     @Autowired @Lazy private EffectResolutionService effectResolutionService;
     @Autowired @Lazy private LifeSupport lifeSupport;
     @Autowired @Lazy private GameLogService gameLogService;
-    @Autowired @Lazy private ExileFreeCastQueueSupport exileFreeCastQueueSupport;
     @Autowired @Lazy private com.github.laxika.magicalvibes.service.graveyard.GraveyardService graveyardService;
     @Autowired @Lazy private com.github.laxika.magicalvibes.service.effect.normalfx.RippleFreeCastSupport
             rippleFreeCastSupport;
@@ -593,8 +591,7 @@ public class CastSessionService {
 
     /**
      * The paused resolution goes on after the cast of {@code cardId}, made or not ({@code made}): a search the cast was
-     * made during is picked up where it was left (Panglacial Wurm's rulings), the free-cast queue the card was cast
-     * from goes on with its next card, else the resolution resumes when {@code resume} (an inline cast that asked
+     * made during is picked up where it was left (Panglacial Wurm's rulings), else the resolution resumes when {@code resume} (an inline cast that asked
      * nothing leaves it to the effect still resolving).
      */
     private void goOn(GameData gameData, UUID playerId, UUID cardId, boolean made,
@@ -602,10 +599,6 @@ public class CastSessionService {
         if (followUp.searchGoesOn() != null) {
             libraryChoiceHandlerService.continueSearchAfterCast(gameData, playerId, followUp.searchGoesOn(), cardId,
                     made);
-            return;
-        }
-        if (followUp.freeCastQueueGoesOn()) {
-            exileFreeCastQueueSupport.continueAfterSessionCast(gameData, playerId, cardId, made);
             return;
         }
         if (resume) {
@@ -834,7 +827,9 @@ public class CastSessionService {
             }
             return;
         }
-        undoUncastCard(gameData, cardId, resolution.copy());
+        // A copy offered again stays until its effect's last round.
+        undoUncastCard(gameData, cardId, resolution.copy()
+                && resolution.followUp().notCastDestination() != IfNotCast.STAYS_EXILED);
         if (resolution.followUp().heldCards().isEmpty()) {
             moveNotCastCard(gameData, cardId, resolution.followUp());
         } else {

@@ -109,18 +109,6 @@ doesn't see casts paid that way. The live AI answers the question and then pays.
 
 ---
 
-## 125. Free casts still keep how far they have come in loose `GameData.pending...` fields
-
-**Found:** 2026-12-26, last stage of refactors entry 81 (progress of a resolving effect leaves `GameData`); all other families are done since 2026-12-27.
-
-**Problem.** Twelve fields are left, listed in `ResolutionProgressArchTest` under "still the progress of one kind of effect": the `pendingFreeCast*` queue with its limits, face sets, copies and land plays, and the three `pendingExileFreeCastRemainder...` lists. `ExileFreeCastQueueSupport` (about 1,100 lines) and seven callers read them.
-
-**Why it matters.** Read from code, no wrong play was found. A resolution nested in another of the same kind would overwrite the outer one's fields, and one that is cut off leaves them set.
-
-**Proposed direction.** `CastCardsWithoutPayingManaCostEffect` already offers cards of a graveyard or hand one round at a time: exiled cards use the same rounds, with the total and per-spell mana value limits and the castable faces worked out each round. Copies that are cast (imprint, card copies) need a card subject in place of `pendingFreeCastAsCopyIds`; "play lands from among them" (Brilliant Ultimatum) a play-or-cast option in the round. The remainder lists become a following "put the rest" step, the life losses a step that reads what was cast. `CastSessionService.continueAfterSessionCast` then resumes the entry, not the queue, and the mode and cost helpers that `CastAnnouncer` shares move to a class of their own.
-
----
-
 ## 126. The one-card scenario fuzz gives up at the first question
 
 **Found:** 2026-12-27, running it on 16 cards.

@@ -74,7 +74,7 @@ class Vault112SadisticSimulationTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
 
         UUID chosenId = choice.validCardIds().getFirst();
-        harness.handleMultipleCardsChosen(player1, List.of(chosenId));
+        harness.castInTurn(player1, List.of(chosenId));
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(chosenId));
@@ -177,7 +177,7 @@ class Vault112SadisticSimulationTest extends BaseCardTest {
         triggerChapter();
         harness.passBothPriorities();
         harness.handleXValueChosen(player1, 1);
-        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
+        harness.castInTurn(player1, List.of(creature.getId()));
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(creature.getId()));
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(creature);
@@ -259,6 +259,10 @@ class Vault112SadisticSimulationTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId())))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(first, second);
+        harness.castInTurn(player1, List.of(second.getId()));
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(first);
     }
 
     @Test
@@ -273,8 +277,8 @@ class Vault112SadisticSimulationTest extends BaseCardTest {
         gd.payLandDrop(player1.getId());
         harness.passBothPriorities();
         harness.handleXValueChosen(player1, 1);
-        harness.handleMultipleCardsChosen(player1, List.of(land.getId()));
 
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(land);
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(permanent -> permanent.getCard().getId().equals(land.getId()));

@@ -105,7 +105,6 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.SpellFace;
-import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.cards.a.Abrade;
@@ -3225,39 +3224,6 @@ class CastSessionServiceTest extends BaseCardTest {
         }
 
         @Test
-        @DisplayName("A cast of the free-cast queue's card is followed by the queue's next card once it is made")
-        void freeCastQueueGoesOnAfterTheCast() {
-            Card shock = new Shock();
-            GrizzlyBears bears = new GrizzlyBears();
-            harness.setExile(player1, List.of(shock, bears));
-            gd.pendingFreeCastQueue.add(bears.getId());
-
-            cast(shock, followedBy(GameData.ResolutionCastFollowUp.FREE_CAST_QUEUE_GOES_ON).forGeneric(0));
-            harness.handlePermanentChosen(player1, player2.getId());
-
-            assertThat(gd.stack).extracting(StackEntry::getCard).containsExactlyInAnyOrder(shock, bears);
-            assertThat(gd.pendingFreeCastQueue).isEmpty();
-        }
-
-        @Test
-        @DisplayName("A cast of the free-cast queue's card that isn't made leaves it in exile and goes on with the queue")
-        void freeCastQueueGoesOnWhenTheCastIsNotMade() {
-            Card shock = new Shock();
-            GrizzlyBears bears = new GrizzlyBears();
-            harness.setExile(player1, List.of(shock, bears));
-            harness.addToBattlefieldAndReturn(player1, new Mountain());
-            gd.pendingFreeCastQueue.add(bears.getId());
-
-            cast(shock, followedBy(GameData.ResolutionCastFollowUp.FREE_CAST_QUEUE_GOES_ON).forGeneric(2));
-            harness.handlePermanentChosen(player1, player2.getId());
-            harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
-
-            assertThat(gd.findExiledCard(shock.getId())).isNotNull();
-            assertThat(gameLogContains("Shock isn't cast. It stays in exile.")).isTrue();
-            assertThat(gd.stack).extracting(StackEntry::getCard).containsExactly(bears);
-        }
-
-        @Test
         @DisplayName("The cards left for afterwards are put into the hand once the cast is made")
         void restGoesToHandAfterTheCast() {
             Card shock = new Shock();
@@ -3528,19 +3494,35 @@ class CastSessionServiceTest extends BaseCardTest {
     }
 
     @Nested
-    @DisplayName("The free-cast queue's copies")
-    class FreeCastQueueCopies {
+    @DisplayName("Copies of cards cast during a resolution")
+    class CopiesOfCards {
 
         private com.github.laxika.magicalvibes.service.effect.normalfx.CopySupport copySupport() {
             return GameTestEngineContext.get().getBean(
                     com.github.laxika.magicalvibes.service.effect.normalfx.CopySupport.class);
         }
 
-        private void queue(Card copy) {
+        private void castCopy(Card copy, GameData.ResolutionCastFollowUp followUp, int genericCost) {
             harness.setExile(player1, List.of(copy));
-            harness.inMutationScope(() -> GameTestEngineContext.get().getBean(
-                            com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport.class)
-                    .queueCopiesForFreeCast(gd, player1.getId(), List.of(copy.getId())));
+            cast(copy, new CastSource.ResolutionCast(true, false, followUp).forGeneric(genericCost));
+        }
+
+        @Test
+        @DisplayName("A copy whose cast isn't made ceases to exist, unless its effect may offer it again (CR 707.10a, 601.2)")
+        void uncastCopyStaysOnlyForAnotherOffer() {
+            harness.addToBattlefieldAndReturn(player1, new Mountain());
+            Card copy = copySupport().createCardCopyToCast(new Shock());
+            castCopy(copy, GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST, 2);
+            harness.handlePermanentChosen(player1, player2.getId());
+            harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
+            assertThat(gd.findExiledCard(copy.getId())).isNull();
+
+            Card offeredAgain = copySupport().createCardCopyToCast(new Shock());
+            castCopy(offeredAgain, GameData.ResolutionCastFollowUp.notCastTo(IfNotCast.STAYS_EXILED,
+                    player1.getId(), null), 2);
+            harness.handlePermanentChosen(player1, player2.getId());
+            harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
+            assertThat(gd.findExiledCard(offeredAgain.getId())).isNotNull();
         }
 
         @Test
@@ -3548,7 +3530,7 @@ class CastSessionServiceTest extends BaseCardTest {
         void creatureCardCopyIsCastAsACopy() {
             Card copy = copySupport().createCopyCard(new GrizzlyBears());
 
-            queue(copy);
+            castCopy(copy, GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST, 0);
 
             assertThat(gd.stack).singleElement().satisfies(entry -> {
                 assertThat(entry.getCard().getName()).isEqualTo("Grizzly Bears");
@@ -3563,7 +3545,7 @@ class CastSessionServiceTest extends BaseCardTest {
         void modalDoubleFacedCardCopyAsksItsFace() {
             Card copy = copySupport().createCardCopyToCast(new ValkiGodOfLies());
 
-            queue(copy);
+            castCopy(copy, GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST, 0);
 
             assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
                     .containsExactly("Cast Valki, God of Lies", "Cast Tibalt, Cosmic Impostor");

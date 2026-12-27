@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.mayfx;
 
+import com.github.laxika.magicalvibes.service.effect.normalfx.ExileNormalCostCopySupport;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -8,20 +9,18 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastCopyWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
 
 @Component
 @RequiredArgsConstructor
 public class MayCastCopyWithoutPayingHandler implements MayEffectHandlerBean {
 
     private final GameLogService gameLogService;
-    private final ExileFreeCastQueueSupport exileFreeCastQueueSupport;
+    private final ExileNormalCostCopySupport exileNormalCostCopySupport;
     private final InputCompletionService inputCompletionService;
     private final ExileService exileService;
 
@@ -46,6 +45,7 @@ public class MayCastCopyWithoutPayingHandler implements MayEffectHandlerBean {
         if (gameData.findExiledCard(copy.getId()) == null) {
             exileService.exileCard(gameData, player.getId(), copy);
         }
-        exileFreeCastQueueSupport.queueCopiesForFreeCast(gameData, player.getId(), List.of(copy.getId()));
+        exileNormalCostCopySupport.castCopyThroughSession(gameData, player, copy,
+                GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST, "{0}", " can't be cast and ceases to exist.");
     }
 }

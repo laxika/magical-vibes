@@ -85,8 +85,8 @@ Owner: `CopySupport.createCopyCard`.
 Why: its halves are copiable values.
 
 ### A copy of a card to be cast keeps its other spell (CR 712.8b, 716.2b, 721.2b)
-A copy of a card that an effect casts (Shiko, Paragon of the Way; Baron Helmut Zemo) is made with `CopySupport.createCardCopyToCast`, which keeps a modal double-faced card's back face, an Adventure and an Omen; the free-cast queue then offers each of them.
-Owner: `CopySupport.createCardCopyToCast`, `ExileFreeCastQueueSupport`.
+A copy of a card that an effect casts (Shiko, Paragon of the Way; Baron Helmut Zemo) is made with `CopySupport.createCardCopyToCast`, which keeps a modal double-faced card's back face, an Adventure and an Omen; the cast then offers each of them.
+Owner: `CopySupport.createCardCopyToCast`, `ExileNormalCostCopySupport`.
 Why: the player casting the copy chooses which spell it is cast as.
 
 ### A copy of a double-faced spell or of an inset frame keeps both (CR 707.10g, 716.2b, 721.2b, 723.2b)

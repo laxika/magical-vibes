@@ -75,9 +75,10 @@ class BaronHelmutZemoTest extends BaseCardTest {
         PendingInteraction.CardPick castChoice =
                 gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(castChoice.validCardIds()).hasSize(15);
-        assertThat(castChoice.count().max()).isEqualTo(3);
         List<UUID> chosenCopies = castChoice.validCardIds().subList(0, 3);
-        harness.handleMultipleCardsChosen(player1, chosenCopies);
+        harness.castInTurn(player1, chosenCopies);
+        // "Up to three": the fourth copy is never offered.
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         resolveAllTriggers();
 
         assertThat(gd.getCardsExiledByPermanent(zemo.getId())).containsExactlyElementsOf(rituals);
@@ -199,7 +200,7 @@ class BaronHelmutZemoTest extends BaseCardTest {
         UUID ritualCopy = choice.validCardIds().stream()
                 .filter(id -> gd.findExiledCard(id).card().getName().equals("Dark Ritual"))
                 .findFirst().orElseThrow();
-        harness.handleMultipleCardsChosen(player1, List.of(ritualCopy));
+        harness.castInTurn(player1, List.of(ritualCopy));
         resolveAllTriggers();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -228,7 +229,7 @@ class BaronHelmutZemoTest extends BaseCardTest {
         UUID valentinCopy = choice.validCardIds().stream()
                 .filter(id -> gd.findExiledCard(id).card().getName().equals("Valentin, Dean of the Vein"))
                 .findFirst().orElseThrow();
-        harness.handleMultipleCardsChosen(player1, List.of(valentinCopy));
+        harness.castInTurn(player1, List.of(valentinCopy));
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
                 .containsExactly("Cast Valentin, Dean of the Vein", "Cast Lisette, Dean of the Root");
@@ -261,7 +262,7 @@ class BaronHelmutZemoTest extends BaseCardTest {
         UUID knightCopy = choice.validCardIds().stream()
                 .filter(id -> gd.findExiledCard(id).card().getName().equals("Foulmire Knight"))
                 .findFirst().orElseThrow();
-        harness.handleMultipleCardsChosen(player1, List.of(knightCopy));
+        harness.castInTurn(player1, List.of(knightCopy));
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
@@ -315,7 +316,6 @@ class BaronHelmutZemoTest extends BaseCardTest {
         PendingInteraction.CardPick choice =
                 gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).hasSize(15);
-        assertThat(choice.count().max()).isEqualTo(3);
     }
 
     @Test
@@ -339,7 +339,7 @@ class BaronHelmutZemoTest extends BaseCardTest {
                 .filter(id -> gd.findExiledCard(id).card().getName().equals("Bone Splinters"))
                 .findFirst().orElseThrow();
 
-        harness.handleMultipleCardsChosen(player1, List.of(splintersCopy));
+        harness.castInTurn(player1, List.of(splintersCopy));
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         assertThat(gd.getCardsExiledByPermanent(zemo.getId())).contains(splinters);

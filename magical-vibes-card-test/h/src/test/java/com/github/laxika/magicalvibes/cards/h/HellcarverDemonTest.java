@@ -61,7 +61,7 @@ class HellcarverDemonTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
+        harness.castInTurn(player1, List.of(bears.getId()));
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard() == bears
                 && entry.getControllerId().equals(player1.getId()));
@@ -101,7 +101,7 @@ class HellcarverDemonTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(second.getId(), first.getId()));
+        harness.castInTurn(player1, List.of(second.getId(), first.getId()));
 
         assertThat(gd.stack).extracting(entry -> entry.getCard()).containsExactly(second, first);
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(land);

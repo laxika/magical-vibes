@@ -19,10 +19,9 @@ import com.github.laxika.magicalvibes.cards.z.ZanarkandAncientMetropolis;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.PendingPileSeparation;
+import com.github.laxika.magicalvibes.model.PendingPileStep;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.YesNoContext;
 import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -46,7 +45,7 @@ class BrilliantUltimatumTest extends BaseCardTest {
 
     @Test
     @CardUsed({ThaliaGuardianOfThraben.class, Shatter.class, Mountain.class})
-    @DisplayName("A chosen spell with no legal target isn't cast and its cost increase is never asked for")
+    @DisplayName("A spell with no legal target isn't offered and its cost increase is never asked for")
     void spellWithoutLegalTargetIsNotAskedForItsCostIncrease() {
         harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
         Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
@@ -60,7 +59,6 @@ class BrilliantUltimatumTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.handleMultipleCardsChosen(player2, List.of(shatter.getId()));
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(shatter.getId()));
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(gd.stack).noneMatch(entry -> entry.getCard() == shatter);
@@ -84,7 +82,7 @@ class BrilliantUltimatumTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.handleMultipleCardsChosen(player2, List.of(shock.getId()));
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(shock.getId()));
+        harness.castInTurn(player1, List.of(shock.getId()));
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, player2.getId());
@@ -115,7 +113,7 @@ class BrilliantUltimatumTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.handleMultipleCardsChosen(player2, List.of(shock.getId()));
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(shock.getId()));
+        harness.castInTurn(player1, List.of(shock.getId()));
         harness.handlePermanentChosen(player1, player2.getId());
         harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
@@ -141,7 +139,7 @@ class BrilliantUltimatumTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.handleMultipleCardsChosen(player2, List.of(wildspeaker.getId()));
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(wildspeaker.getId()));
+        harness.castInTurn(player1, List.of(wildspeaker.getId()));
 
         assertThat(gd.interaction.activeInteraction()).isNotInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleListChoice(player1, "Non-Human creatures you control get +3/+3 until end of turn");
@@ -171,7 +169,7 @@ class BrilliantUltimatumTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.handleMultipleCardsChosen(player2, List.of(wildspeaker.getId()));
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(wildspeaker.getId()));
+        harness.castInTurn(player1, List.of(wildspeaker.getId()));
         harness.handleListChoice(player1, "Non-Human creatures you control get +3/+3 until end of turn");
         harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
@@ -201,9 +199,9 @@ class BrilliantUltimatumTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, player3.getId());
 
         assertThat(gd.interaction.activeInteraction(
-                PendingInteraction.CardPick.class).playerId())
+                PendingInteraction.MultiGraveyardChoice.class).playerId())
                 .isEqualTo(player3.getId());
-        assertThat(gd.peekPendingInteraction(PendingPileSeparation.class).targetPlayerId())
+        assertThat(gd.peekPendingInteraction(PendingPileStep.class).group().separatorId())
                 .isEqualTo(player3.getId());
     }
 
@@ -227,10 +225,10 @@ class BrilliantUltimatumTest extends BaseCardTest {
         assertThat(gd.findExiledCard(bears.getId())).isNotNull();
 
         // Opponent (player2) is prompted to separate them into piles
-        assertThat(gd.hasPendingInteraction(PendingPileSeparation.class)).isTrue();
-        PendingInteraction.CardPick choice =
+        assertThat(gd.hasPendingInteraction(PendingPileStep.class)).isTrue();
+        PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(
-                        PendingInteraction.CardPick.class);
+                        PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         assertThat(choice.validCardIds()).hasSize(5);
@@ -254,9 +252,8 @@ class BrilliantUltimatumTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player2, List.of(forest.getId(), bears.getId()));
 
         // Controller chooses Pile 1
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.YesNoPick.class).context())
-                .isInstanceOf(YesNoContext.PlayFromPile.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.YesNoPick.class).prompt().renderPublic())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description()
+                .renderPublic())
                 .contains(forest.getName(), bears.getName());
         harness.handleMayAbilityChosen(player1, true);
 
@@ -267,7 +264,7 @@ class BrilliantUltimatumTest extends BaseCardTest {
         assertThat(playChoice.validCardIds()).containsExactlyInAnyOrder(forest.getId(), bears.getId());
 
         // Controller plays both
-        harness.handleMultipleCardsChosen(player1, List.of(forest.getId(), bears.getId()));
+        harness.castInTurn(player1, List.of(forest.getId(), bears.getId()));
 
         // The land is on the battlefield and used the land play
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -285,7 +282,7 @@ class BrilliantUltimatumTest extends BaseCardTest {
         assertThat(gd.findExiledCard(island.getId())).isNotNull();
         assertThat(gd.findExiledCard(plains.getId())).isNotNull();
 
-        assertThat(gd.hasPendingInteraction(PendingPileSeparation.class)).isFalse();
+        assertThat(gd.hasPendingInteraction(PendingPileStep.class)).isFalse();
     }
 
     @Test
@@ -314,7 +311,7 @@ class BrilliantUltimatumTest extends BaseCardTest {
                 .containsExactlyInAnyOrder(elves.getId(), swamp.getId(), island.getId(), plains.getId());
 
         // Cast elves only from the chosen pile
-        harness.handleMultipleCardsChosen(player1, List.of(elves.getId()));
+        harness.castInTurn(player1, List.of(elves.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -341,7 +338,7 @@ class BrilliantUltimatumTest extends BaseCardTest {
 
         harness.handleMultipleCardsChosen(player2, List.of(forest.getId()));
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(forest.getId()));
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
 
         // The land could not be played (limit reached) — it stays exiled, not on the battlefield
         assertThat(gd.findExiledCard(forest.getId())).isNotNull();
@@ -364,7 +361,7 @@ class BrilliantUltimatumTest extends BaseCardTest {
         assertThat(gd.findExiledCard(forest.getId())).isNotNull();
         assertThat(gd.findExiledCard(bears.getId())).isNotNull();
         assertThat(gd.interaction.activeInteraction(
-                PendingInteraction.CardPick.class).validCardIds())
+                PendingInteraction.MultiGraveyardChoice.class).validCardIds())
                 .containsExactlyInAnyOrder(forest.getId(), bears.getId());
     }
 
@@ -416,7 +413,7 @@ class BrilliantUltimatumTest extends BaseCardTest {
     }
 
     @Test
-    void multipleSelectedLandsStillUseOnlyOneLandPlay() {
+    void afterTheLandPlayTheOtherLandIsNotOffered() {
         Card forest = new Forest();
         Card swamp = new Swamp();
         harness.setLibrary(player1, List.of(forest, swamp));
@@ -426,8 +423,9 @@ class BrilliantUltimatumTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player2, List.of(forest.getId(), swamp.getId()));
         harness.handleMayAbilityChosen(player1, true);
 
-        harness.handleMultipleCardsChosen(player1, List.of(forest.getId(), swamp.getId()));
+        harness.castInTurn(player1, List.of(forest.getId()));
 
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(p -> p.getCard().getId().equals(forest.getId()))
                 .noneMatch(p -> p.getCard().getId().equals(swamp.getId()));
@@ -446,7 +444,7 @@ class BrilliantUltimatumTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player2, List.of(bears.getId(), elves.getId()));
         harness.handleMayAbilityChosen(player1, true);
 
-        harness.handleMultipleCardsChosen(player1, List.of(elves.getId(), bears.getId()));
+        harness.castInTurn(player1, List.of(elves.getId(), bears.getId()));
 
         assertThat(gd.stack).extracting(entry -> entry.getCard().getId())
                 .containsExactly(elves.getId(), bears.getId());
@@ -464,7 +462,7 @@ class BrilliantUltimatumTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player2, List.of(forest.getId()));
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(bears.getId())))
+        assertThatThrownBy(() -> harness.castInTurn(player1, List.of(bears.getId())))
                 .isInstanceOf(RuntimeException.class);
         assertThat(gd.findExiledCard(bears.getId())).isNotNull();
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getId().equals(bears.getId()));
@@ -497,7 +495,7 @@ class BrilliantUltimatumTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player2, List.of(thunder.getId(), forest.getId()));
         harness.handleMayAbilityChosen(player1, true);
 
-        harness.handleMultipleCardsChosen(player1, List.of(thunder.getId(), forest.getId()));
+        harness.castInTurn(player1, List.of(thunder.getId(), forest.getId()));
 
         // Choosing the first spell's target precedes playing the next selected card.
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
@@ -519,7 +517,7 @@ class BrilliantUltimatumTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player2, List.of(splinters.getId()));
         harness.handleMayAbilityChosen(player1, true);
 
-        harness.handleMultipleCardsChosen(player1, List.of(splinters.getId()));
+        harness.castInTurn(player1, List.of(splinters.getId()));
 
         // The sacrifice cost is payable and a legal target exists, so casting must prompt
         // for the cost or target instead of silently leaving the selected spell in exile.
@@ -532,7 +530,7 @@ class BrilliantUltimatumTest extends BaseCardTest {
     void adventurerCardOfThePileIsCastAsItsAdventure() {
         BonecrusherGiant giant = new BonecrusherGiant();
         choosePileOf(giant);
-        harness.handleMultipleCardsChosen(player1, List.of(giant.getId()));
+        harness.castInTurn(player1, List.of(giant.getId()));
 
         PendingInteraction.ColorChoice faces = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(faces).isNotNull();
@@ -550,7 +548,7 @@ class BrilliantUltimatumTest extends BaseCardTest {
     void landCardWithAnAdventureIsPlayedOrCast() {
         ZanarkandAncientMetropolis zanarkand = new ZanarkandAncientMetropolis();
         choosePileOf(zanarkand);
-        harness.handleMultipleCardsChosen(player1, List.of(zanarkand.getId()));
+        harness.castInTurn(player1, List.of(zanarkand.getId()));
 
         PendingInteraction.ColorChoice faces = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(faces).isNotNull();
@@ -568,7 +566,7 @@ class BrilliantUltimatumTest extends BaseCardTest {
     void landCardWithAnAdventureIsPlayedAsTheLand() {
         ZanarkandAncientMetropolis zanarkand = new ZanarkandAncientMetropolis();
         choosePileOf(zanarkand);
-        harness.handleMultipleCardsChosen(player1, List.of(zanarkand.getId()));
+        harness.castInTurn(player1, List.of(zanarkand.getId()));
         harness.handleListChoice(player1, "Play Zanarkand, Ancient Metropolis");
 
         harness.assertOnBattlefield(player1, "Zanarkand, Ancient Metropolis");
@@ -584,7 +582,7 @@ class BrilliantUltimatumTest extends BaseCardTest {
         gd.payLandDrop(player1.getId());
         ZanarkandAncientMetropolis zanarkand = new ZanarkandAncientMetropolis();
         choosePileOf(zanarkand);
-        harness.handleMultipleCardsChosen(player1, List.of(zanarkand.getId()));
+        harness.castInTurn(player1, List.of(zanarkand.getId()));
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Lasting Fayth"));
     }
@@ -606,7 +604,7 @@ class BrilliantUltimatumTest extends BaseCardTest {
         HagraMauling mauling = new HagraMauling();
         harness.addToBattlefield(player2, new GrizzlyBears());
         choosePileOf(mauling);
-        harness.handleMultipleCardsChosen(player1, List.of(mauling.getId()));
+        harness.castInTurn(player1, List.of(mauling.getId()));
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
                 .containsExactly("Play Hagra Broodpit", "Cast Hagra Mauling");
@@ -624,7 +622,7 @@ class BrilliantUltimatumTest extends BaseCardTest {
     void landBackFaceIsPlayedWhenTheFrontCantBeCast() {
         HagraMauling mauling = new HagraMauling();
         choosePileOf(mauling);
-        harness.handleMultipleCardsChosen(player1, List.of(mauling.getId()));
+        harness.castInTurn(player1, List.of(mauling.getId()));
 
         harness.assertOnBattlefield(player1, "Hagra Broodpit");
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -638,7 +636,7 @@ class BrilliantUltimatumTest extends BaseCardTest {
         HagraMauling mauling = new HagraMauling();
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         choosePileOf(mauling);
-        harness.handleMultipleCardsChosen(player1, List.of(mauling.getId()));
+        harness.castInTurn(player1, List.of(mauling.getId()));
         harness.handlePermanentChosen(player1, bears.getId());
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Hagra Mauling"));
@@ -651,7 +649,7 @@ class BrilliantUltimatumTest extends BaseCardTest {
     void eitherLandFaceMayBePlayed() {
         HengegatePathway pathway = new HengegatePathway();
         choosePileOf(pathway);
-        harness.handleMultipleCardsChosen(player1, List.of(pathway.getId()));
+        harness.castInTurn(player1, List.of(pathway.getId()));
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
                 .containsExactly("Play Hengegate Pathway", "Play Mistgate Pathway");

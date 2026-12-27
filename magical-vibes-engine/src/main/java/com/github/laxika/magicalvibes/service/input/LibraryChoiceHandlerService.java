@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.input;
 
+import com.github.laxika.magicalvibes.model.filter.CardIdSetPredicate;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
 import com.github.laxika.magicalvibes.service.spell.FreeCastChecks;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LibrarySearchSupport;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
@@ -52,7 +54,6 @@ import com.github.laxika.magicalvibes.model.effect.LookAtTopCardMayPutMatchingOn
 import com.github.laxika.magicalvibes.model.effect.MayCastExiledCardWithoutPayingManaCostOrPutIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.MayPlayExiledCardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.IfNotCast;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
@@ -180,8 +181,6 @@ public class LibraryChoiceHandlerService {
     @Autowired @Lazy
     private AbilityActivationPipeline abilityActivationPipeline;
 
-    @Autowired @Lazy
-    private com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport exileFreeCastQueueSupport;
     @Autowired @Lazy private FreeCastChecks freeCastChecks;
 
     @Autowired @Lazy
@@ -2705,34 +2704,38 @@ public class LibraryChoiceHandlerService {
             deck.removeIf(card -> sourceCardIds.contains(card.getId()));
         }
 
-        boolean castByQueue = !sourceCards.isEmpty() && exiledSourceIds.size() == sourceCards.size()
+        boolean castFromExiledPile = !sourceCards.isEmpty() && exiledSourceIds.size() == sourceCards.size()
                 && !grantHaste && !sacrificeAtEndStep && !restToExile && baseGenericCost == 0;
-        // The free-cast queue casts a modal spell that chooses more than one mode, which a cast from the library
-        // can't.
+        // A modal spell that chooses more than one mode can be cast from exile, which a cast from the library can't.
         boolean chosenCardCastable = cardIndex == -1 || cardIndex < -1 || cardIndex >= searchCards.size()
                 || canCastWithoutPaying(gameData, player.getId(), searchCards.get(cardIndex), spellManaValueLimit)
-                || castByQueue && gameData.manaValueOf(searchCards.get(cardIndex)) <= spellManaValueLimit
+                || castFromExiledPile && gameData.manaValueOf(searchCards.get(cardIndex)) <= spellManaValueLimit
                 && freeCastChecks.canCastMultiModeSpell(gameData, player.getId(),
                 searchCards.get(cardIndex));
-        if (castByQueue && chosenCardCastable) {
+        if (castFromExiledPile && chosenCardCastable) {
             if (cardIndex == -1 && !canFailToFind) {
                 throw new IllegalStateException("Cannot fail to find with an unrestricted search");
             }
             if (cardIndex < -1 || cardIndex >= searchCards.size()) {
                 throw new IllegalStateException("Invalid card index: " + cardIndex);
             }
-            if (cardIndex >= 0) {
-                // Only a face within the limit may be cast, each adventurer and modal double-faced face by its own
-                // mana value (CR 712.8c, 716.3a; cascade's "if the resulting spell's mana value is less",
-                // CR 702.85a); the queue asks which when both can be cast. A hit that isn't cast is bottomed with
-                // the rest.
-                exileFreeCastQueueSupport.offerFaces(gameData, searchCards.get(cardIndex),
-                        candidate -> gameData.manaValueOf(candidate) <= spellManaValueLimit);
+            StackEntry resolving = gameData.pendingEffectResolutionEntry;
+            resolving.insertEffectsToResolve(gameData.pendingEffectResolutionIndex,
+                    List.of(PutCardsIntoLibraryEffect.onBottomInRandomOrder(
+                            Subjects.exiledCards(new CardIdSetPredicate(exiledSourceIds)))));
+            if (cardIndex == -1) {
+                gameLogService.append(gameData, GameLog.text(playerName + " declines to cast a spell."));
+                finishSearchAndResume(gameData);
+                return;
             }
-            exileFreeCastQueueSupport.queueRemainderToLibraryBottom(gameData,
-                    sourceCards.stream().map(Card::getId).toList());
-            exileFreeCastQueueSupport.castChosenSpellsWithoutPaying(gameData, player,
-                    cardIndex == -1 ? List.of() : List.of(searchCards.get(cardIndex).getId()));
+            // Only a face within the limit may be cast, each adventurer and modal double-faced face by its own mana
+            // value (CR 712.8c, 716.3a; cascade's "if the resulting spell's mana value is less", CR 702.85a). A hit
+            // that isn't cast is bottomed with the rest.
+            Card hit = searchCards.get(cardIndex);
+            castSessionService.castDuringResolution(gameData, player, hit.getId(), new CastSource.ResolutionCast(false,
+                    false, GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST,
+                    freeCastChecks.castableFromExile(gameData, player.getId(), hit,
+                            face -> gameData.manaValueOf(face) <= spellManaValueLimit)).forGeneric(0));
             return;
         }
 

@@ -39,7 +39,7 @@ class ImprovisationCapstoneTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        harness.handleMultipleCardsChosen(player1, List.of(charm.getId()));
+        harness.castInTurn(player1, List.of(charm.getId()));
         harness.handleListChoice(player1, harness.optionLabels(player1).stream()
                 .filter(label -> label.startsWith("Distribute two +1/+1 counters")).findFirst().orElseThrow());
         PendingInteraction.MultiPermanentChoice targets =
@@ -81,7 +81,7 @@ class ImprovisationCapstoneTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        harness.handleMultipleCardsChosen(player1, List.of(shock.getId()));
+        harness.castInTurn(player1, List.of(shock.getId()));
         UUID bearId = harness.getPermanentId(player2, "Grizzly Bears");
         harness.handlePermanentChosen(player1, bearId);
 
@@ -104,7 +104,7 @@ class ImprovisationCapstoneTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        harness.handleMultipleCardsChosen(player1, List.of(shock.getId(), bears1.getId(), bears2.getId()));
+        harness.castInTurn(player1, List.of(shock.getId(), bears1.getId(), bears2.getId()));
         // Shock pauses for a target; resolving it must resume the queue for the remaining creatures.
         harness.handlePermanentChosen(player1, player2.getId());
 
@@ -127,7 +127,7 @@ class ImprovisationCapstoneTest extends BaseCardTest {
 
         // No spell in the queue asks for a target, so the queue drains without any further
         // interaction — the flow itself must resume the Capstone resolution parked for the choice.
-        harness.handleMultipleCardsChosen(player1, List.of(bears1.getId(), bears2.getId()));
+        harness.castInTurn(player1, List.of(bears1.getId(), bears2.getId()));
 
         assertThat(gd.stack.stream().filter(e -> e.getCard().getName().equals("Grizzly Bears")).count())
                 .isEqualTo(2);
@@ -156,8 +156,8 @@ class ImprovisationCapstoneTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("A chosen spell with no legal target stays exiled")
-    void chosenSpellWithoutLegalTargetsStaysExiled() {
+    @DisplayName("A spell with no legal target is not offered and stays exiled")
+    void spellWithoutLegalTargetsStaysExiled() {
         GiantGrowth growth1 = new GiantGrowth();
         GiantGrowth growth2 = new GiantGrowth();
         // No creature is on the battlefield, so neither Giant Growth can be legally cast.
@@ -168,7 +168,9 @@ class ImprovisationCapstoneTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        harness.handleMultipleCardsChosen(player1, List.of(growth1.getId(), growth2.getId()));
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).validCardIds())
+                .doesNotContain(growth1.getId(), growth2.getId());
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.exiledCards.stream().map(e -> e.card().getId()))
                 .contains(growth1.getId(), growth2.getId());
@@ -265,7 +267,7 @@ class ImprovisationCapstoneTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
+        harness.castInTurn(player1, List.of(chosen.getId()));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");

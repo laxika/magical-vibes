@@ -124,7 +124,7 @@ class WizardsSpellbookTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("A 20 copies every card exiled with it and casts the chosen copies for free in one choice")
+    @DisplayName("A 20 copies every card exiled with it and casts the chosen copies for free, one after another")
     void twentyCopiesAllCardsExiledWithSpellbook() {
         setRolls(1, 20);
         WizardsSpellbook spellbook = new WizardsSpellbook();
@@ -145,8 +145,8 @@ class WizardsSpellbookTest extends BaseCardTest {
         PendingInteraction.CardPick copies =
                 gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(copies.validCardIds()).hasSize(2);
-        assertThat(copies.count().max()).isEqualTo(2);
-        harness.handleMultipleCardsChosen(player1, copies.validCardIds());
+        assertThat(copies.count().max()).isEqualTo(1);
+        harness.castInTurn(player1, copies.validCardIds());
         harness.passBothPriorities();
         harness.passBothPriorities();
 

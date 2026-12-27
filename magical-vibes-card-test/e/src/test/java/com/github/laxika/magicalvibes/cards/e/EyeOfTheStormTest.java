@@ -46,7 +46,7 @@ class EyeOfTheStormTest extends BaseCardTest {
                 (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(choice.validCardIds()).hasSize(1);
 
-        harness.handleMultipleCardsChosen(player1, choice.validCardIds());
+        harness.castInTurn(player1, choice.validCardIds());
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(drawnCard);
@@ -62,7 +62,7 @@ class EyeOfTheStormTest extends BaseCardTest {
         harness.passBothPriorities();
         PendingInteraction.CardPick firstChoice =
                 (PendingInteraction.CardPick) gd.interaction.activeInteraction();
-        harness.handleMultipleCardsChosen(player1, firstChoice.validCardIds());
+        harness.castInTurn(player1, firstChoice.validCardIds());
         harness.passBothPriorities();
 
         TellingTime tellingTime = new TellingTime();
@@ -76,7 +76,7 @@ class EyeOfTheStormTest extends BaseCardTest {
         List<UUID> chosenInReverseOrder = List.of(
                 secondChoice.validCardIds().get(1), secondChoice.validCardIds().getFirst());
 
-        harness.handleMultipleCardsChosen(player1, chosenInReverseOrder);
+        harness.castInTurn(player1, chosenInReverseOrder);
 
         assertThat(gd.stack.stream().filter(StackEntry::isCopy).map(entry -> entry.getCard().getName()))
                 .containsExactly("Telling Time", "Flow of Ideas");
@@ -121,7 +121,7 @@ class EyeOfTheStormTest extends BaseCardTest {
                 (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
 
-        harness.handleMultipleCardsChosen(player2, choice.validCardIds());
+        harness.castInTurn(player2, choice.validCardIds());
 
         assertThat(gd.stack).anyMatch(entry -> entry.isCopy()
                 && entry.getCard().getName().equals("Telling Time"));
@@ -145,7 +145,7 @@ class EyeOfTheStormTest extends BaseCardTest {
                 (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         UUID copyId = choice.validCardIds().getFirst();
 
-        harness.handleMultipleCardsChosen(player1, List.of(copyId));
+        harness.castInTurn(player1, List.of(copyId));
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNotNull();
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
         harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
@@ -176,7 +176,7 @@ class EyeOfTheStormTest extends BaseCardTest {
         assertThat(gd.getCardsExiledByPermanent(eyeId)).containsExactly(spell);
         PendingInteraction.CardPick choice =
                 (PendingInteraction.CardPick) gd.interaction.activeInteraction();
-        harness.handleMultipleCardsChosen(player1, choice.validCardIds());
+        harness.castInTurn(player1, choice.validCardIds());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(secondSacrifice);
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
@@ -221,7 +221,7 @@ class EyeOfTheStormTest extends BaseCardTest {
         UUID selectedCopy = choice.validCardIds().getFirst();
         UUID declinedCopy = choice.validCardIds().get(1);
 
-        harness.handleMultipleCardsChosen(player1, List.of(selectedCopy));
+        harness.castInTurn(player1, List.of(selectedCopy));
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().isCopy()).isTrue();

@@ -37,7 +37,7 @@ class CollectedConjuringTest extends BaseCardTest {
         PendingInteraction.CardPick choice =
                 gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(divination.getId(), ponder.getId());
-        assertThat(choice.count().max()).isEqualTo(2);
+        assertThat(choice.count().max()).isEqualTo(1);
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .extracting(Card::getId)
                 .containsExactlyInAnyOrder(divination.getId(), shock.getId(), expensiveSorcery.getId(),
@@ -56,7 +56,7 @@ class CollectedConjuringTest extends BaseCardTest {
         Forest leftover = new Forest();
         cast(List.of(divination, ponder, shock, forest, secondForest, thirdForest, leftover));
 
-        harness.handleMultipleCardsChosen(player1, List.of(divination.getId(), ponder.getId()));
+        harness.castInTurn(player1, List.of(divination.getId(), ponder.getId()));
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard() == divination);
         assertThat(gd.stack).anyMatch(entry -> entry.getCard() == ponder);
@@ -91,7 +91,7 @@ class CollectedConjuringTest extends BaseCardTest {
         BoneSplinters splinters = new BoneSplinters();
         cast(List.of(splinters, new Forest(), new Forest(), new Forest(), new Forest(), new Forest()));
 
-        harness.handleMultipleCardsChosen(player1, List.of(splinters.getId()));
+        harness.castInTurn(player1, List.of(splinters.getId()));
 
         // Casting must continue with the target and sacrifice choices instead of skipping the spell.
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
@@ -123,7 +123,7 @@ class Mh1CollectedConjuringTest extends BaseCardTest {
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(first.getId(), second.getId());
         assertThat(choice.count().max()).isEqualTo(2);
 
-        harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
+        harness.castInTurn(player1, List.of(first.getId(), second.getId()));
 
         assertThat(gd.stack).extracting(entry -> entry.getCard().getId())
                 .containsExactlyInAnyOrder(first.getId(), second.getId());
@@ -175,7 +175,7 @@ class Mh1CollectedConjuringTest extends BaseCardTest {
         Forest forest = new Forest();
         cast(List.of(chosen, declined, forest));
 
-        harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
+        harness.castInTurn(player1, List.of(chosen.getId()));
 
         assertThat(gd.stack).extracting(entry -> entry.getCard().getId()).containsExactly(chosen.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();

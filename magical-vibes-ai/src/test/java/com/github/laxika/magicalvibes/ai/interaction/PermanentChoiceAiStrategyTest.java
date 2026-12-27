@@ -79,7 +79,7 @@ class PermanentChoiceAiStrategyTest {
     void choosesTheFirstOpponentOffered() throws Exception {
         PendingInteraction.PermanentChoice interaction = new PendingInteraction.PermanentChoice(aiPlayerId, List.of(),
                 List.of(opponentId, UUID.randomUUID()), new PermanentChoiceContext.ChooseOpponentThen(
-                        new ChosenOpponentFollowUp.SetExiledCardAside(aiPlayerId, List.of(), 2, List.of())),
+                        new ChosenOpponentFollowUp.ReturnSourceUnderTheirControl()),
                 GameText.plain("Choose an opponent."));
 
         strategy.answer(interaction, new AiInteractionContext(gameData, gameData.id, aiPlayerId, gameQueryService,

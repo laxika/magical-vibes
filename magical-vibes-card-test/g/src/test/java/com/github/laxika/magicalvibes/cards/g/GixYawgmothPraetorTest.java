@@ -67,7 +67,7 @@ class GixYawgmothPraetorTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(bears.getId(), swamp.getId());
 
-        harness.handleMultipleCardsChosen(player1, List.of(swamp.getId(), bears.getId()));
+        harness.castInTurn(player1, List.of(swamp.getId(), bears.getId()));
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard() == bears
                 && entry.getControllerId().equals(player1.getId()));
@@ -114,8 +114,8 @@ class GixYawgmothPraetorTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, 1, player2.getId());
         harness.handleCardChosen(player1, 0);
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(swamp.getId()));
 
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.assertNotOnBattlefield(player1, "Swamp");
         assertThat(gd.exiledCards).extracting(exiled -> exiled.card()).containsExactly(swamp);
         assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
@@ -135,7 +135,7 @@ class GixYawgmothPraetorTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
         gd.playerBattlefields.get(player1.getId()).clear();
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
+        harness.castInTurn(player1, List.of(bears.getId()));
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard() == bears
                 && entry.getControllerId().equals(player1.getId()));
@@ -217,7 +217,7 @@ class GixYawgmothPraetorTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
         harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), swamp.getId()));
+        harness.castInTurn(player1, List.of(bears.getId(), swamp.getId()));
 
         assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
         assertThat(gd.stack).anyMatch(entry -> entry.getCard() == bears

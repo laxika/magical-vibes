@@ -556,7 +556,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   payable while any is, CR 118.3; run U7a: also an additional cast cost, `addCastingCost(AnyOfCost.of(...))` of standalone cast costs,
   the alternative read from the request field it consumes by `AdditionalSpellCostService.chosenAlternative` (none: mana, else life;
   two: refused) and swapped into its own `ExtractedCosts` slot by `withChosenAlternative` before validation and payment, CR 601.2b,
-  601.2h; a free cast offers the payable ones in record order, `ExileFreeCastQueueSupport`; a cast from anywhere else is asked among the payable ones by the cast session
+  601.2h; every cast is asked among the payable ones by the cast session
   (`CastStep.COST_WAY`); option text is
   `alternativeLabel`; AI facets read the first alternative;
   run U7b: a `PayManaCost` alternative is `ExtractedCosts.additionalManaCost`, paid as part of the total cost (CR 601.2f) and
@@ -818,11 +818,11 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   Telepath, whose rest go to the graveyard by `PutCardsIntoGraveyardEffect(revealedThisWay())`), `CastCardWithoutPayingManaCostIfAbleEffect`,
   `MayCastAnySpellFromHandWithoutPayingManaCostEffect` (`anyNumber`, `upTo`, `orElse`),
   `CopyImprintedCardAndMayCastCopyEffect.of(cards)` (`.castingUpTo`, `.castingAnyNumber`, `.castingIfAble`, `.castBy`, `.costingLess`; a copy
-  created in and cast from its card's zone, CR 707.12), `ExileTopCardsAndMayCastSpellsEffect`
-  (`controllerMayPlayUpTo`, CR 305.2, 305.3). A producer of the free-cast queue offers each card through
-  `ExileFreeCastQueueSupport.offerFaces`: an adventurer card whose Adventure alone fits is cast as it, one whose faces
-  both fit is cast as the face its caster chooses (CR 716.3, 716.3a); a modal double-faced card is offered only the
-  faces that fit, its back face counting its own mana value against a shared total (CR 712.8c).
+  created in and cast from its card's zone, CR 707.12). "You may cast any number of spells from
+  among them" is `CastCardsWithoutPayingManaCostEffect` over the cards, usually cardsThisWay(EXILE) after an exile step (`.playingLandsToo()`, CR 305.2,
+  305.3): it casts them in rounds, each the same effect put next in the resolution, so its progress is on the resolving entry. An
+  adventurer card whose Adventure alone fits is cast as it, one whose faces both fit as the face its caster chooses (CR 716.3,
+  716.3a); a modal double-faced card only as the faces that fit, its back face counting its own mana value (CR 712.8c).
 
 **Permissions, restrictions and grants:**
 

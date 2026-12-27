@@ -10,15 +10,11 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyImprintedCardAndMayCastCopyEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileNormalCostCopySupport;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
 
 /**
  * Accept/decline half of {@link CopyImprintedCardAndMayCastCopyEffect}. A declined copy is removed from the exile zone
@@ -27,8 +23,7 @@ import java.util.List;
  * com.github.laxika.magicalvibes.model.GameData, java.util.UUID, com.github.laxika.magicalvibes.model.Card,
  * com.github.laxika.magicalvibes.model.Zone)} first, so a copy keeps its own "cast this spell only during
  * ..." restriction and a casting prohibition stops it (CR 601.3). An accepted
- * copy of an imprinted card is cast for free through the free-cast queue; a copy of a card a card subject named is cast
- * as part of the resolution through the cast session ({@link ExileNormalCostCopySupport#castCopyThroughSession}),
+ * copy is cast as part of the resolution through the cast session ({@link ExileNormalCostCopySupport#castCopyThroughSession}),
  * with the effect's cast options (split halves, a modal spell's mode, a modal double-faced card's face and X when its
  * costs are paid, an alternative mana cost paid instead of its own, the life loss and the "if you do" rider after the
  * cast).
@@ -40,9 +35,6 @@ public class CopyImprintedCardAndMayCastCopyHandler implements MayEffectHandlerB
     private final GameLogService gameLogService;
     private final InputCompletionService inputCompletionService;
     private final ExileNormalCostCopySupport exileNormalCostCopySupport;
-    @Autowired
-    @Lazy
-    private ExileFreeCastQueueSupport exileFreeCastQueueSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -59,10 +51,6 @@ public class CopyImprintedCardAndMayCastCopyHandler implements MayEffectHandlerB
             gameLogService.append(gameData,
                     GameLog.textCardText(player.getUsername() + " declines to cast the copy of ", copy, "."));
             inputCompletionService.finish(gameData);
-            return;
-        }
-        if (effect.cards() == null) {
-            exileFreeCastQueueSupport.queueCopiesForFreeCast(gameData, player.getId(), List.of(copy.getId()));
             return;
         }
 

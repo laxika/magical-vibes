@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.PendingPileStep;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StepKind;
@@ -13,6 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.CastCardsWithoutPayingManaCos
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealCardsFromHandEffect;
+import com.github.laxika.magicalvibes.model.effect.SeparateIntoPilesEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
@@ -63,6 +65,20 @@ class MultiGraveyardChoiceAiStrategyTest {
         strategy.answer(choiceWithMaximumManaValue(List.of(sixManaCard, threeManaCard), 6), context());
 
         assertChosen(sixManaCard.getId());
+    }
+
+    @Test
+    @DisplayName("Separating cards into two piles puts half of them in the first")
+    void separatesCardsIntoEvenPiles() throws Exception {
+        List<Card> cards = List.of(new Card(), new Card(), new Card(), new Card());
+        gameData.queueInteraction(PendingPileStep.separating(
+                SeparateIntoPilesEffect.cards(Subjects.cardsThisWay(StepKind.EXILE), Subjects.you(), "piles"),
+                new PendingPileStep.Group(aiPlayerId, UUID.randomUUID(), cards.stream().map(Card::getId).toList()),
+                List.of(), List.of(), List.of()));
+
+        strategy.answer(choiceWithMaximumManaValue(cards, 100), context());
+
+        assertChosen(cards.get(0).getId(), cards.get(1).getId());
     }
 
     @Test

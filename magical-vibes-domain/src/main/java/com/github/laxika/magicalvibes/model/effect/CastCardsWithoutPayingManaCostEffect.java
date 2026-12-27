@@ -1,40 +1,43 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * "You may cast any number of spells from among [those cards] without paying their mana costs", "you may cast up to
- * three spells from among …", "… with total mana value X or less …": the cast-now step. As the effect resolves, the
- * controller picks at once which of the offered spells to cast and in which order (CR 608.2g), each is cast during the
- * resolution with no player getting priority after it, and each cast begins only if it may
- * ({@code CastingPermissionService.canCastDuringResolution}, CR 601.3). Casting a spell without paying its mana cost is
- * its alternative cost (CR 118.9), so no other alternative cost applies (CR 118.9a); its additional costs are still
- * paid (CR 118.8). A card not cast stays where it is. One spell from among one offered card ("you may cast that card",
- * rebound's "you may cast this card from exile", CR 702.88a) is asked as a may rather than as a choice among the cards.
+ * three spells from among …", "… with total mana value X or less …": the cast-now step. The caster casts the spells one
+ * at a time in the order of their choice, each during the resolution with no player getting priority after it
+ * (CR 608.2g), so a spell cast earlier is already on the stack for a later one to target. Each round offers the cards
+ * that can be cast now, a spell that may be cast (CR 601.3) with a legal mode or target and additional costs that can be
+ * paid; choosing one casts it and the next round offers the others, choosing none ends the casts. A cast that isn't
+ * completed is taken back and its card may be chosen again. Casting a spell without paying its mana cost is its
+ * alternative cost (CR 118.9), so no other alternative cost applies (CR 118.9a); its additional costs are still paid
+ * (CR 118.8). A card not cast stays where it is: "put the rest …" is the next step. One spell from among one offered
+ * card ("you may cast that card", rebound's "you may cast this card from exile", CR 702.88a) is asked as a may rather
+ * than as a choice among the cards.
  *
- * <p>The offered cards are those {@link #cards} names that are in exile, face up and spell cards (a land card can't be
- * cast; a face-down card has no characteristics, CR 406.3a). Narrow them with the subject's own filter
+ * <p>The offered cards are those {@link #cards} names that are in exile, face up or known to the caster, who may look at
+ * them, and spell cards (a land card can't be cast). Narrow them with the subject's own filter
  * ({@code Subjects.exiledCards(eachOpponent(), filter)}, {@code cardsThisWay(EXILE, filter)}).
  *
  * <p>Spell cards it names in a graveyard ("cast any number of red instant and/or sorcery cards from your graveyard",
  * {@code Subjects.cardsInGraveyards(you(), filter)}) or in a hand ("from your graveyard and/or hand",
- * {@code allOf(cardsInYourGraveyard(filter), cardsInYourHand(filter))}) are offered one round at a time instead: each
- * with a "may", the chosen one cast, then the rest offered again, so the caster picks each spell as they cast it, in
- * the order of their choice (CR 608.2g). Cards it names in exile beside them are offered in the same rounds ("you may
- * cast an instant or sorcery spell from among them" after a mill a replacement partly exiled, CR 701.17c: Jace's
- * Mindseeker). A total mana-value limit is then checked as each spell is cast: a round offers only the spells that fit
- * what the spells cast in earlier rounds left (Invoke Calamity).
+ * {@code allOf(cardsInYourGraveyard(filter), cardsInYourHand(filter))}) are each offered with a "may" in a round. Cards
+ * it names in exile beside them are offered in the same rounds ("you may cast an instant or sorcery spell from among
+ * them" after a mill a replacement partly exiled, CR 701.17c: Jace's Mindseeker).
  *
  * <p>"You may cast instant and sorcery spells with mana value X or less from among them" limits each spell rather
  * than the cards: {@link #ofSpellsMatching} and {@link #eachWithManaValueAtMost}, judged by the face or half cast, as
  * only that one is evaluated to see whether it can be cast (CR 716.3a, 712.8c, 709.3a). An adventurer card whose
  * Adventure alone fits is cast as it, and a split card only as a half within the limit. A graveyard or hand card
- * offered one round at a time is judged as the whole card, its modal double-faced back face or its Adventure.
+ * is judged as the whole card, its modal double-faced back face or its Adventure. A total limit leaves each round what
+ * the spells already cast haven't spent.
  *
  * <p>"If those spells would be put into your graveyard, exile them instead" ({@link #exilingInsteadOfGraveyard},
  * CR 614.1a) is read for spells cast from a graveyard or a hand.
@@ -50,63 +53,109 @@ import java.util.UUID;
  *                                {@code null} for no limit. Either limit below zero ("less than the number of
  *                                artifacts you control" with none) offers nothing
  * @param exileInsteadOfGraveyard whether a spell cast this way is exiled instead of being put into a graveyard
- * @param castFromCardIds         engine-built: the cards earlier rounds offered; the spells cast from them that are on
- *                                the stack have spent that much of {@link #totalManaValue}
+ * @param landsPlayable           whether lands may be played from among the cards too ({@link #playingLandsToo})
+ * @param copies                  engine-built: the cards are copies ({@link #castingCopies}); {@code null} for real cards
+ * @param chosenCardIds           engine-built: the cards earlier rounds chose, or offered from a graveyard or a hand.
+ *                                Those of them on the stack are the spells cast so far; one chosen and offered again is
+ *                                one whose cast wasn't completed
  */
 public record CastCardsWithoutPayingManaCostEffect(CardSubject cards, int maxCount, DynamicAmount totalManaValue,
                                                    CardPredicate spellFilter, DynamicAmount eachManaValue,
-                                                   boolean exileInsteadOfGraveyard, List<UUID> castFromCardIds)
+                                                   boolean exileInsteadOfGraveyard, boolean landsPlayable,
+                                                   Copies copies, List<UUID> chosenCardIds)
         implements CardEffect {
+
+    /**
+     * The cards are copies in exile made for this step: {@code casterId} casts them as copies (CR 707.12), and one that
+     * isn't cast by the last round ceases to exist (CR 707.10a).
+     *
+     * @param ifAble "cast the copies if able": every copy that can be cast is, the caster choosing only the order. One
+     *               whose cast isn't completed isn't offered again
+     */
+    public record Copies(UUID casterId, boolean ifAble) {
+    }
 
     public CastCardsWithoutPayingManaCostEffect {
         Objects.requireNonNull(cards, "cards");
         if (maxCount <= 0) {
             throw new IllegalArgumentException("maxCount must be positive");
         }
-        castFromCardIds = castFromCardIds == null ? List.of() : List.copyOf(castFromCardIds);
-    }
-
-    public CastCardsWithoutPayingManaCostEffect(CardSubject cards, int maxCount, DynamicAmount totalManaValue,
-                                                CardPredicate spellFilter, DynamicAmount eachManaValue) {
-        this(cards, maxCount, totalManaValue, spellFilter, eachManaValue, false, List.of());
-    }
-
-    public CastCardsWithoutPayingManaCostEffect(CardSubject cards, int maxCount, DynamicAmount totalManaValue) {
-        this(cards, maxCount, totalManaValue, null, null);
+        chosenCardIds = List.copyOf(chosenCardIds);
     }
 
     /** "You may cast any number of spells from among {@code cards} without paying their mana costs." */
     public static CastCardsWithoutPayingManaCostEffect anyNumber(CardSubject cards) {
-        return new CastCardsWithoutPayingManaCostEffect(cards, Integer.MAX_VALUE, null);
+        return upTo(Integer.MAX_VALUE, cards);
     }
 
     /** "You may cast up to {@code count} spells from among {@code cards} without paying their mana costs." */
     public static CastCardsWithoutPayingManaCostEffect upTo(int count, CardSubject cards) {
-        return new CastCardsWithoutPayingManaCostEffect(cards, count, null);
+        return new CastCardsWithoutPayingManaCostEffect(cards, count, null, null, null, false, false, null, List.of());
     }
 
     /** "… with total mana value {@code total} or less …". */
     public CastCardsWithoutPayingManaCostEffect withTotalManaValueAtMost(DynamicAmount total) {
         return new CastCardsWithoutPayingManaCostEffect(cards, maxCount, Objects.requireNonNull(total, "total"),
-                spellFilter, eachManaValue, exileInsteadOfGraveyard, castFromCardIds);
+                spellFilter, eachManaValue, exileInsteadOfGraveyard, landsPlayable, copies, chosenCardIds);
     }
 
     /** "You may cast instant and sorcery spells from among them": each spell, as the face cast, matches the filter. */
     public CastCardsWithoutPayingManaCostEffect ofSpellsMatching(CardPredicate filter) {
         return new CastCardsWithoutPayingManaCostEffect(cards, maxCount, totalManaValue,
-                Objects.requireNonNull(filter, "filter"), eachManaValue, exileInsteadOfGraveyard, castFromCardIds);
+                Objects.requireNonNull(filter, "filter"), eachManaValue, exileInsteadOfGraveyard, landsPlayable, copies,
+                chosenCardIds);
     }
 
     /** "… spells with mana value {@code limit} or less …": each spell, as the face or half cast. */
     public CastCardsWithoutPayingManaCostEffect eachWithManaValueAtMost(DynamicAmount limit) {
         return new CastCardsWithoutPayingManaCostEffect(cards, maxCount, totalManaValue, spellFilter,
-                Objects.requireNonNull(limit, "limit"), exileInsteadOfGraveyard, castFromCardIds);
+                Objects.requireNonNull(limit, "limit"), exileInsteadOfGraveyard, landsPlayable, copies, chosenCardIds);
     }
 
     /** "If those spells would be put into your graveyard, exile them instead" (CR 614.1a). */
     public CastCardsWithoutPayingManaCostEffect exilingInsteadOfGraveyard() {
         return new CastCardsWithoutPayingManaCostEffect(cards, maxCount, totalManaValue, spellFilter, eachManaValue,
-                true, castFromCardIds);
+                true, landsPlayable, copies, chosenCardIds);
+    }
+
+    /**
+     * "You may play lands and cast spells from among them without paying their mana costs" ({@link #anyNumber}), "you may
+     * play one of those cards" ({@link #upTo}, a land played counted as a spell cast): a card in exile with a land face
+     * may be played with that face up (CR 712.9) while its player may play a land (CR 305.2, 305.3).
+     */
+    public CastCardsWithoutPayingManaCostEffect playingLandsToo() {
+        return new CastCardsWithoutPayingManaCostEffect(cards, maxCount, totalManaValue, spellFilter, eachManaValue,
+                exileInsteadOfGraveyard, true, copies, chosenCardIds);
+    }
+
+    /** Engine-built: the cards are copies made for this step, cast by {@code casterId} ({@link Copies}). */
+    public CastCardsWithoutPayingManaCostEffect castingCopies(UUID casterId, boolean ifAble) {
+        return new CastCardsWithoutPayingManaCostEffect(cards, maxCount, totalManaValue, spellFilter, eachManaValue,
+                exileInsteadOfGraveyard, landsPlayable, new Copies(casterId, ifAble), chosenCardIds);
+    }
+
+    /** Engine-built: the round after the land {@code cardId} was played, or {@code null} when no other card may be. */
+    public CastCardsWithoutPayingManaCostEffect afterPlayingLand(UUID cardId) {
+        return maxCount == 1 ? null : new CastCardsWithoutPayingManaCostEffect(cards,
+                maxCount == Integer.MAX_VALUE ? maxCount : maxCount - 1, totalManaValue, spellFilter, eachManaValue,
+                exileInsteadOfGraveyard, landsPlayable, copies, chosenCardIds).afterChoosing(List.of(cardId));
+    }
+
+    /**
+     * Engine-built: this effect with its limits as they were evaluated, {@code null} for none (CR 608.2h), so every
+     * round reads the same ones.
+     */
+    public CastCardsWithoutPayingManaCostEffect withLimits(Integer total, Integer each) {
+        return new CastCardsWithoutPayingManaCostEffect(cards, maxCount, total == null ? null : new Fixed(total),
+                spellFilter, each == null ? null : new Fixed(each), exileInsteadOfGraveyard, landsPlayable,
+                copies, chosenCardIds);
+    }
+
+    /** Engine-built: the round after one in which {@code cardIds} were chosen, or offered from a graveyard or a hand. */
+    public CastCardsWithoutPayingManaCostEffect afterChoosing(List<UUID> cardIds) {
+        return new CastCardsWithoutPayingManaCostEffect(cards, maxCount, totalManaValue, spellFilter, eachManaValue,
+                exileInsteadOfGraveyard, landsPlayable, copies,
+                Stream.concat(chosenCardIds.stream(), cardIds.stream()).distinct().toList());
     }
 
     @Override

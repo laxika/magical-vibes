@@ -249,6 +249,7 @@ public class GameTestHarness {
     private final UntapStepService untapStepService;
     private final DeclaredEtbTargets declaredEtbTargets;
     private final DeclaredDivisions declaredDivisions;
+    private final DeclaredFreeCasts declaredFreeCasts;
     private final RulesEventRecorder rulesEventRecorder;
     private final TestCasts casts;
 
@@ -322,6 +323,7 @@ public class GameTestHarness {
                 staticTargetabilityService,
                 List.of(player1, player2));
         this.declaredDivisions = new DeclaredDivisions(gameData, gameService, List.of(player1, player2));
+        this.declaredFreeCasts = new DeclaredFreeCasts(gameData, gameService);
         this.rulesEventRecorder = RulesEventRecorder.attach(gameData);
         this.casts = new TestCasts(gameService, spellCastingService, gameData);
     }
@@ -701,12 +703,24 @@ public class GameTestHarness {
         answerDeclaredPrompts();
     }
 
-    /** Answers the open prompts of the declared ETB targets and divisions until neither has one to answer. */
+    /**
+     * Has {@code player} cast the spells {@code cardIds} name, in that order, from among the cards the resolving effect
+     * lets them cast without paying their mana costs, then no other: each round that asks for the next spell to cast is
+     * answered with the next of them, once whatever the cast before it asked is answered. A named card that a round
+     * doesn't offer fails the test.
+     */
+    public void castInTurn(Player player, List<UUID> cardIds) {
+        declaredFreeCasts.declare(player, cardIds);
+        answerDeclaredPrompts();
+    }
+
+    /** Answers the open prompts of the declared ETB targets, divisions and free casts until none has one to answer. */
     private void answerDeclaredPrompts() {
         boolean answered = true;
         while (answered) {
             boolean answeredTargets = declaredEtbTargets.answerOpenPrompts();
             answered = declaredDivisions.answerOpenPrompts() || answeredTargets;
+            answered = declaredFreeCasts.answerOpenPrompt() || answered;
         }
     }
 

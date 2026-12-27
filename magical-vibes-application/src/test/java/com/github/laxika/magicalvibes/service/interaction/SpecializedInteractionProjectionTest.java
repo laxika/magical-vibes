@@ -26,7 +26,6 @@ import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.networking.message.InteractionPromptMessage;
 import com.github.laxika.magicalvibes.networking.model.InteractionShape;
 import com.github.laxika.magicalvibes.networking.service.CardViewFactory;
-import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.event.InteractionPromptProjectionRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -308,7 +307,7 @@ class SpecializedInteractionProjectionTest {
 
         InteractionPromptMessage optionalPlay = prompt(PendingInteraction.CardPick.upTo(1, controllerId, List.of(first, second),
                 GameText.plain("You may play one of the exiled cards without paying its mana cost."),
-                new CardChoiceContext.CastWithoutPaying()));
+                new CardChoiceContext.CastOneWithoutPaying()));
         InteractionPromptMessage choosePlayable = prompt(PendingInteraction.CardPick.one(controllerId, List.of(first, second),
                 GameText.plain("Choose"), new CardChoiceContext.CastForManaCost()));
         InteractionPromptMessage searchForTwo = prompt(new PendingInteraction.SearchLibraryAndOrGraveyardChoice(
@@ -331,24 +330,18 @@ class SpecializedInteractionProjectionTest {
         Card hidden = card("Hidden");
         gameData.addToExile(opponentId, hidden, UUID.randomUUID(), true);
         gameData.setExiledCardCounters(hidden.getId(), CounterType.TIME, 1);
-        List<UUID> ids = List.of(hidden.getId());
 
         List<PendingInteraction> choices = List.of(
                 PendingInteraction.CardPick.one(controllerId, List.of(hidden), GameText.plain("Choose"),
                         new CardChoiceContext.ActivationCost(new PutCardExiledWithSourceIntoGraveyardCost())),
                 PendingInteraction.CardPick.one(controllerId, List.of(hidden), GameText.plain("Choose"),
-                        new CardChoiceContext.RemoveTimeCounters(1)),
-                PendingInteraction.CardPick.upTo(1, controllerId, List.of(hidden), GameText.plain("Choose"),
-                        new CardChoiceContext.SeparateIntoPiles()));
+                        new CardChoiceContext.RemoveTimeCounters(1)));
 
         for (PendingInteraction choice : choices) {
             assertThat(prompt(choice).cards()).as(choice.getClass().getSimpleName())
                     .singleElement().satisfies(view -> assertThat(view).isNotNull()
                             .extracting(shown -> shown.name()).isEqualTo("Face-down card"));
         }
-        assertThat(prompt(new PendingInteraction.YesNoPick(controllerId,
-                GameText.of(FaceDownVisibility.exiledRef(gameData, hidden.getId())), true,
-                new YesNoContext.PlayFromPile(ids, List.of()))).prompt()).isEqualTo("a face-down card");
     }
 
     @Test

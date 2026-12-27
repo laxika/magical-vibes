@@ -5,7 +5,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Pile-separation flow state of the card-pile effects (Brilliant Ultimatum, Unesh's reveal-and-separate). The flow spans two interaction windows — the pile-1 selection (a
+ * Pile-separation flow state of the card-pile effects (Unesh's reveal-and-separate). The flow spans two interaction windows — the pile-1 selection (a
  * multi-permanent / multi-graveyard choice) and the pile-choice may prompt — so it waits on the unified queue rather
  * than riding a single interaction record; step 1 polls it and re-queues it with the piles filled, step 2 polls it to
  * completion. A pile step of a resolution is {@code SeparateIntoPilesEffect} ({@link PendingPileStep}).
@@ -15,8 +15,7 @@ import java.util.UUID;
  * owners' graveyards).
  *
  * <p>{@code disposition} distinguishes the card-pile dispositions (see {@link CardPileDisposition}):
- * {@code PLAY_FROM_EXILE} (Brilliant Ultimatum) offers the chosen pile
- * to be played/cast for free from exile with everything else staying exiled; {@code HAND} (Unesh)
+ * {@code HAND} (Unesh)
  * puts the chosen pile into the controller's hand and the other into their graveyard;
  * {@code HAND_AND_THOPTER} does the same and then creates Intrude on the Mind's Thopter using
  * the number of cards put into that graveyard;
@@ -55,7 +54,7 @@ public record PendingPileSeparation(UUID controllerId, UUID targetPlayerId,
                 disposition, true);
     }
 
-    /** Card-pile mode (Brilliant Ultimatum, Unesh) when the held-out card list is non-empty. */
+    /** Card-pile mode (Unesh) when the held-out card list is non-empty. */
     public boolean cardPileMode() {
         return !cards.isEmpty();
     }

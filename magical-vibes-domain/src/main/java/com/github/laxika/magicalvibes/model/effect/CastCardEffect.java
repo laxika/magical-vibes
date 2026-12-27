@@ -336,7 +336,8 @@ public record CastCardEffect(
 
     /**
      * "You may play {@code cards} [without paying its mana cost]" (Djinn of Wishes, Quicksilver Sea): the first card the
-     * subject names still in a library or in exile is offered, from that zone and during the resolution (CR 608.2g). A
+     * subject names still in a library or in exile is offered (each of them with {@link #offeringEach}: "you may play
+     * them"), from that zone and during the resolution (CR 608.2g). A
      * land is played as the caster's land play, so it is offered only on the caster's turn with a land play left
      * (CR 305.2a, 305.3; the main phase and empty stack a land play from a hand needs don't apply), and it counts
      * toward the lands they play this turn. A nonland library card is cast as {@link #of(CardSubject)} casts a library

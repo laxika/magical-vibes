@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.l.LindblumIndustrialRegency;
+import com.github.laxika.magicalvibes.cards.m.MageSiege;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.Soulblast;
@@ -10,6 +12,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -46,7 +49,7 @@ class FeveredSuspicionTest extends BaseCardTest {
         harness.setLibrary(player3, List.of(second));
         castFeveredSuspicion();
 
-        harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
+        harness.castInTurn(player1, List.of(first.getId(), second.getId()));
 
         assertThat(gd.stack).extracting(entry -> entry.getCard())
                 .contains(first, second);
@@ -82,6 +85,19 @@ class FeveredSuspicionTest extends BaseCardTest {
     }
 
     @Test
+    @CardUsed({LindblumIndustrialRegency.class, MageSiege.class})
+    @DisplayName("An exiled land card's Adventure isn't offered: only the nonland cards exiled this way are")
+    void adventureOfAnExiledLandCardIsNotOffered() {
+        Card land = new LindblumIndustrialRegency();
+        Card offered = new GrizzlyBears();
+        harness.setLibrary(player2, List.of(land, offered));
+        castFeveredSuspicion();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).validCardIds())
+                .containsExactly(offered.getId());
+    }
+
+    @Test
     void exhaustsAnAllLandLibraryWithoutOfferingACast() {
         Card land = new Mountain();
         harness.setLibrary(player2, List.of(land));
@@ -99,7 +115,7 @@ class FeveredSuspicionTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(shock));
         castFeveredSuspicion();
 
-        harness.handleMultipleCardsChosen(player1, List.of(shock.getId()));
+        harness.castInTurn(player1, List.of(shock.getId()));
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 
@@ -115,7 +131,7 @@ class FeveredSuspicionTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(soulblast));
         castFeveredSuspicion();
 
-        harness.handleMultipleCardsChosen(player1, List.of(soulblast.getId()));
+        harness.castInTurn(player1, List.of(soulblast.getId()));
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 

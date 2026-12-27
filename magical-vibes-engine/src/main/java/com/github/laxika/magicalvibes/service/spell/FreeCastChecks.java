@@ -538,4 +538,12 @@ public class FreeCastChecks {
     /** A modal spell ready for the stack: its runtime card, chosen effects and X value. */
     public record PreparedModalCast(Card card, List<CardEffect> effects, int effectiveXValue) {
     }
+
+    /** An instant, a sorcery or a nonland permanent card: a land card is played, not cast. */
+    public static boolean isSpell(Card card) {
+        if (card.hasType(CardType.INSTANT) || card.hasType(CardType.SORCERY)) {
+            return true;
+        }
+        return card.getType().isPermanentType() && !card.hasType(CardType.LAND);
+    }
 }

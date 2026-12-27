@@ -59,7 +59,7 @@ class DoomReignsSupremeTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.getCardsExiledByPermanent(doom.getId()))
+        assertThat(gd.getPlayerExiledCards(player2.getId()))
                 .extracting(Card::getId)
                 .containsExactly(firstSpell.getId(), secondSpell.getId(), thirdSpell.getId(),
                         firstLand.getId(), secondLand.getId());
@@ -67,10 +67,11 @@ class DoomReignsSupremeTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(castChoice.validCardIds()).containsExactlyInAnyOrder(
                 firstSpell.getId(), secondSpell.getId(), thirdSpell.getId());
-        assertThat(castChoice.count().max()).isEqualTo(2);
+        assertThat(castChoice.count().max()).isEqualTo(1);
 
-        harness.handleMultipleCardsChosen(player1, List.of(firstSpell.getId(), secondSpell.getId()));
+        harness.castInTurn(player1, List.of(firstSpell.getId(), secondSpell.getId()));
         harness.handlePermanentChosen(player1, player2.getId());
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.passBothPriorities();
         harness.passBothPriorities();
 

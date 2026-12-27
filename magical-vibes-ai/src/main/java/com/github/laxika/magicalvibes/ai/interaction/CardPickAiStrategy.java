@@ -22,8 +22,7 @@ import java.util.UUID;
 
 /**
  * Chooses the first cards offered, or the most expensive ones where that card is the one the AI wants to play, to deny or
- * to be rid of, as many as may be chosen. It leaves out each card whose mana value the total mana value its context
- * allows has no room for.
+ * to be rid of, as many as may be chosen.
  */
 class CardPickAiStrategy implements AiInteractionStrategy<PendingInteraction.CardPick> {
 
@@ -37,25 +36,15 @@ class CardPickAiStrategy implements AiInteractionStrategy<PendingInteraction.Car
         if (!ctx.aiPlayerId().equals(interaction.decidingPlayerId())) {
             return;
         }
-        CardChoiceContext context = interaction.context();
-        Integer maxTotalManaValue = context.maxTotalManaValue();
-        List<Card> wanted = wanted(ctx.gameData(), interaction);
-        int total = 0;
-        List<UUID> chosen = new ArrayList<>();
-        for (Card card : wanted.subList(0, Math.min(wantedCount(interaction), wanted.size()))) {
-            int manaValue = maxTotalManaValue == null ? 0 : ctx.gameData().manaValueOf(card);
-            if (maxTotalManaValue == null || total + manaValue <= maxTotalManaValue) {
-                chosen.add(card.getId());
-                total += manaValue;
-            }
-        }
+        List<UUID> chosen = wanted(ctx.gameData(), interaction).stream()
+                .limit(wantedCount(interaction)).map(Card::getId).toList();
         ctx.gameActions().answerInteraction(new InteractionAnswer.CardsChosen(
                 interaction.count().allows(chosen.size()) ? chosen : List.of()));
     }
 
     /** The cards the AI would choose, best first. */
     private static List<Card> wanted(GameData gameData, PendingInteraction.CardPick interaction) {
-        List<Card> cards = interaction.cards();
+        List<Card> cards = ChosenCardUse.choosable(interaction);
         if (effect(interaction) instanceof AttachAurasToSourceEffect) {
             // Moving an Aura already on the battlefield is as likely to strip the AI's own board or import an
             // opponent's Pacifism as it is to gain anything.
@@ -106,9 +95,6 @@ class CardPickAiStrategy implements AiInteractionStrategy<PendingInteraction.Car
     }
 
     private static int wantedCount(PendingInteraction.CardPick interaction) {
-        if (interaction.context() instanceof CardChoiceContext.SeparateIntoPiles) {
-            return interaction.cards().size() / 2;
-        }
         // Swapping the whole hand would reshuffle everything blind; one card keeps it a targeted upgrade.
         return effect(interaction) instanceof ScrollRackEffect ? 1 : interaction.count().max();
     }

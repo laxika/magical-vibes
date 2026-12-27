@@ -70,7 +70,7 @@ class SpelltwineTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, List.of(ownCounsel.getId(), opponentSearingSpear.getId()));
         PendingInteraction.CardPick order =
                 gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
-        harness.handleMultipleCardsChosen(player1, order.validCardIds().reversed());
+        harness.castInTurn(player1, order.validCardIds().reversed());
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         harness.handlePermanentChosen(player1, bearsId);
@@ -145,15 +145,15 @@ class SpelltwineTest extends BaseCardTest {
 
         PendingInteraction.CardPick order =
                 gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
-        assertThat(order.count()).isEqualTo(SelectionCount.exactly(2));
-        harness.handleMultipleCardsChosen(player1, order.validCardIds().reversed());
+        assertThat(order.count()).isEqualTo(SelectionCount.exactly(1));
+        harness.castInTurn(player1, order.validCardIds().reversed());
 
         assertThat(gd.stack.stream().filter(StackEntry::isCopy).map(entry -> entry.getCard().getName()))
                 .containsExactly("Cleaver Riot", "Divination");
     }
 
     @Test
-    @DisplayName("Every copy must be cast: choosing only one of two copies is rejected")
+    @DisplayName("Every copy must be cast: choosing none is rejected, and the last one is cast unasked")
     void cannotDeclineACopy() {
         Divination ownDivination = new Divination();
         CleaverRiot opponentRiot = new CleaverRiot();
@@ -167,8 +167,12 @@ class SpelltwineTest extends BaseCardTest {
         PendingInteraction.CardPick order =
                 gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
 
-        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(order.validCardIds().getFirst())))
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
+        harness.handleMultipleCardsChosen(player1, List.of(order.validCardIds().getFirst()));
+
+        assertThat(gd.stack).filteredOn(StackEntry::isCopy).hasSize(2);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
     @Test

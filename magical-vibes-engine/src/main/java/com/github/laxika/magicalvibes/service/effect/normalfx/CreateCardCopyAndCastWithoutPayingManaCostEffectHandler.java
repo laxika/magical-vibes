@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import java.util.Set;
+import com.github.laxika.magicalvibes.model.filter.CardIdSetPredicate;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.CastCardsWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.cards.CardCatalog;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -21,7 +25,6 @@ public class CreateCardCopyAndCastWithoutPayingManaCostEffectHandler implements 
 
     private final CopySupport copySupport;
     private final ExileService exileService;
-    private final ExileFreeCastQueueSupport exileFreeCastQueueSupport;
     private final GameLogService gameLogService;
     private final CardCatalog cardCatalog;
 
@@ -38,7 +41,8 @@ public class CreateCardCopyAndCastWithoutPayingManaCostEffectHandler implements 
         exileService.exileCard(gameData, entry.getControllerId(), copy);
         gameLogService.append(gameData, GameLog.cardTextCard(
                 entry.getCard(), " creates a copy of ", copy, " and casts it without paying its mana cost."));
-        exileFreeCastQueueSupport.queueCopiesForFreeCast(
-                gameData, entry.getControllerId(), List.of(copy.getId()));
+        entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, List.of(CastCardsWithoutPayingManaCostEffect
+                .anyNumber(Subjects.exiledCards(new CardIdSetPredicate(Set.of(copy.getId()))))
+                .castingCopies(entry.getControllerId(), true)));
     }
 }

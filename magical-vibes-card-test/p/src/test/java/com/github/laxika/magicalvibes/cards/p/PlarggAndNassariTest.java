@@ -32,8 +32,8 @@ class PlarggAndNassariTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        PendingInteraction.CardPick opponentChoice =
-                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
+        PendingInteraction.MultiGraveyardChoice opponentChoice =
+                (PendingInteraction.MultiGraveyardChoice) gd.interaction.activeInteraction();
         assertThat(opponentChoice.playerId()).isEqualTo(player2.getId());
         assertThat(opponentChoice.validCardIds()).containsExactlyInAnyOrder(
                 player1FirstSpell.getId(), player2Spell.getId());
@@ -48,7 +48,7 @@ class PlarggAndNassariTest extends BaseCardTest {
                 player1FirstSpell.getId());
         assertThat(castChoice.count().max()).isEqualTo(1);
 
-        harness.handleMultipleCardsChosen(player1, List.of(player1FirstSpell.getId()));
+        harness.castInTurn(player1, List.of(player1FirstSpell.getId()));
 
         assertThat(gd.stack).extracting(entry -> entry.getCard())
                 .containsExactly(player1FirstSpell);
@@ -87,7 +87,7 @@ class PlarggAndNassariTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player2, List.of(firstSpell.getId()));
-        harness.handleMultipleCardsChosen(player1, List.of(secondSpell.getId()));
+        harness.castInTurn(player1, List.of(secondSpell.getId()));
 
         assertThat(gd.stack).extracting(entry -> entry.getCard()).containsExactly(secondSpell);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(unexiledSpell);
@@ -109,11 +109,6 @@ class PlarggAndNassariTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-
-        PendingInteraction.CardPick choice =
-                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
-        assertThat(choice.validCardIds()).containsExactly(spell.getId());
-        harness.handleMultipleCardsChosen(player2, List.of(spell.getId()));
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -167,8 +162,8 @@ class PlarggAndNassariTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        PendingInteraction.CardPick opponentChoice =
-                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
+        PendingInteraction.MultiGraveyardChoice opponentChoice =
+                (PendingInteraction.MultiGraveyardChoice) gd.interaction.activeInteraction();
         assertThat(opponentChoice.validCardIds())
                 .containsExactlyInAnyOrder(firstSpell.getId(), secondSpell.getId());
         harness.handleMultipleCardsChosen(player2, List.of(firstSpell.getId()));
@@ -177,7 +172,7 @@ class PlarggAndNassariTest extends BaseCardTest {
                 (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(castChoice.validCardIds())
                 .containsExactlyInAnyOrder(land.getId(), secondSpell.getId());
-        assertThat(castChoice.count().max()).isEqualTo(2);
+        assertThat(castChoice.count().max()).isEqualTo(1);
     }
 
     @Test
@@ -200,7 +195,8 @@ class PlarggAndNassariTest extends BaseCardTest {
         assertThat(choice.validPlayerIds()).containsExactly(player2.getId(), player3.getId());
         harness.handlePermanentChosen(player1, player3.getId());
 
-        PendingInteraction.CardPick setAside = gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+        PendingInteraction.MultiGraveyardChoice setAside =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(setAside.playerId()).isEqualTo(player3.getId());
         harness.handleMultipleCardsChosen(player3, List.of(third.getId()));
 

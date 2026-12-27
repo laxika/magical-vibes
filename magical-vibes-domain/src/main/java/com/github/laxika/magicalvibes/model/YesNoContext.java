@@ -1,21 +1,12 @@
 package com.github.laxika.magicalvibes.model;
 
 import java.util.List;
-import java.util.UUID;
 
 /**
  * What a {@link PendingInteraction.YesNoPick}'s answer does: whether to go on with a process, or which of two piles to
  * take ("yes" is pile 1). Each record is answered by the engine's yes/no choice continuation for its class.
  */
 public sealed interface YesNoContext {
-
-    /** Which of two piles of exiled cards to play lands and cast spells from; the piles are kept to be valued. */
-    record PlayFromPile(List<UUID> pile1CardIds, List<UUID> pile2CardIds) implements YesNoContext {
-        public PlayFromPile {
-            pile1CardIds = List.copyOf(pile1CardIds);
-            pile2CardIds = List.copyOf(pile2CardIds);
-        }
-    }
 
     /** Which of the two face-down piles of {@link PendingHostileNegotiations} its controller turns face up. */
     record TurnPileFaceUp() implements YesNoContext {

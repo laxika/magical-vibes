@@ -1652,25 +1652,6 @@ public class GameData {
     public final Map<UUID, Set<String>> paradigmResolvedSpellNames = new ConcurrentHashMap<>();
 
     /**
-     * Remaining exiled cards to cast for free during an in-progress resolution (Improvisation
-     * Capstone, Brilliant Ultimatum, Spelltwine's copies). Drained one card at a time so a cast that
-     * pauses for target selection can resume the rest.
-     */
-    public final Deque<UUID> pendingFreeCastQueue = new ArrayDeque<>();
-
-    /**
-     * Ids in {@link #pendingFreeCastQueue} that are copies, not real cards — they are cast as copies
-     * and cease to exist on resolution (CR 707.10a) instead of being put into a graveyard.
-     */
-    public final Set<UUID> pendingFreeCastAsCopyIds = ConcurrentHashMap.newKeySet();
-
-    /**
-     * Offered free-cast spells whose owner loses life equal to the spell's mana value if it is cast
-     * (Kefka, Dancing Mad); resolved and cleared when the free-cast queue finishes.
-     */
-    public final List<PendingFreeCastLifeLoss> pendingFreeCastLifeLosses = new ArrayList<>();
-
-    /**
      * The targets of the cast being cast again once its caster answered its mana payment question: chosen, and legal,
      * before the payment was asked, they stay the spell's targets even if a mana ability activated during the payment
      * made one illegal (CR 601.2c, 601.2e, 601.2g). Filled only while that cast runs.
@@ -1701,59 +1682,6 @@ public class GameData {
     public record ProposedCastOfferRound(UUID choiceGroupId, CardEffect nextOffers,
                                          Predicate<PendingMayAbility> withdrawnOffers) {
     }
-
-    /**
-     * Lands in {@link #pendingFreeCastQueue} that the resolving effect lets its controller play
-     * rather than cast (Brilliant Ultimatum, Gix, Yawgmoth Praetor). They are played only on the
-     * controller's turn while they have a land play left.
-     */
-    public final Set<UUID> pendingFreeCastLandPlayIds = ConcurrentHashMap.newKeySet();
-
-    /**
-     * Cards in {@link #pendingFreeCastQueue} that may be cast only as their other face, because only it fits the
-     * effect: an adventurer card as its Adventure (CR 716.3a), a modal double-faced card as its back face (CR 712.8c).
-     */
-    public final Set<UUID> pendingFreeCastAdventureIds = ConcurrentHashMap.newKeySet();
-
-    /**
-     * Modal double-faced cards in {@link #pendingFreeCastQueue} that may be cast only as their front face, because
-     * their back face doesn't fit the effect that offered them (CR 712.8c).
-     */
-    public final Set<UUID> pendingFreeCastFrontFaceIds = ConcurrentHashMap.newKeySet();
-
-    /**
-     * Adventurer cards in {@link #pendingFreeCastQueue} that the effect lets their caster cast as either the card or
-     * its Adventure: the caster chooses as the queue reaches the card (CR 716.3), and the choice moves it out of this
-     * set (into {@link #pendingFreeCastAdventureIds} for the Adventure).
-     */
-    public final Set<UUID> pendingFreeCastEitherFaceIds = ConcurrentHashMap.newKeySet();
-
-    /**
-     * Total mana value still available to the spells in {@link #pendingFreeCastQueue} when their
-     * cast shares one limit (Primeval Spawn), or null when it is not limited. Each spell spends its
-     * own mana value as it is cast, so a split card spends only the half being cast (CR 709.3a).
-     */
-    public Integer pendingFreeCastManaValueBudget;
-
-    /**
-     * The most each spell in {@link #pendingFreeCastQueue} may have as its mana value ("cast instant and sorcery
-     * spells with mana value X or less", Epic Experiment), judged by the face or half cast (CR 709.3a, 716.3a), or
-     * null when it is not limited.
-     */
-    public Integer pendingFreeCastSpellManaValueCap;
-
-    /**
-     * Cards exiled by a free-cast process that should go to their owners' graveyards when casting
-     * finishes (Epic Experiment). Empty when unused. Cleared by
-     * {@code ExileFreeCastQueueSupport.putRemainderIntoOwnersGraveyards}.
-     */
-    public final List<UUID> pendingExileFreeCastRemainderToGraveyard = new ArrayList<>();
-
-    /** Cards exiled by a free-cast process that should return to their owner's library bottom. */
-    public final List<UUID> pendingExileFreeCastRemainderToLibraryBottom = new ArrayList<>();
-
-    /** Cards exiled by a free-cast process that should be put into their owners' hands. */
-    public final List<UUID> pendingExileFreeCastRemainderToHand = new ArrayList<>();
 
     /** The players who have cast a spell this game: "their first spell of the game" (Chancellor of the Annex). */
     public final Set<UUID> playersWhoCastFirstSpellInGame = ConcurrentHashMap.newKeySet();
@@ -2083,9 +2011,7 @@ public class GameData {
      * cards {@code restToHand}, in exile, are then put into {@code notCastZoneOwnerId}'s hand, once the cast is made or
      * isn't ("You may cast a spell from among them … Put the rest into your hand", Abstract Performance). A cast made
      * while its caster searches a library ({@code searchGoesOn}: Panglacial Wurm, a reverse miracle) is followed by
-     * that search, picked up where it was left, once the cast is made or isn't. A cast of the free-cast queue's card
-     * ({@code freeCastQueueGoesOn}: Brilliant Ultimatum, Eye of the Storm, a copy-and-cast effect) is followed by the
-     * queue's next card, once the cast is made or isn't. The revealed cards {@code heldCards}, held outside every zone
+     * that search, picked up where it was left, once the cast is made or isn't. The revealed cards {@code heldCards}, held outside every zone
      * with the one cast among them (ripple, scrycast), go where {@code notCastDestination} says once the cast is made
      * or isn't, but for the one cast. A spell cast from a graveyard is copied {@code copies} times once it is cast, 0 for
      * none (CR 707.10).
@@ -2096,7 +2022,7 @@ public class GameData {
                                          UUID notCastZoneOwnerId, Integer discoverValue, Haste haste,
                                          boolean sacrificedAtEndStep, java.util.List<UUID> restToHand,
                                          PendingInteraction.LibrarySearch searchGoesOn,
-                                         boolean freeCastQueueGoesOn, java.util.List<Card> heldCards,
+                                         java.util.List<Card> heldCards,
                                          int copies) {
 
         public ResolutionCastFollowUp {
@@ -2120,7 +2046,7 @@ public class GameData {
         public ResolutionCastFollowUp(CardEffect ifNotCastEffect, CardEffect afterSuccessfulCastEffect,
                                       UUID sourcePermanentId, int lifeLossAfterCast) {
             this(ifNotCastEffect, afterSuccessfulCastEffect, sourcePermanentId, lifeLossAfterCast, null, null, null,
-                    Haste.NONE, false, null, null, false, null, 0);
+                    Haste.NONE, false, null, null, null, 0);
         }
 
         /**
@@ -2131,14 +2057,14 @@ public class GameData {
             return new ResolutionCastFollowUp(ifNotCastEffect, afterSuccessfulCastEffect, sourcePermanentId,
                     lifeLossAfterCast, notCastDestination, notCastZoneOwnerId, discoverValue,
                     haste ? Haste.NO_DURATION : Haste.NONE, sacrifice, restToHand, searchGoesOn,
-                    freeCastQueueGoesOn, heldCards, copies);
+                    heldCards, copies);
         }
 
         /** This follow-up, with a creature spell cast this way gaining {@code haste}. */
         public ResolutionCastFollowUp withHaste(Haste haste) {
             return new ResolutionCastFollowUp(ifNotCastEffect, afterSuccessfulCastEffect, sourcePermanentId,
                     lifeLossAfterCast, notCastDestination, notCastZoneOwnerId, discoverValue, haste,
-                    sacrificedAtEndStep, restToHand, searchGoesOn, freeCastQueueGoesOn, heldCards, copies);
+                    sacrificedAtEndStep, restToHand, searchGoesOn, heldCards, copies);
         }
 
         /**
@@ -2148,14 +2074,14 @@ public class GameData {
         public ResolutionCastFollowUp withAfterSuccessfulCast(CardEffect effect, UUID sourcePermanentId) {
             return new ResolutionCastFollowUp(ifNotCastEffect, effect, sourcePermanentId, lifeLossAfterCast,
                     notCastDestination, notCastZoneOwnerId, discoverValue, haste, sacrificedAtEndStep, restToHand,
-                    searchGoesOn, freeCastQueueGoesOn, heldCards, copies);
+                    searchGoesOn, heldCards, copies);
         }
 
         /** This follow-up, with the exiled cards {@code rest} put into the hand once the cast is made or isn't. */
         public ResolutionCastFollowUp withRestToHand(java.util.List<UUID> rest) {
             return new ResolutionCastFollowUp(ifNotCastEffect, afterSuccessfulCastEffect, sourcePermanentId,
                     lifeLossAfterCast, notCastDestination, notCastZoneOwnerId, discoverValue, haste,
-                    sacrificedAtEndStep, rest, searchGoesOn, freeCastQueueGoesOn, heldCards, copies);
+                    sacrificedAtEndStep, rest, searchGoesOn, heldCards, copies);
         }
 
         /**
@@ -2166,7 +2092,7 @@ public class GameData {
         public ResolutionCastFollowUp withHeldCards(java.util.List<Card> held) {
             return new ResolutionCastFollowUp(ifNotCastEffect, afterSuccessfulCastEffect, sourcePermanentId,
                     lifeLossAfterCast, notCastDestination, notCastZoneOwnerId, discoverValue, haste,
-                    sacrificedAtEndStep, restToHand, searchGoesOn, freeCastQueueGoesOn, held, copies);
+                    sacrificedAtEndStep, restToHand, searchGoesOn, held, copies);
         }
 
         /**
@@ -2176,12 +2102,8 @@ public class GameData {
         public ResolutionCastFollowUp withCopies(int count) {
             return new ResolutionCastFollowUp(ifNotCastEffect, afterSuccessfulCastEffect, sourcePermanentId,
                     lifeLossAfterCast, notCastDestination, notCastZoneOwnerId, discoverValue, haste,
-                    sacrificedAtEndStep, restToHand, searchGoesOn, freeCastQueueGoesOn, heldCards, count);
+                    sacrificedAtEndStep, restToHand, searchGoesOn, heldCards, count);
         }
-
-        /** A cast of the free-cast queue's card, after which the queue goes on with its next card. */
-        public static final ResolutionCastFollowUp FREE_CAST_QUEUE_GOES_ON = new ResolutionCastFollowUp(null, null,
-                null, 0, null, null, null, Haste.NONE, false, null, null, true, null, 0);
 
         /** A cast undone when it can't be made, with nothing following it. */
         public static final ResolutionCastFollowUp UNDO_IF_NOT_CAST = new ResolutionCastFollowUp(null, null, null, 0);
@@ -2194,13 +2116,13 @@ public class GameData {
                 IfNotCast destination,
                 UUID zoneOwnerId, Integer discoverValue) {
             return new ResolutionCastFollowUp(null, null, null, 0, destination, zoneOwnerId, discoverValue,
-                    Haste.NONE, false, null, null, false, null, 0);
+                    Haste.NONE, false, null, null, null, 0);
         }
 
         /** A cast made while its caster searches a library, which goes on as {@code search} once it is made or isn't. */
         public static ResolutionCastFollowUp whileSearching(PendingInteraction.LibrarySearch search) {
             return new ResolutionCastFollowUp(null, null, null, 0, null, null, null, Haste.NONE, false, null,
-                    java.util.Objects.requireNonNull(search, "search"), false, null, 0);
+                    java.util.Objects.requireNonNull(search, "search"), null, 0);
         }
 
         /** A cast offered by "you may cast it. If you don't, {@code ifNotCastEffect}". */

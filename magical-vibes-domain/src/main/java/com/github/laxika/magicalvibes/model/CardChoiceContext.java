@@ -22,11 +22,6 @@ import java.util.UUID;
  */
 public sealed interface CardChoiceContext {
 
-    /** The most the mana values of the chosen cards may add up to; {@code null} for no limit. */
-    default Integer maxTotalManaValue() {
-        return null;
-    }
-
     /**
      * The chosen card in hand perpetually changes in every way of {@code changes}. When the choice is declined,
      * {@code ifDeclined} resolves instead, or nothing when it is {@code null}.
@@ -171,34 +166,6 @@ public sealed interface CardChoiceContext {
         }
     }
 
-    /**
-     * The chosen exiled cards are cast without paying their mana costs, in the order chosen, a land the effect lets its
-     * caster play being played instead. {@code maxTotalManaValue} is the most the spells cast may add up to and
-     * {@code maxSpellManaValue} the most each of them may have; {@code null} for no limit.
-     */
-    record CastWithoutPaying(Integer maxTotalManaValue, Integer maxSpellManaValue) implements CardChoiceContext {
-
-        /** What is asked when the effect has nothing more to say about the spells. */
-        public static final GameText PROMPT = GameText.plain(
-                "You may cast spells from among the exiled cards without paying their mana costs.");
-
-        /** No limit on the spells' mana values. */
-        public CastWithoutPaying() {
-            this(null, null);
-        }
-    }
-
-    /**
-     * Of the copies {@code copyIds} in exile, the chosen ones are cast without paying their mana costs, in the order
-     * chosen, and the others cease to exist. {@code maxTotalManaValue} is as in {@link CastWithoutPaying}.
-     */
-    record CastCopiesWithoutPaying(List<UUID> copyIds, Integer maxTotalManaValue) implements CardChoiceContext {
-
-        public CastCopiesWithoutPaying {
-            copyIds = List.copyOf(copyIds);
-        }
-    }
-
     /** The chosen exiled card is cast without paying its mana cost, staying where it is if it can't be. */
     record CastOneWithoutPaying() implements CardChoiceContext {
     }
@@ -214,17 +181,6 @@ public sealed interface CardChoiceContext {
 
     /** The chosen exiled card is put onto the battlefield under the deciding player's control. */
     record PutOntoBattlefield() implements CardChoiceContext {
-    }
-
-    /**
-     * The chosen card is set aside, and {@code casterId} may cast up to {@code maxCastCount} spells from among the
-     * other exiled cards of {@code cardIds} without paying their mana costs.
-     */
-    record SetAsideThenCastOthers(UUID casterId, List<UUID> cardIds, int maxCastCount) implements CardChoiceContext {
-
-        public SetAsideThenCastOthers {
-            cardIds = List.copyOf(cardIds);
-        }
     }
 
     /**
@@ -270,10 +226,6 @@ public sealed interface CardChoiceContext {
         public DistributeFoundLands {
             lands = List.copyOf(lands);
         }
-    }
-
-    /** The chosen cards form the first pile of the exiled cards being separated, and the others the second. */
-    record SeparateIntoPiles() implements CardChoiceContext {
     }
 
     /** The chosen cards of the deciding player's hand go on their library where {@code placement} says. */

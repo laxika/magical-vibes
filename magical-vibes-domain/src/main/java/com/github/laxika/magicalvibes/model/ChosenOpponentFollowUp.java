@@ -33,31 +33,12 @@ public sealed interface ChosenOpponentFollowUp {
     /** The resolving ability's source is exiled and returns under the opponent's control. */
     record ReturnSourceUnderTheirControl() implements ChosenOpponentFollowUp {}
 
-    /**
-     * The opponent chooses one of the exiled {@code nonlandCardIds}, and {@code controllerId} may cast up to
-     * {@code maxCastCount} spells from among the others and the Adventures of {@code adventureLandIds}.
-     */
-    record SetExiledCardAside(UUID controllerId, List<UUID> nonlandCardIds, int maxCastCount,
-                              List<UUID> adventureLandIds) implements ChosenOpponentFollowUp {
-        public SetExiledCardAside {
-            nonlandCardIds = List.copyOf(nonlandCardIds);
-            adventureLandIds = List.copyOf(adventureLandIds);
-        }
-    }
-
     /** Abstract Performance: the two exiled piles, before an opponent chooses the one put into the graveyard. */
     record AbstractPerformancePiles(Card sourceCard, UUID controllerId, List<Card> faceDownPile,
                                     List<Card> faceUpPile) implements ChosenOpponentFollowUp {
         public AbstractPerformancePiles {
             faceDownPile = List.copyOf(faceDownPile);
             faceUpPile = List.copyOf(faceUpPile);
-        }
-    }
-
-    /** Brilliant Ultimatum: the exiled cards, before an opponent separates them into two piles. */
-    record BrilliantUltimatumPiles(UUID controllerId, List<Card> exiledCards) implements ChosenOpponentFollowUp {
-        public BrilliantUltimatumPiles {
-            exiledCards = List.copyOf(exiledCards);
         }
     }
 

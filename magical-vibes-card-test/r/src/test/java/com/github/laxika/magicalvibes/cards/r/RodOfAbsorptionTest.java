@@ -7,16 +7,21 @@ import com.github.laxika.magicalvibes.cards.g.GandalfOfTheSecretFire;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.g.GoliathDaydreamer;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.l.LilahUndefeatedSlickshot;
 import com.github.laxika.magicalvibes.cards.o.Opt;
+import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.Terminate;
+import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
 import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
 import com.github.laxika.magicalvibes.cards.v.VirulentSwipe;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
+import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
@@ -28,9 +33,8 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({RodOfAbsorption.class, Divination.class, Opt.class})
+@CardUsed({RodOfAbsorption.class, Divination.class, Opt.class, Ornithopter.class})
 class RodOfAbsorptionTest extends BaseCardTest {
 
     @Test
@@ -70,9 +74,7 @@ class RodOfAbsorptionTest extends BaseCardTest {
         PendingInteraction.CardPick choice =
                 gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(opt.getId(), divination.getId());
-        assertThat(choice.context().maxTotalManaValue()).isEqualTo(4);
-
-        harness.handleMultipleCardsChosen(player1, List.of(opt.getId(), divination.getId()));
+        harness.castInTurn(player1, List.of(opt.getId(), divination.getId()));
 
         assertThat(gd.findExiledCard(opt.getId())).isNull();
         assertThat(gd.findExiledCard(divination.getId())).isNull();
@@ -81,8 +83,8 @@ class RodOfAbsorptionTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Rejects a selection whose total mana value exceeds X")
-    void rejectsASelectionExceedingX() {
+    @DisplayName("A spell whose mana value the total left of X can't cover is no longer offered")
+    void spellAboveWhatIsLeftOfXIsNoLongerOffered() {
         Permanent rod = harness.addToBattlefieldAndReturn(player1, new RodOfAbsorption());
         Opt opt = new Opt();
         Divination divination = new Divination();
@@ -93,11 +95,68 @@ class RodOfAbsorptionTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 3, null);
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(
-                player1, List.of(opt.getId(), divination.getId())))
-                .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.CardPick.class);
+        harness.handleMultipleCardsChosen(player1, List.of(opt.getId()));
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getId()).containsExactly(opt.getId());
+        assertThat(gd.findExiledCard(divination.getId())).isNotNull();
+    }
+
+    @Test
+    @CardUsed({ThaliaGuardianOfThraben.class, Island.class})
+    @DisplayName("A spell whose cast was given up may be chosen again (CR 601.2)")
+    void spellWhoseCastWasGivenUpIsOfferedAgain() {
+        Permanent rod = harness.addToBattlefieldAndReturn(player1, new RodOfAbsorption());
+        Permanent island = harness.addToBattlefieldAndReturn(player1, new Island());
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        Opt opt = new Opt();
+        Divination divination = new Divination();
+        gd.addToExile(player1.getId(), opt, rod.getId());
+        gd.addToExile(player1.getId(), divination, rod.getId());
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.activateAbility(player1, 0, 4, null);
+        harness.passBothPriorities();
+
+        harness.handleMultipleCardsChosen(player1, List.of(opt.getId()));
+        harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
+        assertThat(gd.findExiledCard(opt.getId())).isNotNull();
+        harness.handleMultipleCardsChosen(player1, List.of(opt.getId()));
+        harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(island));
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).validCardIds())
+                .containsExactly(divination.getId());
+        harness.handleMultipleCardsChosen(player1, List.of());
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getId())
+                .containsExactly(opt.getId());
+        assertThat(gd.findExiledCard(divination.getId())).isNotNull();
+    }
+
+    @Test
+    @DisplayName("A simulation copied between two casts goes on with what is left of X, and leaves the game waiting")
+    void simulationGoesOnBetweenTwoCasts() {
+        Permanent rod = harness.addToBattlefieldAndReturn(player1, new RodOfAbsorption());
+        Opt opt = new Opt();
+        Divination divination = new Divination();
+        Divination second = new Divination();
+        for (Card card : List.of(opt, divination, second)) {
+            gd.addToExile(player1.getId(), card, rod.getId());
+        }
+        harness.addMana(player1, ManaColor.COLORLESS, 5);
+        harness.activateAbility(player1, 0, 5, null);
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(opt.getId()));
+
+        GameData simulation = gd.simulationCopy();
+        gs.handleInteractionAnswer(simulation, player1, new InteractionAnswer.CardsChosen(List.of(divination.getId())));
+
+        assertThat(simulation.interaction.isAwaitingInput()).isFalse();
+        assertThat(simulation.stack).extracting(entry -> entry.getCard().getId())
+                .containsExactly(opt.getId(), divination.getId());
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getId()).doesNotContain(divination.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).validCardIds())
+                .containsExactlyInAnyOrder(divination.getId(), second.getId());
     }
 
     @Test
@@ -157,7 +216,7 @@ class RodOfAbsorptionTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 3, null);
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(divination.getId()));
+        harness.castInTurn(player1, List.of(divination.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
@@ -173,6 +232,7 @@ class RodOfAbsorptionTest extends BaseCardTest {
         Permanent rod = harness.addToBattlefieldAndReturn(player1, new RodOfAbsorption());
         Opt opt = new Opt();
         gd.addToExile(player1.getId(), opt, rod.getId());
+        gd.addToExile(player1.getId(), new Ornithopter(), rod.getId());
 
         harness.activateAbility(player1, 0, 0, null);
         harness.passBothPriorities();

@@ -58,6 +58,7 @@ class EpicExperimentTest extends BaseCardTest {
         GrizzlyBears bears = new GrizzlyBears();   // creature — not castable
         Forest forest = new Forest();              // land — not castable
 
+        harness.addToBattlefield(player2, new GrizzlyBears());
         cast(3, List.of(shock, growth, bears, forest));
 
         PendingInteraction.CardPick interaction =
@@ -90,7 +91,7 @@ class EpicExperimentTest extends BaseCardTest {
 
         cast(2, List.of(shock, forest));
 
-        harness.handleMultipleCardsChosen(player1, List.of(shock.getId()));
+        harness.castInTurn(player1, List.of(shock.getId()));
         UUID bearId = harness.getPermanentId(player2, "Grizzly Bears");
         harness.handlePermanentChosen(player1, bearId);
 
@@ -139,11 +140,10 @@ class EpicExperimentTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("An eligible spell with no legal targets goes to the graveyard")
+    @DisplayName("An eligible spell with no legal targets isn't offered and goes to the graveyard")
     void noLegalTargets() {
         GiantGrowth growth = new GiantGrowth();
         cast(1, List.of(growth));
-        harness.handleMultipleCardsChosen(player1, List.of(growth.getId()));
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(growth);
         assertThat(gd.stack).isEmpty();
@@ -156,7 +156,7 @@ class EpicExperimentTest extends BaseCardTest {
     void castsSorceryAtLimit() {
         GoblinRally rally = new GoblinRally();
         cast(5, List.of(rally));
-        harness.handleMultipleCardsChosen(player1, List.of(rally.getId()));
+        harness.castInTurn(player1, List.of(rally.getId()));
 
         assertThat(gd.stack).extracting(entry -> entry.getCard()).containsExactly(rally);
         harness.passBothPriorities();
@@ -172,7 +172,7 @@ class EpicExperimentTest extends BaseCardTest {
         EpicExperiment second = new EpicExperiment();
         Forest remaining = new Forest();
         cast(2, List.of(first, second, remaining));
-        harness.handleMultipleCardsChosen(player1, List.of(second.getId(), first.getId()));
+        harness.castInTurn(player1, List.of(second.getId(), first.getId()));
 
         assertThat(gd.stack).extracting(entry -> entry.getCard()).containsExactly(second, first);
         harness.passBothPriorities();
@@ -191,7 +191,7 @@ class EpicExperimentTest extends BaseCardTest {
         harness.addToBattlefield(player1, new IzzetStaticaster());
         harness.addToBattlefield(player2, new IzzetStaticaster());
         cast(4, List.of(launchParty));
-        harness.handleMultipleCardsChosen(player1, List.of(launchParty.getId()));
+        harness.castInTurn(player1, List.of(launchParty.getId()));
 
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(launchParty);
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
@@ -205,7 +205,7 @@ class EpicExperimentTest extends BaseCardTest {
         Forest forest = new Forest();
         cast(2, List.of(exiled, forest));
         if (gd.interaction.isAwaitingInput()) {
-            harness.handleMultipleCardsChosen(player1, List.of(exiled.getId()));
+            harness.castInTurn(player1, List.of(exiled.getId()));
         }
 
         assertThat(gd.stack).isEmpty();
@@ -225,7 +225,7 @@ class EpicExperimentTest extends BaseCardTest {
         PendingInteraction.CardPick interaction =
                 gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(interaction.validCardIds()).containsExactly(adventurer.getId());
-        harness.handleMultipleCardsChosen(player1, List.of(adventurer.getId()));
+        harness.castInTurn(player1, List.of(adventurer.getId()));
         harness.handlePermanentChosen(player1, harness.getPermanentId(player2, "Grizzly Bears"));
 
         assertThat(gd.stack).extracting(entry -> entry.getCard().getName()).containsExactly("Stomp");
@@ -241,7 +241,7 @@ class EpicExperimentTest extends BaseCardTest {
         UUID chorusId = harness.getPermanentId(player2, "Angelic Chorus");
 
         cast(1, List.of(wearTear));
-        harness.handleMultipleCardsChosen(player1, List.of(wearTear.getId()));
+        harness.castInTurn(player1, List.of(wearTear.getId()));
 
         // Tear's mana value is 1, Wear's 2 and the fused spell's 3 (CR 709.3a): Tear, the only half it may be cast
         // as, is cast without a question and targets an enchantment.
@@ -262,7 +262,7 @@ class EpicExperimentTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(bears, elves));
 
         cast(3, List.of(plunder));
-        harness.handleMultipleCardsChosen(player1, List.of(plunder.getId()));
+        harness.castInTurn(player1, List.of(plunder.getId()));
 
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -287,7 +287,7 @@ class EpicExperimentTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(bears));
 
         cast(1, List.of(raiseDead));
-        harness.handleMultipleCardsChosen(player1, List.of(raiseDead.getId()));
+        harness.castInTurn(player1, List.of(raiseDead.getId()));
         harness.handlePermanentChosen(player1, bears.getId());
 
         assertThat(gd.stack).singleElement()
@@ -300,14 +300,13 @@ class EpicExperimentTest extends BaseCardTest {
 
     @Test
     @CardUsed({DeathsDuet.class})
-    @DisplayName("A spell needing more graveyard targets than there are isn't cast and goes to the graveyard")
+    @DisplayName("A spell needing more graveyard targets than there are isn't offered and goes to the graveyard")
     void tooFewGraveyardTargetsIsNotCast() {
         Card bears = new GrizzlyBears();
         Card duet = new DeathsDuet();
         harness.setGraveyard(player1, List.of(bears));
 
         cast(3, List.of(duet));
-        harness.handleMultipleCardsChosen(player1, List.of(duet.getId()));
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -324,7 +323,7 @@ class EpicExperimentTest extends BaseCardTest {
         SaidDone saidDone = new SaidDone();
 
         cast(4, List.of(saidDone));
-        harness.handleMultipleCardsChosen(player1, List.of(saidDone.getId()));
+        harness.castInTurn(player1, List.of(saidDone.getId()));
 
         // Said must target an instant or sorcery card in its caster's graveyard (CR 601.2c), so Done is cast.
         assertThat(gd.stack).extracting(entry -> entry.getCard().getName()).contains("Done");

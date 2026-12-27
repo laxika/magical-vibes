@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.ai.interaction;
 
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -25,6 +26,17 @@ import java.util.UUID;
 public final class ChosenCardUse {
 
     private ChosenCardUse() {
+    }
+
+    /**
+     * The cards of {@code pick} the AI may choose: all of them, but of the spells an effect lets it cast one at a time
+     * without paying their mana costs, only those it hasn't chosen yet. One it chose is offered again when its cast
+     * wasn't completed, and would fail again.
+     */
+    public static List<Card> choosable(PendingInteraction.CardPick pick) {
+        return pick.context() instanceof CardChoiceContext.ForEffect(CastCardsWithoutPayingManaCostEffect cast)
+                ? pick.cards().stream().filter(card -> !cast.chosenCardIds().contains(card.getId())).toList()
+                : pick.cards();
     }
 
     /** Whether {@code choice} is a {@link ChooseCardEffect}'s of a card in the player's own hand. */

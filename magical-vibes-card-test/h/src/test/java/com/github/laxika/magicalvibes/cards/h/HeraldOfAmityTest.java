@@ -30,10 +30,8 @@ class HeraldOfAmityTest extends BaseCardTest {
                 new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears());
         castHerald(library, 4);
 
-        PendingInteraction.CardPick choice =
-                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
-        assertThat(choice.validCardIds()).containsExactly(aura.getId());
-        assertThat(choice.count().max()).isEqualTo(1);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description()
+                .renderPublic()).contains("Holy Strength");
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrderElementsOf(library);
     }
 
@@ -48,7 +46,7 @@ class HeraldOfAmityTest extends BaseCardTest {
                 new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears());
         castHerald(library, 5);
 
-        harness.handleMultipleCardsChosen(player1, List.of(aura.getId()));
+        harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -111,7 +109,7 @@ class HeraldOfAmityTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(chosen.getId(), unchosen.getId());
         assertThat(choice.count().max()).isEqualTo(1);
-        harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
+        harness.castInTurn(player1, List.of(chosen.getId()));
         harness.handlePermanentChosen(player1, target.getId());
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(unchosen);
@@ -131,7 +129,7 @@ class HeraldOfAmityTest extends BaseCardTest {
         List<Card> library = List.of(aura, new GrizzlyBears());
         castHerald(library, 4);
 
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();

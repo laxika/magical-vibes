@@ -155,7 +155,7 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
             return;
         }
         if (bound.landsPlayable()) {
-            offerPlayFromLibrary(gameData, entry, bound, casterId);
+            offerPlays(gameData, entry, bound, casterId);
             return;
         }
         if (bound.lifeEqualToManaValue()) {
@@ -165,7 +165,7 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
         boolean paid = bound.alternativeGenericCost() != null;
         if (!paid && !bound.withoutPayingManaCost()
                 && bound.cards() instanceof CardSubject.CardsThisWay thisWay && thisWay.kind() == StepKind.EXILE) {
-            offerExiledCardForItsManaCost(gameData, entry, bound, casterId);
+            offerExiledCardsForTheirManaCost(gameData, entry, bound, casterId);
             return;
         }
         List<SubjectResolutionService.LocatedCard> named = new ArrayList<>();
@@ -339,24 +339,32 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
 
     /**
      * "You may play that card" ({@code CastCardEffect.play}): the first card the subject names in a library or in exile
-     * is offered. A land is offered with a "may" as the caster's land play, only when they could play it now
-     * (CR 305.2a, 305.3; {@code MayCastHandlerService.handlePlayLandFromLibraryChoice} plays a library land,
+     * is offered, or each of them in turn ("you may play them", {@code offeringEach}). A land is offered with a "may" as
+     * the caster's land play, only when they could play it now (CR 305.2a, 305.3; {@code MayCastHandlerService.handlePlayLandFromLibraryChoice} plays a library land,
      * {@code MayCastExiledCardWithNormalCostHandler} an exiled one), and so is a nonland card with a land back face,
      * whose player then picks the face (CR 712.9); any other nonland library card is offered as the free cast
      * of a library card, a nonland exiled card for its mana cost or, free, as the exile free-cast offer. A card that can
      * be neither stays where it is.
      */
-    private void offerPlayFromLibrary(GameData gameData, StackEntry entry, CastCardEffect effect, UUID casterId) {
-        SubjectResolutionService.LocatedCard located = subjectResolutionService
+    private void offerPlays(GameData gameData, StackEntry entry, CastCardEffect effect, UUID casterId) {
+        List<SubjectResolutionService.LocatedCard> named = subjectResolutionService
                 .locatedCards(gameData, entry, effect, effect.cards()).stream()
                 .filter(card -> card.zone() == Zone.LIBRARY || card.zone() == Zone.EXILE)
-                .findFirst()
-                .orElse(null);
-        if (located == null) {
+                .toList();
+        if (named.isEmpty()) {
             gameLogService.append(gameData, GameLog.text(entry.getDescription()
                     + " — no card can be played this way."));
             return;
         }
+        if (!effect.eachOffered()) {
+            offerPlay(gameData, entry, effect, casterId, named.getFirst());
+            return;
+        }
+        named.reversed().forEach(card -> offerPlay(gameData, entry, effect, casterId, card));
+    }
+
+    private void offerPlay(GameData gameData, StackEntry entry, CastCardEffect effect, UUID casterId,
+                           SubjectResolutionService.LocatedCard located) {
         Card card = located.card();
         boolean playableAsLand = resolutionPlayFaces.playableAsLand(gameData, casterId, card, located.zone());
         // A land card with an Adventure may be cast as that Adventure even when no land may be played (CR 716.3).
@@ -383,7 +391,8 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
                 offerCastFromExile(gameData, entry, effect, card, casterId);
                 return;
             }
-            offerNormalCostCast(gameData, entry, card, casterId);
+            offerNormalCostCast(gameData, entry, card, casterId,
+                    new MayCastExiledCardWithNormalCostEffect(UUID.randomUUID(), false));
             return;
         }
         if (!castableFromLibrary(gameData, entry, effect, casterId, card)) {
@@ -422,24 +431,30 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
     }
 
     /**
-     * "Exile that card. You may cast the exiled card": the first nonland card the subject names in exile that the bound
-     * filter admits is offered for its mana cost, cast during the resolution (CR 608.2g).
+     * "Exile that card. You may cast the exiled card", "you may cast a Vehicle or artifact creature spell from among
+     * them": each nonland card the subject names in exile that the bound filter admits is offered for its mana cost,
+     * cast during the resolution (CR 608.2g); of several offers one may be accepted.
      */
-    private void offerExiledCardForItsManaCost(GameData gameData, StackEntry entry, CastCardEffect effect,
-                                               UUID casterId) {
-        subjectResolutionService.locatedCards(gameData, entry, effect, effect.cards()).stream()
+    private void offerExiledCardsForTheirManaCost(GameData gameData, StackEntry entry, CastCardEffect effect,
+                                                  UUID casterId) {
+        List<Card> offered = subjectResolutionService.locatedCards(gameData, entry, effect, effect.cards()).stream()
                 .filter(located -> located.zone() == Zone.EXILE)
                 .map(SubjectResolutionService.LocatedCard::card)
                 .filter(card -> offeredWithoutRiders(gameData, entry, effect, casterId, card, false))
-                .findFirst()
-                .ifPresentOrElse(card -> offerNormalCostCast(gameData, entry, card, casterId),
-                        () -> gameLogService.append(gameData, GameLog.text(entry.getDescription()
-                                + " — no card can be cast this way.")));
+                .toList();
+        if (offered.isEmpty()) {
+            gameLogService.append(gameData, GameLog.text(entry.getDescription()
+                    + " — no card can be cast this way."));
+            return;
+        }
+        MayCastExiledCardWithNormalCostEffect offer = new MayCastExiledCardWithNormalCostEffect(UUID.randomUUID(),
+                false, false, null, effect.filterJudgesSpell() ? effect.filter() : null);
+        offered.reversed().forEach(card -> offerNormalCostCast(gameData, entry, card, casterId, offer));
     }
 
-    private void offerNormalCostCast(GameData gameData, StackEntry entry, Card card, UUID casterId) {
-        gameData.pendingMayAbilities.addFirst(new PendingMayAbility(card, casterId,
-                List.of(new MayCastExiledCardWithNormalCostEffect(UUID.randomUUID(), false)),
+    private void offerNormalCostCast(GameData gameData, StackEntry entry, Card card, UUID casterId,
+                                     MayCastExiledCardWithNormalCostEffect offer) {
+        gameData.pendingMayAbilities.addFirst(new PendingMayAbility(card, casterId, List.of(offer),
                 GameText.builder()
                         .ref(FaceDownVisibility.ref(gameData, entry))
                         .text(" — Cast ")

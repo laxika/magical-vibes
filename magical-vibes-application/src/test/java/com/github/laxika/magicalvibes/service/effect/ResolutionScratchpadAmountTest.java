@@ -35,6 +35,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -146,6 +147,32 @@ class ResolutionScratchpadAmountTest {
         assertThat(evaluate(yours)).isEqualTo(1);
         assertThat(amountEvaluationService.evaluate(gd, yours,
                 AmountContext.forStackEntry(entry, null).withControllerId(opponentId))).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A cast step's mana value totals the spells on the stack it cast, for each player only those they own")
+    void castManaValueTotalsTheSpellsOfTheirOwner() {
+        UUID opponentId = UUID.randomUUID();
+        StackEntry own = spellOf(controllerId, "{2}{R}");
+        StackEntry first = spellOf(opponentId, "{1}{G}");
+        StackEntry second = spellOf(opponentId, "{4}");
+        StackEntry castEarlier = spellOf(opponentId, "{5}");
+        gd.stack.addAll(List.of(castEarlier, own, first, second));
+        entry.recordStep(StepKind.CAST, StepOutcome.ofObjects(Stream.of(own, first, second)
+                .map(spell -> spell.getCard().getId()).toList(), List.of()));
+
+        assertThat(evaluate(new AmountThisWay(StepKind.CAST, AmountThisWay.Stat.MANA_VALUE))).isEqualTo(9);
+        assertThat(evaluate(AmountThisWay.manaValueOfYourSpellsCast())).isEqualTo(3);
+        assertThat(amountEvaluationService.evaluate(gd, AmountThisWay.manaValueOfYourSpellsCast(),
+                AmountContext.forStackEntry(entry, null).withControllerId(opponentId))).isEqualTo(6);
+    }
+
+    private StackEntry spellOf(UUID ownerId, String manaCost) {
+        Card card = new Card();
+        card.setName("Spell");
+        card.setManaCost(manaCost);
+        card.setOwnerId(ownerId);
+        return new StackEntry(StackEntryType.CREATURE_SPELL, card, controllerId, card.getName(), List.of());
     }
 
     @Test

@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.LastKnownCardStats;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
-import com.github.laxika.magicalvibes.model.CardPileDisposition;
 import com.github.laxika.magicalvibes.model.PendingPileSeparation;
 import com.github.laxika.magicalvibes.model.PendingTruthOrTaleCardChoice;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
@@ -107,7 +106,6 @@ public class GraveyardChoiceHandlerService {
     private final GraveyardReturnSupport graveyardReturnSupport;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.SeparateIntoPilesEffectHandler separateIntoPilesEffectHandler;
     private final PermanentCounterSupport permanentCounterSupport;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.BrilliantUltimatumSupport brilliantUltimatumSupport;
     private final InputCompletionService inputCompletionService;
     private final com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry interactionHandlerRegistry;
     private final GraveyardTargetingService graveyardTargetingService;
@@ -1094,12 +1092,7 @@ public class GraveyardChoiceHandlerService {
         PendingPileSeparation pileSeparation = gameData.peekPendingInteraction(PendingPileSeparation.class);
         if (pileSeparation != null && pileSeparation.cardPileMode()) {
             gameData.interaction.clearAwaitingInput();
-            if (pileSeparation.disposition() == CardPileDisposition.PLAY_FROM_EXILE) {
-                brilliantUltimatumSupport.completePileSeparationStep1(gameData, cardIds);
-            } else {
-                // HAND (Unesh) and the other card-pile dispositions share step 1; step 2 branches.
-                graveyardReturnSupport.completeCardPileSeparationStep1(gameData, cardIds);
-            }
+            graveyardReturnSupport.completeCardPileSeparationStep1(gameData, cardIds);
             return;
         }
 

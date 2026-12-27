@@ -1357,7 +1357,8 @@ public class AmountEvaluationService {
      * discard step's power, toughness and mana value total the discarded cards as each is now, wherever it went. A choice step's times chosen is
      * how many of its choices were of the permanent the amount is evaluated against. A choice, search or put-into-library
      * step's stat reads each card it recorded, as the step recorded it (a card put from a graveyard into a library) or as
-     * it is now. A {@code GREATEST} amount reads the greatest of the values a total would add up.
+     * it is now. A cast step's mana value totals the spells it cast as they are on the stack. A {@code GREATEST} amount
+     * reads the greatest of the values a total would add up.
      */
     private int amountThisWay(GameData gameData, AmountContext ctx, AmountThisWay thisWay) {
         StackEntry entry = ctx.stackEntry();
@@ -1424,6 +1425,15 @@ public class AmountEvaluationService {
         }
         if (thisWay.kind() == StepKind.REVEAL) {
             return revealedStat(gameData, entry, results.outcome(StepKind.REVEAL), thisWay, ctx.controllerId());
+        }
+        if (thisWay.kind() == StepKind.CAST) {
+            List<UUID> castIds = results.outcome(StepKind.CAST).objectIds();
+            return gameData.stack.stream()
+                    .filter(spell -> !spell.getEntryType().isAbility() && castIds.contains(spell.getCard().getId()))
+                    .filter(spell -> !thisWay.yours()
+                            || Objects.equals(gameData.ownerOf(spell.getCard()), ctx.controllerId()))
+                    .mapToInt(gameData::spellManaValueOf)
+                    .sum();
         }
         if (thisWay.kind() == StepKind.EXILE && thisWay.filter() != null) {
             // "For each nontoken creature exiled this way": each permanent as it last existed on the battlefield.

@@ -26,6 +26,8 @@ import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.GoadTargetCreatureUntilNextTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
@@ -247,8 +249,10 @@ public class VentureIntoDungeonEffectHandler implements NormalEffectHandlerBean 
                         com.github.laxika.magicalvibes.model.effect.Subjects.target(),
                         com.github.laxika.magicalvibes.model.effect.Duration.UNTIL_YOUR_NEXT_TURN));
                 case 4 -> List.of(new ScryEffect(2));
-                case 5 -> List.of(com.github.laxika.magicalvibes.model.effect.ExileTopCardsAndMayCastSpellsEffect
-                        .controllerMayPlayWithNormalCost(2));
+                case 5 -> List.of(
+                        com.github.laxika.magicalvibes.model.effect.ExileTopCardOfOwnLibraryEffect.of(
+                                Subjects.you(), 2),
+                        CastCardEffect.play(Subjects.cardsThisWay(StepKind.EXILE)).offeringEach());
                 case 6 -> List.of(creatureToken("Skeleton", 2, 1, 1,
                         com.github.laxika.magicalvibes.model.CardColor.BLACK, List.of(CardSubtype.SKELETON), java.util.Set.of(), false));
                 case 7 -> List.of(new ScryEffect(3));

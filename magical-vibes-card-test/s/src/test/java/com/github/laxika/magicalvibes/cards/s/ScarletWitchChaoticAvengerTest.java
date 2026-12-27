@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -33,9 +34,7 @@ class ScarletWitchChaoticAvengerTest extends BaseCardTest {
                 .containsExactly(hero.getId(), creature.getId());
         assertThat(gd.findExiledCard(hero.getId()).faceDown()).isTrue();
         assertThat(gd.findExiledCard(creature.getId()).faceDown()).isTrue();
-        PendingInteraction.CardPick interaction =
-                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
-        assertThat(interaction.validCardIds()).containsExactly(hero.getId());
+        assertOffers(hero);
     }
 
     @Test
@@ -47,11 +46,9 @@ class ScarletWitchChaoticAvengerTest extends BaseCardTest {
 
         resolveCombatAndTrigger();
 
-        PendingInteraction.CardPick interaction =
-                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
-        assertThat(interaction.validCardIds()).containsExactly(divination.getId());
+        assertOffers(divination);
 
-        harness.handleMultipleCardsChosen(player1, List.of(divination.getId()));
+        harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -68,11 +65,8 @@ class ScarletWitchChaoticAvengerTest extends BaseCardTest {
 
         resolveCombatAndTrigger();
 
-        PendingInteraction.CardPick interaction =
-                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
-        assertThat(interaction.validCardIds()).containsExactly(hero.getId());
-        assertThat(interaction.count().max()).isEqualTo(1);
-        harness.handleMultipleCardsChosen(player1, List.of(hero.getId()));
+        assertOffers(hero);
+        harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -89,7 +83,7 @@ class ScarletWitchChaoticAvengerTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(earlierHero, new Forest(), laterHero, new Forest()));
 
         resolveCombatAndTrigger();
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleMayAbilityChosen(player1, false);
         assertThat(gd.findExiledCard(earlierHero.getId()).faceDown()).isTrue();
 
         scarletWitch.setAttacking(true);
@@ -110,18 +104,21 @@ class ScarletWitchChaoticAvengerTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(hero));
 
         resolveCombatAndTrigger();
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleMayAbilityChosen(player1, false);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
 
         scarletWitch.setAttacking(true);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         resolveCombatAndTrigger();
 
-        assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.CardPick.class);
-        PendingInteraction.CardPick interaction =
-                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
-        assertThat(interaction.validCardIds()).containsExactly(hero.getId());
+        assertOffers(hero);
+    }
+
+    /** The offer names the face-down card to its caster, who may look at it, only. */
+    private void assertOffers(Card card) {
+        GameText offer = gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description();
+        assertThat(offer.renderFor(player1.getId())).contains(card.getName());
+        assertThat(offer.renderFor(player2.getId())).doesNotContain(card.getName());
     }
 
     private Permanent addAttackingScarletWitch() {

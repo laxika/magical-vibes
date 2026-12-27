@@ -54,7 +54,7 @@ class EtaliPrimalStormTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
+        harness.castInTurn(player1, List.of(bears.getId()));
 
         assertThat(gd.stack).anyMatch(stackEntry -> stackEntry.getCard() == bears
                 && stackEntry.getControllerId().equals(player1.getId()));
@@ -109,7 +109,7 @@ class EtaliPrimalStormTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(second.getId(), first.getId()));
+        harness.castInTurn(player1, List.of(second.getId(), first.getId()));
 
         assertThat(gd.stack).extracting(entry -> entry.getCard()).containsExactly(second, first);
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
@@ -125,7 +125,7 @@ class EtaliPrimalStormTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(spell.getId()));
+        harness.castInTurn(player1, List.of(spell.getId()));
 
         // Etali itself can be sacrificed to pay the additional cost.
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
@@ -142,7 +142,7 @@ class EtaliPrimalStormTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
+        harness.castInTurn(player1, List.of(first.getId(), second.getId()));
 
         assertThat(gd.stack).extracting(entry -> entry.getCard()).containsExactly(first);
         assertThat(gd.exiledCards).extracting(exiled -> exiled.card()).contains(second);
@@ -175,7 +175,7 @@ class EtaliPrimalStormTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(spell.getId()));
+        harness.castInTurn(player1, List.of(spell.getId()));
         harness.handlePermanentChosen(player1, etali.getId());
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard() == spell
@@ -198,7 +198,7 @@ class EtaliPrimalStormTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(giant.getId()));
+        harness.castInTurn(player1, List.of(giant.getId()));
 
         PendingInteraction.ColorChoice faces = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(faces).isNotNull();
@@ -226,7 +226,7 @@ class EtaliPrimalStormTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(interaction).isNotNull();
         assertThat(interaction.validCardIds()).containsExactly(town.getId());
-        harness.handleMultipleCardsChosen(player1, List.of(town.getId()));
+        harness.castInTurn(player1, List.of(town.getId()));
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Lasting Fayth"));
     }

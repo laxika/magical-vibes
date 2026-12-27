@@ -54,7 +54,7 @@ public class AshiokNightmareMuse extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -7,
-                List.of(CastCardsWithoutPayingManaCostEffect.upTo(3, Subjects.exiledCards(Subjects.eachOpponent(), null))),
+                List.of(CastCardsWithoutPayingManaCostEffect.upTo(3, Subjects.faceUpExiledCards(Subjects.eachOpponent(), null))),
                 "\u22127: You may cast up to three spells from among face-up cards your opponents own from exile without paying their mana costs."));
     }
 }

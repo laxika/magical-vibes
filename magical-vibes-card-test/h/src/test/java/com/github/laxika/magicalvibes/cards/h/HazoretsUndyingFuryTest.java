@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import java.util.stream.Stream;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.cards.i.IcefallRegent;
 import com.github.laxika.magicalvibes.cards.a.AvatarOfMight;
@@ -93,7 +94,7 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
 
             cast(List.of(shock));
 
-            harness.handleMultipleCardsChosen(player1, List.of(shock.getId()));
+            harness.castInTurn(player1, List.of(shock.getId()));
             UUID bearId = harness.getPermanentId(player2, "Grizzly Bears");
             harness.handlePermanentChosen(player1, bearId);
 
@@ -108,7 +109,7 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
 
             cast(List.of(brutality));
 
-            harness.handleMultipleCardsChosen(player1, List.of(brutality.getId()));
+            harness.castInTurn(player1, List.of(brutality.getId()));
             assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
 
             harness.handleListChoice(player1,
@@ -163,7 +164,7 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
             HollowOne second = new HollowOne();
             cast(List.of(first, second));
 
-            harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
+            harness.castInTurn(player1, List.of(first.getId(), second.getId()));
             harness.passBothPriorities();
             harness.passBothPriorities();
 
@@ -180,7 +181,7 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
             cast(List.of(brutality));
             harness.setHand(player1, List.of(new Forest()));
 
-            harness.handleMultipleCardsChosen(player1, List.of(brutality.getId()));
+            harness.castInTurn(player1, List.of(brutality.getId()));
             harness.handleListChoice(player1,
                     "Target opponent reveals their hand. You choose an instant or sorcery card from it. "
                             + "That player discards that card");
@@ -218,7 +219,7 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.WHITE, 1);
             harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-            harness.handleMultipleCardsChosen(player1, List.of(grace.getId()));
+            harness.castInTurn(player1, List.of(grace.getId()));
             harness.handleListChoice(player1, "Creatures you control get +2/+0 until end of turn");
             harness.handleListChoice(player1, "Creatures you control get +0/+2 until end of turn");
 
@@ -240,7 +241,7 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.COLORLESS, 1);
             cast(List.of(decompose));
 
-            harness.handleMultipleCardsChosen(player1, List.of(decompose.getId()));
+            harness.castInTurn(player1, List.of(decompose.getId()));
 
             assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNotNull();
             harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
@@ -268,7 +269,7 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.COLORLESS, 1);
             cast(List.of(decompose));
 
-            harness.handleMultipleCardsChosen(player1, List.of(decompose.getId()));
+            harness.castInTurn(player1, List.of(decompose.getId()));
             harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
             harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
@@ -289,7 +290,7 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.COLORLESS, 1);
             cast(List.of(decompose));
 
-            harness.handleMultipleCardsChosen(player1, List.of(decompose.getId()));
+            harness.castInTurn(player1, List.of(decompose.getId()));
             harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
             harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
@@ -310,7 +311,7 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.WHITE, 1);
             harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-            harness.handleMultipleCardsChosen(player1, List.of(grace.getId()));
+            harness.castInTurn(player1, List.of(grace.getId()));
             harness.handleListChoice(player1, "Creatures you control get +2/+0 until end of turn");
             harness.handleListChoice(player1, "Creatures you control get +0/+2 until end of turn");
 
@@ -328,7 +329,7 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
             gd.playerManaPools.get(player1.getId()).clear();
             harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-            harness.handleMultipleCardsChosen(player1, List.of(grace.getId()));
+            harness.castInTurn(player1, List.of(grace.getId()));
             harness.handleListChoice(player1, "Creatures you control get +2/+0 until end of turn");
 
             assertThat(gd.stack).anyMatch(e -> e.getCard().getName().equals("Borrowed Grace"));
@@ -346,7 +347,7 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
             Permanent anthem = harness.addToBattlefieldAndReturn(player2, new GloriousAnthem());
             cast(List.of(effort));
 
-            harness.handleMultipleCardsChosen(player1, List.of(effort.getId()));
+            harness.castInTurn(player1, List.of(effort.getId()));
             harness.handleListChoice(player1, "Destroy target enchantment");
             harness.handleListChoice(player1, "Put a +1/+1 counter on each creature target player controls");
             harness.handlePermanentChosen(player1, anthem.getId());
@@ -366,7 +367,7 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
             harness.setHand(player2, List.of(new Shock()));
             cast(List.of(brutality));
 
-            harness.handleMultipleCardsChosen(player1, List.of(brutality.getId()));
+            harness.castInTurn(player1, List.of(brutality.getId()));
             harness.handleListChoice(player1, "Target opponent loses 2 life and you gain 2 life");
 
             // An empty hand can't pay escalate, so the single mode is cast straight away.
@@ -384,7 +385,7 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
             cast(List.of(eaten));
             harness.addMana(player1, ManaColor.BLACK, 4);
 
-            harness.handleMultipleCardsChosen(player1, List.of(eaten.getId()));
+            harness.castInTurn(player1, List.of(eaten.getId()));
 
             PendingInteraction.ColorChoice choice =
                     (PendingInteraction.ColorChoice) gd.interaction.activeInteraction();
@@ -405,12 +406,11 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
         void freeLightningAxePaysTheChosenMana() {
             LightningAxe axe = new LightningAxe();
             Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-            cast(List.of(axe));
             Forest kept = new Forest();
-            harness.setHand(player1, List.of(kept));
             harness.addMana(player1, ManaColor.RED, 5);
+            cast(List.of(axe), kept);
 
-            harness.handleMultipleCardsChosen(player1, List.of(axe.getId()));
+            harness.castInTurn(player1, List.of(axe.getId()));
 
             PendingInteraction.ColorChoice choice =
                     (PendingInteraction.ColorChoice) gd.interaction.activeInteraction();
@@ -432,7 +432,7 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
             cast(List.of(embrace));
             harness.addMana(player1, ManaColor.BLACK, 3);
 
-            harness.handleMultipleCardsChosen(player1, List.of(embrace.getId()));
+            harness.castInTurn(player1, List.of(embrace.getId()));
 
             PendingInteraction.ColorChoice choice =
                     (PendingInteraction.ColorChoice) gd.interaction.activeInteraction();
@@ -451,10 +451,10 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
         void freeFeedTheCyclePaysItsManaAlternative() {
             FeedTheCycle feed = new FeedTheCycle();
             Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-            cast(List.of(feed));
             harness.addMana(player1, ManaColor.BLACK, 1);
+            cast(List.of(feed));
 
-            harness.handleMultipleCardsChosen(player1, List.of(feed.getId()));
+            harness.castInTurn(player1, List.of(feed.getId()));
             harness.handlePermanentChosen(player1, target.getId());
 
             assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
@@ -473,7 +473,7 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
             Forest kept = new Forest();
             harness.setHand(player1, List.of(kept));
 
-            harness.handleMultipleCardsChosen(player1, List.of(shards.getId()));
+            harness.castInTurn(player1, List.of(shards.getId()));
 
             PendingInteraction.ColorChoice payment =
                     (PendingInteraction.ColorChoice) gd.interaction.activeInteraction();
@@ -498,7 +498,7 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
             cast(List.of(missile));
             harness.setHand(player1, List.of());
 
-            harness.handleMultipleCardsChosen(player1, List.of(missile.getId()));
+            harness.castInTurn(player1, List.of(missile.getId()));
             harness.handlePermanentChosen(player1, target.getId());
 
             assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
@@ -516,7 +516,7 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
             Permanent fodder = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
             cast(List.of(payment));
 
-            harness.handleMultipleCardsChosen(player1, List.of(payment.getId()));
+            harness.castInTurn(player1, List.of(payment.getId()));
 
             PendingInteraction.ColorChoice choice =
                     (PendingInteraction.ColorChoice) gd.interaction.activeInteraction();
@@ -539,7 +539,7 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
             Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
             cast(List.of(payment));
 
-            harness.handleMultipleCardsChosen(player1, List.of(payment.getId()));
+            harness.castInTurn(player1, List.of(payment.getId()));
             harness.handlePermanentChosen(player1, target.getId());
 
             harness.assertLife(player1, 15);
@@ -555,7 +555,7 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
             Forest kept = new Forest();
             harness.setHand(player1, List.of(kept));
 
-            harness.handleMultipleCardsChosen(player1, List.of(triumph.getId()));
+            harness.castInTurn(player1, List.of(triumph.getId()));
 
             PendingInteraction.ColorChoice choice =
                     (PendingInteraction.ColorChoice) gd.interaction.activeInteraction();
@@ -572,11 +572,10 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
         @DisplayName("A free Souls of the Lost with nothing to sacrifice discards a card for its additional cost")
         void freeSoulsOfTheLostDiscardsWithNothingToSacrifice() {
             SoulsOfTheLost souls = new SoulsOfTheLost();
-            cast(List.of(souls));
             Forest discarded = new Forest();
-            harness.setHand(player1, List.of(discarded));
+            cast(List.of(souls), discarded);
 
-            harness.handleMultipleCardsChosen(player1, List.of(souls.getId()));
+            harness.castInTurn(player1, List.of(souls.getId()));
 
             assertThat(gd.playerGraveyards.get(player1.getId())).contains(discarded);
             assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -689,7 +688,7 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
         Shock shock = new Shock();
 
         cast(List.of(shock));
-        harness.handleMultipleCardsChosen(player1, List.of(shock.getId()));
+        harness.castInTurn(player1, List.of(shock.getId()));
         harness.handlePermanentChosen(player1, regent.getId());
 
         assertThat(gd.stack).noneMatch(entry -> entry.getCard() == shock);
@@ -699,9 +698,9 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
                 .containsExactly("Shock isn't cast. It stays in exile.");
     }
 
-    private void cast(List<Card> library) {
+    private void cast(List<Card> library, Card... restOfHand) {
         harness.setLibrary(player1, library);
-        harness.setHand(player1, List.of(new HazoretsUndyingFury()));
+        harness.setHand(player1, Stream.concat(Stream.of(new HazoretsUndyingFury()), Stream.of(restOfHand)).toList());
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.castAndResolveSorcery(player1, 0, 0);

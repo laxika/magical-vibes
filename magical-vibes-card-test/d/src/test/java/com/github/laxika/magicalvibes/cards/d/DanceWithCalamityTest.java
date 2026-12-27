@@ -51,7 +51,7 @@ class DanceWithCalamityTest extends BaseCardTest {
         PendingInteraction.CardPick castChoice =
                 gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(castChoice.validCardIds()).containsExactly(bears.getId());
-        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
+        harness.castInTurn(player1, List.of(bears.getId()));
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(bears.getId()));
     }
@@ -85,7 +85,7 @@ class DanceWithCalamityTest extends BaseCardTest {
         for (int i = 0; i < 3; i++) {
             harness.handleMayAbilityChosen(player1, true);
         }
-        harness.handleMultipleCardsChosen(player1, List.of(avatar.getId(), laelia.getId(), bears.getId()));
+        harness.castInTurn(player1, List.of(avatar.getId(), laelia.getId(), bears.getId()));
 
         assertThat(gd.exiledCards).isEmpty();
         assertThat(gd.stack.stream().map(entry -> entry.getCard().getId()))
@@ -149,7 +149,7 @@ class DanceWithCalamityTest extends BaseCardTest {
 
         castDanceWithCalamity();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(fling.getId()));
+        harness.castInTurn(player1, List.of(fling.getId()));
 
         // Casting Fling must request its sacrifice and target choices rather than silently skip it.
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
@@ -190,7 +190,7 @@ class DanceWithCalamityTest extends BaseCardTest {
         PendingInteraction.CardPick choice =
                 gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(chosen.getId(), unchosen.getId());
-        harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
+        harness.castInTurn(player1, List.of(chosen.getId()));
 
         assertThat(gd.exiledCards.stream().map(entry -> entry.card().getId()))
                 .containsExactlyInAnyOrder(unchosen.getId(), previouslyExiled.getId());
@@ -211,7 +211,7 @@ class DanceWithCalamityTest extends BaseCardTest {
 
         castDanceWithCalamity();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(giant.getId()));
+        harness.castInTurn(player1, List.of(giant.getId()));
 
         PendingInteraction.ColorChoice faces = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(faces).isNotNull();
@@ -232,7 +232,7 @@ class DanceWithCalamityTest extends BaseCardTest {
 
         castDanceWithCalamity();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1, List.of(zanarkand.getId()));
+        harness.castInTurn(player1, List.of(zanarkand.getId()));
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Lasting Fayth"));
     }

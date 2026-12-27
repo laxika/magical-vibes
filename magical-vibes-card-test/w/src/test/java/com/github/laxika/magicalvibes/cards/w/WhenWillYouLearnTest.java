@@ -44,7 +44,7 @@ class WhenWillYouLearnTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(spell, remainder));
 
         resolveScheme();
-        harness.handleMultipleCardsChosen(player1, List.of(spell.getId()));
+        harness.castInTurn(player1, List.of(spell.getId()));
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(spell.getId())
                 && entry.getEntryType() == StackEntryType.CREATURE_SPELL

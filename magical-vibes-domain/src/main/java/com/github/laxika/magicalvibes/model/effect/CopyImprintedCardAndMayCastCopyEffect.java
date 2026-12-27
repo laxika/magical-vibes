@@ -11,8 +11,7 @@ package com.github.laxika.magicalvibes.model.effect;
  * copying it even when the same spell is cast again and exiles another card). {@code copyOtherExiledCard} is
  * Spellweaver Helix's "you may copy the other": every card exiled with the source but the first one with the same name
  * as the stack entry's triggering spell, read as the ability resolves (the live spell, else as it last existed on the
- * stack), and nothing when no exiled card has that name. An accepted copy of this form is cast for free through the
- * free-cast queue.
+ * stack), and nothing when no exiled card has that name. An accepted copy of this form is cast for free.
  *
  * <p>With a {@code cards} subject it copies the cards the subject names in exile, in a graveyard or in a hand
  * ({@code of(cardsThisWay(EXILE))}: "exile target instant or sorcery card from your graveyard. Copy it. You may cast
@@ -27,13 +26,13 @@ package com.github.laxika.magicalvibes.model.effect;
  * form with a subject naming them (a cipher card encoded on a creature: {@code exiledCards(CardIdSetPredicate)}).
  *
  * <p>{@code castsAtMost} ("you may cast up to three of the copies", "any number of the copies without paying their
- * mana costs"): instead of a "may" per copy, the copies of the named spell cards are offered in one choice of at most
- * that many, which also orders the casts (CR 608.2g); the unchosen copies cease to exist (CR 707.10a). Free casts
+ * mana costs"): instead of a "may" per copy, the copies of the named spell cards are cast one at a time in the rounds of
+ * {@link CastCardsWithoutPayingManaCostEffect}, at most that many (CR 608.2g); copies never cast cease to exist (CR 707.10a). Free casts
  * only. 0 is a "may" per copy.
  *
  * <p>{@code castIfAble} ("copy those cards. Cast the copies if able without paying their mana costs", Spelltwine): every
- * copy of a spell card is cast, none declined; with copies of more than one name the caster first chooses the order
- * of the casts (CR 608.2g). A copy that can't be cast, one with no legal target, ceases to exist (CR 707.10a). Free
+ * copy of a spell card is cast, none declined; while copies of more than one name are left the caster chooses the next one
+ * (CR 608.2g). A copy that can't be cast, one with no legal target, ceases to exist (CR 707.10a). Free
  * casts only.
  *
  * <p>{@code alternativeManaCost} ("you may cast the copy by paying {1} rather than paying its mana cost") is the

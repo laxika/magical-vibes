@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.u;
 
+import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -60,7 +63,7 @@ class UldarosTheorixTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(copies.validCardIds()).hasSize(2);
         int handBefore = gd.playerHands.get(player1.getId()).size();
-        harness.handleMultipleCardsChosen(player1, copies.validCardIds());
+        harness.castInTurn(player1, copies.validCardIds());
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -72,7 +75,7 @@ class UldarosTheorixTest extends BaseCardTest {
 
     @Test
     @DisplayName("The copies cast must have total mana value 6 or less")
-    void rejectsCopiesOverTotalManaValueSix() {
+    void copyOverTheTotalLeftOfSixIsNoLongerOffered() {
         HillGiant giant = new HillGiant();
         Divination divination = new Divination();
         harness.setGraveyard(player1, List.of(giant, divination));
@@ -84,8 +87,34 @@ class UldarosTheorixTest extends BaseCardTest {
 
         PendingInteraction.CardPick copies =
                 gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
-        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, copies.validCardIds()))
-                .isInstanceOf(IllegalStateException.class);
+        harness.handleMultipleCardsChosen(player1, List.of(copies.validCardIds().getFirst()));
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).filteredOn(StackEntry::isCopy).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("A simulation copied between two copies' casts casts the second copy itself and leaves the game waiting")
+    void simulationGoesOnBetweenTwoCopies() {
+        GrizzlyBears bears = new GrizzlyBears();
+        Divination divination = new Divination();
+        harness.setGraveyard(player1, List.of(bears, divination));
+        castUldaros();
+        chooseTarget(bears.getId());
+        chooseTarget(divination.getId());
+        harness.passBothPriorities();
+        List<UUID> copyIds = gd.interaction.activeInteraction(PendingInteraction.CardPick.class).validCardIds();
+        harness.handleMultipleCardsChosen(player1, List.of(copyIds.getFirst()));
+
+        GameData simulation = gd.simulationCopy();
+        gs.handleInteractionAnswer(simulation, player1, new InteractionAnswer.CardsChosen(List.of(copyIds.getLast())));
+
+        assertThat(simulation.interaction.isAwaitingInput()).isFalse();
+        assertThat(simulation.stack).filteredOn(StackEntry::isCopy).hasSize(2);
+        assertThat(gd.stack).filteredOn(StackEntry::isCopy).hasSize(1);
+        harness.handleMultipleCardsChosen(player1, List.of());
+        assertThat(gd.findExiledCard(copyIds.getLast())).isNull();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
     @Test

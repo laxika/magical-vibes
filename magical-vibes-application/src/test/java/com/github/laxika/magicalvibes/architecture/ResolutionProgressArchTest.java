@@ -120,14 +120,7 @@ class ResolutionProgressArchTest {
                     "pendingDiscards", "pendingDiscardToLibraryChoice", "pendingDiscardToLibraryCardIndex",
                     "pendingDiscardToLibraryDecision")),
             entry("before or between games", List.of(
-                    "pendingAncestorTransfers", "pendingGemstoneCavernsChoice")),
-            entry("still the progress of one kind of effect: to be moved onto its entry, never copied", List.of(
-                    "pendingFreeCastQueue", "pendingFreeCastAsCopyIds",
-                    "pendingFreeCastLifeLosses", "pendingFreeCastLandPlayIds", "pendingFreeCastAdventureIds",
-                    "pendingFreeCastFrontFaceIds", "pendingFreeCastEitherFaceIds",
-                    "pendingFreeCastManaValueBudget", "pendingFreeCastSpellManaValueCap",
-                    "pendingExileFreeCastRemainderToGraveyard", "pendingExileFreeCastRemainderToLibraryBottom",
-                    "pendingExileFreeCastRemainderToHand")));
+                    "pendingAncestorTransfers", "pendingGemstoneCavernsChoice")));
 
     @Test
     @DisplayName("GameData holds no progress of a resolving spell or ability")

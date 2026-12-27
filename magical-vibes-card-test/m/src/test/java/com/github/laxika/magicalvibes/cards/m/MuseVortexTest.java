@@ -74,7 +74,7 @@ class MuseVortexTest extends BaseCardTest {
         Forest leftover = new Forest();
         cast(4, List.of(ponder, cancel, bears, forest, leftover));
 
-        harness.handleMultipleCardsChosen(player1, List.of(ponder.getId()));
+        harness.castInTurn(player1, List.of(ponder.getId()));
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard() == ponder);
         assertThat(gd.playerHands.get(player1.getId())).contains(cancel);
@@ -102,11 +102,10 @@ class MuseVortexTest extends BaseCardTest {
         Forest forest = new Forest();
         cast(2, List.of(ponder, cancel, forest));
 
-        PendingInteraction.CardPick choice =
-                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
-        assertThat(choice.validCardIds()).containsExactly(ponder.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description()
+                .renderPublic()).contains(ponder.getName());
 
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleMayAbilityChosen(player1, false);
         assertThat(gd.playerHands.get(player1.getId())).containsExactlyInAnyOrder(ponder, cancel);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest);
         assertThat(gd.exiledCards).isEmpty();
@@ -130,7 +129,7 @@ class MuseVortexTest extends BaseCardTest {
         Forest forest = new Forest();
         cast(5, List.of(ponder, forest));
 
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(ponder);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest);
@@ -157,7 +156,7 @@ class MuseVortexTest extends BaseCardTest {
         Forest untouched = new Forest();
         cast(2, List.of(nested, bottomed, untouched));
 
-        harness.handleMultipleCardsChosen(player1, List.of(nested.getId()));
+        harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.stack).anyMatch(entry -> entry.getCard() == nested);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(untouched, bottomed);
 
@@ -175,11 +174,8 @@ class MuseVortexTest extends BaseCardTest {
         BeanstalkGiant giant = new BeanstalkGiant();
         cast(3, List.of(giant, new Forest(), new Forest(), new Forest()));
 
-        PendingInteraction.CardPick choice =
-                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactly(giant.getId());
-        assertThat(choice.count().max()).isEqualTo(1);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description()
+                .renderPublic()).contains(giant.getName());
     }
 
     private void cast(int xValue, List<Card> library) {

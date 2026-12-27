@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.PendingPileStep;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
@@ -83,6 +84,10 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
         int maxCount = interaction.maxCount();
         if (maxCount <= 0) {
             return List.of();
+        }
+        if (ctx.gameData().hasPendingInteraction(PendingPileStep.class)) {
+            // Separating cards into two piles for another player to choose from: as even as it can.
+            return validIds.subList(0, validIds.size() / 2);
         }
         IndependentlyTargetedGraveyardCardsEffect independentTargets = independentTargets(ctx.gameData());
         if (independentTargets != null && independentTargets.requiresDistinctTargets()) {

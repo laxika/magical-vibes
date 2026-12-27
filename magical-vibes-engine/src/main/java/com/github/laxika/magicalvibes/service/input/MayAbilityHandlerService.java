@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.MayCastForMiracleCostEffect;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.CardPileDisposition;
 import com.github.laxika.magicalvibes.model.PendingBendOrBreak;
 import com.github.laxika.magicalvibes.model.PendingPileSeparation;
 import com.github.laxika.magicalvibes.model.PendingRagingRiver;
@@ -62,7 +61,6 @@ public class MayAbilityHandlerService {
     private final BendOrBreakEffectHandler bendOrBreakEffectHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.SeparateIntoPilesEffectHandler separateIntoPilesEffectHandler;
     private final GraveyardReturnSupport graveyardReturnSupport;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.BrilliantUltimatumSupport brilliantUltimatumSupport;
     private final MayEffectHandlerRegistry mayEffectHandlerRegistry;
     private final RagingRiverEffectHandler ragingRiverEffectHandler;
 
@@ -83,7 +81,6 @@ public class MayAbilityHandlerService {
                                     BendOrBreakEffectHandler bendOrBreakEffectHandler,
                                     com.github.laxika.magicalvibes.service.effect.normalfx.SeparateIntoPilesEffectHandler separateIntoPilesEffectHandler,
                                     GraveyardReturnSupport graveyardReturnSupport,
-                                    com.github.laxika.magicalvibes.service.effect.normalfx.BrilliantUltimatumSupport brilliantUltimatumSupport,
                                     MayEffectHandlerRegistry mayEffectHandlerRegistry,
                                     RagingRiverEffectHandler ragingRiverEffectHandler) {
         this.inputCompletionService = inputCompletionService;
@@ -96,7 +93,6 @@ public class MayAbilityHandlerService {
         this.bendOrBreakEffectHandler = bendOrBreakEffectHandler;
         this.separateIntoPilesEffectHandler = separateIntoPilesEffectHandler;
         this.graveyardReturnSupport = graveyardReturnSupport;
-        this.brilliantUltimatumSupport = brilliantUltimatumSupport;
         this.mayEffectHandlerRegistry = mayEffectHandlerRegistry;
         this.ragingRiverEffectHandler = ragingRiverEffectHandler;
     }
@@ -160,15 +156,10 @@ public class MayAbilityHandlerService {
             return;
         }
 
-        // Card piles (Brilliant Ultimatum, Unesh, Curator of Destinies)
+        // Card piles (Unesh, Curator of Destinies)
         PendingPileSeparation pileSeparation = gameData.peekPendingInteraction(PendingPileSeparation.class);
         if (pileSeparation != null) {
-            if (pileSeparation.disposition() == CardPileDisposition.PLAY_FROM_EXILE) {
-                brilliantUltimatumSupport.completePileSeparationStep2(gameData, accepted);
-            } else {
-                // HAND (Unesh) and the other card-pile dispositions flow through step 2, which branches on disposition.
-                graveyardReturnSupport.completeCardPileSeparationStep2(gameData, accepted);
-            }
+            graveyardReturnSupport.completeCardPileSeparationStep2(gameData, accepted);
             inputCompletionService.finish(gameData);
             return;
         }

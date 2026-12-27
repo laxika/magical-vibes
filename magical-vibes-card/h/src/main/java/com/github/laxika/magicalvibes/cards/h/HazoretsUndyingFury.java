@@ -2,8 +2,10 @@ package com.github.laxika.magicalvibes.cards.h;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.effect.ExileTopCardsAndMayCastSpellsEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardsWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfOwnLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipNextUntapEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -24,6 +26,8 @@ public class HazoretsUndyingFury extends Card {
         // "Shuffle your library, then exile the top four cards. You may cast any number of spells with
         // mana value 5 or less from among them without paying their mana costs."
         addSpellEffect(new ShuffleLibraryEffect(false));
-        addSpellEffect(new ExileTopCardsAndMayCastSpellsEffect(4, new Fixed(5), null, Integer.MAX_VALUE, false));
+        addSpellEffect(ExileTopCardOfOwnLibraryEffect.of(Subjects.you(), 4));
+        addSpellEffect(CastCardsWithoutPayingManaCostEffect.anyNumber(Subjects.cardsThisWay(StepKind.EXILE))
+                .eachWithManaValueAtMost(new Fixed(5)));
     }
 }

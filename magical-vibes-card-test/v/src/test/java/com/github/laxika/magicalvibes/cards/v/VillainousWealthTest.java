@@ -68,7 +68,7 @@ class VillainousWealthTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(bears, forest));
 
         cast(2, player2.getId());
-        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
+        harness.castInTurn(player1, List.of(bears.getId()));
 
         harness.passBothPriorities();
 
@@ -149,7 +149,7 @@ class VillainousWealthTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(grizzly, dasher, forest));
 
         cast(3, player2.getId());
-        harness.handleMultipleCardsChosen(player1, List.of(grizzly.getId(), dasher.getId()));
+        harness.castInTurn(player1, List.of(grizzly.getId(), dasher.getId()));
         harness.passBothPriorities();
         harness.passBothPriorities();
 

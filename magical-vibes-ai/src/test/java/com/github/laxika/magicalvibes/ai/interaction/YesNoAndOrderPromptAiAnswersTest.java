@@ -35,15 +35,6 @@ class YesNoAndOrderPromptAiAnswersTest {
 
     static Stream<Arguments> prompts() {
         return Stream.of(
-                yesNo("plays from the first pile when it is worth more", true,
-                        question(new YesNoContext.PlayFromPile(
-                                List.of(EXPENSIVE.getId()), List.of(CHEAP.getId(), LAND.getId())))),
-                yesNo("plays from the second pile when it is worth more", false,
-                        question(new YesNoContext.PlayFromPile(
-                                List.of(CHEAP.getId(), LAND.getId()), List.of(EXPENSIVE.getId())))),
-                yesNo("plays from the first of two equal piles", true,
-                        question(new YesNoContext.PlayFromPile(
-                                List.of(CHEAP.getId()), List.of(LAND.getId())))),
                 yesNo("turns the first pile face up", true,
                         question(new YesNoContext.TurnPileFaceUp())),
                 yesNo("gives its opponent the first pile", true,

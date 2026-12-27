@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.b.BolassCitadel;
 import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.c.CourserOfKruphix;
 import com.github.laxika.magicalvibes.cards.c.CrucibleOfWorlds;
+import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.f.Firebolt;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FutureSight;
@@ -12,6 +13,8 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.o.Opt;
+import com.github.laxika.magicalvibes.cards.r.RodOfAbsorption;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
 import com.github.laxika.magicalvibes.cards.y.YawgmothsWill;
@@ -107,6 +110,26 @@ class GameSimulatorZoneCastTest {
 
     private boolean exiled(Card card) {
         return gd.findExiledCard(card.getId()) != null;
+    }
+
+    @Test
+    @DisplayName("Spells cast from exile without paying, one at a time, are cast one after another until none is left")
+    void castsEachSpellOfARoundOfFreeCasts() {
+        Permanent rod = harness.addToBattlefieldAndReturn(player1, new RodOfAbsorption());
+        Card opt = new Opt();
+        Card divination = new Divination();
+        gd.addToExile(player1.getId(), opt, rod.getId());
+        gd.addToExile(player1.getId(), divination, rod.getId());
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.activateAbility(player1, 0, 4, null);
+
+        pass();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(exiled(opt)).isFalse();
+        assertThat(exiled(divination)).isFalse();
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getId())
+                .containsExactly(opt.getId(), divination.getId());
     }
 
     @Test

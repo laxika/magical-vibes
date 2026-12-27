@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.c.CorruptedConviction;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.l.LindblumIndustrialRegency;
+import com.github.laxika.magicalvibes.cards.m.MageSiege;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -95,7 +97,7 @@ class EtaliPrimalConquerorTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new EtaliPrimalConqueror());
         resolveAllTriggers();
 
-        harness.handleMultipleCardsChosen(player1, List.of(ownSpell.getId(), opponentsSpell.getId()));
+        harness.castInTurn(player1, List.of(ownSpell.getId(), opponentsSpell.getId()));
 
         assertThat(gd.stack).extracting(entry -> entry.getCard().getId())
                 .containsExactly(ownSpell.getId(), opponentsSpell.getId());
@@ -118,7 +120,7 @@ class EtaliPrimalConquerorTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new EtaliPrimalConqueror());
         resolveAllTriggers();
 
-        harness.handleMultipleCardsChosen(player1, List.of(giant.getId()));
+        harness.castInTurn(player1, List.of(giant.getId()));
 
         PendingInteraction.ColorChoice faceChoice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(faceChoice).isNotNull();
@@ -162,10 +164,26 @@ class EtaliPrimalConquerorTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.exiledCards).extracting(exiled -> exiled.card())
                 .containsExactlyInAnyOrder(firstLand, secondLand, spell);
-        harness.handleMultipleCardsChosen(player1, List.of(spell.getId()));
+        harness.castInTurn(player1, List.of(spell.getId()));
         resolveAllTriggers();
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .extracting(permanent -> permanent.getCard().getId()).contains(spell.getId());
+    }
+
+    @Test
+    @CardUsed({LindblumIndustrialRegency.class, MageSiege.class})
+    @DisplayName("An exiled land card's Adventure isn't offered: only the nonland cards exiled this way are")
+    void adventureOfAnExiledLandCardIsNotOffered() {
+        LindblumIndustrialRegency land = new LindblumIndustrialRegency();
+        GrizzlyBears first = new GrizzlyBears();
+        GrizzlyBears second = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(land, first));
+        harness.setLibrary(player2, List.of(second));
+        harness.enterBattlefieldAndReturn(player1, new EtaliPrimalConqueror());
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class).validCardIds())
+                .containsExactlyInAnyOrder(first.getId(), second.getId());
     }
 
     @Test
@@ -225,7 +243,7 @@ class EtaliPrimalConquerorTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new EtaliPrimalConqueror());
         resolveAllTriggers();
 
-        harness.handleMultipleCardsChosen(player1, List.of(spell.getId()));
+        harness.castInTurn(player1, List.of(spell.getId()));
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
     }

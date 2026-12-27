@@ -106,9 +106,7 @@ class AshiokNightmareMuseTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).containsExactly(
                 first.getId(), second.getId(), third.getId(), fourth.getId());
-        assertThat(choice.count().max()).isEqualTo(3);
-
-        harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId(), third.getId()));
+        harness.castInTurn(player1, List.of(first.getId(), second.getId(), third.getId()));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId()).stream()
@@ -269,7 +267,7 @@ class AshiokNightmareMuseTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(scale.getId()));
+        harness.castInTurn(player1, List.of(scale.getId()));
         resolveAllTriggers();
 
         assertThat(gd.findExiledCard(scale.getId())).isNull();
@@ -288,7 +286,7 @@ class AshiokNightmareMuseTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
         if (gd.interaction.isAwaitingInput()) {
-            harness.handleMultipleCardsChosen(player1, List.of(thrill.getId()));
+            harness.castInTurn(player1, List.of(thrill.getId()));
         }
 
         assertThat(gd.findExiledCard(thrill.getId())).isNotNull();
@@ -330,7 +328,7 @@ class AshiokNightmareMuseTest extends BaseCardTest {
         PendingInteraction.CardPick choice =
                 gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         if (choice != null && choice.validCardIds().contains(exiled.getId())) {
-            harness.handleMultipleCardsChosen(player1, List.of(exiled.getId()));
+            harness.castInTurn(player1, List.of(exiled.getId()));
         }
         resolveAllTriggers();
 
@@ -350,7 +348,7 @@ class AshiokNightmareMuseTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(thrill.getId()));
+        harness.castInTurn(player1, List.of(thrill.getId()));
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(discard, otherCard);

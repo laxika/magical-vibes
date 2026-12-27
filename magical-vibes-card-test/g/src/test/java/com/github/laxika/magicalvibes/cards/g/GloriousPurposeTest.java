@@ -63,7 +63,7 @@ class GloriousPurposeTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(castChoice.validCardIds()).containsExactly(freeCastCreature.getId());
 
-        harness.handleMultipleCardsChosen(player1, List.of(freeCastCreature.getId()));
+        harness.castInTurn(player1, List.of(freeCastCreature.getId()));
 
         assertThat(gd.findExiledCard(freeCastCreature.getId())).isNull();
         assertThat(gd.findExiledCard(firstRest.getId())).isNull();
@@ -178,7 +178,7 @@ class GloriousPurposeTest extends BaseCardTest {
         PendingInteraction.CardPick choice =
                 gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).contains(spell.getId());
-        harness.handleMultipleCardsChosen(player1, List.of(spell.getId()));
+        harness.castInTurn(player1, List.of(spell.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(spell);
         assertThat(gd.interaction.isAwaitingInput()

@@ -2,6 +2,9 @@ package com.github.laxika.magicalvibes.ai.interaction;
 
 import com.github.laxika.magicalvibes.ai.AiGameActions;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.CastCardsWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.SpellFace;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
@@ -48,7 +51,8 @@ class ListPromptAiAnswersTest {
                                 List.of("0", "1"), "Choose a face")),
                 prompt("a land with an Adventure is played as the land", "Play Land",
                         new PendingInteraction.ColorChoice(AI, null, null,
-                                new ChoiceContext.PlayLandOrCastChoice(UUID.randomUUID(),
+                                new ChoiceContext.PlayLandOrCastChoice(CastCardsWithoutPayingManaCostEffect.anyNumber(
+                                        Subjects.cardsThisWay(StepKind.EXILE)).playingLandsToo(), UUID.randomUUID(),
                                         Map.of("Play Land", SpellFace.CARD)),
                                 List.of("Play Land", "Cast Adventure"), "Play or cast?")));
     }

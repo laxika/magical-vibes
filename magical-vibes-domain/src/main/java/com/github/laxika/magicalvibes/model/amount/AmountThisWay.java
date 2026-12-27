@@ -189,7 +189,7 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
         boolean removal = kind == StepKind.SACRIFICE || kind == StepKind.DESTROY;
         boolean objectStat = stat == Stat.POWER || stat == Stat.TOUGHNESS || stat == Stat.MANA_VALUE;
         if (objectStat && !removal && kind != StepKind.EXILE && kind != StepKind.RETURN && kind != StepKind.REVEAL
-                && !CARD_KINDS.contains(kind)) {
+                && kind != StepKind.CAST && !CARD_KINDS.contains(kind)) {
             throw new IllegalArgumentException(
                     "Only a step that records the objects it acted on has their " + stat + ": " + kind);
         }
@@ -214,11 +214,12 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
             throw new IllegalArgumentException("Only a step counted per player has a greatest part: " + kind);
         }
         if (yours && !removal && !perPlayer && !(kind == StepKind.RETURN && stat == Stat.AMOUNT)
+                && !(kind == StepKind.CAST && stat == Stat.MANA_VALUE)
                 && (kind != StepKind.EXILE || cardFilter != null
                 || stat == Stat.STILL_EXILED || stat == Stat.FROM_HAND)) {
             throw new IllegalArgumentException(
-                    "Only a removal, return, reveal, payment, shuffle, discard, draw or number step records whose what it "
-                            + "acted on was: " + kind + " " + stat);
+                    "Only a removal, return, reveal, cast, payment, shuffle, discard, draw or number step records whose "
+                            + "what it acted on was: " + kind + " " + stat);
         }
         if (includesUnremoved && (kind != StepKind.DESTROY || stat == Stat.DIED)) {
             throw new IllegalArgumentException(
@@ -693,6 +694,15 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
      */
     public static AmountThisWay manaValueExiledByYou() {
         return exiledManaValue().controlledByYou();
+    }
+
+    /**
+     * "Each player who owns a spell you cast this way loses life equal to its mana value" (Kefka, Dancing Mad), evaluated
+     * for each player: the total mana value of the spells cast during this resolution whose cards the amount's controller
+     * owns, each as the spell it is on the stack.
+     */
+    public static AmountThisWay manaValueOfYourSpellsCast() {
+        return new AmountThisWay(StepKind.CAST, Stat.MANA_VALUE).controlledByYou();
     }
 
     /** "The exiled card's mana value", "that card's mana value" after an exile step. */

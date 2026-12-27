@@ -50,7 +50,7 @@ class EmergentUltimatumTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(castChoice.validCardIds()).containsExactlyInAnyOrder(elves.getId(), goblin.getId());
 
-        harness.handleMultipleCardsChosen(player1, List.of(goblin.getId()));
+        harness.castInTurn(player1, List.of(goblin.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -161,7 +161,7 @@ class EmergentUltimatumTest extends BaseCardTest {
         find(brushwagg, dolphin, reunion);
         harness.handleMultipleCardsChosen(player2, List.of(reunion.getId()));
 
-        harness.handleMultipleCardsChosen(player1, List.of(dolphin.getId(), brushwagg.getId()));
+        harness.castInTurn(player1, List.of(dolphin.getId(), brushwagg.getId()));
 
         assertThat(gd.stack).extracting(entry -> entry.getCard().getId())
                 .containsExactly(dolphin.getId(), brushwagg.getId());
@@ -187,7 +187,7 @@ class EmergentUltimatumTest extends BaseCardTest {
         find(reunion, brushwagg);
         harness.handleMultipleCardsChosen(player2, List.of(brushwagg.getId()));
 
-        harness.handleMultipleCardsChosen(player1, List.of(reunion.getId()));
+        harness.castInTurn(player1, List.of(reunion.getId()));
 
         // Cathartic Reunion's "discard two cards" can be paid only with the two cards in hand: they are discarded.
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(firstDiscard, secondDiscard);
@@ -206,7 +206,7 @@ class EmergentUltimatumTest extends BaseCardTest {
         find(neutralize, brushwagg);
         harness.handleMultipleCardsChosen(player2, List.of(brushwagg.getId()));
 
-        harness.handleMultipleCardsChosen(player1, List.of(neutralize.getId()));
+        harness.castInTurn(player1, List.of(neutralize.getId()));
 
         PendingInteraction.PermanentChoice targets =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);

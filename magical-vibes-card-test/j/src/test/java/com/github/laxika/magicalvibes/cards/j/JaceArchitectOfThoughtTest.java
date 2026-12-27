@@ -166,7 +166,7 @@ class JaceArchitectOfThoughtTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
 
         // Cast only the Grizzly Bears — no mana was added, so it can only resolve if it is free.
-        harness.handleMultipleCardsChosen(player1, List.of(opponentBears.getId()));
+        harness.castInTurn(player1, List.of(opponentBears.getId()));
         harness.passBothPriorities();
 
         assertThat(countPermanents(player1, "Grizzly Bears")).isEqualTo(1);
@@ -205,7 +205,7 @@ class JaceArchitectOfThoughtTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleCardChosen(player1, -1);
         harness.handleCardChosen(player1, 0);
-        harness.handleMultipleCardsChosen(player1, List.of(opponentCard.getId()));
+        harness.castInTurn(player1, List.of(opponentCard.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(ownCard);
@@ -226,7 +226,7 @@ class JaceArchitectOfThoughtTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
         harness.handleCardChosen(player1, -1);
-        harness.handleMultipleCardsChosen(player1, List.of(ownCard.getId()));
+        harness.castInTurn(player1, List.of(ownCard.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(opponentCard);
@@ -445,7 +445,7 @@ class JaceArchitectOfThoughtTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
-        harness.handleMultipleCardsChosen(player1, List.of(giant.getId()));
+        harness.castInTurn(player1, List.of(giant.getId()));
 
         PendingInteraction.ColorChoice faces = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(faces).isNotNull();
