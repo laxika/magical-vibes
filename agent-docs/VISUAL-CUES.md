@@ -242,9 +242,9 @@ type is wired up; a type with no source listed is declared but not yet emitted.
 | `DAMAGE_TO_PLAYER` | Damage was dealt to a player. | The damage source | Player | Damage dealt, after prevention and replacement | `DamageSupport.finishPlayerDamage` |
 | `SPELL_CAST` | A spell was cast (put onto the stack). | The spell | Its first player, first permanent and first spell (`targetCardId`, the spell's stack id) target | — | `SpellEvents.cast` (every cast path reaches it through `SpellCastFinalizer`) |
 | `SPELL_RESOLVED` | A spell (not an ability) resolved. | The spell | — | — | `StackResolutionService`, at the start of each path where the spell resolves |
-| `SPELL_COUNTERED` | A spell (not an ability) was countered. | The countering spell/ability | The countered spell (`targetCardId`, its stack id) | — | `CounterSupport.notifyCounteredSpell`; `MayPenaltyChoiceHandlerService` ("counter unless" answers) via `CounterSupport.emitCounteredCue` |
+| `SPELL_COUNTERED` | A spell (not an ability) was countered. | The countering spell/ability | The countered spell (`targetCardId`, its stack id) | — | `CounterSupport.notifyCounteredSpell` |
 | `LIFE_GAINED` | A player gained life. | The source, if any | Player | Life gained | `LifeSupport.completeGainLife`, `applySetLifeTotal` |
-| `LIFE_LOST` | A player lost life other than from damage. | The source, if any | Player | Life lost | `LifeSupport.applyLifeLoss`, `applyLifePayment`, `applySetLifeTotal`; direct writers: life casting costs (`SpellCastingService`), `MayPenaltyChoiceHandlerService` |
+| `LIFE_LOST` | A player lost life other than from damage. | The source, if any | Player | Life lost | `LifeSupport.applyLifeLoss`, `applyLifePayment`, `applySetLifeTotal`; direct writers: life casting costs (`SpellCastingService`) |
 | `COUNTERS_ADDED` | Counters were put on a permanent (entering with counters included). | The resolving spell/ability, if any | Permanent | Number of counters added | `VisualCueService` counter snapshots (see *Counter cues*) |
 
 ### Damage cues

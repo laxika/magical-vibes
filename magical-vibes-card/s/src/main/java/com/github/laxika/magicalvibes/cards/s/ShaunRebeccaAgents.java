@@ -3,12 +3,14 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.SearchZonesForCardNamedToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -21,7 +23,8 @@ public class ShaunRebeccaAgents extends Card {
         // When Shaun & Rebecca enters, search your graveyard, hand, and library for The Animus
         // and put it onto the battlefield, then shuffle.
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                SearchZonesForCardNamedToBattlefieldEffect.alwaysShuffling("The Animus"));
+                new SearchLibraryEffect(new CardNamedPredicate("The Animus"),
+                        LibrarySearchDestination.BATTLEFIELD).inGraveyardHandAndLibrary());
 
         // {T}: Add {C}. When you do, mill two cards.
         addActivatedAbility(new ActivatedAbility(

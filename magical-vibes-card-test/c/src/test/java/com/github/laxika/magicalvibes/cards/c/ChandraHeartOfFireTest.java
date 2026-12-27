@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.a.AvenMindcensor;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.o.ObNixilisUnshackled;
 import com.github.laxika.magicalvibes.cards.o.Opt;
@@ -324,5 +325,25 @@ class ChandraHeartOfFireTest extends BaseCardTest {
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return permanent;
+    }
+
+    @Test
+    @CardUsed({ChandraHeartOfFire.class, AvenMindcensor.class, Shock.class, Forest.class})
+    @DisplayName("−9 under an opponent's Aven Mindcensor keeps to the top four cards for every pick (its ruling)")
+    void minusNineKeepsToTheTopFourCardsUnderAvenMindcensor() {
+        harness.addToBattlefield(player2, new AvenMindcensor());
+        addReadyChandra(player1, 9);
+        Card first = new Shock();
+        Card second = new Shock();
+        Card fifth = new Shock();
+        harness.setGraveyard(player1, List.of());
+        harness.setLibrary(player1, List.of(first, second, new Forest(), new Forest(), fifth));
+
+        harness.activateAbility(player1, 0, 2, null, null);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
+                .containsExactly(second);
     }
 }

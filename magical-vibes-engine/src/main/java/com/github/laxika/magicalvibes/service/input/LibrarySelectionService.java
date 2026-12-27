@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.SearchLimits;
 import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LibrarySearchSupport;
@@ -53,14 +54,14 @@ public class LibrarySelectionService {
             return;
         }
         UUID ownerId = params.libraryOwnerId();
-        List<Card> library = gameData.playerDecks.get(ownerId);
         Card chosen = params.cards().get(cardIndex);
-        List<Card> zone = contains(library, chosen) ? library : gameData.playerGraveyards.get(ownerId);
-        if (!contains(zone, chosen)) {
+        Zone zone = LibrarySearchSupport.zoneOf(gameData, chosen, ownerId);
+        if (zone == null) {
             throw new IllegalStateException("Chosen card not found in library");
         }
         if (params.decisionPlayerId() != null && !params.decisionPlayerId().equals(params.playerId())) {
-            exileUnderOppositionAgent(gameData, player, search, chosen, zone, ownerId);
+            exileUnderOppositionAgent(gameData, player, search, chosen,
+                    LibrarySearchSupport.cardsIn(gameData, zone, ownerId), ownerId);
         }
 
         List<Card> found = new ArrayList<>(params.found());
@@ -73,7 +74,7 @@ public class LibrarySelectionService {
             // A later pick is of the same search, so it keeps to the cards the search could find as it began.
             List<Card> offered = librarySearchSupport.stillFindable(gameData, params.limits(),
                     params.cards().stream()
-                            .filter(card -> (contains(library, card) || contains(gameData.playerGraveyards.get(ownerId), card))
+                            .filter(card -> LibrarySearchSupport.zoneOf(gameData, card, ownerId) != null
                                     && !params.castOnlyCardIds().contains(card.getId()))
                             .toList(),
                     found, ownerId);
@@ -129,9 +130,5 @@ public class LibrarySelectionService {
                 granted -> granted.withManaSpending(AnyManaSpending.AS_THOUGH_ANY_COLOR));
         gameLogService.append(gameData, GameLog.textCardText(
                 player.getUsername() + " exiles ", chosenCard, " and may play it for as long as it remains exiled."));
-    }
-
-    private static boolean contains(List<Card> zone, Card card) {
-        return zone != null && zone.stream().anyMatch(inZone -> inZone.getId().equals(card.getId()));
     }
 }

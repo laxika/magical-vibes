@@ -620,17 +620,20 @@ class LibraryChoiceHandlerServiceTest {
     }
 
     /**
-     * Sets up a library search interaction for a player searching for a basic land
-     * to put onto the battlefield (a search that moves the card itself).
+     * Sets up a look at the top of a player's library for a basic land to put onto the battlefield (a pick that moves
+     * the card itself).
      */
-    private void beginBasicLandBattlefieldSearch(UUID playerId, List<Card> searchCards) {
-        beginBasicLandBattlefieldSearch(playerId, searchCards, LibrarySearchFollowUp.NONE);
+    private void beginBasicLandBattlefieldLook(UUID playerId, List<Card> searchCards) {
+        beginBasicLandBattlefieldLook(playerId, searchCards, LibrarySearchFollowUp.NONE);
     }
 
-    private void beginBasicLandBattlefieldSearch(UUID playerId, List<Card> searchCards, LibrarySearchFollowUp followUp) {
+    private void beginBasicLandBattlefieldLook(UUID playerId, List<Card> searchCards, LibrarySearchFollowUp followUp) {
         LibrarySearchParams params = LibrarySearchParams.builder(playerId, searchCards)
                 .reveals(false)
                 .canFailToFind(true)
+                .sourceCards(new ArrayList<>(searchCards))
+                .reorderRemainingToBottom(true)
+                .shuffleAfterSelection(false)
                 .destination(LibrarySearchDestination.BATTLEFIELD)
                 .followUp(followUp)
                 .build();
@@ -647,7 +650,7 @@ class LibraryChoiceHandlerServiceTest {
             // Player2 is searching; follow-up remainder is empty
             Card forest = createBasicLand("Forest");
             gd.playerDecks.get(player2Id).add(forest);
-            beginBasicLandBattlefieldSearch(player2Id, List.of(forest));
+            beginBasicLandBattlefieldLook(player2Id, List.of(forest));
 
             service.handleLibraryCardChosen(gd, player2, 0);
 
@@ -661,7 +664,7 @@ class LibraryChoiceHandlerServiceTest {
             // Player1 searches with no follow-up remainder
             Card plains = createBasicLand("Plains");
             gd.playerDecks.get(player1Id).add(plains);
-            beginBasicLandBattlefieldSearch(player1Id, List.of(plains));
+            beginBasicLandBattlefieldLook(player1Id, List.of(plains));
 
 
             service.handleLibraryCardChosen(gd, player1, 0);
@@ -693,7 +696,7 @@ class LibraryChoiceHandlerServiceTest {
             stubCardViewFactory();
             Card plains = createBasicLand("Plains");
             gd.playerDecks.get(player1Id).add(plains);
-            beginBasicLandBattlefieldSearch(player1Id, List.of(plains));
+            beginBasicLandBattlefieldLook(player1Id, List.of(plains));
 
             StackEntry paused = pausedEntryWithTrailingEffect();
             gd.pendingEffectResolutionEntry = paused;
@@ -710,7 +713,7 @@ class LibraryChoiceHandlerServiceTest {
             stubCardViewFactory();
             Card plains = createBasicLand("Plains");
             gd.playerDecks.get(player1Id).add(plains);
-            beginBasicLandBattlefieldSearch(player1Id, List.of(plains));
+            beginBasicLandBattlefieldLook(player1Id, List.of(plains));
 
             StackEntry paused = pausedEntryWithTrailingEffect();
             gd.pendingEffectResolutionEntry = paused;
@@ -730,6 +733,9 @@ class LibraryChoiceHandlerServiceTest {
             gd.interaction.beginInteraction(new PendingInteraction.LibrarySearch(
                     LibrarySearchParams.builder(player1Id, List.of(found))
                             .canFailToFind(true)
+                            .sourceCards(new ArrayList<>(List.of(found)))
+                            .reorderRemainingToBottom(true)
+                            .shuffleAfterSelection(false)
                             .destination(LibrarySearchDestination.HAND)
                             .followUp(LibrarySearchFollowUp.forSelectedCard(
                                     new CardManaValueLessThanXPredicate(), followUpEffect))
@@ -759,6 +765,9 @@ class LibraryChoiceHandlerServiceTest {
             gd.interaction.beginInteraction(new PendingInteraction.LibrarySearch(
                     LibrarySearchParams.builder(player1Id, List.of(found))
                             .canFailToFind(true)
+                            .sourceCards(new ArrayList<>(List.of(found)))
+                            .reorderRemainingToBottom(true)
+                            .shuffleAfterSelection(false)
                             .destination(LibrarySearchDestination.HAND)
                             .followUp(LibrarySearchFollowUp.forSelectedCard(new CardTypePredicate(CardType.CREATURE),
                                     new BecomeForetoldEffect(Subjects.cardsThisWay(StepKind.EXILE), 2)))
@@ -966,7 +975,7 @@ class LibraryChoiceHandlerServiceTest {
 
             Card plains = createBasicLand("Plains");
             gd.playerDecks.get(player1Id).add(plains);
-            beginBasicLandBattlefieldSearch(player1Id, List.of(plains));
+            beginBasicLandBattlefieldLook(player1Id, List.of(plains));
 
             // The reflexive land search is index 0 of the effect list; the cycling draw at index 1
             // has not resolved yet — the search interrupted resolution here.
@@ -987,7 +996,7 @@ class LibraryChoiceHandlerServiceTest {
 
             Card plains = createBasicLand("Plains");
             gd.playerDecks.get(player1Id).add(plains);
-            beginBasicLandBattlefieldSearch(player1Id, List.of(plains));
+            beginBasicLandBattlefieldLook(player1Id, List.of(plains));
 
             // Resume index is past the end of the (two-effect) list. The past-the-end drain of the
             // resume is what clears the parked entry and releases the deferred player-loss check —
@@ -1002,16 +1011,19 @@ class LibraryChoiceHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("Search-to-top completion resumes the parked entry's trailing effects")
-        void searchToTopResumesParkedEntry() {
+        @DisplayName("Keeping a looked-at card on top resumes the parked entry's trailing effects")
+        void cardKeptOnTopResumesParkedEntry() {
             Card plains = createBasicLand("Plains");
             gd.playerDecks.get(player1Id).add(plains);
             LibrarySearchParams params = LibrarySearchParams.builder(player1Id, List.of(plains))
                     .canFailToFind(true)
+                    .sourceCards(new ArrayList<>(List.of(plains)))
+                    .reorderRemainingToBottom(true)
+                    .shuffleAfterSelection(false)
                     .destination(LibrarySearchDestination.TOP_OF_LIBRARY)
                     .build();
             gd.interaction.beginInteraction(new PendingInteraction.LibrarySearch(
-                    params, "Search your library for a card to put on top.", true));
+                    params, "Put one of these cards on top of your library.", true));
 
             // Cruel Tutor shape: the trailing "you lose 2 life" waits at index 1.
             StackEntry entry = entryWithTwoEffects();

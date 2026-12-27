@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.SearchLimits.Together;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.CardsInLibrary;
@@ -86,7 +87,8 @@ import java.util.Set;
  * description: {@link #withOthersTo} ("put one onto the battlefield tapped and the other into your hand", Cultivate),
  * {@link #andFor} ("a Forest card and a Plains card", Krosan Verge) and {@link #sameNameAsEach} ("for each creature you
  * control, ... a creature card with the same name", Doubling Chant). The steps move what all parts found together.
- * {@code alsoInGraveyard} is "search your library and graveyard" ({@link #inLibraryAndGraveyard}).
+ * {@code otherZones} are searched together with the library: "search your library and graveyard"
+ * ({@link #inLibraryAndGraveyard}), "search your graveyard, hand, and library" ({@link #inGraveyardHandAndLibrary}).
  *
  * <p>Replaced the {@code SearchLibraryFor*} family (to-hand tutors, by-name searches, to-top,
  * creature-to-battlefield with MV/colour/subtype constraints, card-types-to-battlefield, basic lands to the battlefield
@@ -107,7 +109,7 @@ public record SearchLibraryEffect(
         boolean optionalCount,
         boolean continuesPreviousSearch,
         SearchParts parts,
-        boolean alsoInGraveyard,
+        List<Zone> otherZones,
         Instruction instruction,
         boolean onlyFinds
 ) implements CardEffect {
@@ -159,7 +161,7 @@ public record SearchLibraryEffect(
     private SearchLibraryEffect(DynamicAmount count, CardPredicate filter, LibrarySearchDestination destination,
                                 ManaValueBound manaValueBound, Together together, int castFromGraveyardCount) {
         this(count, filter, destination, manaValueBound, null, together, castFromGraveyardCount, Subjects.you(), true,
-                0, false, false, null, false, Instruction.MUST_SEARCH, false);
+                0, false, false, null, List.of(), Instruction.MUST_SEARCH, false);
     }
 
     /** Unrestricted single-card tutor to hand (e.g. Diabolic Tutor). */
@@ -205,7 +207,7 @@ public record SearchLibraryEffect(
     public SearchLibraryEffect(CardPredicate filter, LibrarySearchDestination destination,
                                ManaValueBound manaValueBound, boolean shuffleAfterSelection) {
         this(new Fixed(1), filter, destination, manaValueBound, null, Together.ANYTHING, 1, Subjects.you(),
-                shuffleAfterSelection, 0, false, false, null, false, Instruction.MUST_SEARCH, false);
+                shuffleAfterSelection, 0, false, false, null, List.of(), Instruction.MUST_SEARCH, false);
     }
 
     /**
@@ -222,13 +224,13 @@ public record SearchLibraryEffect(
     public SearchLibraryEffect(DynamicAmount count, CardPredicate filter, LibrarySearchDestination destination,
                                PlayerSubject searchPlayer) {
         this(count, filter, destination, null, null, Together.ANYTHING, 1, searchPlayer, true, 0, false, false, null,
-                false, Instruction.MUST_SEARCH, false);
+                List.of(), Instruction.MUST_SEARCH, false);
     }
 
     /** Unrestricted search for any number of cards up to the supplied count, without revealing them. */
     public static SearchLibraryEffect upToCountToHand(DynamicAmount count) {
         return new SearchLibraryEffect(count, null, LibrarySearchDestination.HAND, null, null, Together.ANYTHING, 1,
-                Subjects.you(), true, 0, true, false, null, false, Instruction.MUST_SEARCH, false);
+                Subjects.you(), true, 0, true, false, null, List.of(), Instruction.MUST_SEARCH, false);
     }
 
     /**
@@ -254,7 +256,7 @@ public record SearchLibraryEffect(
     /** Single-card unrestricted search limited to the top third of the library. */
     public static SearchLibraryEffect topThirdOfLibraryToHand() {
         return new SearchLibraryEffect(new Fixed(1), null, LibrarySearchDestination.HAND, null, null,
-                Together.ANYTHING, 1, Subjects.you(), true, 3, false, false, null, false,
+                Together.ANYTHING, 1, Subjects.you(), true, 3, false, false, null, List.of(),
                 Instruction.MUST_SEARCH, false);
     }
 
@@ -332,7 +334,15 @@ public record SearchLibraryEffect(
      * (CR 701.23b).
      */
     public SearchLibraryEffect inLibraryAndGraveyard() {
-        return withAlsoInGraveyard(true);
+        return withOtherZones(List.of(Zone.GRAVEYARD));
+    }
+
+    /**
+     * "Search your graveyard, hand, and library for ...": as {@link #inLibraryAndGraveyard}, and in the searcher's hand,
+     * a hidden zone whose cards may be left unfound like the library's (CR 701.23b).
+     */
+    public SearchLibraryEffect inGraveyardHandAndLibrary() {
+        return withOtherZones(List.of(Zone.GRAVEYARD, Zone.HAND));
     }
 
     /**

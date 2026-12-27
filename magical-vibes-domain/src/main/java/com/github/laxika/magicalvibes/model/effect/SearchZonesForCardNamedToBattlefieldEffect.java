@@ -1,72 +1,47 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.Zone;
+
+import java.util.List;
+import java.util.Set;
+
 /**
- * Searches the controller's graveyard, optionally hand, and/or library for a card with the given
- * name and puts it onto the battlefield under their control. Graveyard and hand matches (public /
- * hidden zones the controller already sees) are taken automatically; only the library search
- * presents an interactive pick and shuffles afterwards. With {@code includeHand} and no
- * {@code selectedZones}, matches in several of the searched zones first prompt the controller to
- * choose the zone to search. Mirrors
- * {@link SearchLibraryAndOrGraveyardForCardToHandEffect} with a card-name filter but puts the card onto the
- * battlefield instead of into hand (Gate to the Afterlife's God-Pharaoh's Gift tutor).
+ * "Search your graveyard and/or library for a card named ... and put it onto the battlefield. If you search your library
+ * this way, shuffle": the controller chooses which zones are searched as the effect is applied.
  *
- * <p>The attached-Aura variant first offers graveyard, library, or both. Only searching the
- * library shuffles it; choosing both allows a choice across matching cards from both zones.
- * {@code selectedZones} carries that resolution-time decision.
+ * <p>{@link #attachedToTarget}: the one card found enters attached to target creature (Arachnus Spinner). The player
+ * chooses graveyard, library or both, kept in {@code selectedZones}, and then a match of those zones; when the target is
+ * no longer a legal creature nothing is searched.
  *
- * <p>{@code includeHand} covers wordings that list the hand as a searchable zone (Gate to the
- * Afterlife); Arachnus Spinner searches only graveyard and library. {@code attachToTarget} makes
- * the found card enter attached to the resolving entry's target creature (an Aura tutor); the
- * whole effect does nothing — no search happens — when that target is no longer a legal creature.
+ * <p>{@link #oneOfEach}: "your graveyard, hand, and/or library for a card named X and/or a card named Y" (Agency
+ * Outfitter): the player chooses whether the library is searched too, then picks up to one card of each name from the
+ * zones searched, any of them left unfound.
  *
- * <p>With {@code additionalCardNames} ("a card named X and/or a card named Y", Agency Outfitter) the player chooses
- * whether the library is searched first, then picks up to one card of each name from the zones searched, any of them
- * left unfound; a searched library is shuffled whatever is found.
+ * <p>"Your graveyard, hand, and library" always searches all of them:
+ * {@link SearchLibraryEffect#inGraveyardHandAndLibrary}.
  */
-public record SearchZonesForCardNamedToBattlefieldEffect(
-        String cardName,
-        boolean includeHand,
-        boolean attachToTarget,
-        java.util.List<String> additionalCardNames,
-        java.util.Set<com.github.laxika.magicalvibes.model.Zone> selectedZones,
-        boolean alwaysShuffle
-) implements CardEffect {
-
-    public SearchZonesForCardNamedToBattlefieldEffect(String cardName, boolean includeHand,
-            boolean attachToTarget, java.util.List<String> additionalCardNames,
-            java.util.Set<com.github.laxika.magicalvibes.model.Zone> selectedZones) {
-        this(cardName, includeHand, attachToTarget, additionalCardNames, selectedZones, false);
-    }
-
-    /**
-     * Wording "search your graveyard, hand, and library ... then shuffle": the library is searched, and
-     * therefore shuffled, even when the card is found in the graveyard or hand (Kassandra, Eagle Bearer).
-     */
-    public static SearchZonesForCardNamedToBattlefieldEffect alwaysShuffling(String cardName) {
-        return new SearchZonesForCardNamedToBattlefieldEffect(cardName, true, false, java.util.List.of(),
-                java.util.Set.of(), true);
-    }
+public record SearchZonesForCardNamedToBattlefieldEffect(List<String> cardNames, boolean attachToTarget,
+                                                         Set<Zone> selectedZones) implements CardEffect {
 
     public SearchZonesForCardNamedToBattlefieldEffect {
-        additionalCardNames = java.util.List.copyOf(additionalCardNames);
-        selectedZones = java.util.Set.copyOf(selectedZones);
+        cardNames = List.copyOf(cardNames);
+        selectedZones = Set.copyOf(selectedZones);
+        if (attachToTarget ? cardNames.size() != 1 : cardNames.size() < 2) {
+            throw new IllegalArgumentException("One card is attached to the target, or one of each name is found: " + cardNames);
+        }
     }
 
-    public SearchZonesForCardNamedToBattlefieldEffect(String cardName, boolean includeHand,
-            boolean attachToTarget, java.util.List<String> additionalCardNames) {
-        this(cardName, includeHand, attachToTarget, additionalCardNames, java.util.Set.of());
+    public static SearchZonesForCardNamedToBattlefieldEffect attachedToTarget(String cardName) {
+        return new SearchZonesForCardNamedToBattlefieldEffect(List.of(cardName), true, Set.of());
     }
 
-    public SearchZonesForCardNamedToBattlefieldEffect(String cardName, boolean includeHand, boolean attachToTarget) {
-        this(cardName, includeHand, attachToTarget, java.util.List.of());
+    public static SearchZonesForCardNamedToBattlefieldEffect oneOfEach(String... cardNames) {
+        return new SearchZonesForCardNamedToBattlefieldEffect(List.of(cardNames), false, Set.of());
     }
 
-    public SearchZonesForCardNamedToBattlefieldEffect(java.util.List<String> cardNames) {
-        this(cardNames.getFirst(), true, false, java.util.List.copyOf(cardNames.subList(1, cardNames.size())));
-    }
-
-    public SearchZonesForCardNamedToBattlefieldEffect(String cardName) {
-        this(cardName, true, false);
+    /** The same search of the zones the player chose. */
+    public SearchZonesForCardNamedToBattlefieldEffect in(Zone... zones) {
+        return new SearchZonesForCardNamedToBattlefieldEffect(cardNames, attachToTarget, Set.of(zones));
     }
 
     @Override

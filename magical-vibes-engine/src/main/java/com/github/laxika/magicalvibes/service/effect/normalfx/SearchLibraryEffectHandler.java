@@ -47,8 +47,9 @@ import org.springframework.stereotype.Component;
  * search begins, and the cards it can find: those of {@link LibrarySearchSupport.BegunSearch#searchableCards}, so a
  * search an opponent's Aven Mindcensor limits to cards none of which match ends like any other search finding nothing.
  * The first effect of a search begins it, a later one ({@code continuesPreviousSearch}, CR 701.23h) continues it without
- * recording a second search. Several searchers each search in a run of their own ({@link RepeatEffect.ForPlayer}). A search for a card with a stated quality can fail to find, and reveals its pick for some
- * destinations ({@link SearchLibraryEffect#reveals}); one for any card does neither.
+ * recording a second search. Several searchers each search in a run of their own ({@link RepeatEffect.ForPlayer}). A
+ * search for a card with a stated quality can fail to find, and reveals its pick for some destinations
+ * ({@link SearchLibraryEffect#reveals}); one for any card does neither.
  *
  * <p>The {@link SearchLibraryEffect#followingSteps} are added behind the search once, as it begins, and it only selects
  * ({@code LibrarySelectionService}): its cards stay where they are until those steps move them.
@@ -108,7 +109,7 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
         // The steps behind the search move the cards, and "then shuffle" is one of them, which happens whatever the
         // search finds and when it is prevented (Leonin Arbiter's ruling).
         addStepsBehind(entry, search.followingSteps());
-        if (begun == null && !search.alsoInGraveyard()) {
+        if (begun == null && search.otherZones().isEmpty()) {
             return;
         }
 
@@ -119,8 +120,8 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
                 : amountEvaluationService.evaluate(gameData, bound.amount(), amountContext) + bound.offset();
         String playerName = gameData.playerIdToName.get(searcherId);
         List<Card> library = begun == null ? List.of() : begun.searchableCards(gameData);
-        List<Card> graveyard = search.alsoInGraveyard()
-                ? List.copyOf(gameData.playerGraveyards.getOrDefault(searcherId, List.of())) : List.of();
+        List<Card> elsewhere = search.otherZones().stream()
+                .flatMap(zone -> LibrarySearchSupport.cardsIn(gameData, zone, searcherId).stream()).toList();
 
         // "A card with the same name" as the triggering permanent, read as the ability resolves (Verdant Succession).
         List<CardPredicate> wanted = switch (search.parts()) {
@@ -139,7 +140,7 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
         if (topLibraryCardLimit > 0) {
             searched.retainAll(deck.subList(0, topLibraryCardLimit));
         }
-        searched.addAll(graveyard);
+        searched.addAll(elsewhere);
         searched.removeIf(card -> alreadyFound.contains(card.getId()));
         List<SearchPart> parts = new ArrayList<>();
         for (int i = 0; i < wanted.size(); i++) {
@@ -150,7 +151,7 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
         // Whoever chose to search is shown what the search can find, also when that is nothing.
         boolean shownAnyway = search.instruction() == SearchLibraryEffect.Instruction.CHOSE_TO_SEARCH && first != null;
 
-        if (!shownAnyway && deck.isEmpty() && graveyard.isEmpty()) {
+        if (!shownAnyway && deck.isEmpty() && elsewhere.isEmpty()) {
             gameLogService.append(gameData, GameLog.text(
                     playerName + " searches their library but it is empty."));
             return;
@@ -161,10 +162,10 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        String searches = playerName + " searches their " + zones(begun != null, search.alsoInGraveyard());
+        String searches = playerName + " searches their " + zones(begun != null, search);
         LibrarySearchParams params = librarySearchSupport.atNextPart(gameData, LibrarySearchParams
                 .builder(searcherId, List.of())
-                // With no library to search nobody else controls the searcher while they look through their graveyard.
+                // With no library to search nobody else controls the searcher while they look through the other zones.
                 .decisionPlayerId(begun == null ? searcherId : null)
                 .reveals(search.reveals())
                 .destination(LibrarySearchDestination.KEEP_IN_LIBRARY)
@@ -292,8 +293,14 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
                 search.statesQuality() || search.optionalCount(), laterOfSplit);
     }
 
-    private static String zones(boolean library, boolean graveyard) {
-        return library ? graveyard ? "library and graveyard" : "library" : "graveyard";
+    /** The zones the search looks through, "graveyard, hand, and library", the library only when it can be searched. */
+    private static String zones(boolean library, SearchLibraryEffect search) {
+        boolean hand = search.otherZones().contains(Zone.HAND);
+        if (search.otherZones().isEmpty()) {
+            return "library";
+        }
+        return library ? hand ? "graveyard, hand, and library" : "library and graveyard"
+                : hand ? "graveyard and hand" : "graveyard";
     }
 
     private Permanent resolveSource(GameData gameData, StackEntry entry) {
@@ -335,7 +342,7 @@ public class SearchLibraryEffectHandler implements NormalEffectHandlerBean {
         String reveal = search.reveals() ? "reveal and " : "";
         String and = count > 1 ? " to " : " and ";
         String it = count > 1 ? "put " : "put it ";
-        return "Search your " + zones(true, search.alsoInGraveyard()) + " for " + ("AEIOUaeiou".indexOf(desc.charAt(0)) < 0
+        return "Search your " + zones(true, search) + " for " + ("AEIOUaeiou".indexOf(desc.charAt(0)) < 0
                 ? "a " : "an ") + desc + distinct + switch (place) {
             case HAND -> " to " + reveal + "put into your hand";
             case TOP_OF_LIBRARY -> (search.reveals() ? ", reveal it" : "") + ", then shuffle and put that card on top";

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.cards.t.TheAnimus;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -110,7 +111,8 @@ class ShaunRebeccaAgentsTest extends BaseCardTest {
         castShaunRebecca();
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, 1);
+        List<Card> offered = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards();
+        harness.handleCardChosen(player1, offered.indexOf(libraryAnimus));
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(graveyardAnimus);
         assertThat(gd.playerBattlefields.get(player1.getId()))

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.cards.o.OppositionAgent;
 import com.github.laxika.magicalvibes.cards.b.BrotherhoodRegalia;
 import com.github.laxika.magicalvibes.cards.l.LeoninArbiter;
 import com.github.laxika.magicalvibes.cards.o.ObNixilisUnshackled;
@@ -313,5 +314,41 @@ class KassandraEagleBearerTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "The Spear of Leonidas");
         assertThat(LibraryHistoryFixtures.searchers(gd)).containsExactly(player1.getId());
         harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @CardUsed({KassandraEagleBearer.class, TheSpearOfLeonidas.class, OppositionAgent.class})
+    @DisplayName("Opposition Agent's player decides what is found in the graveyard too, and that card is exiled (its rulings)")
+    void oppositionAgentExilesTheSpearFoundInTheGraveyard() {
+        TheSpearOfLeonidas spear = new TheSpearOfLeonidas();
+        harness.addToBattlefield(player2, new OppositionAgent());
+        harness.setGraveyard(player1, List.of(spear));
+        harness.setLibrary(player1, List.of(new GrizzlyBears()));
+        harness.setHand(player1, List.of(new KassandraEagleBearer()));
+
+        castKassandra();
+        resolveKassandraEnterTrigger();
+        harness.handleCardChosen(player2, 0);
+
+        harness.assertNotOnBattlefield(player1, "The Spear of Leonidas");
+        assertThat(gd.exilePlayPermissionHolder(spear.getId())).isEqualTo(player2.getId());
+    }
+
+    @Test
+    @CardUsed({KassandraEagleBearer.class, TheSpearOfLeonidas.class, OppositionAgent.class})
+    @DisplayName("Opposition Agent's player may have the Spear in the searcher's hand found and exiled (its rulings)")
+    void oppositionAgentExilesTheSpearFoundInTheHand() {
+        TheSpearOfLeonidas spear = new TheSpearOfLeonidas();
+        harness.addToBattlefield(player2, new OppositionAgent());
+        harness.setLibrary(player1, List.of(new GrizzlyBears()));
+        harness.setHand(player1, List.of(new KassandraEagleBearer(), spear));
+
+        castKassandra();
+        resolveKassandraEnterTrigger();
+        harness.handleCardChosen(player2, 0);
+
+        harness.assertNotInHand(player1, "The Spear of Leonidas");
+        harness.assertNotOnBattlefield(player1, "The Spear of Leonidas");
+        assertThat(gd.exilePlayPermissionHolder(spear.getId())).isEqualTo(player2.getId());
     }
 }

@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.PendingKarnRestart;
 import com.github.laxika.magicalvibes.model.PendingMemoriesReturningChoice;
 import com.github.laxika.magicalvibes.model.PendingHostileNegotiations;
-import com.github.laxika.magicalvibes.model.PendingEachPlayerLibraryExile;
 import com.github.laxika.magicalvibes.model.PendingBendOrBreak;
 import com.github.laxika.magicalvibes.model.PendingGuildFeud;
 import com.github.laxika.magicalvibes.model.PendingPileSeparation;
@@ -82,7 +81,6 @@ class PendingInteractionContractTest {
             PendingPileSeparation.class,
             PendingPileStep.class,
             PendingRagingRiver.class,
-            PendingEachPlayerLibraryExile.class,
             PendingBendOrBreak.class,
             PendingGuildFeud.class,
             PendingPsychoticEpisodeChoice.class,

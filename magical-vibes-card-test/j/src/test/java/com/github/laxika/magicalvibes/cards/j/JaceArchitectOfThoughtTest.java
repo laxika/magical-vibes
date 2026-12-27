@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.PendingEachPlayerLibraryExile;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -147,7 +146,6 @@ class JaceArchitectOfThoughtTest extends BaseCardTest {
                 .containsExactlyInAnyOrder("Shock", "Grizzly Bears");
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
-        assertThat(gd.hasPendingInteraction(PendingEachPlayerLibraryExile.class)).isFalse();
         assertThat(gd.interaction.activeInteraction())
                 .isInstanceOf(PendingInteraction.CardPick.class);
     }
@@ -212,7 +210,6 @@ class JaceArchitectOfThoughtTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(ownCard);
         assertThat(countPermanents(player1, "Grizzly Bears")).isEqualTo(1);
-        assertThat(gd.hasPendingInteraction(PendingEachPlayerLibraryExile.class)).isFalse();
     }
 
     @Test
@@ -234,7 +231,6 @@ class JaceArchitectOfThoughtTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(opponentCard);
         assertThat(countPermanents(player1, "Grizzly Bears")).isEqualTo(1);
-        assertThat(gd.hasPendingInteraction(PendingEachPlayerLibraryExile.class)).isFalse();
     }
 
     @Test
@@ -390,7 +386,6 @@ class JaceArchitectOfThoughtTest extends BaseCardTest {
         assertThat(gd.findExiledCard(ownCard.getId()).ownerId()).isEqualTo(player1.getId());
         assertThat(gd.findExiledCard(opponentCard.getId()).ownerId()).isEqualTo(player2.getId());
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gd.hasPendingInteraction(PendingEachPlayerLibraryExile.class)).isFalse();
         assertThat(countPermanents(player1, "Grizzly Bears")).isZero();
     }
 

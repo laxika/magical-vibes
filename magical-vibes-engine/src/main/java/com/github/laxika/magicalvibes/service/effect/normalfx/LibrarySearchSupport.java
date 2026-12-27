@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -10,7 +9,6 @@ import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchFollowUp;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.LibrarySearchScope;
-import com.github.laxika.magicalvibes.model.PendingEachPlayerLibraryExile;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.SearchLimits;
@@ -47,9 +45,11 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 import java.util.function.Predicate;
 
 /**
@@ -75,9 +75,6 @@ public class LibrarySearchSupport {
     private final GameQueryService gameQueryService;
     private static final Trigger YOU_SEARCH = Triggers.youSearchYourLibrary();
     private static final Trigger OPPONENT_SEARCHES = Triggers.opponentSearchesTheirLibrary();
-    @Autowired
-    @Lazy
-    private ExileFreeCastQueueSupport exileFreeCastQueueSupport;
     @Autowired
     private ReverseMiracleSupport reverseMiracleSupport;
     @Autowired
@@ -262,11 +259,24 @@ public class LibrarySearchSupport {
     /** Whether nothing keeps {@code card} from entering the battlefield from the zone it is in ({@code ownerId}'s). */
     private boolean canEnter(GameData gameData, Card card, UUID ownerId) {
         return !gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card,
-                inGraveyard(gameData, card, ownerId) ? Zone.GRAVEYARD : Zone.LIBRARY);
+                Objects.requireNonNullElse(zoneOf(gameData, card, ownerId), Zone.LIBRARY));
     }
 
-    private static boolean inGraveyard(GameData gameData, Card card, UUID ownerId) {
-        return contains(gameData.playerGraveyards.get(ownerId), card);
+    /** The zone of {@code ownerId} a search can look through that {@code card} is in, or {@code null}. */
+    public static Zone zoneOf(GameData gameData, Card card, UUID ownerId) {
+        return Stream.of(Zone.LIBRARY, Zone.GRAVEYARD, Zone.HAND)
+                .filter(zone -> contains(cardsIn(gameData, zone, ownerId), card)).findFirst().orElse(null);
+    }
+
+    /** The cards of {@code ownerId}'s library, graveyard or hand, the zones a search can look through. */
+    public static List<Card> cardsIn(GameData gameData, Zone zone, UUID ownerId) {
+        Map<UUID, List<Card>> zones = switch (zone) {
+            case LIBRARY -> gameData.playerDecks;
+            case GRAVEYARD -> gameData.playerGraveyards;
+            case HAND -> gameData.playerHands;
+            default -> throw new IllegalArgumentException("Nothing searches there: " + zone);
+        };
+        return zones.getOrDefault(ownerId, List.of());
     }
 
     private static boolean contains(List<Card> zone, Card card) {
@@ -289,10 +299,9 @@ public class LibrarySearchSupport {
                 continue;
             }
             List<Card> offered = stillFindable(gameData, part.limits(), part.cards().stream()
-                    .filter(card -> contains(gameData.playerDecks.get(ownerId), card)
-                            || inGraveyard(gameData, card, ownerId)).toList(), found, ownerId);
+                    .filter(card -> zoneOf(gameData, card, ownerId) != null).toList(), found, ownerId);
             partBeforeFull = false;
-            boolean mustFind = offered.stream().anyMatch(card -> inGraveyard(gameData, card, ownerId));
+            boolean mustFind = offered.stream().anyMatch(card -> zoneOf(gameData, card, ownerId) == Zone.GRAVEYARD);
             if (mustFind && offered.size() == 1 && !agentDecides(gameData, params)) {
                 found.add(offered.getFirst());
                 continue;
@@ -324,10 +333,10 @@ public class LibrarySearchSupport {
         List<Card> found = new ArrayList<>();
         List<MovedCard> places = new ArrayList<>();
         for (Card card : params.found()) {
-            boolean inGraveyard = inGraveyard(gameData, card, ownerId);
-            if (inGraveyard || contains(gameData.playerDecks.get(ownerId), card)) {
+            Zone zone = zoneOf(gameData, card, ownerId);
+            if (zone != null) {
                 found.add(card);
-                places.add(new MovedCard(card.getId(), card.getId(), inGraveyard ? Zone.GRAVEYARD : Zone.LIBRARY, ownerId));
+                places.add(new MovedCard(card.getId(), card.getId(), zone, ownerId));
             }
         }
         StepOutcome outcome = found.isEmpty() ? StepOutcome.ofAmount(0, List.of(params.playerId()))
@@ -422,71 +431,6 @@ public class LibrarySearchSupport {
     /** The spell or ability resolving now, or the one parked for an answer, whose effects the search is part of. */
     private static StackEntry resolvingEntry(GameData gameData) {
         return gameData.resolvingEntry != null ? gameData.resolvingEntry : gameData.pendingEffectResolutionEntry;
-    }
-
-    /**
-     * Advances the queued {@link PendingEachPlayerLibraryExile}: begins the controller's search of
-     * the next player's library for a nonland card to exile, skipping players whose library holds
-     * no nonland card the search can find (they still shuffle) and players nobody may search (Leonin
-     * Arbiter; that player still shuffles). Each library is its own search, recorded when it is the
-     * searcher's own, and is presented like any other search (Aven Mindcensor, Opposition Agent).
-     * Once every library has been searched the accumulated exiled cards are offered for free casting.
-     *
-     * <p>Returns {@code true} when a search or the free-cast choice was begun, {@code false} when
-     * nothing remains to do and the caller should finish the resolution itself.
-     */
-    public boolean advanceEachPlayerNonlandExile(GameData gameData) {
-        PendingEachPlayerLibraryExile state = gameData.pollPendingInteraction(PendingEachPlayerLibraryExile.class);
-        if (state == null) {
-            return false;
-        }
-
-        UUID searcherId = state.searcherId();
-        String searcherName = gameData.playerIdToName.get(searcherId);
-        List<UUID> remaining = new ArrayList<>(state.remainingPlayerIds());
-
-        while (!remaining.isEmpty()) {
-            UUID targetPlayerId = remaining.removeFirst();
-            String targetName = gameData.playerIdToName.get(targetPlayerId);
-
-            BegunSearch begun = beginSearch(gameData, searcherId, targetPlayerId, true, searcherId);
-            if (begun == null) {
-                gameLogService.append(gameData, GameLog.text(targetName + "'s library is shuffled."));
-                continue;
-            }
-
-            List<Card> nonland = begun.searchableCards(gameData).stream()
-                    .filter(card -> card.hasAllCardNames() || !card.hasType(CardType.LAND)).toList();
-            if (nonland.isEmpty()) {
-                endSearch(gameData, begun, true, searcherName + " finds no nonland card in "
-                        + targetName + "'s library. Library is shuffled.");
-                continue;
-            }
-
-            gameData.queueInteraction(new PendingEachPlayerLibraryExile(searcherId, remaining, state.exiledCardIds()));
-            sendLibrarySearchToPlayer(gameData, begun,
-                    LibrarySearchParams.builder(searcherId, new ArrayList<>(nonland))
-                            .targetPlayerId(targetPlayerId)
-                            .canFailToFind(true)
-                            .destination(LibrarySearchDestination.EXILE_FOR_FREE_CAST)
-                            .shuffleAfterSelection(true)
-                            .build(),
-                    "Search " + targetName + "'s library for a nonland card to exile.", false,
-                    searcherName + " searches " + targetName + "'s library.");
-            return true;
-        }
-
-        List<Card> castable = gameData.exiledCards(state.exiledCardIds()).stream()
-                .filter(card -> exileFreeCastQueueSupport.offerFaces(
-                        gameData, card, face -> !face.hasType(CardType.LAND)))
-                .toList();
-        if (castable.isEmpty()) {
-            return false;
-        }
-        interactionHandlerRegistry.begin(gameData,
-                PendingInteraction.CardPick.upTo(castable.size(), searcherId, castable,
-                        CardChoiceContext.CastWithoutPaying.PROMPT, new CardChoiceContext.CastWithoutPaying()));
-        return true;
     }
 
     /**
