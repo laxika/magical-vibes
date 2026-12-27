@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -58,25 +59,30 @@ public class LandEquilibriumSupport {
     }
 
     public ReplacementPlan findPlan(GameData gameData, UUID enteringControllerId, Permanent entering) {
-        if (putterIsNotEnteringController.get() || !gameQueryService.isLand(gameData, entering)) {
+        if (putterIsNotEnteringController.get()) {
             return null;
         }
 
-        int enteringControllerLandCount = countControlledLands(gameData, enteringControllerId);
         int replacementCount = 0;
         for (Map.Entry<UUID, List<Permanent>> entry : gameData.playerBattlefields.entrySet()) {
             UUID sourceControllerId = entry.getKey();
-            if (sourceControllerId.equals(enteringControllerId)
-                    || enteringControllerLandCount < countControlledLands(gameData, sourceControllerId)) {
+            if (sourceControllerId.equals(enteringControllerId)) {
                 continue;
             }
+            int replacements = 0;
             for (Permanent permanent : entry.getValue()) {
-                replacementCount += (int) permanent.getCard().getStaticEffects().stream()
+                replacements += (int) permanent.getCard().getStaticEffects().stream()
                         .filter(LandEquilibriumEffect.class::isInstance)
                         .count();
             }
+            if (replacements > 0 && countControlledLands(gameData, enteringControllerId)
+                    >= countControlledLands(gameData, sourceControllerId)) {
+                replacementCount += replacements;
+            }
         }
-        return replacementCount == 0 ? null : new ReplacementPlan(replacementCount);
+        return replacementCount == 0
+                || !gameQueryService.entersWithCardType(gameData, enteringControllerId, entering, CardType.LAND)
+                ? null : new ReplacementPlan(replacementCount);
     }
 
     public void applyPlan(GameData gameData, UUID enteringControllerId, Permanent entering,

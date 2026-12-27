@@ -10,7 +10,7 @@
 > copy's ability list it is `StaticAbility.of(e)`, next to `new TriggeredAbility(Triggers.x(), e)` for
 > a trigger. Readers use `getStaticEffects()`.
 
-Entry replacement checks use `LayerSystemService.beginPassWithEnteringPermanent` through `GameQueryService.hasLostPrintedAbilitiesAsEntering` to evaluate the entering permanent in a temporary layered board, without adding it to the battlefield or caching the prospective board. This allows ability-removal effects to suppress the permanent's own enters-tapped and enters-with-counters abilities.
+A question about a permanent that is entering (is it a creature, what are its types, has it lost its abilities) is asked with `GameQueryService.withEnteringPermanent`, or a shorthand of it (`entersAsCreature`, `entersWithCardType`, `hasLostPrintedAbilitiesAsEntering`): in a temporary layered board with the permanent in it, which is neither on the live battlefield nor cached (§10). What would apply to it applies, its own static abilities included (CR 614.12), so Humility suppresses its own enters-tapped and enters-with-counters abilities; but nothing counts it, so Heliod with four other white devotion enters as no creature.
 
 Dependency-trial operations for granted abilities use their effect and cost values, rather than allocation identity: handlers may construct equivalent ability objects independently in each trial. Materialized control-Aura effects retain the Aura's attachment timestamp so simultaneous attachment order is preserved.
 
@@ -1055,7 +1055,7 @@ protection, hexproof and "can't be the target of" checks are layered queries. Wi
 `SHARE_TOUGHNESS` recheck compares each legal target with the first. Note that
 only `computeStaticBonus` and the `activeStateFor`-first queries (`hasLostPrintedAbilities`,
 `hasLostAllAbilities`, subtype/keyword reads) answer from the scope's board — a direct nested
-`beginPass` still fingerprints. A fresh pass nested in a scope (`withFreshQueryScope`, over a previewed state) that
+`beginPass` still fingerprints. A pass over an assumed hand nested in a scope (below) that
 misses the cache reuses a board an earlier nested pass of the same scope computed for that fingerprint
 (`Pass.nestedBoard`).
 
@@ -1065,6 +1065,11 @@ it. Everything that judges an amount, condition, filter, static ability or cost 
 `LayerSystemService.handOf`, never `GameData.playerHands` (`HandReadArchTest`); so does the fingerprint, so a board built for
 one hand size is never served for the other. Such a pass never fills `layeredBoardCache`; the prices of every hand card in
 one playability sweep share one nested board.
+
+**A question about an entering permanent** (CR 614.12) changes no battlefield: `GameQueryService.withEnteringPermanent` opens a pass
+whose layers have it (`Pass.enteringSlot`), last and with the newest timestamp (CR 613.7d). Lookups by id (`findPermanentById`,
+`findPermanentController`) find it; scans of the battlefields don't, so nothing counts it. The pass computes a whole board and
+never fills `layeredBoardCache`: ask only once something is there that needs the answer.
 
 ### Invalidation contract
 

@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.service.battlefield;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
-import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -224,19 +223,6 @@ public class BattlefieldEntryService {
 
     public void completeLandCasualty(GameData gameData, BattlefieldEntryRequest request, boolean sacrificed) {
         placementService.completeLandCasualty(gameData, request, sacrificed);
-    }
-
-    public boolean permanentWouldHaveSubtype(
-            GameData gameData, Permanent entering, UUID controllerId, CardSubtype subtype) {
-        return placementService.permanentWouldHaveSubtype(
-                gameData, entering, controllerId, List.of(), subtype);
-    }
-
-    public boolean permanentWouldHaveSubtype(
-            GameData gameData, Permanent entering, UUID controllerId,
-            List<Permanent> simultaneouslyEntered, CardSubtype subtype) {
-        return placementService.permanentWouldHaveSubtype(
-                gameData, entering, controllerId, simultaneouslyEntered, subtype);
     }
 
     /** See {@link AsEntersInteractionService#beginPlayerChoiceAsEnters}. */

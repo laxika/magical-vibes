@@ -128,8 +128,6 @@ class BattlefieldPlacementServiceTest {
                 .thenAnswer(invocation -> invocation.getArgument(4));
         lenient().when(gameQueryService.computeStaticBonus(any(), any()))
                 .thenReturn(GameQueryService.StaticBonus.NONE);
-        lenient().when(gameQueryService.withFreshQueryScope(any(), any()))
-                .thenAnswer(invocation -> invocation.<Supplier<?>>getArgument(1).get());
         lenient().when(gameQueryService.withQueryScope(any(), any()))
                 .thenAnswer(invocation -> invocation.<Supplier<?>>getArgument(1).get());
         lenient().when(gameQueryService.withEnteringPermanent(any(), any(), any(), any()))
@@ -278,7 +276,7 @@ class BattlefieldPlacementServiceTest {
         creature.setType(CardType.CREATURE);
         creature.setOwnerId(player1Id);
         Permanent entering = new Permanent(creature);
-        when(gameQueryService.isCreature(eq(gd), eq(entering), eq(player1Id))).thenReturn(true);
+        when(gameQueryService.entersAsCreature(eq(gd), eq(player1Id), eq(entering))).thenReturn(true);
 
         putPermanentOntoBattlefield(service, gd, player1Id, entering);
 
@@ -654,7 +652,7 @@ class BattlefieldPlacementServiceTest {
         enteringCard.setType(CardType.CREATURE);
         Permanent entering = new Permanent(enteringCard);
         when(gameQueryService.isCreature(gd, entering)).thenReturn(true);
-        when(gameQueryService.isCreature(gd, entering, player1Id)).thenReturn(true);
+        when(gameQueryService.entersAsCreature(gd, player1Id, entering)).thenReturn(true);
 
         putPermanentOntoBattlefield(service, gd, player1Id, entering);
 
@@ -662,19 +660,19 @@ class BattlefieldPlacementServiceTest {
     }
 
     /**
-     * Tests for {@link BattlefieldPlacementService#permanentWouldHaveSubtype} — the CR 614.12
-     * replacement-effect lookahead that determines what subtypes a permanent would have
-     * on the battlefield before it actually enters.
+     * An entering permanent judged by the subtypes it would have on the battlefield (CR 614.12), and the counters
+     * that depend on them.
      *
      * <p>Builds its own service graph around a real {@link StaticEffectHandlerRegistry} with
      * manually registered handlers, rather than the mocked {@link GameQueryService} the outer
-     * class uses — the lookahead's whole job is to run the real static-bonus computation.
+     * class uses — what is tested is the real layered evaluation.
      */
     @Nested
-    @DisplayName("permanentWouldHaveSubtype — CR 614.12 lookahead")
-    class PermanentWouldHaveSubtype {
+    @DisplayName("An entering permanent judged by the subtypes it would have on the battlefield (CR 614.12)")
+    class EnteringPermanentSubtypes {
 
         private StaticEffectHandlerRegistry realRegistry;
+        private GameQueryService lookaheadGqs;
         private BattlefieldPlacementService lookaheadService;
         private GameData lookaheadGameData;
         private UUID playerId;
@@ -709,7 +707,7 @@ class BattlefieldPlacementServiceTest {
                 }
             });
 
-            GameQueryService lookaheadGqs = new GameQueryService(realRegistry);
+            lookaheadGqs = new GameQueryService(realRegistry);
             PredicateEvaluationService lookaheadEvaluator = new PredicateEvaluationService(lookaheadGqs);
             ReflectionTestUtils.setField(lookaheadGqs, "predicateEvaluationService", lookaheadEvaluator);
             LayerSystemService lookaheadLayerSystem = new LayerSystemService();
@@ -736,6 +734,11 @@ class BattlefieldPlacementServiceTest {
             lookaheadGameData.playerBattlefields.put(opponentId, Collections.synchronizedList(new ArrayList<>()));
         }
 
+        private boolean wouldHaveSubtype(Permanent entering, CardSubtype subtype) {
+            return lookaheadGqs.withEnteringPermanent(lookaheadGameData, playerId, entering, () ->
+                    lookaheadGqs.hasEffectiveSubtype(lookaheadGameData, entering, subtype));
+        }
+
         private Card createCreatureCard(String name, List<CardSubtype> subtypes) {
             Card card = new Card();
             card.setName(name);
@@ -755,8 +758,7 @@ class BattlefieldPlacementServiceTest {
         void naturalSubtype() {
             Permanent entering = new Permanent(createCreatureCard("Elite Vanguard", List.of(CardSubtype.HUMAN, CardSubtype.SOLDIER)));
 
-            assertThat(lookaheadService.permanentWouldHaveSubtype(
-                    lookaheadGameData, entering, playerId, List.of(), CardSubtype.HUMAN)).isTrue();
+            assertThat(wouldHaveSubtype(entering, CardSubtype.HUMAN)).isTrue();
         }
 
         @Test
@@ -764,8 +766,7 @@ class BattlefieldPlacementServiceTest {
         void noMatchingSubtype() {
             Permanent entering = new Permanent(createCreatureCard("Grizzly Bears", List.of(CardSubtype.BEAR)));
 
-            assertThat(lookaheadService.permanentWouldHaveSubtype(
-                    lookaheadGameData, entering, playerId, List.of(), CardSubtype.HUMAN)).isFalse();
+            assertThat(wouldHaveSubtype(entering, CardSubtype.HUMAN)).isFalse();
         }
 
         @Test
@@ -774,10 +775,8 @@ class BattlefieldPlacementServiceTest {
             Permanent entering = new Permanent(
                     createCreatureCardWithKeywords("Changeling Outcast", List.of(CardSubtype.SHAPESHIFTER), Keyword.CHANGELING));
 
-            assertThat(lookaheadService.permanentWouldHaveSubtype(
-                    lookaheadGameData, entering, playerId, List.of(), CardSubtype.HUMAN)).isTrue();
-            assertThat(lookaheadService.permanentWouldHaveSubtype(
-                    lookaheadGameData, entering, playerId, List.of(), CardSubtype.GOBLIN)).isTrue();
+            assertThat(wouldHaveSubtype(entering, CardSubtype.HUMAN)).isTrue();
+            assertThat(wouldHaveSubtype(entering, CardSubtype.GOBLIN)).isTrue();
         }
 
         @Test
@@ -786,8 +785,7 @@ class BattlefieldPlacementServiceTest {
             Permanent entering = new Permanent(
                     createCreatureCardWithKeywords("Changeling Outcast", List.of(CardSubtype.SHAPESHIFTER), Keyword.CHANGELING));
 
-            assertThat(lookaheadService.permanentWouldHaveSubtype(
-                    lookaheadGameData, entering, playerId, List.of(), CardSubtype.EQUIPMENT)).isFalse();
+            assertThat(wouldHaveSubtype(entering, CardSubtype.EQUIPMENT)).isFalse();
         }
 
         @Test
@@ -802,8 +800,7 @@ class BattlefieldPlacementServiceTest {
 
             Permanent entering = new Permanent(createCreatureCard("Grizzly Bears", List.of(CardSubtype.BEAR)));
 
-            assertThat(lookaheadService.permanentWouldHaveSubtype(
-                    lookaheadGameData, entering, playerId, List.of(), CardSubtype.HUMAN)).isTrue();
+            assertThat(wouldHaveSubtype(entering, CardSubtype.HUMAN)).isTrue();
         }
 
         @Test
@@ -907,8 +904,7 @@ class BattlefieldPlacementServiceTest {
 
             Permanent entering = new Permanent(createCreatureCard("Grizzly Bears", List.of(CardSubtype.BEAR)));
 
-            assertThat(lookaheadService.permanentWouldHaveSubtype(
-                    lookaheadGameData, entering, playerId, List.of(), CardSubtype.HUMAN)).isFalse();
+            assertThat(wouldHaveSubtype(entering, CardSubtype.HUMAN)).isFalse();
         }
 
         @Test
@@ -923,8 +919,7 @@ class BattlefieldPlacementServiceTest {
 
             Permanent entering = new Permanent(createCreatureCard("Grizzly Bears", List.of(CardSubtype.BEAR)));
 
-            assertThat(lookaheadService.permanentWouldHaveSubtype(
-                    lookaheadGameData, entering, playerId, List.of(), CardSubtype.HUMAN)).isTrue();
+            assertThat(wouldHaveSubtype(entering, CardSubtype.HUMAN)).isTrue();
         }
 
         @Test
@@ -939,45 +934,8 @@ class BattlefieldPlacementServiceTest {
 
             Permanent entering = new Permanent(createCreatureCard("Grizzly Bears", List.of(CardSubtype.BEAR)));
 
-            assertThat(lookaheadService.permanentWouldHaveSubtype(
-                    lookaheadGameData, entering, playerId, List.of(), CardSubtype.HUMAN)).isTrue();
-            assertThat(lookaheadService.permanentWouldHaveSubtype(
-                    lookaheadGameData, entering, playerId, List.of(), CardSubtype.GOBLIN)).isTrue();
-        }
-
-        @Test
-        @DisplayName("Simultaneously-entered permanent with subtype grant is excluded from lookahead")
-        void simultaneouslyEnteredExcludedFromLookahead() {
-            Card xenograftCard = new Card();
-            xenograftCard.setName("Xenograft");
-            xenograftCard.setType(CardType.ENCHANTMENT);
-            xenograftCard.addStaticEffect(new GrantSubtypeEffect(CardSubtype.HUMAN, Subjects.otherCreaturesYouControl()));
-            Permanent xenograft = new Permanent(xenograftCard);
-            lookaheadGameData.playerBattlefields.get(playerId).add(xenograft);
-
-            Permanent entering = new Permanent(createCreatureCard("Grizzly Bears", List.of(CardSubtype.BEAR)));
-
-            assertThat(lookaheadService.permanentWouldHaveSubtype(
-                    lookaheadGameData, entering, playerId, List.of(xenograft), CardSubtype.HUMAN)).isFalse();
-        }
-
-        @Test
-        @DisplayName("Pre-existing battlefield permanent IS visible even when other simultaneous entries are excluded")
-        void preExistingPermanentVisibleDespiteSimultaneousExclusion() {
-            Card xenograftCard = new Card();
-            xenograftCard.setName("Xenograft");
-            xenograftCard.setType(CardType.ENCHANTMENT);
-            xenograftCard.addStaticEffect(new GrantSubtypeEffect(CardSubtype.HUMAN, Subjects.otherCreaturesYouControl()));
-            Permanent preExistingXenograft = new Permanent(xenograftCard);
-            lookaheadGameData.playerBattlefields.get(playerId).add(preExistingXenograft);
-
-            Permanent simultaneousCreature = new Permanent(createCreatureCard("Elvish Mystic", List.of(CardSubtype.ELF)));
-            lookaheadGameData.playerBattlefields.get(playerId).add(simultaneousCreature);
-
-            Permanent entering = new Permanent(createCreatureCard("Grizzly Bears", List.of(CardSubtype.BEAR)));
-
-            assertThat(lookaheadService.permanentWouldHaveSubtype(
-                    lookaheadGameData, entering, playerId, List.of(simultaneousCreature), CardSubtype.HUMAN)).isTrue();
+            assertThat(wouldHaveSubtype(entering, CardSubtype.HUMAN)).isTrue();
+            assertThat(wouldHaveSubtype(entering, CardSubtype.GOBLIN)).isTrue();
         }
 
         @Test
@@ -985,75 +943,7 @@ class BattlefieldPlacementServiceTest {
         void emptySimultaneousListMeansAllVisible() {
             Permanent entering = new Permanent(createCreatureCard("Grizzly Bears", List.of(CardSubtype.BEAR)));
 
-            assertThat(lookaheadService.permanentWouldHaveSubtype(
-                    lookaheadGameData, entering, playerId, List.of(), CardSubtype.HUMAN)).isFalse();
-        }
-
-        @Test
-        @DisplayName("Lookahead restores battlefield exactly: entering removed, excluded re-added")
-        void lookaheadCleansUpTemporaryPermanents() {
-            Permanent simEntry = new Permanent(createCreatureCard("Another Bear", List.of(CardSubtype.BEAR)));
-            lookaheadGameData.playerBattlefields.get(playerId).add(simEntry);
-
-            Permanent entering = new Permanent(createCreatureCard("Grizzly Bears", List.of(CardSubtype.BEAR)));
-
-            List<Permanent> bfBefore = new ArrayList<>(lookaheadGameData.playerBattlefields.get(playerId));
-
-            lookaheadService.permanentWouldHaveSubtype(lookaheadGameData, entering, playerId, List.of(simEntry), CardSubtype.HUMAN);
-
-            assertThat(lookaheadGameData.playerBattlefields.get(playerId)).containsExactlyElementsOf(bfBefore);
-        }
-
-        @Test
-        @DisplayName("Lookahead restores battlefield even when static bonus computation fails")
-        void lookaheadCleansUpOnException() {
-            realRegistry.register(GrantSubtypeEffect.class, (context, effect, accumulator) -> {
-                throw new RuntimeException("simulated failure");
-            });
-
-            Card badCard = new Card();
-            badCard.setName("Bad Enchantment");
-            badCard.setType(CardType.ENCHANTMENT);
-            badCard.addStaticEffect(new GrantSubtypeEffect(CardSubtype.HUMAN, Subjects.otherCreaturesYouControl()));
-            lookaheadGameData.playerBattlefields.get(playerId).add(new Permanent(badCard));
-
-            Permanent entering = new Permanent(createCreatureCard("Grizzly Bears", List.of(CardSubtype.BEAR)));
-            List<Permanent> bfBefore = new ArrayList<>(lookaheadGameData.playerBattlefields.get(playerId));
-
-            try {
-                lookaheadService.permanentWouldHaveSubtype(lookaheadGameData, entering, playerId, List.of(), CardSubtype.HUMAN);
-            } catch (RuntimeException ignored) {
-                // expected
-            }
-
-            assertThat(lookaheadGameData.playerBattlefields.get(playerId)).containsExactlyElementsOf(bfBefore);
-        }
-
-        /**
-         * The excluded permanents sit in the middle of the battlefield, not at the end. Restoring
-         * by re-appending them would leave the list reordered, and battlefield order is
-         * load-bearing (CR 613.7 equal-timestamp tiebreak, trigger stack order, and the index the
-         * wire protocol addresses permanents by). No production caller passes a non-empty
-         * simultaneous batch yet, so this guards the parameter for whoever first wires it up.
-         */
-        @Test
-        @DisplayName("Lookahead restores battlefield order when excluded permanents sit mid-list")
-        void lookaheadRestoresOrderWithExcludedPermanentsMidList() {
-            Permanent first = new Permanent(createCreatureCard("First Bear", List.of(CardSubtype.BEAR)));
-            Permanent excludedA = new Permanent(createCreatureCard("Excluded A", List.of(CardSubtype.BEAR)));
-            Permanent middle = new Permanent(createCreatureCard("Middle Bear", List.of(CardSubtype.BEAR)));
-            Permanent excludedB = new Permanent(createCreatureCard("Excluded B", List.of(CardSubtype.BEAR)));
-            Permanent last = new Permanent(createCreatureCard("Last Bear", List.of(CardSubtype.BEAR)));
-
-            List<Permanent> battlefield = lookaheadGameData.playerBattlefields.get(playerId);
-            battlefield.addAll(List.of(first, excludedA, middle, excludedB, last));
-
-            Permanent entering = new Permanent(createCreatureCard("Grizzly Bears", List.of(CardSubtype.BEAR)));
-
-            lookaheadService.permanentWouldHaveSubtype(lookaheadGameData, entering, playerId,
-                    List.of(excludedA, excludedB), CardSubtype.HUMAN);
-
-            assertThat(battlefield).containsExactly(first, excludedA, middle, excludedB, last);
+            assertThat(wouldHaveSubtype(entering, CardSubtype.HUMAN)).isFalse();
         }
 
         /**
@@ -1164,37 +1054,6 @@ class BattlefieldPlacementServiceTest {
             sourceCard.setType(CardType.CREATURE);
             sourceCard.addStaticEffect(new ControlledCreaturesEnterWithAdditionalCountersEffect(CardSubtype.WARRIOR, 1));
             return new Permanent(sourceCard);
-        }
-
-        @Test
-        @DisplayName("Lookahead restores mid-list order even when static bonus computation fails")
-        void lookaheadRestoresOrderOnExceptionWithExcludedPermanents() {
-            realRegistry.register(GrantSubtypeEffect.class, (context, effect, accumulator) -> {
-                throw new RuntimeException("simulated failure");
-            });
-
-            Permanent first = new Permanent(createCreatureCard("First Bear", List.of(CardSubtype.BEAR)));
-            Permanent excluded = new Permanent(createCreatureCard("Excluded Bear", List.of(CardSubtype.BEAR)));
-
-            Card badCard = new Card();
-            badCard.setName("Bad Enchantment");
-            badCard.setType(CardType.ENCHANTMENT);
-            badCard.addStaticEffect(new GrantSubtypeEffect(CardSubtype.HUMAN, Subjects.otherCreaturesYouControl()));
-            Permanent thrower = new Permanent(badCard);
-
-            List<Permanent> battlefield = lookaheadGameData.playerBattlefields.get(playerId);
-            battlefield.addAll(List.of(first, excluded, thrower));
-
-            Permanent entering = new Permanent(createCreatureCard("Grizzly Bears", List.of(CardSubtype.BEAR)));
-
-            try {
-                lookaheadService.permanentWouldHaveSubtype(lookaheadGameData, entering, playerId,
-                        List.of(excluded), CardSubtype.HUMAN);
-            } catch (RuntimeException ignored) {
-                // expected
-            }
-
-            assertThat(battlefield).containsExactly(first, excluded, thrower);
         }
     }
 

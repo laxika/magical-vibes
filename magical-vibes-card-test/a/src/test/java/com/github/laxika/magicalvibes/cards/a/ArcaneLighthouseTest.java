@@ -84,8 +84,7 @@ class ArcaneLighthouseTest extends BaseCardTest {
         harness.activateAbility(player1, lighthouseIndex, 1, null, null);
         harness.passBothPriorities();
 
-        assertThat(gqs.withFreshQueryScope(gd,
-                () -> gqs.cantHaveOrGainKeyword(gd, opponent, Keyword.HEXPROOF))).isTrue();
+        assertThat(gqs.cantHaveOrGainKeyword(gd, opponent, Keyword.HEXPROOF)).isTrue();
 
         harness.addMana(player2, ManaColor.BLUE, 1);
         int opponentIndex = gd.playerBattlefields.get(player2.getId()).indexOf(opponent);

@@ -526,7 +526,7 @@ public class GameQueryService {
                 if (p.getId().equals(id)) return mapper.apply(playerId, p);
             }
         }
-        return null;
+        return layerSystemService.findEntering(gameData, id, mapper);
     }
 
     private <T> T findInGraveyards(GameData gameData, UUID id, BiFunction<UUID, Card, T> mapper) {
@@ -3961,23 +3961,17 @@ public class GameQueryService {
         if (hasLastKnownCardTypes(gameData, permanent)) {
             return permanent.getLastKnownCardTypes().contains(CardType.CREATURE);
         }
-        return isCreature(gameData, permanent, null);
+        StaticBonus bonus = computeStaticBonus(gameData, permanent);
+        if (permanent.isFaceDown() && !bonus.cardTypeOverriding()
+                && permanent.getFaceDownCardTypes().contains(CardType.CREATURE)) {
+            return true;
+        }
+        return isCreatureWithBonus(gameData, permanent, bonus);
     }
 
     /** Whether {@code permanent} has left the battlefield, its card types recorded as it last existed (CR 608.2h). */
     private boolean hasLastKnownCardTypes(GameData gameData, Permanent permanent) {
         return permanent.getLastKnownCardTypes() != null && findPermanentById(gameData, permanent.getId()) == null;
-    }
-
-    /** Evaluates the entering permanent without counting it among battlefield permanents. */
-    public boolean isCreature(GameData gameData, Permanent permanent, UUID controllerId) {
-        StaticBonus bonus = controllerId == null ? computeStaticBonus(gameData, permanent)
-                : computeStaticBonus(gameData, permanent, controllerId);
-        if (permanent.isFaceDown() && !bonus.cardTypeOverriding()
-                && permanent.getFaceDownCardTypes().contains(CardType.CREATURE)) {
-            return true;
-        }
-        return isCreatureWithBonus(gameData, permanent, bonus, controllerId);
     }
 
     /**
@@ -3990,19 +3984,14 @@ public class GameQueryService {
     }
 
     private boolean isCreatureWithBonus(GameData gameData, Permanent permanent, StaticBonus bonus) {
-        return isCreatureWithBonus(gameData, permanent, bonus, null);
-    }
-
-    private boolean isCreatureWithBonus(GameData gameData, Permanent permanent, StaticBonus bonus,
-                                        UUID enteringControllerId) {
         if (hasEffectiveCardType(permanent, bonus, CardType.CREATURE)) return true;
         if (bonus.cardTypeOverriding()) return false;
         if (gameData.animatedByFloatingEffect(permanent.getId())) return true;
         if (permanent.getCounterCount(CounterType.AWAKENING) > 0) return true;
-        // A permanent on the battlefield answers from its layered state (the bonus above), where the
-        // animation applied in layer 4 to what it matched then (CR 613.1d).
+        // A permanent on the battlefield, or judged as it enters, answers from its layered state (the bonus above), where
+        // the animation applied in layer 4 to what it matched then (CR 613.1d).
         if (isAnimatedByPrintedStaticAnimation(gameData, permanent, permanent.getCard().getId(), false)
-                && !gameData.anyPermanentMatches(p -> p.getId().equals(permanent.getId()))) {
+                && findPermanentById(gameData, permanent.getId()) == null) {
             return true;
         }
         // A card off the battlefield (a card moving between other zones, judged as a permanent) has the card types it
@@ -4010,12 +3999,12 @@ public class GameQueryService {
         if (!permanent.isFaceDown()
                 && gameData.perpetualCardTypes.getOrDefault(permanent.getCard().getId(), Set.of())
                 .contains(CardType.CREATURE)
-                && !gameData.anyPermanentMatches(p -> p.getId().equals(permanent.getId()))) {
+                && findPermanentById(gameData, permanent.getId()) == null) {
             return true;
         }
         if (hasEffectiveCardType(permanent, bonus, CardType.LAND) && matchesAnimateLand(gameData, permanent)) return true;
         if (hasAuraBecomeCreatureEffect(gameData, permanent)) return true;
-        return hasSelfBecomeCreatureEffect(gameData, permanent, enteringControllerId);
+        return hasSelfBecomeCreatureEffect(gameData, permanent);
     }
 
     /**
@@ -4181,20 +4170,11 @@ public class GameQueryService {
      * through the layered {@code isArtifact}) re-enters the assembly and recurses forever.
      */
     public boolean hasSelfBecomeCreatureEffect(GameData gameData, Permanent permanent) {
-        return hasSelfBecomeCreatureEffect(gameData, permanent, null);
-    }
-
-    /**
-     * As {@link #hasSelfBecomeCreatureEffect(GameData, Permanent)}; a permanent that is not on a
-     * battlefield yet (it is still entering) uses {@code enteringControllerId} as its controller.
-     */
-    public boolean hasSelfBecomeCreatureEffect(GameData gameData, Permanent permanent, UUID enteringControllerId) {
         for (CardEffect effect : permanent.getCard().getStaticEffects()) {
             if (effect instanceof ConditionalEffect conditional
                     && conditional.wrapped() instanceof AnimatePermanentsEffect animate
                     && animate.subject() instanceof PermanentSubject.Source) {
                 UUID controllerId = findPermanentController(gameData, permanent.getId());
-                if (controllerId == null) controllerId = enteringControllerId;
                 if (controllerId == null) continue;
                 ConditionContext context = ConditionContext.forPermanent(permanent, controllerId);
                 if (conditionEvaluationService.isMet(gameData, conditional.condition(), context)) {
@@ -6352,6 +6332,14 @@ public class GameQueryService {
                 () -> hasEffectiveCardType(gameData, entering, type));
     }
 
+    /**
+     * Whether {@code entering}, a permanent entering under {@code controllerId}, is a creature as it would exist on the
+     * battlefield (CR 614.12), judged by {@link #withEnteringPermanent}. One already on the battlefield is read as it is.
+     */
+    public boolean entersAsCreature(GameData gameData, UUID controllerId, Permanent entering) {
+        return withEnteringPermanent(gameData, controllerId, entering, () -> isCreature(gameData, entering));
+    }
+
     /** Applies all counter replacements for a permanent entering under {@code controllerId}. */
     public int replaceCounters(GameData gameData, Permanent permanent, UUID controllerId,
                                CounterType counterType, int count) {
@@ -7434,20 +7422,6 @@ public class GameQueryService {
         }
     }
 
-    /**
-     * Runs queries in a new layered pass even when the caller already has an active query scope.
-     * Use this only when evaluating a temporary, isolated state adjustment whose layered values
-     * must not come from the caller's pre-adjustment pass.
-     */
-    public <T> T withFreshQueryScope(GameData gameData, Supplier<T> queries) {
-        LayerSystemService.Pass pass = layerSystemService.beginPass(gameData);
-        try {
-            return queries.get();
-        } finally {
-            layerSystemService.endPass(pass);
-        }
-    }
-
     public StaticBonus computeStaticBonus(GameData gameData, Permanent target) {
         return computeStaticBonusForController(gameData, target, null);
     }
@@ -7843,6 +7817,10 @@ public class GameQueryService {
                     resolvedTargetControllerId = playerId;
                     break;
                 }
+            }
+            if (resolvedTargetControllerId == null) {
+                resolvedTargetControllerId = layerSystemService.findEntering(gameData, target.getId(),
+                        (playerId, entering) -> playerId);
             }
         }
         StaticSources collected = staticSources(gameData, board);
@@ -13497,9 +13475,11 @@ public class GameQueryService {
     }
 
     /**
-     * Runs {@code query} with continuous effects evaluated as though {@code permanent} were already on the
-     * battlefield under {@code controllerId}, for "as this enters" choices that read the entering
-     * permanent's own characteristics (e.g. Amplify's shared creature type under Conspiracy).
+     * Runs {@code query} to judge {@code permanent}, entering under {@code controllerId}, by the characteristics it would
+     * have on the battlefield (CR 614.12): the continuous effects that would apply to it do, its own static abilities
+     * among them, and a lookup by its id finds it. It isn't on the battlefield for anything that counts: "Because
+     * replacement effects are considered before the God is on the battlefield, the mana symbols in its mana cost won't
+     * be counted when determining this" (rulings on the Gods, 2020-01-24).
      */
     public <T> T withEnteringPermanent(GameData gameData, UUID controllerId, Permanent permanent,
                                        java.util.function.Supplier<T> query) {
@@ -13513,12 +13493,8 @@ public class GameQueryService {
 
     /** Checks which printed abilities an entering permanent retains after continuous effects apply. */
     public boolean hasLostPrintedAbilitiesAsEntering(GameData gameData, UUID controllerId, Permanent permanent) {
-        LayerSystemService.Pass pass = layerSystemService.beginPassWithEnteringPermanent(gameData, controllerId, permanent);
-        try {
-            return hasLostPrintedAbilities(gameData, permanent);
-        } finally {
-            layerSystemService.endPass(pass);
-        }
+        return withEnteringPermanent(gameData, controllerId, permanent,
+                () -> hasLostPrintedAbilities(gameData, permanent));
     }
 
     /**

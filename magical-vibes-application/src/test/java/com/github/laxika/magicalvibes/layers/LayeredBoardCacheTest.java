@@ -240,7 +240,6 @@ class LayeredBoardCacheTest extends BaseCardTest {
             int left = withoutHandCard(player1, 0, () -> {
                 assertThat(gqs.getEffectivePower(gd, maro)).isEqualTo(2);
                 assertThat(gqs.<Integer>withQueryScope(gd, () -> gqs.getEffectivePower(gd, maro))).isEqualTo(2);
-                assertThat(gqs.<Integer>withFreshQueryScope(gd, () -> gqs.getEffectivePower(gd, maro))).isEqualTo(2);
                 assertThat(LayerSystemService.handOf(gd, player2.getId())).hasSize(1);
                 withoutHandCard(player2, 0, () -> withoutHandCard(player1, 0, () -> {
                     assertThat(gqs.getEffectivePower(gd, maro)).isEqualTo(1);
@@ -333,42 +332,58 @@ class LayeredBoardCacheTest extends BaseCardTest {
     }
 
     @Test
-    void aFreshPassInAScopeOverAChangedBoardComputesItsOwn() {
-        Permanent anthem = add(player1, new GloriousAnthem());
+    @DisplayName("A permanent judged as it enters is in the layers and found by its id, but on no battlefield")
+    void anEnteringPermanentIsAppliedButNotCounted() {
         Permanent bear = add(player1, new GrizzlyBears());
-        List<Permanent> battlefield = gd.playerBattlefields.get(player1.getId());
+        Permanent march = add(player2, new MarchOfTheMachines());
+        Permanent entering = new Permanent(new MindStone());
 
         gqs.withQueryScope(gd, () -> {
-            battlefield.remove(anthem);
+            assertThat(gqs.isCreature(gd, bear)).isTrue();
             Object cache = gd.layeredBoardCache;
-            try {
-                assertThat(gqs.withFreshQueryScope(gd, () -> gqs.getEffectivePower(gd, bear))).isEqualTo(2);
-            } finally {
-                battlefield.add(0, anthem);
-                gd.layeredBoardCache = cache;
-            }
-            assertThat(gqs.withFreshQueryScope(gd, () -> gqs.getEffectivePower(gd, bear))).isEqualTo(3);
+            gqs.withEnteringPermanent(gd, player1.getId(), entering, () -> {
+                assertThat(gqs.isCreature(gd, entering)).isTrue();
+                assertThat(gqs.findPermanentById(gd, entering.getId())).isSameAs(entering);
+                assertThat(gqs.findPermanentController(gd, entering.getId())).isEqualTo(player1.getId());
+                assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(bear);
+                return null;
+            });
+            assertThat(gqs.findPermanentById(gd, entering.getId())).isNull();
+            assertThat(gd.layeredBoardCache).isSameAs(cache);
             return null;
         });
+        assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(march);
     }
 
     @Test
-    void aFreshPassInAScopeJudgesBoardWideQuestionsAgainstItsOwnState() {
+    @DisplayName("Judging an entering permanent leaves the cached board alone, and an exception ends the judging")
+    void judgingAnEnteringPermanentLeavesTheCacheAlone() {
+        Permanent bear = add(player1, new GrizzlyBears());
+        Permanent entering = new Permanent(new GloriousAnthem());
+
+        gd.layeredBoardCache = null;
+        assertThatThrownBy(() -> gqs.withEnteringPermanent(gd, player1.getId(), entering, () -> {
+            throw new IllegalStateException("in the middle");
+        })).hasMessage("in the middle");
+
+        assertThat(gd.layeredBoardCache).isNull();
+        assertThat(LayerSystemService.activePass()).isNull();
+        assertThat(gqs.findPermanentById(gd, entering.getId())).isNull();
+        assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("An entering permanent's pass answers board-wide questions itself, not from the scope's memo")
+    void anEnteringPermanentsPassAnswersBoardWideQuestionsItself() {
         Permanent mindStone = add(player1, new MindStone());
-        List<Permanent> battlefield = gd.playerBattlefields.get(player1.getId());
 
         gqs.withQueryScope(gd, () -> {
             assertThat(gqs.isCreature(gd, mindStone)).isFalse();
-            Permanent march = add(player1, new MarchOfTheMachines());
-            Object cache = gd.layeredBoardCache;
-            try {
-                assertThat(gqs.withFreshQueryScope(gd, () -> gqs.isCreature(gd, mindStone))).isTrue();
-            } finally {
-                battlefield.remove(march);
-                gd.layeredBoardCache = cache;
-            }
+            boolean underMarch = gqs.withEnteringPermanent(gd, player1.getId(),
+                    new Permanent(new MarchOfTheMachines()), () -> gqs.isCreature(gd, mindStone));
+            assertThat(underMarch).isTrue();
+            assertThat(gqs.isCreature(gd, mindStone)).isFalse();
             return null;
         });
-        assertThat(gqs.isCreature(gd, mindStone)).isFalse();
     }
 }

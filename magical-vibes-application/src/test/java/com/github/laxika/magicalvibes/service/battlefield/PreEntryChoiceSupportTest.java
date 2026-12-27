@@ -390,7 +390,7 @@ class PreEntryChoiceSupportTest {
             gameData.currentStep = TurnStep.DECLARE_ATTACKERS;
             entering.setFaceDown(2, 2, Set.of(CardType.CREATURE));
             entering.enterAttacking(true);
-            when(gameQueryService.isCreature(eq(gameData), any(), eq(controllerId))).thenReturn(true);
+            when(gameQueryService.entersAsCreature(eq(gameData), eq(controllerId), any())).thenReturn(true);
             when(gameQueryService.isPlaneswalker(gameData, planeswalker)).thenReturn(true);
         }
 
@@ -465,7 +465,7 @@ class PreEntryChoiceSupportTest {
         @Test
         @DisplayName("A permanent that isn't a creature enters without attacking")
         void noncreatureDoesNotAttack() {
-            when(gameQueryService.isCreature(eq(gameData), any(), eq(controllerId))).thenReturn(false);
+            when(gameQueryService.entersAsCreature(eq(gameData), eq(controllerId), any())).thenReturn(false);
 
             assertDoesNotAttack();
         }
@@ -477,8 +477,8 @@ class PreEntryChoiceSupportTest {
             card.setLoyalty(4);
             Permanent kaito = new Permanent(card);
             kaito.enterAttacking(true);
-            when(gameQueryService.isCreature(eq(gameData), any(), eq(controllerId))).thenAnswer(call ->
-                    call.<Permanent>getArgument(1).getCounterCount(CounterType.LOYALTY) == 4);
+            when(gameQueryService.entersAsCreature(eq(gameData), eq(controllerId), any())).thenAnswer(call ->
+                    call.<Permanent>getArgument(2).getCounterCount(CounterType.LOYALTY) == 4);
 
             support.begin(gameData, new BattlefieldEntryRequest(controllerId, kaito, Set.of(), List.of(), 0,
                     false, List.of(), 0, null, null, null, null));

@@ -1447,6 +1447,8 @@ public class Permanent {
      * nothing.
      */
     public ScopedChoices choicesFor(String gainLink) {
+        // Every static bonus asks this of the whole board, so the common permanent without choices builds no key.
+        if (scopedChoices.isEmpty()) return ScopedChoices.NONE;
         return choicesFor(new LinkedScope(card.getCopyScopeId(), gainLink));
     }
 

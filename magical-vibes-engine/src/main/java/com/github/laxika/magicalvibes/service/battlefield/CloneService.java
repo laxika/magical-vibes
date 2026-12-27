@@ -899,7 +899,7 @@ public class CloneService {
     private void applyTypeAppropriateCounters(GameData gameData, UUID controllerId, Permanent perm) {
         // Creature-ness is evaluated on the entering copy, so a copy of a permanent that is a creature only
         // on some turns (Gideon Blackblade during its controller's turn) gets the creature counter too.
-        if (gameQueryService.isCreature(gameData, perm, controllerId)) {
+        if (gameQueryService.entersAsCreature(gameData, controllerId, perm)) {
             applyAdditionalPlusOnePlusOneCounters(gameData, controllerId, perm,
                     new Fixed(1), 0);
         }

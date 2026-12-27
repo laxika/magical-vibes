@@ -14,11 +14,11 @@ public final class UncastEnteringCreatureExileSupport {
     public static boolean hasActiveStaticReplacement(GameData gameData, Card enteringCard,
                                                     com.github.laxika.magicalvibes.service.battlefield.GameQueryService query) {
         return gameData.anyPermanentMatches(source -> !source.getCard().getId().equals(enteringCard.getId())
-                && !query.hasLostAllAbilities(gameData, source)
                 && source.getCard().getStaticEffects().stream()
                 .filter(ExileUncastEnteringCreaturesEffect.class::isInstance)
                 .map(ExileUncastEnteringCreaturesEffect.class::cast)
-                .anyMatch(effect -> !effect.nontokenOnly() || !enteringCard.isToken()));
+                .anyMatch(effect -> !effect.nontokenOnly() || !enteringCard.isToken())
+                && !query.hasLostAllAbilities(gameData, source));
     }
 
     public static boolean hasSelfEntryReplacement(Permanent enteringPermanent) {

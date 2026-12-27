@@ -6,11 +6,12 @@ How permanents enter: batches, simultaneous entry, clone and counter entry repla
 
 ### Batch members cannot see each other (CR 614.12)
 A caller entering several permanents in one event takes `snapshotEnterTappedTypes` once before the loop and passes the members already placed as `simultaneouslyEntered`. Nothing enforces this at build time.
-Owner: `BattlefieldPlacementService` (`hideSimultaneouslyEntered`).
+`BattlefieldPlacementService.place` takes the others off the battlefields (`hideSimultaneouslyEntered`) while it prepares a member's entry and applies its replacements: they aren't there yet, for what is judged, chosen and done then. Exiling, shuffling or not paying for a member happens with them back, since they see it.
+Owner: `BattlefieldPlacementService`.
 Why: a Bramblewood Paragon entering with a Warrior must not give it a counter.
 
 ### Battlefield order is restored, not rebuilt (CR 613.7)
-Hidden batch members come back from a per-player snapshot, never by re-adding.
+Hidden batch members come back in their places, never at the end; what left the battlefield meanwhile (sacrificed as the member entered) stays gone.
 Owner: `BattlefieldPlacementService.restoreHiddenBattlefields`.
 Why: list order is the timestamp tiebreak, the trigger order and the wire index.
 
@@ -100,6 +101,11 @@ Why: the permanent enters with its counters, haste and slot already set, as one 
 Before placement call `Permanent.enterAttacking(true)`, with `setAttackTarget` when the effect specifies the target and `setEntryAttackSide` when it narrows the choice. Its controller chooses as it enters, or it enters without attacking (CR 506.3a, 506.3b, 508.4a). Tokens created together choose in turn before any of them enters.
 Owner: `PreEntryChoiceSupport`, `EnteringAttackTargets`, `BattlefieldEntryBatchSupport`.
 Why: set after placement, attacking came too late for "enters attacking" abilities, and a target that was gone stayed set.
+
+### An entering permanent is judged with its own abilities, but nothing counts it (CR 614.12)
+Which effects apply to it depends on the characteristics it would have on the battlefield, its own static abilities included. What those and every other effect look at (devotion, metalcraft, "for each") is the battlefield without it; once it is there, it counts itself, for the abilities that trigger on its entering too. Ask `GameQueryService.withEnteringPermanent` (`entersAsCreature`, `entersWithCardType`); never put it on a battlefield to ask.
+Owner: `GameQueryService.withEnteringPermanent`, `LayerSystemService.beginPassWithEnteringPermanent`.
+Why: Containment Priest exiled a God that only its own mana symbol made a creature, against the Gods' rulings.
 
 ### A permanent entering without its abilities makes no as-enters choice (CR 614.12)
 Before placement an own as-enters effect is read only when `hasLostPrintedAbilitiesAsEntering` is false for the player it enters under (Humility, Alpine Moon); after it, when `hasLostPrintedAbilities` is. That covers its copy choice, names, types, colors, payments and reveals. Find the effect first, then ask: the check runs a layered pass.

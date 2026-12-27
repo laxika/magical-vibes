@@ -66,19 +66,6 @@ searches do; `finishMovingSearch` and the destination go with it.
 
 ---
 
-## 132. Judging an entering permanent edits the live battlefields
-**Found:** 2026-12-27, refactors entry 112.
-`BattlefieldPlacementService.isCreatureAsEntering` and `hasLostAbilitiesAsEntering` put a battlefield list with the entering permanent into
-`gameData.playerBattlefields` and swap `layeredBoardCache` back afterwards, and `hideSimultaneouslyEntered` takes batch-mates off the live
-battlefields while an entry is judged and puts them back. All of it runs inside the entry of a permanent (a command, never an availability
-question), so nobody else sees it, but it is the trick pricing a hand card used. `LayerSystemService.beginPassWithEnteringPermanent`
-(`GameQueryService.withEnteringPermanent`) already judges the layers without it; what keeps the swap is that amounts, conditions and the
-static-source scan walk `playerBattlefields` themselves and so wouldn't count the entering permanent (CR 614.12 wants its own static
-abilities applied as though it were there). Likely fix: a view of the battlefields carried by the layered pass with one accessor, as
-`LayerSystemService.handOf` is for hands; far more readers than hands have, so measure first.
-
----
-
 ## 134. Looks that put cards from a list onto the battlefield still move them in the answer
 
 **Status:** open, the looks that put the chosen cards into the hand, on top of the library or into another zone are steps ·

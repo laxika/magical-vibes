@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.b.BloodSun;
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -15,7 +16,8 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ShelteredValley.class, SchoolOfTheUnseen.class, BloodSun.class, SplendidReclamation.class})
+@CardUsed({ShelteredValley.class, SchoolOfTheUnseen.class, BloodSun.class, SplendidReclamation.class,
+        Forest.class})
 class ShelteredValleyTest extends BaseCardTest {
 
     @Test
@@ -47,6 +49,23 @@ class ShelteredValleyTest extends BaseCardTest {
                 .hasSize(2);
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .noneMatch(card -> card.getName().equals("Sheltered Valley"));
+    }
+
+    @Test
+    @DisplayName("Entering with another land sacrifices the Sheltered Valley already there for good")
+    void entersTogetherWithAnotherLand() {
+        Permanent old = harness.addToBattlefieldAndReturn(player1, new ShelteredValley());
+        harness.setGraveyard(player1, new ArrayList<>(List.of(new Forest(), new ShelteredValley())));
+        harness.setHand(player1, List.of(new SplendidReclamation()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(old)
+                .extracting(permanent -> permanent.getCard().getName())
+                .containsExactlyInAnyOrder("Forest", "Sheltered Valley");
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(old.getCard());
     }
 
     @Test

@@ -166,9 +166,9 @@ class ContainmentPriestTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Heliod entering with sufficient devotion is exiled")
+    @DisplayName("Heliod entering with five other white devotion is exiled")
     void creatureGodIsExiled() {
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 5; i++) {
             harness.addToBattlefield(player2, new ContainmentPriest());
         }
         HeliodSunCrowned heliod = new HeliodSunCrowned();
@@ -178,6 +178,19 @@ class ContainmentPriestTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player2, "Heliod, Sun-Crowned");
         assertThat(gd.exiledCards).extracting(entry -> entry.card().getId()).contains(heliod.getId());
+    }
+
+    @Test
+    @DisplayName("Heliod entering with four other white devotion isn't exiled, since his own symbol isn't counted as he enters")
+    void godShortOfDevotionWithoutItsOwnSymbolEnters() {
+        for (int i = 0; i < 4; i++) {
+            harness.addToBattlefield(player2, new ContainmentPriest());
+        }
+        harness.setGraveyard(player2, List.of(new HeliodSunCrowned()));
+
+        reanimate(player2, player2);
+
+        harness.assertOnBattlefield(player2, "Heliod, Sun-Crowned");
     }
 
     @Test

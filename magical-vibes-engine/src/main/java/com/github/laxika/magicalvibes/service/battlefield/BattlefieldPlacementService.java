@@ -84,7 +84,6 @@ import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.EntryReplacementHandlerRegistry;
 import com.github.laxika.magicalvibes.service.effect.LandEquilibriumSupport;
-import com.github.laxika.magicalvibes.service.effect.TextChangeTransformer;
 import com.github.laxika.magicalvibes.service.effect.UncastEnteringCreatureExileSupport;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AscendEffectHandler;
@@ -282,51 +281,47 @@ public class BattlefieldPlacementService {
         this.landEquilibriumSupport = support;
     }
 
+    /** What becomes of a permanent that was to enter: {@link #STOPPED} once its entry waits for an answer or is off. */
+    private enum EntryFate { STOPPED, EXILED, SHUFFLED_INTO_LIBRARY, ENTERS }
+
+    /** An entry about to go on as {@code fate} says, {@code request} with whom it enters under settled. */
+    private record PreparedEntry(BattlefieldEntryRequest request, EntryFate fate) {
+        private static final PreparedEntry STOPPED = new PreparedEntry(null, EntryFate.STOPPED);
+    }
+
     public void place(GameData gameData, BattlefieldEntryRequest entry) {
         recordGraveyardOwner(gameData, entry);
-        if (keepCardThatCantEnter(gameData, entry)) return;
-        // Whoever it enters under is settled first (CR 616.1b), and makes every choice about how it enters.
-        BattlefieldEntryRequest request = entry.withControllerId(
-                resolveEnteringController(gameData, entry.controllerId(), entry.permanent()));
-        if (cloneService != null && cloneService.beginEntryCopyChoice(gameData, request)) return;
-        if (beginEnterAsCopyOrderChoice(gameData, request)) return;
-        if (beginMysticReflectionOrderChoice(gameData, request)) return;
-        if (beginAmplifyChoice(gameData, request)) return;
-        if (beginUnleashChoice(gameData, request)) return;
-        if (beginRiotChoices(gameData, request)) return;
-        if (asEntersDiscardSupport.begin(gameData, request)) return;
-        if (loseLifeAsEntersHandler != null && loseLifeAsEntersHandler.askBeforeEntering(gameData, request)) return;
-        if (beginPreEntryChoices(gameData, request)) return;
-        if (creaturePositioningSupport != null && creaturePositioningSupport.beginEntryChoice(gameData, request)) return;
+        // What becomes of it is settled without those that enter with it, and happens with them there: a member that
+        // watches cards going to exile or a graveyard sees this one go.
+        PreparedEntry prepared;
+        Map<UUID, List<Permanent>> hiddenAsItIsPrepared = hideSimultaneouslyEntered(gameData, entry.simultaneouslyEntered());
+        try {
+            prepared = prepareEntry(gameData, entry);
+        } finally {
+            restoreHiddenBattlefields(gameData, hiddenAsItIsPrepared, entry.simultaneouslyEntered());
+        }
+        if (prepared.fate() == EntryFate.STOPPED) return;
+        BattlefieldEntryRequest request = prepared.request();
         UUID controllerId = request.controllerId();
         Permanent permanent = request.permanent();
-        gameData.setImprintedCard(permanent.getOriginalCard(), null);
+        if (prepared.fate() == EntryFate.EXILED) {
+            exileInsteadOfEntering(gameData, controllerId, permanent);
+            return;
+        }
+        if (prepared.fate() == EntryFate.SHUFFLED_INTO_LIBRARY) {
+            shuffleInsteadOfEntering(gameData, controllerId, permanent, request.sourceStackEntry());
+            return;
+        }
         Set<CardType> enterTappedTypes = request.enterTappedTypes();
         List<Permanent> simultaneouslyEntered = request.simultaneouslyEntered();
         int xValue = request.xValue();
         boolean kicked = request.kicked();
         List<String> repeatedAdditionalCosts = request.repeatedAdditionalCosts();
         EnterBattlefieldOnDiscardEffect discardReplacement = request.discardReplacement();
-        gameData.restoreBombardmentCardForBattlefield(permanent);
-        controllerId = resolveEnteringController(gameData, controllerId, permanent);
-        if (!permanent.isTokenKindReplacementsApplied()) {
-            TokenCreationReplacementSupport.replaceCreatureTokenIfApplicable(gameData, controllerId, permanent,
-                    source -> gameQueryService.hasLostPrintedAbilities(gameData, source));
-        }
-        applyMysticReflectionReplacement(gameData, permanent, simultaneouslyEntered);
-        if (entersWithPrintedAbilities(gameData, controllerId, permanent)) {
-            becomeDayAsEntersEffectHandler.applyDayboundEntryFace(gameData, permanent);
-        }
-        if (applyExileUncastEnteringCreature(gameData, controllerId, permanent, simultaneouslyEntered)) {
-            return;
-        }
-        if (applyShuffleCreatureEnteringFromExile(gameData, controllerId, permanent, request.sourceStackEntry())) {
-            return;
-        }
         if (!applyRequiredGraveyardExileReplacement(gameData, controllerId, permanent, xValue)) {
             return;
         }
-        if (!applyEntryCostReplacement(gameData, request.withControllerId(controllerId))) {
+        if (!applyEntryCostReplacement(gameData, request)) {
             return;
         }
         ZoneChangeCounterSupport.restore(gameData, permanent);
@@ -374,9 +369,8 @@ public class BattlefieldPlacementService {
                 permanent.setProtectorPlayerId(gameQueryService.getOpponentId(gameData, controllerId));
             }
             EntryCounters entryCounters = new EntryCounters();
-            UUID enteringControllerId = controllerId;
             withEnteringCardsStillInGraveyards(gameData, permanent, simultaneouslyEntered, () -> {
-                applyEnterWithCounters(gameData, enteringControllerId, permanent, xValue, kicked,
+                applyEnterWithCounters(gameData, controllerId, permanent, xValue, kicked,
                         repeatedAdditionalCosts, request.convokeCreatureCount(), request.enterWithCounters(),
                         request.sourceStackEntry(), entryCounters);
                 applySpellEntryCounters(gameData, permanent, request.sourceStackEntry(), entryCounters);
@@ -398,11 +392,9 @@ public class BattlefieldPlacementService {
                 entryCounters.add(discardReplacement.counterType(), discardReplacement.counterCount());
             }
             withEnteringCardsStillInGraveyards(gameData, permanent, simultaneouslyEntered, () -> {
-                applyGraveyardEnterWithAdditionalCounters(gameData, enteringControllerId, permanent,
-                        simultaneouslyEntered, entryCounters);
-                applyControlledPermanentEntryReplacements(gameData, enteringControllerId, permanent, entryCounters);
-                applyControlledCreaturesEnterWithAdditionalCounters(gameData, enteringControllerId, permanent,
-                        simultaneouslyEntered, entryCounters);
+                applyGraveyardEnterWithAdditionalCounters(gameData, controllerId, permanent, entryCounters);
+                applyControlledPermanentEntryReplacements(gameData, controllerId, permanent, entryCounters);
+                applyControlledCreaturesEnterWithAdditionalCounters(gameData, controllerId, permanent, entryCounters);
             });
             applyNextEnchantmentCreatureEntryCounters(gameData, controllerId, permanent, simultaneouslyEntered,
                     entryCounters);
@@ -419,7 +411,7 @@ public class BattlefieldPlacementService {
                 landEquilibriumPlan = landEquilibriumSupport.findPlan(gameData, controllerId, permanent);
             }
         } finally {
-            restoreHiddenBattlefields(gameData, hidden);
+            restoreHiddenBattlefields(gameData, hidden, simultaneouslyEntered);
         }
         if (beginEntryCounterReplacementOrder(gameData, request, controllerId, countersBeforeEntry,
                 entersTappedUnless)) {
@@ -427,6 +419,46 @@ public class BattlefieldPlacementService {
         }
         completePlacement(gameData, request, controllerId, countersBeforeEntry, landEquilibriumPlan,
                 entersTappedUnless);
+    }
+
+    /**
+     * Settles, before {@code entry}'s permanent enters, whether it can, whom it enters under, what is chosen for it
+     * (CR 614.12a) and whether it goes elsewhere instead.
+     */
+    private PreparedEntry prepareEntry(GameData gameData, BattlefieldEntryRequest entry) {
+        if (keepCardThatCantEnter(gameData, entry)) return PreparedEntry.STOPPED;
+        // Whoever it enters under is settled first (CR 616.1b), and makes every choice about how it enters.
+        BattlefieldEntryRequest request = entry.withControllerId(
+                resolveEnteringController(gameData, entry.controllerId(), entry.permanent()));
+        if (cloneService != null && cloneService.beginEntryCopyChoice(gameData, request)
+                || beginEnterAsCopyOrderChoice(gameData, request)
+                || beginMysticReflectionOrderChoice(gameData, request)
+                || beginAmplifyChoice(gameData, request)
+                || beginUnleashChoice(gameData, request)
+                || beginRiotChoices(gameData, request)
+                || asEntersDiscardSupport.begin(gameData, request)
+                || loseLifeAsEntersHandler != null && loseLifeAsEntersHandler.askBeforeEntering(gameData, request)
+                || beginPreEntryChoices(gameData, request)
+                || creaturePositioningSupport != null
+                && creaturePositioningSupport.beginEntryChoice(gameData, request)) {
+            return PreparedEntry.STOPPED;
+        }
+        Permanent permanent = request.permanent();
+        gameData.setImprintedCard(permanent.getOriginalCard(), null);
+        gameData.restoreBombardmentCardForBattlefield(permanent);
+        UUID controllerId = resolveEnteringController(gameData, request.controllerId(), permanent);
+        if (!permanent.isTokenKindReplacementsApplied()) {
+            TokenCreationReplacementSupport.replaceCreatureTokenIfApplicable(gameData, controllerId, permanent,
+                    source -> gameQueryService.hasLostPrintedAbilities(gameData, source));
+        }
+        applyMysticReflectionReplacement(gameData, permanent, request.simultaneouslyEntered());
+        if (entersWithPrintedAbilities(gameData, controllerId, permanent)) {
+            becomeDayAsEntersEffectHandler.applyDayboundEntryFace(gameData, permanent);
+        }
+        EntryFate fate = exileUncastEnteringCreatureApplies(gameData, controllerId, permanent) ? EntryFate.EXILED
+                : shuffleCreatureEnteringFromExileApplies(gameData, controllerId, permanent)
+                ? EntryFate.SHUFFLED_INTO_LIBRARY : EntryFate.ENTERS;
+        return new PreparedEntry(request.withControllerId(controllerId), fate);
     }
 
     /** A card put onto the battlefield from a graveyard was in its owner's (CR 400.3), whether or not the caller said. */
@@ -486,7 +518,8 @@ public class BattlefieldPlacementService {
             putByPlayer.put(controllerId, putByController);
         }
         putByPlayer.putAll(putByOtherPlayers);
-        boolean enteringCreature = gameQueryService.isCreature(gameData, permanent);
+        boolean enteringCreature = !putByPlayer.isEmpty() && gameQueryService.entersAsCreature(gameData,
+                controllerId, permanent);
         putByPlayer.forEach((placingPlayerId, counters) -> {
             permanentCounterSupport.recordCountersPut(gameData, permanent, controllerId, null, placingPlayerId,
                     enteringCreature);
@@ -977,17 +1010,14 @@ public class BattlefieldPlacementService {
      * Warrior does not give that Warrior a +1/+1 counter.
      *
      * <p>The engine places a batch one permanent at a time, so by the time the second member enters
-     * the first is physically on the battlefield. This hides every batch-mate from all battlefields
-     * for the duration of the replacement-effect window, which makes them invisible to every
-     * source scan and every condition evaluated in that window at once, rather than requiring each
-     * applier to filter them individually. Batch-mates may sit on different players' battlefields
-     * (Warp World has every player entering permanents at the same time), so this searches all of
-     * them.
+     * the first is physically on the battlefield. This takes every batch-mate off all battlefields
+     * while the entering member's entry is prepared and its replacement effects are applied: they are not
+     * there yet, for what is judged in that window and for what is done in it (sacrifices, counters,
+     * choices) alike. Batch-mates may sit on different players' battlefields (Warp World has every player
+     * entering permanents at the same time), so this searches all of them.
      *
-     * <p>Returns per-player snapshots for {@link #restoreHiddenBattlefields}; empty when the batch
-     * is empty, which is the case for every single-permanent entry.
-     *
-     * @see #restoreHiddenBattlefields
+     * <p>Returns the affected battlefields as they were, for {@link #restoreHiddenBattlefields}; empty when the
+     * batch is, which is the case for every single-permanent entry.
      */
     private Map<UUID, List<Permanent>> hideSimultaneouslyEntered(GameData gameData, List<Permanent> simultaneouslyEntered) {
         if (simultaneouslyEntered.isEmpty()) return Map.of();
@@ -1003,17 +1033,20 @@ public class BattlefieldPlacementService {
     }
 
     /**
-     * Puts the batch-mates hidden by {@link #hideSimultaneouslyEntered} back. Restores each
-     * affected battlefield from its snapshot rather than re-adding the removed permanents, because
-     * re-adding would append them at the end and reorder the battlefield; order is the CR 613.7
-     * equal-timestamp tiebreak, the order triggers reach the stack, and the index the wire protocol
-     * addresses permanents by.
+     * Puts the batch-mates hidden by {@link #hideSimultaneouslyEntered} back in their places: battlefield order is the
+     * CR 613.7 equal-timestamp tiebreak, the order triggers reach the stack, and the index the wire protocol addresses
+     * permanents by. What left meanwhile (sacrificed as the member entered) stays gone, and what came stays.
      */
-    private void restoreHiddenBattlefields(GameData gameData, Map<UUID, List<Permanent>> snapshots) {
+    private void restoreHiddenBattlefields(GameData gameData, Map<UUID, List<Permanent>> snapshots,
+                                           List<Permanent> simultaneouslyEntered) {
         snapshots.forEach((playerId, snapshot) -> {
             List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
+            List<Permanent> restored = new ArrayList<>(snapshot);
+            restored.removeIf(permanent -> !battlefield.contains(permanent)
+                    && !simultaneouslyEntered.contains(permanent));
+            battlefield.stream().filter(permanent -> !snapshot.contains(permanent)).forEach(restored::add);
             battlefield.clear();
-            battlefield.addAll(snapshot);
+            battlefield.addAll(restored);
         });
     }
 
@@ -1039,21 +1072,15 @@ public class BattlefieldPlacementService {
     }
 
     /**
-     * Applies creature-entry exile replacements, including Hallowed Moonlight's turn-scoped
-     * replacement and a permanent's own uncast-or-unpaid replacement. Returns {@code true} when the
-     * entering permanent was replaced and must not be placed, in which case it never enters and no
-     * enters-the-battlefield trigger fires.
+     * Exiles a permanent {@link #exileUncastEnteringCreatureApplies} says never enters, so no enters-the-battlefield
+     * trigger fires.
      *
      * <p>An entering token is exiled too, but a token outside the battlefield ceases to exist
      * (CR 111.7), so it is simply dropped rather than added to the exile zone. Mistcaller's narrower
      * "nontoken creature" wording is tracked separately and leaves entering tokens alone.
      */
-    private boolean applyExileUncastEnteringCreature(GameData gameData, UUID controllerId, Permanent permanent,
-                                                      List<Permanent> simultaneouslyEntered) {
+    private void exileInsteadOfEntering(GameData gameData, UUID controllerId, Permanent permanent) {
         Card card = permanent.getCard();
-        if (!exileUncastEnteringCreatureApplies(gameData, controllerId, permanent, simultaneouslyEntered)) {
-            return false;
-        }
         if (!card.isToken()) {
             Card physicalCard = permanent.getOriginalCard();
             UUID ownerId = physicalCard.getOwnerId() != null ? physicalCard.getOwnerId() : controllerId;
@@ -1062,28 +1089,21 @@ public class BattlefieldPlacementService {
         gameData.endSpellChanges(card.getId());
         gameLogService.append(gameData, GameLog.cardThen(card, " is exiled instead of entering the battlefield."));
         log.info("Game {} - {} exiled instead of entering due to an entry replacement", gameData.id, card.getName());
-        return true;
     }
 
     /**
      * Whether a creature-entry exile replacement (Containment Priest, Hallowed Moonlight, a permanent's own
      * uncast-or-unpaid replacement) would exile the entering permanent instead of letting it enter.
      */
-    private boolean exileUncastEnteringCreatureApplies(GameData gameData, UUID controllerId, Permanent permanent,
-                                                       List<Permanent> simultaneouslyEntered) {
+    private boolean exileUncastEnteringCreatureApplies(GameData gameData, UUID controllerId, Permanent permanent) {
         Card card = permanent.getCard();
-        Map<UUID, List<Permanent>> hidden = hideSimultaneouslyEntered(gameData, simultaneouslyEntered);
-        try {
-            if (!isCreatureAsEntering(gameData, controllerId, permanent)) return false;
-            boolean selfReplacementApplies = UncastEnteringCreatureExileSupport.hasSelfEntryReplacement(permanent)
-                    && !hasLostAbilitiesAsEntering(gameData, controllerId, permanent)
-                    && enterAsCopyCandidates(gameData, controllerId, permanent).isEmpty();
-            return selfReplacementApplies
-                    || (!permanent.isCast() && (uncastEnteringCreatureExiledThisTurn(gameData, card)
-                    || UncastEnteringCreatureExileSupport.hasActiveStaticReplacement(gameData, card, gameQueryService)));
-        } finally {
-            restoreHiddenBattlefields(gameData, hidden);
-        }
+        boolean exilesUncast = !permanent.isCast() && (uncastEnteringCreatureExiledThisTurn(gameData, card)
+                || UncastEnteringCreatureExileSupport.hasActiveStaticReplacement(gameData, card, gameQueryService));
+        boolean exilesItself = !exilesUncast && UncastEnteringCreatureExileSupport.hasSelfEntryReplacement(permanent)
+                && !gameQueryService.withEnteringPermanent(gameData, controllerId, permanent,
+                () -> gameQueryService.hasLostAllAbilities(gameData, permanent))
+                && enterAsCopyCandidates(gameData, controllerId, permanent).isEmpty();
+        return (exilesUncast || exilesItself) && gameQueryService.entersAsCreature(gameData, controllerId, permanent);
     }
 
     /**
@@ -1093,43 +1113,10 @@ public class BattlefieldPlacementService {
      */
     private boolean beginPreEntryChoices(GameData gameData, BattlefieldEntryRequest request) {
         UUID controllerId = resolveEnteringController(gameData, request.controllerId(), request.permanent());
-        if (exileUncastEnteringCreatureApplies(gameData, controllerId, request.permanent(),
-                request.simultaneouslyEntered())) {
+        if (exileUncastEnteringCreatureApplies(gameData, controllerId, request.permanent())) {
             return false;
         }
         return preEntryChoiceSupport.begin(gameData, request);
-    }
-
-    /** Whether continuous effects (e.g. Humility) would strip the entering permanent of its abilities as it enters. */
-    private boolean hasLostAbilitiesAsEntering(GameData gameData, UUID controllerId, Permanent permanent) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
-        List<Permanent> preview = new ArrayList<>(battlefield);
-        preview.add(permanent);
-        Object previousBoardCache = gameData.layeredBoardCache;
-        gameData.playerBattlefields.put(controllerId, preview);
-        try {
-            return gameQueryService.withFreshQueryScope(gameData,
-                    () -> gameQueryService.hasLostAllAbilities(gameData, permanent));
-        } finally {
-            gameData.playerBattlefields.put(controllerId, battlefield);
-            gameData.layeredBoardCache = previousBoardCache;
-        }
-    }
-
-    /** Evaluates the creature's characteristics in isolation as though it were on the battlefield. */
-    private boolean isCreatureAsEntering(GameData gameData, UUID controllerId, Permanent permanent) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
-        List<Permanent> preview = new ArrayList<>(battlefield);
-        preview.add(permanent);
-        Object previousBoardCache = gameData.layeredBoardCache;
-        gameData.playerBattlefields.put(controllerId, preview);
-        try {
-            return gameQueryService.withFreshQueryScope(gameData,
-                    () -> gameQueryService.isCreature(gameData, permanent, controllerId));
-        } finally {
-            gameData.playerBattlefields.put(controllerId, battlefield);
-            gameData.layeredBoardCache = previousBoardCache;
-        }
     }
 
     /**
@@ -1142,19 +1129,18 @@ public class BattlefieldPlacementService {
     }
 
     /** Don't Blink replacement effect: creatures entering from exile are shuffled into their owners' libraries instead. */
-    private boolean applyShuffleCreatureEnteringFromExile(GameData gameData, UUID controllerId, Permanent permanent,
-                                                           StackEntry sourceStackEntry) {
-        if (gameData.floatingEffectsOfTypes(ShuffleCreaturesEnteringFromExileEffect.class).isEmpty()
-                || !isCreatureAsEntering(gameData, controllerId, permanent)) {
-            return false;
-        }
+    private boolean shuffleCreatureEnteringFromExileApplies(GameData gameData, UUID controllerId, Permanent permanent) {
         boolean enteredFromExile = permanent.isEnteredFromExile()
                 || permanent.getEnteredFromZone() == Zone.EXILE
                 || (permanent.isCast() && permanent.getCastFromZone() == Zone.EXILE);
-        if (!enteredFromExile) {
-            return false;
-        }
+        return enteredFromExile
+                && !gameData.floatingEffectsOfTypes(ShuffleCreaturesEnteringFromExileEffect.class).isEmpty()
+                && gameQueryService.entersAsCreature(gameData, controllerId, permanent);
+    }
 
+    /** Shuffles a permanent {@link #shuffleCreatureEnteringFromExileApplies} says never enters into its owner's library. */
+    private void shuffleInsteadOfEntering(GameData gameData, UUID controllerId, Permanent permanent,
+                                          StackEntry sourceStackEntry) {
         Card card = permanent.getCard();
         if (!card.isToken()) {
             Card physicalCard = permanent.getOriginalCard();
@@ -1179,7 +1165,6 @@ public class BattlefieldPlacementService {
         gameLogService.append(gameData, GameLog.cardThen(card,
                 " is shuffled into its owner's library instead of entering the battlefield."));
         log.info("Game {} - {} shuffled into its owner's library instead of entering", gameData.id, card.getName());
-        return true;
     }
 
     /**
@@ -1199,15 +1184,9 @@ public class BattlefieldPlacementService {
         if (origin == null || physicalCard.isToken() || permanent.isCast()) {
             return false;
         }
-        Map<UUID, List<Permanent>> hidden = hideSimultaneouslyEntered(gameData, request.simultaneouslyEntered());
-        boolean blocked;
-        try {
-            blocked = permanent.isFaceDown()
-                    ? gameQueryService.isManifestBlockedFromZone(gameData, physicalCard, origin)
-                    : gameQueryService.isCardBlockedFromEnteringFromZone(gameData, physicalCard, origin);
-        } finally {
-            restoreHiddenBattlefields(gameData, hidden);
-        }
+        boolean blocked = permanent.isFaceDown()
+                ? gameQueryService.isManifestBlockedFromZone(gameData, physicalCard, origin)
+                : gameQueryService.isCardBlockedFromEnteringFromZone(gameData, physicalCard, origin);
         if (!blocked) {
             return false;
         }
@@ -2306,129 +2285,12 @@ public class BattlefieldPlacementService {
     }
 
     /**
-     * CR 614.12 lookahead: determines whether a permanent <em>about to enter the battlefield</em>
-     * would have the given subtype once all static effects are applied. This considers:
-     * <ol>
-     *   <li>The permanent's natural subtypes (from its card).</li>
-     *   <li>Transient and granted subtypes already on the permanent.</li>
-     *   <li>The Changeling keyword (natural or granted by static effects).</li>
-     *   <li>Static effects from permanents already on the battlefield (e.g., Xenograft,
-     *       Conspiracy, lord effects that grant subtypes).</li>
-     * </ol>
-     *
-     * <p>Per CR 614.12, when multiple permanents enter simultaneously they <em>cannot</em>
-     * see each other. The {@code simultaneouslyEntered} parameter lists permanents that were
-     * already placed on the battlefield as part of the same simultaneous batch and must be
-     * <em>excluded</em> from the lookahead.
-     *
-     * <p>Convenience wrapper for a single-subtype question. The work happens in
-     * {@link #resolveEnteringSubtypes}, which answers for every subtype at once; a caller that
-     * tests several subtypes against the same entering permanent should resolve once and reuse
-     * the result rather than calling this in a loop.
-     *
-     * @param gameData               current game state
-     * @param entering               the permanent about to enter the battlefield
-     * @param controllerId           the controller under whose control it will enter
-     * @param simultaneouslyEntered  permanents already on the battlefield from this simultaneous
-     *                               batch that should be excluded from the lookahead; may be empty
-     * @param subtype                the subtype to check for
-     * @return {@code true} if the permanent would have the subtype on the battlefield
-     */
-    public boolean permanentWouldHaveSubtype(GameData gameData, Permanent entering, UUID controllerId,
-                                              List<Permanent> simultaneouslyEntered, CardSubtype subtype) {
-        return hasSubtype(resolveEnteringSubtypes(gameData, entering, controllerId, simultaneouslyEntered), subtype);
-    }
-
-    /**
-     * Every subtype an entering permanent would have once static effects are applied, as resolved
-     * by a single {@link #resolveEnteringSubtypes} pass. {@code changeling} stands for "every
-     * creature type" (CR 702.73a) instead of being expanded into {@code subtypes}, because that
-     * full set is not enumerable here; {@link #hasSubtype} applies it.
-     */
-    private record EnteringSubtypes(Set<CardSubtype> subtypes, boolean changeling) {}
-
-    private boolean hasSubtype(EnteringSubtypes resolved, CardSubtype subtype) {
-        if (resolved.subtypes().contains(subtype)) return true;
-        return resolved.changeling() && gameQueryService.isCreatureSubtype(subtype);
-    }
-
-    /**
-     * Runs the CR 614.12 lookahead once, collecting the entering permanent's natural, transient and
-     * already-granted subtypes plus everything the battlefield's static effects would grant it.
-     *
-     * <p><strong>This mutates the controller's live battlefield list.</strong> It temporarily
-     * splices the entering permanent in (and removes any {@code simultaneouslyEntered} permanents),
-     * runs {@link GameQueryService#computeStaticBonus}, then restores the list from a snapshot in a
-     * {@code finally} block. Two consequences for callers: it must run on the game thread like
-     * every other entry-time step, and <em>no caller may be iterating a battlefield list when it
-     * calls this</em> — doing so throws {@link java.util.ConcurrentModificationException}. Both
-     * counter callers therefore gather their matching effects first and resolve afterwards.
-     * That splice is also why this lives here rather than on the read-only
-     * {@link GameQueryService}.
-     *
-     * <p>Removing {@code simultaneouslyEntered} here is redundant when called from the entry
-     * funnel, which has already hidden the whole batch from every battlefield
-     * ({@link #hideSimultaneouslyEntered}). It is kept so the public
-     * {@link #permanentWouldHaveSubtype} is correct when called standalone, and it is a harmless
-     * no-op otherwise — both layers restore from their own snapshot, so they nest safely.
-     *
-     * <p>The restore replays a snapshot rather than inverting each mutation, because
-     * {@code addAll} is not the inverse of {@code removeAll}: it would re-append the excluded
-     * permanents at the end and permanently reorder the battlefield. Order is load-bearing —
-     * it is the CR 613.7 equal-timestamp tiebreak in {@code LayerSystemService}, the order
-     * triggers reach the stack, and the index the wire protocol addresses permanents by.
-     */
-    private EnteringSubtypes resolveEnteringSubtypes(GameData gameData, Permanent entering, UUID controllerId,
-                                                      List<Permanent> simultaneouslyEntered) {
-        Set<CardSubtype> subtypes = EnumSet.noneOf(CardSubtype.class);
-        // A face-down permanent has only the subtypes the effect that turned it face down lists (CR 708.2a).
-        subtypes.addAll(entering.isFaceDown() ? entering.getFaceDownSubtypes() : entering.getCard().getSubtypes());
-        for (TextReplacement replacement : gameData.textReplacements(entering.getId())) {
-            CardSubtype from = TextChangeTransformer.creatureTypeForWord(replacement.fromWord());
-            CardSubtype to = TextChangeTransformer.creatureTypeForWord(replacement.toWord());
-            if (from != null && to != null && subtypes.remove(from)) {
-                subtypes.add(to);
-            }
-        }
-        for (FloatingContinuousEffect fe : gameData.floatingEffectsOnPermanent(entering.getId(), GrantSubtypeEffect.class)) {
-            subtypes.add(((GrantSubtypeEffect) fe.effect()).subtype());
-        }
-        boolean changeling = !entering.isFaceDown() && !gameData.losesAllAbilitiesByEffect(entering.getId())
-                && entering.getCard().hasKeyword(Keyword.CHANGELING);
-
-        List<Permanent> bf = gameData.playerBattlefields.get(controllerId);
-        List<Permanent> snapshot = List.copyOf(bf);
-        bf.add(entering);
-        bf.removeAll(simultaneouslyEntered);
-        try {
-            GameQueryService.StaticBonus bonus = gameQueryService.computeStaticBonus(gameData, entering);
-            if (bonus.subtypeOverriding()) {
-                // "Creatures you control are the chosen type" (Conspiracy) replaces its creature types.
-                subtypes.removeIf(gameQueryService::isCreatureSubtype);
-                changeling = false;
-            }
-            subtypes.addAll(bonus.grantedSubtypes());
-            // A static effect might grant Changeling
-            changeling |= bonus.keywords().contains(Keyword.CHANGELING);
-        } finally {
-            bf.clear();
-            bf.addAll(snapshot);
-        }
-        return new EnteringSubtypes(subtypes, changeling);
-    }
-
-    /**
      * Replacement effect (MTG Rule 614.1c): checks the controller's graveyard for cards with
      * {@link GraveyardEnterWithAdditionalCountersEffect} and adds +1/+1 counters to matching
-     * creatures as they enter the battlefield. Judges creature-ness and subtypes as the permanent would
-     * exist on the battlefield (CR 614.12), through {@link #isCreatureAsEntering} and
-     * {@link #resolveEnteringSubtypes}.
-     *
-     * @param simultaneouslyEntered permanents to exclude from lookahead (see CR 614.12)
+     * creatures as they enter the battlefield, judged as the permanent would exist there (CR 614.12).
      */
     private void applyGraveyardEnterWithAdditionalCounters(GameData gameData, UUID controllerId,
-                                                            Permanent permanent, List<Permanent> simultaneouslyEntered,
-                                                            EntryCounters entryCounters) {
+                                                            Permanent permanent, EntryCounters entryCounters) {
         if (gameQueryService.cantHaveCountersForController(gameData, permanent, controllerId)) return;
         // The ability functions from the graveyard, so it is lost with the graveyard's abilities (Yixlid Jailer).
         if (gameQueryService.graveyardCardsHaveLostAllAbilities(gameData)) return;
@@ -2441,13 +2303,13 @@ public class BattlefieldPlacementService {
                 .filter(GraveyardEnterWithAdditionalCountersEffect.class::isInstance)
                 .map(GraveyardEnterWithAdditionalCountersEffect.class::cast)
                 .toList();
-        if (effects.isEmpty() || !isCreatureAsEntering(gameData, controllerId, permanent)) return;
+        if (effects.isEmpty() || !gameQueryService.entersAsCreature(gameData, controllerId, permanent)) return;
 
-        EnteringSubtypes resolved = resolveEnteringSubtypes(gameData, permanent, controllerId, simultaneouslyEntered);
-        int additionalCounters = effects.stream()
-                .filter(effect -> hasSubtype(resolved, effect.subtype()))
-                .mapToInt(GraveyardEnterWithAdditionalCountersEffect::count)
-                .sum();
+        int additionalCounters = gameQueryService.withEnteringPermanent(gameData, controllerId, permanent,
+                () -> effects.stream()
+                        .filter(effect -> gameQueryService.hasEffectiveSubtype(gameData, permanent, effect.subtype()))
+                        .mapToInt(GraveyardEnterWithAdditionalCountersEffect::count)
+                        .sum());
 
         entryCounters.add(CounterType.PLUS_ONE_PLUS_ONE, additionalCounters);
     }
@@ -2459,12 +2321,9 @@ public class BattlefieldPlacementService {
      * battlefield, and a source entering simultaneously does not apply its effect (CR 614.12). One a resolution floated
      * on the player ("this turn, each creature you control enters with an additional +1/+1 counter on it", Zameck
      * Guildmage) applies beside them.
-     *
-     * @param simultaneouslyEntered permanents to exclude from subtype lookahead (see CR 614.12)
      */
     private void applyControlledCreaturesEnterWithAdditionalCounters(GameData gameData, UUID controllerId,
-                                                                     Permanent permanent, List<Permanent> simultaneouslyEntered,
-                                                                     EntryCounters entryCounters) {
+                                                                     Permanent permanent, EntryCounters entryCounters) {
         if (gameQueryService.cantHaveCountersForController(gameData, permanent, controllerId)) return;
 
         record SourcedCounters(Permanent source, CardSubtype subtype, DynamicAmount count,
@@ -2494,14 +2353,17 @@ public class BattlefieldPlacementService {
         // as it would exist on the battlefield (CR 614.12), so a noncreature Kindred permanent of the type gets none;
         // "each other Vampire you control" counts it.
         if (effects.stream().anyMatch(SourcedCounters::creaturesOnly)
-                && !isCreatureAsEntering(gameData, controllerId, permanent)) {
+                && !gameQueryService.entersAsCreature(gameData, controllerId, permanent)) {
             effects.removeIf(SourcedCounters::creaturesOnly);
         }
         if (effects.isEmpty()) return;
 
-        EnteringSubtypes resolved = resolveEnteringSubtypes(gameData, permanent, controllerId, simultaneouslyEntered);
-        int additionalCounters = effects.stream()
-                .filter(sourced -> sourced.allCreatures() || hasSubtype(resolved, sourced.subtype()))
+        List<SourcedCounters> applicable = gameQueryService.withEnteringPermanent(gameData, controllerId, permanent,
+                () -> effects.stream()
+                        .filter(sourced -> sourced.allCreatures()
+                                || gameQueryService.hasEffectiveSubtype(gameData, permanent, sourced.subtype()))
+                        .toList());
+        int additionalCounters = applicable.stream()
                 .mapToInt(sourced -> amountEvaluationService.evaluate(gameData, sourced.count(),
                         new AmountContext(controllerId, sourced.source(), null, 0, 0)))
                 .sum();
@@ -2608,17 +2470,18 @@ public class BattlefieldPlacementService {
         if (simultaneouslyEntered.isEmpty()) {
             gameData.activeAdditionalCountersForEnchantmentCreatureEntryBatch.clear();
         }
-        if (!gameQueryService.isCreature(gameData, permanent)
-                || !gameQueryService.isEnchantment(gameData, permanent)) {
+        Integer additionalCounters = gameData.activeAdditionalCountersForEnchantmentCreatureEntryBatch
+                .get(controllerId);
+        List<FloatingContinuousEffect> pending = additionalCounters != null ? List.of()
+                : gameData.floatingEffectsOnPlayer(controllerId,
+                NextControlledEnchantmentCreatureEntryWithAdditionalCountersEffect.class);
+        if (additionalCounters == null && pending.isEmpty()
+                || !gameQueryService.entersAsCreature(gameData, controllerId, permanent)
+                || !gameQueryService.entersWithCardType(gameData, controllerId, permanent, CardType.ENCHANTMENT)) {
             return;
         }
 
-        Integer additionalCounters = gameData.activeAdditionalCountersForEnchantmentCreatureEntryBatch
-                .get(controllerId);
         if (additionalCounters == null) {
-            List<FloatingContinuousEffect> pending = gameData.floatingEffectsOnPlayer(controllerId,
-                    NextControlledEnchantmentCreatureEntryWithAdditionalCountersEffect.class);
-            if (pending.isEmpty()) return;
             additionalCounters = 0;
             for (FloatingContinuousEffect floating : pending) {
                 additionalCounters += ((NextControlledEnchantmentCreatureEntryWithAdditionalCountersEffect)
@@ -2643,12 +2506,14 @@ public class BattlefieldPlacementService {
     private void applyControlledCreaturesEnterWithSourcePowerCounters(GameData gameData, UUID controllerId,
                                                                       Permanent permanent,
                                                                       EntryCounters entryCounters) {
-        if (!gameQueryService.isCreature(gameData, permanent)) return;
+        List<GameQueryService.ActiveStaticEffect<ControlledCreaturesEnterWithSourcePowerCountersEffect>> sources =
+                gameQueryService.activeStaticEffects(gameData, controllerId,
+                        ControlledCreaturesEnterWithSourcePowerCountersEffect.class);
+        if (sources.isEmpty() || !gameQueryService.entersAsCreature(gameData, controllerId, permanent)) return;
 
         int additionalCounters = 0;
         for (GameQueryService.ActiveStaticEffect<ControlledCreaturesEnterWithSourcePowerCountersEffect> active
-                : gameQueryService.activeStaticEffects(gameData, controllerId,
-                ControlledCreaturesEnterWithSourcePowerCountersEffect.class)) {
+                : sources) {
             ControlledCreaturesEnterWithSourcePowerCountersEffect e = active.effect();
             grantOnEntry(gameData, controllerId, permanent, new GrantSubtypeEffect(e.addedSubtype(), Subjects.target()));
             additionalCounters += Math.max(0, gameQueryService.getEffectivePower(gameData, active.source()));

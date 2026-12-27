@@ -210,7 +210,7 @@ public class PreEntryChoiceSupport {
         if (!entered.isFaceDown() && printedLoyalty != null && entered.getCounterCount(CounterType.LOYALTY) == 0) {
             entered.setCounterCount(CounterType.LOYALTY, printedLoyalty);
         }
-        return gameQueryService.isCreature(gameData, entered, controllerId);
+        return gameQueryService.entersAsCreature(gameData, controllerId, entered);
     }
 
     /** Has the entering permanent attack what its controller chose, and resumes its entry. */

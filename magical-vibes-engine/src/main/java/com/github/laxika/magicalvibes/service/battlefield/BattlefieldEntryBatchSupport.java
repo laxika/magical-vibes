@@ -720,7 +720,7 @@ public class BattlefieldEntryBatchSupport {
     /** Whether {@code permanent} enters as a permanent of the type {@code type}. */
     private boolean entersAs(GameData gameData, Permanent permanent, UUID controllerId, CardType type) {
         return permanent.getCard().hasType(type)
-                || type == CardType.CREATURE && gameQueryService.isCreature(gameData, permanent, controllerId);
+                || type == CardType.CREATURE && gameQueryService.entersAsCreature(gameData, controllerId, permanent);
     }
 
     /**

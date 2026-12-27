@@ -115,6 +115,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiFunction;
 import java.util.function.Predicate;
 
 /**
@@ -745,9 +746,31 @@ public class LayerSystemService {
         return beginPass(gameData, excludedProtectionSourceIds, null, null);
     }
 
-    /** Evaluates continuous effects on an entering permanent without placing it on the battlefield. */
+    /**
+     * Evaluates continuous effects on a permanent entering under {@code controllerId} without placing it on the
+     * battlefield (CR 614.12): what applies to it applies in the pass's board, its own static abilities among it, and a
+     * lookup by its id finds it ({@link #findEntering}). It isn't there yet for what those effects count, so no scan of
+     * the battlefields has it.
+     */
     public Pass beginPassWithEnteringPermanent(GameData gameData, UUID controllerId, Permanent permanent) {
         return beginPass(gameData, Set.of(), new PermanentSlot(controllerId, permanent, Integer.MAX_VALUE), null);
+    }
+
+    /** What {@code mapper} makes of the permanent {@code permanentId} the running pass judges as it enters, or null. */
+    public <T> T findEntering(GameData gameData, UUID permanentId, BiFunction<UUID, Permanent, T> mapper) {
+        Pass pass = activePass(gameData);
+        PermanentSlot entering = pass == null ? null : pass.enteringSlot;
+        return entering == null || !entering.permanent().getId().equals(permanentId) ? null
+                : mapper.apply(entering.controllerId(), entering.permanent());
+    }
+
+    /**
+     * A permanent judged as it enters has no timestamp yet; it would get one as it entered, so it is the newest
+     * (CR 613.7d).
+     */
+    private static long timestampOf(Permanent permanent) {
+        long timestamp = permanent.getTimestamp();
+        return timestamp == 0 ? Long.MAX_VALUE : timestamp;
     }
 
     /**
@@ -1516,8 +1539,8 @@ public class LayerSystemService {
                         effect, gameData.textReplacements(slot.permanent().getId()), globalWordChange);
                 long effectTimestamp = effect instanceof GrantColorEffect chosen && chosen.ofChosenColor()
                         && chosen.subject() instanceof PermanentSubject.Source
-                        ? Math.max(slot.permanent().getTimestamp(), slot.permanent().getChosenColorTimestamp())
-                        : slot.permanent().getTimestamp();
+                        ? Math.max(timestampOf(slot.permanent()), slot.permanent().getChosenColorTimestamp())
+                        : timestampOf(slot.permanent());
                 instances.add(new EffectInstance(slot, rewritten, effect, null,
                         classification.characteristicDefining() || isPrintedSelfColorDefinition(effect),
                         effectTimestamp, slot.position()));
@@ -3825,7 +3848,7 @@ public class LayerSystemService {
                         // It has the holder's timestamp or the grant's, whichever is later; a holder stamped anew
                         // after the grant (Colossus Hammer equipped again under Rune of Flight) keeps its own
                         // abilities first, so the granted part applies right after them (CR 613.7a).
-                        long holderTimestamp = target.permanent().getTimestamp();
+                        long holderTimestamp = timestampOf(target.permanent());
                         long grantedTimestamp = Math.max(holderTimestamp, instance.timestamp());
                         EffectInstance grantedInstance = new EffectInstance(target, effect, effect, null,
                                 classification.characteristicDefining(), grantedTimestamp, target.position());
