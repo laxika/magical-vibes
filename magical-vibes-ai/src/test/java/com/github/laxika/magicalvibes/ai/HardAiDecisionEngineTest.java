@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.cards.n.NilsDisciplineEnforcer;
 import com.github.laxika.magicalvibes.cards.k.KazuulsCliffs;
+import com.github.laxika.magicalvibes.cards.k.KayasGuile;
 import com.github.laxika.magicalvibes.cards.k.KazuulsFury;
 import com.github.laxika.magicalvibes.cards.s.ShrapnelBlast;
 import com.github.laxika.magicalvibes.cards.l.LotusPetal;
@@ -3623,6 +3624,40 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
 
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         assertThat(ai.prepareModalSpellCast(gd, saidDone).modeIndex()).isZero();
+    }
+
+    @Test
+    @CardUsed({KayasGuile.class, GrizzlyBears.class, Plains.class, Swamp.class})
+    @DisplayName("Hard AI casts a choose-two spell with entwine for exactly two modes")
+    void castsEntwineSpellWithRequiredModes() {
+        HardAiDecisionEngine ai = createHardAi(player1);
+
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.END_STEP);
+        harness.clearPriorityPassed();
+        gd.status = GameStatus.RUNNING;
+        gd.interaction.clearAwaitingInput();
+        gd.stack.clear();
+        gd.priorityPassedBy.add(player2.getId());
+        harness.addToBattlefield(player1, new Plains());
+        harness.addToBattlefield(player1, new Swamp());
+        harness.addToBattlefield(player1, new Swamp());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.setLife(player1, 3);
+        KayasGuile guile = new KayasGuile();
+        harness.setHand(player1, List.of(guile));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard().getId()).isEqualTo(guile.getId());
+
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+        harness.assertNotOnBattlefield(player1, "Spirit");
+        harness.assertLife(player1, 3);
     }
 
     @Test

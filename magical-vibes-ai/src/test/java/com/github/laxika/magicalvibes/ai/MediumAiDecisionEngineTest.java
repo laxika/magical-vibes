@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.cards.n.NilsDisciplineEnforcer;
 import com.github.laxika.magicalvibes.cards.k.KazuulsCliffs;
+import com.github.laxika.magicalvibes.cards.k.KayasGuile;
 import com.github.laxika.magicalvibes.cards.k.KazuulsFury;
 import com.github.laxika.magicalvibes.cards.s.ShrapnelBlast;
 import com.github.laxika.magicalvibes.cards.l.LotusPetal;
@@ -2834,6 +2835,37 @@ class MediumAiDecisionEngineTest {
 
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         assertThat(ai.prepareModalSpellCast(gd, saidDone).modeIndex()).isZero();
+    }
+
+    @Test
+    @CardUsed({KayasGuile.class, GrizzlyBears.class, Plains.class, Swamp.class})
+    @DisplayName("Medium AI casts a choose-two spell with entwine for exactly two modes")
+    void castsEntwineSpellWithRequiredModes() {
+        harness.forceActivePlayer(human);
+        harness.forceStep(TurnStep.END_STEP);
+        harness.clearPriorityPassed();
+        gd.status = GameStatus.RUNNING;
+        gd.interaction.clearAwaitingInput();
+        gd.stack.clear();
+        gd.priorityPassedBy.add(human.getId());
+        harness.addToBattlefield(aiPlayer, new Plains());
+        harness.addToBattlefield(aiPlayer, new Swamp());
+        harness.addToBattlefield(aiPlayer, new Swamp());
+        harness.addToBattlefield(human, new GrizzlyBears());
+        KayasGuile guile = new KayasGuile();
+        harness.setHand(aiPlayer, List.of(guile));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard().getId()).isEqualTo(guile.getId());
+
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertNotOnBattlefield(human, "Grizzly Bears");
+        harness.assertNotOnBattlefield(aiPlayer, "Spirit");
+        harness.assertLife(aiPlayer, 20);
     }
 
     @Test

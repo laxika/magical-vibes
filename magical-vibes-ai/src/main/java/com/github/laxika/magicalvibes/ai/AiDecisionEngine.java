@@ -3213,10 +3213,11 @@ public abstract class AiDecisionEngine {
      */
     private ModalCastPlan planModalModes(GameData gameData, Card card, ChooseOneEffect coe, ManaPool virtualPool) {
 
-        // Fixed choose-N (e.g. choose two): pick the first N valid modes. Every chosen mode that
-        // targets a permanent or player declares its own target slot, in mode order, so those
-        // targets all ride in targetIds; a graveyard-card target is carried in targetId.
-        if (coe.choicesRequired() > 1 && coe.choicesRequired() == coe.choicesMax()) {
+        // Choose-N (e.g. choose two): pick the first N valid modes, and no more of them where entwine would allow
+        // all (CR 702.42a). Every chosen mode that targets a permanent or player declares its own target slot, in
+        // mode order, so those targets all ride in targetIds; a graveyard-card target is carried in targetId,
+        // unless the number of modes varies, when it has a slot too.
+        if (coe.choicesRequired() > 1) {
             List<Integer> validModes = new ArrayList<>();
             List<UUID> slotTargetIds = new ArrayList<>();
             UUID graveyardTargetId = null;
@@ -3227,7 +3228,7 @@ public abstract class AiDecisionEngine {
                     validModes.add(i);
                     List<UUID> modeTargets = findModalModeTargets(gameData, card, option);
                     if (!modeTargets.isEmpty()) {
-                        if (usesModalSlotTargets(option)) {
+                        if (coe.variableModeCount() || usesModalSlotTargets(option)) {
                             slotTargetIds.addAll(modeTargets);
                             explicitModeFilters |= option.targetFilter() != null || option.targetFilters() != null;
                         } else {
@@ -3236,7 +3237,8 @@ public abstract class AiDecisionEngine {
                     }
                     if (validModes.size() == coe.choicesRequired()) {
                         int modeEncoding = coe.encodingOf(validModes).orElseThrow();
-                        if (graveyardTargetId == null && !explicitModeFilters && slotTargetIds.size() == 1) {
+                        if (!coe.variableModeCount() && graveyardTargetId == null && !explicitModeFilters
+                                && slotTargetIds.size() == 1) {
                             // A lone effect-declared target (Cryptic Command's bounce) is the spell's single target.
                             return new ModalCastPlan(modeEncoding, slotTargetIds.getFirst());
                         }

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.cards.n.NilsDisciplineEnforcer;
 import com.github.laxika.magicalvibes.cards.k.KazuulsCliffs;
+import com.github.laxika.magicalvibes.cards.k.KayasGuile;
 import com.github.laxika.magicalvibes.cards.k.KazuulsFury;
 import com.github.laxika.magicalvibes.cards.s.ShrapnelBlast;
 import com.github.laxika.magicalvibes.cards.l.LotusPetal;
@@ -1177,6 +1178,31 @@ class EasyAiDecisionEngineTest {
             assertThat(testGd.stack.getFirst().getCard()).isSameAs(mulldrifter);
             assertThat(testGd.stack.getFirst().isAlternateCost()).isFalse();
             assertThat(testGd.playerBattlefields.get(aiTestPlayer.getId())).allMatch(Permanent::isTapped);
+        }
+
+        @Test
+        @CardUsed({KayasGuile.class, GrizzlyBears.class, Plains.class, Swamp.class})
+        @DisplayName("Easy AI casts a choose-two spell with entwine for exactly two modes")
+        void castsEntwineSpellWithRequiredModes() {
+            giveAiPriority();
+            testHarness.addToBattlefield(aiTestPlayer, new Plains());
+            testHarness.addToBattlefield(aiTestPlayer, new Swamp());
+            testHarness.addToBattlefield(aiTestPlayer, new Swamp());
+            testHarness.addToBattlefield(human, new GrizzlyBears());
+            KayasGuile guile = new KayasGuile();
+            testHarness.setHand(aiTestPlayer, List.of(guile));
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).hasSize(1);
+            assertThat(testGd.stack.getFirst().getCard().getId()).isEqualTo(guile.getId());
+
+            testHarness.passBothPriorities();
+
+            assertThat(testGd.stack).isEmpty();
+            testHarness.assertNotOnBattlefield(human, "Grizzly Bears");
+            testHarness.assertNotOnBattlefield(aiTestPlayer, "Spirit");
+            testHarness.assertLife(aiTestPlayer, 20);
         }
 
         @Test
