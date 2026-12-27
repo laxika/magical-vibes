@@ -112,8 +112,8 @@ public class MCTSEngine {
 
     /**
      * Early stopping: minimum total root visits (including warm-start prior visits)
-     * before the convergence check may fire. Below this the tree has no statistical
-     * basis and the search always runs its full budget. Deliberately high: fresh
+     * before the visit-count check ({@link #isLeadUnassailable}) may fire. Below this visit counts
+     * have no statistical basis. Deliberately high: fresh
      * searches on heavy boards complete far fewer iterations than this, so in practice
      * only warm-started trees (visits accumulated across repeated decision points) and
      * fast/light searches qualify — thin-tree truncation under CPU load was measured to
@@ -128,6 +128,20 @@ public class MCTSEngine {
      * protects against a slow outlier iteration skewing the per-iteration average.
      */
     private static final int EARLY_STOP_TIME_SAFETY_FACTOR = 2;
+
+    /**
+     * Early stopping: visits every root child needs before the rewards collected may settle the
+     * decision (see {@link MCTSNode#isBestRewardChildSettled}). Fewer give no usable spread. Counted
+     * per child, so a search over more root actions has to run longer first.
+     */
+    private static final int EARLY_STOP_MIN_CHILD_VISITS = 30;
+
+    /**
+     * Early stopping: standard errors by which the chosen action's mean reward must lead every
+     * other's. Three, because the check runs again after each iteration, so a chance lead gets
+     * many tries at passing it.
+     */
+    private static final double EARLY_STOP_STANDARD_ERRORS = 3.0;
 
     /**
      * Cap on distinct exception keys tracked per search. Failure causes on a broken
@@ -410,7 +424,7 @@ public class MCTSEngine {
 
             if (isDecided(root, i + 1, searchStart, deadline, effectiveBudget)) {
                 lastSearchEarlyStopped = true;
-                log.debug("MCTS: Early stop after {} iterations — best action cannot be overtaken", i + 1);
+                log.debug("MCTS: Early stop after {} iterations — best action is settled", i + 1);
                 break;
             }
         }
@@ -593,7 +607,27 @@ public class MCTSEngine {
     }
 
     /**
-     * Early-stopping convergence check: the search has concentrated on one root child so heavily
+     * Early-stopping check: the rest of the budget would not change the decision, because no other
+     * root action can still catch up in visits ({@link #isLeadUnassailable}) or because the chosen
+     * one's mean reward has already pulled clear of the others'. The second is the usual one: UCB1
+     * keeps visit counts near-equal on this reward scale however clear the better action is
+     * (see {@link MCTSNode#bestRewardChild}), so the visit lead alone left settled decisions
+     * running to the end of the budget.
+     * <p>
+     * Rewards settle nothing on a warm-started tree, which has more visits than this search ran
+     * iterations: its signature covers the legal actions only, so the rewards it carries over may
+     * come from a board that has changed since.
+     */
+    private boolean isDecided(MCTSNode root, int iterationsDone, long searchStart,
+                              long deadline, int effectiveBudget) {
+        boolean freshTree = root.visits <= iterationsDone;
+        return freshTree && root.isBestRewardChildSettled(MIN_SELECTION_VISIT_FRACTION, EARLY_STOP_MIN_CHILD_VISITS,
+                EARLY_STOP_STANDARD_ERRORS)
+                || isLeadUnassailable(root, iterationsDone, searchStart, deadline, effectiveBudget);
+    }
+
+    /**
+     * Visit-count convergence: the search has concentrated on one root child so heavily
      * that no other can catch it within the iterations that can still possibly run, and that same
      * child is the one selection would return, so the remaining budget would be wasted.
      * <p>
@@ -606,8 +640,8 @@ public class MCTSEngine {
      * prior visit lead, which is what lets a repeat search at an already-converged decision point
      * return almost immediately.
      */
-    private boolean isDecided(MCTSNode root, int iterationsDone, long searchStart,
-                              long deadline, int effectiveBudget) {
+    private boolean isLeadUnassailable(MCTSNode root, int iterationsDone, long searchStart,
+                                       long deadline, int effectiveBudget) {
         if (root.visits < EARLY_STOP_MIN_ROOT_VISITS || root.children.isEmpty()) {
             return false;
         }
@@ -867,8 +901,7 @@ public class MCTSEngine {
      */
     private void backpropagate(MCTSNode node, double reward) {
         while (node != null) {
-            node.visits++;
-            node.totalReward += reward;
+            node.addReward(reward);
             node = node.parent;
         }
     }

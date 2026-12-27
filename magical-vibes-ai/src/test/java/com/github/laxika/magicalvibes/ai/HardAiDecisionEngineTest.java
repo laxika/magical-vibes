@@ -1655,6 +1655,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
     @Test
     @DisplayName("Hard AI sends a required attacker to an available planeswalker")
     void sendsRequiredAttackerToAvailablePlaneswalker() {
+        pinLibrariesAndHands();
         HardAiDecisionEngine ai = createHardAi(player1);
         harness.addToBattlefield(player2, new IslandSanctuary());
         Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new JaceBeleren());

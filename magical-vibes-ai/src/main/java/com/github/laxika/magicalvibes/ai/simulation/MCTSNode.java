@@ -18,6 +18,8 @@ class MCTSNode {
     final List<SimulationAction> untriedActions;  // actions not yet expanded
     int visits = 0;
     double totalReward = 0.0;
+    /** Sum of the squared rewards, which gives the spread of the rewards {@link #totalReward} averages. */
+    double totalSquaredReward = 0.0;
 
     /**
      * Reward-scale adjustment applied to this node's action at final selection, carrying what the
@@ -39,6 +41,13 @@ class MCTSNode {
         this.action = action;
         this.parent = parent;
         this.untriedActions = new ArrayList<>(legalActions);
+    }
+
+    /** Counts one visit that ended in {@code reward}. */
+    void addReward(double reward) {
+        visits++;
+        totalReward += reward;
+        totalSquaredReward += reward * reward;
     }
 
     /**
@@ -120,13 +129,55 @@ class MCTSNode {
             if (child.visits < visitFloor) {
                 continue;
             }
-            double score = child.totalReward / child.visits + child.selectionAdjustment;
+            double score = child.selectionScore();
             if (score > bestScore) {
                 bestScore = score;
                 best = child;
             }
         }
         return best;
+    }
+
+    /** Mean reward plus {@link #selectionAdjustment}: what {@link #bestRewardChild} compares. Needs a visit. */
+    double selectionScore() {
+        return totalReward / visits + selectionAdjustment;
+    }
+
+    /** Squared standard error of the mean reward: the rewards' sample variance over the visits. Needs two visits. */
+    double squaredStandardError() {
+        double mean = totalReward / visits;
+        double variance = Math.max(0.0, totalSquaredReward / visits - mean * mean) * visits / (visits - 1);
+        return variance / visits;
+    }
+
+    /**
+     * Whether {@link #bestRewardChild} leads every sibling's {@link #selectionScore} by more than
+     * {@code standardErrors} standard errors of the difference. False while an action is untried or a child has
+     * fewer than {@code minChildVisits} visits, since neither mean nor spread means much before that.
+     */
+    boolean isBestRewardChildSettled(double minVisitFraction, int minChildVisits, double standardErrors) {
+        if (!untriedActions.isEmpty()) {
+            return false;
+        }
+        for (MCTSNode child : children) {
+            if (child.visits < minChildVisits) {
+                return false;
+            }
+        }
+        MCTSNode best = bestRewardChild(minVisitFraction);
+        if (best == null) {
+            return false;
+        }
+        for (MCTSNode rival : children) {
+            if (rival == best) {
+                continue;
+            }
+            double error = Math.sqrt(best.squaredStandardError() + rival.squaredStandardError());
+            if (best.selectionScore() - rival.selectionScore() <= standardErrors * error) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

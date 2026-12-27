@@ -20,6 +20,13 @@ import java.util.stream.IntStream;
 
 abstract class HardAiDecisionEngineTestSupport {
 
+    /**
+     * Iterations of a seeded search unless a test asks for its own number: about what the live AI's think time buys
+     * ({@link MCTSEngine#DEFAULT_TIME_BUDGET_MS}). A decision that needs more to come out right is one the live AI
+     * gets wrong, so pin what the rollouts draw ({@link #pinLibrariesAndHands}) or widen the gap instead of raising it.
+     */
+    protected static final int SEARCH_ITERATIONS = 100;
+
     protected GameTestHarness harness;
     protected Player player1;
     protected Player player2;
@@ -35,7 +42,7 @@ abstract class HardAiDecisionEngineTestSupport {
     }
 
     protected HardAiDecisionEngine createHardAi(Player aiPlayer) {
-        return createHardAi(aiPlayer, 500);
+        return createHardAi(aiPlayer, SEARCH_ITERATIONS);
     }
 
     protected HardAiDecisionEngine createHardAi(Player aiPlayer, int maxIterations) {
