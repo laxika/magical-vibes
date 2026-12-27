@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -318,7 +319,7 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
      * Whether two of the cards an answer {@code chosenIds} chose are alike in what they all have to differ in
      * ({@link ChooseCardEffect#different}).
      */
-    private static boolean twoAlike(GameData gameData, ChooseCardEffect choose, List<LocatedCard> candidates,
+    private boolean twoAlike(GameData gameData, ChooseCardEffect choose, List<LocatedCard> candidates,
                                     List<UUID> chosenIds) {
         if (choose.different() == null) {
             return false;
@@ -329,11 +330,22 @@ public class ChooseCardEffectHandler implements ChosenCardsEffectHandlerBean {
     }
 
     /** How many of {@code cards} can be chosen together, all different as {@code choose} has them. */
-    private static int mostDifferent(GameData gameData, ChooseCardEffect choose, List<LocatedCard> cards) {
+    private int mostDifferent(GameData gameData, ChooseCardEffect choose, List<LocatedCard> cards) {
         return switch (choose.different()) {
             case NAME -> CardNames.mostDifferent(cards.stream().map(located -> CardNames.of(located.card())).toList());
             case MANA_VALUE -> (int) cards.stream().map(located -> gameData.manaValueOf(located.card())).distinct()
                     .count();
+            case CARD_TYPE -> {
+                // Each card that fits beside those kept before it is kept: no other order fits more of them.
+                List<Card> kept = new ArrayList<>();
+                for (LocatedCard located : cards) {
+                    kept.add(located.card());
+                    if (!gameQueryService.canAssignDistinctCardTypes(gameData, kept, List.of(CardType.values()))) {
+                        kept.removeLast();
+                    }
+                }
+                yield kept.size();
+            }
         };
     }
 

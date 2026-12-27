@@ -31,7 +31,6 @@ import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileUpToOneOfEachCardTypeFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.IndependentlyTargetedGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnUpToOneOfEachFilterFromGraveyardToHandEffect;
@@ -76,7 +75,6 @@ import java.util.stream.IntStream;
 @Service
 @RequiredArgsConstructor
 public class GraveyardChoiceHandlerService {
-
 
     private final GameQueryService gameQueryService;
     @org.springframework.beans.factory.annotation.Autowired
@@ -178,36 +176,6 @@ public class GraveyardChoiceHandlerService {
                 graveyardReturnSupport.resolvePreTargetedById(gameData, entry, graveyardChoice.returnEffect(),
                         entry.getControllerId(), entry.getSourceObjectCardId(), cardPool.get(cardIndex).getId());
             }
-            inputCompletionService.finish(gameData);
-            return;
-        }
-
-        if (gameData.graveyardTargetOperation.resolutionTimeWakeToSlaughterResume) {
-            gameData.graveyardTargetOperation.resolutionTimeWakeToSlaughterResume = false;
-            Card chosen = cardPool.get(cardIndex);
-            gameData.graveyardTargetOperation.wakeToSlaughterChosenCardId = chosen.getId();
-            gameLogService.append(gameData, GameLog.textCardText(
-                    player.getUsername() + " chooses ", chosen, " from the graveyard."));
-            inputCompletionService.finish(gameData);
-            return;
-        }
-
-        if (gameData.graveyardTargetOperation.resolutionTimeScroungeResume) {
-            gameData.graveyardTargetOperation.resolutionTimeScroungeResume = false;
-            Card chosen = cardPool.get(cardIndex);
-            gameData.graveyardTargetOperation.scroungeChosenCardId = chosen.getId();
-            gameLogService.append(gameData, GameLog.textCardText(
-                    player.getUsername() + " chooses ", chosen, " from the graveyard."));
-            inputCompletionService.finish(gameData);
-            return;
-        }
-
-        if (gameData.graveyardTargetOperation.resolutionTimeDefendingPlayerChoosesCardFromGraveyardResume) {
-            gameData.graveyardTargetOperation.resolutionTimeDefendingPlayerChoosesCardFromGraveyardResume = false;
-            Card chosen = cardPool.get(cardIndex);
-            gameData.graveyardTargetOperation.defendingPlayerChoosesCardFromGraveyardChosenCardId = chosen.getId();
-            gameLogService.append(gameData, GameLog.textCardText(
-                    player.getUsername() + " chooses ", chosen, " from the graveyard."));
             inputCompletionService.finish(gameData);
             return;
         }
@@ -621,7 +589,6 @@ public class GraveyardChoiceHandlerService {
             return;
         }
 
-        validateCardTypeAssignedSelection(gameData, cardIds);
         validateGraveyardMultiTargetConstraint(gameData, cardIds);
 
         var opponentExileContext = gameData.graveyardTargetOperation.asEntersOpponentExileToGraveyard;
@@ -689,16 +656,6 @@ public class GraveyardChoiceHandlerService {
             // The parked effect asked for these cards: it is resolved again with them.
             gameData.interaction.clearAwaitingInput();
             gameData.answerCardPicks(cardIds);
-            inputCompletionService.finish(gameData);
-            return;
-        }
-
-        if (gameData.graveyardTargetOperation.resolutionTimeExileOneOfEachCardTypeResume) {
-            gameData.interaction.clearAwaitingInput();
-            gameData.graveyardTargetOperation.resolutionTimeExileOneOfEachCardTypeResume = false;
-            gameData.graveyardTargetOperation.resolutionTimeExileOneOfEachCardTypeChoiceMade = true;
-            gameData.graveyardTargetOperation.resolutionTimeExileOneOfEachCardTypeChosenCardIds =
-                    List.copyOf(cardIds);
             inputCompletionService.finish(gameData);
             return;
         }
@@ -1159,48 +1116,6 @@ public class GraveyardChoiceHandlerService {
             boolean covered = coversEveryRequiredCardType(gameData, selectedCards, requiredTypes, usage, typeIndex + 1);
             usage.merge(card, -1, Integer::sum);
             if (covered) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private void validateCardTypeAssignedSelection(GameData gameData, List<UUID> cardIds) {
-        if (!gameData.graveyardTargetOperation.resolutionTimeExileOneOfEachCardTypeResume) {
-            return;
-        }
-        ExileUpToOneOfEachCardTypeFromGraveyardEffect effect = new ExileUpToOneOfEachCardTypeFromGraveyardEffect();
-
-        List<Card> selectedCards = new ArrayList<>();
-        for (UUID cardId : cardIds) {
-            Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
-            if (card == null) {
-                throw new IllegalStateException("Selected card is no longer in a graveyard");
-            }
-            selectedCards.add(card);
-        }
-
-        Map<CardType, Card> assignedCards = new java.util.EnumMap<>(CardType.class);
-        for (Card card : selectedCards) {
-            if (!assignCardToTypeSlot(gameData, card, effect.cardTypeSlots(), assignedCards, new HashSet<>())) {
-                throw new IllegalStateException("Selected cards must have different card types");
-            }
-        }
-    }
-
-    private boolean assignCardToTypeSlot(GameData gameData, Card card, Set<CardType> slots,
-            Map<CardType, Card> assignedCards, Set<UUID> visitedCards) {
-        if (!visitedCards.add(card.getId())) {
-            return false;
-        }
-        for (CardType type : slots) {
-            if (!gameQueryService.cardHasType(card, type, gameData)) {
-                continue;
-            }
-            Card assignedCard = assignedCards.get(type);
-            if (assignedCard == null
-                    || assignCardToTypeSlot(gameData, assignedCard, slots, assignedCards, visitedCards)) {
-                assignedCards.put(type, card);
                 return true;
             }
         }

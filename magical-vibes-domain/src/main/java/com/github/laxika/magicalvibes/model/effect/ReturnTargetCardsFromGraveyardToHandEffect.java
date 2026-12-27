@@ -41,9 +41,6 @@ import java.util.Set;
  *                             to prevent the return effect
  * @param recordsReturnedCount when {@code true}, the number of cards actually returned is stored
  *                             on the resolving stack entry's event value
- * @param opponentChoosesOneForHand when {@code true}, an opponent chooses one of the selected
- *                                  cards to return to hand and the other returns to the battlefield
- *                                  with haste and a delayed exile
  * @param targetGroups         positional graveyard-card target groups resolved by this effect;
  *                             empty for ordinary single-effect targeting
  * @param targetGroupsMustShareGraveyard when {@code true}, all configured target groups must be
@@ -65,7 +62,6 @@ public record ReturnTargetCardsFromGraveyardToHandEffect(
         boolean requireSharedCreatureType,
         Set<CardType> maxOnePerCardType,
         boolean unlessAnyPlayerPaysX,
-        boolean opponentChoosesOneForHand,
         List<Integer> targetGroups,
         boolean targetGroupsMustShareGraveyard,
         boolean returnToOwnersHand,
@@ -82,13 +78,12 @@ Set<CardType> requiredCardTypes) implements TargetCardGroupEffect {
         boolean requireSharedCreatureType,
         Set<CardType> maxOnePerCardType,
         boolean unlessAnyPlayerPaysX,
-        boolean opponentChoosesOneForHand,
         List<Integer> targetGroups,
         boolean targetGroupsMustShareGraveyard,
         boolean returnToOwnersHand,
         Integer bargainedBattlefieldMaxManaValue
 , boolean recordsReturnedCount, boolean declaresGraveyardTarget) {
-        this(filter, maxTargets, dynamicMaxTargets, xScaled, exactTargets, minTargets, requireSharedCreatureType, maxOnePerCardType, unlessAnyPlayerPaysX, opponentChoosesOneForHand, targetGroups, targetGroupsMustShareGraveyard, returnToOwnersHand, bargainedBattlefieldMaxManaValue, recordsReturnedCount, declaresGraveyardTarget, Set.of());
+        this(filter, maxTargets, dynamicMaxTargets, xScaled, exactTargets, minTargets, requireSharedCreatureType, maxOnePerCardType, unlessAnyPlayerPaysX, targetGroups, targetGroupsMustShareGraveyard, returnToOwnersHand, bargainedBattlefieldMaxManaValue, recordsReturnedCount, declaresGraveyardTarget, Set.of());
     }
 
     public ReturnTargetCardsFromGraveyardToHandEffect(
@@ -101,13 +96,12 @@ Set<CardType> requiredCardTypes) implements TargetCardGroupEffect {
         boolean requireSharedCreatureType,
         Set<CardType> maxOnePerCardType,
         boolean unlessAnyPlayerPaysX,
-        boolean opponentChoosesOneForHand,
         List<Integer> targetGroups,
         boolean targetGroupsMustShareGraveyard,
         boolean returnToOwnersHand,
         Integer bargainedBattlefieldMaxManaValue
 , boolean recordsReturnedCount) {
-        this(filter, maxTargets, dynamicMaxTargets, xScaled, exactTargets, minTargets, requireSharedCreatureType, maxOnePerCardType, unlessAnyPlayerPaysX, opponentChoosesOneForHand, targetGroups, targetGroupsMustShareGraveyard, returnToOwnersHand, bargainedBattlefieldMaxManaValue, recordsReturnedCount, false);
+        this(filter, maxTargets, dynamicMaxTargets, xScaled, exactTargets, minTargets, requireSharedCreatureType, maxOnePerCardType, unlessAnyPlayerPaysX, targetGroups, targetGroupsMustShareGraveyard, returnToOwnersHand, bargainedBattlefieldMaxManaValue, recordsReturnedCount, false);
     }
 
         public ReturnTargetCardsFromGraveyardToHandEffect(
@@ -120,13 +114,12 @@ Set<CardType> requiredCardTypes) implements TargetCardGroupEffect {
         boolean requireSharedCreatureType,
         Set<CardType> maxOnePerCardType,
         boolean unlessAnyPlayerPaysX,
-        boolean opponentChoosesOneForHand,
         List<Integer> targetGroups,
         boolean targetGroupsMustShareGraveyard,
         boolean returnToOwnersHand,
         Integer bargainedBattlefieldMaxManaValue
 ) {
-            this(filter, maxTargets, dynamicMaxTargets, xScaled, exactTargets, minTargets, requireSharedCreatureType, maxOnePerCardType, unlessAnyPlayerPaysX, opponentChoosesOneForHand, targetGroups, targetGroupsMustShareGraveyard, returnToOwnersHand, bargainedBattlefieldMaxManaValue, false);
+            this(filter, maxTargets, dynamicMaxTargets, xScaled, exactTargets, minTargets, requireSharedCreatureType, maxOnePerCardType, unlessAnyPlayerPaysX, targetGroups, targetGroupsMustShareGraveyard, returnToOwnersHand, bargainedBattlefieldMaxManaValue, false);
         }
 
 
@@ -146,44 +139,39 @@ Set<CardType> requiredCardTypes) implements TargetCardGroupEffect {
             boolean unlessAnyPlayerPaysX) {
         this(filter, maxTargets, dynamicMaxTargets, xScaled, exactTargets, minTargets,
                 requireSharedCreatureType, maxOnePerCardType, unlessAnyPlayerPaysX,
-                false, List.of(), false, false, null, false);
+                List.of(), false, false, null, false);
     }
 
     public ReturnTargetCardsFromGraveyardToHandEffect(CardPredicate filter, int maxTargets) {
-        this(filter, maxTargets, null, false, false, 0, false, Set.of(), false, false,
-                List.of(), false, false, null, false);
+        this(filter, maxTargets, null, false, false, 0, false, Set.of(), false, List.of(), false, false, null, false);
     }
 
     /** The dynamic-cap form: the cap is counted off the targeted player as the spell is cast. */
     public ReturnTargetCardsFromGraveyardToHandEffect(CardPredicate filter, DynamicAmount dynamicMaxTargets) {
-        this(filter, 0, dynamicMaxTargets, false, false, 0, false, Set.of(), false, false,
-                List.of(), false, false, null, false);
+        this(filter, 0, dynamicMaxTargets, false, false, 0, false, Set.of(), false, List.of(), false, false, null, false);
     }
 
     /** Exact-X form: choose exactly the spell's paid X matching cards (Shattered Crypt). */
     public ReturnTargetCardsFromGraveyardToHandEffect(CardPredicate filter, int maxTargets, boolean xScaled) {
-        this(filter, maxTargets, null, xScaled, false, 0, false, Set.of(), false, false,
-                List.of(), false, false, null, false);
+        this(filter, maxTargets, null, xScaled, false, 0, false, Set.of(), false, List.of(), false, false, null, false);
     }
 
     /** Fixed-exact form: choose exactly {@code targetCount} matching cards (Death's Duet). */
     public static ReturnTargetCardsFromGraveyardToHandEffect exactly(CardPredicate filter, int targetCount) {
         return new ReturnTargetCardsFromGraveyardToHandEffect(
-                filter, targetCount, null, false, true, targetCount, false, Set.of(), false, false,
-                List.of(), false, false, null, false);
+                filter, targetCount, null, false, true, targetCount, false, Set.of(), false, List.of(), false, false, null, false);
     }
 
     /** Fixed-exact form with an X payment that prevents the return at resolution. */
     public static ReturnTargetCardsFromGraveyardToHandEffect exactlyUnlessAnyPlayerPaysX(
             CardPredicate filter, int targetCount) {
         return new ReturnTargetCardsFromGraveyardToHandEffect(
-                filter, targetCount, null, false, true, targetCount, false, Set.of(), true, false,
-                List.of(), false, false, null, false);
+                filter, targetCount, null, false, true, targetCount, false, Set.of(), true, List.of(), false, false, null, false);
     }
 
     public static ReturnTargetCardsFromGraveyardToHandEffect exactlyOne(CardPredicate filter) {
         return new ReturnTargetCardsFromGraveyardToHandEffect(filter, 1, null, false, false, 1, false,
-                Set.of(), false, false, List.of(), false, false, null, false);
+                Set.of(), false, List.of(), false, false, null, false);
     }
 
     /**
@@ -195,13 +183,13 @@ Set<CardType> requiredCardTypes) implements TargetCardGroupEffect {
         CardPredicate anyType = new CardAnyOfPredicate(Arrays.stream(cardTypes)
                 .<CardPredicate>map(CardTypePredicate::new).toList());
         return new ReturnTargetCardsFromGraveyardToHandEffect(anyType, cardTypes.length, null, false, false, 1,
-                false, Set.of(), false, false, List.of(), false, false, null, false, false,
+                false, Set.of(), false, List.of(), false, false, null, false, false,
                 Set.of(cardTypes));
     }
 
     public static ReturnTargetCardsFromGraveyardToHandEffect exactlyTwoSharingCreatureType(CardPredicate filter) {
         return new ReturnTargetCardsFromGraveyardToHandEffect(filter, 2, null, false, false, 2, true,
-                Set.of(), false, false, List.of(), false, false, null, false);
+                Set.of(), false, List.of(), false, false, null, false);
     }
 
     /** Return up to one card matching each listed card type. */
@@ -211,15 +199,7 @@ Set<CardType> requiredCardTypes) implements TargetCardGroupEffect {
             throw new IllegalArgumentException("cardTypes must not be empty");
         }
         return new ReturnTargetCardsFromGraveyardToHandEffect(
-                filter, cardTypes.size(), null, false, false, 0, false, cardTypes, false, false,
-                List.of(), false, false, null, false);
-    }
-
-    /** Return one selected card to hand and the other to the battlefield after an opponent chooses. */
-    public static ReturnTargetCardsFromGraveyardToHandEffect opponentChoosesOneForHand(CardPredicate filter) {
-        return new ReturnTargetCardsFromGraveyardToHandEffect(
-                filter, 2, null, false, false, 0, false, Set.of(), false, true,
-                List.of(), false, false, null, false);
+                filter, cardTypes.size(), null, false, false, 0, false, cardTypes, false, List.of(), false, false, null, false);
     }
 
     /** Enables the bargained replacement that puts one eligible targeted card onto the battlefield. */
@@ -228,7 +208,7 @@ Set<CardType> requiredCardTypes) implements TargetCardGroupEffect {
         return new ReturnTargetCardsFromGraveyardToHandEffect(
                 filter, maxTargets, dynamicMaxTargets, xScaled, exactTargets, minTargets,
                 requireSharedCreatureType, maxOnePerCardType, unlessAnyPlayerPaysX,
-                opponentChoosesOneForHand, targetGroups, targetGroupsMustShareGraveyard,
+                targetGroups, targetGroupsMustShareGraveyard,
                 returnToOwnersHand, maxManaValue, recordsReturnedCount, declaresGraveyardTarget, requiredCardTypes);
     }
 
@@ -236,7 +216,7 @@ Set<CardType> requiredCardTypes) implements TargetCardGroupEffect {
     public ReturnTargetCardsFromGraveyardToHandEffect withoutAnyPlayerPaysX() {
         return new ReturnTargetCardsFromGraveyardToHandEffect(
                 filter, maxTargets, dynamicMaxTargets, xScaled, exactTargets, minTargets,
-                requireSharedCreatureType, maxOnePerCardType, false, opponentChoosesOneForHand, targetGroups,
+                requireSharedCreatureType, maxOnePerCardType, false, targetGroups,
                 targetGroupsMustShareGraveyard, returnToOwnersHand, bargainedBattlefieldMaxManaValue, recordsReturnedCount, declaresGraveyardTarget, requiredCardTypes);
     }
 
@@ -244,7 +224,7 @@ Set<CardType> requiredCardTypes) implements TargetCardGroupEffect {
         return new ReturnTargetCardsFromGraveyardToHandEffect(
                 filter, maxTargets, dynamicMaxTargets, xScaled, exactTargets, minTargets,
                 requireSharedCreatureType, maxOnePerCardType, unlessAnyPlayerPaysX,
-                opponentChoosesOneForHand, Arrays.stream(groups).boxed().toList(),
+                Arrays.stream(groups).boxed().toList(),
                 targetGroupsMustShareGraveyard, returnToOwnersHand, bargainedBattlefieldMaxManaValue, recordsReturnedCount, declaresGraveyardTarget, requiredCardTypes);
     }
 
@@ -252,7 +232,7 @@ Set<CardType> requiredCardTypes) implements TargetCardGroupEffect {
         return new ReturnTargetCardsFromGraveyardToHandEffect(
                 filter, maxTargets, dynamicMaxTargets, xScaled, exactTargets, minTargets,
                 requireSharedCreatureType, maxOnePerCardType, unlessAnyPlayerPaysX,
-                opponentChoosesOneForHand, targetGroups, true,
+                targetGroups, true,
                 returnToOwnersHand, bargainedBattlefieldMaxManaValue, recordsReturnedCount, declaresGraveyardTarget, requiredCardTypes);
     }
 
@@ -260,39 +240,39 @@ Set<CardType> requiredCardTypes) implements TargetCardGroupEffect {
         return new ReturnTargetCardsFromGraveyardToHandEffect(
                 filter, maxTargets, dynamicMaxTargets, xScaled, exactTargets, minTargets,
                 requireSharedCreatureType, maxOnePerCardType, unlessAnyPlayerPaysX,
-                opponentChoosesOneForHand, targetGroups,
+                targetGroups,
                 targetGroupsMustShareGraveyard, true, bargainedBattlefieldMaxManaValue, recordsReturnedCount, declaresGraveyardTarget, requiredCardTypes);
     }
 
     public ReturnTargetCardsFromGraveyardToHandEffect withReturnedCount() {
-        return new ReturnTargetCardsFromGraveyardToHandEffect(filter, maxTargets, dynamicMaxTargets, xScaled, exactTargets, minTargets, requireSharedCreatureType, maxOnePerCardType, unlessAnyPlayerPaysX, opponentChoosesOneForHand, targetGroups, targetGroupsMustShareGraveyard, returnToOwnersHand, bargainedBattlefieldMaxManaValue, true, declaresGraveyardTarget, requiredCardTypes);
+        return new ReturnTargetCardsFromGraveyardToHandEffect(filter, maxTargets, dynamicMaxTargets, xScaled, exactTargets, minTargets, requireSharedCreatureType, maxOnePerCardType, unlessAnyPlayerPaysX, targetGroups, targetGroupsMustShareGraveyard, returnToOwnersHand, bargainedBattlefieldMaxManaValue, true, declaresGraveyardTarget, requiredCardTypes);
     }
 
     public ReturnTargetCardsFromGraveyardToHandEffect withDeclaredGraveyardTarget() {
         return new ReturnTargetCardsFromGraveyardToHandEffect(filter, maxTargets, dynamicMaxTargets,
                 xScaled, exactTargets, minTargets, requireSharedCreatureType, maxOnePerCardType,
-                unlessAnyPlayerPaysX, opponentChoosesOneForHand, targetGroups,
+                unlessAnyPlayerPaysX, targetGroups,
                 targetGroupsMustShareGraveyard, returnToOwnersHand,
                 bargainedBattlefieldMaxManaValue, recordsReturnedCount, true, requiredCardTypes);
     }
 
     public static ReturnTargetCardsFromGraveyardToHandEffect forTriggeredAbility(CardPredicate filter, int maxTargets) {
         return new ReturnTargetCardsFromGraveyardToHandEffect(filter, maxTargets, null, false, false, 0,
-                false, Set.of(), false, false, List.of(), false, false, null, false, true);
+                false, Set.of(), false, List.of(), false, false, null, false, true);
     }
 
     /** Creates an up-to dynamic number of graveyard targets for a reflexive trigger. */
     public static ReturnTargetCardsFromGraveyardToHandEffect forTriggeredAbility(
             CardPredicate filter, DynamicAmount dynamicMaxTargets) {
         return new ReturnTargetCardsFromGraveyardToHandEffect(filter, 0, dynamicMaxTargets,
-                false, false, 0, false, Set.of(), false, false, List.of(), false, false, null,
+                false, false, 0, false, Set.of(), false, List.of(), false, false, null,
                 false, true);
     }
 
     /** Creates a mandatory single-card graveyard target for a reflexive triggered ability. */
     public static ReturnTargetCardsFromGraveyardToHandEffect exactlyOneForTriggeredAbility(CardPredicate filter) {
         return new ReturnTargetCardsFromGraveyardToHandEffect(filter, 1, null, false, true, 1,
-                false, Set.of(), false, false, List.of(), false, false, null, false, true);
+                false, Set.of(), false, List.of(), false, false, null, false, true);
     }
 
     /** Returns only its target cards, so with none chosen ("up to N", CR 601.2c) it does nothing. */

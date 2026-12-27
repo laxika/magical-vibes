@@ -73,8 +73,8 @@ import java.util.Objects;
  * @param different   "exactly two cards you own with different names", "any number of cards with different mana
  *                    values": what no two of the chosen cards share, an answer with two that do asked again; a choice
  *                    of exactly a number of them with fewer names or mana values among all the cards offered chooses
- *                    none ({@link #withDifferentNames}, {@link #withDifferentManaValues}); {@code null} for nothing.
- *                    Only of one player's single choice
+ *                    none ({@link #withDifferentNames}, {@link #withDifferentManaValues}, {@link #withDifferentCardTypes});
+ *                    {@code null} for nothing. *                    Only of one player's single choice
  * @param secret      "secretly choose a card in your graveyard": no line names the chosen cards, even of a public zone;
  *                    the log says only that the chooser secretly chose ({@link #secretly}). Only of one player's
  *                    choice that reveals nothing
@@ -101,7 +101,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
     }
 
     /** What the chosen cards all differ in. */
-    public enum Different { NAME, MANA_VALUE }
+    public enum Different { NAME, MANA_VALUE, CARD_TYPE }
 
     /**
      * How each of several players makes this choice, each knowing the earlier choices of cards in a public zone
@@ -228,6 +228,15 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
     /** "Any number of cards with different mana values": this choice, no two chosen cards having the same mana value. */
     public ChooseCardEffect withDifferentManaValues() {
         return with(Different.MANA_VALUE);
+    }
+
+    /**
+     * "Up to one card of each card type": this choice, each chosen card standing for a card type of its own that it has.
+     * A card of several types stands for one of them, so an artifact creature card and a creature card can both be
+     * chosen.
+     */
+    public ChooseCardEffect withDifferentCardTypes() {
+        return with(Different.CARD_TYPE);
     }
 
     private ChooseCardEffect with(Different quality) {

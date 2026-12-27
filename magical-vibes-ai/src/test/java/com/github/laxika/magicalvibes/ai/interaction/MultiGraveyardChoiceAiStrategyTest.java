@@ -335,6 +335,24 @@ class MultiGraveyardChoiceAiStrategyTest {
     }
 
     @Test
+    @DisplayName("Of cards that must each stand for a card type of their own it leaves out those that can't")
+    void differentCardTypesLeavesOutTheAlike() throws Exception {
+        Card first = cardWithManaValue(1);
+        Card alike = cardWithManaValue(1);
+        Card other = cardWithManaValue(1);
+        gameData.playerGraveyards.put(aiPlayerId, new ArrayList<>(List.of(first, alike, other)));
+        resolving(aiPlayerId, List.of(
+                ChooseCardEffect.upTo(Subjects.cardsInYourGraveyard(null), 16, "cards").withDifferentCardTypes()));
+        when(gameQueryService.canAssignDistinctCardTypes(any(), any(), any())).thenAnswer(invocation ->
+                !invocation.<List<Card>>getArgument(1).containsAll(List.of(first, alike)));
+
+        strategy.answer(new PendingInteraction.MultiGraveyardChoice(
+                aiPlayerId, List.of(first, alike, other), 2, "Choose up to 2: cards.", 0), context());
+
+        assertChosen(first.getId(), other.getId());
+    }
+
+    @Test
     @DisplayName("Cards a resolving effect asks for that is no card choice step keep the order offered")
     void anotherEffectsQuestionKeepsOfferedOrder() throws Exception {
         Card cheap = new Card();

@@ -1054,7 +1054,7 @@ public class SpellCastingService {
                 : new com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate(List.of(effect.filter(), identities));
         return new ReturnTargetCardsFromGraveyardToHandEffect(filter, effect.maxTargets(), effect.dynamicMaxTargets(),
                 effect.xScaled(), effect.exactTargets(), effect.minTargets(), effect.requireSharedCreatureType(),
-                effect.maxOnePerCardType(), effect.unlessAnyPlayerPaysX(), effect.opponentChoosesOneForHand(),
+                effect.maxOnePerCardType(), effect.unlessAnyPlayerPaysX(),
                 effect.targetGroups(), effect.targetGroupsMustShareGraveyard(), effect.returnToOwnersHand(),
                 effect.bargainedBattlefieldMaxManaValue(), effect.recordsReturnedCount(), effect.declaresGraveyardTarget(),
                 effect.requiredCardTypes());

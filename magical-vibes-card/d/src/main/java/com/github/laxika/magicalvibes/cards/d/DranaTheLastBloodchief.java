@@ -2,9 +2,15 @@ package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.DefendingPlayerChoosesCardFromGraveyardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSupertypePredicate;
@@ -18,10 +24,15 @@ import java.util.List;
 public class DranaTheLastBloodchief extends Card {
 
     public DranaTheLastBloodchief() {
-        addTrigger(Triggers.attacks(), new DefendingPlayerChoosesCardFromGraveyardToBattlefieldEffect(
-                new CardAllOfPredicate(List.of(
-                        new CardTypePredicate(CardType.CREATURE),
-                        new CardNotPredicate(new CardSupertypePredicate(CardSupertype.LEGENDARY))
-                ))));
+        var nonlegendaryCreatureCard = new CardAllOfPredicate(List.of(
+                new CardTypePredicate(CardType.CREATURE),
+                new CardNotPredicate(new CardSupertypePredicate(CardSupertype.LEGENDARY))));
+        addTrigger(Triggers.attacks(),
+                ChooseCardEffect.oneOf(Subjects.cardsInYourGraveyard(nonlegendaryCreatureCard),
+                                "a nonlegendary creature card for the attacking player to return to the battlefield")
+                        .by(Subjects.defendingPlayer()),
+                new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE))
+                        .withCounters(CounterType.PLUS_ONE_PLUS_ONE, 1)
+                        .enteringWith(new GrantSubtypeEffect(CardSubtype.VAMPIRE, Subjects.target())));
     }
 }

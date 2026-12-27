@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * Answers multi-card selections routed through the graveyard interaction flow; the cards a cast's cost takes (a
@@ -177,8 +178,8 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
     }
 
     /**
-     * {@code cardIds} without the later of two cards that share a name or mana value, where the resolving choice is of
-     * cards that all differ in it ({@code ChooseCardEffect.different}).
+     * {@code cardIds} without those that don't differ from the ones kept before them, where the resolving choice is of
+     * cards that all differ in name, mana value or card type ({@code ChooseCardEffect.different}).
      */
     private static List<UUID> allDifferent(List<UUID> cardIds, PendingInteraction.MultiGraveyardChoice interaction,
                                            AiInteractionContext ctx) {
@@ -190,10 +191,13 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
         List<Card> chosen = new ArrayList<>();
         for (UUID cardId : cardIds) {
             interaction.cards().stream().filter(card -> card.getId().equals(cardId)).findFirst()
-                    .filter(card -> chosen.stream().noneMatch(earlier -> switch (choose.different()) {
-                        case NAME -> CardNames.share(earlier, card);
-                        case MANA_VALUE -> gameData.manaValueOf(earlier) == gameData.manaValueOf(card);
-                    }))
+                    .filter(card -> switch (choose.different()) {
+                        case NAME -> chosen.stream().noneMatch(earlier -> CardNames.share(earlier, card));
+                        case MANA_VALUE -> chosen.stream().noneMatch(
+                                earlier -> gameData.manaValueOf(earlier) == gameData.manaValueOf(card));
+                        case CARD_TYPE -> ctx.gameQueryService().canAssignDistinctCardTypes(gameData,
+                                Stream.concat(chosen.stream(), Stream.of(card)).toList(), List.of(CardType.values()));
+                    })
                     .ifPresent(chosen::add);
         }
         return chosen.stream().map(Card::getId).toList();

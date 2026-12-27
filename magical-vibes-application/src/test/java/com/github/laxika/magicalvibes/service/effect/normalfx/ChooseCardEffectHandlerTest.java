@@ -914,6 +914,36 @@ class ChooseCardEffectHandlerTest {
     }
 
     @Test
+    @DisplayName("Two cards that can't stand for different card types are no choice of one of each: asked again")
+    void sameCardTypeIsAskedAgain() {
+        ChooseCardEffect choose = ChooseCardEffect.upTo(Subjects.cardsInYourGraveyard(null), 16, "cards")
+                .withDifferentCardTypes();
+        Card first = card("First");
+        Card alike = card("Alike");
+        Card other = card("Other");
+        when(subjectResolutionService.locatedCards(eq(gd), eq(entry), any(CardEffect.class), eq(choose.cards())))
+                .thenReturn(List.of(new LocatedCard(first, Zone.GRAVEYARD, otherId),
+                        new LocatedCard(alike, Zone.GRAVEYARD, otherId), new LocatedCard(other, Zone.GRAVEYARD, otherId)));
+        when(subjectResolutionService.player(gd, entry, choose, choose.chooser())).thenReturn(otherId);
+        when(amountEvaluationService.evaluate(eq(gd), eq(choose.count()), any())).thenReturn(16);
+        when(gameQueryService.canAssignDistinctCardTypes(eq(gd), any(), any())).thenAnswer(invocation ->
+                !invocation.<List<Card>>getArgument(1).containsAll(List.of(first, alike)));
+
+        handler.resolve(gd, entry, choose);
+        answer(List.of(first.getId(), alike.getId()));
+        handler.resolve(gd, entry, choose);
+
+        verify(playerInputService, org.mockito.Mockito.times(2)).beginMultiGraveyardChoice(gd, otherId,
+                List.of(first, alike, other), 2, 0, "Choose up to 2: cards.");
+
+        answer(List.of(alike.getId(), other.getId()));
+        handler.resolve(gd, entry, choose);
+
+        assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                .containsExactly(alike.getId(), other.getId());
+    }
+
+    @Test
     @DisplayName("Two cards with the same mana value are no choice of cards with different mana values: asked again")
     void sameManaValueIsAskedAgain() {
         ChooseCardEffect choose = ChooseCardEffect.upTo(Subjects.cardsInYourGraveyard(null), Integer.MAX_VALUE, "cards")

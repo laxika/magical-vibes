@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.c.CrazedGoblin;
 import com.github.laxika.magicalvibes.cards.d.DarksteelCitadel;
 import com.github.laxika.magicalvibes.cards.d.DarksteelIngot;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -36,13 +37,13 @@ class ScroungeTest extends BaseCardTest {
 
         cast(player2.getId());
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.cardPool()).containsExactly(firstArtifact, secondArtifact);
+        assertThat(choice.cards()).containsExactly(firstArtifact, secondArtifact);
 
-        harness.handleGraveyardCardChosen(player2, 1);
+        harness.handleMultipleCardsChosen(player2, List.of(choice.cards().get(1).getId()));
 
         harness.assertOnBattlefield(player1, "Darksteel Citadel");
         harness.assertNotInGraveyard(player2, "Darksteel Citadel");
@@ -57,7 +58,7 @@ class ScroungeTest extends BaseCardTest {
 
         cast(player2.getId());
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
         harness.assertOnBattlefield(player1, "Darksteel Ingot");
         harness.assertNotInGraveyard(player2, "Darksteel Ingot");
     }
@@ -69,7 +70,7 @@ class ScroungeTest extends BaseCardTest {
 
         cast(player2.getId());
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
         harness.assertInGraveyard(player2, "Crazed Goblin");
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
     }
@@ -77,16 +78,17 @@ class ScroungeTest extends BaseCardTest {
     @Test
     @DisplayName("Only the targeted opponent may choose, and the choice cannot be declined")
     void opponentMustChooseAnArtifact() {
-        harness.setGraveyard(player2, List.of(new DarksteelIngot(), new DarksteelCitadel()));
+        Card ingot = new DarksteelIngot();
+        harness.setGraveyard(player2, List.of(ingot, new DarksteelCitadel()));
 
         cast(player2.getId());
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, 0))
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(ingot.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player2, -1))
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player2, List.of()))
                 .isInstanceOf(IllegalStateException.class);
 
-        harness.handleGraveyardCardChosen(player2, 0);
+        harness.handleMultipleCardsChosen(player2, List.of(ingot.getId()));
 
         harness.assertOnBattlefield(player1, "Darksteel Ingot");
         harness.assertNotOnBattlefield(player2, "Darksteel Ingot");
@@ -105,7 +107,7 @@ class ScroungeTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Darksteel Ingot");
         harness.assertNotOnBattlefield(player1, "Darksteel Ingot");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
     }
 
     @Test
@@ -117,7 +119,7 @@ class ScroungeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castSorcery(player1, 0, player2.getId());
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
         harness.setGraveyard(player2, List.of(new DarksteelIngot()));
         harness.passBothPriorities();
 
@@ -134,7 +136,7 @@ class ScroungeTest extends BaseCardTest {
 
         cast(player2.getId());
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         harness.assertInGraveyard(player1, "Scrounge");
     }

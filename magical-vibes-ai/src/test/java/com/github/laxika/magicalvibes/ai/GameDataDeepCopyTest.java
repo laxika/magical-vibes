@@ -2454,15 +2454,6 @@ class GameDataDeepCopyTest {
         op.independentTargetGroupSizes.add(2);
         op.spellXValueOverride = 3;
         op.chosenCreatureType = CardSubtype.ELF;
-        op.resolutionTimeExileOneOfEachCardTypeResume = true;
-        op.resolutionTimeExileOneOfEachCardTypeChoiceMade = true;
-        op.resolutionTimeExileOneOfEachCardTypeChosenCardIds = List.of(cardId);
-        op.resolutionTimeWakeToSlaughterResume = true;
-        op.wakeToSlaughterChosenCardId = cardId;
-        op.resolutionTimeScroungeResume = true;
-        op.scroungeChosenCardId = cardId;
-        op.resolutionTimeDefendingPlayerChoosesCardFromGraveyardResume = true;
-        op.defendingPlayerChoosesCardFromGraveyardChosenCardId = cardId;
 
         GraveyardTargetOperationState copied = gd.simulationCopy().graveyardTargetOperation;
 
@@ -2471,15 +2462,6 @@ class GameDataDeepCopyTest {
         assertThat(copied.independentTargetGroupSizes).containsExactly(2);
         assertThat(copied.spellXValueOverride).isEqualTo(3);
         assertThat(copied.chosenCreatureType).isEqualTo(CardSubtype.ELF);
-        assertThat(copied.resolutionTimeExileOneOfEachCardTypeResume).isTrue();
-        assertThat(copied.resolutionTimeExileOneOfEachCardTypeChoiceMade).isTrue();
-        assertThat(copied.resolutionTimeExileOneOfEachCardTypeChosenCardIds).containsExactly(cardId);
-        assertThat(copied.resolutionTimeWakeToSlaughterResume).isTrue();
-        assertThat(copied.wakeToSlaughterChosenCardId).isEqualTo(cardId);
-        assertThat(copied.resolutionTimeScroungeResume).isTrue();
-        assertThat(copied.scroungeChosenCardId).isEqualTo(cardId);
-        assertThat(copied.resolutionTimeDefendingPlayerChoosesCardFromGraveyardResume).isTrue();
-        assertThat(copied.defendingPlayerChoosesCardFromGraveyardChosenCardId).isEqualTo(cardId);
 
         copied.independentTargetCardIds.add(otherId);
         copied.independentTargetGroupSizes.add(5);

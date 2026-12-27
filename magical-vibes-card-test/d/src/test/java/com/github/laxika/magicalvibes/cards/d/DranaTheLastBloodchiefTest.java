@@ -35,13 +35,13 @@ class DranaTheLastBloodchiefTest extends BaseCardTest {
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(drana)));
         harness.passBothPriorities();
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.cardPool()).containsExactly(firstCreature, chosenCreature);
+        assertThat(choice.cards()).containsExactly(firstCreature, chosenCreature);
 
-        harness.handleGraveyardCardChosen(player2, choice.cardPool().indexOf(chosenCreature));
+        harness.handleMultipleCardsChosen(player2, List.of(chosenCreature.getId()));
 
         Permanent returned = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard().getId().equals(chosenCreature.getId()))
@@ -104,12 +104,12 @@ class DranaTheLastBloodchiefTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(firstCreature, newlyAddedCreature));
         harness.passBothPriorities();
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.cardPool()).containsExactly(firstCreature, newlyAddedCreature);
-        harness.handleGraveyardCardChosen(player2, 1);
+        assertThat(choice.cards()).containsExactly(firstCreature, newlyAddedCreature);
+        harness.handleMultipleCardsChosen(player2, List.of(newlyAddedCreature.getId()));
 
         Permanent returned = findPermanent(player1, "Canyon Jerboa");
         assertThat(returned.getCard().getId()).isEqualTo(newlyAddedCreature.getId());

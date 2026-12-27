@@ -92,24 +92,6 @@ public class GraveyardTargetOperationState {
     public boolean resolutionTimeExileThenEffectChoiceMade;
     /** The card chosen for the optional graveyard exile, or {@code null} for a decline. */
     public UUID resolutionTimeExileThenEffectChosenCardId;
-    /** Whether the one-card-of-each-card-type graveyard exile choice is awaiting its answer. */
-    public boolean resolutionTimeExileOneOfEachCardTypeResume;
-    /** Whether the one-card-of-each-card-type graveyard exile choice has been answered. */
-    public boolean resolutionTimeExileOneOfEachCardTypeChoiceMade;
-    /** The cards chosen for the one-card-of-each-card-type graveyard exile. */
-    public List<UUID> resolutionTimeExileOneOfEachCardTypeChosenCardIds;
-    /** Whether Wake to Slaughter is awaiting the opponent's choice between its two targets. */
-    public boolean resolutionTimeWakeToSlaughterResume;
-    /** Card the opponent just chose to return to hand for Wake to Slaughter. */
-    public UUID wakeToSlaughterChosenCardId;
-    /** Card chosen by the target opponent for a resolution-time opponent graveyard choice. */
-    public UUID scroungeChosenCardId;
-    /** Whether a resolution-time target-opponent graveyard choice is awaiting an answer. */
-    public boolean resolutionTimeScroungeResume;
-    /** Card chosen by the defending player for a resolution-time attack-trigger graveyard choice. */
-    public UUID defendingPlayerChoosesCardFromGraveyardChosenCardId;
-    /** Whether a resolution-time attack-trigger graveyard choice is awaiting an answer. */
-    public boolean resolutionTimeDefendingPlayerChoosesCardFromGraveyardResume;
     /**
      * As-enters graveyard exile choice. When set,
      * {@code GraveyardChoiceHandlerService.handleMultipleCardsChosen} exiles the chosen cards

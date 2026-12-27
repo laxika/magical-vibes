@@ -3,26 +3,20 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardPicks;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.IntStream;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -87,11 +81,6 @@ public class ReturnTargetCardsFromGraveyardToHandEffectHandler implements Normal
             }
         }
 
-        if (e.opponentChoosesOneForHand()) {
-            resolveOpponentChoice(gameData, entry, e);
-            return;
-        }
-
         if (e.bargainedBattlefieldMaxManaValue() != null && entry.isKicked()) {
             CardPicks chosen = entry.takeCardPicks(entry.getResolvingEffectIndex());
             if (chosen != null) {
@@ -150,105 +139,6 @@ public class ReturnTargetCardsFromGraveyardToHandEffectHandler implements Normal
                     }
                 },
                 " returns ", " from graveyard.");
-    }
-
-    private void resolveOpponentChoice(GameData gameData, StackEntry entry,
-                                       ReturnTargetCardsFromGraveyardToHandEffect effect) {
-        List<Card> legalTargets = legalTargets(gameData, entry, effect);
-        GraveyardTargetOperationState state = gameData.graveyardTargetOperation;
-        UUID chosenCardId = state.wakeToSlaughterChosenCardId;
-        state.wakeToSlaughterChosenCardId = null;
-
-        if (chosenCardId != null) {
-            gameData.rerunCurrentEffectAfterInteraction = false;
-            Card chosen = legalTargets.stream()
-                    .filter(card -> card.getId().equals(chosenCardId))
-                    .findFirst()
-                    .orElse(null);
-            if (chosen != null) {
-                applyOpponentChoice(gameData, entry, effect, legalTargets, chosen);
-            }
-            return;
-        }
-
-        if (legalTargets.isEmpty()) {
-            return;
-        }
-
-        if (legalTargets.size() == 1) {
-            applyOpponentChoice(gameData, entry, effect, legalTargets, legalTargets.getFirst());
-            return;
-        }
-        // "An opponent chooses one of them": the caster chooses that opponent as the spell resolves (CR 608.2d), the
-        // choice put before this effect, which then reads it.
-        List<UUID> chosenOpponents = entry.getResolutionResults().outcome(StepKind.CHOOSE).playerIds();
-        UUID opponentId;
-        if (!chosenOpponents.isEmpty()) {
-            opponentId = chosenOpponents.getFirst();
-        } else if (ChoosePlayerEffectHandler.opponentToBeChosenFirst(gameData, entry, effect)) {
-            return;
-        } else {
-            opponentId = ChoosePlayerEffectHandler.onlyOpponent(gameData, entry.getControllerId());
-        }
-        if (opponentId == null || !gameData.playerIds.contains(opponentId)) {
-            applyOpponentChoice(gameData, entry, effect, legalTargets, legalTargets.getFirst());
-            return;
-        }
-
-        state.resolutionTimeWakeToSlaughterResume = true;
-        gameData.rerunCurrentEffectAfterInteraction = true;
-        List<Integer> indices = IntStream.range(0, legalTargets.size()).boxed().toList();
-        interactionHandlerRegistry.begin(gameData, PendingInteraction.GraveyardChoice
-                .builder(opponentId, indices, GraveyardChoiceDestination.MAY_ABILITY_TARGET,
-                        entry.getCard().getName()
-                                + " — choose a creature card to return to its owner's hand."
-                                + " The other returns to the battlefield under your control with haste.")
-                .cardPool(new ArrayList<>(legalTargets))
-                .mandatory(true)
-                .build());
-    }
-
-    private List<Card> legalTargets(GameData gameData, StackEntry entry,
-                                    ReturnTargetCardsFromGraveyardToHandEffect effect) {
-        List<Card> graveyard = gameData.playerGraveyards.get(entry.getControllerId());
-        if (graveyard == null || graveyard.isEmpty()) {
-            return List.of();
-        }
-        return entry.getTargetCardIdsForEffect(effect).stream()
-                .map(cardId -> graveyard.stream()
-                        .filter(card -> card.getId().equals(cardId))
-                        .findFirst()
-                        .orElse(null))
-                .filter(card -> card != null
-                        && (effect.filter() == null || predicateEvaluationService.matchesCardPredicate(
-                        card, effect.filter(), entry.getSourceObjectCardId(), gameData, entry.getControllerId())))
-                .toList();
-    }
-
-    private void applyOpponentChoice(GameData gameData, StackEntry entry,
-                                      ReturnTargetCardsFromGraveyardToHandEffect effect,
-                                      List<Card> legalTargets, Card handCard) {
-        graveyardReturnSupport.processTargetedGraveyardTargets(gameData, entry,
-                List.of(handCard.getId()),
-                (graveyard, card) -> graveyardReturnSupport.addCardToHandFromGraveyard(
-                        gameData, entry.getControllerId(), entry.getControllerId(), card),
-                " returns ", " from graveyard to hand.");
-
-        legalTargets.stream()
-                .filter(card -> !card.getId().equals(handCard.getId()))
-                .findFirst()
-                .ifPresent(card -> graveyardReturnSupport.resolvePreTargetedById(
-                        gameData,
-                        entry,
-                        ReturnCardFromGraveyardEffect.builder()
-                                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                                .filter(effect.filter())
-                                .grantHaste(true)
-                                .exileAtEndStep(true)
-                                .build(),
-                        entry.getControllerId(),
-                        entry.getSourceObjectCardId(),
-                        card.getId()));
     }
 
     private UUID findGraveyardOwner(GameData gameData, java.util.List<com.github.laxika.magicalvibes.model.Card> graveyard,

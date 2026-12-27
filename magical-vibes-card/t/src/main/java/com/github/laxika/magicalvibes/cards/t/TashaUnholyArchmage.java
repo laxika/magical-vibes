@@ -6,24 +6,26 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardsIntoGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterGlobalTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealCardsFromTopUntilEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.TargetOpponentChoosesCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
+
 import java.util.List;
 
 @CardRegistration(set = "HBG", collectorNumber = "75")
@@ -41,14 +43,16 @@ public class TashaUnholyArchmage extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -2,
-                List.of(new TargetOpponentChoosesCardFromGraveyardEffect(
-                        creatureCard,
-                        List.of(
-                                new GrantKeywordEffect(Keyword.WARD,
-                                        Subjects.source(), Duration.PERMANENT),
-                                new GrantTriggeredAbilityEffect(
-                                        new TriggeredAbility(Triggers.becomesTargetOfOpponentSpellOrAbility(),
-                                        UnlessPaysEffect.counterUnlessPays(2)), Subjects.source())))),
+                List.of(ChooseCardEffect.oneOf(Subjects.cardsInGraveyards(Subjects.targetPlayer(), creatureCard),
+                                        "a creature card in your graveyard to put onto the battlefield")
+                                .by(Subjects.targetPlayerDeclaredElsewhere()),
+                        new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE))
+                                .underControlOf(Subjects.you())
+                                .enteringWith(
+                                        new GrantKeywordEffect(Keyword.WARD, Subjects.target(), Duration.PERMANENT),
+                                        new GrantTriggeredAbilityEffect(
+                                                new TriggeredAbility(Triggers.becomesTargetOfOpponentSpellOrAbility(),
+                                                        UnlessPaysEffect.counterUnlessPays(2)), Subjects.target()))),
                 "−2: Target opponent puts a creature card of their choice from their graveyard onto the battlefield under your control. That creature gains ward {2}.",
                 new PlayerPredicateTargetFilter(
                         new PlayerRelationPredicate(PlayerRelation.OPPONENT),

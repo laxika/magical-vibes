@@ -124,8 +124,8 @@ class TashaUnholyArchmageTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, null, player2.getId());
         harness.passBothPriorities();
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player2, 1);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        harness.handleMultipleCardsChosen(player2, List.of(second.getId()));
         resolveAllTriggers();
 
         Permanent returned = findPermanent(player1, "Grizzly Bears");

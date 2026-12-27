@@ -82,12 +82,12 @@ class NeyamShaiMuradTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
-        int chosenIndex = choice.cardPool().stream().map(Card::getId).toList().indexOf(ownBears.getId());
-        assertThat(chosenIndex).isGreaterThanOrEqualTo(0);
-        harness.handleGraveyardCardChosen(player2, chosenIndex);
+        assertThat(choice.playerId()).isEqualTo(player2.getId());
+        assertThat(choice.cards()).containsExactly(ownBears, ownForest);
+        harness.handleMultipleCardsChosen(player2, List.of(ownBears.getId()));
         resolveAllTriggers();
 
         harness.assertInHand(player2, "Forest");

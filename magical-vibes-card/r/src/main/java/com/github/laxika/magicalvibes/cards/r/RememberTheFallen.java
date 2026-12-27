@@ -29,7 +29,7 @@ public class RememberTheFallen extends Card {
                                 new CardAnyOfPredicate(List.of(
                                         new CardTypePredicate(CardType.CREATURE),
                                         new CardTypePredicate(CardType.ARTIFACT))),
-                                2, null, false, false, 1, false, Set.of(), false, false,
+                                2, null, false, false, 1, false, Set.of(), false,
                                 List.of(), false, false, null, false, false,
                                 Set.of(CardType.CREATURE, CardType.ARTIFACT)))
         )));

@@ -15,7 +15,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import com.github.laxika.magicalvibes.testutil.DelayedPermanentMoves;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -29,12 +28,12 @@ class WakeToSlaughterTest extends BaseCardTest {
         Card battlefieldCard = new UnrulyMob();
         castWithTargets(handCard, battlefieldCard);
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.cardPool()).containsExactly(handCard, battlefieldCard);
+        assertThat(choice.cards()).containsExactly(handCard, battlefieldCard);
 
-        harness.handleGraveyardCardChosen(player2, 0);
+        harness.handleMultipleCardsChosen(player2, List.of(handCard.getId()));
 
         harness.assertInHand(player1, "Candlegrove Witch");
         harness.assertNotInGraveyard(player1, "Candlegrove Witch");
@@ -45,8 +44,6 @@ class WakeToSlaughterTest extends BaseCardTest {
                 .orElseThrow();
         assertThat(gqs.hasKeyword(gd, returned, Keyword.HASTE)).isTrue();
         assertThat(als.canAttack(gd, returned, gd.findControllerOf(returned))).isTrue();
-        assertThat(DelayedPermanentMoves.waiting(gd))
-                .anyMatch(action -> action.permanentId().equals(returned.getId()));
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(TurnStep.END_STEP);
@@ -71,10 +68,10 @@ class WakeToSlaughterTest extends BaseCardTest {
         assertThat(opponentChoice.validPlayerIds()).containsExactlyInAnyOrder(player2.getId(), player3.getId());
         harness.handlePermanentChosen(player1, player3.getId());
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice.playerId()).isEqualTo(player3.getId());
-        harness.handleGraveyardCardChosen(player3, 1);
+        harness.handleMultipleCardsChosen(player3, List.of(choice.cards().get(1).getId()));
 
         harness.assertInHand(player1, "Unruly Mob");
         harness.assertOnBattlefield(player1, "Candlegrove Witch");
@@ -104,7 +101,7 @@ class WakeToSlaughterTest extends BaseCardTest {
         Card second = new UnrulyMob();
         castWithTargets(first, second);
 
-        harness.handleGraveyardCardChosen(player2, 1);
+        harness.handleMultipleCardsChosen(player2, List.of(second.getId()));
 
         harness.assertInHand(player1, "Unruly Mob");
         harness.assertOnBattlefield(player1, "Candlegrove Witch");
@@ -166,7 +163,7 @@ class WakeToSlaughterTest extends BaseCardTest {
         harness.castFlashback(player1, 0);
         harness.handleMultipleCardsChosen(player1, List.of(handCard.getId(), battlefieldCard.getId()));
         harness.passBothPriorities();
-        harness.handleGraveyardCardChosen(player2, 0);
+        harness.handleMultipleCardsChosen(player2, List.of(handCard.getId()));
 
         harness.assertInHand(player1, "Candlegrove Witch");
         harness.assertOnBattlefield(player1, "Unruly Mob");

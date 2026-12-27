@@ -58,7 +58,6 @@ public class YunasDecision extends Card {
                                 false,
                                 Set.of(),
                                 false,
-                                false,
                                 List.of(),
                                 false,
                                 false,

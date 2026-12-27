@@ -29,13 +29,13 @@ class VisionsOfDreadTest extends BaseCardTest {
 
         castNormally(player2.getId());
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.cardPool()).containsExactly(firstCreature, secondCreature);
+        assertThat(choice.cards()).containsExactly(firstCreature, secondCreature);
 
-        harness.handleGraveyardCardChosen(player2, 1);
+        harness.handleMultipleCardsChosen(player2, List.of(choice.cards().get(1).getId()));
 
         harness.assertOnBattlefield(player1, "Hill Giant");
         harness.assertNotInGraveyard(player2, "Hill Giant");
@@ -78,7 +78,7 @@ class VisionsOfDreadTest extends BaseCardTest {
 
         castNormally(player2.getId());
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
         harness.assertInGraveyard(player1, "Visions of Dread");
     }
 
